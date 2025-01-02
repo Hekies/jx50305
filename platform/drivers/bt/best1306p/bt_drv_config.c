@@ -1216,7 +1216,8 @@ static void btdrv_bt_modem_config(void)
     besmdm_modem_delay_setf(0x27012727);
 #endif
     besmdm_rxgfsk_rx_sto_en_setf(0x1);
-    besmdm_sync_pulse_sel_setf(0x1);
+    besmdm_sync_pulse_sel_setf(0x0);
+    besmdm_corr_th_setf(0x3);
     besmdm_rx_startup_delay_pack(0x80, 0x40, 0x9C, 0x4E);
     // tx digital gain
     besmdm_gfsk_dsg_den_setf(0x5);

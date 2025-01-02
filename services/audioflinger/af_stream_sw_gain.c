@@ -676,22 +676,22 @@ void af_stream_sw_gain_set_gain_coef(enum AUD_STREAM_ID_T id, enum AUD_STREAM_T 
 
 static float volume_level_to_float(uint32_t vol)
 {
-    TRACE(0, "[%d]:volume_level_to_float!", vol);  //vol=2,3,4,5,6
     float coef = 0.0;
-    const struct CODEC_DAC_VOL_T * dac_vol_db = hal_codec_get_dac_volume(vol);
-    TRACE(0, "[%d]:dac_vol_db!", dac_vol_db->sdac_volume);  //vol=2,3,4,5,6
-    if ((dac_vol_db->sdac_volume) == ZERODB_DAC_DBVAL) {
+    const struct CODEC_DAC_VOL_T *dac_vol = hal_codec_get_dac_volume(vol);
+    int32_t dac_vol_db = dac_vol->sdac_volume;
+
+    if (dac_vol_db == ZERODB_DAC_DBVAL) {
         coef = 1.0;
-    } else if (dac_vol_db->sdac_volume <= MIN_DAC_DBVAL) {
+    } else if (dac_vol_db <= MIN_DAC_DBVAL) {
         coef = 0.0;
     } else {
-        if (dac_vol_db->sdac_volume > MAX_DAC_DBVAL) {
-            //dac_vol_db->sdac_volume = MAX_DAC_DBVAL;
+        if (dac_vol_db > MAX_DAC_DBVAL) {
+            dac_vol_db = MAX_DAC_DBVAL;
         }
-        coef = db_to_float(dac_vol_db->sdac_volume);
+        coef = db_to_float(dac_vol_db);
     }
-    TRACE(0, "[%08d]:coef!", (int32_t)(coef * 10000000));  //vol=2,3,4,5,6
-    return 5*coef;
+
+    return coef;
 }
 
 void af_stream_sw_gain_set_volume_level(enum AUD_STREAM_ID_T id, enum AUD_STREAM_T stream, uint32_t vol)

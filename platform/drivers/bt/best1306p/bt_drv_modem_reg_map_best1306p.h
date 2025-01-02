@@ -693,15 +693,24 @@ __STATIC_FORCEINLINE void besmdm_err_sum_max_th_setf(uint32_t errsummaxth)
  *   Bits           Field Name   Reset Value
  *  -----   ------------------   -----------
  *  31:16            rx_pwr_th   0x0
+ *  14:08              corr_th   0x0
  * </pre>
  */
 #define BESMDM_SYNC_PARAMETER_9_ADDR   0xD0350230
 #define BESMDM_RX_PWR_TH_MASK   ((uint32_t)0xFFFF0000)
 #define BESMDM_RX_PWR_TH_LSB    16
+#define BESMDM_CORR_TH_MASK     ((uint32_t)0x00007F00)
+#define BESMDM_CORR_TH_LSB      8
 __STATIC_FORCEINLINE void besmdm_rx_pwr_th_setf(uint16_t rxpwrth)
 {
     ASSERT_ERR((((uint32_t)rxpwrth << 16) & ~((uint32_t)0xFFFF0000)) == 0);
     REG_RPL_WR(BESMDM_SYNC_PARAMETER_9_ADDR, BESMDM_RX_PWR_TH_MASK, BESMDM_RX_PWR_TH_LSB, rxpwrth);
+}
+
+__STATIC_FORCEINLINE void besmdm_corr_th_setf(uint8_t corrth)
+{
+    ASSERT_ERR((((uint32_t)corrth << 8) & ~((uint32_t)0x00007F00)) == 0);
+    REG_RPL_WR(BESMDM_SYNC_PARAMETER_9_ADDR, BESMDM_CORR_TH_MASK, BESMDM_CORR_TH_LSB, corrth);
 }
 
 /**

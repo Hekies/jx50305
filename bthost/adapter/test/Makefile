@@ -61,8 +61,7 @@ subdir-ccflags-y += \
     -Iutils/crc16 \
     -Iutils/crc32 \
     -Iutils/rom_utils \
-    -Imultimedia/inc/audio/codec/sbc/inc \
-    -Imultimedia/inc/audio/codec/lc3/inc \
+    $(BES_MULTIMEDIA_INCLUDES) \
     -Iservices/bt_app/a2dp_codecs/include \
     -Iservices/voicepath/gsound/gsound_target \
     -Iservices/ai_voice/protocol/gva/gsound_target \

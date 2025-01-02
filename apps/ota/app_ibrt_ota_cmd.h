@@ -96,8 +96,6 @@ void app_ibrt_ota_update_rd_cmd_send_handler(uint16_t rsp_seq, uint8_t *p_buff, 
 
 void app_ibrt_ota_image_buff_cmd_send(uint8_t *p_buff, uint16_t length);
 void app_ibrt_ota_image_buff_cmd_send_handler(uint16_t rsp_seq, uint8_t *p_buff, uint16_t length);
-void app_ibrt_ota_image_buff_send_rsp_timeout_handler(uint16_t rsp_seq, uint8_t *p_buff, uint16_t length);
-void app_ibrt_ota_image_buff_send_rsp_handler(uint16_t rsp_seq, uint8_t *p_buff, uint16_t length);
 #endif
 
 #ifdef __GMA_OTA_TWS__

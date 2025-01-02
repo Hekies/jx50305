@@ -308,13 +308,13 @@ void ble_demo_app_tws_role_switch_start(uint8_t curr_ui_role)
 
     p_demo_app_info->adv_enable = false;
 
-    app_ble_refresh_adv_state(0);
+    app_ble_refresh_adv_state_generic();
 }
 
 void ble_demo_app_tws_role_switch_cmp(uint8_t curr_ui_role)
 {
     p_demo_app_info->adv_enable = true;
-    app_ble_refresh_adv_state(0);
+    app_ble_refresh_adv_state_generic();
 
     if (curr_ui_role == 0x01)
     {
@@ -327,7 +327,7 @@ void ble_demo_app_tws_role_switch_cmp(uint8_t curr_ui_role)
 void ble_demo_app_tws_role_update(uint8_t curr_ui_role)
 {
     p_demo_app_info->adv_enable = true;
-    app_ble_refresh_adv_state(0);
+    app_ble_refresh_adv_state_generic();
 
     if (curr_ui_role == 0x01)
     {

@@ -876,6 +876,8 @@ bt_status_t gap_accept_le_conn_parameters(uint16_t connhdl, const gap_update_par
 bt_status_t gap_set_default_subrate(const gap_subrate_params_t *params);
 bt_status_t gap_update_subrate_parameters(uint16_t connhdl, const gap_subrate_params_t *params);
 bt_status_t gap_update_frame_space_parameters(uint16_t connhdl, const gap_frame_space_param_t *params);
+bt_status_t gap_write_le_suggested_default_data_length(uint16_t max_tx_octets, uint16_t max_tx_time_us);
+bt_status_t gap_set_le_data_length(uint16_t connhdl, uint16_t max_tx_octets, uint16_t max_tx_time_us);
 bt_status_t gap_read_le_conn_phy(uint16_t connhdl);
 bt_status_t gap_set_le_default_phy(uint8_t tx_phy_bits, uint8_t rx_phy_bits);
 bt_status_t gap_set_le_conn_phy(uint16_t connhdl, uint8_t tx_phy_bits, uint8_t rx_phy_bits, gap_coded_phy_prefer_t coded_prefer);
@@ -1746,7 +1748,6 @@ bt_status_t gap_set_ext_adv_decision_data(uint8_t adv_handle, bool resolvable_ta
                                             const uint8_t *arbitary_data, uint16_t arbitary_data_len);
 bt_status_t gap_enable_advertising(uint8_t adv_handle, uint32_t duration_ms, uint8_t max_ext_adv_evts);
 bt_status_t gap_disable_advertising(uint8_t adv_handle, bool remove_adv_set, gap_who_disable_adv_t who);
-bt_status_t gap_disable_all_advertising(gap_who_disable_adv_t who);
 bt_status_t gap_update_advertising_rpa_when(uint8_t adv_handle, bool adv_data_change, bool scan_rsp_change);
 gap_advertising_t *gap_get_advertising_set(uint8_t adv_handle);
 bool gap_is_advertising_enabled(uint8_t adv_handle);

@@ -555,6 +555,8 @@ void hal_cmu_cp_sys_set_freq_register(HAL_CMU_CP_SYS_SET_FREQ_CB_T cb);
 
 void hal_cmu_cp_sleep_signal_set(void);
 
+void hal_cmu_global_reset(void);
+
 #ifdef __cplusplus
 }
 #endif

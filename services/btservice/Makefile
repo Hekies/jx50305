@@ -54,6 +54,10 @@ BT_SERVICE_NAME := $(BT_SERVICE_NAME)_usb_dongle
 endif
 endif
 
+ifeq ($(ANC_APP), 1)
+BT_SERVICE_NAME := $(BT_SERVICE_NAME)_anc
+endif
+
 ifeq ($(AOB_MOBILE_ENABLED), 1)
 ifeq ($(BLE_USB_AUDIO_SUPPORT), 1)
 BT_SERVICE_NAME := $(BT_SERVICE_NAME)_usb_dongle

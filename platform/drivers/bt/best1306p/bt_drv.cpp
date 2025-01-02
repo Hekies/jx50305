@@ -347,18 +347,14 @@ void btdrv_rxbb_rccal(void)
 
     uint16_t rf_store_439;
     uint16_t rf_store_407;
-    uint32_t dig_store;
 
-    dig_store = BTDIGITAL_REG(0xD0220C00);
     btdrv_read_rf_reg(0x439, &rf_store_439);
     btdrv_read_rf_reg(0x407, &rf_store_407);
 
-    BTDIGITAL_REG_WR(0xD0220C00, 0x000A0080);       //rx on
-    btdrv_delay(10);
-
+    BTRF_REG_SET_FIELD(0x407, 0x7, 5, 0x2);
+    btdrv_delay(1);
     BTRF_REG_SET_FIELD(0x439, 0x1, 4, 0x1);           //reg_rcosc_pu
     BTRF_REG_SET_FIELD(0x407, 0x3, 3, 0x3);           //reg_rccal_en
-    BTRF_REG_SET_FIELD(0x407, 0x7, 5, 0x2);
     btdrv_delay(1);
 
     btdrv_read_rf_reg(0x5A, &value);
@@ -389,8 +385,16 @@ void btdrv_rxbb_rccal(void)
             }
             BTRF_REG_GET_FIELD((RX_RCCAL_CALIB_RF_REG_TBL[i].rf_reg + idx), RX_RCCAL_CALIB_RF_REG_TBL[i].mask,
                 RX_RCCAL_CALIB_RF_REG_TBL[i].shift, read_val);
+
             read_val = (uint16_t)((read_val / factor) + 0.5);
-            read_val &= 0xFF;
+
+            // workround: The lowest 1 bit of i2v_corner is not calibrated, which affects the sensitivity.
+            if ((RX_RCCAL_CALIB_RF_REG_TBL[i].rf_reg == 0x23F) || (RX_RCCAL_CALIB_RF_REG_TBL[i].rf_reg == 0x134)) {
+                read_val &= 0xFE;
+            } else {
+                read_val &= 0xFF;
+            }
+
             BTRF_REG_SET_FIELD((RX_RCCAL_CALIB_RF_REG_TBL[i].rf_reg + idx), RX_RCCAL_CALIB_RF_REG_TBL[i].mask,
                 RX_RCCAL_CALIB_RF_REG_TBL[i].shift, read_val);
             if (RX_RCCAL_CALIB_RF_REG_TBL[i].rf_reg == 0x23F) {
@@ -398,10 +402,8 @@ void btdrv_rxbb_rccal(void)
             }
         }
     }
-
 exit:
     //reset
-    BTDIGITAL_REG_WR(0xD0220C00, dig_store);
     btdrv_write_rf_reg(0x407, rf_store_407);
     btdrv_write_rf_reg(0x439, rf_store_439);
 }

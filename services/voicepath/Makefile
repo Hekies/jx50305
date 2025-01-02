@@ -39,7 +39,7 @@ subdir-ccflags-y += \
     -Iservices/multimedia/speech/application/Pcm8kCvsd/include \
     -Iservices/multimedia/speech/codec/codecs/adpcm \
     -Iutils/crc32 \
-    -Iservices/multimedia/opus121/include \
+    $(BES_MULTIMEDIA_INCLUDES) \
     -Iservices/multimedia/speech/process/lc_mmse_ns/include \
     -Iservices/multimedia/speech/process/ns_and_ec/include \
     -Iservices/multimedia/speech/process/speech_2mic_ns2_denoise/include \

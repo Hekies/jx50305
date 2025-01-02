@@ -110,9 +110,6 @@ void bes_ble_app_init(nvrec_appmode_e app_mode)
 #ifndef BLE_AUDIO_TEST_ENABLED
     ble_audio_tws_init();   //Normal init cfg
 #endif
-
-#else  //BLE_AUDIO_ENABLED
-    app_ble_stub_user_init();
 #endif //BLE_AUDIO_ENABLED
 
 #ifdef CUSTOMER_DEFINE_ADV_DATA
@@ -346,16 +343,6 @@ void bes_ble_gap_set_bonded_devs_rpa_list(void)
 void bes_ble_gap_set_rpa_timeout(uint16_t rpa_timeout)
 {
     gap_set_rpa_timeout(rpa_timeout);
-}
-
-void bes_ble_gap_start_three_adv(uint32_t BufPtr, uint32_t BufLen)
-{
-    app_ble_start_three_adv_test();
-}
-
-void bes_ble_gap_stop_all_adv(uint32_t BufPtr, uint32_t BufLen)
-{
-    gap_disable_all_advertising(GAP_ADV_DISABLE_ALL_BY_UPPER_APP);
 }
 
 void bes_ble_gap_custom_adv_start(BLE_ADV_ACTIVITY_USER_E actv_user)

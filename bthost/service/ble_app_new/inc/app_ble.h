@@ -423,8 +423,6 @@ BLE_ADV_ACTIVITY_USER_E app_ble_param_get_actv_user_from_adv_user(BLE_ADV_USER_E
 void app_ble_param_set_adv_interval(BLE_ADV_INTERVALREQ_USER_E adv_intv_user, BLE_ADV_USER_E adv_user, uint32_t interval);
 void app_ble_force_switch_adv(enum BLE_ADV_SWITCH_USER_E user, bool enable_adv);
 bool app_ble_is_connection_on_by_addr(uint8_t *addr);
-void app_ble_start_connectable_adv(uint16_t advInterval);
-void app_ble_refresh_adv_state(uint16_t advInterval);
 int app_ble_server_callback_api(uintptr_t connhdl, gap_adv_event_t event, gap_adv_callback_param_t param);
 bool app_ble_is_in_advertising_state(void);
 bool ble_adv_is_allowed(void);

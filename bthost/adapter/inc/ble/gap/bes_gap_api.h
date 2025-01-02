@@ -517,8 +517,6 @@ void bes_ble_gap_set_rpa_timeout(uint16_t rpa_timeout);
 
 void bes_ble_gap_set_adv_param(BLE_ADV_PARAM_T *param, uint8_t user);
 
-void bes_ble_gap_start_three_adv(uint32_t BufPtr, uint32_t BufLen);
-
 void bes_ble_gap_custom_adv_start(BLE_ADV_ACTIVITY_USER_E actv_user);
 
 BLE_ADV_ACTIVITY_USER_E bes_ble_param_get_actv_user_from_adv_user(BLE_ADV_USER_E user);
@@ -526,8 +524,6 @@ BLE_ADV_ACTIVITY_USER_E bes_ble_param_get_actv_user_from_adv_user(BLE_ADV_USER_E
 void bes_ble_gap_custom_adv_write_data(bes_ble_gap_cus_adv_param_t *param);
 
 void bes_ble_gap_custom_adv_stop(BLE_ADV_ACTIVITY_USER_E actv_user);
-
-void bes_ble_gap_stop_all_adv(uint32_t BufPtr, uint32_t BufLen);
 
 void bes_ble_gap_refresh_irk(void);
 

@@ -57,6 +57,10 @@
 #include "earbud_ux_api.h"
 #include "bt_app_api.h"
 
+#ifdef SUPPORT_SINGLE_WIRE_COM
+#include "communication_svr.h"
+#endif
+
 #ifdef CHIP_HAS_USBPHY
 #include "usbphy.h"
 #endif
@@ -1949,6 +1953,10 @@ static int app_sn_global_tag_handler(char *buf, unsigned int buf_len)
 }
 #endif
 
+#ifdef CP_SUBSYS_TEST
+    extern "C" void cp_subsys_test(void);
+#endif
+
 int app_init(void)
 {
     app_sysfreq_req(APP_SYSFREQ_USER_APP_INIT, APP_SYSFREQ_208M);
@@ -2114,6 +2122,10 @@ osPriority formerPriority = osThreadGetPriority(app_thread_id);
 #ifdef APP_UART_MODULE
     app_uart_init();
 #endif
+#endif
+
+#ifdef SUPPORT_SINGLE_WIRE_COM
+    communication_init();
 #endif
 
 #ifdef APP_CHIP_BRIDGE_MODULE
@@ -2391,6 +2403,10 @@ osPriority formerPriority = osThreadGetPriority(app_thread_id);
 #endif
 
     TRACE(1,"\n\n\nbt_stack_init_done:%d\n\n\n", pwron_case);
+
+#ifdef CP_SUBSYS_TEST
+    cp_subsys_test();
+#endif
 
     app_application_ready_to_start_callback();
     if (pwron_case == APP_POWERON_CASE_REBOOT){

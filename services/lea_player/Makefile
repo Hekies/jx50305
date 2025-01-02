@@ -36,6 +36,7 @@ subdir-ccflags-y += \
     $(BLE_STACK_INCLUDES) \
     $(BT_SERVICE_UX_INCLUDES) \
     -I$(BLE_AOB_APP_DIR_PATH)/gaf_audio \
+    $(BES_MULTIMEDIA_INCLUDES) \
     -Iinclude/cmsis_dsp \
     -Iservices/bt_app \
     -Iservices/fs/fat \
@@ -85,9 +86,6 @@ subdir-ccflags-y += \
     -Iutils/crc32 \
     -Iutils/signal_generator \
     -Iutils/rom_utils \
-    -Iservices/multimedia/audio/codec/lc3/inc \
-    -Iservices/multimedia/audio/smf/core/inc \
-    -Iservices/multimedia/audio/smf/core/include \
     -Iservices/multimedia/speech/inc \
     -Iservices/bt_app/a2dp_codecs/include \
     -Iservices/voicepath/gsound/gsound_target \

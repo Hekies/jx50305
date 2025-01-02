@@ -465,6 +465,11 @@ int hal_cmu_reset_set(enum HAL_CMU_MOD_ID_T id)
     return 0;
 }
 
+void BOOT_TEXT_FLASH_LOC hal_cmu_global_reset(void)
+{
+    aoncmu->GBL_RESET_SET = (1 << (HAL_CMU_MOD_GLOBAL - HAL_CMU_AON_MCU));
+}
+
 int hal_cmu_reset_clear(enum HAL_CMU_MOD_ID_T id)
 {
     if (id >= HAL_CMU_MOD_QTY) {

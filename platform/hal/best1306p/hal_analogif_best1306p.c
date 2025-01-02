@@ -250,7 +250,6 @@ int BOOT_TEXT_FLASH_LOC hal_analogif_open(void)
     // The values of the pmu registers 0x100 and 0x00 are not equal
     ana_cs = ISPI_PMU_CS;
     hal_ispi_activate_cs(ana_cs);
-    hal_analogif_page_restore(ISPI_NORMAL_PAGE_REG);
 
     unsigned short chip_id;
 
@@ -260,7 +259,15 @@ int BOOT_TEXT_FLASH_LOC hal_analogif_open(void)
     }
 
     if (GET_BITFIELD(chip_id, ANA_CHIP_ID) != ANA_VAL_CHIP_ID) {
-        return -1;
+        hal_analogif_page_restore(ISPI_NORMAL_PAGE_REG);
+        ret = hal_analogif_reg_read(ANA_REG_CHIP_ID, &chip_id);
+        if (GET_BITFIELD(chip_id, ANA_CHIP_ID) == ANA_VAL_CHIP_ID) {
+            //If the chip ID fails to be read, global reset
+            hal_cmu_global_reset();
+            while(1) {}
+        }else{
+            return -1;
+        }
     }
 
     return 0;

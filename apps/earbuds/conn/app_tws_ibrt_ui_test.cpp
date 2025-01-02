@@ -2111,6 +2111,19 @@ static void app_ibrt_slt_test_mcu_req_32k(const char* param, uint32 len)
 }
 #endif
 
+// #ifdef SINGLE_WIRE_DOWNLOAD
+#include "hal_bootmode.h"
+#include "hal_cmu.h"
+static void app_single_download_test(const char* param, uint32 len)
+{
+    TRACE (1, "%s ",__func__);
+    hal_sw_bootmode_clear(HAL_SW_BOOTMODE_REBOOT);
+    hal_sw_bootmode_set(HAL_SW_BOOTMODE_SINGLE_LINE_DOWNLOAD);
+    pmu_reboot();
+    osDelay(500);
+}
+// #endif
+
 #ifdef SPA_AUDIO_SEC
 #include "tz_audio_process.h"
 #include "ree_audio_process.h"
@@ -2150,12 +2163,14 @@ static void app_ree_audio_process_demo_func_enable_disable(const char* cmd, uint
 */
 const static app_ibrt_test_cmd_table_t app_ibrt_test_cmd_table[]=
 {
-    {"soft_reset", app_ibrt_soft_reset_test},
-    {"reboot_with_delete_nv",  app_ibrt_soft_reset_delete_bt_nv_test},
+    {"soft_reset",                  app_ibrt_soft_reset_test},
+// #ifdef SINGLE_WIRE_DOWNLOAD
+    {"test_single_download",        app_single_download_test},
+// #endif
+    {"reboot_with_delete_nv",       app_ibrt_soft_reset_delete_bt_nv_test},
 #ifdef __IAG_BLE_INCLUDE__
-    {"delete_all_ble_nv_info", app_ibrt_nv_record_ble_delete_all_entry_test},
+    {"delete_all_ble_nv_info",      app_ibrt_nv_record_ble_delete_all_entry_test},
 #endif
-
     {"ib_set_access_mode",          app_ibrt_set_access_mode_test},
     {"ib_enable_bluetooth",         app_ibrt_if_enable_bluetooth_test},
     {"ib_disable_bluetooth",        app_ibrt_if_disable_bluetooth_test},

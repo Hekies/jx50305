@@ -34,10 +34,6 @@
 #include "aob_volume_api.h"
 #include "aob_gatt_cache.h"
 
-#ifdef BLE_BATT_ENABLE
-#include "app_batt.h"
-#endif
-
 /*
  *  Construct a simple data struct firstly,this struct need to refactor continuously
  *
@@ -429,11 +425,11 @@ bool aob_gattc_cache_load(uint8_t con_lid, uint8_t *peer_addr, uint32_t svc_uuid
                       gatt_srv_valid_rec->csis_cli_cfg_bf);
                 result = true;
                 break;
-#ifdef BLE_BATT_ENABLE
-            case GATT_SVC_BATTERY_SERVICE:
-                app_batt_srv_restore_bond_data_req(con_lid, gatt_srv_valid_rec->batt_ntf_cfg_bf);
-                break;
-#endif
+// #ifdef BLE_BATT_ENABLE
+//             case GATT_SVC_BATTERY_SERVICE:
+//                 app_batt_srv_restore_bond_data_req(con_lid, gatt_srv_valid_rec->batt_ntf_cfg_bf);
+//                 break;
+// #endif
             case GATT_SVC_BCAST_AUDIO_SCAN:
             {
                 if (gatt_srv_valid_rec->bass_cfg_bf == 0xFF)

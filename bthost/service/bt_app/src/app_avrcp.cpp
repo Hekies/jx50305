@@ -279,7 +279,7 @@ static void avrcp_event_cmd(uint8_t device_id, btif_avrcp_channel_t *channel,
                         BTIF_AVRCP_ERR_PARM_CONTENT_ERR);
                     break;
                 }
-                btif_avrcp_tg_send_absolute_volume_rsp(channel, cmd_frame->operands[7], cmd_frame->transId, 0);
+                btif_avrcp_tg_send_absolute_volume_rsp(channel, cmd_frame->operands[7], cmd_frame->transId);
             } else if (BTIF_AVRCP_OP_CUSTOM_CMD == cmd_frame->operands[3]) {
                 DEBUG_INFO(2,"(d%x) ::avrcp_callback_CT receive CONTROL CUSTOM_CMD transId:%d",
                                                 device_id, cmd_frame->transId);

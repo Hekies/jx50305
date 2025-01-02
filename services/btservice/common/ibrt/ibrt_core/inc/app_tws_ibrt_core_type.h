@@ -302,6 +302,7 @@ typedef enum {
     //
     RS_TASK_AVRCP_KEY = 15,
     RS_TASK_A2DP_TRIGGER = 16,
+    RS_TASK_USER_PROC = 17,
     RS_TASK_NUM,
 } RS_TASK_ID;
 

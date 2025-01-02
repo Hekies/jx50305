@@ -59,7 +59,7 @@ subdir-ccflags-y += \
     -Iservices/gfps/inc \
     -Iutils/cqueue \
     -Iutils/encrypt \
-    -Imultimedia/inc/audio/codec/sbc/inc \
+    $(BES_MULTIMEDIA_INCLUDES) \
     -Iplatform/drivers/bt \
     -Iapps/key \
     -Iapps/main \

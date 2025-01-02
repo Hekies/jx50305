@@ -58,7 +58,9 @@
 
 #endif
 
+#ifdef IBRT
 #include "app_tws_ibrt.h"
+#endif
 
 #ifdef BLE_CPS_ENABLED
 #include "ble_cycling_power_sens.h"
@@ -3446,7 +3448,7 @@ static void ble_test_start_advertising(const char *Extended_OwnAddrType_Conn_Sca
             return;
         }
     }
-    gap_disable_all_advertising(GAP_ADV_DISABLE_ALL_BY_BLE_TEST);
+    app_ble_stop_adv_generic();
     if (directed)
     {
         if (extended)
@@ -3484,7 +3486,7 @@ static void ble_test_legacy_non_discoverable_adv(void)
     uint8_t adv_handle = GAP_INVALID_ADV_HANDLE;
     gap_dt_buf_t adv_data_buf = {0};
 
-    gap_disable_all_advertising(GAP_ADV_DISABLE_ALL_BY_BLE_TEST);
+    app_ble_stop_adv_generic();
 
     adv_handle = app_ble_legacy_non_discoverable_advertising(BT_ADDR_TYPE_PUBLIC, true, NULL);
 
@@ -3500,7 +3502,7 @@ static void ble_test_legacy_non_discoverable_connectable_adv(void)
     uint8_t adv_handle = GAP_INVALID_ADV_HANDLE;
     gap_dt_buf_t adv_data_buf = {0};
 
-    gap_disable_all_advertising(GAP_ADV_DISABLE_ALL_BY_BLE_TEST);
+    app_ble_stop_adv_generic();
 
     adv_handle = app_ble_legacy_connectable_advertising(BT_ADDR_TYPE_PUBLIC, true, NULL);
 
@@ -3516,7 +3518,7 @@ static void ble_test_legacy_connectable_adv(void)
     uint8_t adv_handle = GAP_INVALID_ADV_HANDLE;
     gap_dt_buf_t adv_data_buf = {0};
 
-    gap_disable_all_advertising(GAP_ADV_DISABLE_ALL_BY_BLE_TEST);
+    app_ble_stop_adv_generic();
 
     adv_handle = app_ble_legacy_connectable_advertising(BT_ADDR_TYPE_PUBLIC, false, NULL);
 
@@ -3532,7 +3534,7 @@ static void ble_test_legacy_scannable_adv(void)
     uint8_t adv_handle = GAP_INVALID_ADV_HANDLE;
     gap_dt_buf_t adv_data_buf = {0};
 
-    gap_disable_all_advertising(GAP_ADV_DISABLE_ALL_BY_BLE_TEST);
+    app_ble_stop_adv_generic();
 
     adv_handle = app_ble_legacy_scannable_advertising(BT_ADDR_TYPE_PUBLIC, true, NULL);
 
@@ -3548,7 +3550,7 @@ static void ble_test_non_discoverable_adv(void)
     uint8_t adv_handle = GAP_INVALID_ADV_HANDLE;
     gap_dt_buf_t adv_data_buf = {0};
 
-    gap_disable_all_advertising(GAP_ADV_DISABLE_ALL_BY_BLE_TEST);
+    app_ble_stop_adv_generic();
 
     adv_handle = app_ble_start_non_discoverable_advertising(BT_ADDR_TYPE_PUBLIC, true, NULL);
 
@@ -3564,7 +3566,7 @@ static void ble_test_non_discoverable_connectable_adv(void)
     uint8_t adv_handle = GAP_INVALID_ADV_HANDLE;
     gap_dt_buf_t adv_data_buf = {0};
 
-    gap_disable_all_advertising(GAP_ADV_DISABLE_ALL_BY_BLE_TEST);
+    app_ble_stop_adv_generic();
 
     adv_handle = app_ble_start_connectable_advertising(BT_ADDR_TYPE_PUBLIC, true, NULL);
 
@@ -3583,7 +3585,7 @@ static void ble_test_connectable_adv(void)
     uint8_t len = 0;
     local_le_name = gap_local_le_name(&len);
 
-    gap_disable_all_advertising(GAP_ADV_DISABLE_ALL_BY_BLE_TEST);
+    app_ble_stop_adv_generic();
 
     adv_handle = app_ble_start_connectable_advertising(BT_ADDR_TYPE_PUBLIC, false, app_ble_server_callback);
 
@@ -3598,7 +3600,7 @@ static void ble_test_connectable_adv(void)
 static void ble_test_decision_adv(void)
 {
     uint8_t adv_handle = GAP_INVALID_ADV_HANDLE;
-    gap_disable_all_advertising(GAP_ADV_DISABLE_ALL_BY_BLE_TEST);
+    app_ble_stop_adv_generic();
 
     gap_adv_param_t adv = {0};
     adv.force_start = true;
@@ -3638,7 +3640,7 @@ static void ble_test_rpa_connectable_adv(void)
     uint8_t len = 0;
     local_le_name = gap_local_le_name(&len);
 
-    gap_disable_all_advertising(GAP_ADV_DISABLE_ALL_BY_BLE_TEST);
+    app_ble_stop_adv_generic();
 
     adv_handle = app_ble_start_connectable_advertising(BT_ADDR_TYPE_RND_IA, false, NULL);
 
@@ -3657,7 +3659,7 @@ static void ble_test_scannable_adv(void)
     gap_dt_buf_t adv_data_buf = {0};
     gap_dt_buf_t scan_rsp_buf = {0};
 
-    gap_disable_all_advertising(GAP_ADV_DISABLE_ALL_BY_BLE_TEST);
+    app_ble_stop_adv_generic();
 
     adv_handle = app_ble_start_scannable_advertising(BT_ADDR_TYPE_PUBLIC, true, NULL);
 
@@ -3674,7 +3676,7 @@ static void ble_test_scannable_adv(void)
 
 static void ble_test_close_all_adv(void)
 {
-    gap_disable_all_advertising(GAP_ADV_DISABLE_ALL_BY_BLE_TEST);
+    app_ble_stop_adv_generic();
 }
 
 #if BLE_PA_SUPPORT
@@ -3822,7 +3824,7 @@ static void ble_test_start_pa(const char *Enable_OwnAddrType_PAWR_PaDataLen_PaDa
         gap_set_pa_enable(pa_adv_handle, false, false);
         pa_adv_handle = GAP_INVALID_ADV_HANDLE;
     }
-    gap_disable_all_advertising(GAP_ADV_DISABLE_ALL_BY_BLE_TEST);
+    app_ble_stop_adv_generic();
     if (enable_pa)
     {
         uint32_t cont_filter_legacy_conn_scan = 0;
@@ -6064,11 +6066,16 @@ static void  cs_test_app_init(const char *cmd_params, const uint32_t params_len)
     cs_register_ctrl_evt_callback(cs_test_app_event_callback);
 }
 
-
 #endif /* BLE_GAP_CS_SUPPORT */
+
+static void  app_ble_stub_adv_start()
+{
+    app_ble_stub_user_init();
+}
 
 static const app_ble_test_handler_t g_app_ble_test_cmd_table[] =
 {
+    {"ble_stub_adv_start",          app_ble_stub_adv_start},
     // ble device
     {"ble_del_record",              ble_test_del_record},
     {"ble_del_all_record",          ble_test_del_all_record},

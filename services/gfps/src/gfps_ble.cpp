@@ -705,7 +705,7 @@ static void gfps_ble_spot_EID_adv_time_handler(const void * param)
     {
         app_ble_add_devices_info_to_resolving();
     }
-    app_ble_start_connectable_adv(BLE_FASTPAIR_SPOT_ADVERTISING_INTERVAL);
+    bes_ble_gap_start_connectable_adv(BLE_FASTPAIR_SPOT_ADVERTISING_INTERVAL);
     hwtimer_stop(spot_EID_adv_timer_id);
 }
 
@@ -1018,7 +1018,7 @@ static uint8_t gfps_ble_write_spot_beacon_actions_hander(uint8_t condix, uint8_t
                 {
                    
                     nv_record_fp_update_spot_adv_eanbled(true);
-                    app_ble_start_connectable_adv(BLE_FASTPAIR_SPOT_ADVERTISING_INTERVAL);
+                    bes_ble_gap_start_connectable_adv(BLE_FASTPAIR_SPOT_ADVERTISING_INTERVAL);
                 }
 
                 //reply;
@@ -1109,7 +1109,7 @@ static uint8_t gfps_ble_write_spot_beacon_actions_hander(uint8_t condix, uint8_t
                      nv_record_fp_update_spot_adv_data(gfps_ble_env.adv_identifer);
                      gfps_ble_spot_generate_hashed_value();
                      nv_record_fp_update_spot_hash_value(gfps_ble_env.hashed_flag);
-                     app_ble_refresh_adv_state(BLE_FASTPAIR_SPOT_ADVERTISING_INTERVAL);
+                     app_ble_refresh_adv_state_generic();
                       
                      uint8_t auth_segment[12];
                      gfps_ble_spot_read_set_beacon_provision_resp beacon_rsp;
@@ -1197,7 +1197,7 @@ static uint8_t gfps_ble_write_spot_beacon_actions_hander(uint8_t condix, uint8_t
             
             nv_record_fp_reset_spot_adv_enable_value();
             nv_record_fp_reset_spot_adv_data();
-            app_ble_start_connectable_adv(BLE_FASTPAIR_SPOT_ADVERTISING_INTERVAL);
+            bes_ble_gap_start_connectable_adv(BLE_FASTPAIR_SPOT_ADVERTISING_INTERVAL);
 
             uint8_t auth_segment[12];
             gfps_ble_spot_clear_EIK_beacon_provision_resp beacon_rsp;
@@ -1502,7 +1502,7 @@ static uint8_t gfps_ble_write_spot_beacon_actions_hander(uint8_t condix, uint8_t
         //refresh adv
         if ( nv_record_fp_get_spot_adv_enable_value() == true)
         {
-             app_ble_refresh_adv_state(BLE_FASTPAIR_SPOT_ADVERTISING_INTERVAL);
+             app_ble_refresh_adv_state_generic();
         }
 
         uint8_t unwanted_track_key[GFPS_RING_KEY_SIZE+8];
@@ -1579,7 +1579,7 @@ static uint8_t gfps_ble_write_spot_beacon_actions_hander(uint8_t condix, uint8_t
         //refresh adv
         if( nv_record_fp_get_spot_adv_enable_value() == true)
         {
-             app_ble_refresh_adv_state(BLE_FASTPAIR_SPOT_ADVERTISING_INTERVAL);
+             app_ble_refresh_adv_state_generic();
         }
 
         uint8_t unwanted_track_key[GFPS_RING_KEY_SIZE+8];
@@ -2342,7 +2342,7 @@ static uint8_t gfps_ble_write_accountkey_hander(uint8_t conidx, uint8_t *param, 
     if (!gfps_is_in_fastpairing_mode())
     {
         // restart the BLE adv if it's retro-active pairing
-        app_ble_refresh_adv_state(BLE_ADVERTISING_INTERVAL);
+        app_ble_refresh_adv_state_generic();
     }
     return BES_GATT_NO_ERR;
 }

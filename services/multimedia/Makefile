@@ -22,6 +22,7 @@ mmlib_obj += audio/process/reverb/src/
 mmlib_obj += audio/process/sidetone/src/
 mmlib_obj += audio/process/sbcplc/src/
 mmlib_obj += audio/process/dynamic_boost/src/
+mmlib_obj += audio/process/dynamic_eq/src/
 mmlib_obj += audio/process/bass_enhancer/src/
 mmlib_obj += audio/process/virtual_surround_process/src/
 mmlib_obj += audio/process/musicplc/
@@ -31,7 +32,7 @@ mmlib_obj += fm/
 endif
 
 ifneq ($(NO_MULTIMEDIA_CODEC),1)
-mmlib_obj += audio/make/
+mmlib_obj += ../../multimedia/libs/
 endif
 
 #mmlib_obj += rbcodec/src/

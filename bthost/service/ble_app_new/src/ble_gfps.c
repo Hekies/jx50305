@@ -664,7 +664,7 @@ void spot_rtc_init(void)
             nv_record_fp_update_spot_adv_data(gfps_ble_get_EID());
             gfps_ble_spot_generate_hashed_value();
             nv_record_fp_update_spot_hash_value(gfps_ble_get_hashed_value());
-            app_ble_start_connectable_adv(BLE_FASTPAIR_SPOT_ADVERTISING_INTERVAL);
+            bes_ble_gap_start_connectable_adv(BLE_FASTPAIR_SPOT_ADVERTISING_INTERVAL);
         }
      }
      else
@@ -710,7 +710,7 @@ void spot_rtc_init(void)
             nv_record_fp_update_spot_adv_data(gfps_ble_get_EID());
             gfps_ble_spot_generate_hashed_value();
             nv_record_fp_update_spot_hash_value(gfps_ble_get_hashed_value());
-            app_ble_start_connectable_adv(BLE_FASTPAIR_SPOT_ADVERTISING_INTERVAL);
+            bes_ble_gap_start_connectable_adv(BLE_FASTPAIR_SPOT_ADVERTISING_INTERVAL);
          }
     }
     else

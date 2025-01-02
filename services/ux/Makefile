@@ -229,14 +229,13 @@ endif
 
 ifeq ($(BLE_BIS_TRANSPORT),1)
 subdir-ccflags-y += \
+    $(BES_MULTIMEDIA_INCLUDES) \
     -Iservices/ux/common/bis_transport/inc \
     -Iservices/multimedia/audio/process/filters/include \
-    -Iservices/multimedia/audio/codec/lc3/inc/ \
     -Iservices/audioflinger \
     -Iservices/audio_bt     \
     -Iservices/audio_process    \
     -Imultimedia/inc/audio/process/filters/include \
-    -Imultimedia/inc/audio/codec/lc3/inc \
     -Itests/anc_usb    \
     -Iapps/common \
     -Iapps/key

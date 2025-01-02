@@ -135,7 +135,7 @@ static void app_bap_bc_sink_cb_big_sync_state(uint16_t pa_sync_hdl, uint8_t big_
         LOG_W("%s no corresponding pa", __func__);
     }
 
-    LOG_I("%s err_code = %d, pa_sync_hdl = 0x%x, big_id = %d, bis_cnt = %d", __func__, err_code, pa_sync_hdl, big_id, bis_cnt);
+    LOG_I("app_bap bc err_code = %d, pa_sync_hdl = 0x%x, big_id = %d, bis_cnt = %d", err_code, pa_sync_hdl, big_id, bis_cnt);
 
     app_gaf_bc_sink_status_ind_t *p_bis_stream_sink_ind = (app_gaf_bc_sink_status_ind_t *)app_gaf_malloc_buff(sizeof(app_gaf_bc_sink_status_ind_t) + sizeof(uint16_t) * bis_cnt);
 
@@ -150,6 +150,7 @@ static void app_bap_bc_sink_cb_big_sync_state(uint16_t pa_sync_hdl, uint8_t big_
         app_gaf_evt_report(APP_GAF_SINK_BIS_SINK_ENABLED_IND, (void *)&big_id, sizeof(uint16_t));
 
         sink_env.sink_state = APP_GAF_BAP_BC_SINK_STATE_ENABLED;
+        sink_env.stream_pos_bf = 0;
 
         uint8_t bis_idx = 0;
 

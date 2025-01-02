@@ -875,6 +875,7 @@ int app_bap_uc_srv_init(void)
         .num_sink_ase_supp = APP_BAP_DFT_ASCS_NB_ASE_CHAR_SINK,
         .num_src_ase_supp = APP_BAP_DFT_ASCS_NB_ASE_CHAR_SRC,
         .auto_cis_disconn = false,
+        .accpet_qos_cis_req = true,
     };
 
     return bap_uc_srv_ascs_init(&ascs_init_cfg, &ascs_evt_cb);

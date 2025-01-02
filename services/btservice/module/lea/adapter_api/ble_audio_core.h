@@ -29,10 +29,6 @@
 extern "C" {
 #endif
 
-#ifdef AOB_MOBILE_ENABLED
-uint8_t ble_audio_discovery_modify_interval(uint8_t con_lid, DISCOVER_OPERATE operate, DISCOVER_SERVICE service);
-#endif
-
 const BLE_AUD_CORE_EVT_CB_T* ble_audio_get_evt_cb(void);
 
 void ble_audio_mobile_sm_send_event_by_conidx(uint8_t conidx,BLE_MOBILE_CONN_EVENT event,uint32_t param0 ,uint32_t param1);
@@ -68,7 +64,7 @@ void ble_mobile_connect_failed(bool is_failed);
 
 bool ble_mobile_is_connect_failed(void);
 
-void ble_audio_mobile_conn_next_paired_dev(ble_bdaddr_t* bdaddr);
+uint8_t ble_audio_discovery_modify_interval(uint8_t con_lid, DISCOVER_OPERATE operate, DISCOVER_SERVICE service);
 
 #endif
 

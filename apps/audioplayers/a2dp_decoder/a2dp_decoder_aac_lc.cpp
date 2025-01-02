@@ -897,11 +897,13 @@ int a2dp_audio_aac_lc_packet_adjust(uint32_t buffer_bytes)
 
 #ifdef IBRT
     refill_subframes = app_tws_ibrt_audio_analysis_get_refill_frames();
+    app_tws_ibrt_audio_analysis_update_refill_frames(-refill_subframes);
 #endif
 
     if((refill_subframes != 0)&&(a2dp_audio_context_p->adjust_frame_cnt_after_no_cache ==0))
+    {
         a2dp_audio_context_p->adjust_frame_cnt_after_no_cache = refill_subframes;
-
+    }
     if(a2dp_audio_context_p->adjust_frame_cnt_after_no_cache < 0)
     {
         if(a2dp_audio_list_length(list) > 0)

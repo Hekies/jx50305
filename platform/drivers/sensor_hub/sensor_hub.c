@@ -21,40 +21,22 @@
 #include "hal_cmu.h"
 #include "hal_dma.h"
 #include "hal_mcu2sens.h"
-#ifdef SENS_FLASH_BOOT
-#include "hal_norflash.h"
-#endif
 #include "hal_psc.h"
 #include "hal_timer.h"
 #include "hal_trace.h"
 #include "rx_sens_trc.h"
 #include "string.h"
-
-#ifndef SENS_FLASH_BOOT_STRUCT_ADDR
-#define SENS_FLASH_BOOT_STRUCT_ADDR         SENS_FLASH_NC_BASE
-#endif
+#include "system_subsys.h"
 
 extern uint32_t __sensor_hub_code_start_flash[];
 extern uint32_t __sensor_hub_code_end_flash[];
 
-int sensor_hub_open(SENSOR_HUB_RX_IRQ_HANDLER rx_hdlr, SENSOR_HUB_TX_IRQ_HANDLER tx_hdlr)
+int sensor_hub_open_withipc(SENSOR_HUB_RX_IRQ_HANDLER rx_hdlr, SENSOR_HUB_TX_IRQ_HANDLER tx_hdlr, uint8_t with_ipc)
 {
     uint32_t code_start;
     POSSIBLY_UNUSED int ret;
     uint32_t entry;
     uint32_t sp;
-
-#ifndef SENS_FLASH_BOOT
-    struct HAL_DMA_CH_CFG_T dma_cfg;
-    enum HAL_DMA_RET_T dma_ret;
-    uint32_t remains;
-
-    TR_INFO(0, "%s: code_start_flash=%p code_end_flash=%p", __FUNCTION__, __sensor_hub_code_start_flash, __sensor_hub_code_end_flash);
-
-    if (__sensor_hub_code_end_flash - __sensor_hub_code_start_flash < 2) {
-        return 1;
-    }
-#endif
 
     hal_psc_sens_enable();
     hal_cmu_sens_clock_enable();
@@ -90,15 +72,42 @@ int sensor_hub_open(SENSOR_HUB_RX_IRQ_HANDLER rx_hdlr, SENSOR_HUB_TX_IRQ_HANDLER
         return 1;
     }
 #else
-    code_start = *(__sensor_hub_code_end_flash - 1);
-    remains = __sensor_hub_code_end_flash - __sensor_hub_code_start_flash - 1;
-    TR_INFO(0, "%s: code_start=0x%X len=0x%X (%u)", __FUNCTION__, code_start, remains * 4, remains * 4);
+    struct HAL_DMA_CH_CFG_T dma_cfg;
+    enum HAL_DMA_RET_T dma_ret;
+    uint32_t addr;
+    uint32_t len;
+    uint32_t load_start;
+    uint32_t remains;
+    int check_magic;
+    const struct SUBSYS_IMAGE_DESC_T *desc;
+
+#ifdef SENS_LOAD_FLASH_ADDR
+    addr = SENS_LOAD_FLASH_ADDR;
+    len = SENS_LOAD_FLASH_SIZE;
+    check_magic = true;
+#else
+    addr = (uint32_t)__sensor_hub_code_start_flash;
+    len = (uint32_t)__sensor_hub_code_end_flash - addr;
+    check_magic = false;
+#endif
+    TR_INFO(0, "%s: addr=0x%08X len=0x%X (%u)", __func__, addr, len, len);
+
+    ret = subsys_loader_check_image(addr, len, check_magic);
+    ASSERT(ret == 0, "%s: Failed to check image: %d", __func__, ret);
+
+    desc = subsys_loader_get_image_desc(addr);
+    ASSERT(desc->type == SUBSYS_IMAGE_TYPE_SIMPLE, "%s: Bad image type: %d", __func__, desc->type);
+
+    load_start = addr + desc->code_start_offset;
+    code_start = desc->u.exec_addr;
+    remains = (desc->image_size - desc->code_start_offset) / sizeof(uint32_t);
+    TR_INFO(0, "%s: load_start=0x%08X code_start=0x%08X remains=0x%X (%u)", __func__, load_start, code_start, remains, remains);
 
     memset(&dma_cfg, 0, sizeof(dma_cfg));
     dma_cfg.dst_periph = HAL_GPDMA_MEM;
     dma_cfg.ch = hal_dma_get_chan(dma_cfg.dst_periph, HAL_DMA_LOW_PRIO);
     if (dma_cfg.ch == HAL_DMA_CHAN_NONE) {
-        memcpy((void *)code_start, __sensor_hub_code_start_flash, remains * sizeof(__sensor_hub_code_start_flash[0]));
+        memcpy((void *)code_start, (void *)load_start, remains * sizeof(uint32_t));
     } else {
         dma_cfg.dst_bsize = HAL_DMA_BSIZE_4;
         dma_cfg.dst_width = HAL_DMA_WIDTH_WORD;
@@ -110,7 +119,7 @@ int sensor_hub_open(SENSOR_HUB_RX_IRQ_HANDLER rx_hdlr, SENSOR_HUB_TX_IRQ_HANDLER
         dma_cfg.try_burst = false;
 
         dma_cfg.dst = code_start;
-        dma_cfg.src = (uint32_t)__sensor_hub_code_start_flash;
+        dma_cfg.src = load_start;
 
         while (remains > 0) {
             if (remains > HAL_DMA_MAX_DESC_XFER_SIZE) {
@@ -133,24 +142,40 @@ int sensor_hub_open(SENSOR_HUB_RX_IRQ_HANDLER rx_hdlr, SENSOR_HUB_TX_IRQ_HANDLER
     }
 #endif
 
-#ifndef NO_SENS_IPC_WHEN_OPEN
-    ret = hal_mcu2sens_open(HAL_MCU2SENS_ID_0, rx_hdlr, tx_hdlr, false);
-    ASSERT(ret == 0, "hal_mcu2sens_open failed: %d", ret);
+    ASSERT(code_start > SENS_RAM_BASE && code_start < (SENS_RAM_BASE + SENS_RAM_SIZE),
+           "Invalid SENSOR RAM config!!! code_start %08x (RAM base %08x size %08x)",
+            code_start, SENS_RAM_BASE, SENS_RAM_SIZE);
 
-    ret = hal_mcu2sens_start_recv(HAL_MCU2SENS_ID_0);
-    ASSERT(ret == 0, "hal_mcu2sens_start_recv failed: %d", ret);
+    if (with_ipc)
+    {
+        ret = hal_mcu2sens_open(HAL_MCU2SENS_ID_0, rx_hdlr, tx_hdlr, false);
+        ASSERT(ret == 0, "hal_mcu2sens_open failed: %d", ret);
+
+        ret = hal_mcu2sens_start_recv(HAL_MCU2SENS_ID_0);
+        ASSERT(ret == 0, "hal_mcu2sens_start_recv failed: %d", ret);
 
 #ifdef SENS_TRC_TO_MCU
-    sensor_hub_trace_server_open();
+        sensor_hub_trace_server_open();
 #endif
-#endif
-
+    }
     sp = SENS_MAILBOX_BASE;
-    entry = code_start | 1;
+    entry = RAM_TO_RAMX(code_start | 1);
 
     hal_cmu_sens_start_cpu(sp, entry);
 
     return 0;
+}
+
+
+
+int sensor_hub_open(SENSOR_HUB_RX_IRQ_HANDLER rx_hdlr, SENSOR_HUB_TX_IRQ_HANDLER tx_hdlr)
+{
+    return sensor_hub_open_withipc(rx_hdlr, tx_hdlr, true);
+}
+
+int sensor_hub_opened(void)
+{
+    return hal_mcu2sens_opened(HAL_MCU2SENS_ID_0);
 }
 
 int sensor_hub_close(void)

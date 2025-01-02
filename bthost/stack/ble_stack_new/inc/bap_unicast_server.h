@@ -164,6 +164,8 @@ typedef struct bap_uc_srv_init_cfg
     uint8_t num_src_ase_supp;
     /// Auto disconnect cis when stream is close
     bool auto_cis_disconn;
+    /// Accept cis request when ase is in qos configured state
+    bool accpet_qos_cis_req;
 } bap_uc_srv_init_cfg_t;
 
 #endif /// (BAP_ASCS_ENABLE)

@@ -25,16 +25,6 @@
 /******************************type defination******************************/
 typedef enum
 {
-    // Unknow role
-    BT_SVC_LEA_BC_ROLE_UNKNOW = 0,
-    // BIS Source role
-    BT_SVC_LEA_BC_ROLE_SRC,
-    // BIS Sink role
-    BT_SVC_LEA_BC_ROLE_SINK,
-} BT_SVC_LEA_BC_ROLE_E;
-
-typedef enum
-{
     // Module closed state
     BT_SVC_LEA_BC_SRC_STATE_CLOSE = 0,
     // Module opened state
@@ -220,11 +210,9 @@ typedef struct
 
 typedef struct
 {
-    /// bis transport module state @APP_BIS_TRAN_STATE_E
+    /// bis transport module state 
     uint8_t state;
-    /// bis transport module state @APP_BIS_TRAN_ROLE_E
-    uint8_t role;
-    /// bis transport module state @APP_BIS_TRAN_ROLE_E
+    /// bis transport module input_type
     uint8_t input_type;
 } bt_svc_lea_bc_src_get_info_t;
 

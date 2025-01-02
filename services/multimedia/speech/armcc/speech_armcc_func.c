@@ -19,7 +19,6 @@
 * The reason is gcc and armcc generate different names for standard math lib. So we need to do a wrap for armcc function
 */
 #include "math.h"
-#include "assert.h"
 
 float __hardfp_logf (float x) { return logf(x); }
 float __hardfp_expf (float x) { return expf(x); }

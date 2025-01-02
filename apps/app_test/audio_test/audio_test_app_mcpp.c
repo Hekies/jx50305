@@ -89,7 +89,7 @@ typedef enum {
     AUDIO_TEST_APP_MCPP_SER_HIFI4,
     AUDIO_TEST_APP_MCPP_SER_SENSER,
     AUDIO_TEST_APP_MCPP_SER_M55_HIFI4,
-
+    AUDIO_TEST_APP_MCPP_SER_CP_SUBSYS,
 } AUDIO_TEST_APP_MCPP_SER_QTY;
 
 static AUDIO_TEST_APP_MCPP_SER_QTY g_mcpp_server_list = AUDIO_TEST_APP_MCPP_SER_NONE;
@@ -232,7 +232,8 @@ static int audio_test_app_mcpp_start(bool on)
             dsp_cfg.capture.core_server = APP_MCPP_CORE_M55;
         } else if (g_mcpp_server_list == AUDIO_TEST_APP_MCPP_SER_SENSER) {
             dsp_cfg.capture.core_server = APP_MCPP_CORE_SENS;
-            TRACE(0,"[%s] line = %d", __func__, __LINE__);
+        } else if (g_mcpp_server_list == AUDIO_TEST_APP_MCPP_SER_CP_SUBSYS) {
+            dsp_cfg.capture.core_server = APP_MCPP_CORE_CP_SUBSYS;
         }
 
         dsp_cfg.playback.stream_enable = false;
@@ -324,6 +325,8 @@ int32_t audio_test_app_mcpp(const char *cmd)
         audio_test_app_mcpp_status = true;
         if (!strncmp(cmd + strlen("on "), "M55_HIFI4", strlen("M55_HIFI4"))) {
             g_mcpp_server_list = AUDIO_TEST_APP_MCPP_SER_M55_HIFI4;
+        } else if (!strncmp(cmd + strlen("on "), "CP_SUBSYS", strlen("CP_SUBSYS"))) {
+            g_mcpp_server_list = AUDIO_TEST_APP_MCPP_SER_CP_SUBSYS;
         } else if (!strncmp(cmd + strlen("on "), "M55", strlen("M55"))) {
             g_mcpp_server_list = AUDIO_TEST_APP_MCPP_SER_M55;
         } else if (!strncmp(cmd + strlen("on "), "SENSER", strlen("SENSER"))) {

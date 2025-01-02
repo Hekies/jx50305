@@ -254,11 +254,7 @@ struct besbt_cfg_t besbt_cfg = {
     .a2dp_sink_enable = false,
 #endif
 #endif
-#if defined (A2DP_LHDC_V3) || defined (A2DP_SOURCE_LHDC_ON)
     .lhdc_v3 = true,
-#else
-    .lhdc_v3 = false,
-#endif
     .hfp_ag_pts_enable = false,
     .hfp_ag_pts_ecs_01 = false,
     .hfp_ag_pts_ecs_02 = false,

@@ -23,13 +23,9 @@
 
 #define CHECK_SIZE_TYPE(dataType, nBytes)       typedef POSSIBLY_UNUSED char bes_##dataType[(sizeof(dataType) == (nBytes)) ? 1 : -1]
 
-#ifdef LEA_FOUR_CIS_ENABLED
-#define AOB_COMMON_MOBILE_CONNECTION_MAX        (4)
-#define AOB_COMMON_MAX_NUM_OF_MOBILE_CONNECT_TO (4)
-#else
-#define AOB_COMMON_MOBILE_CONNECTION_MAX        (2)
-#define AOB_COMMON_MAX_NUM_OF_MOBILE_CONNECT_TO (2)
-#endif
+#define AOB_COMMON_MOBILE_CONNECTION_MAX        (BLE_AUDIO_CONNECTION_CNT)
+#define AOB_COMMON_MAX_NUM_OF_MOBILE_CONNECT_TO (BLE_AUDIO_CONNECTION_CNT)
+
 #define AOB_COMMON_ATC_CSIS_RSI_LEN             (6)
 
 #define AOB_COMMON_CODEC_ID_LEN                 (5)

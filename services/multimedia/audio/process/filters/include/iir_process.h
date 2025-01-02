@@ -92,6 +92,8 @@ void get_iir_coef(IIR_CFG_T *cfg, int iir_idx, int sample_rate, float *coef);
 
 uint32_t iir_cfg_find_peak_needed_size(uint32_t stages, int32_t nfft);
 
+void iir_cfg_sos2arm(enum AUD_SAMPRATE_T sample_rate, const IIR_CFG_T* cfg, float *pCoeffs);
+
 float iir_cfg_find_peak(enum AUD_SAMPRATE_T sample_rate, const IIR_CFG_T* cfg, int32_t nfft, float *peak_idx, float *work_buffer);
 
 #ifdef __cplusplus

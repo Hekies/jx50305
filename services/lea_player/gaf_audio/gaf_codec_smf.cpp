@@ -45,7 +45,6 @@
 #include "SmfFCC.h"
 #include "SmfExitDestroy.h"
 #include "SmfHash.h"
-#include "smf_cmd.h"
 
 #ifdef BLE_SMF
 using namespace smf;

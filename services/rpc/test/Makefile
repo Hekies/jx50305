@@ -13,8 +13,7 @@ endif
 
 subdir-ccflags-y += -Iplatform/hal \
 					-Iutils/cqueue \
-					-Iservices/multimedia/audio/codec/sbc/src/inc \
-					-Iservices/multimedia/audio/codec/sbc/inc \
+					$(BES_MULTIMEDIA_INCLUDES) \
 					-Iservices/bt_if_enhanced/inc \
 					-Iservices/rpc/inc
 

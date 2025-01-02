@@ -53,7 +53,7 @@ subdir-ccflags-y += \
     -Iapps/bt_sync \
     -Iapps/common \
     -Iservices/audio_dump/include \
-    -Imultimedia/inc/audio/codec/lc3/inc \
+    $(BES_MULTIMEDIA_INCLUDES) \
     -Iutils/hwtimer_list \
     -Iutils/lockcqueue \
     -Iplatform/drivers/ana \

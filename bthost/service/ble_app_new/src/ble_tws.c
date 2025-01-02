@@ -159,7 +159,7 @@ void ble_role_update(uint8_t newRole)
     {
         gap_terminate_all_ble_connection();
     }
-    app_ble_refresh_adv_state(BLE_ADVERTISING_INTERVAL);
+    app_ble_refresh_adv_state_generic();
 #endif
 #endif
 }

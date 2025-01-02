@@ -14,9 +14,6 @@ obj-y += a2dp_decoder_aac_lc.o
 ifeq ($(OPT_LEVEL),)
 CFLAGS_a2dp_decoder_aac_lc.o += -O3
 endif
-AAC_INCLUDES = -Iservices/multimedia/audio/codec/aac/inc
-else
-AAC_INCLUDES =
 endif
 
 ifeq ($(A2DP_SCALABLE_ON),1)
@@ -66,10 +63,6 @@ obj-y += a2dp_decoder_lc3.o
 ifeq ($(OPT_LEVEL),)
 #CFLAGS_a2dp_decoder_lc3.o += -O3
 endif
-LC3_INCLUDES =  \
-	-Iservices/multimedia/audio/codec/lc3/inc
-else
-LC3_INCLUDES =
 endif
 
 else
@@ -78,8 +71,7 @@ ifeq ($(OPT_LEVEL),)
 CFLAGS_a2dp_decoder_smf.o += -O3
 endif
 SMF_INCLUDES :=  
-SMF_INCLUDES += -Iservices/multimedia/audio/smf/core/inc 
-SMF_INCLUDES += -Iservices/multimedia/audio/smf/core/include
+SMF_INCLUDES += $(BES_MULTIMEDIA_INCLUDES)
 SMF_INCLUDES += -DA2DP_SMF=1
 endif
 
@@ -131,7 +123,7 @@ ccflags-y := \
 	-Iservices/audio_manager \
 	-Iapps/earbuds/conn
 
-ccflags-y += -Iservices/multimedia/audio/codec/sbc/inc
+ccflags-y += $(BES_MULTIMEDIA_INCLUDES)
 
 ifeq ($(A2DP_LHDC_ON),1)
 ccflags-y += -Iservices/bt_if_enhanced/lhdc_license

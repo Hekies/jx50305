@@ -99,6 +99,21 @@ typedef struct
 
 }ble_audio_core_config;
 
+#ifdef AOB_MOBILE_ENABLED
+typedef struct
+{
+    // true: slave address will be set as dongle role
+    // false: device role is determined by address of g_tws_pairing_info
+    uint8_t lea_central_pairing_enable : 1;
+    // true: audio output switch to PC if there is no link exist 
+    // false: Even without a link, the audio doesn't switch to the PC
+    uint8_t audio_routing_on_link : 1;
+    uint8_t rfu : 6;
+    //mobile_reconnect_timeout
+    uint32_t mobile_reconnect_timeout;
+} ble_audio_mobile_core_config;
+#endif
+
 typedef struct
 {
     uint16_t                     sample_rate;
@@ -288,7 +303,7 @@ void lea_ase_stm_send_msg(uint8_t ase_lid, LEA_ASE_STM_EVENT_E evt, uint32_t par
 
 uint8_t lea_ase_have_sm_by_ase_lid(uint8_t ase_lid);
 
-void ble_audio_mobile_conn_next_paired_dev(ble_bdaddr_t* bdaddr);
+bool ble_audio_mobile_conn_next_paired_dev(ble_bdaddr_t* bdaddr);
 
 void ble_ase_stm_set_ase_stm_num_to_use(uint8_t con_lid, uint8_t ase_num);
 
@@ -312,6 +327,9 @@ bool ble_audio_mobile_conn_reconnect_dev(ble_bdaddr_t* bdaddr);
 void ble_audio_mobile_conn_sm_send_event_by_conidx(uint8_t conidx, BLE_MOBILE_CONNECT_EVENT event, uint32_t param0, uint32_t param1);
 
 void ble_audio_mobile_conn_sm_send_event_by_addr(ble_bdaddr_t* bdaddr, BLE_MOBILE_CONNECT_EVENT event, uint32_t param0, uint32_t param1);
+
+ble_audio_mobile_core_config* ble_audio_mobile_get_core_config();
+
 #endif
 
 #ifdef __cplusplus

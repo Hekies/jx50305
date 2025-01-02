@@ -1206,9 +1206,9 @@ static void app_ble_continue_recv_peer_ltk_req(void *priv, const gap_bond_sec_t 
     gap_conn_item_t *conn = gap_get_conn_item(connhdl);
 
     /// TODO:connection may changed during resolving proc
-    if (conn == NULL)
+    if (conn == NULL || record == NULL)
     {
-        CO_LOG_ERR_1(BT_STS_INVALID_CONN_HANDLE, connhdl);
+        CO_LOG_ERR_2(BT_STS_RESOLVE_RPA_FAILED, connhdl, record);
         gap_reply_peer_ltk_request(connhdl, true, NULL);
         return;
     }
@@ -3196,7 +3196,18 @@ static void app_ble_impl_refresh_adv(void)
 
 void app_ble_impl_stop_adv(void)
 {
-    gap_disable_all_advertising(GAP_ADV_DISABLE_BY_APP_BLE);
+    ble_global_t *g = ble_get_global();
+    ble_adv_activity_t *adv = NULL;
+    int i = 0;
+
+    for (i = 0; i < ARRAY_SIZE(g->adv); i += 1)
+    {
+        adv = g->adv + i;
+        if (adv->adv_is_started)
+        {
+            app_ble_disable_advertising(adv->adv_handle);
+        }
+    }
 }
 
 void app_ble_refresh_adv_state_generic(void)
@@ -3213,23 +3224,8 @@ void app_ble_start_adv_generic(void)
 
 void app_ble_stop_adv_generic(void)
 {
+    CO_LOG_INFO_S_1(BT_STS_TERMINATE, TADV, CO_LR_ADDRESS);
     bt_defer_call_func_0(app_ble_impl_stop_adv);
-}
-
-void app_ble_start_connectable_adv(uint16_t advInterval)
-{
-#ifndef CUSTOMER_DEFINE_ADV_DATA
-    CO_LOG_INFO_S_1(BT_STS_START_CONN_ADV, FADV, CO_LR_ADDRESS);
-    bt_defer_call_func_0(app_ble_impl_refresh_adv);
-#endif
-}
-
-void app_ble_refresh_adv_state(uint16_t advInterval)
-{
-#ifndef CUSTOMER_DEFINE_ADV_DATA
-    CO_LOG_INFO_S_1(BT_STS_REFRESH_ADV_STATE, FADV, CO_LR_ADDRESS);
-    bt_defer_call_func_0(app_ble_impl_refresh_adv);
-#endif
 }
 
 BLE_ADV_ACTIVITY_USER_E app_ble_param_get_actv_user_from_adv_user(BLE_ADV_USER_E user)
@@ -3315,11 +3311,9 @@ POSSIBLY_UNUSED static void app_ble_stub_user_data_fill_handler(void *param)
 
 void app_ble_stub_user_init(void)
 {
-#if (BLE_AUDIO_ENABLED == 0)
     TRACE(0, "%s", __func__);
     app_ble_register_data_fill_handle(USER_STUB, (BLE_DATA_FILL_FUNC_T)app_ble_stub_user_data_fill_handler, false);
     ble_core_enable_stub_adv();
-#endif
 }
 
 typedef struct {
@@ -3962,20 +3956,7 @@ bool app_ble_check_need_start_mtu_exchange(const gap_conn_item_t *conn)
         return true;
     }
 
-    if (!gatt_is_user_profile_registered())
-    {
-        return false;
-    }
-
-    if (conn->adv_handle == BLE_GFPS_ADV_HANDLE || conn->adv_handle == BLE_SPOT_ADV_HANDLE)
-    {
-        return false;
-    }
-
-    // For no gfps and spot situations:
-    // 1.No nonded device or rpa resolving can start mtu exec
-    // 2.Bonded device should not start mtu exec to avoid 0x3D
-    return (conn->sec.device_bonded == false);
+    return false;
 }
 
 #ifdef CFG_SEC_CON
@@ -4832,7 +4813,7 @@ static int app_ble_gatt_server_callback(gatt_svc_t *svc, gatt_server_event_t eve
             }
             else if (c == g_gap_service_appearance)
             {
-                uint8_t appearance[2] = {CO_SPLIT_UINT16_LE(GATT_APPEARANCE_GENERIC_WEARABLE_AUDIO_DEVICE)};
+                uint8_t appearance[2] = {CO_SPLIT_UINT16_LE(APPEARANCE_VALUE)};
                 gatts_write_read_rsp_data(p->ctx, appearance, sizeof(uint16_t));
                 return true;
             }

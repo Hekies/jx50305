@@ -18,6 +18,7 @@
 
 #include "plat_addr_map.h"
 
+#if !defined(CHIP_ROLE_CP)
 #define AUDMA_PERIPH_NUM                        16
 #define GPDMA_PERIPH_NUM                        16
 
@@ -123,5 +124,6 @@ static const enum HAL_DMA_PERIPH_T gpdma_fifo_periph[GPDMA_PERIPH_NUM] = {
     HAL_GPDMA_UART2_TX,
 };
 
+#endif
 #endif
 

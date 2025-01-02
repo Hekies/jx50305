@@ -29,10 +29,8 @@ subdir-ccflags-y += \
     $(BLE_APP_INCLUDES) \
     $(BLE_STACK_INCLUDES) \
     $(BT_SERVICE_UX_INCLUDES) \
+    $(BES_MULTIMEDIA_INCLUDES) \
     -Iutils/list \
-    -Imultimedia/inc/ \
-    -Imultimedia/inc/audio/codec/sbc/inc \
-    -Imultimedia/audio/codec/sbc/src/inc \
     -Iservices/ble_audio/ble_audio_core/inc
 
 ifeq ($(BES_OTA),1)

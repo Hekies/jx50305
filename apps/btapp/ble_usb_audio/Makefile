@@ -47,6 +47,6 @@ subdir-ccflags-y += \
     $(BLE_STACK_INCLUDES) \
     -Iutils/list \
     -Iutils/hsm \
-    -Iservices/multimedia/audio/codec/lc3/inc \
+    $(BES_MULTIMEDIA_INCLUDES) \
     -Iapps/bt_sync \
     -Iapps/main

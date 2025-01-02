@@ -70,9 +70,7 @@ subdir-ccflags-y += \
     -Iutils/crc16 \
     -Iutils/crc32 \
     -Iutils/rom_utils \
-    -Iservices/multimedia/audio/codec/lc3/inc \
-    -Iservices/multimedia/audio/codec/sbc/ \
-    -Iservices/multimedia/audio/codec/sbc/inc \
+    $(BES_MULTIMEDIA_INCLUDES) \
     -Iservices/bt_app/a2dp_codecs/include \
     -Iservices/voicepath/gsound/gsound_target \
     -Iservices/ota \
@@ -87,4 +85,9 @@ subdir-ccflags-y += \
 ifeq ($(GFPS_ENABLE),1)
 ccflags-y += \
     -Iservices/gfps/inc
+endif
+
+ifeq ($(BT_USB_AUDIO_DUAL_MODE),1)
+ccflags-y += \
+    -Iapps/btusbaudio
 endif

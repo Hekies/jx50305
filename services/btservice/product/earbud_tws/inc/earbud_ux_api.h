@@ -651,6 +651,36 @@ bool app_ibrt_if_is_tws_addr(const uint8_t* pBdAddr);
 *****************************************************************************/
 void app_ibrt_if_register_report_remoteDevice_name_callback(earbud_ux_remote_name_Callback_t callback);
 
+/*****************************************************************************
+ Description  : Set the protection time for the user program,
+                during which the earphones will not be tws switch
+
+ Input        : None
+ Output       : None
+ Return Value :
+
+ History        :
+ Date         : 2024/12/13
+ Author       : bestechnic
+ Modification : Add an interface
+*****************************************************************************/
+bool app_ibrt_if_user_rs_task_set(uint16_t life_cycle);
+
+/*****************************************************************************
+ Description  : Clear the protection for the user program,
+                during which the earphones will can tws switch
+
+ Input        : None
+ Output       : None
+ Return Value :
+
+ History        :
+ Date         : 2024/12/13
+ Author       : bestechnic
+ Modification : Add an interface
+*****************************************************************************/
+void app_ibrt_if_user_rs_task_clr(void);
+
 #ifdef __cplusplus
 }
 #endif

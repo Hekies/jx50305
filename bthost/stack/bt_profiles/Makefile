@@ -124,8 +124,7 @@ subdir-ccflags-y += \
     $(BT_SERVICE_UX_INCLUDES) \
     -Iutils/lockcqueue \
     -Iapps/key \
-    -Imultimedia/inc/audio/codec/sbc/inc \
-    -Imultimedia/audio/codec/sbc/src/inc \
+    $(BES_MULTIMEDIA_INCLUDES) \
     -Iapps/audioplayers \
     -I$(BT_ROM_DBG_PATH) \
     -Ibthost/service/ble_app_new/inc \

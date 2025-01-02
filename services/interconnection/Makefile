@@ -46,7 +46,7 @@ subdir-ccflags-y += -Iplatform/drivers/ana \
 					-Iservices/interconnection/umm_malloc \
 					-Iservices/ota \
 					-Iservices/norflash_api \
-					-Iservices/multimedia/opus121/include \
+					$(BES_MULTIMEDIA_INCLUDES) \
 					-Iservices/multimedia/speech/application/Pcm8kCvsd/include \
 					-Iservices/multimedia/speech/codec/codecs/adpcm \
 					-Iservices/multimedia/speech/process/lc_mmse_ns/include \

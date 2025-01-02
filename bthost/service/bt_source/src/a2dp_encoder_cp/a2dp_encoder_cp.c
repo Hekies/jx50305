@@ -34,11 +34,7 @@
 
 #define CP_IN_CACHE_SIZE                (1024 * 10)
 
-#if defined(A2DP_LHDC_V3)
 #define CP_HEAP_MIN_SIZE                (1024 * 64)
-#else
-#define CP_HEAP_MIN_SIZE                (1024 * 32)
-#endif
 
 #define CP_SYS_HEAP_MIN_SIZE            (1024)
 

@@ -77,7 +77,7 @@ subdir-ccflags-y += \
     -Iservices/app_ai/inc \
     -Iservices/app_custom \
     -Iservices/app_custom/ble_custom \
-    -Imultimedia/inc/audio/codec/lc3/inc \
+    $(BES_MULTIMEDIA_INCLUDES) \
     -Iservices/bt_app/a2dp_codecs/include \
     -Iservices/voicepath/gsound/gsound_target \
     -Ithirdparty/tile \

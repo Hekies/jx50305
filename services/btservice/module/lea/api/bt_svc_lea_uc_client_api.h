@@ -57,6 +57,21 @@ typedef struct
     BLE_ADDR_INFO_T         peer_ble_addr;
 } AOB_MOBILE_PHONE_INFO_T;
 
+typedef struct
+{
+    // true: slave address will be set as dongle role
+    // false: device role is determined by address of g_tws_pairing_info
+    uint8_t lea_central_pairing_enable : 1;
+    // true: audio output switch to PC if there is no link exist 
+    // false: Even without a link, the audio doesn't switch to the PC
+    uint8_t audio_routing_on_link : 1;
+    uint8_t rfu : 6;
+    //mobile_reconnect_timeout
+    uint32_t mobile_reconnect_timeout;
+}ble_audio_mobile_core_config;
+
+typedef void (*CallbackFunction)(void);
+
 /****************************function declearation**************************/
 void bt_svc_lea_uc_client_info_init(void);
 void bt_svc_lea_uc_client_info_connected_set(uint8_t conidx, uint8_t* earbud_ble_addr, uint8_t earbud_addr_type);
@@ -91,13 +106,19 @@ void bt_svc_lea_uc_client_connect_failed(bool is_failed);
 
 bool bt_svc_lea_uc_client_is_connect_failed(void);
 
-void bt_svc_lea_uc_client_conn_next_paired_dev(ble_bdaddr_t* bdaddr);
+bool bt_svc_lea_uc_client_conn_next_paired_dev(ble_bdaddr_t *bdaddr);
 
 void bt_svc_lea_uc_client_start_connect(void);
 
 uint8_t bt_svc_lea_uc_client_discovery_modify_interval(uint8_t con_lid, DISCOVER_OPERATE operate, DISCOVER_SERVICE service);
 
 void bt_svc_lea_uc_client_core_register_event_cb(const BLE_AUD_MOB_CORE_EVT_CB_T *cb);
+
+ble_audio_mobile_core_config* bt_svc_lea_uc_client_get_core_config();
+
+#ifdef BLE_USB_AUDIO_SUPPORT
+void bt_svc_lea_uc_client_register_usb_init(CallbackFunction callback);
+#endif
 
 #endif
 

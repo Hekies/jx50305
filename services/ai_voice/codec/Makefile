@@ -38,9 +38,9 @@ subdir-ccflags-y +=	\
 	-Iservices/app_ai/voice_sbc \
 	-Iservices/ai_voice/codec/opus121/include \
 	-Iservices/multimedia/speech/inc \
-	-Iservices/multimedia/audio/codec/sbc/sbc/inc \
 	-Iservices/bt_app \
 	$(BLUETOOTH_ADAPTER_INCLUDES) \
+	$(BES_MULTIMEDIA_INCLUDES) \
 	-Iutils/cqueue \
 	-Iutils/heap \
 	-Iutils/lockcqueue \

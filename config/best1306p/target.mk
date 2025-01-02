@@ -29,11 +29,6 @@ FLASH_CHIP	?= ALL
 # GD25Q32C
 # ALL
 
-export SDK_WITH_USER_PROGRAM ?= 1
-ifeq ($(SDK_WITH_USER_PROGRAM), 1)
-KBUILD_CPPFLAGS += -DSDK_WITH_USER_PROGRAM
-endif
-
 export INTERSYS_DEBUG ?= 1
 
 export FORCE_SIGNALINGMODE ?= 0
@@ -70,13 +65,13 @@ SW_IIR_PROMPT_EQ_PROCESS ?= 0
 
 HW_DAC_IIR_EQ_PROCESS ?= 1
 
-IIR_EQ_PROCESS_LR_2CH ?= 1
+IIR_EQ_PROCESS_LR_2CH ?= 0
 
 HW_IIR_EQ_PROCESS ?= 0
 
 HW_DC_FILTER_WITH_IIR ?= 0
 
-AUDIO_DYNAMIC_BOOST ?= 0
+AUDIO_DYNAMIC_BOOST ?= 1
 
 AUDIO_DRC ?= 0
 
@@ -137,10 +132,10 @@ SBC_FUNC_IN_ROM ?= 0
 ifneq ($(filter 1 ,$(ARM_CMNS)),)
 ROM_UTILS_ON ?= 0
 else
-ROM_UTILS_ON ?= 1
-AAC_IN_ROM ?=1
-CVSD_IN_ROM ?=1
-LC3_IN_ROM_V2 ?=1
+export ROM_UTILS_ON ?= 1
+export AAC_IN_ROM ?=1
+export CVSD_IN_ROM ?=1
+export LC3_IN_ROM_V2 ?=1
 endif
 
 APP_LINEIN_A2DP_SOURCE ?= 0
@@ -197,7 +192,7 @@ A2DP_LHDC_ON ?= 0
 
 A2DP_LHDCV5_ON ?= 0
 
-A2DP_LDAC_ON ?= 0
+A2DP_LDAC_ON ?= 1
 
 export A2DP_LC3_ON ?= 0
 export A2DP_LC3_HR ?= 0
@@ -268,6 +263,8 @@ export DUMP_LOG_ENABLE ?= 0
 
 export DUMP_CRASH_LOG ?= 0
 
+export CPU_PC_DUMP ?= LR
+
 SUPPORT_BATTERY_REPORT ?= 1
 
 SUPPORT_HF_INDICATORS ?= 0
@@ -311,7 +308,7 @@ export BTM_MAX_LINK_NUMS ?= 3
 export BT_DEVICE_NUM ?= 2
 
 init-y :=
-core-y := platform/ utils/cqueue/ utils/list/ services/multimedia/ utils/intersyshci/ utils/sha256/
+core-y := platform/ utils/cqueue/ utils/list/ services/multimedia/ utils/intersyshci/ utils/sha256/ utils/stream_mcps/
 
 ifneq ($(EXT_SRC_DIR),)
 core-y += $(EXT_SRC_DIR)
@@ -389,7 +386,7 @@ OS_THREAD_TIMING_STATISTICS_ENABLE ?= 0
 ifeq ($(AI_ENABLE),1)
 include $(srctree)/config/$(CHIP)/ai_config.mk
 endif
-
+export ANC_ENABLE ?= 1
 ifeq ($(ANC_ENABLE),1)
 include $(srctree)/config/$(CHIP)/anc_config.mk
 endif

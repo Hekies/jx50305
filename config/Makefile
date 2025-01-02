@@ -31,6 +31,7 @@ ccflags-y += \
 	-Iutils/heap \
 	-Iservices/multimedia/audio/process/bass_enhancer/include \
 	-Iservices/multimedia/audio/process/dynamic_boost/include \
+	-Iservices/multimedia/audio/process/dynamic_eq/include \
 	-Iservices/multimedia/audio/process/virtual_surround_process/include
 
 ifeq ($(BT_DEV_NAME),)

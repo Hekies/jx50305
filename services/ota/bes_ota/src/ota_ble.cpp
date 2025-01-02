@@ -50,11 +50,7 @@ static void ota_ble_disconn_hdl(void)
 static BES_OTA_PATH_TYPE_E ota_ble_get_path_type()
 {
 #if defined(__GATT_OVER_BR_EDR__)
-#ifdef SDK_WITH_USER_PROGRAM
     if (app_btgatt_is_connected_by_conidx(app_ota_get_conidx())) {
-#else
-    if (btif_btgatt_is_connected_by_conidx(ota_ble_get_conidx())) {
-#endif
         return DATA_PATH_BTGATT;
     } else
 #endif

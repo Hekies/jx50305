@@ -55,6 +55,8 @@ export BT_XTAL_SYNC ?= 0
 
 export REDUCE_EDGE_CHL_TXPWR ?= 0
 
+export APP_RSSI ?= 1
+
 export BT_RAMRUN_NEW ?= 0
 ifeq ($(BT_RAMRUN_NEW),1)
 export BT_RAM_DISTRIBUTION ?= 1

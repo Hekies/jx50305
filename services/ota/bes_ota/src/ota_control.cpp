@@ -120,12 +120,6 @@ static uint8_t otaVersion[OTA_VERSION_INFO_LEN] = {0,0,0,1}; //!< current OTA ve
 
 #ifdef IBRT
 static OTA_BASIC_TWS_ROLE_E ibrt_tws_mode = OTA_BASIC_TWS_INVALID_ROLE;
-#if (BT_DEVICE_NUM > 1)
-#define IBRT_OTA_BUF_PENDING_MAX (18)   //depend on TWS_CTRL_MAILBOX_MAX
-#else
-#define IBRT_OTA_BUF_PENDING_MAX (10)
-#endif
-static uint8_t ota_image_buff_pending_num = 0;
 #endif
 
 OTA_IBRT_TWS_CMD_EXECUTED_RESULT_FROM_SLAVE_T receivedResultAlreadyProcessedBySlave = {0xFF, 0, 0, 0};
@@ -393,7 +387,6 @@ void Bes_exit_ota_state(void)
     ota_control_reset_env(true);
 
     isInBesOtaState = false;
-    ota_image_buff_pending_num = 0;
 }
 
 void ota_control_send_start_role_switch(void)
@@ -1201,7 +1194,6 @@ void ibrt_ota_send_segment_verification_response(bool isPass)
 {
     tws_ctrl_free_cmd(APP_TWS_CMD_OTA_IMAGE_BUFF);
     tws_ctrl_free_cmd(APP_TWS_CMD_OTA_SEGMENT_CRC_CMD);
-    ota_image_buff_pending_num = 0;
 
     ota_control_send_segment_verification_response(isPass);
 }
@@ -3064,27 +3056,8 @@ static void _handle_received_data(uint8_t *otaBuf, bool isViaBle,uint16_t dataLe
 static void _relay_ota_data(uint8_t *otaBuf, uint16_t len)
 {
     // TODO: enable gatt over br/edr for new ble stack
-#if 0
-    if (btif_is_gatt_over_br_edr_enabled())
-    {
-    #if (BLE_APP_OTA)
-        if (btif_btgatt_is_connected_by_conidx(app_ota_get_conidx()))
-        {
-            tws_ctrl_send_cmd(APP_TWS_CMD_OTA_IMAGE_BUFF, otaBuf, len);
-        }
-    #endif
-    }
-    else
-#endif
-    {
-        TRACE(0,"[%s] %d",__func__,ota_image_buff_pending_num);
-        ota_image_buff_pending_num++;
-        if(ota_image_buff_pending_num > IBRT_OTA_BUF_PENDING_MAX)
-        {
-            return;
-        }
+
         tws_ctrl_send_cmd(APP_TWS_CMD_OTA_IMAGE_BUFF, otaBuf, len);
-    }
 }
 #endif
 
@@ -3139,14 +3112,6 @@ static void _packet_structure_convert(uint8_t *otaBuf, bool isViaBle, uint16_t l
     {
         /// sanity check for pacekt_structure
         ASSERT(0, "INVALID packet structure");
-    }
-}
-
-void ota_image_buff_pending_num_consume(void)
-{
-    if(ota_image_buff_pending_num != 0)
-    {
-        ota_image_buff_pending_num--;
     }
 }
 

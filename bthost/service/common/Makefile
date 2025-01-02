@@ -7,31 +7,6 @@ obj_cpp := $(patsubst $(cur_dir)%,%,$(wildcard $(cur_dir)*.cpp))
 
 obj-y := $(obj_c:.c=.o) $(obj_s:.S=.o) $(obj_cpp:.cpp=.o)
 
-ifeq ($(A2DP_AAC_ON),1)
-AAC_INCLUDES =  \
-	-Iservices/multimedia/audio/codec/fdkaac_codec/libAACdec/include \
-	-Iservices/multimedia/audio/codec/fdkaac_codec/libAACenc/include \
-	-Iservices/multimedia/audio/codec/fdkaac_codec/libFDK/include \
-	-Iservices/multimedia/audio/codec/fdkaac_codec/libMpegTPDec/include \
-	-Iservices/multimedia/audio/codec/fdkaac_codec/libMpegTPEnc/include \
-	-Iservices/multimedia/audio/codec/fdkaac_codec/libPCMutils/include \
-	-Iservices/multimedia/audio/codec/fdkaac_codec/libSBRdec/include \
-	-Iservices/multimedia/audio/codec/fdkaac_codec/libSBRenc/include \
-	-Iservices/multimedia/audio/codec/fdkaac_codec/libSYS/include \
-	-Imultimedia/inc/audio/codec/fdkaac_codec/libAACdec/include \
-	-Imultimedia/inc/audio/codec/fdkaac_codec/libAACenc/include \
-	-Imultimedia/inc/audio/codec/fdkaac_codec/libFDK/include \
-	-Imultimedia/inc/audio/codec/fdkaac_codec/libMpegTPDec/include \
-	-Imultimedia/inc/audio/codec/fdkaac_codec/libMpegTPEnc/include \
-	-Imultimedia/inc/audio/codec/fdkaac_codec/libPCMutils/include \
-	-Imultimedia/inc/audio/codec/fdkaac_codec/libSBRdec/include \
-	-Imultimedia/inc/audio/codec/fdkaac_codec/libSBRenc/include \
-	-Imultimedia/inc/audio/codec/fdkaac_codec/libSYS/include \
-	-Imultimedia/inc/
-else
-AAC_INCLUDES =
-endif
-
 ifeq ($(AUDIO_TRIGGER_VER),1)
 ccflags-y +=   \
 		-Iapps/audioplayers/audio_trigger/version1
@@ -42,7 +17,7 @@ ccflags-y += -DBLUETOOTH_BT_IMPL
 ccflags-y += \
 	-I$(BT_ROM_PORTING_PATH) \
 	$(NEAR_STACK_INCLUDES) \
-	$(AAC_INCLUDES) \
+	$(BES_MULTIMEDIA_INCLUDES) \
 	-Iinclude/cmsis_dsp \
 	-Iservices/voice_dev \
 	-Iservices/audio_bt \

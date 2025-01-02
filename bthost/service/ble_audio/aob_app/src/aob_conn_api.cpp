@@ -163,7 +163,7 @@ bool aob_conn_start_adv(bool br_edr_support, bool discoverable, bool init_reconn
                                   NULL, 0);
     app_ble_custom_adv_start(AOB_ADV_ACTIVITY_USER);
 #else
-    app_ble_refresh_adv_state(BLE_ADVERTISING_INTERVAL);
+    app_ble_refresh_adv_state_generic();
 #endif
     return true;
 }

@@ -436,7 +436,7 @@ void gfps_enter_fastpairing_mode(void)
     btif_sec_set_io_capabilities(3);
     btif_sec_set_authrequirements(0);
     gfps_set_in_fastpairing_mode_flag(true);
-    app_ble_start_connectable_adv(BLE_FAST_ADVERTISING_INTERVAL);
+    bes_ble_gap_start_connectable_adv(BLE_FAST_ADVERTISING_INTERVAL);
 }
 
 bool gfps_is_in_fastpairing_mode(void)
@@ -462,7 +462,7 @@ void gfps_exit_fastpairing_mode(void)
 
     gfps_set_in_fastpairing_mode_flag(false); 
     // reset ble adv
-    app_ble_refresh_adv_state(BLE_ADVERTISING_INTERVAL);
+    app_ble_refresh_adv_state_generic();
 }
 
 void gfps_set_ring_mode(uint8_t ring_mode)
@@ -1201,7 +1201,7 @@ void gfps_set_battery_datatype(GFPS_BATTERY_DATA_TYPE_E batteryDataType)
     if (gfpsEnv.batteryDataType != batteryDataType)
     {
         gfpsEnv.batteryDataType = batteryDataType;
-        app_ble_refresh_adv_state(BLE_ADVERTISING_INTERVAL);
+        app_ble_refresh_adv_state_generic();
     }
 }
 
@@ -1213,7 +1213,7 @@ GFPS_BATTERY_DATA_TYPE_E gfps_get_battery_datatype(void)
 void gfps_enable_battery_info(bool isEnable)
 {
     gfpsEnv.isBatteryInfoIncluded = isEnable;
-    app_ble_refresh_adv_state(BLE_ADVERTISING_INTERVAL);
+    app_ble_refresh_adv_state_generic();
 }
 
 bool gfps_is_battery_enabled(void)

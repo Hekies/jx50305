@@ -836,14 +836,13 @@ SECTIONS
 #endif
 
 	/* The following section be the last loaded section */
-	.code_start_addr (LOADADDR(.build_info) + SIZEOF(.build_info)):
+	.code_start_addr (__fir_lms_data_end_load):
 	{
 		LONG(ABSOLUTE(__flash_start));
 	} > FLASH
 
 
-
-	__flash_end = .;
+	__flash_end = __fir_lms_data_end_load;
 	__flash_image_size = __flash_end - __flash_start;
 
 

@@ -628,7 +628,6 @@ void ibrt_ota_send_segment_verification_response(bool isPass);
 void ibrt_ota_send_result_response(uint8_t isSuccessful);
 void ota_randomCode_log(uint8_t randomCode[]);
 void ota_control_send_resume_response(uint32_t breakPoint, uint8_t randomCode[]);
-void ota_image_buff_pending_num_consume(void);
 void ota_control_handle_received_data(uint8_t *otaBuf, bool isViaBle, uint16_t len);
 void ota_control_side_selection_rsp(uint8_t success);
 uint8_t ota_control_get_datapath_type(void);

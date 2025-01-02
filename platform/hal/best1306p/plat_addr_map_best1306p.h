@@ -522,12 +522,19 @@ extern "C" {
 #define GPADC_HAS_VSYS_DIV
 #define GPADC_HAS_EXT_SLOPE_CAL
 #define GPADC_CUSTOM_CALIB_VAL
+#define GPADC_SAR_INPUT_BUF_CTRL
+#define GPADC_VBAT_VOLT_DIV                     5
+#define APP_BATTERY_GPADC_CH_NUM                HAL_GPADC_CHAN_6
 #define GPIO_HAS_BOTH_EDGE_IRQ
 #define PAGE_SPY_HAS_IRQ
 #define DCDC_CLOCK_CONTROL
 #define PWRKEY_IRQ_IN_PMU
 #ifndef AUD_SECTION_STRUCT_VERSION
+#ifdef FREEMAN_ENABLED_STERO
 #define AUD_SECTION_STRUCT_VERSION              4
+#else
+#define AUD_SECTION_STRUCT_VERSION              3
+#endif
 #endif
 #define PAGE_SPY_VER                            2
 /* #define NO_SUBSYS_FLASH_ADDR_ACCESS */

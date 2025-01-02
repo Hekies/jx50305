@@ -15,6 +15,7 @@ ccflags-y := \
 	-Iservices/multimedia/audio/process/drc/include \
 	-Iservices/multimedia/audio/process/limiter/include \
 	-Iservices/multimedia/audio/process/reverb/include \
+	-Iservices/multimedia/audio/process/dynamic_eq/include \
 	-Iservices/multimedia/audio/process/bass_enhancer/include \
 	-Iservices/multimedia/audio/process/virtual_surround_process/include \
 	-Iservices/multimedia/speech/inc \
@@ -50,7 +51,7 @@ ifeq ($(DIRAC_AUDIO_ENABLE),1)
 ccflags-y += \
 	-Iservices/ibrt_core/inc \
 	-Iservices/bt_if_enhanced/inc \
-	-Iservices/multimedia/audio/codec/sbc/inc \
+	$(BES_MULTIMEDIA_INCLUDES) \
 	-Iutils/cqueue \
 	-Iplatform/drivers/bt \
 	-Iservices/audio_process/libdirac/inc
@@ -178,3 +179,8 @@ ifeq ($(SPA_AUDIO_SEC),1)
 ccflags-y += -Ithirdparty/userapi/spa_dummy_app/sec
 endif
 endif
+
+ifeq ($(AUDIO_DYNAMIC_EQ),1)
+CFLAGS_audio_process.o += -D__AUDIO_DYNAMIC_EQ__
+endif
+

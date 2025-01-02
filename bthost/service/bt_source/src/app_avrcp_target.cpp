@@ -137,7 +137,7 @@ static void avrcp_event_cmd_handle(uint8_t device_id,
             TRACE(2,"%s ::AVRCP_EID_VOLUME_CHANGED transId:%d", __func__, cmd_frame->transId);
             //a2dp_volume_set(curr_device->device_id, (operands[7])+1);
             DUMP8("%02x ", operands,  cmd_frame->operandLen);
-            btif_avrcp_tg_send_absolute_volume_rsp(channel, operands[7], cmd_frame->transId, 0);
+            btif_avrcp_tg_send_absolute_volume_rsp(channel, operands[7], cmd_frame->transId);
         }
         else if (BTIF_AVRCP_OP_CUSTOM_CMD == operands[3])
         {

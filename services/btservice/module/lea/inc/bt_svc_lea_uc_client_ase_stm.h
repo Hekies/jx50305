@@ -87,7 +87,7 @@ void bt_svc_lea_uc_client_ase_stm_send_msg_by_grp_lid(uint8_t grp_lid, LEA_ASE_S
 
 void bt_svc_lea_uc_client_ase_sm_start_auto_play_by_con_lid(uint8_t conn_lid);
 
-uint8_t bt_svc_lea_uc_client_have_ase_sm_by_ase_lid(uint8_t ase_lid);
+uint8_t bt_svc_lea_uc_client_ase_have_sm_by_ase_lid(uint8_t ase_lid);
 
 uint8_t bt_svc_lea_uc_client_ase_stream_start(uint8_t con_lid, uint8_t cis_id, uint8_t ase_lid,
             uint8_t biDirection, LEA_ASE_STM_CFG_INFO_T* pInfo_local);

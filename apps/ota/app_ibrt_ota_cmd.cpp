@@ -662,30 +662,16 @@ void app_ibrt_ota_get_ota_version_send_rsp_handler(uint16_t rsp_seq, uint8_t *p_
 void app_ibrt_ota_image_buff_cmd_send(uint8_t *p_buff, uint16_t length)
 {
     TRACE(1,"%s", __func__);
-    app_ibrt_send_cmd_with_rsp(APP_TWS_CMD_OTA_IMAGE_BUFF, p_buff, length);
+    app_ibrt_send_cmd_without_rsp(APP_TWS_CMD_OTA_IMAGE_BUFF, p_buff, length);
 }
 
 void app_ibrt_ota_image_buff_cmd_send_handler(uint16_t rsp_seq, uint8_t *p_buff, uint16_t length)
 {
-    uint8_t ret = 0;
 #ifdef __GMA_OTA_TWS__
     app_gma_ota_tws_peer_data_handler(p_buff, length);
 #elif defined(BES_OTA)
     ota_control_handle_received_data(p_buff, true, length);
 #endif
-    tws_ctrl_send_rsp(APP_TWS_CMD_OTA_IMAGE_BUFF, rsp_seq, &ret, sizeof(ret));
-    TRACE(1,"%s", __func__);
-}
-
-void app_ibrt_ota_image_buff_send_rsp_timeout_handler(uint16_t rsp_seq, uint8_t *p_buff, uint16_t length)
-{
-    ota_image_buff_pending_num_consume();
-    TRACE(2,"%s", __func__);
-}
-
-void app_ibrt_ota_image_buff_send_rsp_handler(uint16_t rsp_seq, uint8_t *p_buff, uint16_t length)
-{
-    ota_image_buff_pending_num_consume();
     TRACE(1,"%s", __func__);
 }
 #endif

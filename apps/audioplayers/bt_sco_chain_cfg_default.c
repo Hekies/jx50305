@@ -96,7 +96,7 @@ const static float mic_calib_filter[128] = {
 #endif
 
 #if defined(SPEECH_TX_3MIC_NS)
-const static float normal_calib_filter[128] = {
+static float normal_calib_filter[128] = {
  2.903313999e-02f,  1.234944203e-02f,  1.135405935e-01f,  2.233567069e-02f, -5.926028720e-03f, 
  5.501445479e-02f,  1.055334296e-02f, -1.826491233e-02f,  8.379170549e-02f,  2.233128762e-02f, 
 -4.193084090e-02f, -6.941120701e-04f,  6.499388016e-02f, -2.420757255e-02f, -2.227276410e-02f, 
@@ -124,8 +124,8 @@ const static float normal_calib_filter[128] = {
  1.961912188e-04f, -3.684116972e-03f,  6.752975258e-04f,  5.486629140e-04f, -1.687440999e-04f, 
 -2.958174659e-03f,  1.183516611e-03f, -3.251841933e-03f, 
 };
-const static float anc_calib_filter[128] = {0,};
-const static float tt_calib_filter[128] = {
+static float anc_calib_filter[128] = {0,};
+static float tt_calib_filter[128] = {
  5.264907041e-03f,  5.405581193e-02f,  2.960867215e-01f,  1.231566005e-01f, -5.886309438e-02f, 
 -1.073677716e-01f, -7.326609173e-03f,  9.356123071e-02f,  9.039441555e-02f, -3.625940130e-02f, 
 -8.747018066e-02f,  1.078155290e-02f, -9.818255775e-03f, -2.027068719e-02f,  2.909006394e-02f, 

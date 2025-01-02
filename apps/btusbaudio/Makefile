@@ -10,6 +10,7 @@ obj-y := $(obj-y:.S=.o)
 ccflags-y +=  \
     $(BLUETOOTH_ADAPTER_INCLUDES) \
     $(BT_SERVICE_UX_INCLUDES) \
+    $(BES_MULTIMEDIA_INCLUDES) \
     -Iservices/audioflinger \
     -Iservices/overlay \
     -Iservices/resources \
@@ -33,7 +34,6 @@ ccflags-y +=  \
     -Iservices/ai_voice/ama/ama_manager \
     -Iservices/ai_voice/manager \
     -Iservices/interconnection \
-    -Iservices/multimedia/audio/codec/lc3/inc \
     -Iservices/audio_manager
 
 ifeq ($(BLE_USB_AUDIO_SUPPORT),1)

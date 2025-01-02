@@ -87,8 +87,7 @@ ccflags-y += \
 	-Ithirdparty/tile/tile_target \
 	-Iservices/osif \
     -Iutils/list \
-	-Iservices/audio_manager \
-	-Iapps/btusbaudio/
+	-Iservices/audio_manager
 
 ifeq ($(AUDIO_PROMPT_USE_DAC2_ENABLED),1)
 CFLAGS_audio_policy.o += -DAUDIO_PROMPT_USE_DAC2_ENABLED

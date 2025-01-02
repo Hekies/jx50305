@@ -109,8 +109,7 @@ ccflags-y += \
 	-Iservices/interconnection/red \
 	-Iservices/interconnection/green \
 	-Iservices/interconnection/umm_malloc \
-	-Imultimedia/inc/audio/codec/sbc/inc \
-	-Imultimedia/audio/codec/sbc/src/inc \
+	$(BES_MULTIMEDIA_INCLUDES) \
 	$(SOURCE_INCLUDES) \
 	-Ithirdparty/tile/tile_target \
 	-Iservices/osif \

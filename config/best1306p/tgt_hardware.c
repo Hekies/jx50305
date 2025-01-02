@@ -25,6 +25,7 @@
 #include "tgt_hardware_capsensor.h"
 #include "bass_enhancer.h"
 #include "stereo_process.h"
+#include "dynamic_eq.h"
 
 #if !defined(__NuttX__)
 
@@ -1761,4 +1762,42 @@ const BassEnhancerConfig audio_bass_enhancer_cfg =
     .high_cut_freq = 700, // high_cut_freq
     .gain0 = 0, // invalid
     .gain1 = 7.95,  // gain(db)
+};
+
+const DynamicEqConfig audio_dynamic_eq_cfg = {
+    .switch_on = 1,
+    .debug = 0,
+    .eq_num = 6,
+    .dyeq_param_cfg = {
+        /*
+            {
+                .dyeq_eq_cfg = {type,   gain,   fc,   q}
+                .dyeq_drc_cfg = {CT,   CR,   WT,   WR,   ET,   ER,   attack,   release}
+            }
+        */
+        {
+            .dyeq_eq_cfg = {IIR_TYPE_PEAK, 6.0,   100.0,   1.0},
+            .dyeq_drc_cfg = {-50.0,   2.0,   -70.0,   1.0,   -70.0,   1.0,   20.0,   200.0},
+        },
+        {
+            .dyeq_eq_cfg = {IIR_TYPE_PEAK, 0.0,   500.0,   1.0},
+            .dyeq_drc_cfg = {-50.0,   2.0,   -70.0,   1.0,   -70.0,   1.0,   20.0,   200.0},
+        },
+        {
+            .dyeq_eq_cfg = {IIR_TYPE_PEAK, 0.0,   2000.0,   1.0},
+            .dyeq_drc_cfg = {-50.0,   2.0,   -70.0,   1.0,   -70.0,   1.0,   20.0,   200.0},
+        },
+        {
+            .dyeq_eq_cfg = {IIR_TYPE_PEAK, 0.0,   4000.0,   1.0},
+            .dyeq_drc_cfg = {-50.0,   2.0,   -70.0,   1.0,   -70.0,   1.0,   20.0,   200.0},
+        },
+        {
+            .dyeq_eq_cfg = {IIR_TYPE_PEAK, 0.0,   6000.0,   1.0},
+            .dyeq_drc_cfg = {-50.0,   2.0,   -70.0,   1.0,   -70.0,   1.0,   20.0,   200.0},
+        },
+        {
+            .dyeq_eq_cfg = {IIR_TYPE_PEAK, 0.0,   8000.0,   1.0},
+            .dyeq_drc_cfg = {-50.0,   2.0,   -70.0,   1.0,   -70.0,   1.0,   20.0,   200.0},
+        },
+    }
 };

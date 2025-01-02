@@ -36,7 +36,7 @@ subdir-ccflags-y += -Iapps/audioplayers \
                     $(BLUETOOTH_ADAPTER_INCLUDES) \
                     $(BT_SERVICE_UX_INCLUDES) \
                     -Iservices/multimedia/speech/inc \
-                    -Iservices/multimedia/audio/codec/sbc/sbc/inc \
+                    $(BES_MULTIMEDIA_INCLUDES) \
                     -Iservices/norflash_api \
                     -Iservices/ibrt_ui/inc \
                     -Iservices/resources \

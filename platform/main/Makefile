@@ -68,7 +68,7 @@ ifneq ($(filter 1,$(USB_SERIAL_TEST) $(USB_SERIAL_DIRECT_XFER_TEST) $(USB_AUDIO_
 					$(RSA_TEST) $(DAC_TEST) $(ADC2_TEST) $(NANDFLASH_TEST) $(SDMMC_TEST) $(SDIO_HOST_TEST) $(SDIO_HOST_SIGNAL_TEST) \
 					$(SDIO_HOST_FIRMWARE_TEST) $(DSI_TEST) $(CSI_TEST) $(QSPI_1501_TEST) $(I2S_HOST_TEST) \
 					$(SPI_TEST) $(SDIO_DEVICE_TEST) $(UART_TEST) $(BT_HOST_TEST) $(DSP_M55_TEST) $(DSP_HIFI4_TEST)\
-					$(SPI_DEBUG_SLAVE_TEST) $(PSRAM_WINDOW_TEST) $(PSRAMUHS_WINDOW_TEST) $(EMMC_TEST) $(CMSIS_TEST) $(SBC_ROM_TEST) $(LC3_TEST) $(SBC_TEST) $(ACCDEC_TEST) \
+					$(SPI_DEBUG_SLAVE_TEST) $(PSRAM_WINDOW_TEST) $(PSRAMUHS_WINDOW_TEST) $(EMMC_TEST) $(CMSIS_TEST) $(SBC_ROM_TEST) $(LC3_TEST) $(SBC_TEST) $(AAC_DEC_TEST) \
 					$(PSRAM_DUAL_PORT_TEST) $(MAX_POWER_TEST) $(I2C_DEBUG_SLAVE_TEST) $(GPIO_TEST) $(GPU_TEST) $(GRADRV) \
 					$(BREATHING_LED_TEST) $(GPADC_TEST) $(WDT_TEST) $(I2C_SLAVE_TEST) $(HEAP_TEST) $(CHARGER_TEST) \
 					$(COREMARK_TEST) $(DHRYSTONE_TEST) $(SDIO_HOST_PROGRAMMER_TEST) $(SPI2SDIO_TEST) $(QSPI_LCDC_TEST) \
@@ -90,43 +90,64 @@ ccflags-y  += -DCMSIS_TEST
 obj-y += ../../tests/hwtest/cmsis_test.c
 endif
 
+ifeq ($(SBC_TEST),1)
+BES_LIB_DIR := multimedia/libs/mm-lib/$(CPU)/
+obj-y += libaudiocodecsbc.reduce.a
+obj-y += ../../tests/hwtest/sbc_test.c
+ccflags-y += -Imultimedia/inc/
+ccflags-y += -DSBC_TEST
+ccflags-y += -DSBC_REDUCE_SIZE
+ifeq ($(SBC_CURRENT_TEST),1)
+ccflags-y += -DSBC_CURRENT_TEST
+endif
+endif
+
 ifeq ($(SBC_ROM_TEST),1)
+BES_LIB_DIR := multimedia/libs/mm-lib/$(CPU)/
+obj-y += libaudiocodecsbc.api.a
 obj-y += ../../tests/hwtest/test_rom_sbc.c
-ccflags-y  += -Iservices/multimedia/audio/codec/sbc_reduce/inc
+ccflags-y  += -Imultimedia/inc/
 ccflags-y  += -DSBC_ROM_TEST
 endif
 
 ifeq ($(LC3_TEST),1)
+BES_LIB_DIR := multimedia/libs/mm-lib/$(CPU)/
 obj-y += ../../tests/hwtest/lc3test.cpp
 ccflags-y  += -DLC3_TEST
-subdir-ccflags-y += -Iservices/multimedia/audio/codec/lc3/inc
+subdir-ccflags-y += -Imultimedia/inc/
 ifeq ($(LC3_TEST_ROM_V2),1)
-subdir-ccflags-y += -Iservices/multimedia/audio/codec/lc3/sneak_peek_rom_v2/Common/Tables
+obj-y += libaudiocodeclc3.rom_v2.a
 ccflags-y  += -DLC3_TEST_ROM_V2
 else
-subdir-ccflags-y += -Iservices/multimedia/audio/codec/lc3/sneak_peek_rom/Common/Tables
+obj-y += libaudiocodeclc3.rom_v1.a
 endif
 endif
 
-ifeq ($(SBC_TEST),1)
-obj-y += ../../services/multimedia/audio/codec/sbc/src/
-obj-y += ../../tests/hwtest/sbctest.c
-ccflags-y  += -Iservices/multimedia/audio/codec/sbc/src/inc
-ccflags-y  += -DSBC_TEST
+ifeq ($(AAC_DEC_TEST),1)
+BES_LIB_DIR := multimedia/libs/mm-lib/$(CPU)/
+ifeq ($(AAC_IN_ROM), 1)
+ccflags-y += -DAAC_IN_ROM
 endif
-
-ifeq ($(ACCDEC_TEST),1)
-obj-y += ../../services/multimedia/audio/codec/fdkaac_codec_2_0_1/ \
-		../../utils/heap/
+obj-y += libaudiocodecaac.rom.a
 obj-y += ../../tests/hwtest/aac_dec_test.c
-ccflags-y  += -Iutils/heap \
-			  -Iservices/multimedia/audio/codec/fdkaac_codec_2_0_1/libAACdec/include \
-			  -Iservices/multimedia/audio/codec/fdkaac_codec_2_0_1/libSYS/include
-#ccflags-y  += -Ithirdparty/accdec_lib \
-			  -Ithirdparty/accdec_lib/libAACdec/include \
-			  -Ithirdparty/accdec_lib/libSYS/include \
-			  -Ithirdparty/accdec_lib/heap
-ccflags-y  += -DACCDEC_TEST
+ccflags-y += -Imultimedia/inc/
+ccflags-y += -DAAC_DEC_TEST
+ccflags-y += -Wno-unused-function
+endif
+
+ifeq ($(L2HC_TEST),1)
+BES_LIB_DIR := multimedia/libs/mm-lib/$(CPU)
+ifeq ($(L2HC_FLOAT),1)
+obj-y += libaudiocodecl2hc.float.a
+ccflags-y += -DL2HC_FLOAT
+ccflags-y += -Wno-unused-function
+ccflags-y += -Wno-unused-variable
+else
+obj-y += libaudiocodecl2hc.fixedpoint.a
+endif
+obj-y += ../../tests/hwtest/l2hc_test.c
+ccflags-y += -Imultimedia/inc
+ccflags-y += -DL2HC_TEST
 endif
 
 ifeq ($(CHIP_HAS_A7_DSP),1)

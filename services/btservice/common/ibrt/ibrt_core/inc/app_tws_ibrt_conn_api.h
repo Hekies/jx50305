@@ -1184,6 +1184,10 @@ bool app_ibrt_conn_is_ui_master();
 
 bool app_ibrt_conn_is_ui_slave();
 
+bool app_ibrt_conn_user_rs_task_set(uint16_t life_cycle);
+
+void app_ibrt_conn_user_rs_task_clr(void);
+
 #ifdef __cplusplus
 }
 #endif

@@ -1378,8 +1378,6 @@ static void app_bap_ascc_cleanup_ase_found(uint8_t con_lid)
 
         if (p_ase_info->con_lid == con_lid)
         {
-            p_ase_info->con_lid = APP_GAF_INVALID_CON_LID;
-            p_ase_info->ase_instance_idx = ASCS_INVALID_ASE_INDEX;
             p_ase_info->ase_state = ASCS_ASE_STATE_MAX;
         }
     }
@@ -1391,7 +1389,7 @@ static void app_bap_ascc_cb_prf_status_event(uint8_t con_lid, bool is_central, g
     if (event == GATT_PRF_STATUS_EVENT_CLOSED && is_central)
     {
         LOG_I("uc cli disconnected with con_lid = %d", con_lid);
-        // We clear ase info after all things done, due to con_lid is needed for cleanup
+        // We clear ase info after all things done
         bt_thread_call_func_1(app_bap_ascc_cleanup_ase_found, bt_fixed_param(con_lid));
     }
     else if (event == GATT_PRF_STATUS_EVENT_OPENED && is_central == true)
@@ -1472,12 +1470,12 @@ int app_bap_uc_cli_info_init(void)
     for (uint8_t ase_lid = 0; ase_lid < p_app_ascc_env->nb_ases_cfg; ase_lid++)
     {
         app_bap_ascc_ase_t *p_ase = &p_app_ascc_env->ase_info[ase_lid];
-        p_ase->con_lid = APP_GAF_INVALID_CON_LID;
+        p_ase->con_lid = (ase_lid / APP_BAP_DFT_ASCC_NB_ASE_CFG);
         p_ase->ase_state = ASCS_ASE_STATE_MAX;
         p_ase->direction = APP_GAF_DIRECTION_MAX;
         p_ase->cis_id = GATT_INVALID_IDX;
         p_ase->cis_hdl = GATT_INVALID_HDL;
-        p_ase->ase_instance_idx = GATT_INVALID_IDX;
+        p_ase->ase_instance_idx = (ase_lid % APP_BAP_DFT_ASCC_NB_ASE_CFG) + ASCS_ASE_ID_MIN;
         p_ase->ase_lid = ase_lid;
     }
 

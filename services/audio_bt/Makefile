@@ -13,19 +13,12 @@ obj_cpp := $(patsubst $(cur_dir)%,%,$(wildcard $(cur_dir)*.cpp))
 
 obj-y := $(obj_c:.c=.o) $(obj_s:.S=.o) $(obj_cpp:.cpp=.o)
 
-ifeq ($(A2DP_AAC_ON),1)
-AAC_INCLUDES = -Iservices/multimedia/audio/codec/aac/inc
-else
-AAC_INCLUDES =
-endif
-
 ifeq ($(AUDIO_TRIGGER_VER),1)
 ccflags-y +=   \
 		-Iapps/audioplayers/audio_trigger/version1
 endif
 
 ccflags-y += \
-	$(AAC_INCLUDES) \
 	-Iinclude/cmsis_dsp \
 	-Iservices/voice_dev \
 	-Iservices/audio_process \
@@ -33,6 +26,7 @@ ccflags-y += \
 	-Iservices/hw_dsp/inc \
 	$(BLUETOOTH_ADAPTER_INCLUDES) \
 	$(BT_SERVICE_UX_INCLUDES) \
+	$(BES_MULTIMEDIA_INCLUDES) \
 	-Iservices/bone_sensor \
 	-Iservices/overlay \
 	-Ithirdparty/tile/tile_common/tile_storage \
@@ -109,9 +103,7 @@ ccflags-y += \
 	-Iservices/bt_watch_service/inc \
     -Iservices/audio_manager\
 	-Iservices/audio_manager/audio_policy/bredr_policy/inc \
-	-Ibthost/service/ble_app_new/inc  
-
-ccflags-y += -Iservices/multimedia/audio/codec/sbc/inc
+	-Ibthost/service/ble_app_new/inc
 
 ifeq ($(GFPS_ENABLE),1)
 ccflags-y += \

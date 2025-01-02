@@ -69,15 +69,7 @@ ifeq ($(OPT_LEVEL),)
 CFLAGS_a2dpplay.o += -O3
 endif
 
-ifeq ($(A2DP_AAC_ON),1)
-AAC_INCLUDES =  \
-	-Iservices/multimedia/audio/codec/aac/inc
-else
-AAC_INCLUDES =
-endif
-
 ccflags-y := \
-	$(AAC_INCLUDES) \
 	-Iservices/audio_bt \
 	-Iservices/audio_process \
 	-Iapps/dsp_m55 \
@@ -124,7 +116,7 @@ ccflags-y := \
 	-Iservices/audio_manager/audio_policy/bredr_policy/inc \
 	-Iapps/sensorhub
 
-ccflags-y += -Iservices/multimedia/audio/codec/sbc/inc
+ccflags-y += $(BES_MULTIMEDIA_INCLUDES)
 
 ifeq ($(A2DP_LDAC_ON),1)
 ccflags-y += -Ithirdparty/audio_codec_lib/ldac/inc

@@ -30,6 +30,7 @@ typedef enum
     BLE_AUDIO_EVT_TYPE_LAST,
 }BLE_AUDIO_EVT_TYPE_E;
 
+typedef void (*CallbackFunction)(void);
 
 #ifdef __cplusplus
 extern "C" {
@@ -39,6 +40,9 @@ void ble_audio_core_register_event_cb(const BLE_AUD_CORE_EVT_CB_T *cb);
 
 #ifdef AOB_MOBILE_ENABLED
 void ble_audio_mobile_core_register_event_cb(const BLE_AUD_MOB_CORE_EVT_CB_T *cb);
+#ifdef BLE_USB_AUDIO_SUPPORT
+void ble_audio_core_register_usb_init(CallbackFunction callback);
+#endif
 #endif
 
 const char* ble_audio_event_to_string(int event);

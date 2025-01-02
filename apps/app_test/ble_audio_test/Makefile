@@ -53,7 +53,7 @@ subdir-ccflags-y += \
     -Iutils/crc32 \
     -Iutils/hsm \
     -Iutils/rom_utils \
-    -Imultimedia/inc/audio/codec/lc3/inc \
+    $(BES_MULTIMEDIA_INCLUDES) \
     -Iservices/bt_app/a2dp_codecs/include \
     -Iservices/voicepath/gsound/gsound_target \
     -Iservices/audio_manager \

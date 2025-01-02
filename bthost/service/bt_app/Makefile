@@ -11,13 +11,6 @@ obj-y := $(obj_c:.c=.o) $(obj_s:.S=.o) $(obj_cpp:.cpp=.o)
 
 obj-y += src/a2dp_codecs/
 
-ifeq ($(A2DP_AAC_ON),1)
-AAC_INCLUDES = -Iservices/multimedia/audio/codec/aac/inc \
-               -Imultimedia/inc/
-else
-AAC_INCLUDES = -Imultimedia/inc/
-endif
-
 ifeq ($(AUDIO_TRIGGER_VER),1)
 ccflags-y +=   \
 		-Iapps/audioplayers/audio_trigger/version1
@@ -26,7 +19,7 @@ endif
 ccflags-y += -DBLUETOOTH_BT_IMPL
 
 ccflags-y += \
-	$(AAC_INCLUDES) \
+	$(BES_MULTIMEDIA_INCLUDES) \
 	-Iinclude/cmsis_dsp \
 	-Iservices/voice_dev \
 	-Iservices/audio_bt \

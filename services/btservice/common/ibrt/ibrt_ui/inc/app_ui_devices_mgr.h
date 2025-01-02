@@ -194,6 +194,8 @@ void app_dev_mgr_user_disconnect_dev(const bt_bdaddr_t *addr);
 
 void app_dev_mgr_register_devices_limite_callback(bt_bdaddr_t *(*cb)(bt_bdaddr_t *incomming_addr));
 
+uint8_t app_dev_mgr_check_lea_connected_by_addr(const bt_bdaddr_t *addr);
+
 #ifdef __cplusplus
 }
 #endif

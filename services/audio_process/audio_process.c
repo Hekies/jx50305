@@ -70,6 +70,8 @@ Audio Flow:
 #include "heap_api.h"
 #include "dynamic_boost.h"
 #include "a2dp_decoder.h"
+#include "dynamic_eq.h"
+#include "app_bt_stream.h"
 
 // Enable this to test AUDIO_CUSTOM_EQ with audiotools,
 // eq config from audiotools will be merge with default eq config.
@@ -184,6 +186,10 @@ int iir_channel_status = IIR_CHANNEL_SELECT_STEREO;
 #define AUDIO_DYNAMIC_BOOST_UPDATE_CFG
 #endif
 
+#ifdef __AUDIO_DYNAMIC_EQ__
+#define AUDIO_DYNAMIC_EQ_UPDATE_CFG
+#endif
+
 #if defined (__VIRTUAL_SURROUND__) || defined (__VIRTUAL_SURROUND_STEREO__)
 #define VIRTUAL_SURROUND_UPDATE_CFG
 #endif
@@ -230,6 +236,10 @@ extern const DynamicBoostConfig audio_dynamic_boost_cfg;
 // #define DYNAMIC_BOOST_USE_SW_EQ
 #endif
 
+#ifdef __AUDIO_DYNAMIC_EQ__
+extern const DynamicEqConfig audio_dynamic_eq_cfg;
+#endif
+
 #ifdef __AUDIO_LIMITER__
 extern const LimiterConfig audio_limiter_cfg;
 #endif
@@ -246,7 +256,7 @@ extern const VirtualSurroundConfig audio_virtual_surround_cfg;
 extern const BassEnhancerConfig audio_bass_enhancer_cfg;
 #endif
 
-#if defined(AUDIO_EQ_SW_IIR_UPDATE_CFG) || defined(AUDIO_EQ_HW_FIR_UPDATE_CFG)|| defined(AUDIO_EQ_HW_DAC_IIR_UPDATE_CFG)|| defined(AUDIO_EQ_HW_IIR_UPDATE_CFG) || defined(AUDIO_DRC_UPDATE_CFG) || defined(AUDIO_LIMITER_UPDATE_CFG) || defined(AUDIO_DYNAMIC_BOOST_UPDATE_CFG) || defined(AUDIO_HW_LIMITER_UPDATE_CFG) || defined(AUDIO_BASS_ENHANCER_UPDATE_CFG) || defined(VIRTUAL_SURROUND_UPDATE_CFG)
+#if defined(AUDIO_EQ_SW_IIR_UPDATE_CFG) || defined(AUDIO_EQ_HW_FIR_UPDATE_CFG)|| defined(AUDIO_EQ_HW_DAC_IIR_UPDATE_CFG)|| defined(AUDIO_EQ_HW_IIR_UPDATE_CFG) || defined(AUDIO_DRC_UPDATE_CFG) || defined(AUDIO_LIMITER_UPDATE_CFG) || defined(AUDIO_DYNAMIC_BOOST_UPDATE_CFG) || defined(AUDIO_HW_LIMITER_UPDATE_CFG) || defined(AUDIO_BASS_ENHANCER_UPDATE_CFG) || defined(VIRTUAL_SURROUND_UPDATE_CFG) || defined(AUDIO_DYNAMIC_EQ_UPDATE_CFG)
 #define AUDIO_UPDATE_CFG
 #endif
 
@@ -260,6 +270,12 @@ extern const BassEnhancerConfig audio_bass_enhancer_cfg;
 #define AUDIO_DYNAMIC_BOOST_NEEDED_SIZE (1024*18)
 #else
 #define AUDIO_DYNAMIC_BOOST_NEEDED_SIZE (0)
+#endif
+
+#ifdef __AUDIO_DYNAMIC_EQ__
+#define AUDIO_DYNAMIC_EQ_NEEDED_SIZE (1024*11)
+#else
+#define AUDIO_DYNAMIC_EQ_NEEDED_SIZE (0)
 #endif
 
 #ifdef __AUDIO_LIMITER__
@@ -300,11 +316,11 @@ extern const BassEnhancerConfig audio_bass_enhancer_cfg;
 StereoSurroundState * stereo_surround_st = NULL;
 #endif
 
-#define AUDIO_MEMORY_SIZE (AUDIO_DRC_NEEDED_SIZE + AUDIO_LIMITER_NEEDED_SIZE + AUDIO_REVERB_NEEDED_SIZE + AUDIO_STEREO_SORROUNDING_NEEDED_SIZE + AUDIO_BASS_ENHANCER_NEEDED_SIZE + + AUDIO_DYNAMIC_BOOST_NEEDED_SIZE)
+#define AUDIO_MEMORY_SIZE (AUDIO_DRC_NEEDED_SIZE + AUDIO_LIMITER_NEEDED_SIZE + AUDIO_REVERB_NEEDED_SIZE + AUDIO_STEREO_SORROUNDING_NEEDED_SIZE + AUDIO_BASS_ENHANCER_NEEDED_SIZE + + AUDIO_DYNAMIC_BOOST_NEEDED_SIZE + AUDIO_DYNAMIC_EQ_NEEDED_SIZE)
 #ifdef DIRAC_AUDIO_ENABLE
 #define DIRAC_SIZE (1024*48)
 #undef AUDIO_MEMORY_SIZE
-#define AUDIO_MEMORY_SIZE (AUDIO_DRC_NEEDED_SIZE + AUDIO_LIMITER_NEEDED_SIZE + AUDIO_REVERB_NEEDED_SIZE + AUDIO_STEREO_SORROUNDING_NEEDED_SIZE + AUDIO_BASS_ENHANCER_NEEDED_SIZE + DIRAC_SIZE + + AUDIO_DYNAMIC_BOOST_NEEDED_SIZE)
+#define AUDIO_MEMORY_SIZE (AUDIO_DRC_NEEDED_SIZE + AUDIO_LIMITER_NEEDED_SIZE + AUDIO_REVERB_NEEDED_SIZE + AUDIO_STEREO_SORROUNDING_NEEDED_SIZE + AUDIO_BASS_ENHANCER_NEEDED_SIZE + DIRAC_SIZE + + AUDIO_DYNAMIC_BOOST_NEEDED_SIZE + AUDIO_DYNAMIC_EQ_NEEDED_SIZE)
 #endif
 
 #define SPEECH_MEMORY_SIZE (AUDIO_STEREO_SORROUNDING_NEEDED_SIZE2)
@@ -454,6 +470,10 @@ typedef struct{
     DynamicBoostState *dynamic_boost_st;
 #endif
 
+#ifdef __AUDIO_DYNAMIC_EQ__
+    DynamicEqState *dynamic_eq_st;
+#endif
+
 #ifdef AUDIO_DRC_UPDATE_CFG
     bool drc_update;
     DrcConfig drc_cfg;
@@ -462,6 +482,11 @@ typedef struct{
 #ifdef AUDIO_DYNAMIC_BOOST_UPDATE_CFG
     bool dynamic_boost_update;
     DynamicBoostConfig dynamic_boost_cfg;
+#endif
+
+#ifdef AUDIO_DYNAMIC_EQ_UPDATE_CFG
+    bool dynamic_eq_update;
+    DynamicEqConfig dynamic_eq_cfg;
 #endif
 
 #ifdef AUDIO_LIMITER_UPDATE_CFG
@@ -615,6 +640,41 @@ static AUDIO_PROCESS_T audio_process = {
     },
 #endif
 
+#ifdef AUDIO_DYNAMIC_EQ_UPDATE_CFG
+    .dynamic_eq_update = false,
+    .dynamic_eq_cfg = {
+        .switch_on = 1,
+        .debug = 0,
+        .eq_num = 6,
+        .dyeq_param_cfg = {
+            {
+                .dyeq_eq_cfg = {IIR_TYPE_PEAK, 6.0,   100.0,   1.0},
+                .dyeq_drc_cfg = {-50.0,   2.0,   -70.0,   1.0,   -70.0,   1.0,   20.0,   200.0},
+            },
+            {
+                .dyeq_eq_cfg = {IIR_TYPE_PEAK, 0.0,   500.0,   1.0},
+                .dyeq_drc_cfg = {-50.0,   2.0,   -70.0,   1.0,   -70.0,   1.0,   20.0,   200.0},
+            },
+            {
+                .dyeq_eq_cfg = {IIR_TYPE_PEAK, 0.0,   2000.0,   1.0},
+                .dyeq_drc_cfg = {-50.0,   2.0,   -70.0,   1.0,   -70.0,   1.0,   20.0,   200.0},
+            },
+            {
+                .dyeq_eq_cfg = {IIR_TYPE_PEAK, 0.0,   4000.0,   1.0},
+                .dyeq_drc_cfg = {-50.0,   2.0,   -70.0,   1.0,   -70.0,   1.0,   20.0,   200.0},
+            },
+            {
+                .dyeq_eq_cfg = {IIR_TYPE_PEAK, 0.0,   6000.0,   1.0},
+                .dyeq_drc_cfg = {-50.0,   2.0,   -70.0,   1.0,   -70.0,   1.0,   20.0,   200.0},
+            },
+            {
+                .dyeq_eq_cfg = {IIR_TYPE_PEAK, 0.0,   8000.0,   1.0},
+                .dyeq_drc_cfg = {-50.0,   2.0,   -70.0,   1.0,   -70.0,   1.0,   20.0,   200.0},
+            },
+        }
+    },
+#endif
+
 #ifdef VIRTUAL_SURROUND_UPDATE_CFG
     .virtual_surround_update = false,
     .virtual_surround_cfg = {
@@ -755,6 +815,10 @@ int audio_dynamic_boost_set_new_customer_iir_eq(const IIR_CFG_T *customer_iir_cf
 
 #endif
 
+#ifdef __AUDIO_DYNAMIC_EQ__
+static IIR_CFG_T g_audio_dynamcic_eq_iir_eq_running_cfg;
+#endif
+
 void audio_process_iir_eq_mix(IIR_CFG_T *iir_cfg_mix)
 {
 #ifdef __AUDIO_DYNAMIC_BOOST__
@@ -779,6 +843,18 @@ void audio_process_iir_eq_mix(IIR_CFG_T *iir_cfg_mix)
     }
 
     iir_cfg_mix.num += audio_eq_hw_dac_iir_adaptive_eq_cfg.num;
+#endif
+
+#ifdef __AUDIO_DYNAMIC_EQ__
+    iir_cfg_mix->gain0 += g_audio_dynamcic_eq_iir_eq_running_cfg.gain0;
+    iir_cfg_mix->gain1 += g_audio_dynamcic_eq_iir_eq_running_cfg.gain1;
+    ASSERT(iir_cfg_mix->num + g_audio_dynamcic_eq_iir_eq_running_cfg.num <= IIR_PARAM_NUM, 
+    "[%s] %d exceeds maximum EQ band number!", __func__, iir_cfg_mix->num + g_audio_dynamcic_eq_iir_eq_running_cfg.num);
+    for(int i = 0; i < g_audio_dynamcic_eq_iir_eq_running_cfg.num; i++) {
+        iir_cfg_mix->param[i + iir_cfg_mix->num] = g_audio_dynamcic_eq_iir_eq_running_cfg.param[i];
+    }
+
+    iir_cfg_mix->num += g_audio_dynamcic_eq_iir_eq_running_cfg.num;
 #endif
     // Add more IIR EQ MIX case
 }
@@ -884,9 +960,9 @@ int audio_eq_set_cfg(const FIR_CFG_T *fir_cfg,const IIR_CFG_T *iir_cfg,AUDIO_EQ_
                     hw_iir_cfg_dac = hw_codec_iir_get_cfg(sample_rate_hw_dac_iir,&audio_process.hear_iir_cfg_update_2);
                     memcpy(&(hw_iir_cfg_dac_total.iir_filtes_r),&(hw_iir_cfg_dac->iir_filtes_l),sizeof(HW_CODEC_IIR_FILTERS_T));
 #else
-                    hw_iir_cfg_dac = hw_codec_iir_get_cfg(sample_rate_hw_dac_iir,&audio_process.hear_iir_cfg_update);
+                    hw_iir_cfg_dac = hw_codec_iir_get_cfg(sample_rate_hw_dac_iir,iir_cfg);
 #endif
-#elif defined(__AUDIO_DYNAMIC_BOOST__) && defined(DYNAMIC_BOOST_USE_HW_EQ)
+#elif defined(__AUDIO_DYNAMIC_EQ__) || (defined(__AUDIO_DYNAMIC_BOOST__) && defined(DYNAMIC_BOOST_USE_HW_EQ))
                     IIR_CFG_T iir_cfg_mix;
                     memcpy(&iir_cfg_mix, iir_cfg, sizeof(IIR_CFG_T));
                     audio_process_iir_eq_mix(&iir_cfg_mix);
@@ -975,6 +1051,38 @@ void audio_virtual_bass_set_freq(int32_t val){
     } else { // back to origin freq
         stereo_surround_freq_controller(APP_SYSFREQ_52M);
     }
+}
+
+#endif
+
+#ifdef __AUDIO_DYNAMIC_EQ__
+static int32_t curr_dynamic_eq_status = 0xff;
+static int32_t next_dynamic_eq_status = 0xff;
+
+int audio_dynamic_eq_set_dynamic_level(float *val) 
+{
+    if(audio_process.dynamic_eq_st == NULL){
+        return 0;
+    }
+
+    TRACE(4,"[%s] %d, %d, %d", __func__, (int)val[0], (int)val[1], (int)val[2]);
+    dynamic_eq_set_dynamic_level(audio_process.dynamic_eq_st, val);
+    return 0;
+}
+
+int audio_dynamic_eq_switch(int val)
+{
+    TRACE(1,"[%s] %d", __func__, val);
+    next_dynamic_eq_status = val;
+    return 0;
+}
+
+static IIR_CFG_T customer_iir_cfg_for_dynamic_eq;
+
+int audio_dynamic_eq_set_new_customer_eq(const IIR_CFG_T *customer_iir_cfg)
+{
+    memcpy(&customer_iir_cfg_for_dynamic_eq, customer_iir_cfg, sizeof(IIR_CFG_T));
+    return 0;
 }
 
 #endif
@@ -1096,6 +1204,39 @@ int SRAM_TEXT_LOC audio_process_run(uint8_t *buf, uint32_t len)
 
         // merge customer eq cfg
         audio_eq_set_cfg(NULL, &customer_iir_cfg_for_dynamic_boost, customer_iir_type_for_dynamic_boost);
+    }
+#endif
+
+#ifdef __AUDIO_DYNAMIC_EQ__
+#ifdef AUDIO_DYNAMIC_EQ_UPDATE_CFG
+    if(audio_process.dynamic_eq_update)
+    {
+        TRACE(1,"[%s] dynamic_eq_update: %d", __func__, audio_process.dynamic_eq_update);
+        dynamic_eq_set_config(audio_process.dynamic_eq_st, &audio_process.dynamic_eq_cfg);
+        audio_process.dynamic_eq_update =false;
+    }
+#endif
+
+    if (next_dynamic_eq_status != curr_dynamic_eq_status) {
+        if(audio_process.dynamic_eq_st != NULL){
+            dynamic_eq_switch(audio_process.dynamic_eq_st, next_dynamic_eq_status);
+            curr_dynamic_eq_status = next_dynamic_eq_status;
+        }else{
+            TRACE(0,"%s warning, DYNAMIC EQ is not created",__func__);
+        }
+    }
+
+    int vol_level = app_bt_stream_local_volume_get();
+    dynamic_eq_process(audio_process.dynamic_eq_st, buf, pcm_len, vol_level);
+
+    // update eq cfg
+    if(dynamic_eq_get_eq_update_flag(audio_process.dynamic_eq_st) == 1) {
+        IIR_CFG_T * dynamic_eq_iir_eq_running_cfg = dynamic_eq_get_iir_eq_running_cfg(audio_process.dynamic_eq_st);
+        memcpy(&g_audio_dynamcic_eq_iir_eq_running_cfg, dynamic_eq_iir_eq_running_cfg, sizeof(IIR_CFG_T));
+        dynamic_eq_set_eq_update_flag(audio_process.dynamic_eq_st, 0);
+
+        // merge customer eq cfg
+        audio_eq_set_cfg(NULL, &customer_iir_cfg_for_dynamic_eq, AUDIO_EQ_TYPE_HW_DAC_IIR);
     }
 #endif
 
@@ -1541,6 +1682,35 @@ int audio_process_open(enum AUD_SAMPRATE_T sample_rate, enum AUD_BITS_T sample_b
     audio_dynamic_boost_set_new_customer_iir_eq(customer_iir_eq_cfg, customer_iir_eq_type);
 #endif
 
+#ifdef __AUDIO_DYNAMIC_EQ__
+    curr_dynamic_eq_status = 0;
+    audio_process.dynamic_eq_st = dynamic_eq_create(sample_rate, frame_size, sample_bits, sw_ch_num,
+#ifdef AUDIO_DYNAMIC_EQ_UPDATE_CFG
+    	&audio_process.dynamic_eq_cfg
+#else
+        &audio_dynamic_eq_cfg
+#endif
+    );
+#ifdef AUDIO_DYNAMIC_EQ_UPDATE_CFG
+    audio_process.dynamic_eq_update = false;
+#endif
+
+    dynamic_eq_set_customer_volume_table_type(audio_process.dynamic_eq_st, TGT_VOLUME_LEVEL_MAX);
+
+#ifndef __HW_DAC_IIR_EQ_PROCESS__
+        ASSERT(0, "[%s] HW_DAC_IIR_EQ_PROCESS must be enabled!", __func__);
+#else
+#ifdef AUDIO_EQ_HW_DAC_IIR_UPDATE_CFG
+        IIR_CFG_T *customer_iir_eq_cfg = &audio_process.hw_dac_iir_cfg;
+#else
+        const IIR_CFG_T *customer_iir_eq_cfg = audio_eq_hw_dac_iir_cfg_list[0];
+#endif
+#endif
+
+    dynamic_eq_set_new_eq_compensation(audio_process.dynamic_eq_st,customer_iir_eq_cfg);
+    audio_dynamic_eq_set_new_customer_eq(customer_iir_eq_cfg);
+#endif
+
 #ifdef DYNAMIC_BOOST_DUMP
     audio_dump_init(DUMP_LEN, sizeof(short), 2);
 #endif
@@ -1717,6 +1887,14 @@ int audio_process_close(void)
 #endif
     dynamic_boost_destroy(audio_process.dynamic_boost_st);
     audio_process.dynamic_boost_st = NULL;
+#endif
+
+#ifdef __AUDIO_DYNAMIC_EQ__
+#ifdef AUDIO_DYNAMIC_EQ_UPDATE_CFG
+    audio_process.dynamic_eq_update = false;
+#endif
+    dynamic_eq_destroy(audio_process.dynamic_eq_st);
+    audio_process.dynamic_eq_st = NULL;
 #endif
 
 #ifdef __AUDIO_LIMITER__
@@ -2057,6 +2235,38 @@ int audio_dynamic_boost_callback(uint8_t *buf, uint32_t  len)
 }
 #endif
 
+#ifdef AUDIO_DYNAMIC_EQ_UPDATE_CFG
+int audio_dynamic_eq_callback(uint8_t *buf, uint32_t  len)
+{
+    TRACE(3,"[%s] len = %d, sizeof(struct) = %d", __func__, len, sizeof(DynamicEqConfig));
+
+    if (len != sizeof(DynamicEqConfig))
+    {
+        return 1;
+    }
+
+    memcpy(&audio_process.dynamic_eq_cfg, buf, sizeof(DynamicEqConfig));
+    audio_process.dynamic_eq_update = true;
+    audio_process.dynamic_eq_cfg.debug = audio_dynamic_eq_cfg.debug;
+
+    TRACE(3,"switch_on: %d, debug: %d, eq_num: %d",audio_process.dynamic_eq_cfg.switch_on, 
+            audio_process.dynamic_eq_cfg.debug, audio_process.dynamic_eq_cfg.eq_num);
+
+    for (uint8_t i = 0; i < audio_process.dynamic_eq_cfg.eq_num; i++) {
+        TRACE(3,"gain: %d , fc: %d , Q*100: %d",
+                (int32_t)(audio_process.dynamic_eq_cfg.dyeq_param_cfg[i].dyeq_eq_cfg.gain),
+                (int32_t)(audio_process.dynamic_eq_cfg.dyeq_param_cfg[i].dyeq_eq_cfg.fc),
+                (int32_t)(audio_process.dynamic_eq_cfg.dyeq_param_cfg[i].dyeq_eq_cfg.Q*100));
+    }
+
+    int onoff = audio_process.dynamic_eq_cfg.switch_on;
+    audio_dynamic_eq_switch(onoff);
+
+    TRACE(1,"[%s] !!! dynamic_eq_update: %d", __func__,audio_process.dynamic_eq_update);
+    return 0;
+}
+#endif
+
 #ifdef AUDIO_LIMITER_UPDATE_CFG
 int audio_limiter_callback(uint8_t *buf, uint32_t  len)
 {
@@ -2329,6 +2539,10 @@ int audio_eq_hw_dac_iir_callback(uint8_t *buf, uint32_t  len)
 #ifdef DYNAMIC_BOOST_USE_HW_EQ
         audio_dynamic_boost_set_new_customer_iir_eq(&audio_process.hw_dac_iir_cfg, AUDIO_EQ_TYPE_HW_DAC_IIR);
 #endif
+#endif
+
+#ifdef __AUDIO_DYNAMIC_EQ__
+    dynamic_eq_set_new_eq_compensation(audio_process.dynamic_eq_st,&audio_process.hw_dac_iir_cfg);
 #endif
 
     return 0;
@@ -2863,6 +3077,10 @@ int audio_process_init(void)
     hal_cmd_register("wdrc", audio_dynamic_boost_callback);
 #endif
 
+#ifdef AUDIO_DYNAMIC_EQ_UPDATE_CFG
+    hal_cmd_register("dyeq", audio_dynamic_eq_callback);
+#endif
+
 #ifdef AUDIO_LIMITER_UPDATE_CFG
     hal_cmd_register("limiter", audio_limiter_callback);
 #endif
@@ -2944,6 +3162,10 @@ int audio_process_init(void)
 
 #ifdef AUDIO_DYNAMIC_BOOST_UPDATE_CFG
     memcpy(&audio_process.dynamic_boost_cfg, &audio_dynamic_boost_cfg, sizeof(DynamicBoostConfig));
+#endif
+
+#ifdef AUDIO_DYNAMIC_EQ_UPDATE_CFG
+    memcpy(&audio_process.dynamic_eq_cfg, &audio_dynamic_eq_cfg, sizeof(DynamicEqConfig));
 #endif
 
 #ifdef AUDIO_LIMITER_UPDATE_CFG

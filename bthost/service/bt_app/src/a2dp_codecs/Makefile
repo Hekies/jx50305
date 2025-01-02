@@ -35,7 +35,7 @@ subdir-ccflags-y += \
 	-Iservices/bone_sensor/lis25ba \
 	-Iservices/overlay \
 	-Iservices/resources \
-	-Imultimedia/inc \
+	$(BES_MULTIMEDIA_INCLUDES) \
 	-Imultimedia/inc/rbcodec \
 	-Imultimedia/inc/audio/process/resample/include \
 	-Imultimedia/inc/audio/process/filters/include \

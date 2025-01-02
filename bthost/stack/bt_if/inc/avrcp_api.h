@@ -1015,7 +1015,11 @@ bt_status_t btif_avrcp_tg_send_capability_rsp(btif_avrcp_channel_t * channel, av
 
 bt_status_t btif_avrcp_tg_send_error_rsp_for_specific_avc_commands(btif_avrcp_channel_t * channel, uint8_t trans_id,  uint8_t op, uint8_t error);
 
-bt_status_t btif_avrcp_tg_send_absolute_volume_rsp(btif_avrcp_channel_t * channel, uint8_t volume, uint8_t trans_id, uint8_t error_n);
+/**
+ * @note This function means that the processing of "Set Abs Vol" was successful.
+ *       If you need to respond to an error, use `btif_avrcp_tg_send_error_rsp_for_specific_avc_commands`.
+ */
+bt_status_t btif_avrcp_tg_send_absolute_volume_rsp(btif_avrcp_channel_t * channel, uint8_t volume, uint8_t trans_id);
 
 bt_status_t btif_avrcp_tg_send_volume_change_interim_rsp(btif_avrcp_channel_t * channel, uint8_t volume);
 bt_status_t btif_avrcp_tg_send_volume_change_actual_rsp(btif_avrcp_channel_t * channel, int volume);
