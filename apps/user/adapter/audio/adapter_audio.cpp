@@ -63,6 +63,7 @@ void adapter_audio_anc_switch_locally(uint8_t mode)
 
 int adapter_audio_dynamic_boost_get_switch(void)
 {
+    
 #ifdef __AUDIO_DYNAMIC_BOOST__
     return audio_dynamic_boost_get_switch();
 #else
@@ -306,24 +307,30 @@ int32_t adapter_audio_leak_detect_close(void)
 
 int32_t adapter_audio_leak_detect_get_energy(void)
 {
+#ifndef PRODUCT_PM136
 #if defined (VOICE_ASSIST_CUSTOM_LEAK_DETECT)
 	return app_voice_assist_custom_get_energy();
+#endif
 #endif
 	return 0;
 }
 
 uint8_t adapter_audio_app_get_detect_flag(void)
 {
+#ifndef PRODUCT_PM136
 #if defined (VOICE_ASSIST_CUSTOM_LEAK_DETECT)
 	return app_get_detect_flag();
+#endif
 #endif
 	return 0;
 }
 
 void adapter_audio_app_set_detect_flag(uint8_t num)
 {
+#ifndef PRODUCT_PM136
 #if defined (VOICE_ASSIST_CUSTOM_LEAK_DETECT)
 	app_set_detect_flag(num);
+#endif
 #endif
 }
 

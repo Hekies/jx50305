@@ -616,6 +616,7 @@ void app_user_10s_handle(void)
     user_audio_mode_print_log();
 }
 
+#ifndef PRODUCT_PM136
 #ifdef A2DP_LDAC_ON
 void nv_userdata_check_ladc_mode(void)
 {
@@ -644,6 +645,7 @@ void nv_userdata_check_ladc_mode(void)
 		TRACE(1,"*sync nv_userdata_check_ladc_mode, same\n");
 	}
 }
+#endif
 #endif
 
 void nv_userdata_sync_key_param(void)
@@ -765,8 +767,10 @@ void copy_sync_to_local(void)
 	app_set_latency_mode(userdata_sync_p.latency_mode);
 	nv_userdata_sync_key_param();
 	nv_userdata_check_ot_mode();
+#ifndef PRODUCT_PM136
 #ifdef A2DP_LDAC_ON
 	nv_userdata_check_ladc_mode();
+#endif
 #endif
 }
 

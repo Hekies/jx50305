@@ -124,6 +124,18 @@ void capsensor_open(void)
     capsensor_drv_start();
 }
 
+#ifdef SDK_WITH_USER_PROGRAM
+#ifdef USER_CAPSENSOR_CFG
+void capsensor_restart(void)
+{
+    capsensor_close();
+    osDelay(15);
+    capsensor_open();
+    osDelay(100);
+}
+#endif
+#endif
+
 void capsensor_sens2mcu_irq_set(void)
 {
 }

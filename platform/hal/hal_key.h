@@ -91,6 +91,10 @@ enum HAL_KEY_EVENT_T hal_key_read_status(enum HAL_KEY_CODE_T code);
 
 int hal_key_close(void);
 
+#ifdef SDK_WITH_USER_PROGRAM
+int send_key_event(enum HAL_KEY_CODE_T code, enum HAL_KEY_EVENT_T event);
+#endif
+
 #ifdef __cplusplus
     }
 #endif

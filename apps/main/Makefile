@@ -74,6 +74,13 @@ ccflags-y +=  \
     -Iservices/multimedia/speech/inc \
     -Iapps/earbuds/conn
 
+ifeq ($(SDK_WITH_USER_PROGRAM),1)
+ccflags-y += -Iapps/user/app_user
+ccflags-y += -Iapps/user/adapter/bt
+ccflags-y += -Iapps/user/ux
+ccflags-y += -Iapps/user/device
+endif
+
 ifeq ($(BISTO_ENABLE),1)
 ccflags-y += \
     -Iservices/voicepath \

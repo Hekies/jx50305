@@ -172,6 +172,22 @@ static bt_sdp_record_attr_t TotaSppSdpAttributes1[] = { // list attr id in ascen
     SDP_ATTRIBUTE((AID_SERVICE_NAME + 0x0100), TotaSppServiceName1),
 };
 
+#ifdef SDK_WITH_USER_PROGRAM
+static spp_receive_func_typedef spp_receive_cb = NULL;
+
+int spp_receive_register_callback(spp_receive_func_typedef p)
+{
+    if(p == NULL)
+        return -1;
+
+    spp_receive_cb = p;
+
+    TRACE(1,"[%s] register receive callback success\n", __func__);
+
+    return 0;
+}
+#endif
+
 /*
 static bt_sdp_record_attr_t TotaSppSdpAttributes2[] = { // list attr id in ascending order
 

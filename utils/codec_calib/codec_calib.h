@@ -40,6 +40,11 @@ extern "C" {
 
 int codec_dac_dc_auto_load(bool open_af, bool reboot, bool init_nv);
 
+#ifdef SDK_WITH_USER_PROGRAM
+void codec_dac_dc_reset(void);
+bool codec_dac_dc_is_valid(void);
+#endif
+
 #ifdef AUDIO_ADC_DC_AUTO_CALIB
 int codec_adc_dc_auto_load(bool open_af, bool reboot, bool init_nv);
 #endif

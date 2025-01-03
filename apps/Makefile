@@ -1,5 +1,9 @@
 obj-y := audioplayers/ common/ main/ key/ pwl/ battery/ factory/ cmd/ mic/ app_test/audio_test/ bt_sync/ btapp/
 
+ifeq ($(SDK_WITH_USER_PROGRAM),1)
+obj-y += user/
+endif
+
 ifeq ($(CAPSENSOR_SPP_SERVER),1)
 obj-y += app_spp/
 endif

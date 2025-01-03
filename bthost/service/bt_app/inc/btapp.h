@@ -555,10 +555,15 @@ uint8_t a2dp_abs_volume_get(int id);
 
 uint8_t a2dp_convert_local_vol_to_bt_vol(uint8_t localVol);
 uint8_t a2dp_convert_bt_vol_to_local_vol(uint8_t btVol);
-
+#ifdef SDK_WITH_USER_PROGRAM
+void btapp_a2dp_report_speak_gain(void);
+#endif
 #endif
 
 #ifdef BT_HFP_SUPPORT
+#ifdef SDK_WITH_USER_PROGRAM
+HFCALL_MACHINE_ENUM app_get_hfcall_machine(void);
+#endif
 void hfp_volume_set(int id, uint8_t btVol);
 uint8_t hfp_volume_get(int id);
 void hfp_update_local_volume(int id, uint8_t localVol);

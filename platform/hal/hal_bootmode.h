@@ -71,10 +71,19 @@ extern "C" {
 #define HAL_SW_BOOTMODE_REBOOT_ANC_ON           (1 << 30)
 #endif
 
+#ifdef SDK_WITH_USER_PROGRAM
+#define HAL_SW_BOOTMODE_REBOOT_TWS_ON           (1 << 29)
+#endif
+
 #ifdef TOTA_FACTORY_USED
 #define HAL_SW_BOOTMODE_TOTA_REBOOT             (1 << 31)
 #endif
 
+#ifdef SDK_WITH_USER_PROGRAM
+#ifndef USER_STEREO_CFG
+#define HAL_SW_BOOTMODE_RESET_FREE_MAN          (1 << 31)
+#endif
+#endif
 
 // APP_BOOTMODE_END                             (1 << 31)
 // SW_BOOTMODE_END                              (1 << 31)

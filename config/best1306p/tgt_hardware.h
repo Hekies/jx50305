@@ -138,6 +138,10 @@ extern const struct AUD_IO_PATH_CFG_T cfg_audio_input_path_cfg[CFG_HW_AUD_INPUT_
 //bt config
 extern const char *BT_LOCAL_NAME;
 extern const char *BLE_DEFAULT_NAME;
+#ifdef SDK_WITH_USER_PROGRAM
+extern const char *BT_USER_NAME;
+extern const char *BLE_USER_NAME;
+#endif
 extern uint8_t ble_global_addr[6];
 extern uint8_t bt_global_addr[6];
 
@@ -158,6 +162,15 @@ extern const struct CODEC_DAC_VOL_T codec_dac_hfp_vol[TGT_VOLUME_LEVEL_QTY];
 extern const struct HAL_IOMUX_PIN_FUNCTION_MAP app_battery_ext_charger_enable_cfg;
 extern const struct HAL_IOMUX_PIN_FUNCTION_MAP app_battery_ext_charger_detecter_cfg;
 extern const struct HAL_IOMUX_PIN_FUNCTION_MAP app_battery_ext_charger_indicator_cfg;
+
+#ifdef SDK_WITH_USER_PROGRAM
+typedef struct
+{
+    bool repeat_event_no_keep_voice_assist;
+} APP_COMMON_VALUE;
+
+extern APP_COMMON_VALUE user_best_ibrt_struct;
+#endif
 
 #ifdef __cplusplus
 }

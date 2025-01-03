@@ -802,6 +802,30 @@ int audio_dynamic_boost_switch(int val)
     return 0;
 }
 
+#ifdef SDK_WITH_USER_PROGRAM
+void dynamic_boost_set_level(uint8_t level)
+{
+    IIR_CFG_T dynamic_iir_cfg = {0};
+
+    if (audio_process.dynamic_boost_st == NULL) {
+        return;
+    }
+    // if (audio_dynamic_boost_get_switch() != 1) {
+    //     return;
+    // }  
+    dynamic_boost_set_dynamic_level(audio_process.dynamic_boost_st,level);
+    TRACE(0,"!!! DYNAMIC_BASS_BOOST SET LEVEL: %d", level);
+    bt_audio_get_eq_config((uint8_t *)&dynamic_iir_cfg.gain0);
+    dynamic_boost_set_new_eq_compensation(audio_process.dynamic_boost_st, (const IIR_CFG_T *)&dynamic_iir_cfg.gain0);
+}
+
+int audio_dynamic_boost_get_switch(void)
+{
+    return next_dynamic_boost_status;
+}
+
+#endif
+
 static IIR_CFG_T customer_iir_cfg_for_dynamic_boost;
 static AUDIO_EQ_TYPE_T customer_iir_type_for_dynamic_boost;
 

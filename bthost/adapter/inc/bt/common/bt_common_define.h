@@ -656,10 +656,24 @@ typedef enum {
 #endif
     AUD_ID_CUSTOM_LEAK_DETECT = 0x2E,
     MAX_RECORD_NUM = 0x2F,
+#ifdef SDK_WITH_USER_PROGRAM
+    AUD_ID_BT_VOL_UP = 0x30,
+    AUD_ID_BT_VOL_DOWN = 0x31,
+    AUD_ID_BT_VOL_MIN = 0x32,
+    AUD_ID_BT_VOL_MAX = 0x33,
+    AUD_ID_BT_BAT_LOW = 0x34,
+    AUD_ID_BT_WHERE_AM_I = 0x35,
+    AUD_ID_BT_ANC_ON = 0x36,
+    AUD_ID_BT_ANC_OFF = 0x37,
+    AUD_ID_BT_ON_EAR = 0x38,
+    AUD_ID_BT_DIRAC = 0x39,
+    AUD_ID_BT_DOUBLEKEY = 0x3A,
+    AUD_ID_BT_TRIPLEKEY = 0x3B,
+#else
     AUD_ID_WT_FIND_DIVICE = 0x32,//walkie build process find divce
     AUD_ID_WT_ERROR = 0x3f,//walkie build process error
 	AUD_ID_OPENEAR_PROMPT = 0x40,
-
+#endif
     AUD_ID_ENUM_BOTTOM = 0x10000000,    // AUD_ID_ENUM is uint32_t
 } AUD_ID_ENUM;
 

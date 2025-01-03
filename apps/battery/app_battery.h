@@ -115,6 +115,10 @@ int ntc_capture_start(void);
 
 void app_battery_opened_callback(void);
 
+#ifdef SDK_WITH_USER_PROGRAM
+uint16_t app_battery_get_current_volt(void);
+#endif
+
 #ifdef __cplusplus
 }
 #endif

@@ -54,6 +54,10 @@
 
 bool static af_open_for_dac_dc_calib = false;
 
+#ifdef SDK_WITH_USER_PROGRAM
+bool static c_valid = false; 
+#endif
+
 static void codec_dac_dc_dump_param(char *s, void *cfg);
 
 static uint8_t *codec_dac_dc_calib_malloc(uint32_t len)
@@ -505,6 +509,58 @@ static bool codec_dac_dc_save_calib_value(void)
     return true;
 }
 
+#ifdef SDK_WITH_USER_PROGRAM
+static void codec_dac_dc_reset_calib_value(void)
+{
+#ifdef CODEC_DAC_DC_NV_DATA
+    uint32_t lock;
+    struct HAL_CODEC_DAC_DRE_CALIB_CFG_NV_T *nv_cfg;
+    struct HAL_CODEC_DAC_DRE_CALIB_CFG_T *cfg;
+    uint32_t num, i;
+
+    cfg = hal_codec_dac_dre_get_calib_cfg(&num);
+    cfg->valid = 0xFF;
+    nv_cfg = nv_record_get_extension_entry_ptr()->dac_dre_calib_cfg_nv;
+    TRACE(1, "%s: cfg=%x, nv_cfg=%x, num=%d", __func__, (int)cfg, (int)nv_cfg, num);
+
+    lock = nv_record_pre_write_operation();
+    for (i = 0; i < num; i++) {
+        hal_codec_dac_dre_check_calib_cfg(&cfg[i]);
+        //ASSERT(!error, "%s: invalid param %x", __func__, error);
+
+        TRACE(1, "nv_cfg[%d]=%x, cfg[%d]=%x", i, (int)(&nv_cfg[i]), i, (int)(&cfg[i]));
+        memcpy((void *)&nv_cfg[i], (void *)&cfg[i], sizeof(struct HAL_CODEC_DAC_DRE_CALIB_CFG_T));
+        codec_dac_dc_dump_param("DC->NV", (void *)&cfg[i]);
+    }
+    nv_record_post_write_operation(lock);
+    nv_record_update_runtime_userdata();
+    nv_record_flash_flush();
+    osDelay(100);
+#endif
+    TRACE(1, "%s: done", __func__);
+    pmu_reboot();
+}
+
+void codec_dac_dc_reset(void)
+{
+    codec_dac_dc_reset_calib_value();
+}
+
+bool codec_dac_dc_is_valid(void)
+{
+    uint32_t num;
+    struct HAL_CODEC_DAC_DRE_CALIB_CFG_T *cfg;
+    cfg = hal_codec_dac_dre_get_calib_cfg(&num);
+    TRACE(1, "%s: cfg=%x, num=%d,cfg_valid=%x", __func__,cfg->valid,num,(cfg->valid & (~(0xF))));
+    if (((cfg->valid & (~(0xF))) == DAC_DC_VALID_MARK) && c_valid)
+    {
+        return true;
+    }
+
+    return false;
+}
+#endif
+
 #if defined(CODEC_DAC_DC_MUTE_TEST) || defined(CODEC_DAC_ON_OFF_TEST)
 static uint32_t play_data_handler(uint8_t *buf, uint32_t len)
 {
@@ -747,6 +803,9 @@ int codec_dac_dc_auto_load(bool open_af, bool reboot, bool init_nv)
             codec_dac_dc_save_calib_value();
             codec_dac_dc_load_calib_value();
             done = 1;
+#ifdef SDK_WITH_USER_PROGRAM
+            c_valid = true;
+#endif
             if (reboot) {
                 hal_sys_timer_delay(MS_TO_TICKS(5));
                 pmu_reboot();

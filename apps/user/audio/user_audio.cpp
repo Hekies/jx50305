@@ -408,7 +408,9 @@ void audio_set_nt_game_mode(bool enable, uint8_t device_id)
         nt_game_mode_device_id = 0xff;
         bt_set_support_steal_connection_flag(true);
         if (ux_bt_refresh_adv_is_allowed()) {
+#ifndef PRODUCT_PM136
             app_ble_refresh_adv_state(BLE_ADVERTISING_INTERVAL);
+#endif
         }
 
         if (0x01 == app_user_nv_get_audio_cfg(APP_AUDIO_DYNAMIC_ONOFF, NULL, 0)) {

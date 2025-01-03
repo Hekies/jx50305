@@ -33,6 +33,10 @@
 #include "heap_api.h"
 #include "besbt.h"
 
+#ifdef SDK_WITH_USER_PROGRAM
+#include "ux_bt.h"
+#endif
+
 // #define nv_record_verbose_log
 
 #define nvrec_trace TRACE
@@ -955,7 +959,11 @@ void nv_record_btdevicerecord_crash_dump(void)
 }
 #endif
 
+#ifdef SDK_WITH_USER_PROGRAM
+bt_status_t nv_record_ddbrec_clear_all_bt_paired_list(bool mode)
+#else
 bt_status_t nv_record_ddbrec_clear_all_bt_paired_list()
+#endif
 {
 #ifndef FPGA
     if (NULL == nvrecord_extension_p)
@@ -975,6 +983,13 @@ bt_status_t nv_record_ddbrec_clear_all_bt_paired_list()
                sizeof(nvrec_btdevicerecord));
     }
     pBtDevInfo->pairedDevNum = 0;
+
+#ifdef SDK_WITH_USER_PROGRAM
+    if (mode)
+    {
+        nvrecord_extension_p->system_info.ibrt_mode.mode = 0xff;
+    }
+#endif
 
     nv_record_update_runtime_userdata();
 
@@ -1082,6 +1097,14 @@ bool nvrec_dev_localname_addr_init(dev_addr_name *dev)
             dev->localname = (char *)&p_devdata_cache[rev2_dev_name];
             dev->ble_name = (char *)&p_devdata_cache[rev2_dev_ble_name];
         }
+
+#ifdef SDK_WITH_USER_PROGRAM
+        if(ux_bt_get_at_set_bt_name_flag() == false)
+        {
+            dev->localname = BT_USER_NAME;
+            dev->ble_name = BLE_USER_NAME;
+        }
+#endif
 
         if (strlen(dev->localname) < CLASSIC_BTNAME_LEN)
         {
@@ -1388,6 +1411,9 @@ char *nvrec_dev_get_bt_name(void)
 
 const char *nvrec_dev_get_ble_name(void)
 {
+#if defined(SDK_WITH_USER_PROGRAM) 
+    return BLE_USER_NAME;
+#else
     if ((NVREC_DEV_VERSION_1 == nv_record_dev_rev) || (!dev_sector_valid))
     {
         return BLE_DEFAULT_NAME;
@@ -1396,6 +1422,7 @@ const char *nvrec_dev_get_ble_name(void)
     {
         return (const char *)(&__factory_start[rev2_dev_ble_name]);
     }
+#endif
 }
 
 #ifdef APP_SOUND_ENABLE

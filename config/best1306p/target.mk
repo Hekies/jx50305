@@ -29,6 +29,12 @@ FLASH_CHIP	?= ALL
 # GD25Q32C
 # ALL
 
+export SDK_WITH_USER_PROGRAM ?= 1
+ifeq ($(SDK_WITH_USER_PROGRAM), 1)
+KBUILD_CPPFLAGS += -DSDK_WITH_USER_PROGRAM
+include apps/user/target.mk
+endif
+
 export INTERSYS_DEBUG ?= 1
 
 export FORCE_SIGNALINGMODE ?= 0

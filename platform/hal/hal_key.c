@@ -146,7 +146,11 @@ static uint32_t time_first_debounce;
 static void hal_key_disable_allint(void);
 static void hal_key_enable_allint(void);
 
+#ifdef SDK_WITH_USER_PROGRAM
+int send_key_event(enum HAL_KEY_CODE_T code, enum HAL_KEY_EVENT_T event)
+#else
 static int send_key_event(enum HAL_KEY_CODE_T code, enum HAL_KEY_EVENT_T event)
+#endif
 {
     if (key_detected_callback) {
         return key_detected_callback(code, event);

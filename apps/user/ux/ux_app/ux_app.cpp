@@ -1894,17 +1894,17 @@ void handle_set_ear_leak_detect(uint32_t rfcomm_handle, iot_ctrl_packet_format*r
             receive_packet->payload[0] = 0x01;
         }else
         {
-        	check_quit = 0;
-		    check_tws_quit = 0;
-		    play_cnt = 0;
+            check_quit = 0;
+            check_tws_quit = 0;
+            play_cnt = 0;
 			clean_cnt = 0;
 			adapter_audio_app_set_detect_flag(0);
 			running_rfcomm = rfcomm_handle;
             receive_packet->payload[0] = 0x00;
             IOT_PROTOCOL_DBG(1,"***check ear open #1\n");
-          	IOT_PROTOCOL_DBG(1,"***check ear is_on_ear_local = %d,is_on_ear_peer = %d\n", 
+            IOT_PROTOCOL_DBG(1,"***check ear is_on_ear_local = %d,is_on_ear_peer = %d\n", 
 				ux_get_ear_wear_local_state(), ux_get_ear_wear_peer_state());
-           	if(ux_get_ear_wear_local_state() != 1 || ux_get_ear_wear_peer_state() != 1)
+            if(ux_get_ear_wear_local_state() != 1 || ux_get_ear_wear_peer_state() != 1)
 			{
 				IOT_PROTOCOL_DBG(1,"***check ear : not wear on, quit play...\n");
 				iot_ctrl_packet_format packet;
@@ -1916,10 +1916,10 @@ void handle_set_ear_leak_detect(uint32_t rfcomm_handle, iot_ctrl_packet_format*r
             audio_anc_close_anc_for_app(false);
 			set_check_ear_cancel_key(1);
 			if (TWS_MASTER_ROLE == bt_get_tws_role())
-		    {
-		    	IOT_PROTOCOL_DBG(1,"***check ear play audio\n");
+            {
+                IOT_PROTOCOL_DBG(1,"***check ear play audio\n");
 				ux_tone_play_leak_detect();
-		    }
+            }
 #ifdef MASS_DATA_DOT_ENABLED
 			mass_data_dot_add_event_info(EVENT_ID_APP, EVENT_INFO1_CUSTOM_LEAK, EVENT_INFO2_CUSTOM_LEAK_START, 0);
 #endif

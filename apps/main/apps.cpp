@@ -344,6 +344,17 @@ extern "C" int32_t voice_dev_init(void);
 #include "rate_test_demo.h"
 #endif
 
+#ifdef SDK_WITH_USER_PROGRAM
+#include "ux_tone.h"
+#include "app_user.h"
+#include "bt.h"
+#include "ux_main.h"
+#include "besaud_api.h"
+#include "ux_bt.h"
+#include "ux_key.h"
+#include "device_adapter.h"
+#endif
+
 #define APP_BATTERY_LEVEL_LOWPOWERTHRESHOLD (1)
 #define POWERON_PRESSMAXTIME_THRESHOLD_MS  (5000)
 
@@ -1571,6 +1582,144 @@ int app_nvrecord_rebuild(void)
 
     return 0;
 }
+
+#ifdef SDK_WITH_USER_PROGRAM
+int app_freeman_pairing(void)
+{
+    app_ibrt_if_enter_freeman_pairing();
+    return 0;
+}
+
+void app_user_bt_volume_up(void)
+{
+#ifdef PRODUCT_PM136
+    uint8_t device_id = ux_bt_audio_get_device_for_user_action();
+#else
+	uint8_t device_id = app_bt_audio_get_device_for_user_action();
+#endif
+	HFCALL_MACHINE_ENUM hfcall_machine = app_get_hfcall_machine();
+	if (hfcall_machine == HFCALL_MACHINE_CURRENT_IDLE || hfcall_machine == HFCALL_MACHINE_CURRENT_IDLE_ANOTHER_IDLE)
+	{
+		TRACE(0,"set a2dp volume up");
+        if (!app_audio_manager_a2dp_is_active(device_id))
+        {
+            app_ibrt_if_set_local_volume_up();
+        }
+        else
+        {
+            uint8_t a2dp_local_vol = a2dp_volume_local_get(device_id);
+            a2dp_local_vol ++;
+            if (a2dp_local_vol >= TGT_VOLUME_LEVEL_MAX) {
+                a2dp_local_vol = TGT_VOLUME_LEVEL_MAX;
+            }
+            else
+            {
+                media_PlayAudio(AUD_ID_BT_VOL_UP, 0); 
+            }
+            a2dp_volume_set_local_vol(device_id, a2dp_local_vol);
+            btapp_a2dp_report_speak_gain();
+        }
+	}
+	else
+	{
+		TRACE(0,"set hfp volume up");
+		uint8_t hfp_local_vol = hfp_volume_local_get(device_id);
+		hfp_local_vol ++;
+        if (hfp_local_vol == TGT_VOLUME_LEVEL_9) {
+            hfp_local_vol++;
+        }
+        if (hfp_local_vol >= TGT_VOLUME_LEVEL_MAX) {
+			hfp_local_vol = TGT_VOLUME_LEVEL_MAX;
+		} 
+        else
+        {
+            media_PlayAudio(AUD_ID_BT_VOL_UP, 0); 
+        }
+        hfp_update_local_volume(device_id, hfp_local_vol);
+		btapp_hfp_report_speak_gain();
+	}
+}
+
+void app_user_bt_volume_down(void)
+{
+#ifdef PRODUCT_PM136
+    uint8_t device_id = ux_bt_audio_get_device_for_user_action();
+#else
+    uint8_t device_id = app_bt_audio_get_device_for_user_action();
+#endif
+	HFCALL_MACHINE_ENUM hfcall_machine = app_get_hfcall_machine();
+	if (hfcall_machine == HFCALL_MACHINE_CURRENT_IDLE || hfcall_machine == HFCALL_MACHINE_CURRENT_IDLE_ANOTHER_IDLE)
+	{
+		TRACE(0,"set a2dp volume down");	
+        if (!app_audio_manager_a2dp_is_active(device_id))
+        {
+            app_ibrt_if_set_local_volume_down();
+        }
+        else
+        {
+            uint8_t a2dp_local_vol = a2dp_volume_local_get(device_id);
+            if (a2dp_local_vol)
+            {
+                a2dp_local_vol --;
+            }
+            if (a2dp_local_vol <= TGT_VOLUME_LEVEL_MUTE || a2dp_local_vol > TGT_VOLUME_LEVEL_MAX) {
+                a2dp_local_vol = TGT_VOLUME_LEVEL_MUTE;
+            }
+            else
+            {
+                media_PlayAudio(AUD_ID_BT_VOL_DOWN, 0);
+            }
+            a2dp_volume_set_local_vol(device_id, a2dp_local_vol);
+            btapp_a2dp_report_speak_gain();
+        }
+
+	}
+	else
+	{
+		TRACE(0,"set hfp volume down");
+		uint8_t hfp_local_vol = hfp_volume_local_get(device_id);
+		TRACE(0,"set hfp volume down hfp_volume_local_get %d", hfp_local_vol);
+		if (hfp_local_vol)
+        {
+            hfp_local_vol --;
+            if (hfp_local_vol == TGT_VOLUME_LEVEL_9) {
+                hfp_local_vol--;
+            }
+        }
+        if (hfp_local_vol <= TGT_VOLUME_LEVEL_1 || hfp_local_vol > TGT_VOLUME_LEVEL_MAX) {
+			hfp_local_vol = TGT_VOLUME_LEVEL_1;
+			media_PlayAudio(AUD_ID_BT_VOL_MIN, 0);
+		}
+        else
+        {
+            media_PlayAudio(AUD_ID_BT_VOL_DOWN, 0);
+        }
+		TRACE(0,"set hfp volume down %d", hfp_local_vol);
+        hfp_update_local_volume(device_id, hfp_local_vol);
+		btapp_hfp_report_speak_gain();
+	}
+}
+
+void app_ibrt_sync_volume_info(void)
+{
+    if(app_tws_ibrt_tws_link_connected())
+    {
+        TWS_VOLUME_SYNC_INFO_T_V2 ibrt_volume_req;
+#ifdef PRODUCT_PM136
+        uint8_t device_id = ux_bt_audio_get_device_for_user_action();
+#else
+		uint8_t device_id = app_bt_audio_get_device_for_user_action();
+#endif
+		if(app_bt_get_remote_device_address(device_id) !=NULL){
+			memcpy(ibrt_volume_req.remote.address, app_bt_get_remote_device_address(device_id), 6);
+		}		
+        ibrt_volume_req.a2dp_local_volume = a2dp_volume_local_get(device_id);
+        ibrt_volume_req.hfp_local_volume = hfp_volume_local_get(device_id);
+        TRACE(2, "%s, sync a2dp_vol: %d, hfp_vol: %d", __func__, ibrt_volume_req.a2dp_local_volume, ibrt_volume_req.hfp_local_volume);
+        tws_ctrl_send_cmd(APP_TWS_CMD_SYNC_VOLUME_INFO,(uint8_t*)&ibrt_volume_req, sizeof(ibrt_volume_req));
+    }
+}
+#endif
 
 #if (defined(BTUSB_AUDIO_MODE) || defined(BT_USB_AUDIO_DUAL_MODE))
 #include "app_audio.h"

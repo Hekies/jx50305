@@ -23,6 +23,12 @@ extern "C" {
 
 void app_mcu_core_capsensor_init(void);
 
+#ifdef SDK_WITH_USER_PROGRAM
+#include "stdint.h"
+typedef void (*capsensor_event_callback)(uint8_t);
+uint8_t app_capsensor_event_get(capsensor_event_callback cb);
+#endif
+
 #ifdef __cplusplus
 }
 #endif

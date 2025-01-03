@@ -42,6 +42,10 @@ bool app_spp_tota_send_data(uint8_t* ptrData, uint16_t length);
 /* for sniff */
 bool spp_tota_in_progress();
 
+#ifdef SDK_WITH_USER_PROGRAM
+typedef void (*spp_receive_func_typedef)(uint8_t *buf, uint8_t len);
+int spp_receive_register_callback(spp_receive_func_typedef p);
+#endif
 
 #endif
 

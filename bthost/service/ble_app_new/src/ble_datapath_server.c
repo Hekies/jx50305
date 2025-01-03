@@ -21,6 +21,10 @@
 #include "retention_ram.h"
 #include "hal_trace.h"
 
+#ifdef PRODUCT_PM136
+#include "ble_datapath_server.h"
+#endif
+
 #define USE_128BIT_UUID 1
 #define DATAPATHPS_MAX_LEN (509)
 
@@ -322,6 +326,14 @@ static void app_datapath_server_tx_data_sent(uint8_t con_idx, uint16_t connhdl)
     }
 }
 
+#ifdef SDK_WITH_USER_PROGRAM
+static ble_bdaddr_t peer_bdaddr;
+uint8_t* app_datapath_server_get_peer_resolved_address(void)
+{
+    return peer_bdaddr.addr;
+}
+#endif
+
 static void app_datapath_server_rx_data_received(uint8_t con_idx, uint16_t connhdl, const uint8_t *data, uint16_t len)
 {
     uint8_t conidx = gap_zero_based_conidx(con_idx);
@@ -338,10 +350,17 @@ static void app_datapath_server_rx_data_received(uint8_t con_idx, uint16_t connh
     app_datapath_server_alloc_con_info_with_conidx(conidx);
     app_datapath_server_set_latest_recv_cmd_by_conidx(conidx, cmd);
 
+#ifdef SDK_WITH_USER_PROGRAM
+    peer_bdaddr = gap_get_peer_resolved_address(connhdl);
+    if (NULL != rx_done_callback) {
+        rx_done_callback(conidx, (uint8_t *)data, len);
+    }
+#else
     if (NULL != rx_done_callback)
     {
         rx_done_callback((uint8_t *)data, len);
     }
+#endif
 
     if (dp_event_callback)
     {
@@ -621,6 +640,23 @@ void BLE_iir_eq_handler(uint32_t funcCode, uint8_t* ptrParam, uint32_t paramLen)
 {
 
     audio_config_eq_iir_via_config_structure(BLE_custom_command_raw_data_buffer_pointer(), BLE_custom_command_received_raw_data_size());
+}
+#endif
+
+#ifdef SDK_WITH_USER_PROGRAM
+void app_datapath_server_send_data_via_notification_for_app(uint8_t conidx, uint8_t* data, uint32_t len)
+{
+    gatt_char_notify_t char_notify =
+    {
+        .service = g_ble_datapath_service,
+        .service_inst_id = 0,
+        .char_instance_id = 0,
+        .character = g_ble_datapath_tx_character,
+        //.force_send_value = true,
+    };
+	bt_status_t statust = gatts_send_value_notification(gap_conn_bf(conidx), &char_notify, data, (uint16_t)len);
+    TRACE(1,"*ux_app app_datapath_server conidx %x statust %d \n", conidx, statust);
+    // gatts_send_notification(gap_conn_bf(conidx), g_ble_datapath_tx_character, data, (uint16_t)len);
 }
 #endif
 

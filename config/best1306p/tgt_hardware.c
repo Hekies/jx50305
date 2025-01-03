@@ -29,6 +29,10 @@
 
 #if !defined(__NuttX__)
 
+#ifdef SDK_WITH_USER_PROGRAM
+APP_COMMON_VALUE user_best_ibrt_struct;
+#endif
+
 const struct HAL_IOMUX_PIN_FUNCTION_MAP cfg_hw_pinmux_pwl[CFG_HW_PWL_NUM] = {
 #if (CFG_HW_PWL_NUM > 0)
     {HAL_IOMUX_PIN_P1_5, HAL_IOMUX_FUNC_AS_GPIO, HAL_IOMUX_PIN_VOLTAGE_VIO, HAL_IOMUX_PIN_PULLUP_ENABLE},
@@ -98,6 +102,21 @@ const struct HAL_KEY_GPIOKEY_CFG_T cfg_hw_gpio_key_cfg[CFG_HW_GPIOKEY_NUM] = {
 // bt config
 const char *BT_LOCAL_NAME = TO_STRING(BT_DEV_NAME) "\0";
 const char *BLE_DEFAULT_NAME = "BES_BLE";
+#ifdef SDK_WITH_USER_PROGRAM
+#ifdef PRODUCT_NT24232
+const char *BT_USER_NAME = "CMF Buds 2"; 
+const char *BLE_USER_NAME = "CMF Buds 2";
+#elif PRODUCT_NT24241
+const char *BT_USER_NAME = "24241";
+const char *BLE_USER_NAME = "24241";
+#elif PRODUCT_LAVA
+const char *BT_USER_NAME = "ProbudsT51";
+const char *BLE_USER_NAME = "ProbudsT51";
+#elif PRODUCT_PM136
+const char *BT_USER_NAME = "PM136";
+const char *BLE_USER_NAME = "PM136";
+#endif
+#endif
 uint8_t ble_global_addr[6] = {
 #ifdef BLE_DEV_ADDR
     BLE_DEV_ADDR

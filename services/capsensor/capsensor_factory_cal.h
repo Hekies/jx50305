@@ -55,6 +55,10 @@ extern capsensor_wear_cal_range wear_cal_range;
 
 void capsensor_set_wear_cal_range(capsensor_wear_cal_range* range);
 void capsensor_get_wear_cal_data(capsensor_wear_cal_data* data);
+#ifdef SDK_WITH_USER_PROGRAM
+void capsensor_get_wear_clearance_cal_data(int* data);
+void capsensor_get_wear_diff_cal_data(int* data);
+#endif
 #endif
 
 #if defined(CAPSENSOR_TOUCH)

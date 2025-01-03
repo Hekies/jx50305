@@ -559,6 +559,13 @@ int app_battery_register(APP_BATTERY_CB_T user_cb)
     return 1;
 }
 
+#ifdef SDK_WITH_USER_PROGRAM
+uint16_t app_battery_get_current_volt(void)
+{
+    return app_battery_measure.currvolt;
+}
+#endif
+
 int app_battery_get_info(APP_BATTERY_MV_T *currvolt, uint8_t *currlevel, enum APP_BATTERY_STATUS_T *status)
 {
     if (currvolt)

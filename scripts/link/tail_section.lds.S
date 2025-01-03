@@ -101,6 +101,13 @@
 							SECTION_SIZE_LOC(0, COMBO) -
 							SECTION_SIZE_LOC(0, AUD) -
 							SECTION_SIZE_LOC(0, OTA_APP_BOOT_INFO) -
+#if defined(SDK_WITH_USER_PROGRAM)
+							SECTION_SIZE_LOC(0, USER_DATA) -
+							SECTION_SIZE_LOC(0, USER_BATTERY) -
+							SECTION_SIZE_LOC(0, MASS_DATA) -
+							SECTION_SIZE_LOC(0, PCBA_FACTORY) -
+							SECTION_SIZE_LOC(0, ODM_FACTORY) -
+#endif
 #if defined(SPA_AUDIO_SEC_TEST)
 							SECTION_SIZE_LOC(0, CUSTOMER_LOAD_ENC_DEC_RECORD) -
 #endif
@@ -133,6 +140,13 @@
 							SECTION_SIZE_LOC(1, COMBO) -
 							SECTION_SIZE_LOC(1, AUD) -
 							SECTION_SIZE_LOC(1, OTA_APP_BOOT_INFO) -
+#if defined(SDK_WITH_USER_PROGRAM)
+							SECTION_SIZE_LOC(1, USER_DATA) -
+							SECTION_SIZE_LOC(1, USER_BATTERY) -
+							SECTION_SIZE_LOC(1, MASS_DATA) -
+							SECTION_SIZE_LOC(1, PCBA_FACTORY) -
+							SECTION_SIZE_LOC(1, ODM_FACTORY) -
+#endif
 							0;
 
 
@@ -143,6 +157,43 @@
 		__dummy_flash1_tail_end = .;
 	} > FLASH1_NC
 	ASSERT(__flash1_tail_sec_start == __dummy_flash1_tail_end, "Bad dummy_flash1_tail")
+#endif
+
+#if defined(SDK_WITH_USER_PROGRAM)
+	.user_data (NOLOAD) :
+	{
+		__user_data_start = .;
+		. = SECTION_SIZE(USER_DATA);
+		__user_data_end = .;
+	} > FLASH_LOC(USER_DATA)
+	
+	.user_battery (NOLOAD) :
+	{
+		__user_battery_start = .;
+		. = SECTION_SIZE(USER_BATTERY);
+		__user_battery_end = .;
+	} > FLASH_LOC(USER_BATTERY)
+	
+	.mass_data (NOLOAD) :
+	{
+		__mass_data_start = .;
+		. = SECTION_SIZE(MASS_DATA);
+		__mass_data_end = .;
+	} > FLASH_LOC(MASS_DATA)
+	
+	.pcba_factory (NOLOAD) :
+	{
+		__pcba_factory_start = .;
+		. = SECTION_SIZE(PCBA_FACTORY);
+		__pcba_factory_end = .;
+	} > FLASH_LOC(PCBA_FACTORY)
+	
+	.odm_factory (NOLOAD) :
+	{
+		__odm_factory_start = .;
+		. = SECTION_SIZE(ODM_FACTORY);
+		__odm_factory_end = .;
+	} > FLASH_LOC(ODM_FACTORY)
 #endif
 
 	.audio (NOLOAD) :

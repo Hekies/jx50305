@@ -68,7 +68,11 @@ bt_status_t ram_record_ddbrec_delete(const bt_bdaddr_t *bdaddr);
 void nv_record_btdevicerecord_crash_dump(void);
 #endif
 
+#ifdef SDK_WITH_USER_PROGRAM
+bt_status_t nv_record_ddbrec_clear_all_bt_paired_list(bool mode);
+#else
 bt_status_t nv_record_ddbrec_clear_all_bt_paired_list();
+#endif
 uint8_t* nv_record_btdevice_get_latest_paired_device_bt_addr(void);
 void nv_record_bt_device_register_newly_paired_device_callback(NEW_DEVICE_CB_E index, nv_record_btdevice_new_device_paired_func_t func);
 

@@ -80,6 +80,9 @@ enum APP_KEY_EVENT_T {
 typedef struct APP_KEY_STATUS {
     uint32_t code;
     uint8_t event;
+#ifdef SDK_WITH_USER_PROGRAM
+    bool param;
+#endif
 } APP_KEY_STATUS;
 
 typedef void (*APP_KEY_HANDLE_CB_T)(APP_KEY_STATUS*, void *param);

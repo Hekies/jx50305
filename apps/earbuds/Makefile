@@ -74,3 +74,19 @@ ccflags-y += -Ithirdparty/userapi/spa_dummy_app/sec
 endif
 endif
 
+ifeq ($(SDK_WITH_USER_PROGRAM), 1)
+subdir-ccflags-y += \
+	-Iapps/user/audio \
+    -Iapps/user/ux \
+    -Iapps/user/adapter/bt \
+    -Iapps/user/bt \
+    -Iapps/user/app_user \
+    -Iapps/user/ux/ux_mass_data_dot \
+    -Iapps/user/adapter/system 
+endif
+
+ifeq ($(PRODUCT_PM136), 1)
+subdir-ccflags-y += \
+	-Iapps/user/adapter/bt \
+    -Iapps/user/adapter/debug
+endif

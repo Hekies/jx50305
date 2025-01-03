@@ -50,6 +50,14 @@ int32_t audio_eq_set_onoff(int32_t onoff, AUDIO_EQ_TYPE_T audio_eq_type);
 void audio_eq_usb_eq_update (void);
 #endif
 
+#ifdef __AUDIO_DYNAMIC_BOOST__
+int audio_dynamic_boost_switch(int val);
+#ifdef SDK_WITH_USER_PROGRAM
+void dynamic_boost_set_level(uint8_t level);
+int audio_dynamic_boost_get_switch(void);
+#endif
+#endif
+
 #ifdef __cplusplus
 }
 #endif

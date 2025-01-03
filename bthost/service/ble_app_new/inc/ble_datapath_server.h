@@ -44,7 +44,11 @@ struct app_datapath_server_env_tag
 };
 
 typedef void(*app_datapath_server_tx_done_t)(void);
+#ifdef SDK_WITH_USER_PROGRAM
+typedef void(*app_datapath_server_data_received_callback_func_t)(uint8_t conidx, uint8_t *p_buff, uint16_t bufLength);
+#else
 typedef void(*app_datapath_server_data_received_callback_func_t)(uint8_t *p_buff, uint16_t bufLength);
+#endif
 typedef void(*app_datapath_server_disconnected_done_t)(uint8_t conidx);
 typedef void(*app_datapath_server_connected_done_t)(uint8_t conidx);
 typedef void(*app_datapath_server_mtuexchanged_done_t)(uint8_t conidx, uint16_t mtu);
@@ -57,6 +61,14 @@ void app_datapath_server_send_data_via_indication(uint8_t conidx, uint8_t* data,
 void app_datapath_server_register_event_cb(app_datapath_event_cb callback);
 void app_datapath_server_register_le_rs_callback(app_datapath_server_role_switch_callback_t callback);
 void app_datapath_server_register_rx_done(app_datapath_server_data_received_callback_func_t callback);
+
+#ifdef SDK_WITH_USER_PROGRAM
+uint8_t* app_datapath_server_get_peer_resolved_address(void);
+void app_datapath_server_register_rx_done(app_datapath_server_data_received_callback_func_t callback);
+void app_datapath_server_send_data_via_notification_for_app(uint8_t conidx, uint8_t* data, uint32_t len);
+void app_datapath_server_register_connected_done(app_datapath_server_connected_done_t callback);
+#endif
+
 #endif
 
 #ifdef TILE_DATAPATH

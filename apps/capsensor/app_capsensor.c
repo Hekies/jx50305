@@ -59,6 +59,39 @@ CORE_BRIDGE_TASK_COMMAND_TO_ADD(MCU_SENSOR_HUB_TASK_CMD_TOUCH_REQ_NO_RSP,
                                 app_mcu_sensor_hub_touch_no_rsp_cmd_tx_done_handler);
 #endif
 
+#ifdef SDK_WITH_USER_PROGRAM
+static uint8_t wear_event = 0;
+capsensor_event_callback capsensor_event_handle = NULL;
+
+uint8_t app_capsensor_event_get(capsensor_event_callback cb)
+{
+    capsensor_event_handle = cb;
+    return wear_event;
+}
+
+static void app_capsensor_event_set(uint8_t event)
+{
+    wear_event = event;
+    if (capsensor_event_handle != NULL) {
+        capsensor_event_handle(event);
+    }
+}
+
+uint8_t app_capsensor_ear_shield(uint8_t event)
+{
+	if(event == CAP_KEY_EVENT_CLICK || event == CAP_KEY_EVENT_DOUBLECLICK ||
+		event == CAP_KEY_EVENT_TRIPLECLICK || event == CAP_KEY_EVENT_LONGPRESS || event == CAP_KEY_EVENT_CLICK_AND_LONGPRESS)
+	{
+		if(get_check_ear_cancel_key()) //耳道贴合度检测中，不触发耳机按键功能
+		{
+			TRACE(0, "*check cancel key, now is ears checking, quit...");
+			return 1;
+		}
+	}
+	return 0;
+}
+#endif
+
 /***************************************************************************
  * @brief app_capsensor_click_event function
  *

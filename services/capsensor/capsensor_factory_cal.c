@@ -336,6 +336,30 @@ void capsensor_get_wear_cal_data(capsensor_wear_cal_data* data)
     data->wear_snr_result = wear_cal_data.wear_snr_result;
     data->wear_diff_result  = wear_cal_data.wear_diff_result;
 }
+
+#ifdef SDK_WITH_USER_PROGRAM
+void capsensor_get_wear_clearance_cal_data(int* data)
+{
+    if (data == NULL)
+        return ;
+    data[0] = cal_data_offset_avg[cap_wear_config.wear_reference_channel_0];
+    data[1] = cal_data_offset_avg[cap_wear_config.wear_detect_channel_0];
+    data[2] = cal_data_offset_avg[cap_wear_config.wear_reference_channel_1];
+    data[3] = cal_data_offset_avg[cap_wear_config.wear_detect_channel_1];
+}
+
+void capsensor_get_wear_diff_cal_data(int* data)
+{
+    if (data == NULL)
+        return ;
+    data[0] = cal_data_diff_avg[cap_wear_config.wear_reference_channel_0];
+    data[1] = cal_data_diff_avg[cap_wear_config.wear_detect_channel_0];
+    data[2] = cal_data_diff_avg[cap_wear_config.wear_reference_channel_1];
+    data[3] = cal_data_diff_avg[cap_wear_config.wear_detect_channel_1];
+
+}
+#endif
+
 #endif
 
 #if defined(CAPSENSOR_TOUCH)

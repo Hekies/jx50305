@@ -94,6 +94,10 @@ void app_exit_fastpairing_mode(void);
 
 ////////////////////
 
+#ifdef SDK_WITH_USER_PROGRAM
+int app_freeman_pairing(void);
+void app_ibrt_sync_volume_info(void);
+#endif
 
 #ifdef __cplusplus
 }

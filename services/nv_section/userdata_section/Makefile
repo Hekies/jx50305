@@ -102,3 +102,9 @@ endif
 ifeq ($(PROMPT_IN_FLASH),1)
 AFLAGS_prompt.o += -Wa,-Iconfig/_default_cfg_src_/res/prompt_package
 endif
+
+ifeq ($(SDK_WITH_USER_PROGRAM),1)
+subdir-ccflags-y += \
+    -Iapps/user/app_user \
+    -Iapps/user/ux
+endif

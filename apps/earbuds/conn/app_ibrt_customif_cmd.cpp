@@ -19,6 +19,10 @@
 #include "app_tws_ibrt_cmd_handler.h"
 #include "app_ibrt_customif_cmd.h"
 
+#ifdef SDK_WITH_USER_PROGRAM
+#include "bt.h"
+#endif
+
 #if defined(IBRT)
 
 /*********************external function declaration*************************/
@@ -50,6 +54,16 @@ static const app_tws_cmd_instance_t g_ibrt_custom_cmd_handler_table[]=
         app_ibrt_customif_test2_cmd_send_tx_done_handler,
         APP_TWS_CMD_PRIO_0
     },
+#ifdef SDK_WITH_USER_PROGRAM
+#ifndef USER_STEREO_CFG
+    {
+        APP_IBRT_CUSTOM_CMD_USER_MSG_SYNC,                   "APP_IBRT_CUSTOM_CMD_USER_MSG_SYNC",
+        tws_msg_send,
+        tws_msg_receive_handle,                              0,
+        app_ibrt_cmd_rsp_timeout_handler_null,               app_ibrt_cmd_rsp_handler_null
+    },
+#endif
+#endif
 };
 
 static app_tws_cmd_timer_instance_t *g_ibrt_custom_cmd_handler_var_table[ARRAY_SIZE(g_ibrt_custom_cmd_handler_table)];
