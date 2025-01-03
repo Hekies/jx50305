@@ -1,0 +1,211 @@
+/***************************************************************************
+ *
+ * Copyright 2015-2019 BES.
+ * All rights reserved. All unpublished rights reserved.
+ *
+ * No part of this work may be used or reproduced in any form or by any
+ * means, or stored in a database or retrieval system, without prior written
+ * permission of BES.
+ *
+ * Use of this work is governed by a license granted by BES.
+ * This work contains confidential and proprietary information of
+ * BES. which is protected by copyright, trade secret,
+ * trademark and other intellectual property rights.
+ *
+ ****************************************************************************/
+#ifndef __USER_AUDIO_H__
+#define __USER_AUDIO_H__
+
+#include "stdint.h"
+
+#ifdef PRODUCT_NT24232
+#define EQ_CUSTOM_MODE_DEFAULT     (0)
+#elif PRODUCT_NT24241
+#define EQ_CUSTOM_MODE_DEFAULT     (3)
+#elif PRODUCT_LAVA
+#define EQ_CUSTOM_MODE_DEFAULT     (3)
+#else
+#define EQ_CUSTOM_MODE_DEFAULT     (3)
+#endif
+#define FACTORY_IIR_PARAM_NUM      (6)
+
+typedef enum {
+    MIC_TEST_NORMAl,
+    MIC_TEST_TALK,
+    MIC_TEST_FF,
+    MIC_TEST_FB,
+} factory_mic_code_e;
+
+typedef enum {
+#ifdef PRODUCT_NT24241
+    SNDP_ANC_MODE_OFF = 0,
+    SNDP_ANC_MODE_STRONG,
+	SNDP_ANC_MODE_MID,
+    SNDP_ANC_MODE_TRANSPARENCYORWEAK,
+#else
+    SNDP_ANC_MODE_OFFORMIDDLE = 0,
+    SNDP_ANC_MODE_STRONG,
+    SNDP_ANC_MODE_TRANSPARENCYORWEAK,
+#endif
+} SNDP_ANC_MODE_E;
+
+typedef enum {
+    AUTO_PLAY_INIT = 0,
+    AUTO_PLAY_START,
+    AUTO_PLAY_STOP,
+} AUTO_PLAY_STATUE_E;
+
+typedef enum {
+    PLAY_SYNC_TYPE_STATUS = 1,
+    PLAY_SYNC_TYPE_MASTER,
+} PLAY_SYNC_TYPE_E;
+
+typedef enum {
+    MUTE_TYPE_NULL = 0,
+    MUTE_TYPE_MUSIC,
+    AUTO_PLAY_SCO,
+    AUTO_PLAY_TONE,
+} MUTE_TYPE_E;
+
+typedef enum {
+    EQ_MODE_DIRAC = 0,
+    EQ_MODE_ROCK,
+    EQ_MODE_ELECTRONIC,
+    EQ_MODE_POP,
+    EQ_MODE_ENHANCE_VOCALS,
+    EQ_MODE_CLASSICAL,
+    EQ_MODE_CUSTOM,
+    EQ_MODE_BYPASS,
+} EQ_MODE_E;
+	
+typedef enum {
+    USER_FIR_CLOSE = 0,
+    USER_FIR_OPEN,
+} USER_FIR_SET_T;
+
+typedef enum {
+    USER_DIRAC_CLOSE = 0,
+    USER_DIRAC_OPEN,
+} USER_DIRAC_SET_T;
+
+typedef enum {
+    USER_DYNAMIC_CLOSE = 0,
+    USER_DYNAMIC_OPEN,
+} USER_DYNAMIC_SET_T;
+
+typedef enum {
+    FACTORY_EQ_BYPASS_CLOSE = 0,
+    FACTORY_EQ_BYPASS_OPEN,
+} FACTORY_EQ_BYPASS_T;
+
+#pragma pack(1)
+typedef struct {
+    uint32_t type;
+    float    gain;
+    float    fc;
+    float    Q;
+} FACTORY_IIR_T;
+
+typedef struct {
+    float gain0;
+    float gain1;
+    int num;
+    FACTORY_IIR_T param[FACTORY_IIR_PARAM_NUM];
+} FACTORY_IIR_CFG_T;
+#pragma pack()
+
+typedef enum {
+    SNDP_LICENSE_FAIL = 0,
+    SNDP_LICENSE_PASS,
+} SNDP_LICENSE_T;
+	
+#ifdef __cplusplus
+extern "C" {
+#endif
+factory_mic_code_e audio_sco_get_factory_select_mic(void);
+void audio_sco_set_factory_select_mic(factory_mic_code_e mic);
+void audio_sco_slave_txproc_pass(void);
+bool audio_sco_get_slave_pass(void);
+void audio_sco_set_role_switch_prepare_status(bool pre_role_switch);
+uint32_t audio_sco_role_switch_handler_ind(void);
+void audio_sco_role_switch_sync_process(uint8_t* p_buff, uint16_t length);
+#if defined(SPEECH_TX_THIRDPARTY_SNDP)
+void audio_sco_set_sndp_anc_mode(uint8_t anc_mode);
+SNDP_ANC_MODE_E audio_sco_get_sndp_anc_mode(void);
+#endif
+
+void audio_dirac_set_enable(bool enable);
+bool audio_dirac_get_enable(void);
+
+uint32_t audio_a2dp_get_dma_size(void);
+uint32_t audio_a2dp_get_latency_time(uint32_t codec_tyepe);
+void audio_a2dp_latency_mode_process(void);
+bool audio_a2dp_get_is_ldac_mode(void);
+void audio_set_nt_game_mode(bool enable, uint8_t device_id);
+uint8_t audio_get_nt_game_mode_device_id(void);
+void audio_set_app_latency_mode(bool status);
+bool audio_get_latency_mode(void);
+
+void audio_set_eq_mode_change(bool is_allow);
+bool audio_get_eq_mode_change(void);
+
+uint8_t audio_get_nv_dynamic_level(void);
+uint8_t audio_get_nv_eq_mode(void);
+uint8_t* audio_get_eq_iir_cfg(void);
+
+bool audio_get_app_wear_check(void);
+void audio_auto_play_sync_status_send(void);
+void ux_tone_wear_connect_tws_connect_sync(void);
+void audio_auto_play_sync_process(uint8_t* p_buff, uint16_t length);
+void audio_control_a2dp_status(uint8_t type);
+void audio_control_a2dp_resume_init(void);
+void audio_control_wear_tone_resume_play(void);
+void audio_control_pc_sync_play_status(bool is_play);
+
+void audio_dynamic_level_set_process(uint8_t onoff, uint8_t level);
+void audio_virtual_surround_set_process(uint8_t onoff);
+
+void audio_sound_algorithms_init(void);
+
+void audio_mute_process(uint8_t *buf, uint32_t len, uint8_t type);
+
+uint8_t audio_factory_fir_anc_set(USER_FIR_SET_T type);
+uint8_t audio_factory_fir_anc_get(void);
+void audio_factory_dynamic_boost_switch_set(USER_DYNAMIC_SET_T type);
+USER_DYNAMIC_SET_T audio_factory_dynamic_switch_get(void);
+void audio_factory_dirac_switch_set(USER_DIRAC_SET_T type);
+USER_DIRAC_SET_T audio_factory_dirac_switch_get(void);
+void audio_factory_eq_bypass_set(FACTORY_EQ_BYPASS_T onoff);
+FACTORY_EQ_BYPASS_T audio_factory_eq_bypass_get(void);
+SNDP_LICENSE_T audio_factory_get_sndp_license(void);
+void audio_capsensor_freq_temp(void);
+
+void audio_restore_factory_tws_recv_handle(uint8_t* p_buff, uint16_t length);
+
+void audio_set_open_siri_flag(uint8_t status);
+uint8_t audio_get_open_siri_flag(void);
+#ifdef AGING_TEST
+void at_audio_status_ctrl(bool enable);
+#endif
+
+void audio_set_spatial_audio_onoff(uint8_t status);
+uint8_t audio_get_spatial_audio_onoff(void);
+void audio_set_spatial_audio_is_support(uint8_t status, uint8_t device_id);
+uint8_t audio_get_spatial_audio_is_support(void);
+uint8_t audio_get_spatial_audio_device(void);
+void audio_sco_to_a2dp_mute_timer_start(void);
+void audio_set_sco_to_a2dp_mute_flag(uint8_t flag);
+uint8_t audio_get_sco_to_a2dp_mute_flag(void);
+void audio_set_sco_to_a2dp_mute_cnt(uint8_t cnt);
+
+void user_audio_mode_print_log(void);
+void audio_set_cur_spatial_device_id(uint8_t id);
+uint8_t audio_get_cur_spatial_device_id(void);
+uint8_t audio_get_spatial_audio_is_match(uint8_t id);
+
+void user_audio_set_aps_enable(uint8_t is_enable);
+uint8_t user_audio_get_aps_enable(void);
+#ifdef __cplusplus
+}
+#endif
+#endif

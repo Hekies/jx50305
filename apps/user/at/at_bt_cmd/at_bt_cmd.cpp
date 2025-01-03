@@ -1,0 +1,890 @@
+/***************************************************************************
+ *
+ * Copyright 2023-2024 liwei
+ * All rights reserved. All unpublished rights reserved.
+ *
+ * No part of this work may be used or reproduced in any form or by any
+ * means, or stored in a database or retrieval system, without prior written
+ * permission of JINGXUN.
+ *
+ * Use of this work is governed by a license granted by JINGXUN.
+ * This work contains confidential and proprietary information of
+ * JINGXUN. which is protected by copyright, trade secret,
+ * trademark and other intellectual property rights.
+ *
+ ****************************************************************************/
+#include <stdint.h>
+#include "string.h"
+#include "app_at.h"
+#include "app_at_flash.h"
+#include "at_bt_cmd.h"
+#include "system_chip.h"
+#include "ux_bt.h"
+#include "ux_main.h"
+#include "ux_key.h"
+#include "system.h"
+
+static void app_at_cmd_tbtenable(uint8_t *buf, uint8_t len);
+static void app_at_cmd_phynum(uint8_t *buf, uint8_t len);
+static void app_at_cmd_btname(uint8_t *buf, uint8_t len);
+static void app_at_cmd_btconnectactive(uint8_t *buf, uint8_t len);
+static void app_at_cmd_rfpower(uint8_t *buf, uint8_t len);
+static void app_at_cmd_pairaddr(uint8_t *buf, uint8_t len);
+static void app_at_cmd_btrole(uint8_t *buf, uint8_t len);
+static void app_at_cmd_bta2dp(uint8_t *buf, uint8_t len);
+static void app_at_cmd_bthfp(uint8_t *buf, uint8_t len);
+static void app_at_cmd_bthstatus(uint8_t *buf, uint8_t len);
+static void app_at_cmd_btconnecttwsstate(uint8_t *buf, uint8_t len);
+static void app_at_cmd_volume_up(uint8_t *buf, uint8_t len);
+static void app_at_cmd_volume_down(uint8_t *buf, uint8_t len);
+static void app_at_cmd_btaudio(uint8_t *buf, uint8_t len);
+static void app_at_cmd_btstatus(uint8_t *buf, uint8_t len);
+static void app_at_cmd_pair(uint8_t *buf, uint8_t len);
+static void app_at_cmd_twsinfo(uint8_t *buf, uint8_t len);
+static void app_at_cmd_mobileinfo(uint8_t *buf, uint8_t len);
+
+const factory_at_handle_t_p factory_at_bt_cmd_handle_p[]=
+{
+    {"TBTENABLE",                   app_at_cmd_tbtenable},
+    {"PHYNUM",                      app_at_cmd_phynum},
+    {"BTNAME",                      app_at_cmd_btname},
+    {"BTCONNECTACTIVE",             app_at_cmd_btconnectactive},    
+    {"RFPOWER",                     app_at_cmd_rfpower},  
+    {"PAIRADDR",                    app_at_cmd_pairaddr},  
+    {"BTROLE",                      app_at_cmd_btrole},  
+    {"BTA2DP",                      app_at_cmd_bta2dp},  
+    {"BTHFP",                       app_at_cmd_bthfp},  
+    {"BTHSTATUS",                   app_at_cmd_bthstatus},  
+    {"BTCONNECTTWSSTATE",           app_at_cmd_btconnecttwsstate},
+    {"VOLUMEUP",                    app_at_cmd_volume_up},
+    {"VOLUMEDOWN",                  app_at_cmd_volume_down},  
+    {"BTAUDIO",                     app_at_cmd_btaudio}, 
+    {"BTSTATUS",                    app_at_cmd_btstatus}, 
+    {"PAIR",                        app_at_cmd_pair}, 
+    {"TWSINFO",                     app_at_cmd_twsinfo}, 
+    {"MOBILEINFO",                  app_at_cmd_mobileinfo}, 
+};
+
+factory_at_function_handle_with_param at_bt_cmd_handle_check(const uint8_t *buf)
+{
+    for(uint8_t i = 0; i < ARRAY_SIZE(factory_at_bt_cmd_handle_p); i++)
+    {
+        if(strncmp((char*)buf, factory_at_bt_cmd_handle_p[i].string, strlen(factory_at_bt_cmd_handle_p[i].string))==0 &&
+           strstr(factory_at_bt_cmd_handle_p[i].string, (char*)buf))
+        {
+            return factory_at_bt_cmd_handle_p[i].function;
+        }
+    }
+    return NULL;
+}
+
+/*
+AT指令：NT^TBTENABLE
+*/
+static void app_at_cmd_tbtenable(uint8_t *buf, uint8_t len)
+{
+    int mode = -1;
+    AT_TRACE(1, "%s enter", __func__);
+
+    if(app_at_cmd_get_write_read() == AT_CMD_READ)
+    {
+        app_at_write_cmd_reply(AT_CMD_REPLY_ERROR);
+    }
+    else if(app_at_cmd_get_write_read() == AT_CMD_WRITE)
+    {
+        AT_TRACE(1, "rx buff:%s", buf);
+
+        mode = app_at_atoi((char *)buf);
+        switch(mode) {
+            case AT_TBTENABLE_DUT:
+                app_at_write_cmd_reply(AT_CMD_REPLY_OK);
+                app_at_cmd_set_reply_status(true);
+                app_at_answer_cmd();
+                ux_power_dut();
+                break;
+            case AT_TBTENABLE_FREEMAN:
+
+                break;
+            default:
+                app_at_write_cmd_reply(AT_CMD_REPLY_ERROR);
+                return;
+                break;
+        }
+    }
+    else
+    {
+        app_at_write_cmd_reply(AT_CMD_REPLY_ERROR);
+        AT_TRACE(0, "%s error", __func__);
+    }
+}
+
+/*
+AT指令：NT^PHYNUM
+*/
+static void app_at_cmd_phynum(uint8_t *buf, uint8_t len)
+{
+    uint8_t phynum_buff[6] = {0x00};
+    uint8_t rev_phynum_buff[6] = {0x00};
+    uint32_t index = 0;
+    char *temp_buf;
+
+    AT_TRACE(1, "%s enter", __func__);
+
+    if(app_at_cmd_get_write_read() == AT_CMD_READ)
+    {
+        ux_bt_get_bt_mac_addr(phynum_buff);
+        sprintf(app_at_get_tx_reply_data(), "^PHYNUM:MACBT, %02X%02X%02X%02X%02X%02X\r\n%s", phynum_buff[0], phynum_buff[1], 
+        phynum_buff[2], phynum_buff[3], phynum_buff[4], phynum_buff[5], AT_REPLY_OK);
+    }
+    else if(app_at_cmd_get_write_read() == AT_CMD_WRITE)
+    {
+        app_at_atoi_special_char((char *)buf, ',', &index);
+        AT_TRACE(1, "rx buff:%s", buf);
+        temp_buf = (char *)(buf + index);    
+        ux_bt_get_bt_mac_addr(phynum_buff);
+
+		at_string_to_number(temp_buf, rev_phynum_buff);         
+        AT_TRACE(1, "rx buff:%s", temp_buf);
+        DUMP8("%02x ",rev_phynum_buff, 6);
+        DUMP8("%02x ",phynum_buff, 6);
+        if(ux_bt_get_ibrt_tws_link_connected())
+        {
+			if(!(memcmp(rev_phynum_buff, phynum_buff, 6)))                      
+			{                                                                                                      
+				app_at_write_cmd_reply(AT_CMD_REPLY_OK);                                                  
+			}                                                                                                      
+			else                                                                                                   
+			{                                                                                                      
+				app_at_write_cmd_reply(AT_CMD_REPLY_ERROR);                                                
+			}    
+        }
+        else
+        {
+            app_at_write_cmd_reply(AT_CMD_REPLY_ERROR);
+        }
+    }
+    else
+    {
+        app_at_write_cmd_reply(AT_CMD_REPLY_ERROR);
+        AT_TRACE(0, "%s error", __func__);
+    }
+}
+
+/*
+AT指令：NT^BTNAME
+*/
+static void app_at_cmd_btname(uint8_t *buf, uint8_t len)
+{
+    uint8_t name_buff[100] = {0x00};
+    uint8_t *bt_name = ux_bt_get_bt_name();
+    char *at_bt_name;
+    
+    AT_TRACE(1, "%s enter", __func__);
+
+    if(app_at_cmd_get_write_read() == AT_CMD_READ)
+    {
+        memcpy(name_buff, bt_name, strlen((char const*)bt_name)); //9+\0
+        app_at_read_cmd_str_reply("^BTNAME", (const char*)name_buff, AT_CMD_REPLY_OK);
+    }
+    else if(app_at_cmd_get_write_read() == AT_CMD_WRITE)
+    {
+        AT_TRACE(1, "rx buff:%s", buf);
+        at_bt_name = (char *)buf;
+        if(app_at_cmp(at_bt_name, "null", strlen(at_bt_name)) || app_at_cmp(at_bt_name, "NULL", strlen(at_bt_name)))
+        {
+            at_bt_name_write_to_flash(0);
+        }
+        else
+        {
+            ux_bt_set_bt_name(at_bt_name, strlen(at_bt_name));
+            at_bt_name_write_to_flash(0x5A);
+        }
+        app_at_write_cmd_reply(AT_CMD_REPLY_OK);
+    }
+    else
+    {
+        app_at_write_cmd_reply(AT_CMD_REPLY_ERROR);
+        AT_TRACE(0, "%s error", __func__);
+    }
+}
+
+/*
+AT指令：NT^BTCONNECTACTIVE
+*/
+static void app_at_cmd_btconnectactive(uint8_t *buf, uint8_t len)
+{
+    int mode = -1;
+    AT_TRACE(1, "%s enter", __func__);
+
+    if(app_at_cmd_get_write_read() == AT_CMD_READ)
+    {
+        if(ux_bt_get_bt_connect_status())
+        {
+            app_at_read_cmd_int_reply("^BTCONNECTACTIVE", 1, AT_CMD_REPLY_OK);
+        }
+        else
+        {
+            app_at_read_cmd_int_reply("^BTCONNECTACTIVE", 0, AT_CMD_REPLY_OK);
+        }
+    }
+    else if(app_at_cmd_get_write_read() == AT_CMD_WRITE)
+    {
+        AT_TRACE(1, "rx buff:%s", buf);
+        mode = app_at_atoi((char *)buf);
+        switch(mode) {
+            case AT_BTCONNECT_RECONNECT:
+                ux_bt_reconnect_device_handle();
+                break;
+            case AT_BTCONNECT_DISCONNECT:
+                ux_bt_disconnect_device();
+                break;
+            default:
+                app_at_write_cmd_reply(AT_CMD_REPLY_ERROR);
+                return;
+                break;
+        }
+        app_at_write_cmd_reply(AT_CMD_REPLY_OK);
+    }
+    else
+    {
+        app_at_write_cmd_reply(AT_CMD_REPLY_ERROR);
+        AT_TRACE(0, "%s error", __func__);
+    }
+}
+
+/*
+AT指令：NT^RFPOWER
+*/
+static void app_at_cmd_rfpower(uint8_t *buf, uint8_t len)
+{
+    int mode = -1;
+    AT_TRACE(1, "%s enter", __func__);
+
+    if(app_at_cmd_get_write_read() == AT_CMD_READ)
+    {
+        app_at_read_cmd_int_reply("^RFPOWER", at_tx_power_read_to_flash(), AT_CMD_REPLY_OK);
+    }
+    else if(app_at_cmd_get_write_read() == AT_CMD_WRITE)
+    {
+        AT_TRACE(1, "rx buff:%s", buf);
+
+        mode = app_at_atoi((char *)buf);
+        at_tx_power_write_to_flash(mode);
+        ux_bt_set_tx_power_handle(mode);
+
+        if(mode == at_tx_power_read_to_flash())
+        {
+            app_at_write_cmd_reply(AT_CMD_REPLY_OK);
+        }
+        else
+        {
+            app_at_write_cmd_reply(AT_CMD_REPLY_ERROR);
+        }
+    }
+    else
+    {
+        app_at_write_cmd_reply(AT_CMD_REPLY_ERROR);
+        AT_TRACE(0, "%s error", __func__);
+    }
+}
+
+/*
+AT指令：NT^PAIRADDR
+*/
+static void app_at_cmd_pairaddr(uint8_t *buf, uint8_t len)
+{
+    uint8_t pairaddr_buff[6] = {0x00};
+    uint8_t rev_pairaddr_buff[6] = {0x00};
+    char *temp_buf;
+    AT_TRACE(1, "%s enter", __func__);
+
+    if(app_at_cmd_get_write_read() == AT_CMD_READ)
+    {
+        ux_bt_get_peer_mac_address(pairaddr_buff);
+        DUMP8("%02x ",pairaddr_buff, 6);
+        if(ux_bt_get_ibrt_tws_link_connected())
+        {
+            sprintf(app_at_get_tx_reply_data(), "^PAIRADDR:%02X%02X%02X%02X%02X%02X\r\n%s", pairaddr_buff[0], pairaddr_buff[1], 
+            pairaddr_buff[2], pairaddr_buff[3], pairaddr_buff[4], pairaddr_buff[5], AT_REPLY_OK); 
+        }
+        else
+        {
+            app_at_write_cmd_reply(AT_CMD_REPLY_ERROR);
+        }
+    }
+    else if(app_at_cmd_get_write_read() == AT_CMD_WRITE)
+    {
+        temp_buf = (char *)buf;    
+        ux_bt_get_peer_mac_address(pairaddr_buff);
+
+		at_string_to_number(temp_buf, rev_pairaddr_buff);         
+        AT_TRACE(1, "rx buff:%s", temp_buf);
+        DUMP8("%02x ",rev_pairaddr_buff, 6);
+        DUMP8("%02x ",pairaddr_buff, 6);
+        if(ux_bt_get_ibrt_tws_link_connected())
+        {
+			if(!(memcmp(rev_pairaddr_buff, pairaddr_buff, 6)))                      
+			{                                                                                                      
+				app_at_write_cmd_reply(AT_CMD_REPLY_OK);                                                  
+			}                                                                                                      
+			else                                                                                                   
+			{                                                                                                      
+				app_at_write_cmd_reply(AT_CMD_REPLY_ERROR);                                                
+			}    
+        }
+        else
+        {
+            app_at_write_cmd_reply(AT_CMD_REPLY_ERROR);
+        }
+    }
+    else
+    {
+        app_at_write_cmd_reply(AT_CMD_REPLY_ERROR);
+        AT_TRACE(0, "%s error", __func__);
+    }
+}
+
+/*
+AT指令：NT^BTROLE
+*/
+static void app_at_cmd_btrole(uint8_t *buf, uint8_t len)
+{
+    AT_TRACE(1, "%s enter", __func__);
+
+    if(app_at_cmd_get_write_read() == AT_CMD_READ)
+    {
+        if(ux_bt_get_tws_role() == 2)
+        {
+            app_at_write_cmd_reply(AT_CMD_REPLY_ERROR);
+        }
+        else
+        {
+            app_at_read_cmd_int_reply("^BTROLE", ux_bt_get_tws_role(), AT_CMD_REPLY_OK);
+        }
+    }
+    else if(app_at_cmd_get_write_read() == AT_CMD_WRITE)
+    {
+        AT_TRACE(1, "rx buff:%s", buf);
+        app_at_write_cmd_reply(AT_CMD_REPLY_ERROR);
+    }
+    else
+    {
+        app_at_write_cmd_reply(AT_CMD_REPLY_ERROR);
+        AT_TRACE(0, "%s error", __func__);
+    }
+}
+
+/*
+AT指令：NT^BTA2DP
+*/
+static void app_at_cmd_bta2dp(uint8_t *buf, uint8_t len)
+{
+    AT_TRACE(1, "%s enter", __func__);
+
+    if(app_at_cmd_get_write_read() == AT_CMD_READ)
+    {
+        if(ux_bt_is_a2dp_connected_already())
+        {
+            app_at_read_cmd_int_reply("^BTA2DP", 1, AT_CMD_REPLY_OK);
+        }
+        else
+        {
+            app_at_read_cmd_int_reply("^BTA2DP", 0, AT_CMD_REPLY_OK);
+        }
+    }
+    else if(app_at_cmd_get_write_read() == AT_CMD_WRITE)
+    {
+        AT_TRACE(1, "rx buff:%s", buf);
+        app_at_write_cmd_reply(AT_CMD_REPLY_ERROR);
+    }
+    else
+    {
+        app_at_write_cmd_reply(AT_CMD_REPLY_ERROR);
+        AT_TRACE(0, "%s error", __func__);
+    }
+}
+
+/*
+AT指令：NT^BTHFP
+*/
+static void app_at_cmd_bthfp(uint8_t *buf, uint8_t len)
+{
+    AT_TRACE(1, "%s enter", __func__);
+
+    if(app_at_cmd_get_write_read() == AT_CMD_READ)
+    {
+        if(ux_bt_is_hfp_connected_already())
+        {
+            sprintf(app_at_get_tx_reply_data(), "\r\n^PROFILELINK:%d\r\n^VOLUME:%d\r\n%s", 1, ux_bt_hfp_volume_get(), AT_REPLY_OK);
+
+        }
+        else
+        {
+            sprintf(app_at_get_tx_reply_data(), "\r\n^PROFILELINK:%d\r\n^VOLUME:%d\r\n%s", 0, ux_bt_hfp_volume_get(), AT_REPLY_OK);
+        }
+    }
+    else if(app_at_cmd_get_write_read() == AT_CMD_WRITE)
+    {
+        AT_TRACE(1, "rx buff:%s", buf);
+        app_at_write_cmd_reply(AT_CMD_REPLY_ERROR);
+    }
+    else
+    {
+        app_at_write_cmd_reply(AT_CMD_REPLY_ERROR);
+        AT_TRACE(0, "%s error", __func__);
+    }
+}
+
+/*
+AT指令：NT^BTHSTATUS
+*/
+static void app_at_cmd_bthstatus(uint8_t *buf, uint8_t len)
+{
+    AT_TRACE(1, "%s enter", __func__);
+
+    if(app_at_cmd_get_write_read() == AT_CMD_READ)
+    {
+        if(ux_bt_get_bt_status() == -1)
+        {
+            app_at_write_cmd_reply(AT_CMD_REPLY_ERROR);
+        }
+        else
+        {
+            app_at_read_cmd_int_reply("^BTHSTATUS", ux_bt_get_bt_status(), AT_CMD_REPLY_OK);
+        }
+    }
+    else if(app_at_cmd_get_write_read() == AT_CMD_WRITE)
+    {
+        AT_TRACE(1, "rx buff:%s", buf);
+        app_at_write_cmd_reply(AT_CMD_REPLY_ERROR);
+    }
+    else
+    {
+        app_at_write_cmd_reply(AT_CMD_REPLY_ERROR);
+        AT_TRACE(0, "%s error", __func__);
+    }
+}
+
+/*
+AT指令：NT^BTCONNECTTWSSTATE
+*/
+static void app_at_cmd_btconnecttwsstate(uint8_t *buf, uint8_t len)
+{
+    AT_TRACE(1, "%s enter", __func__);
+
+    if(app_at_cmd_get_write_read() == AT_CMD_READ)
+    {
+        if(ux_bt_get_ibrt_tws_link_connected())
+        {
+            app_at_read_cmd_int_reply("^BTCONNECTTWSSTATE", 1, AT_CMD_REPLY_OK);
+        }
+        else
+        {
+            app_at_read_cmd_int_reply("^BTCONNECTTWSSTATE", 0, AT_CMD_REPLY_OK);
+        }
+    }
+    else if(app_at_cmd_get_write_read() == AT_CMD_WRITE)
+    {
+        AT_TRACE(1, "rx buff:%s", buf);
+        app_at_write_cmd_reply(AT_CMD_REPLY_ERROR);
+    }
+    else
+    {
+        app_at_write_cmd_reply(AT_CMD_REPLY_ERROR);
+        AT_TRACE(0, "%s error", __func__);
+    }
+}
+
+/*
+AT指令：NT^VOLUMEUP
+*/
+static void app_at_cmd_volume_up(uint8_t *buf, uint8_t len)
+{
+    AT_TRACE(1, "%s enter", __func__);
+
+    if(app_at_cmd_get_write_read() == AT_CMD_READ)
+    {
+        app_at_write_cmd_reply(AT_CMD_REPLY_ERROR);
+    }
+    else if(app_at_cmd_get_write_read() == AT_CMD_WRITE)
+    {
+        user_key_at_volume_up();
+        app_at_write_cmd_reply(AT_CMD_REPLY_OK);
+    }
+    else
+    {
+        app_at_write_cmd_reply(AT_CMD_REPLY_ERROR);
+        AT_TRACE(0, "%s error", __func__);
+    }
+}
+
+/*
+AT指令：NT^VOLUMEDOWN
+*/
+static void app_at_cmd_volume_down(uint8_t *buf, uint8_t len)
+{
+    AT_TRACE(1, "%s enter", __func__);
+
+    if(app_at_cmd_get_write_read() == AT_CMD_READ)
+    {
+        app_at_write_cmd_reply(AT_CMD_REPLY_ERROR);
+    }
+    else if(app_at_cmd_get_write_read() == AT_CMD_WRITE)
+    {
+        user_key_at_volume_down();
+        app_at_write_cmd_reply(AT_CMD_REPLY_OK);
+    }
+    else
+    {
+        app_at_write_cmd_reply(AT_CMD_REPLY_ERROR);
+        AT_TRACE(0, "%s error", __func__);
+    }
+}
+
+/*
+AT指令：NT^BTAUDIO
+*/
+static void app_at_cmd_btaudio(uint8_t *buf, uint8_t len)
+{
+    uint32_t index = 0;
+    uint8_t value1[20] = {0};
+    uint8_t value2[20] = {0};
+    AT_TRACE(1, "%s enter", __func__);
+
+    if(app_at_cmd_get_write_read() == AT_CMD_READ)
+    {
+        app_at_write_cmd_reply(AT_CMD_REPLY_ERROR);
+    }
+    else if(app_at_cmd_get_write_read() == AT_CMD_WRITE)
+    {
+        AT_TRACE(1, "rx buff:%s", buf);
+        memset(&value1, 0x00, sizeof(value1));
+        memset(&value2, 0x00, sizeof(value2));
+        strcpy((char *)value1,app_at_atoi_special_char((char *)buf, ',', &index));
+        strcpy((char *)value2,app_at_atoi_special_char((char *)buf, ',', &index));
+        AT_TRACE(1, "value1 buff:%s", value1);
+        AT_TRACE(1, "value2 buff:%s", value2);
+
+        if(app_at_cmp((char *)value1, "audio_manager", strlen((char *)value1)))
+        {
+            if(app_at_cmp((char *)value2, "get_hfp_volume", strlen((char *)value2)))
+            {
+                app_at_read_cmd_int_reply("^get_hfp_volume", ux_bt_hfp_volume_get(), AT_CMD_REPLY_OK);
+            }
+            else if(app_at_cmp((char *)value2, "get_a2dp_volume", strlen((char *)value2)))
+            {
+                app_at_read_cmd_int_reply("^get_a2dp_volume", ux_bt_a2dp_volume_get(), AT_CMD_REPLY_OK);
+            }
+            else
+            {
+                app_at_write_cmd_reply(AT_CMD_REPLY_ERROR);
+                return;
+            }
+        }
+        else
+        {
+            app_at_write_cmd_reply(AT_CMD_REPLY_ERROR);
+        }        
+    }
+    else
+    {
+        app_at_write_cmd_reply(AT_CMD_REPLY_ERROR);
+        AT_TRACE(0, "%s error", __func__);
+    }
+}
+
+/*
+AT指令：NT^BTSTATUS
+*/
+static void app_at_cmd_btstatus(uint8_t *buf, uint8_t len)
+{
+    AT_TRACE(1, "%s enter", __func__);
+
+    if(app_at_cmd_get_write_read() == AT_CMD_READ)
+    {
+        app_at_read_cmd_int_reply("^BTSTATUS", (uint8_t)bt_work_status(), AT_CMD_REPLY_OK);
+    }
+    else if(app_at_cmd_get_write_read() == AT_CMD_WRITE)
+    {
+        app_at_write_cmd_reply(AT_CMD_REPLY_ERROR);
+    }
+    else
+    {
+        app_at_write_cmd_reply(AT_CMD_REPLY_ERROR);
+        AT_TRACE(0, "%s error", __func__);
+    }
+}
+
+/*
+AT指令：NT^PAIR
+*/
+static void app_at_cmd_pair(uint8_t *buf, uint8_t len)
+{
+    AT_TRACE(1, "%s enter", __func__);
+
+    if(app_at_cmd_get_write_read() == AT_CMD_READ)
+    {
+        if(ux_bt_get_ibrt_tws_link_connected())
+        {
+            app_at_read_cmd_int_reply("^PAIR", 1, AT_CMD_REPLY_OK);
+        }
+        else
+        {
+            app_at_read_cmd_int_reply("^PAIR", 0, AT_CMD_REPLY_OK);
+        }
+    }
+    else if(app_at_cmd_get_write_read() == AT_CMD_WRITE)
+    {
+        app_at_write_cmd_reply(AT_CMD_REPLY_ERROR);
+    }
+    else
+    {
+        app_at_write_cmd_reply(AT_CMD_REPLY_ERROR);
+        AT_TRACE(0, "%s error", __func__);
+    }
+}
+
+/*
+AT指令：NT^TWSINFO
+*/
+static void app_at_cmd_twsinfo(uint8_t *buf, uint8_t len)
+{
+    int connect_status = -1;;
+    uint8_t phynum_buff[6] = {0x00};
+    uint8_t pairaddr_buff[6] = {0x00};
+    char side[2] = {'\0', '\0'};
+    char role[2] = {'\0', '\0'};
+
+    if(ux_bt_get_ibrt_tws_link_connected())
+    {
+        connect_status = 1;
+    }
+    else
+    {
+        connect_status = 0;
+    }
+    if(ux_get_ear_side() == UX_EAR_SIDE_LEFT)
+    {
+        side[0] = 'L';
+    }
+    else
+    {
+        side[0] = 'R';
+    }
+    if(ux_bt_get_tws_role() == 0)
+    {
+        role[0] = 'M';
+    }
+    else if(ux_bt_get_tws_role() == 1)
+    {
+        role[0] = 'S';
+    }
+    else
+    {
+        role[0] = 'U';
+    }
+    AT_TRACE(1, "%s enter", __func__);
+
+    ux_bt_get_peer_mac_address(pairaddr_buff);
+    ux_bt_get_bt_mac_addr(phynum_buff);
+
+    if(app_at_cmd_get_write_read() == AT_CMD_READ)
+    {
+        sprintf(app_at_get_tx_reply_data(), "^TWSINFO:MACBT, %02X%02X%02X%02X%02X%02X\r\n \
+        ^TWSINFO:MACTWS, %02X%02X%02X%02X%02X%02X\r\n \
+        ^TWSINFO:ROLE, %s\r\n \
+        ^TWSINFO:EARSIDE, %s\r\n \
+        ^TWSINFO:TWSCONNECTACTIVE, %d\r\n%s", phynum_buff[0], phynum_buff[1], 
+        phynum_buff[2], phynum_buff[3], phynum_buff[4], phynum_buff[5], pairaddr_buff[0], pairaddr_buff[1], 
+        pairaddr_buff[2], pairaddr_buff[3], pairaddr_buff[4], pairaddr_buff[5], role, side, connect_status, AT_REPLY_OK);
+    }
+    else if(app_at_cmd_get_write_read() == AT_CMD_WRITE)
+    {
+        app_at_write_cmd_reply(AT_CMD_REPLY_ERROR);
+    }
+    else
+    {
+        app_at_write_cmd_reply(AT_CMD_REPLY_ERROR);
+        AT_TRACE(0, "%s error", __func__);
+    }
+}
+
+/*
+AT指令：NT^MOBILEINFO
+*/
+static void app_at_cmd_mobileinfo(uint8_t *buf, uint8_t len)
+{
+    AT_TRACE(1, "%s enter", __func__);
+    at_mobile_info_t mob_info;
+    uint8_t device_record_num = 0;
+    device_record_num = ux_bt_get_mobile_record();
+    if(app_at_cmd_get_write_read() == AT_CMD_READ)
+    {
+        switch (device_record_num) {
+            case 1:
+                memset(&mob_info, 0, sizeof(mob_info));
+                ux_bt_get_mobile_address(device_record_num, &mob_info);
+                sprintf(app_at_get_tx_reply_data(), "^device_record_num:%d\r\n \
+^mobile1_addr:%02x:%02x:%02x:%02x:%02x:%02x %s", device_record_num, 
+mob_info.mobbuff[0].btaddr.address[5], mob_info.mobbuff[0].btaddr.address[4], mob_info.mobbuff[0].btaddr.address[3], 
+mob_info.mobbuff[0].btaddr.address[2], mob_info.mobbuff[0].btaddr.address[1], mob_info.mobbuff[0].btaddr.address[0], 
+                AT_REPLY_OK); 
+                break;
+            case 2:
+                memset(&mob_info, 0, sizeof(mob_info));
+                ux_bt_get_mobile_address(device_record_num, &mob_info);
+                sprintf(app_at_get_tx_reply_data(), "^device_record_num:%d\r\n \
+^mobile1_addr:%02x:%02x:%02x:%02x:%02x:%02x\r\n \
+^mobile2_addr:%02x:%02x:%02x:%02x:%02x:%02x %s", device_record_num, 
+mob_info.mobbuff[0].btaddr.address[5], mob_info.mobbuff[0].btaddr.address[4], mob_info.mobbuff[0].btaddr.address[3], 
+mob_info.mobbuff[0].btaddr.address[2], mob_info.mobbuff[0].btaddr.address[1], mob_info.mobbuff[0].btaddr.address[0], 
+mob_info.mobbuff[1].btaddr.address[5], mob_info.mobbuff[1].btaddr.address[4], mob_info.mobbuff[1].btaddr.address[3], 
+mob_info.mobbuff[1].btaddr.address[2], mob_info.mobbuff[1].btaddr.address[1], mob_info.mobbuff[1].btaddr.address[0], 
+                AT_REPLY_OK);
+                break;        
+            case 3:
+                memset(&mob_info, 0, sizeof(mob_info));
+                ux_bt_get_mobile_address(device_record_num, &mob_info);
+                sprintf(app_at_get_tx_reply_data(), "^device_record_num:%d\r\n \
+^mobile1_addr:%02x:%02x:%02x:%02x:%02x:%02x\r\n \
+^mobile2_addr:%02x:%02x:%02x:%02x:%02x:%02x\r\n \
+^mobile3_addr:%02x:%02x:%02x:%02x:%02x:%02x %s", device_record_num, 
+mob_info.mobbuff[0].btaddr.address[5], mob_info.mobbuff[0].btaddr.address[4], mob_info.mobbuff[0].btaddr.address[3], 
+mob_info.mobbuff[0].btaddr.address[2], mob_info.mobbuff[0].btaddr.address[1], mob_info.mobbuff[0].btaddr.address[0], 
+mob_info.mobbuff[1].btaddr.address[5], mob_info.mobbuff[1].btaddr.address[4], mob_info.mobbuff[1].btaddr.address[3], 
+mob_info.mobbuff[1].btaddr.address[2], mob_info.mobbuff[1].btaddr.address[1], mob_info.mobbuff[1].btaddr.address[0], 
+mob_info.mobbuff[2].btaddr.address[5], mob_info.mobbuff[2].btaddr.address[4], mob_info.mobbuff[2].btaddr.address[3], 
+mob_info.mobbuff[2].btaddr.address[2], mob_info.mobbuff[2].btaddr.address[1], mob_info.mobbuff[2].btaddr.address[0], 
+                AT_REPLY_OK);
+                break;
+            case 4:
+                memset(&mob_info, 0, sizeof(mob_info));
+                ux_bt_get_mobile_address(device_record_num, &mob_info);
+                sprintf(app_at_get_tx_reply_data(), "^device_record_num:%d\r\n \
+^mobile1_addr:%02x:%02x:%02x:%02x:%02x:%02x\r\n \
+^mobile2_addr:%02x:%02x:%02x:%02x:%02x:%02x\r\n \
+^mobile3_addr:%02x:%02x:%02x:%02x:%02x:%02x\r\n \
+^mobile4_addr:%02x:%02x:%02x:%02x:%02x:%02x %s", device_record_num, 
+mob_info.mobbuff[0].btaddr.address[5], mob_info.mobbuff[0].btaddr.address[4], mob_info.mobbuff[0].btaddr.address[3], 
+mob_info.mobbuff[0].btaddr.address[2], mob_info.mobbuff[0].btaddr.address[1], mob_info.mobbuff[0].btaddr.address[0], 
+mob_info.mobbuff[1].btaddr.address[5], mob_info.mobbuff[1].btaddr.address[4], mob_info.mobbuff[1].btaddr.address[3], 
+mob_info.mobbuff[1].btaddr.address[2], mob_info.mobbuff[1].btaddr.address[1], mob_info.mobbuff[1].btaddr.address[0], 
+mob_info.mobbuff[2].btaddr.address[5], mob_info.mobbuff[2].btaddr.address[4], mob_info.mobbuff[2].btaddr.address[3], 
+mob_info.mobbuff[2].btaddr.address[2], mob_info.mobbuff[2].btaddr.address[1], mob_info.mobbuff[2].btaddr.address[0], 
+mob_info.mobbuff[3].btaddr.address[5], mob_info.mobbuff[3].btaddr.address[4], mob_info.mobbuff[3].btaddr.address[3], 
+mob_info.mobbuff[3].btaddr.address[2], mob_info.mobbuff[3].btaddr.address[1], mob_info.mobbuff[3].btaddr.address[0], 
+                AT_REPLY_OK);
+                break;
+            case 5:
+                memset(&mob_info, 0, sizeof(mob_info));
+                ux_bt_get_mobile_address(device_record_num, &mob_info);
+                sprintf(app_at_get_tx_reply_data(), "^device_record_num:%d\r\n \
+^mobile1_addr:%02x:%02x:%02x:%02x:%02x:%02x\r\n \
+^mobile2_addr:%02x:%02x:%02x:%02x:%02x:%02x\r\n \
+^mobile3_addr:%02x:%02x:%02x:%02x:%02x:%02x\r\n \
+^mobile4_addr:%02x:%02x:%02x:%02x:%02x:%02x\r\n \
+^mobile5_addr:%02x:%02x:%02x:%02x:%02x:%02x %s", device_record_num, 
+mob_info.mobbuff[0].btaddr.address[5], mob_info.mobbuff[0].btaddr.address[4], mob_info.mobbuff[0].btaddr.address[3], 
+mob_info.mobbuff[0].btaddr.address[2], mob_info.mobbuff[0].btaddr.address[1], mob_info.mobbuff[0].btaddr.address[0], 
+mob_info.mobbuff[1].btaddr.address[5], mob_info.mobbuff[1].btaddr.address[4], mob_info.mobbuff[1].btaddr.address[3], 
+mob_info.mobbuff[1].btaddr.address[2], mob_info.mobbuff[1].btaddr.address[1], mob_info.mobbuff[1].btaddr.address[0], 
+mob_info.mobbuff[2].btaddr.address[5], mob_info.mobbuff[2].btaddr.address[4], mob_info.mobbuff[2].btaddr.address[3], 
+mob_info.mobbuff[2].btaddr.address[2], mob_info.mobbuff[2].btaddr.address[1], mob_info.mobbuff[2].btaddr.address[0], 
+mob_info.mobbuff[3].btaddr.address[5], mob_info.mobbuff[3].btaddr.address[4], mob_info.mobbuff[3].btaddr.address[3], 
+mob_info.mobbuff[3].btaddr.address[2], mob_info.mobbuff[3].btaddr.address[1], mob_info.mobbuff[3].btaddr.address[0], 
+mob_info.mobbuff[4].btaddr.address[5], mob_info.mobbuff[4].btaddr.address[4], mob_info.mobbuff[4].btaddr.address[3], 
+mob_info.mobbuff[4].btaddr.address[2], mob_info.mobbuff[4].btaddr.address[1], mob_info.mobbuff[4].btaddr.address[0], 
+                AT_REPLY_OK); 
+                break;
+            case 6:
+                memset(&mob_info, 0, sizeof(mob_info));
+                ux_bt_get_mobile_address(device_record_num, &mob_info);
+                sprintf(app_at_get_tx_reply_data(), "^device_record_num:%d\r\n \
+^mobile1_addr:%02x:%02x:%02x:%02x:%02x:%02x\r\n \
+^mobile2_addr:%02x:%02x:%02x:%02x:%02x:%02x\r\n \
+^mobile3_addr:%02x:%02x:%02x:%02x:%02x:%02x\r\n \
+^mobile4_addr:%02x:%02x:%02x:%02x:%02x:%02x\r\n \
+^mobile5_addr:%02x:%02x:%02x:%02x:%02x:%02x\r\n \
+^mobile6_addr:%02x:%02x:%02x:%02x:%02x:%02x %s", device_record_num, 
+mob_info.mobbuff[0].btaddr.address[5], mob_info.mobbuff[0].btaddr.address[4], mob_info.mobbuff[0].btaddr.address[3], 
+mob_info.mobbuff[0].btaddr.address[2], mob_info.mobbuff[0].btaddr.address[1], mob_info.mobbuff[0].btaddr.address[0], 
+mob_info.mobbuff[1].btaddr.address[5], mob_info.mobbuff[1].btaddr.address[4], mob_info.mobbuff[1].btaddr.address[3], 
+mob_info.mobbuff[1].btaddr.address[2], mob_info.mobbuff[1].btaddr.address[1], mob_info.mobbuff[1].btaddr.address[0], 
+mob_info.mobbuff[2].btaddr.address[5], mob_info.mobbuff[2].btaddr.address[4], mob_info.mobbuff[2].btaddr.address[3], 
+mob_info.mobbuff[2].btaddr.address[2], mob_info.mobbuff[2].btaddr.address[1], mob_info.mobbuff[2].btaddr.address[0], 
+mob_info.mobbuff[3].btaddr.address[5], mob_info.mobbuff[3].btaddr.address[4], mob_info.mobbuff[3].btaddr.address[3], 
+mob_info.mobbuff[3].btaddr.address[2], mob_info.mobbuff[3].btaddr.address[1], mob_info.mobbuff[3].btaddr.address[0], 
+mob_info.mobbuff[4].btaddr.address[5], mob_info.mobbuff[4].btaddr.address[4], mob_info.mobbuff[4].btaddr.address[3], 
+mob_info.mobbuff[4].btaddr.address[2], mob_info.mobbuff[4].btaddr.address[1], mob_info.mobbuff[4].btaddr.address[0], 
+mob_info.mobbuff[5].btaddr.address[5], mob_info.mobbuff[5].btaddr.address[4], mob_info.mobbuff[5].btaddr.address[3], 
+mob_info.mobbuff[5].btaddr.address[2], mob_info.mobbuff[5].btaddr.address[1], mob_info.mobbuff[5].btaddr.address[0], 
+                AT_REPLY_OK); 
+                break;
+            case 7:
+                memset(&mob_info, 0, sizeof(mob_info));
+                ux_bt_get_mobile_address(device_record_num, &mob_info);
+                sprintf(app_at_get_tx_reply_data(), "^device_record_num:%d\r\n \
+^mobile1_addr:%02x:%02x:%02x:%02x:%02x:%02x\r\n \
+^mobile2_addr:%02x:%02x:%02x:%02x:%02x:%02x\r\n \
+^mobile3_addr:%02x:%02x:%02x:%02x:%02x:%02x\r\n \
+^mobile4_addr:%02x:%02x:%02x:%02x:%02x:%02x\r\n \
+^mobile5_addr:%02x:%02x:%02x:%02x:%02x:%02x\r\n \
+^mobile6_addr:%02x:%02x:%02x:%02x:%02x:%02x\r\n \
+^mobile7_addr:%02x:%02x:%02x:%02x:%02x:%02x %s", device_record_num, 
+mob_info.mobbuff[0].btaddr.address[5], mob_info.mobbuff[0].btaddr.address[4], mob_info.mobbuff[0].btaddr.address[3], 
+mob_info.mobbuff[0].btaddr.address[2], mob_info.mobbuff[0].btaddr.address[1], mob_info.mobbuff[0].btaddr.address[0], 
+mob_info.mobbuff[1].btaddr.address[5], mob_info.mobbuff[1].btaddr.address[4], mob_info.mobbuff[1].btaddr.address[3], 
+mob_info.mobbuff[1].btaddr.address[2], mob_info.mobbuff[1].btaddr.address[1], mob_info.mobbuff[1].btaddr.address[0], 
+mob_info.mobbuff[2].btaddr.address[5], mob_info.mobbuff[2].btaddr.address[4], mob_info.mobbuff[2].btaddr.address[3], 
+mob_info.mobbuff[2].btaddr.address[2], mob_info.mobbuff[2].btaddr.address[1], mob_info.mobbuff[2].btaddr.address[0], 
+mob_info.mobbuff[3].btaddr.address[5], mob_info.mobbuff[3].btaddr.address[4], mob_info.mobbuff[3].btaddr.address[3], 
+mob_info.mobbuff[3].btaddr.address[2], mob_info.mobbuff[3].btaddr.address[1], mob_info.mobbuff[3].btaddr.address[0], 
+mob_info.mobbuff[4].btaddr.address[5], mob_info.mobbuff[4].btaddr.address[4], mob_info.mobbuff[4].btaddr.address[3], 
+mob_info.mobbuff[4].btaddr.address[2], mob_info.mobbuff[4].btaddr.address[1], mob_info.mobbuff[4].btaddr.address[0], 
+mob_info.mobbuff[5].btaddr.address[5], mob_info.mobbuff[5].btaddr.address[4], mob_info.mobbuff[5].btaddr.address[3], 
+mob_info.mobbuff[5].btaddr.address[2], mob_info.mobbuff[5].btaddr.address[1], mob_info.mobbuff[5].btaddr.address[0], 
+mob_info.mobbuff[6].btaddr.address[5], mob_info.mobbuff[6].btaddr.address[4], mob_info.mobbuff[6].btaddr.address[3], 
+mob_info.mobbuff[6].btaddr.address[2], mob_info.mobbuff[6].btaddr.address[1], mob_info.mobbuff[6].btaddr.address[0], 
+                AT_REPLY_OK);    
+                break;
+            case 8:
+                memset(&mob_info, 0, sizeof(mob_info));
+                ux_bt_get_mobile_address(device_record_num, &mob_info);
+                sprintf(app_at_get_tx_reply_data(), "^device_record_num:%d\r\n \
+^mobile1_addr:%02x:%02x:%02x:%02x:%02x:%02x\r\n \
+^mobile2_addr:%02x:%02x:%02x:%02x:%02x:%02x\r\n \
+^mobile3_addr:%02x:%02x:%02x:%02x:%02x:%02x\r\n \
+^mobile4_addr:%02x:%02x:%02x:%02x:%02x:%02x\r\n \
+^mobile5_addr:%02x:%02x:%02x:%02x:%02x:%02x\r\n \
+^mobile6_addr:%02x:%02x:%02x:%02x:%02x:%02x\r\n \
+^mobile7_addr:%02x:%02x:%02x:%02x:%02x:%02x\r\n \
+^mobile8_addr:%02x:%02x:%02x:%02x:%02x:%02x %s", device_record_num, 
+mob_info.mobbuff[0].btaddr.address[5], mob_info.mobbuff[0].btaddr.address[4], mob_info.mobbuff[0].btaddr.address[3], 
+mob_info.mobbuff[0].btaddr.address[2], mob_info.mobbuff[0].btaddr.address[1], mob_info.mobbuff[0].btaddr.address[0], 
+mob_info.mobbuff[1].btaddr.address[5], mob_info.mobbuff[1].btaddr.address[4], mob_info.mobbuff[1].btaddr.address[3], 
+mob_info.mobbuff[1].btaddr.address[2], mob_info.mobbuff[1].btaddr.address[1], mob_info.mobbuff[1].btaddr.address[0], 
+mob_info.mobbuff[2].btaddr.address[5], mob_info.mobbuff[2].btaddr.address[4], mob_info.mobbuff[2].btaddr.address[3], 
+mob_info.mobbuff[2].btaddr.address[2], mob_info.mobbuff[2].btaddr.address[1], mob_info.mobbuff[2].btaddr.address[0], 
+mob_info.mobbuff[3].btaddr.address[5], mob_info.mobbuff[3].btaddr.address[4], mob_info.mobbuff[3].btaddr.address[3], 
+mob_info.mobbuff[3].btaddr.address[2], mob_info.mobbuff[3].btaddr.address[1], mob_info.mobbuff[3].btaddr.address[0], 
+mob_info.mobbuff[4].btaddr.address[5], mob_info.mobbuff[4].btaddr.address[4], mob_info.mobbuff[4].btaddr.address[3], 
+mob_info.mobbuff[4].btaddr.address[2], mob_info.mobbuff[4].btaddr.address[1], mob_info.mobbuff[4].btaddr.address[0], 
+mob_info.mobbuff[5].btaddr.address[5], mob_info.mobbuff[5].btaddr.address[4], mob_info.mobbuff[5].btaddr.address[3], 
+mob_info.mobbuff[5].btaddr.address[2], mob_info.mobbuff[5].btaddr.address[1], mob_info.mobbuff[5].btaddr.address[0], 
+mob_info.mobbuff[6].btaddr.address[5], mob_info.mobbuff[6].btaddr.address[4], mob_info.mobbuff[6].btaddr.address[3], 
+mob_info.mobbuff[6].btaddr.address[2], mob_info.mobbuff[6].btaddr.address[1], mob_info.mobbuff[6].btaddr.address[0], 
+mob_info.mobbuff[7].btaddr.address[5], mob_info.mobbuff[7].btaddr.address[4], mob_info.mobbuff[7].btaddr.address[3], 
+mob_info.mobbuff[7].btaddr.address[2], mob_info.mobbuff[7].btaddr.address[1], mob_info.mobbuff[7].btaddr.address[0], 
+                AT_REPLY_OK);
+                break;
+            default:
+                sprintf(app_at_get_tx_reply_data(), "^device_record_num:%d\r\n%s", device_record_num, AT_REPLY_OK);
+                break;
+        }   
+    } else if(app_at_cmd_get_write_read() == AT_CMD_WRITE) {
+        app_at_write_cmd_reply(AT_CMD_REPLY_ERROR);
+    } else {
+        app_at_write_cmd_reply(AT_CMD_REPLY_ERROR);
+        AT_TRACE(0, "%s error", __func__);
+    }
+}

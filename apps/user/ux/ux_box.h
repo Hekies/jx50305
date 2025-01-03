@@ -1,0 +1,48 @@
+/***************************************************************************
+ *
+ * Copyright 2023-2024 
+ * All rights reserved. All unpublished rights reserved.
+ *
+ * No part of this work may be used or reproduced in any form or by any
+ * means, or stored in a database or retrieval system, without prior written
+ * permission of JINGXUN.
+ *
+ * Use of this work is governed by a license granted by JINGXUN.
+ * This work contains confidential and proprietary information of
+ * JINGXUN. which is protected by copyright, trade secret,
+ * trademark and other intellectual property rights.
+ *
+ ****************************************************************************/
+#ifndef __UX_BOX_H__
+#define __UX_BOX_H__
+
+#include <stdio.h>
+#include <stdbool.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+#define UX_BOX_DEBUG_OPEN
+
+#ifdef UX_WEAR_DEBUG_OPEN
+#define UX_BOX_TRACE(n, s, ...)      TRACE(n, "[UX_BOX]" s, ##__VA_ARGS__)
+#else
+#define UX_BOX_TRACE(...)
+#endif
+
+
+
+void ux_box_init(void);
+void ux_send_to_box(uint8_t *data, uint16_t lenth);
+bool ux_get_lowbattery_openbox_status(void);
+#ifdef PRODUCT_LAVA
+void ux_set_record_peeraddr(bool enable);
+bool ux_get_record_peeraddr(void);
+#endif
+
+#ifdef __cplusplus
+}
+#endif
+#endif
+

@@ -1,0 +1,791 @@
+#include "app_user.h"
+#include "device_adapter.h"
+#include "user_debug.h"
+#include "flash_config.h"
+#include "ux_main.h"
+#include "ux_key.h"
+#include "ux_app.h"
+#include "audio_anc.h"
+#include "ux_bt.h"
+#include "app_at_flash.h"
+#include "bt.h"
+#include "tws_msg_sync.h"
+#include "system.h"
+// #define CUSTOM_EQ_DEBUG_LOG
+#ifdef PRODUCT_NT24232
+#define EQ_MODE_DEFAULT     (0)
+#elif PRODUCT_NT24241
+#define EQ_MODE_DEFAULT     (3)
+#elif PRODUCT_LAVA
+#define EQ_MODE_DEFAULT     (3)
+#else
+#define EQ_MODE_DEFAULT     (3)
+#endif
+
+#define DYNAMIC_LEVEL_DEFAULT   (0x02)
+
+void app_user_data_default_cfg(void);
+
+const APP_IIR_CFG_CUSTOM_T audio_eq_hw_dac_iir_cfg_custom = {
+    .num = 3,
+    .gain = 0,
+    .param = {
+        {1,  0.0,   980, 0.66},
+        {2,  0.0,  3500,  1.0},
+        {0,  0.0,   140,  0.8},
+    }
+};
+
+userdata_record_type_t user_data;
+userdata_sync_type_t userdata_sync_p;
+odm_factory_record_type_t odm_factory_data;
+pcba_factory_record_type_t pcba_factory_data;
+
+static uint8_t clear_data_flag = 0;
+static uint8_t read_sn_data[17] = {0};
+void app_user_flash_init(void)
+{
+    USER_FALSH_RET_T res;
+    res = user_flash_init((uint8_t *)(&user_data), sizeof(userdata_record_type_t));
+    if (app_user_flash_faclog_get()) {
+        user_log_init();
+    }
+    USER_DUMP8("0x%02X ", (uint8_t *)(&user_data), sizeof(userdata_record_type_t));
+    USER_TRACE(0, "app_user_flash_init, %d", (uint8_t)res);
+#ifdef USER_CAPSENSOR_CFG
+    app_user_flash_offset_calib();
+#endif
+}
+
+void app_factory_flash_init(void)
+{
+    USER_FALSH_RET_T res = USERFLASH_RET_OK;
+
+    res = pcba_factory_flash_init((uint8_t *)(&pcba_factory_data), sizeof(pcba_factory_record_type_t));
+    DUMP8("0x%02X ", (uint8_t *)(&pcba_factory_data), sizeof(pcba_factory_record_type_t));
+    USER_DUMP8("0x%02X ", (uint8_t *)(&pcba_factory_data), sizeof(pcba_factory_record_type_t));
+    USER_TRACE(0, "pcba_factory_flash_init, %d", (uint8_t)res);
+    if(pcba_factory_data.ear_tx_power == 0 || pcba_factory_data.ear_tx_power == 0xFF)
+    {
+        pcba_factory_data.ear_tx_power = ux_bt_tx_power_init_value();
+    }
+
+    res = odm_factory_flash_init((uint8_t *)(&odm_factory_data), sizeof(odm_factory_record_type_t));
+    DUMP8("0x%02X ", (uint8_t *)(&odm_factory_data), sizeof(odm_factory_record_type_t));
+    USER_DUMP8("0x%02X ", (uint8_t *)(&odm_factory_data), sizeof(odm_factory_record_type_t));
+    USER_TRACE(0, "app_odm_factory_flash_init, %d", (uint8_t)res);
+}
+
+char* app_odm_facotry_get_sn(void)
+{
+    char sn_default[17] = "1234567890123456";
+
+    if ((0xFF == odm_factory_data.ear_sn[0]) && (0xFF == odm_factory_data.ear_sn[1]) && (0xFF == odm_factory_data.ear_sn[SN_LENTH-1])) {
+        memcpy((uint8_t*)&read_sn_data, sn_default, sizeof(sn_default));
+    } else {
+        memcpy((uint8_t*)&read_sn_data, odm_factory_data.ear_sn, SN_LENTH);
+    }
+    read_sn_data[16] = '\0';
+
+    return (char*)read_sn_data;
+}
+
+bool app_odm_facotry_get_market_region_is_india(void)
+{
+    return (0x05 == odm_factory_data.market_region);
+}
+
+COMMU_COLOUR_T commu_get_colour_handle(void)
+{
+#ifdef PRODUCT_NT24241
+    COMMU_COLOUR_T colour = BLUE_COLOUR;    //241默认蓝色
+#else
+	COMMU_COLOUR_T colour = BLACK_COLOUR;  
+#endif
+    if (odm_factory_data.ear_color >= BLACK_COLOUR && odm_factory_data.ear_color < RRESERVED_COLOUR) {
+        colour = (COMMU_COLOUR_T)odm_factory_data.ear_color;  //获取取耳机颜色
+        return colour;
+    } else {
+        return colour;
+    }
+}
+
+#ifdef USER_CAPSENSOR_CFG
+void app_odm_factory_set_offset(int offset0, int offset1)
+{
+    odm_factory_record_type_t user_odm_factory_data= {0};
+    odm_factory_flash_read((uint8_t *)(&user_odm_factory_data), sizeof(odm_factory_record_type_t));
+
+    user_odm_factory_data.factory_wear_offset0 = offset0;
+    user_odm_factory_data.factory_wear_offset1 = offset1;
+
+    USER_TRACE(0, "app_odm_factory_set_offset offset0: %d offset1 %d", user_odm_factory_data.factory_wear_offset0, user_odm_factory_data.factory_wear_offset1);
+    odm_factory_flash_write((uint8_t *)(&user_odm_factory_data), sizeof(odm_factory_record_type_t));
+}
+
+int app_odm_factory_baseline_value_write_to_flash(uint32_t* baseline_value_p, uint32_t* baseline_value_n)
+{
+    if (baseline_value_p == NULL || baseline_value_n == NULL)
+    {
+        USER_TRACE(0, "baseline_value error");
+        return -1;
+    }
+    odm_factory_flash_read((uint8_t *)(&odm_factory_data), sizeof(odm_factory_record_type_t));
+    memcpy(odm_factory_data.baseline_value_p, baseline_value_p,sizeof(odm_factory_data.baseline_value_p));
+    memcpy(odm_factory_data.baseline_value_n, baseline_value_n,sizeof(odm_factory_data.baseline_value_n));
+    odm_factory_flash_write((uint8_t *)(&odm_factory_data), sizeof(odm_factory_record_type_t));
+
+    return 0;
+}
+
+void app_odm_factory_baseline_value_reset(void)
+{
+    uint8_t i = 0;
+    for (i = 0; i < 8; i++)
+    {
+        odm_factory_data.baseline_value_p[i] |= 0xFFFFFFFF;
+    }
+    for (i = 0; i < 4; i++)
+    {
+        odm_factory_data.baseline_value_n[i] |= 0xFFFFFFFF;
+    }
+    odm_factory_flash_write((uint8_t *)(&odm_factory_data), sizeof(odm_factory_record_type_t));
+}
+
+void app_user_data_offset_save(int offset0, int offset1)
+{
+    user_data.capsensor_offset.capsensor_offset0 = offset0;
+    user_data.capsensor_offset.capsensor_offset1 = offset1;
+    app_user_flash_refresh();
+}
+//UI层调用此接口，不从flash中读取
+void app_user_odm_factory_get_offset(int* offset0, int* offset1)
+{
+    *offset0 = odm_factory_data.factory_wear_offset0;
+    *offset0 = odm_factory_data.factory_wear_offset1;
+
+    USER_TRACE(0, "app_user_odm_factory_get_offset offset0: %d offset1 %d", odm_factory_data.factory_wear_offset0, odm_factory_data.factory_wear_offset1);
+}
+
+void app_user_flash_offset_calib(void)
+{
+    int factory_offset0 = 0, factory_offset1 = 0;
+    app_user_odm_factory_get_offset(&factory_offset0, &factory_offset1);
+    //user区没有offset数据且factory区有产测数据
+    if ((user_data.capsensor_offset.capsensor_offset0 == (int)0xFFFFFFFF || user_data.capsensor_offset.capsensor_offset1 == (int)0xFFFFFFFF) && \
+        (factory_offset0 != (int)0xFFFFFFFF && factory_offset1 != (int)0xFFFFFFFF))
+    {
+        user_data.capsensor_offset.capsensor_offset0 = factory_offset0;
+        user_data.capsensor_offset.capsensor_offset1 = factory_offset1;
+    }
+}
+
+void app_user_get_init_data(int *offset0, int *offset1, uint32_t *baseline_p, uint32_t *baseline_n)
+{
+    if (offset0 == NULL || offset1 == NULL || baseline_p == NULL || baseline_n == NULL) {
+        USER_TRACE(0, "app_user_get_init_data val err return");
+    }
+    *offset0 = user_data.capsensor_offset.capsensor_offset0;
+    *offset1 = user_data.capsensor_offset.capsensor_offset1;
+	memcpy(baseline_p, odm_factory_data.baseline_value_p,sizeof(odm_factory_data.baseline_value_p));
+	memcpy(baseline_n, odm_factory_data.baseline_value_n,sizeof(odm_factory_data.baseline_value_n));
+}
+#endif
+
+void app_user_flash_refresh(void)
+{
+    USER_FALSH_RET_T res;
+    DUMP8("0x%02X ", (uint8_t *)(&user_data), sizeof(userdata_record_type_t));
+    USER_DUMP8("0x%02X ", (uint8_t *)(&user_data), sizeof(userdata_record_type_t));
+    res = write_flash_user_data_with_bakup((uint8_t *)(&user_data), sizeof(userdata_record_type_t));
+    USER_TRACE(0, "app_user_flash_refresh, %d", (uint8_t)res);
+}
+
+#define FACTORY_LOG_ON_VALUE 0xA5
+void app_user_flash_faclog_set(bool mode)
+{
+    if (mode) {
+        if (user_data.factory_log != FACTORY_LOG_ON_VALUE) {
+            user_log_init();
+        }
+        user_data.factory_log = FACTORY_LOG_ON_VALUE;
+    } else {
+        user_data.factory_log = 0xFF;
+    }
+    app_user_flash_refresh();
+}
+
+bool app_user_flash_faclog_get(void)
+{
+    if (user_data.factory_log == FACTORY_LOG_ON_VALUE) {
+        return true;
+    } else {
+        return false;
+    }
+}
+
+void app_user_init(void)
+{
+    USER_TRACE(0, "app_user_init");
+    app_user_flash_init();
+    app_factory_flash_init();
+    app_user_data_default_cfg();
+    device_msg_init();
+    ux_main_init();
+    device_init();
+    ux_app_init();
+}
+
+void app_user_deinit(void)
+{
+    USER_TRACE(0, "app_user_deinit");
+    if (clear_data_flag) {
+        return;
+    }
+    app_user_flash_refresh();
+}
+
+void app_user_clear_all_data(void)
+{
+    CAPSENSOR_OFFSET_DATA_T capsensor_offset;
+    uint8_t factory_log;
+    memcpy(&capsensor_offset, &user_data.capsensor_offset, sizeof(user_data.capsensor_offset));
+    memcpy(&factory_log, &user_data.factory_log, sizeof(user_data.factory_log));
+    memset(&user_data, 0xFF, sizeof(user_data));
+    memcpy(&user_data.capsensor_offset, &capsensor_offset, sizeof(user_data.capsensor_offset));
+    memcpy(&user_data.factory_log, &factory_log, sizeof(user_data.factory_log));
+
+    app_user_flash_refresh();
+    clear_data_flag = 1;
+}
+
+uint8_t nv_userdata_get_key_val(uint8_t role, uint8_t key)
+{
+    if (role) {
+        switch (key) {
+            case KEY_DOUBLECLICK_EVENT:
+                return user_data.right_double;
+            case KEY_TRIPLECLICK_EVENT:
+                return user_data.right_triple;
+            case KEY_LONGPRESS_EVENT:
+                return user_data.right_longpress;
+            case KEY_EVENT_REPEAT_EVNET:
+                return user_data.right_click_and_press;
+            default:
+                USER_TRACE(1,"[%s]right keyvalerr", __func__);
+                return WEARSDK_NONE;
+        }
+    } else {
+        switch (key) {
+            case KEY_DOUBLECLICK_EVENT:
+                return user_data.left_double;
+            case KEY_TRIPLECLICK_EVENT:
+                return user_data.left_triple;
+            case KEY_LONGPRESS_EVENT:
+                return user_data.left_longpress;
+            case KEY_EVENT_REPEAT_EVNET:
+                return user_data.left_click_and_press;
+            default:
+                USER_TRACE(1,"[%s]left keyvalerr", __func__);
+                return WEARSDK_NONE;
+        }
+    }
+}
+
+void nv_userdata_set_key_val(uint8_t role, uint8_t key, uint8_t app_key_val)
+{
+    if (role) {
+        switch (key) {
+            case KEY_DOUBLECLICK_EVENT:
+                user_data.right_double = app_key_val;
+            break;
+            case KEY_TRIPLECLICK_EVENT:
+                user_data.right_triple = app_key_val;
+            break;
+            case KEY_LONGPRESS_EVENT:
+                user_data.right_longpress = app_key_val;
+            break;
+            case KEY_EVENT_REPEAT_EVNET:
+                user_data.right_click_and_press = app_key_val;
+            break;
+            default:
+                USER_TRACE(1,"[%s]right keyvalerr", __func__);
+                break;
+        }
+    } else {
+        switch (key) {
+            case KEY_DOUBLECLICK_EVENT:
+                user_data.left_double = app_key_val;
+            break;
+            case KEY_TRIPLECLICK_EVENT:
+                user_data.left_triple = app_key_val;
+            break;
+            case KEY_LONGPRESS_EVENT:
+                user_data.left_longpress = app_key_val;
+            break;
+            case KEY_EVENT_REPEAT_EVNET:
+                user_data.left_click_and_press = app_key_val;
+            break;
+            default:
+                USER_TRACE(1,"[%s]left keyvalerr", __func__);
+                break;
+        }
+    }
+    return;
+}
+
+/*按键键值默认值设置*/
+void app_user_key_default_cfg(void)
+{
+    if (user_data.right_double == 0xFF || user_data.left_double == 0xFF || user_data.right_triple == 0xFF || user_data.left_triple == 0xFF) {
+#ifdef PRODUCT_LAVA
+        user_data.right_double = WEARSDK_PLAY_PAUSE;
+        user_data.right_triple = WEARSDK_BACK_SONG;
+        user_data.right_longpress = WEARSDK_PASSTHROUGH_NOISE_REDUCTION;
+        user_data.right_click_and_press = WEARSDK_SIRI;
+        user_data.left_double = WEARSDK_PLAY_PAUSE;
+        user_data.left_triple = WEARSDK_FORWARD_SONG;
+        user_data.left_longpress = WEARSDK_PASSTHROUGH_NOISE_REDUCTION;
+        user_data.left_click_and_press = WEARSDK_SIRI;
+#else
+        user_data.right_double = WEARSDK_FORWARD_SONG;
+        user_data.right_triple = WEARSDK_BACK_SONG;
+        user_data.right_longpress = WEARSDK_PASSTHROUGH_NOISE_REDUCTION;
+        user_data.right_click_and_press = WEARSDK_NONE;
+        user_data.left_double = WEARSDK_FORWARD_SONG;
+        user_data.left_triple = WEARSDK_BACK_SONG;
+        user_data.left_longpress = WEARSDK_PASSTHROUGH_NOISE_REDUCTION;
+        user_data.left_click_and_press = WEARSDK_NONE;
+#endif
+    }
+}
+
+bool nv_userdata_get_connect_type(void)
+{
+    return user_data.connect_type;
+}
+
+void nv_userdata_set_connect_type(uint8_t en)
+{
+	user_data.connect_type = en;
+}
+
+uint8_t nv_userdata_get_restory_factory(void)
+{
+	return user_data.restore_factory;
+}
+
+void nv_userdata_set_restory_factory(uint8_t status)
+{
+	user_data.restore_factory = status;
+}
+
+void app_user_capsensor_offset_save(int offset0, int offset1)
+{
+    user_data.capsensor_offset.capsensor_offset0 = offset0;
+    user_data.capsensor_offset.capsensor_offset1 = offset1;
+}
+
+void app_user_capsensor_offset0_save(int offset0)
+{
+    user_data.capsensor_offset.capsensor_offset0 = offset0;
+}
+
+void app_user_capsensor_offset1_save(int offset1)
+{
+    user_data.capsensor_offset.capsensor_offset1 = offset1;
+}
+
+
+void app_user_nv_set_audio_cfg(APP_AUDIO_CFG_E cfg, uint8_t *data, uint16_t length)
+{
+    switch (cfg) {
+        case APP_AUDIO_CHECK_EAR:
+            user_data.check_in_out_flag = (uint8_t)*data;
+            break;
+        case APP_AUDIO_EQ:
+            user_data.eq_mode = (uint8_t)*data;
+            break;
+        case APP_AUDIO_DYNAMIC_ONOFF:
+            user_data.dynamic_onff = (uint8_t)*data;
+            break;
+        case APP_AUDIO_DYNAMIC_LEVEL:
+            user_data.dynamic_level = (uint8_t)*data;
+            break;
+        case APP_AUDIO_VIRTUAL:
+            user_data.surrond_switch = (uint8_t)*data;
+            break;
+        case APP_AUDIO_HIRSE:
+            user_data.hires_codec_mode = (uint8_t)*data;
+            break;
+        case APP_AUDIO_ANC_MODE_SINGLE:
+            user_data.anc_mode_single = (uint8_t)*data;
+            break;
+        case APP_AUDIO_ANC_MODE_DOUBLE:
+            user_data.anc_mode_double = (uint8_t)*data;
+            break;
+        case APP_AUDIO_ANC_ON_LEVEL:
+            user_data.anc_on_mode_level = (uint8_t)*data;
+            break;
+        case APP_AUDIO_ANC_LIST:
+            user_data.anc_mode_list = (uint8_t)*data;
+            break;
+        case APP_AUDIO_CUSTOM_EQ:
+            memcpy(&user_data.custom_eq.num, data, sizeof(APP_IIR_CFG_CUSTOM_T));
+#ifdef CUSTOM_EQ_DEBUG_LOG
+            USER_TRACE(2,"EQ--:num:%d, gain:%d", user_data.custom_eq.num, (int32_t)(user_data.custom_eq.gain * 10));
+            for (uint8_t i = 0; i < user_data.custom_eq.num; i++) {
+                USER_TRACE(2,"EQ--:type:%d, gain:%d fc:%d Q:%d", 
+                (uint8_t)user_data.custom_eq.param[i].type, 
+                (int32_t)(user_data.custom_eq.param[i].gain*10),
+                (uint32_t)user_data.custom_eq.param[i].fc,
+                (int32_t)(user_data.custom_eq.param[i].Q * 10));
+            }
+#endif
+            break;
+#ifdef VOICE_ASSIST_FF_FIR_LMS
+	    case APP_AUDIO_FIR:
+            user_data.fir_cfg_exit = (uint8_t)*data;
+            break;
+	    case APP_AUDIO_FIR_COEF:
+            memcpy(&user_data.fir_coef, data, length);
+            break;
+#endif
+        default:
+            break;
+    }
+}
+
+uint8_t app_user_nv_get_audio_cfg(APP_AUDIO_CFG_E cfg, uint8_t *data, uint16_t length)
+{
+    switch (cfg) {
+        case APP_AUDIO_CHECK_EAR:           return user_data.check_in_out_flag;
+        case APP_AUDIO_EQ:                  return user_data.eq_mode;
+        case APP_AUDIO_DYNAMIC_ONOFF:       return user_data.dynamic_onff;
+        case APP_AUDIO_DYNAMIC_LEVEL:       return user_data.dynamic_level;
+        case APP_AUDIO_VIRTUAL:             return user_data.surrond_switch;
+        case APP_AUDIO_HIRSE:               return user_data.hires_codec_mode;
+        case APP_AUDIO_ANC_MODE_SINGLE:     return user_data.anc_mode_single;
+        case APP_AUDIO_ANC_MODE_DOUBLE:     return user_data.anc_mode_double;
+        case APP_AUDIO_ANC_ON_LEVEL:        return user_data.anc_on_mode_level;
+        case APP_AUDIO_ANC_LIST:            return user_data.anc_mode_list;
+        case APP_AUDIO_CUSTOM_EQ:
+            memcpy(data, &user_data.custom_eq, length);
+#ifdef CUSTOM_EQ_DEBUG_LOG
+            USER_TRACE(2,"GET EQ--:num:%d, gain:%d", user_data.custom_eq.num, (int32_t)(user_data.custom_eq.gain * 10));
+            for (uint8_t i = 0; i < user_data.custom_eq.num; i++) {
+                USER_TRACE(2,"GET EQ--:type:%d, gain:%d fc:%d Q:%d", 
+                (uint8_t)user_data.custom_eq.param[i].type, 
+                (int32_t)(user_data.custom_eq.param[i].gain*10),
+                (uint32_t)user_data.custom_eq.param[i].fc,
+                (int32_t)(user_data.custom_eq.param[i].Q * 10));
+            }
+#endif
+            break;
+#ifdef VOICE_ASSIST_FF_FIR_LMS
+	    case APP_AUDIO_FIR:                 return user_data.fir_cfg_exit;
+	    case APP_AUDIO_FIR_COEF:
+            memcpy(data, &user_data.fir_coef, length);
+            break;
+#endif
+        default:
+            break;
+    }
+
+    return 0;
+}
+
+#ifdef APS_ENABLE
+NV_APS_CONFIG_T *app_user_nv_get_aps_config(void)
+{
+    return &user_data.aps_config;
+}
+#endif
+
+void app_user_audio_default_cfg(void)
+{
+    user_data.check_in_out_flag = (0xFF == user_data.check_in_out_flag) ? 1 : user_data.check_in_out_flag;
+#ifdef PRODUCT_NT24241
+    user_data.eq_mode = ((0xFF == user_data.eq_mode) || (0x00 == user_data.eq_mode)) ? EQ_MODE_DEFAULT : user_data.eq_mode;
+#else
+    user_data.eq_mode = (0xFF == user_data.eq_mode) ? EQ_MODE_DEFAULT : user_data.eq_mode;
+#endif
+    user_data.dynamic_onff = (0xFF == user_data.dynamic_onff) ? SWITCH_ON : user_data.dynamic_onff;
+    user_data.dynamic_level = (0xFF == user_data.dynamic_level) ? DYNAMIC_LEVEL_DEFAULT : user_data.dynamic_level;
+    user_data.surrond_switch = (0xFF == user_data.surrond_switch) ? SWITCH_OFF : user_data.surrond_switch;
+    user_data.hires_codec_mode = (0xFF == user_data.hires_codec_mode) ? HIRSE_CODE_AAC : user_data.hires_codec_mode;
+    if (user_data.custom_eq.num == 0xFF && user_data.custom_eq.param[0].type == 0xFF && user_data.custom_eq.param[2].type == 0xff) {
+        memcpy(&user_data.custom_eq, &audio_eq_hw_dac_iir_cfg_custom, sizeof(APP_IIR_CFG_CUSTOM_T));
+    }
+
+#ifndef PRODUCT_LAVA 
+    user_data.anc_mode_single = (0xFF == user_data.anc_mode_single) ? USER_ANC_MODE_THROUGH : user_data.anc_mode_single;
+    user_data.anc_mode_double = (0xFF == user_data.anc_mode_double) ? USER_ANC_MODE_STRONG : user_data.anc_mode_double;
+    user_data.anc_on_mode_level = ((0xFF == user_data.anc_on_mode_level) || (0x00 == user_data.anc_on_mode_level)) ? USER_ANC_MODE_STRONG : user_data.anc_on_mode_level;
+    user_data.anc_mode_list = ((0xFF == user_data.anc_mode_list) || (0x00 == user_data.anc_mode_list)) ? WEARSDK_PASSTHROUGH_NOISE_REDUCTION : user_data.anc_mode_list; //anc 切换列表
+#else  //PRODUCT_LAVA
+    user_data.anc_mode_single = (0xFF == user_data.anc_mode_single) ? USER_ANC_MODE_OFF : user_data.anc_mode_single;
+    user_data.anc_mode_double = (0xFF == user_data.anc_mode_double) ? USER_ANC_MODE_STRONG : user_data.anc_mode_double;
+    user_data.anc_on_mode_level = USER_ANC_MODE_STRONG;
+    user_data.anc_mode_list = WEARSDK_OFF_NOISE_REDUCTION;
+#endif
+#ifdef VOICE_ASSIST_FF_FIR_LMS
+    user_data.fir_cfg_exit = (0xFF == user_data.fir_cfg_exit) ? 0 : user_data.fir_cfg_exit;
+    if (0 == user_data.fir_cfg_exit) {
+        memset(&user_data.fir_coef, 0, sizeof(user_data.fir_coef));
+    }
+#endif
+#ifdef APS_ENABLE
+    if ((0xFF == user_data.aps_config.aps_data_blob[0]) && (0xFF == user_data.aps_config.aps_data_blob[100])
+     && (0xFF == user_data.aps_config.aps_data_blob[200]) && (0xFF == user_data.aps_config.aps_data_blob[300])) {
+        memset(&user_data.aps_config, 0, sizeof(NV_APS_CONFIG_T));
+    }
+#endif
+}
+
+void app_user_connect_default_cfg(void)
+{
+	if(user_data.connect_type == 0xff)
+	{
+#ifdef PRODUCT_LAVA
+		user_data.connect_type = 1;//默认开启双连接
+#else
+		user_data.connect_type = 0;//默认关闭双连接
+#endif
+	}
+}
+
+#ifdef DUMP_NORMAL_LOG
+
+void app_userdata_set_log_dump_status(uint8_t status)
+{
+	user_data.log_dump_status = status;
+}
+
+uint8_t app_userdata_get_log_dump_status(void)
+{
+	return user_data.log_dump_status;
+}
+
+void app_userdata_set_log_dump_level(uint8_t level)
+{
+	user_data.log_dump_level = level;
+}
+
+uint8_t app_userdata_get_log_dump_level(void)
+{
+	return user_data.log_dump_level;
+}
+
+void app_userdata_set_log_dump_module(uint8_t module)
+{
+	user_data.log_dump_module = module;
+}
+
+uint8_t app_userdata_get_log_dump_module(void)
+{
+	return user_data.log_dump_module;
+}
+
+void app_user_log_dump_default_cfg(void)
+{
+    if ((0xFF == user_data.log_dump_status) ) {
+        user_data.log_dump_status = 0; //off (default set)
+        user_data.log_dump_level = 4; //4:information (default set) 
+        user_data.log_dump_module = 0; //0:all (default set)
+    }
+}
+#endif
+void app_user_data_default_cfg(void)
+{
+    app_user_key_default_cfg();
+    app_user_audio_default_cfg();
+#ifdef DUMP_NORMAL_LOG
+    app_user_log_dump_default_cfg();
+#endif
+    audio_sound_algorithms_init();
+	app_user_connect_default_cfg();
+}
+
+//10s
+void app_user_10s_handle(void)
+{
+    USER_TRACE(1, "%s, %d", __func__, __LINE__);
+    device_process_10s();
+    audio_anc_mode_print_log();
+    user_audio_mode_print_log();
+}
+
+#ifdef A2DP_LDAC_ON
+void nv_userdata_check_ladc_mode(void)
+{
+	if(user_data.hires_codec_mode != userdata_sync_p.hires_codec_mode)
+	{
+		if(userdata_sync_p.hires_codec_mode == 2) //ldac
+		{
+			TRACE(1,"*sync nv_userdata_check_ladc_mode, ladc init\n");
+			user_data.hires_codec_mode = userdata_sync_p.hires_codec_mode;
+			for(int i =0; i< BT_DEVICE_NUM; i++)
+			{
+				a2dp_codec_ldac_init(i);
+			}
+
+		}else  //not ldac
+		{
+			TRACE(1,"*sync nv_userdata_check_ladc_mode, ladc de init\n");
+			user_data.hires_codec_mode = userdata_sync_p.hires_codec_mode;
+			for(int i =0; i< BT_DEVICE_NUM; i++)
+			{
+				a2dp_codec_ldac_deinit(i);
+			}
+		}
+	}else
+	{
+		TRACE(1,"*sync nv_userdata_check_ladc_mode, same\n");
+	}
+}
+#endif
+
+void nv_userdata_sync_key_param(void)
+{
+	//同步双击
+	if(user_data.left_double != userdata_sync_p.left_double)
+	{
+		user_data.left_double = userdata_sync_p.left_double;
+		user_key_set_click_mode(LEFT_KEY, KEY_DOUBLECLICK_EVENT, user_data.left_double);
+	}
+	if(user_data.right_double != userdata_sync_p.right_double)
+	{
+		user_data.right_double = userdata_sync_p.right_double;
+		user_key_set_click_mode(RIGHT_KEY, KEY_DOUBLECLICK_EVENT, user_data.right_double);
+	}
+	//同步三击
+	if(user_data.left_triple != userdata_sync_p.left_triple)
+	{
+		user_data.left_triple = userdata_sync_p.left_triple;
+		user_key_set_click_mode(LEFT_KEY, KEY_TRIPLECLICK_EVENT, user_data.left_triple);
+	}
+	if(user_data.right_triple != userdata_sync_p.right_triple)
+	{
+		user_data.right_triple = userdata_sync_p.right_triple;
+		user_key_set_click_mode(RIGHT_KEY, KEY_TRIPLECLICK_EVENT, user_data.right_triple);
+	}
+	//同步长按
+	if(user_data.left_longpress != userdata_sync_p.left_longpress)
+	{
+		user_data.left_longpress = userdata_sync_p.left_longpress;
+		user_key_set_long_mode(LEFT_KEY, KEY_LONGPRESS_EVENT, user_data.left_longpress);
+		audio_anc_set_anc_key_type(user_data.left_longpress);
+	}
+	if(user_data.right_longpress != userdata_sync_p.right_longpress)
+	{
+		user_data.right_longpress = userdata_sync_p.right_longpress;
+		user_key_set_long_mode(RIGHT_KEY, KEY_LONGPRESS_EVENT, user_data.right_longpress);
+		audio_anc_set_anc_key_type(user_data.right_longpress);
+	}
+	//同步单击+长按
+	if(user_data.left_click_and_press != userdata_sync_p.left_click_and_press)
+	{
+		user_data.left_click_and_press = userdata_sync_p.left_click_and_press;
+		user_key_set_special_mode(LEFT_KEY, KEY_EVENT_REPEAT_EVNET, user_data.left_click_and_press);
+	}
+	if(user_data.right_click_and_press != userdata_sync_p.right_click_and_press)
+	{
+		user_data.right_click_and_press = userdata_sync_p.right_click_and_press;
+		user_key_set_special_mode(RIGHT_KEY, KEY_EVENT_REPEAT_EVNET, user_data.right_click_and_press);
+	}
+}
+
+void nv_userdata_check_ot_mode(void)
+{
+    USER_TRACE(0,"ott sync ot nv_userdata_check_ot_mode local:%d peer:%d\n", user_data.connect_type, userdata_sync_p.connect_type);
+
+	if(user_data.connect_type != userdata_sync_p.connect_type)
+	{
+		if(userdata_sync_p.connect_type) //open
+		{
+			USER_TRACE(0,"ott sync ot nv_userdata_check_ot_mode, open\n");
+		}else  //close
+		{
+			USER_TRACE(0,"ott sync ot nv_userdata_check_ot_mode, close\n");	
+		}
+		sync_set_one_bring_two_enable(userdata_sync_p.connect_type);
+	}
+    else
+	{
+		USER_TRACE(0,"ott sync ot nv_userdata_check_ot_mode, same\n");
+	}
+}
+
+//同步数据到peer
+void copy_sync_to_peer(void)
+{
+	userdata_sync_p.left_double = user_data.left_double;
+	userdata_sync_p.right_double = user_data.right_double;
+	userdata_sync_p.left_triple = user_data.left_triple;
+	userdata_sync_p.right_triple = user_data.right_triple;
+	userdata_sync_p.left_longpress = user_data.left_longpress;	
+	userdata_sync_p.right_longpress = user_data.right_longpress;
+	userdata_sync_p.left_click_and_press = user_data.left_click_and_press;
+	userdata_sync_p.right_click_and_press = user_data.right_click_and_press;
+	
+	userdata_sync_p.connect_type = user_data.connect_type;
+	userdata_sync_p.check_in_out_flag = user_data.check_in_out_flag;
+	userdata_sync_p.eq_mode = user_data.eq_mode;
+	userdata_sync_p.dynamic_onff = user_data.dynamic_onff;
+	userdata_sync_p.dynamic_level = user_data.dynamic_level;	
+	userdata_sync_p.surrond_switch = user_data.surrond_switch;
+	userdata_sync_p.hires_codec_mode = user_data.hires_codec_mode;
+	userdata_sync_p.custom_eq = user_data.custom_eq;
+
+	userdata_sync_p.anc_mode_single = user_data.anc_mode_single;
+	userdata_sync_p.anc_mode_double = user_data.anc_mode_double;
+	userdata_sync_p.anc_on_mode_level = user_data.anc_on_mode_level;
+	userdata_sync_p.anc_mode_list = user_data.anc_mode_list;
+	userdata_sync_p.latency_mode = ux_app_get_latency_mode();	
+	userdata_sync_p.ble_conneted = ux_app_get_ble_status();
+
+}
+
+//同步数据到Local
+void copy_sync_to_local(void)
+{
+	user_data.anc_mode_single = userdata_sync_p.anc_mode_single;
+	user_data.anc_mode_double = userdata_sync_p.anc_mode_double;
+	user_data.anc_on_mode_level = userdata_sync_p.anc_on_mode_level;
+	user_data.anc_mode_list = userdata_sync_p.anc_mode_list;
+	user_data.check_in_out_flag = userdata_sync_p.check_in_out_flag;
+	user_data.surrond_switch = userdata_sync_p.surrond_switch;
+	user_data.eq_mode = userdata_sync_p.eq_mode;
+	user_data.dynamic_onff = userdata_sync_p.dynamic_onff;
+	user_data.dynamic_level = userdata_sync_p.dynamic_level;	
+	user_data.custom_eq = userdata_sync_p.custom_eq;
+	
+	ux_app_set_ble_status(userdata_sync_p.ble_conneted);
+	app_set_latency_mode(userdata_sync_p.latency_mode);
+	nv_userdata_sync_key_param();
+	nv_userdata_check_ot_mode();
+#ifdef A2DP_LDAC_ON
+	nv_userdata_check_ladc_mode();
+#endif
+}
+
+userdata_sync_type_t * nv_userdata_get_sync_data(void)
+{
+	return &userdata_sync_p;
+}
+
+void app_user_nv_set_box_level(uint8_t box_level)
+{
+    user_data.box_level = box_level;
+}
+
+uint8 app_user_nv_get_box_level(void)
+{
+    if(user_data.box_level > 100 || user_data.box_level < 1) //盒子电量非法值判断
+    {
+        user_data.box_level = 0xFF;
+    }
+    return user_data.box_level;
+}
+
