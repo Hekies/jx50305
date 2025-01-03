@@ -12,6 +12,21 @@ typedef enum {
     SIDE_BOTH,
 }SIDE_TYPE_T;
 
+#ifdef BOX_V3_BASEUS
+typedef enum {
+    ID_INVALID = 0,
+    ID_BASEUS_BOX = 0xFF,
+}ID_TYPE_T;
+
+typedef enum {
+    BOX_SEND_LEFT = 0x11,
+    BOX_SEND_RIGHT = 0x22,
+    BOX_SEND_RIGHT_LEFT = 0x53,
+    LEFT_REPLY_BOX = 0x11,
+    RIGHT_REPLY_BOX = 0x22,
+    BOX_HEAD_NUM,
+}user_box_uart_head;
+#else
 typedef enum {
     BOX_SEND_LEFT = 0x51,
     BOX_SEND_RIGHT = 0x52,
@@ -20,7 +35,30 @@ typedef enum {
     RIGHT_REPLY_BOX = 0x55,
     BOX_HEAD_NUM,
 }user_box_uart_head;
+#endif
 
+#ifdef BOX_V3_BASEUS
+typedef enum {
+    UART_CMD_INVALID = 0,
+    BOX_UART_VHOUSE_CMD_GET_VBAT = 0x01,//电量信息同步
+    BOX_UART_VHOUSE_CMD_GET_PAIR = 0x02,//充电仓发配对指令
+    BOX_UART_VHOUSE_CMD_GET_TWS_BTADDR = 0x03,//获取对耳地址信息
+    BOX_UART_VHOUSE_CMD_CLEAR_PAIR = 0x04,//充电仓发清除配对指令
+    BOX_UART_VHOUSE_CMD_PWROFF = 0x05,//充电仓发关机指令
+    BOX_UART_VHOUSE_CMD_SUCCESS = 0x07,//发送成功指令给充电仓
+    BOX_UART_VHOUSE_CMD_CLOSE_WINDOW = 0x08,//关盖指令
+    BOX_UART_VHOUSE_CMD_OPEN_WINDOW = 0x09,//开盖指令
+    BOX_UART_VHOUSE_CMD_CLOSE_WIN_GET_VBAT = 0x0A,//充电仓获取耳机电量
+    BOX_UART_VHOUSE_CMD_SYS_RST = 0xFF,//充电仓给耳机发复位
+    BOX_UART_VHOUSE_CMD_GET_COUNTRY_CODE = 0x90,//充电仓获取耳机国家码
+    BOX_UART_VHOUSE_CMD_SET_COUNTRY_CODE = 0x91,//充电池设置耳机国家码
+    BOX_UART_VHOUSE_CMD_CTRL_BOX_POWER_OFF = 0x92,//耳机控制耳机仓进入关机
+    FACTORY_UART_CMD_START = 0x50,
+    FACTORY_UART_DLD_CMD = 0x52,
+    FACTORY_UART_CMD_END = 0x65,
+    UART_CMD_NUM,
+}user_box_uart_cmd;
+#else
 typedef enum {
     UART_CMD_INVALID = 0,
     BOX_UART_CMD_START = 0x11,
@@ -71,9 +109,13 @@ typedef enum {
 
     UART_CMD_NUM,
 }user_box_uart_cmd;
+#endif
 
 typedef struct {
     SIDE_TYPE_T side;
+#ifdef BOX_V3_BASEUS
+    ID_TYPE_T id;
+#endif
     user_box_uart_cmd cmd;
     uint8_t len;
     uint8_t *data;
