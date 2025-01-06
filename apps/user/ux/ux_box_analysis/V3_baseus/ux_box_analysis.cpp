@@ -170,20 +170,28 @@ BOX_ERROE_CODE_T ux_box_data_decode_handle(uint8_t *buf, uint8_t len, BOX_ANALYS
 
 void ux_box_data_code_handle(uint8_t *buf, uint8_t *lenth, BOX_ANALYSIS_TYPE_T box)
 {
-    TRACE(0, "[ux_box_data_code_handle] box.len:%d", box.len);
-    if (box.side == SIDE_RIGHT) {
-        buf[0] = RIGHT_REPLY_BOX;
-    } else {
-        buf[0] = LEFT_REPLY_BOX;
-    }
+    TRACE(0, "[ux_box_data_code_handle] box.len:%d  box.side:[%d]", box.len, box.side);
 
     buf[0] = 0x55;
     buf[1] = 0xAA;
     buf[2] = box.id;
-    buf[3] = box.cmd;
+    if (box.cmd == BOX_UART_VHOUSE_CMD_GET_PAIR) {
+        buf[3] = BOX_UART_VHOUSE_CMD_GET_TWS_BTADDR;
+    } else if (box.cmd == BOX_UART_VHOUSE_CMD_GET_TWS_BTADDR) {
+        buf[3] = BOX_UART_VHOUSE_CMD_SUCCESS;
+    } else {
+        buf[3] = box.cmd;
+    }
+
+    buf[4] = box.len;
+
     if (box.len != 0) {
-        buf[4] = box.len;
-        memcpy(buf + 5, box.data, box.len);
+        if (box.side == SIDE_RIGHT) {
+            buf[5] = RIGHT_REPLY_BOX;
+        } else {
+            buf[5] = LEFT_REPLY_BOX;
+        }
+        memcpy((buf + 6), (box.data + 1), (box.len - 1));
     }
 
     TRACE(0, "[ux_box_data_code_handle] [0]");

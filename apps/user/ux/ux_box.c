@@ -37,6 +37,10 @@
 #include "battery_algo.h"
 #include "nvrecord_extension.h"
 #endif
+#ifdef BOX_V3_BASEUS
+#include "nvrecord_extension.h"
+#include "pmu.h"
+#endif
 #define BOX_DEBUG_OPEN
 
 #ifdef BOX_DEBUG_OPEN
@@ -64,7 +68,7 @@ bool ux_get_lowbattery_openbox_status(void)
 {
     return ux_box_lowbattery_openbox;
 }
-#ifdef PRODUCT_LAVA
+#if 1//def PRODUCT_LAVA
 static bool ux_is_record_peeraddr = false;
 void ux_set_record_peeraddr(bool enable)
 {
@@ -158,6 +162,66 @@ static bool box_cmd_handle(BOX_ANALYSIS_TYPE_T receive_cmd, uint8_t *data, uint8
         case BOX_UART_VHOUSE_CMD_PWROFF:
             ux_box_lowbattery_poweroff = true;
             ux_power_off(BOX_CMD_POWER_OFF);
+            break;
+
+        case BOX_UART_VHOUSE_CMD_GET_PAIR:
+            BOX_TRACE(0, "BOX_UART_VHOUSE_CMD_GET_PAIR");
+            *(data + BOX_ACK_DATA_POS) = receive_cmd.side;
+            bt_get_local_mac_address(data + 1);
+            bt_get_local_mac_address(data + 7);
+            *(data + BOX_ACK_DATA_POS + 13) = 0x00;//未连接过TWS
+            *len = 14;
+            DUMP8("%02x ", data, 14);
+            break;
+
+        case BOX_UART_VHOUSE_CMD_GET_TWS_BTADDR:
+            BOX_TRACE(0, "BOX_UART_VHOUSE_CMD_GET_TWS_BTADDR [0]");
+            if (ux_peer_addr_check_null((bt_bdaddr_t *)receive_cmd.data)) {
+                BOX_TRACE(0, "peer addr is null");
+                break;
+            }
+            DUMP8("%02x ", nv_record_get_ibrt_peer_addr(), BT_ADDR_OUTPUT_PRINT_NUM);
+            char dest_bt_addr[6] = {0};
+            strncpy(dest_bt_addr, ((const char *)receive_cmd.data + 1), 6);
+            BOX_TRACE(0, "BOX_UART_VHOUSE_CMD_GET_TWS_BTADDR [1]");
+            DUMP8("%02x ", dest_bt_addr, 6);
+            if (!strncmp((const char *)nv_record_get_ibrt_peer_addr(), (const char *)dest_bt_addr, sizeof(bt_bdaddr_t))) {
+                BOX_TRACE(0, "peer addr is same");
+                break;
+            }
+            ux_set_record_peeraddr(true);
+            if (ux_get_ear_side() == UX_EAR_SIDE_LEFT) {
+                bt_set_tws_mac_address(TWS_SLAVE_ROLE, (uint8_t *)dest_bt_addr);
+            } else {
+                bt_set_tws_mac_address(TWS_MASTER_ROLE, (uint8_t *)dest_bt_addr);
+            }
+            data = NULL;
+            *len = 0;
+            break;
+
+        case BOX_UART_VHOUSE_CMD_CLEAR_PAIR:
+            BOX_TRACE(0, "BOX_UART_VHOUSE_CMD_CLEAR_PAIR");
+            *(data + BOX_ACK_DATA_POS) = receive_cmd.side;
+            bt_get_local_mac_address(data + 1);
+            *len = 7;
+            break;
+
+        case BOX_UART_VHOUSE_CMD_SYS_RST:
+            pmu_reboot();
+            data = NULL;
+            *len = 0;
+            break;
+
+        case BOX_UART_VHOUSE_CMD_GET_COUNTRY_CODE:
+            *(data + BOX_ACK_DATA_POS) = receive_cmd.side;
+            *(data + BOX_ACK_DATA_POS + 1) = 0;//无
+            *len = 2;
+            break;
+
+        case BOX_UART_VHOUSE_CMD_SET_COUNTRY_CODE:
+            *(data + BOX_ACK_DATA_POS) = receive_cmd.side;
+            *(data + BOX_ACK_DATA_POS + 1) = receive_cmd.data[1];
+            *len = 2;
             break;
         
         default:
@@ -319,10 +383,10 @@ static bool box_cmd_handle(BOX_ANALYSIS_TYPE_T receive_cmd, uint8_t *data, uint8
     return true;
 }
 
+#ifndef BOX_V3_BASEUS
 static bool fac_cmd_handle(BOX_ANALYSIS_TYPE_T receive_cmd, uint8_t *data, uint8_t *len)
 {
     switch(receive_cmd.cmd) {
-#ifndef BOX_V3_BASEUS
         case FACTORY_UART_DUT_CMD:
             system_event_send(UX_DUT_EVENT);
             *data = 0x7d;
@@ -336,13 +400,11 @@ static bool fac_cmd_handle(BOX_ANALYSIS_TYPE_T receive_cmd, uint8_t *data, uint8
             *data = 0x7d;
             *len = 1;
             break;
-#endif
         case FACTORY_UART_DLD_CMD:
             system_event_send(UX_DLD_EVENT);
             *data = 0x7d;
             *len = 1;
             break;
-#ifndef BOX_V3_BASEUS
         case FACTORY_UART_SET_TALK_MIC_CMD:
             audio_sco_set_factory_select_mic(MIC_TEST_TALK);
             *data = 0x7d;
@@ -363,7 +425,6 @@ static bool fac_cmd_handle(BOX_ANALYSIS_TYPE_T receive_cmd, uint8_t *data, uint8
             *data = 0x7d;
             *len = 1;
             break;
-#endif
         default:
             return false;
             break;
@@ -371,7 +432,6 @@ static bool fac_cmd_handle(BOX_ANALYSIS_TYPE_T receive_cmd, uint8_t *data, uint8
     return true;
 }
 
-#ifndef BOX_V3_BASEUS
 static bool faclog_cmd_handle(BOX_ANALYSIS_TYPE_T receive_cmd, uint8_t *data, uint8_t *len)
 {
     switch(receive_cmd.cmd) {
@@ -422,7 +482,7 @@ void ux_receive_from_box(uint8_t *data, uint8_t lenth)
         
         
 #ifdef BOX_V3_BASEUS
-        BOX_TRACE(0, "ux_receive_from_box 0x%2x, 0x%2x, 0x%2x, 0x%2x", receive_box.id, receive_box.cmd, receive_box.side, receive_box.len);
+        BOX_TRACE(0, "ux_receive_from_box id:[0x%02x], cmd:[0x%02x], side:[0x%02x], len:[0x%02x]", receive_box.id, receive_box.cmd, receive_box.side, receive_box.len);
 #else
         BOX_TRACE(0, "ux_receive_from_box 0x%2x, 0x%2x, 0x%2x", receive_box.cmd, receive_box.side, receive_box.len);
 #endif
@@ -439,11 +499,7 @@ void ux_receive_from_box(uint8_t *data, uint8_t lenth)
             }
             result = box_cmd_handle(receive_box, send_box.data, &send_box.len);
         }
-#ifdef BOX_V3_BASEUS
-        if (receive_box.cmd >= FACTORY_UART_CMD_START && receive_box.cmd <= FACTORY_UART_CMD_END) {
-            result = fac_cmd_handle(receive_box, send_box.data, &send_box.len);
-        }
-#else
+#ifndef BOX_V3_BASEUS
         else if (receive_box.cmd >= FACTORY_UART_CMD_START && receive_box.cmd <= FACTORY_UART_CMD_END) {
             result = fac_cmd_handle(receive_box, send_box.data, &send_box.len);
         } else if (receive_box.cmd >= FACTORY_LOG_UART_CMD_START && receive_box.cmd <= FACTORY_LOG_UART_CMD_END) {
