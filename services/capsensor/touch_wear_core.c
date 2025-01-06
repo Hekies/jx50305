@@ -32,8 +32,10 @@
 #include "app_sensor_hub.h"
 #endif
 #include "capsensor_factory_cal.h"
+#ifndef PRODUCT_PM136
 #include "capsensor_driver_best1502p.h"
 #include "capsensor_spi_best1502p.h"
+#endif
 
 // Global variables
 static void capsensor_thread(const void *arg);

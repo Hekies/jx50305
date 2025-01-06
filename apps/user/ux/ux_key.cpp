@@ -407,10 +407,13 @@ static void user_key_play_call_common_func(bool is_right_side, u32 play_call_fun
 			app_user_bt_volume_down();
 	        app_ibrt_sync_volume_info();
 	        break;
+#ifndef PRODUCT_PM136
+#ifdef ANC_ENABLE
 	    case KEY_ANC:
 	        audio_anc_switch(USER_ANC_SWITCH_KEY);
 	        break;
-
+#endif
+#endif
 	    default:
 	        break;
     }
@@ -567,7 +570,9 @@ static int user_key_func_play_proc(bool is_right_side,key_event key_reg_event, u
             user_key_play_call_common_func(is_right_side,play_func, HFCALL_MACHINE_CURRENT_IDLE);
             break;
         case KEY_NEWS_WIDGET:
+#ifndef PRODUCT_PM136
             ux_app_notify_news_widget_button_event();
+#endif
             break;
         default:
             TRACE(0, "PLAY FUNC NOT FOUND!");

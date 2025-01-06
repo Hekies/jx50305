@@ -422,7 +422,9 @@ void bt_clear_all_device_record(uint8_t mode)
 #ifdef GFPS_ENABLED
     nv_record_fp_account_key_delete();
 #endif
+#ifndef PRODUCT_PM136
 	app_ibrt_nvrecord_delete_all_bt_pairing_record();
+#endif
     if (mode == FREE_MAN_MODE_CLEAR_RECORD) {
         nv_record_ddbrec_clear_all_bt_paired_list(true);
         nv_record_flash_flush();

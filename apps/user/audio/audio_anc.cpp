@@ -13,6 +13,8 @@
  * trademark and other intellectual property rights.
  *
  ****************************************************************************/
+#ifndef PRODUCT_PM136
+#ifdef ANC_ENABLE
 #include <string.h>
 #include "audio_anc.h"
 #include "adapter_audio.h"
@@ -798,4 +800,5 @@ void audio_anc_aps_stop_fir(void)
     }
 }
 #endif
-
+#endif
+#endif

@@ -802,6 +802,7 @@ int audio_dynamic_boost_switch(int val)
     return 0;
 }
 
+#ifndef PRODUCT_PM136
 #ifdef SDK_WITH_USER_PROGRAM
 void dynamic_boost_set_level(uint8_t level)
 {
@@ -823,8 +824,8 @@ int audio_dynamic_boost_get_switch(void)
 {
     return next_dynamic_boost_status;
 }
-
-#endif
+#endif /* SDK_WITH_USER_PROGRAM */
+#endif /* PRODUCT_PM136 */
 
 static IIR_CFG_T customer_iir_cfg_for_dynamic_boost;
 static AUDIO_EQ_TYPE_T customer_iir_type_for_dynamic_boost;

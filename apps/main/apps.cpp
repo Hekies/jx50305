@@ -376,6 +376,9 @@ enum APP_POWERON_CASE_T {
     APP_POWERON_CASE_CHARGING,
     APP_POWERON_CASE_FACTORY,
     APP_POWERON_CASE_TEST,
+#ifdef SDK_WITH_USER_PROGRAM
+    APP_POWERON_CASE_FREEMAN,
+#endif
     APP_POWERON_CASE_INVALID,
 
     APP_POWERON_CASE_NUM
@@ -496,7 +499,9 @@ void app_10_second_timer_check(void)
 {
     APP_10_SECOND_TIMER_STRUCT *timer = app_10_second_array;
     unsigned int i;
-
+#ifdef SDK_WITH_USER_PROGRAM
+    app_user_10s_handle();
+#endif /* SDK_WITH_USER_PROGRAM */
     for(i = 0; i < ARRAY_SIZE(app_10_second_array); i++) {
         if (timer->timer_en) {
             timer->timer_count++;
@@ -1438,7 +1443,11 @@ int app_deinit(int deinit_case)
         osDelay(500);
         app_status_indication_set(APP_STATUS_INDICATION_POWEROFF);
 #ifdef MEDIA_PLAYER_SUPPORT
+#ifdef SDK_WITH_USER_PROGRAM
+        ux_tone_power_off_process();
+#else
         media_PlayAudio_standalone_locally(AUD_ID_POWER_OFF, 0);
+#endif
 #endif
         osDelay(1000);
 #endif
@@ -2226,6 +2235,10 @@ osPriority formerPriority = osThreadGetPriority(app_thread_id);
         osTimerStart(cpu_usage_timer_id, OS_THREAD_TIMING_STATISTICS_PEROID_MS);
     }
 #endif
+
+#ifdef SDK_WITH_USER_PROGRAM
+    app_user_init();
+#endif /* SDK_WITH_USER_PROGRAM */
 
     app_status_indication_init();
 

@@ -371,7 +371,9 @@ void ux_battery_level_update(void)
     ux_set_battery_level_both(local_level, peer_level);
 
     if ((bat_level_changed | EAR_BAT_LEVEL_CHANGED) || (bat_level_changed | BOX_BAT_LEVEL_CHANGED)) {
+#ifndef PRODUCT_PM136
         ux_app_update_battery(local_level, peer_level, ear_status.box_level);
+#endif
 #ifdef GFPS_ENABLED
         gfps_notify_battery_levels();
 #endif
@@ -489,7 +491,11 @@ void ux_inout_handle(bool type, uint8_t inout_state)
             power_mass_data_dot_inbox_bat(inout_state);
 #endif
             UX_TRACE(0, "ux_inout_handle local %d", inout_state);
+#ifndef PRODUCT_PM136
+#ifdef ANC_ENABLE
             audio_anc_wear_box(false);
+#endif
+#endif
 			if (inout_state == 0) {   
 #ifdef MASS_DATA_DOT_ENABLED
                 UX_EVENT_TYPE_T ear_state = ux_external_get_g_ear_event();
@@ -648,7 +654,11 @@ void ux_main_init()
 #endif
     ux_box_init();
     ux_spp_init();
+#ifndef PRODUCT_PM136
+#ifdef ANC_ENABLE
     audio_anc_cfg_init();
+#endif
+#endif
 #ifdef MASS_DATA_DOT_ENABLED
     mass_data_dot_init();
 #endif

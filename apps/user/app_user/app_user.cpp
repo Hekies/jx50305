@@ -233,7 +233,9 @@ void app_user_init(void)
     device_msg_init();
     ux_main_init();
     device_init();
+#ifndef PRODUCT_PM136
     ux_app_init();
+#endif
 }
 
 void app_user_deinit(void)
@@ -612,7 +614,11 @@ void app_user_10s_handle(void)
 {
     USER_TRACE(1, "%s, %d", __func__, __LINE__);
     device_process_10s();
+#ifndef PRODUCT_PM136
+#ifdef ANC_ENABLE
     audio_anc_mode_print_log();
+#endif
+#endif
     user_audio_mode_print_log();
 }
 
@@ -677,13 +683,21 @@ void nv_userdata_sync_key_param(void)
 	{
 		user_data.left_longpress = userdata_sync_p.left_longpress;
 		user_key_set_long_mode(LEFT_KEY, KEY_LONGPRESS_EVENT, user_data.left_longpress);
+#ifndef PRODUCT_PM136
+#ifdef ANC_ENABLE
 		audio_anc_set_anc_key_type(user_data.left_longpress);
+#endif
+#endif /* PRODUCT_PM136 */
 	}
 	if(user_data.right_longpress != userdata_sync_p.right_longpress)
 	{
 		user_data.right_longpress = userdata_sync_p.right_longpress;
 		user_key_set_long_mode(RIGHT_KEY, KEY_LONGPRESS_EVENT, user_data.right_longpress);
+#ifndef PRODUCT_PM136
+#ifdef ANC_ENABLE
 		audio_anc_set_anc_key_type(user_data.right_longpress);
+#endif
+#endif /* PRODUCT_PM136 */
 	}
 	//同步单击+长按
 	if(user_data.left_click_and_press != userdata_sync_p.left_click_and_press)
@@ -711,7 +725,9 @@ void nv_userdata_check_ot_mode(void)
 		{
 			USER_TRACE(0,"ott sync ot nv_userdata_check_ot_mode, close\n");	
 		}
+#ifndef PRODUCT_PM136
 		sync_set_one_bring_two_enable(userdata_sync_p.connect_type);
+#endif
 	}
     else
 	{
@@ -744,9 +760,10 @@ void copy_sync_to_peer(void)
 	userdata_sync_p.anc_mode_double = user_data.anc_mode_double;
 	userdata_sync_p.anc_on_mode_level = user_data.anc_on_mode_level;
 	userdata_sync_p.anc_mode_list = user_data.anc_mode_list;
-	userdata_sync_p.latency_mode = ux_app_get_latency_mode();	
+#ifndef PRODUCT_PM136
+	userdata_sync_p.latency_mode = ux_app_get_latency_mode();
 	userdata_sync_p.ble_conneted = ux_app_get_ble_status();
-
+#endif
 }
 
 //同步数据到Local
@@ -762,9 +779,10 @@ void copy_sync_to_local(void)
 	user_data.dynamic_onff = userdata_sync_p.dynamic_onff;
 	user_data.dynamic_level = userdata_sync_p.dynamic_level;	
 	user_data.custom_eq = userdata_sync_p.custom_eq;
-	
+#ifndef PRODUCT_PM136
 	ux_app_set_ble_status(userdata_sync_p.ble_conneted);
 	app_set_latency_mode(userdata_sync_p.latency_mode);
+#endif
 	nv_userdata_sync_key_param();
 	nv_userdata_check_ot_mode();
 #ifndef PRODUCT_PM136

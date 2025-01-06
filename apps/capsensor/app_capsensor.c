@@ -79,6 +79,7 @@ static void app_capsensor_event_set(uint8_t event)
 
 uint8_t app_capsensor_ear_shield(uint8_t event)
 {
+#ifndef PRODUCT_PM136
 	if(event == CAP_KEY_EVENT_CLICK || event == CAP_KEY_EVENT_DOUBLECLICK ||
 		event == CAP_KEY_EVENT_TRIPLECLICK || event == CAP_KEY_EVENT_LONGPRESS || event == CAP_KEY_EVENT_CLICK_AND_LONGPRESS)
 	{
@@ -88,6 +89,7 @@ uint8_t app_capsensor_ear_shield(uint8_t event)
 			return 1;
 		}
 	}
+#endif
 	return 0;
 }
 #endif
@@ -109,11 +111,17 @@ void app_capsensor_click_event(uint8_t key_event)
         case CAP_KEY_EVENT_OFF_EAR:
             TRACE(1, "capsensor state= off ear\n");
             status.event = APP_KEY_EVENT_OFF_EAR;
+#ifdef SDK_WITH_USER_PROGRAM
+            app_capsensor_event_set(CAP_KEY_EVENT_OFF_EAR);
+#endif
             break;
 
         case CAP_KEY_EVENT_ON_EAR:
             TRACE(1, "capsensor state= on ear\n");
             status.event = APP_KEY_EVENT_ON_EAR;
+#ifdef SDK_WITH_USER_PROGRAM
+            app_capsensor_event_set(APP_KEY_EVENT_ON_EAR);
+#endif
             break;
 
         case CAP_KEY_EVENT_UP:

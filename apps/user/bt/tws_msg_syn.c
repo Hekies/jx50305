@@ -216,7 +216,9 @@ void ux_userdata_sync_rev_version(uint8_t* Buff, uint16_t length)
 		USER_TRACE(0,"*sync recv data is NULL\n");
 		return;
 	}
+#ifndef PRODUCT_PM136
 	handle_send_fw_version_handle(Buff, length);
+#endif
 }
 
 void ux_userdata_ibrt_send(void)
@@ -268,11 +270,19 @@ const tws_receive_msg_type_t tws_receive_msg_process[] = {
     {TWS_MSG_BATTERY, ux_battery_tws_recv_handle, ux_battery_tws_send_handle, ux_battery_tws_init_handle},
     {TWS_MSG_EAR_STATUS, ux_ear_state_tws_recv_handle, ux_ear_state_tws_send_handle, ux_ear_state_tws_init_handle},
     {TWS_MSG_ROLE_SW, audio_sco_role_switch_sync_process, NULL, NULL},
+#ifndef PRODUCT_PM136
+#ifdef ANC_ENABLE
     {TWS_MSG_ANC, audio_anc_tws_sync_process, audio_anc_tws_connect_sync_mode, NULL},
+#endif
+#endif
     {TWS_MSG_TONE, ux_tone_wear_connect_sync_process, ux_tone_wear_connect_tws_connect_sync, NULL},
+#ifndef PRODUCT_PM136
     {TWS_MSG_APP, ux_app_ble_sync_process, NULL, NULL},
+#endif
     {TWS_MSG_AUTO_PLAY, audio_auto_play_sync_process, audio_auto_play_sync_status_send, NULL},
+#ifndef PRODUCT_PM136
     {TWS_MSG_EAR_LEAK, ux_app_check_ear_rev_handler, NULL, NULL},
+#endif
     {TWS_MSG_BT_STATUS, ux_bt_state_tws_recv_handle, NULL, NULL},
     {TWS_MSG_RESTORE_FACTORY, audio_restore_factory_tws_recv_handle, NULL, NULL},
     {TWS_MSG_SYNC_DATA, ux_userdata_sync_rev_handler, ux_user_sync_tws_data, NULL},

@@ -109,7 +109,11 @@ void ux_wear_handle(bool type, uint8_t wear_state)
                 audio_control_a2dp_status(type);
             }
             ux_tone_lowbat_wear_delay_10s_play(wear_state);
+#ifndef PRODUCT_PM136
+#ifdef ANC_ENABLE
             audio_anc_wear_box(true);
+#endif
+#endif
         } else {
             return;
         }

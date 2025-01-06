@@ -63,12 +63,15 @@ void adapter_audio_anc_switch_locally(uint8_t mode)
 
 int adapter_audio_dynamic_boost_get_switch(void)
 {
-    
+#ifndef PRODUCT_PM136
 #ifdef __AUDIO_DYNAMIC_BOOST__
     return audio_dynamic_boost_get_switch();
 #else
     return false;
 #endif
+#else
+    return false;
+#endif /* PRODUCT_PM136 */
 }
 
 void adapter_audio_dynamic_boost_switch(int val)
@@ -80,9 +83,11 @@ void adapter_audio_dynamic_boost_switch(int val)
 
 void adapter_audio_dynamic_boost_set_level(uint8_t level)
 {
+#ifndef PRODUCT_PM136
 #if defined(__AUDIO_DYNAMIC_BOOST__)
     dynamic_boost_set_level(level);
-#endif   
+#endif
+#endif /* PRODUCT_PM136 */
 }
 
 int32_t adapter_audio_get_virtual_status(void)
@@ -341,7 +346,9 @@ void adapter_audio_app_stop_both_prompt_playing(void)
 
 void adapter_audio_update_eq_cfg(void)
 {
+#ifndef PRODUCT_PM136
     bt_audio_update_eq_config();
+#endif
 }
 
 #ifndef PRODUCT_PM136

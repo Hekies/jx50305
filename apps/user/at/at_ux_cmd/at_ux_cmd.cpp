@@ -130,10 +130,12 @@ static void app_at_cmd_clearance(uint8_t *buf, uint8_t len)
                 \r\n^CLEARANCE:REFERENCE1:%d\r\n%s", wear_data_buf.wear_clearance_data[1], wear_data_buf.wear_clearance_data[0],
                 wear_data_buf.wear_clearance_data[3], wear_data_buf.wear_clearance_data[2], AT_REPLY_OK);
             }
+#ifdef CAPSENSOR_TOUCH
             else if(app_at_clearance_mode_get() == AT_CLEARANCE_MODE_TOUCH)
             {
                 app_at_read_cmd_int_reply("^CLEARANCE:SLIDE", cap_get_touch_clearance_data(), AT_CMD_REPLY_OK); 
-            }           
+            }
+#endif
         }
         else
         {
@@ -230,20 +232,24 @@ AT指令：NT^TOUCHTEST
 static void app_at_cmd_touchtest(uint8_t *buf, uint8_t len)
 {
     int mode = -1;
+#ifdef CAPSENSOR_TOUCH
     CAPSENSOR_TOUCH_DIFF_DATA_T touch_buff = {0};
+#endif
     AT_TRACE(1, "%s enter", __func__);
 
     if(app_at_cmd_get_write_read() == AT_CMD_READ)
     {
         if(user_cal_id_product_mode_get_val() == CAL_ID_PRODUCT_TEST_MODE_FINISH)
         {
+#ifdef CAPSENSOR_TOUCH
             cap_get_touch_diff_data(&touch_buff);
             sprintf(app_at_get_tx_reply_data(), "\r\n^TOUCHTEST:DIFF:%d\r\n \
             \r\n^TOUCHTEST:NOISE:%d\r\n\r\n^TOUCHTEST:SNR:%d\r\n\r\n^TOUCHTEST:SILDE:%d\r\n \
             \r\n^TOUCHTEST:SNR_RESULT:%d\r\n\r\n^TOUCHTEST:DIFF_RESULT:%d\r\n%s", touch_buff.touch_diff_data.touch_diff0,
             touch_buff.touch_diff_data.touch_noise0, touch_buff.touch_diff_data.touch_snr0, touch_buff.slide_channel_data,
             touch_buff.touch_diff_data.touch_snr_result, touch_buff.touch_diff_data.touch_diff_result,
-            AT_REPLY_OK);         
+            AT_REPLY_OK);
+#endif
         }
         else
         {

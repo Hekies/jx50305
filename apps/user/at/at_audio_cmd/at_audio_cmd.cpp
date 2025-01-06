@@ -135,7 +135,11 @@ static void app_at_cmd_anc(uint8_t *buf, uint8_t len)
 
     if(app_at_cmd_get_write_read() == AT_CMD_READ)
     {
+#ifndef PRODUCT_PM136
+#ifdef ANC_ENABLE
         app_at_read_cmd_int_reply("ANC", (int)audio_anc_get_factory_test(), AT_CMD_REPLY_OK);
+#endif
+#endif /* PRODUCT_PM136 */
     }
     else if(app_at_cmd_get_write_read() == AT_CMD_WRITE)
     {
@@ -143,6 +147,8 @@ static void app_at_cmd_anc(uint8_t *buf, uint8_t len)
 
         mode = app_at_atoi((char *)buf);
         switch(mode) {
+#ifndef PRODUCT_PM136
+#ifdef ANC_ENABLE
             case AT_ANC_OFF:
                 audio_anc_factory_test(USER_ANC_MODE_OFF);
                 break;
@@ -152,6 +158,8 @@ static void app_at_cmd_anc(uint8_t *buf, uint8_t len)
             case AT_ANC_THROUGH:
                 audio_anc_factory_test(USER_ANC_MODE_THROUGH);
                 break;
+#endif
+#endif /* PRODUCT_PM136 */
             default:
                 app_at_write_cmd_reply(AT_CMD_REPLY_ERROR);
                 return;
