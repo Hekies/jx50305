@@ -74,6 +74,9 @@
 #endif
 #endif
 
+#if defined(SDK_WITH_USER_PROGRAM)
+#include "tws_msg_sync.h"
+#endif
 extern ibrt_link_status_changed_cb_t* ibrt_link_status_changed_client_cb;
 extern ibrt_mgr_status_changed_cb_t *ibrt_mgr_status_changed_client_cb;
 extern ibrt_ext_conn_policy_cb_t *ibrt_ext_conn_policy_client_cb;
@@ -512,11 +515,23 @@ void app_ibrt_customif_tws_on_acl_state_changed(ibrt_conn_tws_conn_state_event *
         case IBRT_CONN_ACL_CONNECTED:
             break;
         case IBRT_CONN_ACL_DISCONNECTED:
+#ifdef SDK_WITH_USER_PROGRAM
+#ifndef USER_STEREO_CFG
+            user_tws_msg_sync_tws_disconnected();
+#endif
+#endif
             break;
         case IBRT_CONN_ACL_CONNECTING_CANCELED:
             break;
         case IBRT_CONN_ACL_CONNECTING_FAILURE:
             break;
+#ifdef SDK_WITH_USER_PROGRAM
+#ifndef USER_STEREO_CFG
+        case IBRT_CONN_ACL_PROFILES_CONNECTED:
+            user_tws_msg_sync_tws_connected();
+            break;
+#endif
+#endif
         default:
             break;
     }
