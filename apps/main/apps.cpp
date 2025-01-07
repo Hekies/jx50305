@@ -355,6 +355,10 @@ extern "C" int32_t voice_dev_init(void);
 #include "device_adapter.h"
 #endif
 
+#ifdef PRODUCT_PM136
+#include "audio_policy.h"
+#endif
+
 #define APP_BATTERY_LEVEL_LOWPOWERTHRESHOLD (1)
 #define POWERON_PRESSMAXTIME_THRESHOLD_MS  (5000)
 
@@ -1601,11 +1605,7 @@ int app_freeman_pairing(void)
 
 void app_user_bt_volume_up(void)
 {
-#ifdef PRODUCT_PM136
-    uint8_t device_id = ux_bt_audio_get_device_for_user_action();
-#else
 	uint8_t device_id = app_bt_audio_get_device_for_user_action();
-#endif
 	HFCALL_MACHINE_ENUM hfcall_machine = app_get_hfcall_machine();
 	if (hfcall_machine == HFCALL_MACHINE_CURRENT_IDLE || hfcall_machine == HFCALL_MACHINE_CURRENT_IDLE_ANOTHER_IDLE)
 	{
@@ -1651,11 +1651,7 @@ void app_user_bt_volume_up(void)
 
 void app_user_bt_volume_down(void)
 {
-#ifdef PRODUCT_PM136
-    uint8_t device_id = ux_bt_audio_get_device_for_user_action();
-#else
     uint8_t device_id = app_bt_audio_get_device_for_user_action();
-#endif
 	HFCALL_MACHINE_ENUM hfcall_machine = app_get_hfcall_machine();
 	if (hfcall_machine == HFCALL_MACHINE_CURRENT_IDLE || hfcall_machine == HFCALL_MACHINE_CURRENT_IDLE_ANOTHER_IDLE)
 	{
@@ -1714,11 +1710,7 @@ void app_ibrt_sync_volume_info(void)
     if(app_tws_ibrt_tws_link_connected())
     {
         TWS_VOLUME_SYNC_INFO_T_V2 ibrt_volume_req;
-#ifdef PRODUCT_PM136
-        uint8_t device_id = ux_bt_audio_get_device_for_user_action();
-#else
 		uint8_t device_id = app_bt_audio_get_device_for_user_action();
-#endif
 		if(app_bt_get_remote_device_address(device_id) !=NULL){
 			memcpy(ibrt_volume_req.remote.address, app_bt_get_remote_device_address(device_id), 6);
 		}		
@@ -1888,7 +1880,9 @@ void app_ibrt_init(void)
     #endif
         {
         #if defined(IBRT_UI)
+#ifndef SDK_WITH_USER_PROGRAM
             app_ibrt_start_power_on_tws_pairing();
+#endif
         #endif
         }
     #elif defined(POWER_ON_ENTER_FREEMAN_PAIRING_ENABLED)
@@ -2118,7 +2112,9 @@ static int app_sn_global_tag_handler(char *buf, unsigned int buf_len)
 int app_init(void)
 {
     app_sysfreq_req(APP_SYSFREQ_USER_APP_INIT, APP_SYSFREQ_208M);
-
+#ifdef SDK_WITH_USER_PROGRAM
+    uint8_t is_poweron_reboot = 0;
+#endif
     int nRet = 0;
     struct nvrecord_env_t *nvrecord_env;
 #if defined(IGNORE_POWER_ON_KEY_DURING_BOOT_UP)
@@ -2292,6 +2288,17 @@ osPriority formerPriority = osThreadGetPriority(app_thread_id);
 
 #ifdef APP_CHIP_BRIDGE_MODULE
     app_chip_bridge_init();
+#endif
+#ifdef SDK_WITH_USER_PROGRAM
+#ifndef USER_STEREO_CFG
+	if (hal_sw_bootmode_get() & HAL_SW_BOOTMODE_RESET_FREE_MAN ){
+		hal_sw_bootmode_clear(HAL_SW_BOOTMODE_RESET_FREE_MAN);
+		pwron_case = APP_POWERON_CASE_FREEMAN;
+		need_check_key = false;
+		is_poweron_reboot = 1;
+		TRACE(0,"freeman mode");
+	}
+#endif
 #endif
 
     nRet = app_battery_open();
@@ -2571,6 +2578,14 @@ osPriority formerPriority = osThreadGetPriority(app_thread_id);
 #endif
 
     app_application_ready_to_start_callback();
+#ifdef SDK_WITH_USER_PROGRAM
+    if (hal_sw_bootmode_get() & HAL_SW_BOOTMODE_REBOOT_TWS_ON){
+        TRACE(0,"%s:USER_BOX_CMD_MOBILE_PAIRING",__func__);
+        hal_sw_bootmode_clear(HAL_SW_BOOTMODE_REBOOT_TWS_ON);
+        app_bt_start_custom_function_in_bt_thread((uint32_t)0,
+            0, (uint32_t)ux_bt_open_box_event);
+    }
+#endif /* SDK_WITH_USER_PROGRAM */
     if (pwron_case == APP_POWERON_CASE_REBOOT){
 
         app_status_indication_set(APP_STATUS_INDICATION_POWERON);
@@ -2615,7 +2630,11 @@ osPriority formerPriority = osThreadGetPriority(app_thread_id);
 #endif
 #endif
 
+#ifdef SDK_WITH_USER_PROGRAM
+        user_key_function_init();
+#else
         app_key_init();
+#endif
         app_battery_start();
 #if defined(__BTIF_EARPHONE__) && defined(__BTIF_AUTOPOWEROFF__)
         app_start_10_second_timer(APP_POWEROFF_TIMER_ID);
@@ -2676,6 +2695,11 @@ osPriority formerPriority = osThreadGetPriority(app_thread_id);
         }
         else
         {
+#ifdef SDK_WITH_USER_PROGRAM
+            if(is_poweron_reboot == 1)
+                pwron_case = APP_POWERON_CASE_FREEMAN;
+            else
+#endif
             pwron_case = APP_POWERON_CASE_NORMAL;
         }
         if (pwron_case != APP_POWERON_CASE_INVALID && pwron_case != APP_POWERON_CASE_DITHERING){
@@ -2710,6 +2734,12 @@ osPriority formerPriority = osThreadGetPriority(app_thread_id);
 #endif
 #endif
             switch (pwron_case) {
+#ifdef SDK_WITH_USER_PROGRAM
+                case APP_POWERON_CASE_FREEMAN:
+					TRACE(0,"APP_POWERON_CASE_FREEMAN");
+					app_ibrt_if_enter_freeman_pairing();
+					break;
+#endif
                 case APP_POWERON_CASE_CALIB:
                     break;
                 case APP_POWERON_CASE_BOTHSCAN:
@@ -2800,7 +2830,11 @@ osPriority formerPriority = osThreadGetPriority(app_thread_id);
                 app_poweron_wait_finished();
 #endif
             }
-            app_key_init();
+#ifdef SDK_WITH_USER_PROGRAM
+        user_key_function_init();
+#else
+        app_key_init();
+#endif
             app_battery_start();
 #if defined(__BTIF_EARPHONE__) && defined(__BTIF_AUTOPOWEROFF__)
             app_start_10_second_timer(APP_POWEROFF_TIMER_ID);
@@ -2823,7 +2857,9 @@ osPriority formerPriority = osThreadGetPriority(app_thread_id);
         }
     }
 exit:
-
+#ifdef SDK_WITH_USER_PROGRAM
+    bt_init_state_set();
+#endif
 #ifdef MSD_MODE
     if (pwron_case == APP_BATTERY_OPEN_MODE_CHARGING_PWRON)
     {
