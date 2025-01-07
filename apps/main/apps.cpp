@@ -521,6 +521,9 @@ void app_10_second_timer_check(void)
 
 void CloseEarphone(void)
 {
+#ifdef SDK_WITH_USER_PROGRAM
+    return;
+#endif
 #ifdef SLIM_BTC_ONLY
 
 #else
