@@ -1307,7 +1307,11 @@ int app_ibrt_customif_ui_start(void)
     config.sdk_pairing_enable                       = true;
 
     //passive enter pairing when no mobile record, the default should be false
+#ifdef SDK_WITH_USER_PROGRAM    
+    config.enter_pairing_on_empty_record            = true;
+#else
     config.enter_pairing_on_empty_record            = false;
+#endif
 
     //passive enter pairing when reconnect failed, the default should be false
 #ifdef FREEMAN_ENABLED_STERO
