@@ -18,7 +18,11 @@
 #include "communication_svr.h"
 #include "communication_sysapi.h"
 
-
+#ifdef SDK_WITH_USER_PROGRAM
+#include "uart.h"
+#include "charge.h"
+#include "user_debug.h"
+#endif
 #if defined(CHIP_BEST2300P) || defined(CHIP_BEST2300A) || (defined(CHIP_BEST1501) && defined(SINGLE_WIRE_UART_PMU_1803))
 #define UART_DEVICE_UART2
 #elif defined(CHIP_BEST1600) && defined(SINGLE_WIRE_UART_PMU_1803)
@@ -59,12 +63,20 @@ enum COMMUNICATION_MODE {
 
 
 #define COMMAND_BLOCK_MAX (5)
+#ifdef SDK_WITH_USER_PROGRAM
+#define COMMAND_LEN_MAX (512)
+#else
 #define COMMAND_LEN_MAX (128)
+#endif
 #define COMMAND_TRANSMITTED_SIGNAL (1<<0)
 
 typedef struct {
     uint8_t cmd_buf[COMMAND_LEN_MAX];
+#ifdef SDK_WITH_USER_PROGRAM
+    uint16_t cmd_len;
+#else
     uint8_t cmd_len;
+#endif
 } COMMAND_BLOCK;
 osPoolDef (command_mempool, COMMAND_BLOCK_MAX, COMMAND_BLOCK);
 osPoolId   command_mempool = NULL;
@@ -99,7 +111,11 @@ static const enum HAL_UART_ID_T comm_uart = HAL_UART_ID_0;
 static const enum HAL_UART_ID_T comm_uart = HAL_UART_ID_1;
 #endif
 
+#ifdef SDK_WITH_USER_PROGRAM
+static struct HAL_UART_CFG_T uart_cfg = {
+#else
 static const struct HAL_UART_CFG_T uart_cfg = {
+#endif
     HAL_UART_PARITY_NONE,
     HAL_UART_STOP_BITS_1,
     HAL_UART_DATA_BITS_8,
@@ -109,7 +125,11 @@ static const struct HAL_UART_CFG_T uart_cfg = {
 #if defined(CHIP_BEST2300P) || defined(CHIP_BEST2300A)
     1152000,
 #else
+#ifdef SDK_WITH_USER_PROGRAM
+    19200,
+#else
     921600,
+#endif
 #endif
     true,
     true,
@@ -281,17 +301,31 @@ static void uart_rx_idle_timer_start(void)
     }
 }
 
+#ifdef SDK_WITH_USER_PROGRAM
+static uint8_t g_rx_flag = 0, g_rx_flag1 = 0;
+#endif
 static void uart_rx_edge_detect_handler(enum HAL_GPIO_PIN_T pin)
 {
     COMMUNICATION_MAIL msg = {0};
     TRACE(1,"[%s] enter...", __func__);
 
     //disable led2 pin external interrupt mode...
+#ifdef SDK_WITH_USER_PROGRAM
+    if (g_rx_flag1 == 0) {
+        g_rx_flag1 = 1;
+        msg.message = COMMUNICATION_MSG_RX_REQ;
+        communication_mailbox_put(&msg);
+    }
+    communication_io_mode_switch(COMMUNICATION_MODE_ENABLE_IRQ);
+    
+    charger_interrupt_handle();
+#else
     communication_io_mode_switch(COMMUNICATION_MODE_DISABLE_IRQ);
 
     //post uart rx request...
     msg.message = COMMUNICATION_MSG_RX_REQ;
     communication_mailbox_put(&msg);
+#endif
 }
 
 static void uart_rx_idle_handler(void const *param)
@@ -309,6 +343,10 @@ static void uart_rx_idle_handler(void const *param)
         uart_rx_dma_stop();
 
         //config led2 pin as external interrupt mode...
+#ifdef SDK_WITH_USER_PROGRAM
+        g_rx_flag = 0;
+        g_rx_flag1 = 0;
+#endif
         communication_io_mode_switch(COMMUNICATION_MODE_ENABLE_IRQ);
     }
 }
@@ -339,6 +377,35 @@ int communication_io_mode_switch(enum COMMUNICATION_MODE mode)
     return 0;
 }
 
+#ifdef SDK_WITH_USER_PROGRAM
+static const struct HAL_IOMUX_PIN_FUNCTION_MAP pinmux_gpio[] = {
+#if defined(CHIP_BEST2300P) || defined(CHIP_BEST2300A)
+    {HAL_IOMUX_PIN_P2_2, HAL_IOMUX_FUNC_GPIO, HAL_IOMUX_PIN_VOLTAGE_VIO, HAL_IOMUX_PIN_PULLUP_ENABLE},
+    {HAL_IOMUX_PIN_P2_3, HAL_IOMUX_FUNC_GPIO, HAL_IOMUX_PIN_VOLTAGE_VIO, HAL_IOMUX_PIN_PULLUP_ENABLE},
+#elif defined(CHIP_BEST1400) || defined(CHIP_BEST1402) || defined(CHIP_BEST1305) || defined(CHIP_BEST1501P) \
+    || defined(CHIP_BEST1306) || defined(CHIP_BEST1502X) || defined(CHIP_BEST1306P) || defined(CHIP_BEST1503)
+#ifdef SDK_WITH_USER_PROGRAM
+    HAL_IOMUX_PIN_LED2, HAL_IOMUX_FUNC_GPIO, HAL_IOMUX_PIN_VOLTAGE_VBAT, HAL_IOMUX_PIN_NOPULL,
+#else
+    HAL_IOMUX_PIN_LED2, HAL_IOMUX_FUNC_GPIO, HAL_IOMUX_PIN_VOLTAGE_VBAT, HAL_IOMUX_PIN_PULLUP_ENABLE,
+#endif
+#elif (defined(CHIP_BEST1501) && defined(SINGLE_WIRE_UART_PMU_1803))
+    {HAL_IOMUX_PIN_P6_4, HAL_IOMUX_FUNC_GPIO, HAL_IOMUX_PIN_VOLTAGE_VIO, HAL_IOMUX_PIN_PULLUP_ENABLE},
+    {HAL_IOMUX_PIN_P6_5, HAL_IOMUX_FUNC_GPIO, HAL_IOMUX_PIN_VOLTAGE_VIO, HAL_IOMUX_PIN_PULLUP_ENABLE},
+#elif defined(CHIP_BEST1600)
+#if defined(SINGLE_WIRE_UART_PMU_1803)
+    {HAL_IOMUX_PIN_P9_6, HAL_IOMUX_FUNC_GPIO, HAL_IOMUX_PIN_VOLTAGE_VIO, HAL_IOMUX_PIN_PULLUP_ENABLE},
+    {HAL_IOMUX_PIN_P9_7, HAL_IOMUX_FUNC_GPIO, HAL_IOMUX_PIN_VOLTAGE_VIO, HAL_IOMUX_PIN_PULLUP_ENABLE},
+#elif defined(CHIP_SUBSYS_BTH)
+    {HAL_IOMUX_PIN_P2_6, HAL_IOMUX_FUNC_GPIO, HAL_IOMUX_PIN_VOLTAGE_VIO, HAL_IOMUX_PIN_PULLUP_ENABLE},
+    {HAL_IOMUX_PIN_P2_7, HAL_IOMUX_FUNC_GPIO, HAL_IOMUX_PIN_VOLTAGE_VIO, HAL_IOMUX_PIN_PULLUP_ENABLE},
+#endif
+#elif (defined(CHIP_BEST1501) && defined(SINGLE_WIRE_UART_PMU_1802))
+    {HAL_IOMUX_PIN_P2_0, HAL_IOMUX_FUNC_GPIO, HAL_IOMUX_PIN_VOLTAGE_VIO, HAL_IOMUX_PIN_PULLUP_ENABLE},
+    {HAL_IOMUX_PIN_P2_1, HAL_IOMUX_FUNC_GPIO, HAL_IOMUX_PIN_VOLTAGE_VIO, HAL_IOMUX_PIN_PULLUP_ENABLE},
+#endif
+};
+#endif
 int communication_io_mode_init(void)
 {
 #if defined(CHIP_BEST2300P)
@@ -352,7 +419,11 @@ int communication_io_mode_init(void)
         hal_gpio_pin_set_dir((enum HAL_GPIO_PIN_T)pinmux_uart[i].pin, HAL_GPIO_DIR_IN, 1);
     }
 #endif
-
+#ifdef SDK_WITH_USER_PROGRAM
+    hal_iomux_init((struct HAL_IOMUX_PIN_FUNCTION_MAP *)pinmux_gpio, ARRAY_SIZE(pinmux_gpio));
+    hal_gpio_pin_set_dir((enum HAL_GPIO_PIN_T)pinmux_gpio[0].pin, HAL_GPIO_DIR_IN, 0);
+    communication_io_mode_switch(COMMUNICATION_MODE_ENABLE_IRQ);
+#endif
     communication_io_mode_switch(COMMUNICATION_MODE_RX);
     return 0;
 }
@@ -487,6 +558,9 @@ static void communication_process(COMMUNICATION_MAIL* mail_p)
             }
             break;
         case COMMUNICATION_MSG_TX_DONE:
+#ifdef SDK_WITH_USER_PROGRAM
+            send_msg_to_box_complete();
+#endif
             break;
         case COMMUNICATION_MSG_RX_REQ:
             communication_io_mode_init();
@@ -497,6 +571,9 @@ static void communication_process(COMMUNICATION_MAIL* mail_p)
         case COMMUNICATION_MSG_RX_DONE:
             TRACE(2,"UART RX status:%d len:%d", mail_p->parms1, mail_p->parms2);
             DUMP8("%02x ", rx_command_block_p->cmd_buf, mail_p->parms2);
+#ifdef SDK_WITH_USER_PROGRAM
+            USER_DUMP8("%02x ", rx_command_block_p->cmd_buf, mail_p->parms2);
+#endif
             TRACE(1,"%s", rx_command_block_p->cmd_buf);
 
             if(communication_receive_cb != NULL)
@@ -579,7 +656,11 @@ int communication_receive_register_callback(communication_receive_func_typedef p
     return 0;
 }
 
+#ifdef SDK_WITH_USER_PROGRAM
+int communication_send_buf(uint8_t * buf, uint16_t len)
+#else
 int communication_send_buf(uint8_t * buf, uint8_t len)
+#endif
 {
     COMMAND_BLOCK *cmd_blk;
 
@@ -590,6 +671,7 @@ int communication_send_buf(uint8_t * buf, uint8_t len)
     return 0;
 }
 
+#ifndef SDK_WITH_USER_PROGRAM
 static const struct HAL_IOMUX_PIN_FUNCTION_MAP pinmux_gpio[] = {
 #if defined(CHIP_BEST2300P) || defined(CHIP_BEST2300A)
     {HAL_IOMUX_PIN_P2_2, HAL_IOMUX_FUNC_GPIO, HAL_IOMUX_PIN_VOLTAGE_VIO, HAL_IOMUX_PIN_PULLUP_ENABLE},
@@ -613,6 +695,7 @@ static const struct HAL_IOMUX_PIN_FUNCTION_MAP pinmux_gpio[] = {
     {HAL_IOMUX_PIN_P2_1, HAL_IOMUX_FUNC_GPIO, HAL_IOMUX_PIN_VOLTAGE_VIO, HAL_IOMUX_PIN_PULLUP_ENABLE},
 #endif
 };
+#endif
 
 void communication_enable_irq(void (* irq_cb)(enum HAL_GPIO_PIN_T pin))
 {
@@ -622,6 +705,21 @@ void communication_enable_irq(void (* irq_cb)(enum HAL_GPIO_PIN_T pin))
         return;
     }
 
+#ifdef SDK_WITH_USER_PROGRAM
+    gpiocfg.irq_enable = true;
+
+    if (g_rx_flag == 0) {
+        g_rx_flag = 1;
+        gpiocfg.irq_debounce = false;
+    } else {
+        gpiocfg.irq_debounce = true;
+    }
+    if (hal_gpio_pin_get_val((enum HAL_GPIO_PIN_T)pinmux_gpio[0].pin)) {
+        gpiocfg.irq_polarity = HAL_GPIO_IRQ_POLARITY_LOW_FALLING;
+    } else {
+        gpiocfg.irq_polarity = HAL_GPIO_IRQ_POLARITY_HIGH_RISING;
+    }
+#else
     hal_iomux_init((struct HAL_IOMUX_PIN_FUNCTION_MAP *)pinmux_gpio, ARRAY_SIZE(pinmux_gpio));
     hal_gpio_pin_set_dir((enum HAL_GPIO_PIN_T)pinmux_gpio[0].pin, HAL_GPIO_DIR_IN, 0);
 
@@ -631,6 +729,7 @@ void communication_enable_irq(void (* irq_cb)(enum HAL_GPIO_PIN_T pin))
     gpiocfg.irq_polarity = HAL_GPIO_IRQ_POLARITY_HIGH_RISING;
 #else
     gpiocfg.irq_polarity = HAL_GPIO_IRQ_POLARITY_LOW_FALLING;
+#endif
 #endif
     gpiocfg.irq_type = HAL_GPIO_IRQ_TYPE_EDGE_SENSITIVE;
     gpiocfg.irq_handler = irq_cb;
@@ -659,6 +758,19 @@ void communication_disable_irq(void)
     hal_gpio_setup_irq((enum HAL_GPIO_PIN_T)pinmux_gpio[0].pin, &gpiocfg);
 }
 
+#ifdef SDK_WITH_USER_PROGRAM
+void app_singleuart_baudrate_set(uint32_t baudrate)
+{
+    uart_cfg.baud = baudrate;
+    uart_deinit();
+    uart_init();
+}
+
+uint32_t app_singleuart_baudrate_get(void)
+{
+    return uart_cfg.baud;
+}
+#endif
 #ifdef KNOWLES_UART_DATA
 #include "knowles_uart.h"
 

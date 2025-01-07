@@ -19,6 +19,11 @@ ccflags-y += \
 	-Iutils/crc32 \
 	-Iservices/app_ai/inc
 
+ifeq ($(SDK_WITH_USER_PROGRAM),1)
+subdir-ccflags-y += -Iapps/user/adapter/bsp/uart
+subdir-ccflags-y += -Iapps/user/device/power/charge
+subdir-ccflags-y += -Iapps/user/adapter/debug
+endif
 ifeq ($(SINGLE_UART_IO_INSTEAD_ACON_INTR),1)
 CFLAGS_communication_svr.o += -DSINGLE_UART_IO_INSTEAD_ACON_INTR
 endif

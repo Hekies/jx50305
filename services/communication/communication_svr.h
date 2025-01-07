@@ -10,8 +10,13 @@ typedef void (*communication_receive_func_typedef)(uint8_t *buf, uint8_t len);
 
 void communication_init(void);
 int communication_receive_register_callback(communication_receive_func_typedef p);
+#ifdef SDK_WITH_USER_PROGRAM
+int communication_send_buf(uint8_t * buf, uint16_t len);
+void app_singleuart_baudrate_set(uint32_t baudrate);
+uint32_t app_singleuart_baudrate_get(void);
+#else
 int communication_send_buf(uint8_t * buf, uint8_t len);
-
+#endif
 void communication_enable_irq(void (* irq_cb)(enum HAL_GPIO_PIN_T pin));
 
 void communication_disable_irq(void);
