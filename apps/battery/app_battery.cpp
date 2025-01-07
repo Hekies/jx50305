@@ -42,6 +42,13 @@
 #include "bluetooth_ble_api.h"
 #endif
 
+#ifdef SDK_WITH_USER_PROGRAM
+#include "charge.h"
+#include "device_adapter.h"
+#include "ntc.h"
+#include "gpio_config.h"
+#include "system.h"
+#endif
 #if (defined(BTUSB_AUDIO_MODE) || defined(BTUSB_AUDIO_MODE))
 extern "C" bool app_usbaudio_mode_on(void);
 #endif

@@ -24,4 +24,11 @@ subdir-ccflags-y += \
     -Iservices/audio_manager/audio_policy/bredr_policy/inc \
     -Iservices/audio_bt
 
-
+ifeq ($(SDK_WITH_USER_PROGRAM), 1)
+subdir-ccflags-y += \
+	-Iapps/user/device/power/charge \
+	-Iapps/user/adapter/bsp \
+    -Iapps/user/device \
+    -Iapps/user/device/power/adc_ntc \
+    -Iapps/user/adapter/system
+endif
