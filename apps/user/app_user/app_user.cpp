@@ -614,10 +614,8 @@ void app_user_10s_handle(void)
 {
     USER_TRACE(1, "%s, %d", __func__, __LINE__);
     device_process_10s();
-#ifndef PRODUCT_PM136
 #ifdef ANC_ENABLE
     audio_anc_mode_print_log();
-#endif
 #endif
     user_audio_mode_print_log();
 }
@@ -683,21 +681,17 @@ void nv_userdata_sync_key_param(void)
 	{
 		user_data.left_longpress = userdata_sync_p.left_longpress;
 		user_key_set_long_mode(LEFT_KEY, KEY_LONGPRESS_EVENT, user_data.left_longpress);
-#ifndef PRODUCT_PM136
 #ifdef ANC_ENABLE
 		audio_anc_set_anc_key_type(user_data.left_longpress);
 #endif
-#endif /* PRODUCT_PM136 */
 	}
 	if(user_data.right_longpress != userdata_sync_p.right_longpress)
 	{
 		user_data.right_longpress = userdata_sync_p.right_longpress;
 		user_key_set_long_mode(RIGHT_KEY, KEY_LONGPRESS_EVENT, user_data.right_longpress);
-#ifndef PRODUCT_PM136
 #ifdef ANC_ENABLE
 		audio_anc_set_anc_key_type(user_data.right_longpress);
 #endif
-#endif /* PRODUCT_PM136 */
 	}
 	//同步单击+长按
 	if(user_data.left_click_and_press != userdata_sync_p.left_click_and_press)

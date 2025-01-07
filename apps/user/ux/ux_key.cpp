@@ -407,12 +407,10 @@ static void user_key_play_call_common_func(bool is_right_side, u32 play_call_fun
 			app_user_bt_volume_down();
 	        app_ibrt_sync_volume_info();
 	        break;
-#ifndef PRODUCT_PM136
 #ifdef ANC_ENABLE
 	    case KEY_ANC:
 	        audio_anc_switch(USER_ANC_SWITCH_KEY);
 	        break;
-#endif
 #endif
 	    default:
 	        break;

@@ -491,10 +491,8 @@ void ux_inout_handle(bool type, uint8_t inout_state)
             power_mass_data_dot_inbox_bat(inout_state);
 #endif
             UX_TRACE(0, "ux_inout_handle local %d", inout_state);
-#ifndef PRODUCT_PM136
 #ifdef ANC_ENABLE
             audio_anc_wear_box(false);
-#endif
 #endif
 			if (inout_state == 0) {   
 #ifdef MASS_DATA_DOT_ENABLED
@@ -654,10 +652,8 @@ void ux_main_init()
 #endif
     ux_box_init();
     ux_spp_init();
-#ifndef PRODUCT_PM136
 #ifdef ANC_ENABLE
     audio_anc_cfg_init();
-#endif
 #endif
 #ifdef MASS_DATA_DOT_ENABLED
     mass_data_dot_init();

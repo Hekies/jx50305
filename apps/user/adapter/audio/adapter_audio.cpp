@@ -46,10 +46,12 @@ bool adapter_audio_anc_work_status(void)
     return app_anc_work_status();
 }
 
+#ifdef ANC_ENABLE
 uint8_t adapter_audio_get_anc_use_mode(void)
 {
     return app_anc_get_curr_mode();
 }
+#endif
 
 void adapter_audio_anc_sync_mode(uint8_t mode)
 {

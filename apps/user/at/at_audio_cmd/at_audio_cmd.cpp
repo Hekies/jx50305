@@ -31,7 +31,9 @@ static void app_at_cmd_audiomode(uint8_t *buf, uint8_t len);
 static void app_at_cmd_fir(uint8_t *buf, uint8_t len);
 static void app_at_cmd_eq(uint8_t *buf, uint8_t len);
 static void app_at_cmd_snd_algo_lic(uint8_t *buf, uint8_t len);
+#ifdef ANC_ENABLE
 static void app_at_cmd_ancstatus(uint8_t *buf, uint8_t len);
+#endif /*ANC_ENABLE*/
 static void app_at_cmd_audioloop(uint8_t *buf, uint8_t len);
 static void app_at_cmd_btsiri(uint8_t *buf, uint8_t len);
 static void app_at_cmd_dac_calibration(uint8_t *buf, uint8_t len);
@@ -43,8 +45,10 @@ const factory_at_handle_t_p factory_at_audio_cmd_handle_p[]=
     {"AUDIOMODE",                   app_at_cmd_audiomode},    
     {"FIR",                         app_at_cmd_fir},    
     {"EQ",                          app_at_cmd_eq},        
-    {"SND_ALGO_LIC",                app_at_cmd_snd_algo_lic},  
-    {"ANCSTATUS",                   app_at_cmd_ancstatus},  
+    {"SND_ALGO_LIC",                app_at_cmd_snd_algo_lic},
+#ifdef ANC_ENABLE
+    {"ANCSTATUS",                   app_at_cmd_ancstatus},
+#endif /*ANC_ENABLE*/
     {"AUDIOLOOP",                   app_at_cmd_audioloop},  
     {"BTSIRI",                      app_at_cmd_btsiri}, 
     {"DAC_CALIBRATION",             app_at_cmd_dac_calibration},   //DAC校准
@@ -135,11 +139,9 @@ static void app_at_cmd_anc(uint8_t *buf, uint8_t len)
 
     if(app_at_cmd_get_write_read() == AT_CMD_READ)
     {
-#ifndef PRODUCT_PM136
 #ifdef ANC_ENABLE
         app_at_read_cmd_int_reply("ANC", (int)audio_anc_get_factory_test(), AT_CMD_REPLY_OK);
 #endif
-#endif /* PRODUCT_PM136 */
     }
     else if(app_at_cmd_get_write_read() == AT_CMD_WRITE)
     {
@@ -147,7 +149,6 @@ static void app_at_cmd_anc(uint8_t *buf, uint8_t len)
 
         mode = app_at_atoi((char *)buf);
         switch(mode) {
-#ifndef PRODUCT_PM136
 #ifdef ANC_ENABLE
             case AT_ANC_OFF:
                 audio_anc_factory_test(USER_ANC_MODE_OFF);
@@ -159,7 +160,6 @@ static void app_at_cmd_anc(uint8_t *buf, uint8_t len)
                 audio_anc_factory_test(USER_ANC_MODE_THROUGH);
                 break;
 #endif
-#endif /* PRODUCT_PM136 */
             default:
                 app_at_write_cmd_reply(AT_CMD_REPLY_ERROR);
                 return;
@@ -538,6 +538,7 @@ static void app_at_cmd_snd_algo_lic(uint8_t *buf, uint8_t len)
     }
 }
 
+#ifdef ANC_ENABLE
 /*
 AT指令：NT^ANCSTATUS
 */
@@ -579,6 +580,7 @@ static void app_at_cmd_ancstatus(uint8_t *buf, uint8_t len)
         AT_TRACE(0, "%s error", __func__);
     }
 }
+#endif
 
 /*
 AT指令：NT^AUDIOLOOP

@@ -270,10 +270,8 @@ const tws_receive_msg_type_t tws_receive_msg_process[] = {
     {TWS_MSG_BATTERY, ux_battery_tws_recv_handle, ux_battery_tws_send_handle, ux_battery_tws_init_handle},
     {TWS_MSG_EAR_STATUS, ux_ear_state_tws_recv_handle, ux_ear_state_tws_send_handle, ux_ear_state_tws_init_handle},
     {TWS_MSG_ROLE_SW, audio_sco_role_switch_sync_process, NULL, NULL},
-#ifndef PRODUCT_PM136
 #ifdef ANC_ENABLE
     {TWS_MSG_ANC, audio_anc_tws_sync_process, audio_anc_tws_connect_sync_mode, NULL},
-#endif
 #endif
     {TWS_MSG_TONE, ux_tone_wear_connect_sync_process, ux_tone_wear_connect_tws_connect_sync, NULL},
 #ifndef PRODUCT_PM136
