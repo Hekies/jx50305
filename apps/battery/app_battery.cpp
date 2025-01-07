@@ -114,7 +114,11 @@ extern "C" bool app_usbaudio_mode_on(void);
 #define APP_BATTERY_MV_BASE ((APP_BATTERY_MAX_MV-APP_BATTERY_PD_MV)/(APP_BATTERY_LEVEL_NUM))
 
 #define APP_BATTERY_STABLE_COUNT (5)
+#ifdef SDK_WITH_USER_PROGRAM
+#define APP_BATTERY_MEASURE_PERIODIC_FAST_MS (100)
+#else
 #define APP_BATTERY_MEASURE_PERIODIC_FAST_MS (200)
+#endif
 #ifdef BLE_ONLY_ENABLED
 #define APP_BATTERY_MEASURE_PERIODIC_NORMAL_MS (25000)
 #else
@@ -268,6 +272,9 @@ void app_battery_irqhandler(uint16_t irq_val, HAL_GPADC_MV_T volt)
         app_battery_measure.currlevel = level;
 #endif
     }
+#ifdef SDK_WITH_USER_PROGRAM
+    device_msg_send(POWER_EVENT_BAT_V, (uint8_t *)&meanBattVolt, sizeof(meanBattVolt));
+#endif
 }
 
 static void app_battery_timer_start(enum APP_BATTERY_MEASURE_PERIODIC_T periodic)
@@ -302,6 +309,11 @@ static void app_battery_timer_handler(void const *param)
 #else
     hal_gpadc_open(app_vbat_ch, HAL_GPADC_ATP_ONESHOT, app_battery_irqhandler);
 #endif
+#ifdef SDK_WITH_USER_PROGRAM
+    TRACE(0, "app_battery_timer_handler");
+    user_timer_ctrl_stop((uint32_t)ntc_capture_start);
+    user_timer_ctrl_start(200, (uint32_t)ntc_capture_start, 0, 0, 0);
+#endif
 }
 
 static void app_battery_event_process(enum APP_BATTERY_STATUS_T status, APP_BATTERY_MV_T volt)
@@ -333,6 +345,7 @@ int app_status_battery_report(uint8_t level)
     app_10_second_timer_check();
 #endif
 
+#ifndef SDK_WITH_USER_PROGRAM
     if (app_is_stack_ready())
     {
 // #if (HF_CUSTOM_FEATURE_SUPPORT & HF_CUSTOM_FEATURE_BATTERY_REPORT) || (HF_SDK_FEATURES & HF_FEATURE_HF_INDICATORS)
@@ -352,6 +365,7 @@ int app_status_battery_report(uint8_t level)
 #endif
         bes_bt_osapi_notify_evm();
     }
+#endif
     return 0;
 }
 #endif
@@ -401,9 +415,11 @@ int app_battery_handle_process_normal(uint32_t status,  union APP_BATTERY_MSG_PR
             break;
         case APP_BATTERY_STATUS_PDVOLT:
 #ifndef BT_USB_AUDIO_DUAL_MODE
+#ifndef SDK_WITH_USER_PROGRAM
             TRACE(1,"PDVOLT-->POWEROFF:%d", prams.volt);
             osTimerStop(app_battery_timer);
             app_shutdown();
+#endif /*SDK_WITH_USER_PROGRAM*/
 #endif
             break;
         case APP_BATTERY_STATUS_CHARGING:
@@ -446,6 +462,7 @@ int app_battery_handle_process_charging(uint32_t status,  union APP_BATTERY_MSG_
             if (prams.charger == APP_BATTERY_CHARGER_PLUGOUT)
             {
 #ifndef BT_USB_AUDIO_DUAL_MODE
+#ifndef SDK_WITH_USER_PROGRAM
 #if CHARGER_PLUGINOUT_RESET
                 TRACE(0,"CHARGING-->RESET");
                 osTimerStop(app_battery_timer);
@@ -453,6 +470,7 @@ int app_battery_handle_process_charging(uint32_t status,  union APP_BATTERY_MSG_
 #else
                 app_battery_measure.status = APP_BATTERY_STATUS_NORMAL;
 #endif
+#endif /*SDK_WITH_USER_PROGRAM*/
 #endif
             }
             else if (prams.charger == APP_BATTERY_CHARGER_PLUGIN)
@@ -641,6 +659,10 @@ int app_battery_open(void)
     app_battery_measure.charger_status.slope_1000_index = 0;
     app_battery_measure.charger_status.cnt = 0;
 
+#ifdef SDK_WITH_USER_PROGRAM
+    gpio_ntc_pwr_set(true);
+    ntc_capture_open();
+#endif
     app_set_threadhandle(APP_MODULE_BATTERY, app_battery_handle_process);
 
     if (app_battery_ext_charger_detecter_cfg.pin != HAL_IOMUX_PIN_NUM)
@@ -839,6 +861,9 @@ static void app_battery_charger_handler(enum PMU_CHARGER_STATUS_T status)
 {
     TRACE(2,"%s: status=%d", __func__, status);
     pmu_charger_set_irq_handler(NULL);
+#ifdef SDK_WITH_USER_PROGRAM
+    charger_interrupt_handle();
+#endif
     app_battery_event_process(APP_BATTERY_STATUS_PLUGINOUT,
                               (status == PMU_CHARGER_PLUGIN) ? APP_BATTERY_CHARGER_PLUGIN : APP_BATTERY_CHARGER_PLUGOUT);
 }
@@ -938,7 +963,11 @@ int8_t app_battery_is_charging(void)
     return (APP_BATTERY_STATUS_CHARGING == app_battery_measure.status);
 }
 typedef uint16_t NTP_VOLTAGE_MV_T;
+#ifdef SDK_WITH_USER_PROGRAM
+typedef int16_t NTP_TEMPERATURE_C_T;
+#else
 typedef uint16_t NTP_TEMPERATURE_C_T;
+#endif
 
 #define NTC_CAPTURE_STABLE_COUNT (5)
 #define NTC_CAPTURE_TEMPERATURE_STEP (4)
@@ -983,7 +1012,11 @@ void ntc_capture_irqhandler(uint16_t irq_val, HAL_GPADC_MV_T volt)
     {
         ntc_capture_measure.currvolt = volt;
     }
+#ifdef SDK_WITH_USER_PROGRAM
+    device_msg_send(POWER_EVENT_NTC_V, (uint8_t *)&ntc_capture_measure.currvolt, sizeof(ntc_capture_measure.currvolt));
+#else
     ntc_capture_measure.temperature = ((int32_t)ntc_capture_measure.currvolt - NTC_CAPTURE_VOLTAGE_REF)/NTC_CAPTURE_TEMPERATURE_STEP + NTC_CAPTURE_TEMPERATURE_REF;
+#endif /*SDK_WITH_USER_PROGRAM*/
     pmu_ntc_capture_disable();
     TRACE(3,"%s ad:%d temperature:%d",__func__, ntc_capture_measure.currvolt, ntc_capture_measure.temperature);
 }
@@ -996,6 +1029,9 @@ int ntc_capture_open(void)
     ntc_capture_measure.temperature = 0;
     ntc_capture_measure.cb = NULL;
 
+#ifdef SDK_WITH_USER_PROGRAM
+    return 0;
+#endif
     pmu_ntc_capture_enable();
     hal_gpadc_open(HAL_GPADC_CHAN_0, HAL_GPADC_ATP_ONESHOT, ntc_capture_irqhandler);
     return 0;
@@ -1004,7 +1040,11 @@ int ntc_capture_open(void)
 int ntc_capture_start(void)
 {
     pmu_ntc_capture_enable();
+#ifdef SDK_WITH_USER_PROGRAM
+    hal_gpadc_open(HAL_GPADC_CHAN_2, HAL_GPADC_ATP_ONESHOT, ntc_capture_irqhandler);
+#else
     hal_gpadc_open(HAL_GPADC_CHAN_0, HAL_GPADC_ATP_ONESHOT, ntc_capture_irqhandler);
+#endif
     return 0;
 }
 #else
