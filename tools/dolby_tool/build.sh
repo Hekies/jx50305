@@ -1,0 +1,110 @@
+#!/bin/bash
+CMD1=$1
+
+#-------------------------------------------------------------------------------------------------------------------------
+build_otacopy_cmd="make T=prod_test/ota_copy CHIP=best1502p DEBUG=1 -j40 \
+	FLASH_SECURITY_REGISTER=1 FLASH_SIZE=0x800000 \
+	SPA_AUDIO_ENABLE=1 SPA_AUDIO_SEC=1 \
+	SECURE_BOOT=1 USER_SECURE_BOOT=1 SECURE_BOOT_WORKAROUND_SOLUTION=1 OTA_REBOOT_FLASH_REMAP=1 \
+	DOLBY_AUDIO_ENABLE=1  \
+"
+build_cmse_cmd="make T=arm_cmse DEBUG=1 -j40 CHIP=best1502p \
+	FLASH_SIZE=0x800000 FLASH_SECURITY_REGISTER=1 \
+	TZ_ROM_UTILS_IF=0 ROM_UTILS_ON=0 CRC32_ROM=1 CMSE_RAM_RAMX_LEND_NSE=1 \
+	SPA_AUDIO_ENABLE=1 SPA_AUDIO_SEC=1 SE_OTP_DEMO_TEST=1 CMSE_CRYPT_TEST_DEMO=1 MBEDTLS_CONFIG_FILE="config-rsa.h" \
+	SECURE_BOOT=1 USER_SECURE_BOOT=1 SECURE_BOOT_WORKAROUND_SOLUTION=1 \
+	OTA_CODE_OFFSET=0x20000 LARGE_SE_RAM=1 FLASH_LOW_SPEED=1 ULTRA_LOW_POWER=1 \
+	DOLBY_AUDIO_ENABLE=1 DOLBY_AUDIO_DAW_ENABLE=0 DLB_SEC_LOAD_DEMO=1 \
+"
+build_cmd="make T=best1502p -j40 DEBUG=1 \
+	A2DP_CP_ACCEL=1 SCO_CP_ACCEL=1 CHIP_HAS_CP=1 \
+	LIBC_ROM=0 ARM_CMNS=1 TZ_ROM_UTILS_IF=0 ROM_UTILS_ON=0 LARGE_SE_RAM=1 \
+	SECURE_BOOT=1 USER_SECURE_BOOT=0 \
+	FLASH_SIZE=0x800000 TRACE_BUF_SIZE=24*1024 RAMCP_SIZE=0x4E000 RAMCPX_SIZE=0x11000 OS_DYNAMIC_MEM_SIZE=0x5900 FAST_XRAM_SECTION_SIZE=0xF500 \
+	DOLBY_AUDIO_ENABLE=1 DOLBY_AUDIO_DAW_ENABLE=0 SPA_AUDIO_ENABLE=1 SPA_AUDIO_SEC=1 \
+	TOTA_v2=1 GFPS_ENABLE=1 \
+	BES_OTA=1 ARM_CMNS_OTA=1 OTA_CODE_OFFSET=0x80000 SECURE_BOOT_WORKAROUND_SOLUTION=1 \
+	APP_TRACE_RX_ENABLE=1 \
+	ANC_ENABLE=1 FREEMAN_ENABLED_STERO=1 AUDIO_OUTPUT_SW_GAIN=1 A2DP_AAC_ON=1 A2DP_LDAC_ON=1  \
+	BLE=1 AUDIO_BASS_ENHANCER=1 ANC_ASSIST_ENABLED=1 AUDIO_DRC=1 HW_DAC_IIR_EQ_PROCESS=1\
+"
+#-------------------------------------------------------------------------------------------------------------------------
+#-------------------------------------------------------------------------------------------------------------------------
+if [[ "$build_cmse_cmd" ]]; then
+	chmod 777 ./tools/fill_sec_base.pl
+fi
+
+if [[ $CMD1 == "clean" ]];
+then
+	$build_otacopy_cmd	 -s clean
+	$build_cmse_cmd 	 -s clean
+	$build_cmd 			 -s clean
+	echo "clean end"
+exit
+
+#-------------------------------------------------------------------------------------------------------------------------
+elif [[ $CMD1 == "OTA" ]];
+then
+	$build_otacopy_cmd	 -s clean
+	$build_cmse_cmd 	 -s clean
+	$build_cmd 	         -s clean
+
+	$build_otacopy_cmd 
+	$build_cmse_cmd
+	$build_cmd
+
+#-------------------------------------------------------------------------------------------------------------------------
+elif [[ $CMD1 == "lst" ]];
+then
+	$build_cmse_cmd lst
+	$build_cmd 		lst
+	echo "lst build end"
+#-------------------------------------------------------------------------------------------------------------------------
+else
+	$build_cmd
+	echo "normal build"
+	echo " "
+fi
+#-------------------------------------------------------------------------------------------------------------------------
+
+#-------------------------------------------------------------------------------------------------------------------------
+#copy ota bin
+otabin_path=tools/dolby_tool/ota_bin
+rm -rf $otabin_path
+mkdir $otabin_path
+
+if [[ "$build_otacopy_cmd" ]];then
+cp -f out/prod_test/ota_copy/ota_copy.bin $otabin_path
+fi
+
+if [[ "$build_cmse_cmd" ]];then
+cp -f out/arm_cmse/arm_cmse.bin $otabin_path
+fi
+
+#-------------------------------------------------------------------------------------------------------------------------
+
+#-------------------------------------------------------------------------------------------------------------------------
+if [[ "$build_compressed_cmd" ]] || [[ "$build_crc_cmd" ]]
+then
+echo " "
+echo "|-------------------------------|"
+echo "|      bin compressed crc       |"
+echo "|-------------------------------|"
+    $build_compressed_cmd
+    $build_crc_cmd
+fi
+
+#-------------------------------------------------------------------------------------------------------------------------
+chmod 777 ./tools/dolby_tool/find.sh
+dirname="tools/dolby_tool"
+sed -i 's/\r//' $dirname/find.sh
+. $dirname/find.sh
+
+#-------------------------------------------------------------------------------------------------------------------------
+[ "$bin_ota_sh" ] &&{
+	chmod 777 ./tools/dolby_tool/bin_ota.sh
+	dirname="tools/dolby_tool"
+	sed -i 's/\r//' $dirname/bin_ota.sh
+	. $dirname/bin_ota.sh
+}
+#-------------------------------------------------------------------------------------------------------------------------

@@ -7,7 +7,7 @@ split -a3 -d -b 131072 $1
 echo -e -n "\xff\xff\xff\xff" > magic.bin
 echo "CRC32_OF_IMAGE=0x00000000" > crc.bin
 cp magic.bin $2
-for file in `ls x0??`;
+for file in `ls x???`;
 do
     echo "compressing $file"
     lzma -z -k -f -9 $file
@@ -21,4 +21,4 @@ osize=`stat -c %s $2`
 echo "osize=$osize"
 rm tmp*.bin
 rm *.lzma
-rm x0??
+rm x???

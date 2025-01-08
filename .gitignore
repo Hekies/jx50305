@@ -97,3 +97,7 @@ Release/
 
 # configuration file
 # *.ini
+
+#/thirdparty/tflite
+/tools/dolby_tool/arm_cmse.bin
+/tools/dolby_tool/ota_copy.bin
