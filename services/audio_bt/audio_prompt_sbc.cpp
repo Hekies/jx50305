@@ -22,6 +22,7 @@
 #include "app_audio.h"
 #include "apps.h"
 #include "ae_math.h"
+#include "sbc_api.h"
 
 #if BLE_AUDIO_ENABLED
 #include "bluetooth_ble_api.h"
@@ -49,9 +50,9 @@ extern void  app_tws_ibrt_audio_mobile_clkcnt_get(uint8_t device_id, uint32_t bt
 
 static uint32_t audio_prompt_sbc_decode(uint8_t* pcm_buffer, uint32_t expectedOutputSize, uint8_t isReset);
 
-static btif_sbc_decoder_t audio_prompt_sbc_decoder;
+static sbc_decoder_t audio_prompt_sbc_decoder;
 
-static float audio_prompt_sbc_eq_band_gain[8] = {1, 1, 1, 1, 1, 1, 1, 1};
+//static float audio_prompt_sbc_eq_band_gain[8] = {1, 1, 1, 1, 1, 1, 1, 1};
 
 // keep the current volume
 #define KEEP_CURRENT_VOLUME_FOR_MIX_PROMPT          -1
@@ -68,7 +69,7 @@ static float audio_prompt_sbc_eq_band_gain[8] = {1, 1, 1, 1, 1, 1, 1, 1};
 
 static int audio_prompt_sbc_init_decoder(void)
 {
-    btif_sbc_init_decoder(&audio_prompt_sbc_decoder);
+    sbc_decoder_open(&audio_prompt_sbc_decoder);
     return 0;
 }
 
@@ -1189,11 +1190,13 @@ static uint32_t audio_prompt_sbc_decode(uint8_t* pcm_buffer, uint32_t expectedOu
     unsigned int pcm_offset = 0;
     uint16_t byte_decode;
     int8_t ret;
-    btif_sbc_pcm_data_t audio_prompt_PcmDecData;
+    sbc_frame_t sbc_data;
+    pcm_frame_t pcm_data;
+    pcm_data.pcm_data = (int16_t *)pcm_buffer;
+    pcm_data.buffer_size = expectedOutputSize;
+    pcm_data.valid_size = 0;
 
 get_again:
-    audio_prompt_PcmDecData.data = pcm_buffer+pcm_offset;
-    audio_prompt_PcmDecData.dataLen = 0;
 
     if (audio_prompt_env.leftEncodedDataLen > AUDIO_PROMPT_SBC_ENCODED_DATA_SIZE_PER_FRAME)
     {
@@ -1203,16 +1206,15 @@ get_again:
     {
         sbcDataBytesToDecode = audio_prompt_env.leftEncodedDataLen;
     }
-
-    ret = btif_sbc_decode_frames(&audio_prompt_sbc_decoder,
-        audio_prompt_env.promptDataBuf+audio_prompt_env.wholeEncodedDataLen-audio_prompt_env.leftEncodedDataLen,
-        sbcDataBytesToDecode, &byte_decode,
-        &audio_prompt_PcmDecData, expectedOutputSize-pcm_offset,
-        audio_prompt_sbc_eq_band_gain);
-
+    
+    sbc_data.sbc_data = audio_prompt_env.promptDataBuf+audio_prompt_env.wholeEncodedDataLen-audio_prompt_env.leftEncodedDataLen;
+    sbc_data.buffer_size = sbcDataBytesToDecode;
+    sbc_data.valid_size = sbcDataBytesToDecode;
+    ret = sbc_decoder_process_frame(&audio_prompt_sbc_decoder,&sbc_data, &pcm_data);
+    byte_decode = sbc_data.buffer_size - sbc_data.valid_size;
     audio_prompt_env.leftEncodedDataLen -= byte_decode;
 
-    pcm_offset += audio_prompt_PcmDecData.dataLen;
+    pcm_offset = pcm_data.valid_size;
 
     if (0 == audio_prompt_env.leftEncodedDataLen)
     {

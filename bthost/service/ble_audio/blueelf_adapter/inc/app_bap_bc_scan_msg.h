@@ -33,7 +33,6 @@
 
 #if BLE_AUDIO_ENABLED
 #include "app_gaf_define.h"
-#include "app_gaf_common.h"
 
 #define APP_BAP_DFT_BC_SCAN_CACHE_SIZE                 2
 #define APP_BAP_DFT_BC_SCAN_NB_SYNC                    1

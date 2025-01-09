@@ -118,6 +118,7 @@ subdir-ccflags-y += -Iapps/app_test/apptester \
 					-Iservices/voicepath \
 					-Iservices/audio_dump/include \
 					$(BLUETOOTH_ADAPTER_INCLUDES) \
+					$(BT_SERVICE_UX_INCLUDES) \
 					-Iutils/list \
 					-Iutils/heap \
 					-Iservices/audio_manager \

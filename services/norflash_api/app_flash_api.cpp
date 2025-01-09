@@ -31,6 +31,10 @@
 #include "watchdog.h"
 #endif
 
+#ifdef ARM_CMNS
+#include "tz_ota.h"
+#endif
+
 //#define APP_FLASH_DEBUG
 #ifdef APP_FLASH_DEBUG
 #define APP_FLASH_TRACE TRACE
@@ -455,6 +459,81 @@ void app_flash_api_set_async(bool async)
 {
     app_flash_async = async;
 }
+
+#ifdef ARM_CMNS
+
+#define NORFLASH_TZ_OTA_API_USER        NORFLASH_API_USER_TRUST_ZONE
+
+#ifdef FLASH_REMAP
+
+#define OTA_REMAP_OFFSET_NSE   0x1B0000
+#define OTA_CODE_OFFSET_NSE    0x80000
+
+#define OTA_REMAP_OFFSET_SE     0x30000
+#define OTA_CODE_OFFSET_SE      0x20000
+
+#define NORFLASH_SE_REMAP_ID            HAL_NORFLASH_REMAP_ID_1
+#define NORFLASH_NSE_REMAP_ID           HAL_NORFLASH_REMAP_ID_0
+
+
+void app_flash_set_trust_zone_ota_remap_config(void)
+{
+    norflash_api_remap_config(HAL_FLASH_ID_0, NORFLASH_NSE_REMAP_ID, OTA_CODE_OFFSET_NSE, OTA_REMAP_OFFSET_NSE, OTA_REMAP_OFFSET_NSE);
+    norflash_api_remap_config(HAL_FLASH_ID_0, NORFLASH_SE_REMAP_ID, OTA_CODE_OFFSET_SE, OTA_REMAP_OFFSET_SE, OTA_REMAP_OFFSET_SE);
+}
+#endif
+
+
+SRAM_TEXT_LOC uint32_t app_flash_tz_ota_program(uint32_t flashOffset, uint8_t *ptr, uint32_t len)
+{
+    uint32_t write_len = 0;
+    
+    TRACE(0, "%s offset %d len %d", __func__, flashOffset, len);
+    TRACE_FLUSH();
+    norflash_api_flush_disable(NORFLASH_TZ_OTA_API_USER, (uint32_t)NULL, true);
+    write_len = cmse_ota_write_packet(flashOffset, ptr, len);
+    norflash_api_flush_enable(NORFLASH_TZ_OTA_API_USER);
+
+    return write_len;
+}
+
+SRAM_TEXT_LOC void app_flash_tz_ota_start(void)
+{
+    cmse_ota_start();
+}
+
+SRAM_TEXT_LOC void app_flash_tz_ota_set_segment_crc(uint32_t crc_origin)
+{
+    cmse_ota_set_segment_crc(crc_origin);
+}
+
+SRAM_TEXT_LOC uint32_t app_flash_tz_ota_get_segment_crc(void)
+{
+    return cmse_ota_get_segment_crc();
+}
+
+SRAM_TEXT_LOC uint32_t app_flash_tz_ota_get_whole_crc(void)
+{
+    uint32_t crc = 0;
+    norflash_api_flush_disable(NORFLASH_TZ_OTA_API_USER, (uint32_t)NULL, true);
+    crc = cmse_ota_get_whole_crc();
+    norflash_api_flush_enable(NORFLASH_TZ_OTA_API_USER);
+
+    return crc;
+}
+
+SRAM_TEXT_LOC uint32_t app_flash_tz_ota_apply(uint32_t ns_offset, uint32_t ns_length, uint32_t ns_crc)
+{
+    uint32_t ret = 0;
+
+    norflash_api_flush_disable(NORFLASH_TZ_OTA_API_USER, (uint32_t)NULL, true);
+    ret = cmse_ota_apply(ns_offset, ns_length, ns_crc);
+    norflash_api_flush_enable(NORFLASH_TZ_OTA_API_USER);
+
+    return ret;
+}
+#endif
+
 
 #if 0
 // static void app_flash_api_test_callback(void* param)

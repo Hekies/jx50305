@@ -33,6 +33,10 @@
 #include "earbud_ux_api.h"
 #endif
 
+#if defined(BT_SOURCE)
+#include "bt_source.h"
+#endif
+
 extern sco_preempted_time_t sco_preempted_time[BT_DEVICE_NUM];
 #ifdef BT_HFP_SUPPORT
 

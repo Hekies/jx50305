@@ -617,13 +617,14 @@ typedef struct
     uint32_t timeslice;
 }__attribute__((packed)) me_link_env_t;
 
-enum bt_ble_link_active_mode
+typedef enum
 {
     A2DP_MODE = 0,
     ESCO_MODE,
     CIS_MODE,
+
     INVALID_MODE,
-};
+} link_traffic_mode_t;
 
 enum btif_le_phy_rate
 {
@@ -718,8 +719,7 @@ void btif_me_reset_l2cap_sigid(const bt_bdaddr_t *addr);
 uint8_t btif_me_get_callback_event_max_slot(const btif_event_t *event);
 uint16_t btif_me_get_callback_event_packet_type(const btif_event_t * event);
 
-btif_remote_device_t *btif_me_get_callback_event_sco_connect_rem_dev(const btif_event_t *
-        event);
+btif_remote_device_t *btif_me_get_callback_event_sco_connect_rem_dev(const btif_event_t *event);
 uint8_t btif_me_get_callback_event_role_change_new_role(const btif_event_t * event);
 bt_bdaddr_t *btif_me_get_callback_event_inq_result_bd_addr(const btif_event_t * event);
 bt_bdaddr_t *btif_me_get_callback_event_name_rsp_bd_addr(const btif_event_t * event);
@@ -753,6 +753,7 @@ bool btif_me_is_conn_preferred_as_slave(btif_remote_device_t *rem_dev_ptr);
 bool btif_me_is_conn_preferred_as_master(btif_remote_device_t *rem_dev_ptr);
 bt_status_t btif_me_disconnect_link(btif_handler * handler,
                                     btif_remote_device_t * rdev);
+bt_status_t btif_me_fault_free_link(uint16 conn_handle);
 bt_status_t btif_me_set_link_policy(btif_remote_device_t *rdev, btif_link_policy_t policy);
 bt_status_t btif_me_set_link_lowlayer_monitor(btif_remote_device_t * rdev, uint8_t control_flag,uint8_t report_format,
         uint32_t data_format,uint8_t report_unit);
@@ -802,6 +803,7 @@ void btif_me_response_acl_conn_req(bt_bdaddr_t *remote, bool accept, uint8_t rea
 
 bt_status_t btif_me_start_tws_role_switch(uint16_t slaveConnHandle, uint16_t mobileConnHandle);
 bt_status_t btif_me_set_sco_tx_silence(uint16_t connHandle, uint8_t silence_on);
+uint16_t btif_me_get_sco_hcihandle_by_addr(const bt_bdaddr_t *addr);
 bool btif_me_is_sending_data_to_peer_dev_pending(void);
 btif_handler *btif_me_get_me_handler(void);
 bt_status_t btif_me_force_disconnect_link_with_reason(uint16_t connhdl, uint8_t reason, bool forceDisconnect);
@@ -917,7 +919,7 @@ void btif_me_write_btpcm_en(bool en);
 bt_remver_t btif_me_get_remote_version_by_handle(uint16_t conn_handle);
 uint8_t btif_me_get_remote_class_of_device(btif_remote_device_t *rdev);
 bt_status_t btif_dbg_ibrt_update_time_slice(uint8_t nb, me_link_env_t* multi_ibrt);
-bt_status_t btif_dbg_set_bt_ble_active_link(enum bt_ble_link_active_mode active_mode, uint16_t link_handle);
+bt_status_t btif_dbg_set_bt_ble_active_link(link_traffic_mode_t traffic_mode, uint16_t link_handle);
 #ifdef IS_BLE_AUDIO_DEBUG_INFO_COLLECTOR_ENABLED
 bt_status_t btif_me_enable_ble_audio_dbg_trc_report(bool isEnabled);
 #endif

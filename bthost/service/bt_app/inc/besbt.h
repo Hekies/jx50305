@@ -20,11 +20,16 @@
 extern "C" {
 #endif
 
-void BesbtInit(bool fastboot);
-void BesbtThread(void const *argument);
+#define STACK_READY_BT  0x01
+#define STACK_READY_BLE 0x02
+
+void bt_host_thread_init(int priority, void (*init_done_cb)());
+void bt_host_thread_deinit();
+void bt_host_ready(uint8_t ready_flag);
 int Besbt_hook_handler_set(enum BESBT_HOOK_USER_T user, BESBT_HOOK_HANDLER handler);
 unsigned char *bt_get_local_address(void);
 void app_bt_set_main_priority(int priority);
+int app_bt_get_main_priority(void);
 void bt_set_local_address(unsigned char* btaddr);
 unsigned char *bt_get_ble_local_address(void);
 const char *bt_get_local_name(void);

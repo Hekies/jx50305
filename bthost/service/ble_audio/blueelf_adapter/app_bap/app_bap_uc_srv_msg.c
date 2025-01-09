@@ -34,7 +34,6 @@
 #define APP_BAP_DFT_ASCS_DP_ID                    (0)//HCI
 #define APP_BAP_DFT_ASCS_CTL_DELAY_US             (GAF_CONTROLLER_DELAY_US)
 
-
 /// Audio Stream Control Service Server environment structure
 typedef struct app_bap_ascs_env
 {
@@ -326,8 +325,8 @@ static void app_bap_ascs_cb_ase_codec_cfg_req(uint8_t con_lid, uint8_t ase_num,
             return;
         }
 
-        uint8_t add_cc_len = p_codec_cfg_req[i].codec_cfg.p_add_cc_param == NULL ? 0 :
-                             p_codec_cfg_req[i].codec_cfg.p_add_cc_param->len;
+        uint8_t add_cc_len = p_codec_cfg_req[i].codec_cfg.add_cc_param_ptr.data == NULL ? 0 :
+                             p_codec_cfg_req[i].codec_cfg.add_cc_param_ptr.len;
 
         app_gaf_uc_srv_configure_codec_req_ind_t *p_req = (app_gaf_uc_srv_configure_codec_req_ind_t *)
                                                           app_gaf_malloc_buff(sizeof(*p_req) + add_cc_len);
@@ -348,8 +347,8 @@ static void app_bap_ascs_cb_ase_codec_cfg_req(uint8_t con_lid, uint8_t ase_num,
                sizeof(app_gaf_bap_cfg_param_t));
         if (add_cc_len != 0)
         {
-            memcpy(&p_req->cfg.add_cfg, p_codec_cfg_req[i].codec_cfg.p_add_cc_param,
-                   sizeof(gen_aud_var_info_t) + add_cc_len);
+            p_req->cfg.add_cfg.len = add_cc_len;
+            memcpy(&p_req->cfg.add_cfg.data, p_codec_cfg_req[i].codec_cfg.add_cc_param_ptr.data, add_cc_len);
         }
         p_req->con_lid = con_lid;
         // Record ase local id
@@ -513,7 +512,7 @@ static void app_bap_ascs_cb_ase_update_metadata_req(uint8_t con_lid, uint8_t ase
 
         app_gaf_uc_srv_update_metadata_req_ind_t *p_upd_md_req = (app_gaf_uc_srv_update_metadata_req_ind_t
                                                                   *)app_gaf_malloc_buff(sizeof(app_gaf_uc_srv_update_metadata_req_ind_t) +
-                                                                                 p_ase_info->p_metadata->add_metadata.len);
+                                                                                        p_ase_info->p_metadata->add_metadata.len);
 
         p_upd_md_req->ase_lid = p_ase_info->ase_lid;
 

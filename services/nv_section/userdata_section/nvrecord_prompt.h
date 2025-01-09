@@ -39,6 +39,7 @@ typedef struct
     uint32_t id;
     uint32_t offset;
     uint32_t length;
+    uint32_t crc32;
 } PROMPT_CONTENT_INFO_T;
 
 typedef struct

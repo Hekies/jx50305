@@ -1009,7 +1009,6 @@ bt_status_t bt_socket_disconnect(uint32_t channel_handle, uint8_t reason);
 bt_status_t bt_socket_write(uint32_t channel_handle, const uint8_t *data, uint16_t size);
 uint16_t bt_socket_count_free_tx_packets(uint32_t channel_handle);
 bool bt_socket_is_connected(uint32_t channel_handle);
-uint32_t bt_get_class_of_device(void);
 
 #include "hci_service.h"
 #include "l2cap_service.h"

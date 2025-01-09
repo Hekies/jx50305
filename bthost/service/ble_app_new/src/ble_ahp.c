@@ -13,20 +13,20 @@
  * trademark and other intellectual property rights.
  *
  ****************************************************************************/
-#ifdef CFG_APP_AHP_SERVER // advanced headphone service
+#include "bluetooth.h"
+
+#if (BLE_AHP_SERVER_SUPPORT) // advanced headphone service
 #include "gatt_service.h"
+#include "ble_ahp.h"
 
 #define AHP_PREFERRED_MTU                       512
 
-#define ahp_service_uuid_16                     0x7FA0
-#define ahp_brc_character_uuid                  0x7FA1 // binaural rendoring control
-#define ahp_htc_character_uuid                  0x7FA2
-#define ahp_ft_character_uuid                   0x7FA3
 #define INVALID_CONNECTION_INDEX                0xFF
 #define ADVANCED_HEADPHONE_SERVICE_BRC_BIT_MASK 0x0001
 #define ADVANCED_HEADPHONE_SERVICE_HTC_BIT_MASK 0x0001
 
-typedef struct {
+typedef struct
+{
     gatt_svc_t head;
     uint8_t is_brc_notify_enabled;
     uint8_t is_brc_on; // Binaural Rendoring Control fucntionailty status
@@ -34,45 +34,52 @@ typedef struct {
     uint8_t is_htc_on; // Head Tracking Control fuctionailty status
 } ble_ahs_t;
 
-GATT_DECL_PRI_SERVICE(g_ble_ahp_service,
-    ahp_service_uuid_16);
+GATT_DECL_PRI_SERVICE(g_ble_ahp_service, GATT_UUID_AHP_SERVICE);
 
-GATT_DECL_CHAR(g_ble_ahp_brc_character,
-    ahp_brc_character_uuid,
-    GATT_WR_REQ|GATT_NTF_PROP,
-    ATT_WR_ENC);
+GATT_DECL_CHAR(g_ble_ahp_brc_character, GATT_CHAR_UUID_BINAURAL_RENDERING_CONTROL,
+               GATT_WR_REQ | GATT_NTF_PROP, ATT_WR_ENC);
 
-GATT_DECL_CCCD_DESCRIPTOR(g_ble_ahp_brc_cccd,
-    ATT_WR_ENC);
+GATT_DECL_CCCD_DESCRIPTOR(g_ble_ahp_brc_cccd, ATT_WR_ENC);
 
-GATT_DECL_CHAR(g_ble_ahp_htc_character,
-    ahp_htc_character_uuid,
-    GATT_WR_REQ|GATT_NTF_PROP,
-    ATT_WR_ENC);
+GATT_DECL_CHAR(g_ble_ahp_htc_character, GATT_CHAR_UUID_HEAD_TRACKING_CONTROL,
+               GATT_WR_REQ | GATT_NTF_PROP, ATT_WR_ENC);
 
-GATT_DECL_CCCD_DESCRIPTOR(g_ble_ahp_htc_cccd,
-    ATT_WR_ENC);
+GATT_DECL_CCCD_DESCRIPTOR(g_ble_ahp_htc_cccd, ATT_WR_ENC);
 
-GATT_DECL_CHAR(g_ble_ahp_aft_character,
-    ahp_ft_character_uuid,
-    GATT_WR_REQ|GATT_NTF_PROP,
-    ATT_WR_ENC);
+GATT_DECL_CHAR(g_ble_ahp_amt_features_character, GATT_CHAR_UUID_AMT_FEATURES,
+               GATT_WR_REQ | GATT_RD_REQ | GATT_NTF_PROP, ATT_WR_ENC);
 
-GATT_DECL_CCCD_DESCRIPTOR(g_ble_ahp_aft_cccd,
-    ATT_WR_ENC);
+GATT_DECL_CCCD_DESCRIPTOR(g_ble_ahp_amt_features_cccd, ATT_WR_ENC);
 
-static const gatt_attribute_t g_ble_ahp_attr_list[] = {
+GATT_DECL_CHAR(g_ble_ahp_amg_features_character, GATT_CHAR_UUID_AMG_FEATURES,
+               GATT_WR_REQ | GATT_RD_REQ | GATT_NTF_PROP, ATT_WR_ENC);
+
+GATT_DECL_CCCD_DESCRIPTOR(g_ble_ahp_amg_features_cccd, ATT_WR_ENC);
+
+GATT_DECL_CHAR(g_ble_ahp_role_character, GATT_CHAR_UUID_AHP_ROLE,
+               GATT_WR_REQ | GATT_RD_REQ | GATT_NTF_PROP, ATT_WR_ENC);
+
+GATT_DECL_CCCD_DESCRIPTOR(g_ble_ahp_role_cccd, ATT_WR_ENC);
+
+static const gatt_attribute_t g_ble_ahp_attr_list[] =
+{
     /* Service */
     gatt_attribute(g_ble_ahp_service),
     /* Characteristics */
     gatt_attribute(g_ble_ahp_brc_character),
-        gatt_attribute(g_ble_ahp_brc_cccd),
+    gatt_attribute(g_ble_ahp_brc_cccd),
     /* Characteristics */
     gatt_attribute(g_ble_ahp_htc_character),
-        gatt_attribute(g_ble_ahp_htc_cccd),
+    gatt_attribute(g_ble_ahp_htc_cccd),
     /* Characteristics */
-    gatt_attribute(g_ble_ahp_aft_character),
-        gatt_attribute(g_ble_ahp_aft_cccd),
+    gatt_attribute(g_ble_ahp_amt_features_character),
+    gatt_attribute(g_ble_ahp_amt_features_cccd),
+    /* Characteristics */
+    gatt_attribute(g_ble_ahp_amg_features_character),
+    gatt_attribute(g_ble_ahp_amg_features_cccd),
+    /* Characteristics */
+    gatt_attribute(g_ble_ahp_role_character),
+    gatt_attribute(g_ble_ahp_role_cccd),
 };
 
 typedef enum
@@ -102,25 +109,27 @@ typedef struct
     bool isHTCNotificationEnabled;
     /// Connection handle
     uint8_t conidx;
-
     /// Current ARC status
     ADVANCED_HEADPHONE_SERVICE_BRC_STATUS ahps_brc_status;
-
     /// Current HTC status
     ADVANCED_HEADPHONE_SERVICE_HTC_STATUS ahps_htc_status;
-
+    /// Prefix AHP Role Characteristic
+    ahp_service_char_ahp_role_t           ahps_ahp_role;
+    /// Prefix AMG Features Characteristic
+    ahp_service_char_amg_features_t       ahps_amg_features;
+    /// Prefix AMT Features Characteristic
+    ahp_service_char_amt_features_t       ahps_amt_features;
     // called when AHP Server characteristic is written
     app_ahps_server_data_received_cb_func_t data_recieved;
-
     // called when ccc is written
     app_ahps_server_connected_cb_func_t connected_cb;
-
     // called when the cooresponding connection is disconnected
     app_ahps_server_disconnected_cb_func_t disconnected_cb;
 
 } app_ahps_env_tag_t;
 
-typedef struct {
+typedef struct
+{
     uint8_t     aft_id;
     uint8_t     num;
     uint32_t    ft_id;
@@ -244,7 +253,7 @@ static void app_ahp_server_htc_data_received_handler(uint8_t conidx, uint16_t co
 
     if (NULL != app_ahps_env.data_recieved)
     {
-      app_ahps_env.data_recieved(htc_status);
+        app_ahps_env.data_recieved(htc_status);
     }
 }
 
@@ -320,17 +329,28 @@ static int ble_ahp_server_callback(gatt_svc_t *svc, gatt_server_event_t event, g
                 gatts_write_read_rsp_data(p->ctx, (uint8_t *)&char_switch_on, sizeof(char_switch_on));
                 return true;
             }
-            else if (p->character == g_ble_ahp_aft_character)
+            else if (p->character == g_ble_ahp_role_character)
             {
-                APP_AHPS_AFT_RSP_T aft_rsp;
-                aft_rsp.aft_id = 0;
-                aft_rsp.num = 1;
-                aft_rsp.ft_id = 0;
-                aft_rsp.len_ft_despcriptor= 5;
-                aft_rsp.generic_aud_chl = 0xC03;
-                aft_rsp.supported_aud_chl_cnts = 3;
+                ahp_service_char_ahp_role_t ahp_role_rsp;
+                ahp_role_rsp = app_ahps_env.ahps_ahp_role;
 
-                gatts_write_read_rsp_data(p->ctx, (uint8_t *)&aft_rsp, sizeof(aft_rsp));
+                gatts_write_read_rsp_data(p->ctx, (uint8_t *)&ahp_role_rsp, sizeof(ahp_role_rsp));
+                return true;
+            }
+            else if (p->character == g_ble_ahp_amg_features_character)
+            {
+                ahp_service_char_amg_features_t amg_features_rsp;
+                amg_features_rsp = app_ahps_env.ahps_amg_features;
+
+                gatts_write_read_rsp_data(p->ctx, (uint8_t *)&amg_features_rsp, sizeof(amg_features_rsp));
+                return true;
+            }
+            else if (p->character == g_ble_ahp_amt_features_character)
+            {
+                ahp_service_char_amg_features_t amt_features_rsp;
+                amt_features_rsp = app_ahps_env.ahps_amt_features;
+
+                gatts_write_read_rsp_data(p->ctx, (uint8_t *)&amt_features_rsp, sizeof(amt_features_rsp));
                 return true;
             }
             break;
@@ -366,6 +386,11 @@ void ble_ahp_init(void)
     app_ahps_env.conidx = INVALID_CONNECTION_INDEX;
     app_ahps_env.isBRCNotificationEnabled = false;
     app_ahps_env.isHTCNotificationEnabled = false;
+    app_ahps_env.ahps_ahp_role = AHS_AHP_ROLE_AMT;
+    app_ahps_env.ahps_amg_features = 0x00;
+    app_ahps_env.ahps_amt_features = AHS_AMT_FEATURES_SOURCE_SUPPORTED | AHS_AMT_FEATURES_48K_SOURCE_SUPPORTED |
+                                     AHS_AMT_FEATURES_64K_SOURCE_SUPPORTED | AHS_AMT_FEATURES_64K_SINK_SUPPORTED |
+                                     AHS_AMT_FEATURES_96k_SINK_SUPPORTED;
 
     gatts_register_service(g_ble_ahp_attr_list, ARRAY_SIZE(g_ble_ahp_attr_list), ble_ahp_server_callback, &cfg);
 }

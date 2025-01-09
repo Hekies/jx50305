@@ -44,10 +44,22 @@ void aob_csip_if_update_rsi_data()
 }
 
 // add api for UI layer to achieve the RSI value
-void aob_csip_if_get_rsi_data(uint8_t *p_rsi)
+bool aob_csip_if_get_rsi_data(uint8_t *p_rsi_get)
 {
-    ble_audio_get_rsi(p_rsi);
-    //DUMP8("%02x ", p_rsi, 6);
+    // Empty value rsi
+    const uint8_t RSI_EMPTY[APP_ATC_CSIS_RSI_LEN] = {0};
+
+    if (memcmp(aob_csip_earphone_env.rsi, RSI_EMPTY, APP_ATC_CSIS_RSI_LEN) == 0)
+    {
+        return false;
+    }
+
+    if (p_rsi_get != NULL)
+    {
+        memcpy(p_rsi_get, aob_csip_earphone_env.rsi, APP_ATC_CSIS_RSI_LEN);
+    }
+
+    return true;
 }
 
 // UI layer can update SIRK value dynamically, if update it, need update all devcies SIRK value of the same group.
@@ -246,9 +258,10 @@ static void aob_csip_prsi_value_updated_cb(uint8_t *rsi, uint8_t rsi_len)
 {
     LOG_I("%s", __func__);
 
-    app_ble_audio_set_rsi_2_aob_earphone_info(rsi);
+    memcpy(aob_csip_earphone_env.rsi, rsi, rsi_len);
 
     const BLE_AUD_CORE_EVT_CB_T *p_cbs = ble_audio_get_evt_cb();
+
     if (p_cbs && NULL != p_cbs->ble_csip_rsi_updated_cb)
     {
         p_cbs->ble_csip_rsi_updated_cb(rsi);
@@ -570,19 +583,20 @@ static void aob_csip_mobile_sirk_value_report_cb(uint8_t con_lid, uint8_t *sirk)
 static void aob_csip_mobile_resolve_result_report_cb(uint8_t con_lid, uint8_t result)
 {
     LOG_I("%s lid:%d result:%d", __func__, con_lid, result);
+    AOB_CSIP_CMD_RESULT_T *p_cmd_result_info = &(aob_csip_mobile_env.cmd_result_info);
 
     if (result == BT_STS_SUCCESS)
     {
         LOG_I("AOB-CSIP: found the fox!");
-        DUMP8("%02x ", aob_csip_mobile_env.cmd_result_info.rsi_resolve_cmd.addr2connect.addr, 6);
+        DUMP8("%02x ", p_cmd_result_info->rsi_resolve_cmd.addr2connect.addr, 6);
         osTimerStop(aob_csip_mobile_env.discover_members_timer);
         aob_csip_mobile_env.start_discover_memebers = false;
         app_ble_stop_scan();
-        app_ble_connect_ble_audio_device(&(aob_csip_mobile_env.cmd_result_info.rsi_resolve_cmd.addr2connect), APP_GAPM_STATIC_ADDR);
+        app_ble_connect_ble_audio_device(&(p_cmd_result_info->rsi_resolve_cmd.addr2connect), APP_GAPM_STATIC_ADDR, 5000);
     }
 
-    aob_csip_mobile_env.cmd_result_info.rsi_resolve_cmd.result = result;
-    aob_csip_mobile_env.cmd_result_info.rsi_resolve_cmd.inprogress_flag = false;
+    p_cmd_result_info->rsi_resolve_cmd.result = result;
+    p_cmd_result_info->rsi_resolve_cmd.inprogress_flag = false;
 }
 
 static void aob_csip_mobile_discover_server_cmp_ind_cb(uint8_t con_lid, uint8_t result)

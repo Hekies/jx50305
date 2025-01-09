@@ -80,3 +80,7 @@ ifneq ($(FLASH0_MAX_SIZE_MB),)
 CFLAGS_norflash_api.o += -DFLASH0_MAX_SIZE_MB=$(FLASH0_MAX_SIZE_MB)
 endif
 
+
+ifeq ($(ARM_CMNS),1)
+ccflags-y += -Iplatform/main/cmse
+endif

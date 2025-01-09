@@ -300,9 +300,6 @@ typedef enum
 /// Context type bit field meaning
 typedef enum
 {
-#ifdef NO_DEFINE_SOURCE_PAC_NON_AUDIO_CHAR
-    AOB_AUDIO_CONTEXT_TYPE_NON_AUDIO              = 0x0000,
-#endif
     AOB_AUDIO_CONTEXT_TYPE_UNSPECIFIED            = 0x0001,
     /// Conversation between humans as, for example, in telephony or video calls
     AOB_AUDIO_CONTEXT_TYPE_CONVERSATIONAL         = 0x0002,

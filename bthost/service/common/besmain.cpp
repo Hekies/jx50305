@@ -359,14 +359,31 @@ osMessageQId  evm_queue_id;
  because: the a2dp_send_thread Priority is osPriorityHigh, and will alloc many app_bt_mailbox
  when it cant alloc, the ASSERT will happen
 */
+osThreadId besbt_tid = NULL;
+void bt_host_thread(void const *argument);
+uint8_t host_init_done_flg = 0;
+void (*host_init_done_cb)() = NULL;
 static int bt_thread_priority = osPriorityHigh;
-osThreadDef(BesbtThread, (osPriorityHigh), 1, (BESBT_STACK_SIZE), "bes_bt_main");
+osThreadDef(bt_host_thread, (osPriorityHigh), 1, (BESBT_STACK_SIZE), "bes_bt_main");
 
 static BESBT_HOOK_HANDLER bt_hook_handler[BESBT_HOOK_USER_QTY] = {0};
 
 void app_bt_set_main_priority(int priority)
 {
     bt_thread_priority = priority;
+
+    if (besbt_tid)
+    {
+        if (bt_thread_priority != (int)osThreadGetPriority(besbt_tid))
+        {
+            osThreadSetPriority(besbt_tid, (osPriority)bt_thread_priority);
+        }
+    }
+}
+
+int app_bt_get_main_priority(void)
+{
+    return bt_thread_priority;
 }
 
 int Besbt_hook_handler_set(enum BESBT_HOOK_USER_T user, BESBT_HOOK_HANDLER handler)
@@ -730,38 +747,6 @@ WEAK char* app_get_cusom_bt_local_dev_name_pointer(void)
     return NULL;
 }
 
-uint32_t bt_get_class_of_device(void)
-{
-    uint32_t class_of_device = 0;
-    uint32_t services = CFG_COD_AUDIO | CFG_COD_RENDERING;
-
-#ifdef BT_A2DP_SRC_ROLE
-    services |= CFG_COD_CAPTURING;
-#endif
-
-    if (besbt_cfg.bt_hid_cod_enable)
-    {
-        class_of_device = CFG_COD_MAJOR_PERIPHERAL | CFG_COD_MINOR_PERIPH_KEYBOARD;
-    }
-    else
-    {
-#if defined(BLE_USB_AUDIO_SUPPORT) || defined(APP_USB_A2DP_SOURCE)
-        class_of_device = CFG_COD_MAJOR_AUDIO | CFG_COD_MINOR_AUDIO_PORTABLEAUDIO;
-#else
-        class_of_device = CFG_COD_MAJOR_AUDIO | CFG_COD_MINOR_AUDIO_HEADSET;
-#endif
-    }
-
-#if BLE_AUDIO_ENABLED
-    if (besbt_cfg.le_audio_enabled)
-    {
-        class_of_device |= CFG_COD_MAJOR_LE_AUDIO;
-    }
-#endif
-
-    return services | class_of_device;
-}
-
 static void app_set_bt_host_supp_feat_cmpl(uint16_t cmd_opcode, struct hci_cmd_evt_param_t *param)
 {
     if (param->event_status != HCI_ERROR_NO_ERROR)
@@ -793,7 +778,51 @@ static void app_set_bt_host_supp_features(void)
     gap_send_raw_hci_cmd(HCI_WR_SEC_CON_HOST_SUPP, sizeof(sec_conn_host_supp), sec_conn_host_supp, app_set_bt_host_supp_feat_cmpl, NULL);
 }
 
-void app_notify_stack_ready(uint8_t ready_flag);
+bool bt_host_is_ready(void)
+{
+#ifdef __IAG_BLE_INCLUDE__
+    if (host_init_done_flg == (STACK_READY_BT|STACK_READY_BLE))
+#else
+    if (host_init_done_flg == STACK_READY_BT)
+#endif
+    {
+        return true;
+    }
+
+    return false;
+}
+
+void bt_host_ready(uint8_t ready_flag)
+{
+    host_init_done_flg |= ready_flag;
+
+#ifdef __IAG_BLE_INCLUDE__
+    if (host_init_done_flg != (STACK_READY_BT|STACK_READY_BLE))
+#else
+    if (host_init_done_flg != STACK_READY_BT)
+#endif
+    {
+        return;
+    }
+
+    if (host_init_done_cb)
+    {
+        host_init_done_cb();
+    }
+
+#ifndef BLE_ONLY_ENABLED
+    app_bt_global_handle_init();
+#endif
+
+#ifdef __HOST_GEN_FULL_ECDH_KEY__
+    bt_generate_full_ecdh_key_pair();
+    bt_apply_full_ecdh_key_pair();
+#else
+    bt_generate_ecdh_key_pair();
+    bt_apply_ecdh_key_pair();
+#endif
+}
+
 static void stack_ready_callback(int status)
 {
     dev_addr_name devinfo;
@@ -832,11 +861,7 @@ static void stack_ready_callback(int status)
     bt_stack_config((const unsigned char*)devinfo.localname, strlen(devinfo.localname) + 1);
 #endif
 
-#ifdef __IAG_BLE_INCLUDE__
-    bes_ble_init_ble_name(devinfo.ble_name);
-#endif
-
-    app_notify_stack_ready(STACK_READY_BT);
+    bt_host_ready(STACK_READY_BT);
 }
 
 static void bt_controller_state_checker(void)
@@ -891,7 +916,7 @@ static void spot_auto_poweroff_handler(const void * param)
 }
 #endif
 
-int besmain(void)
+void bt_host_thread(void const *argument)
 {
     enum APP_SYSFREQ_FREQ_T sysfreq;
     POSSIBLY_UNUSED uint32_t checkerSysTick = 0;
@@ -988,11 +1013,6 @@ int besmain(void)
 
 #ifndef BLE_ONLY_ENABLED
     bt_stack_initilize();
-#endif
-
-#ifdef __IAG_BLE_INCLUDE__
-    bes_ble_stack_init();
-    bt_stack_register_init_start_callback(bes_ble_reset_start);
 #endif
 
     bt_drv_register_send_hci_cmd_hander(btif_me_send_hci_cmd);
@@ -1158,10 +1178,6 @@ int besmain(void)
 
         bt_process_stack_events();
 
-#ifdef __IAG_BLE_INCLUDE__
-        bes_ble_ke_event_schedule();
-#endif
-
         Besbt_hook_proc();
 
 #ifdef __LOCK_AUDIO_THREAD__
@@ -1178,7 +1194,7 @@ int besmain(void)
 #ifndef BLE_ONLY_ENABLED
         app_check_pending_stop_sniff_op();
         if(TICKS_TO_MS(hal_sys_timer_get()-checkerSysTick) > BT_STATE_CHECKER_INTERVAL_MS) {
-            if (app_is_stack_ready() && !btif_me_get_testmode_enable())
+            if (bt_host_is_ready() && !btif_me_get_testmode_enable())
             {
                 app_bt_state_checker();
             }
@@ -1196,19 +1212,7 @@ int besmain(void)
 #endif
 #endif /* BLE_ONLY_ENABLED */
     }
-
-    return 0;
 }
-
-void BesbtThread(void const *argument)
-{
-    bool * fastboot = (bool*)argument;
-    if(*fastboot)
-        btdrv_start_bt();
-    besmain();
-}
-
-osThreadId besbt_tid;
 
 bool app_bt_is_besbt_thread(void)
 {
@@ -1220,13 +1224,16 @@ osThreadId app_get_bt_thread_id(void)
     return besbt_tid;
 }
 
-void BesbtInit(bool fastboot)
+void bt_host_thread_init(int priority, void (*init_done_cb)())
 {
-    bool tmp = fastboot;
+    host_init_done_flg = 0;
+    bt_thread_priority = priority;
+    host_init_done_cb = init_done_cb;
+
     evm_queue_id = osMessageCreate(osMessageQ(evm_queue), NULL);
     /* bt */
-    besbt_tid = osThreadCreate(osThread(BesbtThread), &tmp);
-    DEBUG_INFO(1,"BesbtThread: %p\n", besbt_tid);
+    besbt_tid = osThreadCreate(osThread(bt_host_thread), NULL);
+    DEBUG_INFO(1,"bt_host_thread_id: %p\n", besbt_tid);
     if (besbt_tid)
     {
         if (bt_thread_priority != (int)osThreadGetPriority(besbt_tid))
@@ -1235,3 +1242,18 @@ void BesbtInit(bool fastboot)
         }
     }
 }
+
+void bt_host_thread_deinit()
+{
+    POSSIBLY_UNUSED osStatus evt;
+
+    if(besbt_tid)
+    {
+        evt = osThreadTerminate(besbt_tid);
+        if(evt == osOK)
+        {
+            besbt_tid = NULL;
+        }
+    }
+}
+

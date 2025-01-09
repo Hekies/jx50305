@@ -51,7 +51,7 @@ extern "C" {
 #define AOB_CSIP_SIRK_TEST               "1234567891234567"
 
 void aob_csip_if_update_rsi_data();
-void aob_csip_if_get_rsi_data(uint8_t *p_rsi);
+bool aob_csip_if_get_rsi_data(uint8_t *p_rsi_get);
 void aob_csip_if_update_sirk(uint8_t *sirk, uint8_t sirk_len);
 void aob_csip_if_user_parameters_init(uint8_t size);
 void aob_csip_if_use_temporary_sirk();

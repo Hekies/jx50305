@@ -730,8 +730,7 @@ int app_bap_uc_cli_link_remove_group_cmd(uint8_t grp_lid);
 
 /**
  ****************************************************************************************
- * @brief Establish a CIS Stream.
- *          Expected callback event: APP_GAF_CIS_CLI_STREAM_STATE_UPDATED and APP_GAF_ASCC_CIS_ESTABLISHED_IND.
+ * @brief Config ase codec using pac record
  *
  * @param[in] ase_lid              ASE local index
  * @param[in] direction            ASE Direction, @see app_gaf_direction
@@ -741,6 +740,19 @@ int app_bap_uc_cli_link_remove_group_cmd(uint8_t grp_lid);
  */
 int app_bap_uc_cli_configure_codec(uint8_t ase_lid, uint8_t cis_id, const app_gaf_codec_id_t *codec_id,
                                    uint8_t sampleRate_enum, uint16_t frame_octet);
+
+/**
+ ****************************************************************************************
+ * @brief Configure ase codec using external provided codec cfg parameters
+ *
+ * @param[in] ase_lid              ASE local index
+ * @param[in] direction            ASE Direction, @see app_gaf_direction
+ * @param[in] cis_id               cis index
+ *
+ ****************************************************************************************
+ */
+int app_bap_uc_cli_configure_codec_with_cfg(uint8_t ase_lid, uint8_t cis_id,
+                                            const app_gaf_codec_id_t *codec_id, const app_gaf_bap_cfg_t *p_cfg);
 
 /**
  ****************************************************************************************
@@ -855,10 +867,12 @@ int app_bap_uc_cli_link_create_group_req(uint8_t cig_id);
  *
  * @param[in] ase_lid   ASE local index
  * @param[in] grp_lid   Group local index
+ * @param[in] max_sdu_size
+ *                      Max SDU size
  *
  ****************************************************************************************
  */
-int app_bap_uc_cli_configure_qos(uint8_t ase_lid, uint8_t grp_lid);
+int app_bap_uc_cli_configure_qos(uint8_t ase_lid, uint8_t grp_lid, uint16_t max_sdu_size);
 
 /**
  ****************************************************************************************

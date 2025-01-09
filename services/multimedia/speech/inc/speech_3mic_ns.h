@@ -62,7 +62,7 @@ typedef struct {
     int32_t     fb_treat_enable;
     //change with mode
     float       inner_denoise_db;
-    float*      fb_filter;
+    const float*      fb_filter;
     float       fb_energy_diff_min;
     float       fb_energy_diff_max;
     // crossover

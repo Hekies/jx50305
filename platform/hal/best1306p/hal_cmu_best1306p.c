@@ -1463,8 +1463,32 @@ int hal_cmu_flash_is_using_bbpll(void)
     return false;
 }
 
+#ifndef CHIP_ROLE_CP
+#if defined(ARM_CMSE) || defined(ARM_CMNS)
+void TZ_hal_cmu_low_freq_mode_enable_S(enum HAL_CMU_FREQ_T old_freq, enum HAL_CMU_FREQ_T new_freq);
+
+void TZ_hal_cmu_low_freq_mode_disable_S(enum HAL_CMU_FREQ_T old_freq, enum HAL_CMU_FREQ_T new_freq);
+
+#ifdef ARM_CMSE
+CMSE_API
+void TZ_hal_cmu_low_freq_mode_enable_S(enum HAL_CMU_FREQ_T old_freq, enum HAL_CMU_FREQ_T new_freq)
+{
+    hal_cmu_low_freq_mode_enable(old_freq, new_freq);
+}
+
+CMSE_API
+void TZ_hal_cmu_low_freq_mode_disable_S(enum HAL_CMU_FREQ_T old_freq, enum HAL_CMU_FREQ_T new_freq)
+{
+    hal_cmu_low_freq_mode_disable(old_freq, new_freq);
+}
+#endif
+#endif
+
 void hal_cmu_low_freq_mode_enable(enum HAL_CMU_FREQ_T old_freq, enum HAL_CMU_FREQ_T new_freq)
 {
+#ifdef ARM_CMNS
+    TZ_hal_cmu_low_freq_mode_enable_S(old_freq, new_freq);
+#else // !ARM_CMNS
 #ifndef ROM_BUILD
     // TODO: Need to lock irq?
     enum HAL_CMU_PLL_T POSSIBLY_UNUSED pll;
@@ -1496,10 +1520,14 @@ void hal_cmu_low_freq_mode_enable(enum HAL_CMU_FREQ_T old_freq, enum HAL_CMU_FRE
 #endif
 #endif
 #endif
+#endif
 }
 
 void hal_cmu_low_freq_mode_disable(enum HAL_CMU_FREQ_T old_freq, enum HAL_CMU_FREQ_T new_freq)
 {
+#ifdef ARM_CMNS
+    TZ_hal_cmu_low_freq_mode_disable_S(old_freq, new_freq);
+#else // !ARM_CMNS
 #ifndef ROM_BUILD
     // TODO: Need to lock irq?
     enum HAL_CMU_PLL_T POSSIBLY_UNUSED pll;
@@ -1533,7 +1561,9 @@ void hal_cmu_low_freq_mode_disable(enum HAL_CMU_FREQ_T old_freq, enum HAL_CMU_FR
 #endif
 #endif
 #endif
+#endif
 }
+#endif // !CHIP_ROLE_CP
 
 void hal_cmu_rom_enable_pll(void)
 {

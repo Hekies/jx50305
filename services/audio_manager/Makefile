@@ -22,6 +22,10 @@ ifeq ($(USE_TRACE_ID), 1)
 AM_LIB_NAME := $(AM_LIB_NAME)_log_compressed
 endif
 
+ifeq ($(USE_TRACE_ID), 1)
+AM_LIB_NAME := $(AM_LIB_NAME)_log_compressed
+endif
+
 $(AM_LIB_NAME)-y := $(src_obj)
 
 obj-y :=  $(AM_LIB_NAME).a
@@ -39,6 +43,7 @@ subdir-ccflags-y += \
     -Iservices/fs/fat/ChaN \
     -Iservices/overlay \
     -Iservices/resources \
+    -Imultimedia/inc/audio/process/resample/include \
     -Iservices/multimedia/audio/process/resample/include \
     -Iservices/nv_section/factory_section \
     -Iservices/nv_section/fpga_section \
@@ -71,8 +76,14 @@ subdir-ccflags-y += \
     -Iutils/crc32 \
     -Iutils/rom_utils \
     $(BES_MULTIMEDIA_INCLUDES) \
+    -Imultimedia/inc/audio/codec/lc3/inc \
+    -Iservices/multimedia/audio/codec/lc3/inc \
+    -Iservices/multimedia/audio/codec/sbc/ \
+    -Iservices/multimedia/audio/codec/sbc/inc \
     -Iservices/bt_app/a2dp_codecs/include \
     -Iservices/voicepath/gsound/gsound_target \
+    -Iservices/ai_voice/protocol/gva/gsound_target \
+    $(BT_SERVICE_UX_INCLUDES) \
     -Iservices/ota \
     -Iservices/audioflinger \
     -Iutils/list \
@@ -81,7 +92,6 @@ subdir-ccflags-y += \
     -Iservices/audio_manager/test\
 	-Ibthost/service/ble_app_new/inc\
     -Iservices/audio_bt/
-
 ifeq ($(GFPS_ENABLE),1)
 ccflags-y += \
     -Iservices/gfps/inc
@@ -91,3 +101,4 @@ ifeq ($(BT_USB_AUDIO_DUAL_MODE),1)
 ccflags-y += \
     -Iapps/btusbaudio
 endif
+ccflags-y += -Imultimedia/inc

@@ -106,15 +106,6 @@ endif
 
 ifeq ($(BT_SERVICE_ENABLE),1)
 obj-y += btservice/
-else
-ifeq ($(IBRT),1)
-obj-y += ux/common/ibrt/app_ibrt/
-obj-y += ux/common/config/
-endif
-
-ifneq ($(filter 1,$(BLE_AUDIO_ENABLED) $(IBRT)),)
-obj-y += ux/
-endif
 endif
 
 ifeq ($(THROUGH_PUT),1)

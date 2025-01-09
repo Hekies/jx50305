@@ -62,9 +62,6 @@ bool a2dp_source_mcu_encode_sbc_packet(a2dp_source_packet_t *source_packet)
     uint32_t frame_size = 512;
     uint32_t frame_num = A2DP_SBC_TRANS_SIZE/frame_size;
     unsigned short enc_len = 0;
-    int lock = 0;
-
-    lock = int_lock();
 
     btif_a2dp_sbc_packet_t *packet = &source_packet->packet;
 
@@ -74,7 +71,7 @@ bool a2dp_source_mcu_encode_sbc_packet(a2dp_source_packet_t *source_packet)
 
 #if BT_SOURCE_DEVICE_NUM > 1
     info.num_channels = 2;
-    info.sample_rate = app_a2dp_source_samplerate_2_sbcenc_type(AUD_SAMPRATE_44100);
+    info.sample_rate = app_a2dp_source_samplerate_2_sbcenc_type(AUD_SAMPRATE_48000);
 #else
     uint8_t device_id = app_bt_source_get_streaming_a2dp();
     struct BT_SOURCE_DEVICE_T *curr_device = NULL;
@@ -122,9 +119,7 @@ bool a2dp_source_mcu_encode_sbc_packet(a2dp_source_packet_t *source_packet)
     packet->dataLen = enc_len;
     packet->frameSize = enc_len/frame_num;
 
-    int_unlock(lock);
-
-#if 0
+#if 1
     TRACE(4, "%s dataLen %d frameSize %d frame_num %d\n", __func__,
         packet->dataLen, packet->frameSize, frame_num);
 #endif

@@ -18,9 +18,6 @@
 
 #include "app_status_ind.h"
 
-#define STACK_READY_BT  0x01
-#define STACK_READY_BLE 0x02
-
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -57,8 +54,6 @@ void app_status_set_num(const char* p);
 
 void app_stop_10_second_timer(uint8_t timer_id);
 void app_start_10_second_timer(uint8_t timer_id);
-
-void app_notify_stack_ready(uint8_t ready_flag);
 
 void app_start_postponed_reset(void);
 #ifdef PROMPT_IN_FLASH

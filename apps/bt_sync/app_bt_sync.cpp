@@ -1,6 +1,6 @@
 /***************************************************************************
  *
- * Copyright 2015-2024 BES.
+ * Copyright 2015-2025 BES.
  * All rights reserved. All unpublished rights reserved.
  *
  * No part of this work may be used or reproduced in any form or by any
@@ -105,7 +105,7 @@ static BT_SYNC_INSTANCE_T *app_bt_sync_seek_work_instance(uint32_t opCode)
     BT_SYNC_INSTANCE_T *p_work = bt_sync_env.workInstance;
 
     for (uint32_t i = 0; i < APP_BT_SYNC_CHANNEL_MAX; i++) {
-        if (opCode == p_work->triInfo.opCode) {
+        if ((p_work->syncType != BT_SYNC_TYPE_NONE) && (opCode == p_work->triInfo.opCode)) {
             osMutexRelease(bt_sync_mutex_id);
             return p_work;
         }
@@ -123,8 +123,8 @@ static void app_bt_sync_dump_supervison(void)
     BT_SYNC_INSTANCE_T *p_work= bt_sync_env.workInstance;
 
     for (uint32_t i = 0; i < APP_BT_SYNC_CHANNEL_MAX; i++) {
-        BT_SYNC_DBG(1, "(d%d)bt_sync_dump, opCode:0x%x, chl:%d, msRemain:%u used:%d",
-            i, p_work->triInfo.opCode, p_work->triInfo.triChl, p_work->msTillTimeout, p_work->used);
+        BT_SYNC_DBG(1, "(d%d)bt_sync_dump, opCode:0x%x, chl:%d, msRemain:%u type:%d",
+            i, p_work->triInfo.opCode, p_work->triInfo.triChl, p_work->msTillTimeout, p_work->syncType);
         p_work++;
     }
 }
@@ -159,7 +159,7 @@ static void app_bt_sync_refresh_supervison_env(void)
         BT_SYNC_INSTANCE_T *p_work = bt_sync_env.workInstance;
         for (uint32_t i = 0; i < APP_BT_SYNC_CHANNEL_MAX; i++)
         {
-            if (p_work->used) {
+            if (p_work->syncType == BT_SYNC_TYPE_COMMON) {
                 // TODO: there should be a margin
                 ASSERT(p_work->msTillTimeout >= passedMs,
                     "(d%d)Supervisor timer missed,%d ms passed but the timeout is %d",
@@ -248,7 +248,7 @@ static int app_bt_sync_handle(APP_MESSAGE_BODY *msg_body)
         index, p_work, p_job_handler, opCode, triResult);
 
     if (p_work) {
-        if (!p_work->used) {
+        if ((p_work->syncType == BT_SYNC_TYPE_NONE) || p_work->isAbandoned) {
             // Process already
             // IRQ happen -> BT SYNC thread blocked by highest priority thread
             // -> Time out happen during block
@@ -415,8 +415,8 @@ static void app_bt_sync_thread(void const *argument)
                 index, p_work, p_job_handler, opCode);
 
             if (p_work) {
-                if (!p_work->used) {
-                    // Process already
+                if ((p_work->syncType == BT_SYNC_TYPE_NONE) || p_work->isAbandoned) {
+                    // Process already or has been abandoned
                     // IRQ happen -> BT SYNC thread blocked by highest priority thread
                     // -> Time out happen during block
                     continue;
@@ -581,7 +581,7 @@ uint8_t app_bt_sync_get_available_trigger_channel(uint32_t opcode = APP_BT_SYNC_
     for (; index < APP_BT_SYNC_CHANNEL_MAX; index++)
     {
         // The same opcode is already in the queue.
-        if (p_work->used && (opcode == p_work->triInfo.opCode))
+        if ((p_work->syncType != BT_SYNC_TYPE_NONE) && (opcode == p_work->triInfo.opCode))
         {
             BT_SYNC_INFO(1,"bt_sync_get_ava_chl,find same job, chl:%d, policy:%d",
                 p_work->triInfo.triChl, policy);
@@ -594,7 +594,7 @@ uint8_t app_bt_sync_get_available_trigger_channel(uint32_t opcode = APP_BT_SYNC_
             }
         }
 
-        if (!p_work->used)
+        if (p_work->syncType == BT_SYNC_TYPE_NONE)
         {
             break;
         }
@@ -605,7 +605,7 @@ uint8_t app_bt_sync_get_available_trigger_channel(uint32_t opcode = APP_BT_SYNC_
     {
         chl = index + APP_BT_SYNC_CHANNEL_OFFSET;
         p_work = &bt_sync_env.workInstance[index];
-        p_work->used = 1;
+        p_work->syncType = opcode == APP_BT_SYNC_OP_MAX ? BT_SYNC_TYPE_AUDIO : BT_SYNC_TYPE_COMMON;
         p_work->triInfo.opCode = opcode;
         // channel0 is reserved for A2DP/HFP, channel1 is reserved for prompt
         p_work->triInfo.triChl = chl;
@@ -727,6 +727,16 @@ void app_bt_sync_tws_cmd_handler(uint8_t *p_buff, uint16_t length)
     return;
 }
 
+void app_bt_sync_abandon_work_instance(uint32_t opCode)
+{
+    osMutexWait(bt_sync_mutex_id, osWaitForever);
+    BT_SYNC_INSTANCE_T *p_work = app_bt_sync_seek_work_instance(opCode);
+    if (p_work) {
+        p_work->isAbandoned = true;
+    }
+    osMutexRelease(bt_sync_mutex_id);
+}
+
 void app_bt_sync_release_trigger_channel(uint8_t chnl)
 {
     BT_SYNC_INSTANCE_T *p_work = NULL;
@@ -742,8 +752,8 @@ void app_bt_sync_release_trigger_channel(uint8_t chnl)
     }
 
     p_work = &bt_sync_env.workInstance[index];
-    BT_SYNC_INFO(1, "(d%d)bt_sync_release_chl, chl:%d used:%d, opcode:%d",
-        index, chnl, p_work->used, p_work->triInfo.opCode);
+    BT_SYNC_INFO(1, "(d%d)bt_sync_release_chl, chl:%d type:%d, opcode:%d",
+        index, chnl, p_work->syncType, p_work->triInfo.opCode);
     memset(p_work, 0x0, sizeof(BT_SYNC_INSTANCE_T));
     osMutexRelease(bt_sync_mutex_id);
 }

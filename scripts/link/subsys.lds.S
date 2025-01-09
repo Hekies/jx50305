@@ -42,14 +42,7 @@
 #endif
 #endif
 
-#ifndef FLASH_BASE
-/* Set a fake flash address as the load address */
-#define FLASH_BASE					0xF0000000
-#endif
-#ifndef FLASH_SIZE
-#define FLASH_SIZE					0x10000000
-#endif
-
+#ifdef FLASH_BASE
 #if !defined(OTA_BOOT_SIZE) && defined(OTA_CODE_OFFSET)
 #define FLASH_REGION_BASE			(FLASH_BASE + OTA_CODE_OFFSET)
 #elif defined(OTA_BOOT_OFFSET)
@@ -60,6 +53,7 @@
 
 #ifndef FLASH_REGION_SIZE
 #define FLASH_REGION_SIZE			(FLASH_SIZE - (FLASH_REGION_BASE - FLASH_BASE))
+#endif
 #endif
 
 #ifdef MAIN_RAM_USE_TCM
@@ -138,23 +132,6 @@ ENTRY(Reset_Handler)
 
 SECTIONS
 {
-	.boot_struct (ORIGIN(FLASH)) :
-	{
-		__flash_start = .;
-		KEEP(*(.boot_struct))
-		KEEP(*(.img_desc_subsys))
-#ifdef MAIN_RAM_USE_TCM
-		__code_seg_map_start = .;
-		KEEP(*(.code_seg_map))
-		__code_seg_map_end = .;
-		__code_seg_map_size = ABSOLUTE(__code_seg_map_end - __code_seg_map_start);
-#ifndef NO_OVERLAY
-		KEEP(*(.code_overlay_map))
-#endif
-#endif
-		. = ALIGN(4);
-	} > FLASH
-
 	.vector_table (ORIGIN(REGION_VECTOR)) (NOLOAD) :
 	{
 		KEEP(*(.vector_table))
@@ -191,10 +168,8 @@ SECTIONS
 #else
 	__sram_text_start__ = ALIGN(RAM_TO_RAMX(__vector_table_end__), 32);
 #endif
+	__sram_text_start_load__ = RAMX_TO_RAM(__sram_text_start__);
 #endif
-	__sram_text_data_start__ = RAMX_TO_RAM(__sram_text_start__);
-	__sram_text_start_load__ = (LOADADDR(.boot_struct) + SIZEOF(.boot_struct));
-	__sram_text_start_load_offset__ = __sram_text_start_load__ - __flash_start;
 
 	.sram_text (__sram_text_start__) : AT (__sram_text_start_load__)
 	{
@@ -365,7 +340,7 @@ SECTIONS
 			*:aacdecoder_lib.o(.text*.*aacDecoder_ConfigCallback*)
 			*:aacdecoder.o(.text*.*CAacDecoder_ExtPayloadParse*)
 			*:stereo.o(.text*.*CJointStereo_Read*)
-#endif
+#endif			
 			*:aac_com.o(.text*)
 			*:aac_enc.o(.text*)
 			*:aac_dec.o(.text*)
@@ -489,8 +464,7 @@ SECTIONS
 
 #endif /* !NO_OVERLAY */
 
-	__text_data_start__ = RAMX_TO_RAM(__text_start__);
-	__text_start_load_offset__ = __text_load_start__ -  __flash_start;
+	__text_start_load_offset__ = __text_load_start__ -  __sram_text_start_load__;
 
 	.text (__text_start__) : AT (__text_load_start__)
 	{
@@ -529,11 +503,12 @@ SECTIONS
 #ifdef MAIN_RAM_USE_TCM
 	__text_seg_size__ = __ramx_end - __text_start__;
 	__sram_rodata_start__ = ALIGN(__vector_table_end__, 32);
-	__sram_rodata_start_load_offset__ = __sram_rodata_start_load__ - __flash_start;
-#else
-	__sram_rodata_start__ = RAMX_TO_RAM(.);
-#endif
 	__sram_rodata_start_load__ = LOADADDR(.ramx_end) + SIZEOF(.ramx_end);
+	__sram_rodata_start_load_offset__ = __sram_rodata_start_load__ - __sram_text_start_load__;
+#else
+	__sram_rodata_start__ = ALIGN(RAMX_TO_RAM(.), 32);
+	__sram_rodata_start_load__ = __sram_rodata_start__;
+#endif
 
 	.sram_rodata (__sram_rodata_start__) : AT (__sram_rodata_start_load__)
 	{
@@ -787,7 +762,6 @@ SECTIONS
 #ifdef MAIN_RAM_USE_TCM
 	__data_seg_size__ = . - __data_start__;
 #endif
-
 #if (SENS_FIR_LMS_SIZE > 0)
     __fir_lms_text_start_load = LOADADDR(.build_info) + SIZEOF(.build_info);
     .fir_lms_text (ORIGIN(RAMX_2)) : AT (__fir_lms_text_start_load)
@@ -834,20 +808,25 @@ SECTIONS
 #else
     __fir_lms_data_end_load = LOADADDR(.build_info) + SIZEOF(.build_info);
 #endif
-
 	/* The following section be the last loaded section */
-	.code_start_addr (__fir_lms_data_end_load):
+	.code_start_addr (__ram_end__) : AT (__fir_lms_data_end_load)
 	{
-		LONG(ABSOLUTE(__flash_start));
-	} > FLASH
+#ifdef MAIN_RAM_USE_TCM
+		__code_info_offset__ = LOADADDR(.code_start_addr) - __sram_text_start_load__;
+#ifdef NO_OVERLAY
+		LONG(0);
+#else
+		LONG(1);
+		KEEP(*(.code_overlay_map))
+#endif
+		KEEP(*(.code_seg_map))
+		LONG(ABSOLUTE(RAMX_TO_RAM(__code_info_offset__)));
+#else
+		LONG(ABSOLUTE(RAMX_TO_RAM(__sram_text_start__)));
+#endif
+	} > RAM
 
-
-	__flash_end = __fir_lms_data_end_load;
-	__flash_image_size = __flash_end - __flash_start;
-
-
-
-	.boot_bss (NOLOAD) :
+	.boot_bss (.) (NOLOAD) :
 	{
 		. = ALIGN(4);
 		__boot_bss_sram_start__ = .;

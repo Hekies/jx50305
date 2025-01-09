@@ -17,6 +17,9 @@
 #ifndef __APP_AUDIO_CONTROL_H__
 #define __APP_AUDIO_CONTROL_H__
 
+#ifndef BLE_CALL_INVALID_ID
+#define BLE_CALL_INVALID_ID (0)
+#endif
 typedef enum
 {
     CALL_STATE_INCOMING                     = 0,

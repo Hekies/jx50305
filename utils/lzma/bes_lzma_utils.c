@@ -66,25 +66,9 @@ typedef struct
 
 extern FLASH_OTA_BOOT_INFO_T otaBootInfoInFlash;
 
-#ifdef OTA_BOOT_FROM_APP_FLASH_NC
-#if OTA_BOOT_APP_BOOT_INFO_OFFSET == 0
-#error "OTA_BOOT_APP_BOOT_INFO_OFFSET = 0 under OTA_BOOT_FROM_APP_FLASH_NC"
-#endif
-
-#define APP_OTA_BOOT_INFO_ADDR  (FLASH_BASE+OTA_BOOT_APP_BOOT_INFO_OFFSET)
-#define APP_OTA_BOOT_INFO_SIZE  (0x1000)
-typedef struct{
-    FLASH_OTA_BOOT_INFO_T flash_boot_info;
-#ifdef SECURE_BOOT_WORKAROUND_SOLUTION
-    uint32_t single_mode_en;
-#endif
-}APP_OTA_BOOT_INFO_FLASH_STRUCT_T;
-static const APP_OTA_BOOT_INFO_FLASH_STRUCT_T *app_ota_boot_info_in_flash = (const APP_OTA_BOOT_INFO_FLASH_STRUCT_T *)APP_OTA_BOOT_INFO_ADDR;
-#endif
-
 static uint32_t decompressed[128*1024/4];
 
-#define SANITY_CRC_CHECK
+// #define SANITY_CRC_CHECK
 #ifdef SANITY_CRC_CHECK
 static const char* image_info_sanity_crc_key_word = "CRC32_OF_IMAGE=0x";
 
@@ -152,12 +136,7 @@ static inline unsigned long crc_update(unsigned long crc, const unsigned char *b
 static void update_magic_number(uint32_t newMagicNumber)
 {
     uint32_t lock;
-
-#ifdef OTA_BOOT_FROM_APP_FLASH_NC
-    uint32_t addr = (uint32_t)app_ota_boot_info_in_flash;
-#else
     uint32_t addr = (uint32_t)&otaBootInfoInFlash;
-#endif
 
     lock = int_lock();
     pmu_flash_write_config();
@@ -167,19 +146,12 @@ static void update_magic_number(uint32_t newMagicNumber)
     int_unlock(lock);
 }
 
-static uint32_t ota_check_whole_image_crc(uint32_t srcFlashOffset)
+static uint32_t ota_check_whole_image_crc(uint32_t srcFlashOffset, uint32_t imageSize)
 {
-    FLASH_OTA_BOOT_INFO_T otaBootInfo;
     uint32_t verifiedDataSize = 0;
     uint32_t crc32Value = 0;
     uint32_t verifiedBytes = 0;
     void *srcbuf = bes_lzma_malloc(OTA_DATA_BUFFER_SIZE_FOR_BURNING);
-
-#ifdef OTA_BOOT_FROM_APP_FLASH_NC
-    memcpy((uint8_t *)&otaBootInfo, (uint8_t *)&(app_ota_boot_info_in_flash->flash_boot_info), sizeof(FLASH_OTA_BOOT_INFO_T));
-#else
-    memcpy((uint8_t *)&otaBootInfo, (uint8_t *)&otaBootInfoInFlash, sizeof(FLASH_OTA_BOOT_INFO_T));
-#endif
 
     if (srcbuf == NULL)
     {
@@ -187,15 +159,15 @@ static uint32_t ota_check_whole_image_crc(uint32_t srcFlashOffset)
         return crc32Value;
     }
 
-    while (verifiedDataSize < otaBootInfo.imageSize)
+    while (verifiedDataSize < imageSize)
     {
-        if (otaBootInfo.imageSize - verifiedDataSize > OTA_DATA_BUFFER_SIZE_FOR_BURNING)
+        if (imageSize - verifiedDataSize > OTA_DATA_BUFFER_SIZE_FOR_BURNING)
         {
             verifiedBytes = OTA_DATA_BUFFER_SIZE_FOR_BURNING;
         }
         else
         {
-            verifiedBytes = otaBootInfo.imageSize - verifiedDataSize;
+            verifiedBytes = imageSize - verifiedDataSize;
         }
 
         memcpy((void*)srcbuf, (uint8_t *)(OTA_FLASH_LOGIC_ADDR+srcFlashOffset+verifiedDataSize),
@@ -222,17 +194,9 @@ static uint32_t ota_check_whole_image_crc(uint32_t srcFlashOffset)
     return crc32Value;
 }
 
-void ota_copy_compressed_image(uint32_t srcFlashOffset, uint32_t dstFlashOffset)
+bool ota_copy_compressed_image(uint32_t srcFlashOffset, uint32_t dstFlashOffset,
+                                uint32_t imageCrc, uint32_t imageSize)
 {
-    FLASH_OTA_BOOT_INFO_T otaBootInfo;
-#ifdef OTA_BOOT_FROM_APP_FLASH_NC
-    memcpy((uint8_t *)&otaBootInfo, (uint8_t *)&(app_ota_boot_info_in_flash->flash_boot_info), sizeof(FLASH_OTA_BOOT_INFO_T));
-#else
-    memcpy((uint8_t *)&otaBootInfo, (uint8_t *)&otaBootInfoInFlash, sizeof(FLASH_OTA_BOOT_INFO_T));
-#endif
-    TRACE(0,"ota boot info imageSize is: %d, imageCrc=0x%x",otaBootInfo.imageSize,otaBootInfo.imageCrc);
-    DUMP8("0x%02x ", (uint8_t *)&otaBootInfo, sizeof(FLASH_OTA_BOOT_INFO_T));
-
     struct boot_hdr_t bakup_hdr;
     uint32_t readOffset = 0;
     uint32_t wrtieOffset = 0;
@@ -257,9 +221,9 @@ void ota_copy_compressed_image(uint32_t srcFlashOffset, uint32_t dstFlashOffset)
     uint32_t magic_number = 0xffffffff;
     memcpy((void*)&magic_number,(const uint8_t*)SRC_FLASH_LOGIC_ADDR + srcFlashOffset + readOffset,4);
     readOffset += 4;
-    crcValue = ota_check_whole_image_crc(srcFlashOffset);
-    TRACE(2,"imageCrc:0x%x,0x%x",otaBootInfo.imageCrc,crcValue);
-    if(otaBootInfo.imageCrc != crcValue)
+    crcValue = ota_check_whole_image_crc(srcFlashOffset, imageSize);
+    TRACE(2,"imageCrc:0x%x,0x%x",imageCrc,crcValue);
+    if(imageCrc != crcValue)
     {
         update_magic_number(NORMAL_BOOT);
         hal_sw_bootmode_set(HAL_SW_BOOTMODE_REBOOT);
@@ -274,7 +238,7 @@ void ota_copy_compressed_image(uint32_t srcFlashOffset, uint32_t dstFlashOffset)
 
     magic_number = 0xFFFFFFFF;
     crcValue = crc_update(crcValue, (const unsigned char*)&magic_number, 4);
-    while (readOffset < otaBootInfo.imageSize)
+    while (readOffset < imageSize)
     {
         TRACE(0,"readOffset=%d,wrtieOffset=%d,srcFlashOffset=0x%x,dstFlashOffset=0x%x",readOffset,wrtieOffset,srcFlashOffset,dstFlashOffset);
         lock = int_lock();
@@ -360,20 +324,20 @@ void ota_copy_compressed_image(uint32_t srcFlashOffset, uint32_t dstFlashOffset)
 #endif
     }
 
-    void *srcbuf = bes_lzma_malloc(otaBootInfo.imageSize-readOffset);
+    void *srcbuf = bes_lzma_malloc(imageSize-readOffset);
     if (srcbuf)
     {
-        memset(srcbuf,0,otaBootInfo.imageSize-readOffset);
-        TRACE(0,"readOffset=%d,remain=%d",readOffset,otaBootInfo.imageSize-readOffset);
-        memcpy((void*)srcbuf,(const uint8_t*)SRC_FLASH_LOGIC_ADDR + srcFlashOffset + readOffset,otaBootInfo.imageSize-readOffset);
-        crcValue = crc_update(crcValue, (const unsigned char*)srcbuf, otaBootInfo.imageSize-readOffset);
+        memset(srcbuf,0,imageSize-readOffset);
+        TRACE(0,"readOffset=%d,remain=%d",readOffset,imageSize-readOffset);
+        memcpy((void*)srcbuf,(const uint8_t*)SRC_FLASH_LOGIC_ADDR + srcFlashOffset + readOffset,imageSize-readOffset);
+        crcValue = crc_update(crcValue, (const unsigned char*)srcbuf, imageSize-readOffset);
         bes_lzma_free(srcbuf);
     }
-    TRACE(2,"Original CRC32 is 0x%x Confirmed CRC32 is 0x%x.", otaBootInfo.imageCrc, crcValue);
+    TRACE(2,"Original CRC32 is 0x%x Confirmed CRC32 is 0x%x.", imageCrc, crcValue);
 #ifdef SANITY_CRC_CHECK
-    if (crcValue == otaBootInfo.imageCrc && (sanityCrc32 == crcValue_dcom || 0 == sanityCrc32))
+    if (crcValue == imageCrc && (sanityCrc32 == crcValue_dcom || 0 == sanityCrc32))
 #else
-    if (crcValue == otaBootInfo.imageCrc)
+    if (crcValue == imageCrc)
 #endif
     {
         lock = int_lock();
@@ -387,15 +351,11 @@ void ota_copy_compressed_image(uint32_t srcFlashOffset, uint32_t dstFlashOffset)
         int_unlock(lock);
 
         update_magic_number(NORMAL_BOOT);
+        return true;
 
     }
 
-    if (crcValue == otaBootInfo.imageCrc)
-    {
-        hal_sw_bootmode_set(HAL_SW_BOOTMODE_REBOOT);
-        pmu_reboot();
-        while (1) {}
-    }
+    return false;
 }
 #endif
 #ifdef __BT_RAMRUN__

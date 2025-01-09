@@ -114,6 +114,10 @@ int app_bap_capa_srv_init(void)
         .location_bf_src = p_app_capa_srv_env->dir_info[BAP_DIRECTION_SRC].location_bf,
         .supp_context_bf_sink = p_app_capa_srv_env->dir_info[BAP_DIRECTION_SINK].context_bf_supp,
         .supp_context_bf_src = p_app_capa_srv_env->dir_info[BAP_DIRECTION_SRC].context_bf_supp,
+#if (BLE_AHP_SERVER_SUPPORT)
+        .num_sink_pac_v2_supp = 1,
+        .num_src_pac_v2_supp = 1,
+#endif /* BLE_AHP_CLIENT_SUPPORT */
     };
 
     return bap_uc_srv_pacs_init(&pacs_init_cfg, &pacs_evt_cb);
@@ -228,10 +232,11 @@ int app_bap_capa_srv_info_deinit(void)
     }
 
     uint8_t pac_lid = 0;
+    uint8_t record_id = 0;
 
     while (pac_lid < p_app_capa_srv_env->nb_pacs)
     {
-        uint8_t record_id = p_app_capa_srv_env->nb_records;
+        record_id = p_app_capa_srv_env->nb_records;
 
         while (record_id--)
         {
@@ -244,6 +249,30 @@ int app_bap_capa_srv_info_deinit(void)
     if (p_app_capa_srv_env->p_pac_info != NULL)
     {
         app_gaf_free_buff(p_app_capa_srv_env->p_pac_info);
+    }
+
+    record_id = 0;
+
+    while (record_id < PACS_MAX_SUPP_PAC_SET_NUM_TOTAL)
+    {
+        app_bap_capa_srv_delete_pac_v2_record(record_id);
+        record_id++;
+    }
+
+    record_id = 0;
+
+    while (record_id < PACS_MAX_SUPP_CHAN_CAPA_NUM)
+    {
+        app_bap_capa_srv_delete_chan_capa_record(record_id);
+        record_id++;
+    }
+
+    record_id = 0;
+
+    while (record_id < PACS_MAX_SUPP_PREF_AUD_CFG_NUM)
+    {
+        app_bap_capa_srv_delete_pref_aud_cfg_record(record_id);
+        record_id++;
     }
 
     app_gaf_free_buff(p_app_capa_srv_env);
@@ -289,6 +318,11 @@ static int app_bap_capa_srv_get_valid_record_id()
 
 int app_bap_capa_srv_get_pac_record_list(uint8_t pac_lid, uint8_t *record_list)
 {
+    if (p_app_capa_srv_env == NULL)
+    {
+        return BT_STS_NOT_READY;
+    }
+
     if (NULL == record_list)
     {
         return BT_STS_INVALID_PARM;
@@ -314,6 +348,11 @@ int app_bap_capa_srv_get_pac_record_list(uint8_t pac_lid, uint8_t *record_list)
 
 app_bap_capa_srv_record_t *app_bap_capa_srv_get_pac_record_info(uint8_t pac_lid, uint8_t record_id)
 {
+    if (p_app_capa_srv_env == NULL)
+    {
+        return NULL;
+    }
+
     app_bap_capa_srv_pac_t *p_pac_info = &p_app_capa_srv_env->p_pac_info[pac_lid];
 
     struct list_node *p, *n;
@@ -375,6 +414,11 @@ int app_bap_capa_srv_update_pac_record_info(uint8_t pac_lid, uint8_t record_id,
                                             app_gaf_codec_id_t *codec_id,
                                             app_gaf_bap_capa_t *p_capa, app_gaf_bap_capa_metadata_t *p_metadata)
 {
+    if (p_app_capa_srv_env == NULL)
+    {
+        return BT_STS_NOT_READY;
+    }
+
     if (pac_lid >= p_app_capa_srv_env->nb_pacs)
     {
         LOG_W("app_bap capa srv pac_lid error");
@@ -440,6 +484,11 @@ int app_bap_capa_srv_update_pac_record_info(uint8_t pac_lid, uint8_t record_id,
 int app_bap_capa_srv_add_pac_record(uint8_t pac_lid, app_gaf_codec_id_t *codec_id,
                                     app_gaf_bap_capa_t *p_capa, app_gaf_bap_capa_metadata_t *p_metadata)
 {
+    if (p_app_capa_srv_env == NULL)
+    {
+        return BT_STS_NOT_READY;
+    }
+
     if (pac_lid >= p_app_capa_srv_env->nb_pacs)
     {
         LOG_W("app_bap capa srv pac_lid error");
@@ -449,7 +498,7 @@ int app_bap_capa_srv_add_pac_record(uint8_t pac_lid, app_gaf_codec_id_t *codec_i
     app_bap_capa_srv_pac_t *p_pac_info = &p_app_capa_srv_env->p_pac_info[pac_lid];
 
     app_bap_capa_srv_record_t *p_record_info = (app_bap_capa_srv_record_t *)app_gaf_malloc_buff(sizeof(
-                                                                                             app_bap_capa_srv_record_t));
+                                                                                                    app_bap_capa_srv_record_t));
 
     if (p_record_info == NULL)
     {
@@ -472,8 +521,10 @@ int app_bap_capa_srv_add_pac_record(uint8_t pac_lid, app_gaf_codec_id_t *codec_i
     p_pac_info->nb_records++;
     p_app_capa_srv_env->nb_records++;
 
-    gen_aud_capa_t *p_capa_i = (gen_aud_capa_t *)app_gaf_malloc_buff(sizeof(gen_aud_capa_t) + p_record_info->p_capa->add_capa.len);
-    gen_aud_metadata_t *p_metadata_i = (gen_aud_metadata_t *)app_gaf_malloc_buff(sizeof(gen_aud_metadata_t) + p_record_info->p_metadata->add_metadata.len);
+    gen_aud_capa_t *p_capa_i = (gen_aud_capa_t *)app_gaf_malloc_buff(sizeof(gen_aud_capa_t) +
+                                                                     p_record_info->p_capa->add_capa.len);
+    gen_aud_metadata_t *p_metadata_i = (gen_aud_metadata_t *)app_gaf_malloc_buff(sizeof(
+                                                                                     gen_aud_metadata_t) + p_record_info->p_metadata->add_metadata.len);
 
     if (p_capa_i == NULL || p_metadata_i == NULL)
     {
@@ -496,8 +547,10 @@ int app_bap_capa_srv_add_pac_record(uint8_t pac_lid, app_gaf_codec_id_t *codec_i
 
     p_capa_i->basic_capa_param = *(gen_aud_codec_capa_param_t *)&p_record_info->p_capa->param;
     p_metadata_i->basic_metadata.preferred_audio_context = p_record_info->p_metadata->param.context_bf;
-    memcpy(&p_capa_i->add_capa_param, &p_record_info->p_capa->add_capa, sizeof(p_record_info->p_capa->add_capa) + p_record_info->p_capa->add_capa.len);
-    memcpy(&p_metadata_i->add_metadata, &p_record_info->p_metadata->add_metadata, sizeof(p_record_info->p_metadata->add_metadata) + p_record_info->p_metadata->add_metadata.len);
+    memcpy(&p_capa_i->add_capa_param, &p_record_info->p_capa->add_capa,
+           sizeof(p_record_info->p_capa->add_capa) + p_record_info->p_capa->add_capa.len);
+    memcpy(&p_metadata_i->add_metadata, &p_record_info->p_metadata->add_metadata,
+           sizeof(p_record_info->p_metadata->add_metadata) + p_record_info->p_metadata->add_metadata.len);
 
     uint16_t status = bap_uc_srv_add_pac_record(pac_lid, p_record_info->record_id,
                                                 p_record_info->codec_id.codec_id,
@@ -511,6 +564,11 @@ int app_bap_capa_srv_add_pac_record(uint8_t pac_lid, app_gaf_codec_id_t *codec_i
 
 int app_bap_capa_srv_delete_pac_record(uint8_t pac_lid, uint8_t record_id)
 {
+    if (p_app_capa_srv_env == NULL)
+    {
+        return BT_STS_NOT_READY;
+    }
+
     uint16_t status = BT_STS_SUCCESS;
 
     app_bap_capa_srv_pac_t *p_pac_info = &p_app_capa_srv_env->p_pac_info[pac_lid];
@@ -548,6 +606,11 @@ int app_bap_capa_srv_delete_pac_record(uint8_t pac_lid, uint8_t record_id)
 
 int app_bap_capa_srv_clear_pac_record(uint8_t pac_lid)
 {
+    if (p_app_capa_srv_env == NULL)
+    {
+        return BT_STS_NOT_READY;
+    }
+
     app_bap_capa_srv_pac_t *p_pac_info = &p_app_capa_srv_env->p_pac_info[pac_lid];
     struct list_node *p, *n;
     struct list_node *pac_rec_list = &p_pac_info->list_record;
@@ -574,6 +637,236 @@ int app_bap_capa_srv_clear_pac_record(uint8_t pac_lid)
     p_pac_info->nb_records = 0;
 
     return BT_STS_SUCCESS;
+}
+
+int app_bap_capa_srv_add_pac_v2_record(uint8_t direction, app_gaf_codec_id_t *codec_id,
+                                       app_gaf_bap_capa_t *p_capa, app_gaf_bap_capa_metadata_t *p_metadata)
+{
+    uint16_t status = BT_STS_SUCCESS;
+    gen_aud_var_info_t *p_capa_ltv = NULL;
+    gen_aud_capa_t *p_capa_i = (gen_aud_capa_t *)p_capa;
+    gen_aud_metadata_t *p_metadata_i = NULL;
+    uint16_t capa_size = 0;
+
+    if (p_app_capa_srv_env == NULL)
+    {
+        return BT_STS_NOT_READY;
+    }
+
+    if (direction >= BAP_DIRECTION_MAX || p_capa == NULL)
+    {
+        LOG_W("app_bap capa srv pac_lid error");
+        return BT_STS_INVALID_PARM;
+    }
+
+    do
+    {
+        // Capabilities
+        status = gen_aud_codec_capa_check(codec_id->codec_id, p_capa_i, NULL, &capa_size);
+        if (status != BT_STS_SUCCESS)
+        {
+            break;
+        }
+        capa_size += sizeof(gen_aud_var_info_t);
+        p_capa_ltv = app_gaf_malloc_buff(capa_size);
+        if (p_capa_ltv == NULL)
+        {
+            status = BT_STS_NO_RESOURCES;
+            break;
+        }
+        p_capa_ltv->len = gen_aud_codec_capa_pack((uint8_t *)p_capa_ltv->data, p_capa_i);
+        // Metadata
+        p_metadata_i = (gen_aud_metadata_t *)app_gaf_malloc_buff(sizeof(gen_aud_metadata_t) +
+                                                                 (p_metadata ? p_metadata->add_metadata.len : 0));
+        if (p_metadata_i == NULL)
+        {
+            status = BT_STS_NO_RESOURCES;
+            break;
+        }
+        gen_aud_init_metadata(p_metadata_i);
+        if (p_metadata != NULL)
+        {
+            p_metadata_i->basic_metadata.preferred_audio_context = p_metadata->param.context_bf;
+            memcpy(&p_metadata_i->add_metadata, &p_metadata->add_metadata,
+                   sizeof(p_metadata->add_metadata) + p_metadata->add_metadata.len);
+        }
+
+        status = pacs_add_pac_v2_record(direction, p_app_capa_srv_env->nb_v2_records,
+                                        codec_id->codec_id,
+                                        p_capa_ltv,
+                                        p_metadata_i);
+
+        if (status == BT_STS_SUCCESS)
+        {
+            p_app_capa_srv_env->nb_v2_records++;
+            LOG_I("%s nb records %d", __func__, p_app_capa_srv_env->nb_v2_records);
+        }
+    } while (0);
+
+    if (p_metadata_i != NULL)
+    {
+        app_gaf_free_buff(p_metadata_i);
+    }
+
+    if (p_capa_ltv != NULL)
+    {
+        app_gaf_free_buff(p_capa_ltv);
+    }
+
+    return status;
+}
+
+int app_bap_capa_srv_delete_pac_v2_record(uint8_t record_lid)
+{
+    if (p_app_capa_srv_env == NULL)
+    {
+        return BT_STS_NOT_READY;
+    }
+
+    uint16_t status = BT_STS_SUCCESS;
+
+    if (record_lid >= p_app_capa_srv_env->nb_v2_records)
+    {
+        return BT_STS_INVALID_PARM;
+    }
+
+    status = pacs_del_pac_v2_record(record_lid);
+
+    if (status == BT_STS_SUCCESS)
+    {
+        p_app_capa_srv_env->nb_v2_records--;
+    }
+
+    return status;
+}
+
+int app_bap_capa_srv_add_chan_capa_record(uint32_t channel_type, const uint8_t *p_desc_val, uint8_t val_len)
+{
+    if (p_app_capa_srv_env == NULL)
+    {
+        return BT_STS_NOT_READY;
+    }
+
+    pacs_chan_capa_desc_u *p_desc = NULL;
+
+    if ((channel_type >> 16) == PACS_CHAN_TYPE_ID_GENERIC)
+    {
+        p_desc = (pacs_chan_capa_desc_u *)app_gaf_malloc_buff(sizeof(pacs_gen_chan_desc_t));
+    }
+    else
+    {
+        p_desc = (pacs_chan_capa_desc_u *)app_gaf_malloc_buff(sizeof(pacs_raw_chan_desc_t) + val_len);
+    }
+
+    if (p_desc == NULL)
+    {
+        return BT_STS_NO_RESOURCES;
+    }
+
+    if ((channel_type >> 16) == PACS_CHAN_TYPE_ID_GENERIC)
+    {
+        p_desc->gen_chan_desc.gen_aud_chan_mask = CO_COMBINE_UINT32_LE(p_desc_val);
+    }
+    else
+    {
+        p_desc->raw_chan_desc.aud_chan_sets_num = val_len;
+        memcpy(p_desc->raw_chan_desc.audio_chan_set, p_desc_val, val_len);
+    }
+
+    uint16_t status = pacs_add_chan_capa_record(p_app_capa_srv_env->nb_chan_capa_records, channel_type, p_desc);
+
+    if (status == BT_STS_SUCCESS)
+    {
+        p_app_capa_srv_env->nb_chan_capa_records++;
+        LOG_I("%s nb records %d", __func__, p_app_capa_srv_env->nb_chan_capa_records);
+    }
+
+    app_gaf_free_buff(p_desc);
+
+    return status;
+}
+
+int app_bap_capa_srv_delete_chan_capa_record(uint8_t record_lid)
+{
+    uint16_t status = BT_STS_SUCCESS;
+
+    if (record_lid >= p_app_capa_srv_env->nb_chan_capa_records)
+    {
+        return BT_STS_INVALID_PARM;
+    }
+
+    status = pacs_del_chan_capa_record(record_lid);
+
+    if (status == BT_STS_SUCCESS)
+    {
+        p_app_capa_srv_env->nb_chan_capa_records--;
+    }
+
+    return status;
+}
+
+int app_bap_capa_srv_add_pref_aud_cfg_record(uint16_t use_case_id, uint16_t data_present_bits,
+                                             const app_gaf_pref_aud_cfg_data_t *p_pref_aud_cfg_data)
+{
+    if (p_app_capa_srv_env == NULL)
+    {
+        return BT_STS_NOT_READY;
+    }
+
+    if (p_pref_aud_cfg_data == NULL || data_present_bits == 0)
+    {
+        return BT_STS_INVALID_PARM;
+    }
+
+    pacs_pref_aud_cfg_t *pref_aud_cfg = app_gaf_malloc_buff(sizeof(pacs_pref_aud_cfg_t));
+
+    if (pref_aud_cfg == NULL)
+    {
+        return BT_STS_NO_RESOURCES;
+    }
+
+    pref_aud_cfg->data_present_bits = data_present_bits;
+    pref_aud_cfg->use_case_id = use_case_id;
+    pref_aud_cfg->data_list = *(pacs_pref_aud_cfg_data_t *)p_pref_aud_cfg_data;
+
+    uint16_t status = pacs_add_preferred_audio_cfg_record(p_app_capa_srv_env->nb_pref_aud_cfg_records, pref_aud_cfg);
+
+    if (status == BT_STS_SUCCESS)
+    {
+        p_app_capa_srv_env->nb_pref_aud_cfg_records++;
+        LOG_I("%s use case id 0x%2x num %d records", __func__, use_case_id, p_app_capa_srv_env->nb_pref_aud_cfg_records);
+    }
+
+    app_gaf_free_buff(pref_aud_cfg);
+
+    return status;
+}
+
+int app_bap_capa_srv_delete_pref_aud_cfg_record(uint8_t record_lid)
+{
+    uint16_t status = BT_STS_SUCCESS;
+
+    if (record_lid >= p_app_capa_srv_env->nb_pref_aud_cfg_records)
+    {
+        return BT_STS_INVALID_PARM;
+    }
+
+    status = pacs_del_pref_aud_cfg_record(record_lid);
+
+    if (status == BT_STS_SUCCESS)
+    {
+        p_app_capa_srv_env->nb_pref_aud_cfg_records--;
+    }
+
+    return status;
+}
+
+int app_bap_capa_srv_delete_pref_aud_cfg_record_by_use_case(uint16_t use_case_id)
+{
+    uint8_t deleted_cnt = pacs_del_pref_aud_cfg_record_by_use_case(use_case_id);
+    p_app_capa_srv_env->nb_pref_aud_cfg_records -= deleted_cnt;
+
+    return deleted_cnt ? BT_STS_SUCCESS : BT_STS_FAILED;
 }
 
 int app_bap_capa_srv_set_supp_location_bf(enum app_gaf_direction direction, uint32_t location_bf)

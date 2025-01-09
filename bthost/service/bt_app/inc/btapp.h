@@ -434,12 +434,9 @@ struct app_bt_config {
     bool create_sco_for_call_active_device;
     bool prompt_tone_cant_preempt_music;
     bool dont_resume_music_when_preempted_by_another_music;
-    bool only_use_avrcp_to_preempt_a2dp;
-
-    //A's sco was interrupted by B, and B's sco rang in the earphones,
-    //but A immediately requested sco again, causing B to be interrupted again
-    bool reject_sco_req_within_a_certain_time_after_it_be_preempted;
     bool resume_pc_sco_by_dis_then_conn_hfp;
+    bool only_use_avrcp_to_preempt_a2dp;
+    bool reject_sco_req_within_a_certain_time_after_it_be_preempted;
 };
 
 #ifdef IBRT
@@ -451,6 +448,11 @@ struct app_bt_tws_conn_info {
     btif_remote_device_t *btm_conn;
 };
 #endif
+
+typedef struct {
+    uint16_t link_handle;
+    link_traffic_mode_t traffic_mode;
+} bt_ble_active_link_info_t;
 
 struct BT_DEVICE_MANAGER_T {
     struct BT_DEVICE_T bt_devices[BT_DEVICE_NUM];
@@ -497,6 +499,8 @@ struct BT_DEVICE_MANAGER_T {
 #ifdef IBRT
     struct app_bt_tws_conn_info tws_conn;
 #endif
+
+    bt_ble_active_link_info_t active_link_info;
 };
 
 void app_bt_manager_init(void);
@@ -603,7 +607,8 @@ void app_bt_profile_connect_manager_avrcp(uint8_t device_id, btif_avctp_event_t 
 void app_bt_profile_connect_manager_hf(int id, btif_hf_channel_t* Chan, struct hfp_context *ctx);
 
 bool app_bt_device_is_computer(uint8_t device_id);
-void app_audio_policy_set_bt_ble_active_link(enum bt_ble_link_active_mode active_mode, uint16_t link_handle);
+void app_audio_policy_set_bt_ble_active_link(link_traffic_mode_t traffic_mode, uint16_t link_handle);
+const bt_ble_active_link_info_t *app_audio_policy_get_bt_ble_active_link_info(void);
 void app_bt_multi_ibrt_music_config(uint8_t* link_id, uint8_t* active, uint8_t num);
 struct app_bt_config *app_bt_get_config(void);
 int besmain_sysfreq_get(void);

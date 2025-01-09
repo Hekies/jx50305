@@ -100,6 +100,6 @@ int app_tws_ibrt_audio_analysis(APP_TWS_IBRT_AUDIO_ANALYSIS_INFO_T *local_info ,
 void app_tws_ibrt_audio_analysis_interrupt_tick(void);
 void app_tws_ibrt_audio_analysis_audiohandler_tick(uint8_t device_id);
 
-bool app_tws_ibrt_audio_retrigger(void);
+AUDIO_ANALYSIS_RETRIGGER_RET_TYPE_E app_tws_ibrt_audio_retrigger(void);
 
 #endif

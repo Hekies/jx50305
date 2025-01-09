@@ -37,7 +37,6 @@
 #include "aob_conn_api.h"
 #include "aob_service_sync.h"
 #include "gaf_media_sync.h"
-#include "app_gaf_common.h"
 #endif
 
 #ifdef TWS_SYSTEM_ENABLED

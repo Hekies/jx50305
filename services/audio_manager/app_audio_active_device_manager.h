@@ -85,7 +85,7 @@ bool app_audio_adm_is_any_device_is_streaming();
 
 void app_adm_force_set_active_device(BT_AUDIO_DEVICE_T *device);
 
-bool app_audio_adm_music_stream_is_active(uint8_t device_id);
+bool app_audio_adm_music_stream_is_active(uint8_t device_id, uint8_t device_type);
 
 bool app_audio_adm_call_stream_is_active(uint8_t device_id);
 

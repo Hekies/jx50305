@@ -15,7 +15,7 @@
  ****************************************************************************/
  #ifndef APP_AUDIO_BT_DEVICE_H__
  #define APP_AUDIO_BT_DEVICE_H__
- 
+
  typedef enum
  {
      UNKNOWN_DEVICE = 0,
@@ -27,6 +27,8 @@
      AUDIO_TYPE_UNSPECIFIED,
      AUDIO_TYPE_NUM,
  } AUDIO_DEVICE_TYPE_E;
+
+#define AUDIO_TYPE_WALKIE_TALKIE       3
 
 typedef struct
 {

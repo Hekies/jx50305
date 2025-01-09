@@ -24,7 +24,6 @@
 #ifdef PRODUCT_PM136
 #include "ble_datapath_server.h"
 #endif
-
 #define USE_128BIT_UUID 1
 #define DATAPATHPS_MAX_LEN (509)
 
@@ -48,7 +47,7 @@ GATT_DECL_128_LE_PRI_SERVICE(g_ble_datapath_service,
 GATT_DECL_128_LE_CHAR(g_ble_datapath_rx_character,
     datapath_rx_character_uuid_128_le,
     GATT_WR_REQ|GATT_WR_CMD|GATT_RD_REQ,
-    ATT_WR_ENC);
+    ATT_SEC_NONE);
 
 GATT_DECL_CUDD_DESCRIPTOR(g_ble_datapath_rx_cudd,
     ATT_SEC_NONE);
@@ -59,7 +58,7 @@ GATT_DECL_128_LE_CHAR(g_ble_datapath_tx_character,
     ATT_SEC_NONE);
 
 GATT_DECL_CCCD_DESCRIPTOR(g_ble_datapath_tx_cccd,
-    ATT_SEC_NONE);
+    ATT_WR_ENC);
 
 GATT_DECL_CUDD_DESCRIPTOR(g_ble_datapath_tx_cudd,
     ATT_SEC_NONE);
@@ -76,7 +75,7 @@ GATT_DECL_PRI_SERVICE(g_ble_datapath_service,
 GATT_DECL_CHAR(g_ble_datapath_rx_character,
     datapath_rx_character_uuid_16,
     GATT_WR_REQ|GATT_WR_CMD|GATT_RD_REQ,
-    ATT_WR_ENC);
+    ATT_SEC_NONE);
 
 GATT_DECL_CUDD_DESCRIPTOR(g_ble_datapath_rx_cudd,
     ATT_SEC_NONE);
@@ -87,7 +86,7 @@ GATT_DECL_CHAR(g_ble_datapath_tx_character,
     ATT_SEC_NONE);
 
 GATT_DECL_CCCD_DESCRIPTOR(g_ble_datapath_tx_cccd,
-    ATT_SEC_NONE);
+    ATT_WR_ENC);
 
 GATT_DECL_CUDD_DESCRIPTOR(g_ble_datapath_tx_cudd,
     ATT_SEC_NONE);
@@ -333,7 +332,6 @@ uint8_t* app_datapath_server_get_peer_resolved_address(void)
     return peer_bdaddr.addr;
 }
 #endif
-
 static void app_datapath_server_rx_data_received(uint8_t con_idx, uint16_t connhdl, const uint8_t *data, uint16_t len)
 {
     uint8_t conidx = gap_zero_based_conidx(con_idx);

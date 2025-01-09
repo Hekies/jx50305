@@ -1514,7 +1514,7 @@ struct hci_ble_audio_dbg_trc_enable_cmd
 
 struct hci_dbg_set_bt_ble_active_link_struct
 {
-    uint8_t active_mode;
+    uint8_t traffic_mode;
     uint16_t  link_handle;
 } __attribute__((packed));
 
@@ -4683,6 +4683,27 @@ struct hci_le_tws_fastpair_config {
     uint8_t peer_le_addr[6];
 } __attribute__ ((packed));
 
+#if (mHDT_LE_SUPPORT)
+#define HCI_DBG_MHDT_LE_RD_LOC_FEAT_CMD_OPCODE       0xFCE1
+#define HCI_DBG_MHDT_LE_RD_RM_FEAT_CMD_OPCODE        0x20FF
+
+enum mhdt_hci_read_proprietary_feat_sub_opcode
+{
+    HCI_LE_RD_LOCAL_PROPRIETARY_FEAT_SUBCODE   = 0x07,
+    HCI_LE_RD_REMOTE_PROPRIETARY_FEAT_SUBCODE  = 0x08,
+};
+
+struct hci_le_rd_local_proprietary_feat_cmd
+{
+    uint8_t subcode;
+};
+
+struct hci_le_rd_remote_proprietary_feat_cmd
+{
+    uint16_t conhdl;
+    uint8_t subcode;
+}__attribute__ ((packed));
+#endif
 
 #ifdef IBRT
 typedef void (*hci_tx_buf_tss_process_cb_type)(void);

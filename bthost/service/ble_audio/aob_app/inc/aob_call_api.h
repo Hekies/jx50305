@@ -93,6 +93,9 @@ void aob_call_if_terminate_call(uint8_t conidx, uint8_t call_id);
 void aob_call_if_accept_call(uint8_t conidx, uint8_t call_id);
 
 void aob_call_if_action_call(uint8_t conidx, uint8_t call_id, uint8_t opcode);
+
+void aob_call_if_free_pending_actions(struct list_node *action_list);
+
 /**
  * @brief Get single call info
  *

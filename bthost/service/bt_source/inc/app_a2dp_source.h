@@ -93,10 +93,10 @@ void app_a2dp_source_audio_deinit(void);
 
 void app_a2dp_set_a2dp_source();
 
-#if defined(mHDT_SUPPORT) && defined(APP_USB_A2DP_SOURCE)
+#if defined(mHDT_SUPPORT)
 void app_a2dp_source_enter_mhdt_mode(uint8 tx_rates,uint8 rx_rates);
 void app_a2dp_source_exit_mhdt_mode(void);
-#endif
+#endif // mHDT_SUPPORT
 
 #ifdef __cplusplus
 }

@@ -102,6 +102,8 @@ typedef struct
     bool exit_pairing_on_streaming;
     /// disconnect remote devices when entering pairing mode actively
     uint8_t paring_with_disc_mob_num;
+    /// disconnect remote le devices when entering pairing mode actively
+    uint8_t paring_with_disc_le_mob_num;
     /// disconnect SCO or not when accepting phone connection in pairing mode
     bool pairing_with_disc_sco;
     /// not start ibrt in pairing mode, the default should be false
@@ -635,6 +637,15 @@ void app_ui_keep_only_the_leaudio_device(uint8_t conidx);
  ****************************************************************************************
  */
 void app_ui_notify_bt_nv_recored_changed(bt_bdaddr_t* mobile_addr);
+
+/**
+ ****************************************************************************************
+ * @brief Return true if need disconnect current le device on enter pairing
+ *
+ * @param[in] addr                  The LE connection address
+ ****************************************************************************************
+ */
+bool app_ui_need_disconnect_le_mob_on_pairing(const ble_bdaddr_t *addr);
 
 #endif
 

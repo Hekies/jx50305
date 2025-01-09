@@ -32,6 +32,7 @@ subdir-ccflags-y += \
 	-Iapps/audioplayers/a2dp_decoder \
 	-Imultimedia/inc/audio/process/resample/include \
 	-Imultimedia/inc/audio/process/filters/include \
+	-Iservices/multimedia/audio/process/filters/include \
 	$(BES_MULTIMEDIA_INCLUDES) \
 	$(BLUETOOTH_ADAPTER_INCLUDES) \
 	$(BES_BT_IMPL_INCLUDES) \

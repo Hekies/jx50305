@@ -65,15 +65,19 @@ export OTA_REBOOT_FLASH_REMAP ?= 0
 export SECURE_BOOT ?= 0
 ifeq ($(SECURE_BOOT),1)
 KBUILD_CPPFLAGS += -DSECURE_BOOT
-KBUILD_CPPFLAGS += -DSECURE_BOOT_WORKAROUND_SOLUTION
-export OTA_BOOT_APP_BOOT_INFO_OFFSET ?= 0x3e9000
-ifneq ($(OTA_BOOT_APP_BOOT_INFO_OFFSET), 0)
-KBUILD_CPPFLAGS += -DOTA_BOOT_APP_BOOT_INFO_OFFSET=$(OTA_BOOT_APP_BOOT_INFO_OFFSET)
+export OTA_BOOT_SIZE ?= 0x18000
+export OTA_CODE_OFFSET ?= 0x20000
+export FLASH_S_SIZE ?= 0x80000
+export OTA_SEC_BOOT_INFO_OFFSET ?= 0x18000
+ifneq ($(FLASH_S_SIZE), 0)
+KBUILD_CPPFLAGS += -DFLASH_S_SIZE=$(FLASH_S_SIZE)
+endif
+ifneq ($(OTA_SEC_BOOT_INFO_OFFSET), 0)
+KBUILD_CPPFLAGS += -DOTA_SEC_BOOT_INFO_OFFSET=$(OTA_SEC_BOOT_INFO_OFFSET)
 $(info  ******************************************************************************)
-$(info  <<<<<<------        OTA_BOOT_APP_BOOT_INFO_OFFSET $(OTA_BOOT_APP_BOOT_INFO_OFFSET)        ------>>>>>>)
+$(info  <<<<<<------        OTA_SEC_BOOT_INFO_OFFSET $(OTA_SEC_BOOT_INFO_OFFSET)        ------>>>>>>)
 $(info  ******************************************************************************)
 endif
-KBUILD_CPPFLAGS += -DOTA_BOOT_FROM_APP_FLASH_NC
 endif
 
 export FLASH_SIZE ?= 0x400000
@@ -95,23 +99,29 @@ KBUILD_CPPFLAGS += -DDOWNLOAD_UART_BANDRATE=921600
 
 ifeq ($(OTA_ENABLE),1)
 ifneq ($(filter best1501 best1502x best1502p best1306p,$(CHIP)),)
-KBUILD_CPPFLAGS += -DAPP_ENTRY_ADDRESS=0x2c018000
+export OTA_BOOT_SIZE ?= 0x18000
+export OTA_CODE_OFFSET ?= 0x18000
 else
-KBUILD_CPPFLAGS += -DAPP_ENTRY_ADDRESS=0x2c010000
+export OTA_BOOT_SIZE ?= 0x10000
+export OTA_CODE_OFFSET ?= 0x10000
 endif
-endif
-
-ifeq ($(OTA_ENABLE),0)
+else    #OTA_ENABLE
 ifeq ($(OTA_BIN_COMPRESSED),1)
 $(error "OTA_ENABLE conflicts with OTA_BIN_COMPRESSED")
 endif
-# app OTA_CODE_OFFSET should match it
-ifeq ($(CHIP),best1306)
-KBUILD_CPPFLAGS += -DAPP_ENTRY_ADDRESS=0x2c008000       #31K
+ifneq ($(filter best1306,$(CHIP)),)
+export OTA_BOOT_SIZE ?= 0x8000               #31K
+export OTA_CODE_OFFSET ?= 0x8000               #31K
 else
-KBUILD_CPPFLAGS += -DAPP_ENTRY_ADDRESS=0x2c010000
+export OTA_BOOT_SIZE ?= 0x10000
+export OTA_CODE_OFFSET ?= 0x10000
 endif
 endif
+
+export APP_ENTRY_ADDRESS ?= 0x2c000000+$(OTA_CODE_OFFSET)
+
+KBUILD_CPPFLAGS += -DOTA_CODE_OFFSET=$(OTA_CODE_OFFSET)
+KBUILD_CPPFLAGS += -DAPP_ENTRY_ADDRESS=$(APP_ENTRY_ADDRESS)
 
 export SINGLE_WIRE_DOWNLOAD ?= 1
 export UNCONDITIONAL_ENTER_SINGLE_WIRE_DOWNLOAD ?= 1
@@ -126,7 +136,7 @@ endif # REMAP
 
 ifeq ($(USER_SECURE_BOOT),1)
 ## same with next jump entry addr offset##
-export USER_SECURE_BOOT_JUMP_ENTRY_ADDR ?= 0x20000
+export USER_SECURE_BOOT_JUMP_ENTRY_ADDR ?= $(OTA_CODE_OFFSET)
 endif
 
 ifneq ($(filter best1501 best1501p best1306 best1502x,$(CHIP)),)
@@ -144,5 +154,4 @@ endif
 export DOLBY_AUDIO_ENABLE ?= 0
 ifeq ($(DOLBY_AUDIO_ENABLE),1)
 KBUILD_CPPFLAGS += -DDOLBY_AUDIO_ENABLE
-export OTA_BOOT_APP_BOOT_INFO_OFFSET := 0x3e9000
 endif

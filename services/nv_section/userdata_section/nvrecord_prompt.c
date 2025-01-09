@@ -93,6 +93,9 @@ void nv_record_prompt_parse_file(void *addr, PROMPT_IMAGE_HEADER_T *info)
 
         info->info[i].length = _read_uint32_little_endian_and_increment(&pRead);
         LOG_I("content %d len:0x%x", i, info->info[i].length);
+
+        info->info[i].crc32 = _read_uint32_little_endian_and_increment(&pRead);
+        LOG_I("content %d crc32:0x%x", i, info->info[i].crc32);
     }
 
     info->crc32 =  _read_uint32_little_endian_and_increment(&pRead);
@@ -145,7 +148,7 @@ void nv_record_prompt_rec_init(void)
     {
         flush = 1;
         //copy new packet.
-#ifndef PROMPT_IN_FLASH
+#if defined(PROMPT_IN_FLASH)&&defined(BES_OTA)
         app_prompt_apply();
 #endif
         uint32_t lock = nv_record_pre_write_operation();

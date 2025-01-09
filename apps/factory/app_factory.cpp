@@ -547,9 +547,6 @@ int app_factorymode_init(uint32_t factorymode)
     osTimerStart(app_factory_timer, 300);
     app_factorymode_send_progress(10);
 
-#ifndef BT_BUILD_WITH_CUSTOMER_HOST
-    bes_bt_app_init();
-#endif
     af_open();
     app_audio_open();
     app_overlay_open();
@@ -586,7 +583,7 @@ int app_factorymode_init(uint32_t factorymode)
     bt_drv_reg_op_key_gen_after_reset(false);
     app_factorymode_send_progress(40);
 #ifndef BT_BUILD_WITH_CUSTOMER_HOST
-    bes_bt_thread_init(false, osPriorityAboveNormal, osPriorityHigh2);
+    bt_host_init(NULL);
 #endif
     osDelay(600);
 

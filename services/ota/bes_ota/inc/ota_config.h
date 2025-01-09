@@ -38,7 +38,10 @@ extern "C"{
 #ifdef COMBO_CUSBIN_IN_FLASH
 typedef COMBO_CONTENT_INFO_T CONTENT_INFO_T;
 typedef NV_COMBO_IMAGE_INFO_T CUSTOM_IMAGE_HEADER_T;
+uint32_t _combo_bin_get_addr_by_id(uint32_t id);
+uint32_t _combo_bin_get_max_size(uint32_t id);
 #endif
+
 
 /****************************function declearation**************************/
 void bes_ota_init_handler(void);

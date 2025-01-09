@@ -136,9 +136,6 @@ bool aob_conn_start_adv(bool br_edr_support, bool discoverable, bool init_reconn
 {
     app_ble_audio_adv_enable();
 
-    // Start adv will refresh adv data, so clear RSI refresh flag
-    ble_audio_clear_adv_rsi_refresh_need_flag();
-
     ADV_FLAG_CUSTOM = 0;
     ADV_FLAG_CUSTOM |= (br_edr_support ? SIMU_BR_EDR_LE_BIT : 0);
     ADV_FLAG_CUSTOM |= (discoverable ? DISCOVERABLE_ADV_BIT : 0);

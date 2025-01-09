@@ -139,6 +139,18 @@ extern "C" {
 #define BLE_GAP_CS_SUPPORT   (0)
 #endif
 
+#ifdef CFG_APP_AHP_SERVER
+#define BLE_AHP_SERVER_SUPPORT   (1)
+#else
+#define BLE_AHP_SERVER_SUPPORT   (0)
+#endif
+
+#ifdef CFG_APP_AHP_CLIENT
+#define BLE_AHP_CLIENT_SUPPORT   (1)
+#else
+#define BLE_AHP_CLIENT_SUPPORT   (0)
+#endif
+
 #if defined(EP_1306_SMALL_CODE) && (!BLE_AUDIO_ENABLED)
 #undef BLE_GAP_CENTRAL_ROLE
 #undef BLE_GATT_CLIENT_SUPPORT

@@ -1987,9 +1987,7 @@ typedef struct {
 } gap_init_param_t;
 
 bt_status_t gap_start_general_initiating(bt_addr_type_t own_addr_type, gap_init_callback_t cb);
-bt_status_t gap_start_direct_initiating(bt_addr_type_t own_addr_type, bt_addr_type_t peer_type, const bt_bdaddr_t *peer_addr, gap_init_callback_t cb);
-bt_status_t gap_connect_ble_audio_device(bt_addr_type_t own_addr_type, bt_addr_type_t peer_type, const bt_bdaddr_t *peer_addr, gap_init_callback_t cb);
-bt_status_t gap_start_auto_initiating(const gap_init_param_t *param, gap_init_callback_t cb);
+bt_status_t gap_start_ext_initiating(const gap_init_param_t *param, bool peer_is_lea, gap_init_callback_t cb);
 bt_status_t gap_start_initiating(const gap_init_param_t *param, gap_init_callback_t cb);
 bt_status_t gap_cancel_initiating(void);
 bt_status_t gap_cancel_all_pend_initiating(bool also_cancel_curr_initiating);
@@ -2384,7 +2382,10 @@ bt_status_t gap_le_switch_link_setup_complete(const gap_le_switch_link_setup_t *
                                             gap_adv_callback_t cb);
 uint32 gap_save_ctx(uint16_t connhdl, uint8_t *buf, uint32_t buf_len);
 uint32 gap_restore_ctx(uint16_t connhdl, uint8_t *buf, uint32_t buf_len);
-
+#if (mHDT_LE_SUPPORT)
+void gap_mhdt_hci_le_rd_local_proprietary_feat_cmd();
+void gap_mhdt_hci_le_rd_remote_proprietary_feat_cmd(uint8_t conidx);
+#endif
 #ifdef __cplusplus
 }
 #endif

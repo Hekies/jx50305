@@ -2510,7 +2510,9 @@ static void NORETURN USED hal_trace_assert_dump_internal(ASSERT_DUMP_ARGS)
 
     hal_trace_flush_buffer();
 
+#ifndef ARM_CMSE
     hal_sysfreq_req(HAL_SYSFREQ_USER_INIT, HAL_CMU_FREQ_52M);
+#endif
 
     len = hal_trace_print_time(TR_LEVEL_CRITICAL, TR_MODULE_NONE, &crash_buf[0], sizeof(crash_buf));
     if (len > 0) {
@@ -3163,7 +3165,9 @@ void hal_trace_fault_dump(const uint32_t *regs, const uint32_t *extra, uint32_t 
 
     hal_trace_flush_buffer();
 
+#ifndef ARM_CMSE
     hal_sysfreq_req(HAL_SYSFREQ_USER_INIT, HAL_CMU_FREQ_52M);
+#endif
 
     len = hal_trace_print_time(TR_LEVEL_CRITICAL, TR_MODULE_NONE, &crash_buf[0], sizeof(crash_buf));
     if (len > 0) {

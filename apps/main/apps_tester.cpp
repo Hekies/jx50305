@@ -58,7 +58,7 @@ void bt_stack_test(APP_KEY_STATUS *status, void *param)
     TRACE(3,"%s %d,%d",__func__, status->code, status->event);
 
     btdrv_start_bt();
-    bes_bt_thread_init(false, osPriorityAboveNormal, osPriorityHigh2);
+    bt_host_init(NULL);
 }
 
 void bt_ble_test(APP_KEY_STATUS *status, void *param)

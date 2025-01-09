@@ -274,7 +274,12 @@ static void app_bap_bc_scan_cb_pa_data_recv(uint16_t pa_sync_hdl, const bap_bc_b
         .phy = p_periodic_adv_raw->adv.secondary_phy,
     };
 
-    app_gaf_evt_report(APP_GAF_SCAN_PA_ESTABLISHED_IND, (void *)&scan_pa_established, sizeof(scan_pa_established));
+    // Only report first time
+    if (pa_info->subgroup_info == NULL)
+    {
+        app_bap_bc_scan_set_sync_state(APP_GAF_BAP_BC_SCAN_STATE_SYNCHRONIZED);
+        app_gaf_evt_report(APP_GAF_SCAN_PA_ESTABLISHED_IND, (void *)&scan_pa_established, sizeof(scan_pa_established));
+    }
 
     if (p_base_info == NULL)
     {

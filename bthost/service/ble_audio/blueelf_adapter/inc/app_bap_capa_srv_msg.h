@@ -102,6 +102,12 @@ typedef struct app_bap_capa_srv_env
     uint8_t nb_pacs;
     /// Total number of PAC Records
     uint8_t nb_records;
+    /// Total number of PAC V2 Records
+    uint8_t nb_v2_records;
+    /// Total number of Channel capability Records
+    uint8_t nb_chan_capa_records;
+    /// Total number of Preferred Audio Configurations Records
+    uint8_t nb_pref_aud_cfg_records;
     /// Pointer to Direction information structure
     app_bap_capa_srv_dir_t dir_info[APP_GAF_DIRECTION_MAX];
     /// PAC informations (nb_pacs elements)
@@ -112,6 +118,22 @@ typedef struct app_bap_capa_srv_env
 extern "C" {
 #endif
 int app_bap_capa_srv_restore_bond_data_req(uint8_t con_lid, uint8_t cli_cfg_bf, uint8_t pac_cli_cfg_bf);
+
+int app_bap_capa_srv_add_pac_v2_record(uint8_t direction, app_gaf_codec_id_t *codec_id,
+                                       app_gaf_bap_capa_t *p_capa, app_gaf_bap_capa_metadata_t *p_metadata);
+
+int app_bap_capa_srv_delete_pac_v2_record(uint8_t record_lid);
+
+int app_bap_capa_srv_add_chan_capa_record(uint32_t channel_type, const uint8_t *p_desc_val, uint8_t val_len);
+
+int app_bap_capa_srv_delete_chan_capa_record(uint8_t record_lid);
+
+int app_bap_capa_srv_add_pref_aud_cfg_record(uint16_t use_case_id, uint16_t data_present_bits,
+                                             const app_gaf_pref_aud_cfg_data_t *p_pref_aud_cfg_data);
+
+int app_bap_capa_srv_delete_pref_aud_cfg_record(uint8_t record_lid);
+
+int app_bap_capa_srv_delete_pref_aud_cfg_record_by_use_case(uint16_t use_case_id);
 #ifdef __cplusplus
 }
 #endif

@@ -1,6 +1,6 @@
 /***************************************************************************
  *
- * Copyright 2015-2022 BES.
+ * Copyright 2015-2024 BES.
  * All rights reserved. All unpublished rights reserved.
  *
  * No part of this work may be used or reproduced in any form or by any
@@ -12,9 +12,13 @@
  * BES. which is protected by copyright, trade secret,
  * trademark and other intellectual property rights.
  *
+ * @brief Bluetooth Application Programming Interface.
+ *
  ****************************************************************************/
 #ifndef __BLUETOOTH_BT_API_H__
 #define __BLUETOOTH_BT_API_H__
+
+/****************************** header include ********************************/
 #include "tgt_hardware.h"
 #include "bt_common_define.h"
 #include "source_common_define.h"
@@ -39,5 +43,39 @@
 #include "app_btgatt.h"
 #endif
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/***************************** external declaration *****************************/
+
+/***************************** macro defination *******************************/
+
+/*****************************  type defination ********************************/
+
+/*****************************  function declaration ****************************/
+/**
+ ***************************************************************************
+ * @brief Bluetooth host initialization
+ * @param[in]  : init_done_cb, initialization completed callback function
+ * @param[out] : none
+ * @return: error code, see@bt_status_t
+ ***************************************************************************
+ */
+bt_status_t bt_host_init(void (*init_done_cb)());
+
+/**
+ ***************************************************************************
+ * @brief Bluetooth host deinitialization
+ * @param[in]  : none
+ * @param[out] : none
+ * @return: error code, see@bt_status_t
+ ***************************************************************************
+ */
+bt_status_t bt_host_deinit();
+
+#ifdef __cplusplus
+}
+#endif
 #endif /* __BLUETOOTH_BT_API_H__ */
 

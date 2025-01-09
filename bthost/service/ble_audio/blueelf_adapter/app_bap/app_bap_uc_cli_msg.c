@@ -298,7 +298,8 @@ static void app_bap_uc_cli_tx_stream_stop(app_bap_ascc_ase_t *p_ase_info)
         cis_stream_stopped.ase_lid = p_ase_info->ase_lid;
         cis_stream_stopped.cis_hdl = p_ase_info->cis_hdl;
         cis_stream_stopped.direction = APP_GAF_DIRECTION_SINK;
-        app_gaf_mobile_evt_report(APP_GAF_ASCC_CIS_STREAM_STOPPED_IND, (void *)&cis_stream_stopped, sizeof(app_gaf_ascc_cis_stream_stopped_t));
+        app_gaf_mobile_evt_report(APP_GAF_ASCC_CIS_STREAM_STOPPED_IND, (void *)&cis_stream_stopped,
+                                  sizeof(app_gaf_ascc_cis_stream_stopped_t));
     }
 }
 
@@ -354,7 +355,8 @@ static void app_bap_uc_cli_rx_stream_stop(app_bap_ascc_ase_t *p_ase_info)
         cis_stream_stopped.cis_hdl = p_ase_info->cis_hdl;
         cis_stream_stopped.con_lid = p_ase_info->con_lid;
         cis_stream_stopped.direction = APP_GAF_DIRECTION_SRC;
-        app_gaf_mobile_evt_report(APP_GAF_ASCC_CIS_STREAM_STOPPED_IND, (void *)&cis_stream_stopped, sizeof(app_gaf_ascc_cis_stream_stopped_t));
+        app_gaf_mobile_evt_report(APP_GAF_ASCC_CIS_STREAM_STOPPED_IND, (void *)&cis_stream_stopped,
+                                  sizeof(app_gaf_ascc_cis_stream_stopped_t));
         _rx_dp_itf->cb_stop(p_ase_info->cis_hdl, 0);
     }
 }
@@ -688,7 +690,8 @@ int app_bap_uc_cli_update_metadata(uint8_t ase_lid, app_gaf_bap_cfg_metadata_t *
 
     gen_aud_init_metadata(&p_ase_upd_md_param->u_param.update_metadata.metadata);
 
-    p_ase_upd_md_param->u_param.update_metadata.metadata.basic_metadata.streaming_audio_context = metadata->param.context_bf;
+    p_ase_upd_md_param->u_param.update_metadata.metadata.basic_metadata.streaming_audio_context =
+        metadata->param.context_bf;
     p_ase_upd_md_param->u_param.update_metadata.metadata.add_metadata.len = metadata->add_metadata.len;
 
     memcpy(&p_ase_upd_md_param->u_param.update_metadata.metadata.add_metadata.data[0], metadata->add_metadata.data,
@@ -756,9 +759,21 @@ int app_bap_uc_cli_stream_release(uint8_t ase_lid)
     return bap_uc_cli_ase_operation(ASCS_OPCODE_RELEASE, &ase_release_param);
 }
 
-int app_bap_uc_cli_configure_qos(uint8_t ase_lid, uint8_t grp_lid)
+int app_bap_uc_cli_configure_qos(uint8_t ase_lid, uint8_t grp_lid, uint16_t max_sdu_size)
 {
     app_bap_ascc_ase_t *p_ase_info = app_bap_uc_cli_get_ase_info_by_ase_lid(ase_lid);
+
+    if (p_ase_info == NULL)
+    {
+        LOG_E("app_bap cli config qos get ase err:%d ", ase_lid);
+        return BT_STS_NOT_FOUND;
+    }
+
+    if (max_sdu_size != 0)
+    {
+        LOG_I("app_bap cli config qos use external max sdu size: %d", max_sdu_size);
+        p_ase_info->qos_cfg.max_sdu_size = max_sdu_size;
+    }
 
     LOG_I("app_bap uc cli config qos grp id %d ase id %d cis id %d",
           p_app_ascc_env->grp_info.cig_grp_lid, p_ase_info->ase_lid, p_ase_info->cis_id);
@@ -960,6 +975,79 @@ int app_bap_uc_cli_configure_codec(uint8_t ase_lid, uint8_t cis_id,
     return BT_STS_INVALID_PARM;
 }
 
+int app_bap_uc_cli_configure_codec_with_cfg(uint8_t ase_lid, uint8_t cis_id,
+                                            const app_gaf_codec_id_t *codec_id,
+                                            const app_gaf_bap_cfg_t *p_cfg)
+{
+    if (codec_id == NULL || p_cfg == NULL)
+    {
+        return BT_STS_INVALID_PARM;
+    }
+
+    app_bap_ascc_ase_t *p_ase_info = app_bap_uc_cli_get_ase_info_by_ase_lid(ase_lid);
+
+    if ((p_ase_info) && (ASCS_ASE_STATE_QOS_CONFIGURED >= p_ase_info->ase_state))
+    {
+        LOG_I("Config codec with cfg, con_lid:%d, ase_instance_idx:%d", p_ase_info->con_lid,
+              p_ase_info->ase_instance_idx);
+
+        // Assign cis id for qos cfg use
+        p_ase_info->cis_id = cis_id;
+        memcpy(&p_ase_info->codec_id, codec_id, sizeof(app_gaf_codec_id_t));
+
+        if (p_ase_info->p_cfg != NULL)
+        {
+            app_gaf_free_buff(p_ase_info->p_cfg);
+        }
+
+        /// alloc mem for ase-bap_cfg
+        p_ase_info->p_cfg = (app_gaf_bap_cfg_t *)app_gaf_malloc_buff(sizeof(app_gaf_bap_cfg_t) + p_cfg->add_cfg.len);
+
+        if (NULL == p_ase_info->p_cfg)
+        {
+            LOG_W("app_bap uc cli ase codec_cfg with cfg malloc failed");
+            return BT_STS_NO_RESOURCES;
+        }
+
+        memcpy(p_ase_info->p_cfg, p_cfg, sizeof(app_gaf_bap_cfg_t) + p_cfg->add_cfg.len);
+
+        /***************************** Call ASCC directly *******************************/
+        bap_uc_cli_ase_op_param_t *p_param =
+            (bap_uc_cli_ase_op_param_t *)app_gaf_malloc_buff(sizeof(bap_uc_cli_ase_op_param_t) + p_ase_info->p_cfg->add_cfg.len);
+
+        if (p_param == NULL)
+        {
+            return BT_STS_NO_RESOURCES;
+        }
+
+        p_param->con_lid = p_ase_info->con_lid;
+        p_param->ase_id = p_ase_info->ase_instance_idx;
+        p_param->u_param.cfg_codec.tgt_phy = p_app_ascc_env->phy;
+#ifdef LC3PLUS_SUPPORT
+        /// LC3plus Reliable support first, @see LC3plus High Resolution Spec
+        p_param->u_param.cfg_codec.tgt_latency = APP_GAF_BAP_UC_TGT_LATENCY_RELIABLE;
+#else
+        p_param->u_param.cfg_codec.tgt_latency = APP_GAF_BAP_UC_TGT_LATENCY_LOWER;
+#endif
+        memcpy(p_param->u_param.cfg_codec.codec_id, p_ase_info->codec_id.codec_id, sizeof(p_ase_info->codec_id.codec_id));
+        // Codec Cfg
+        p_param->u_param.cfg_codec.codec_cfg_param.basic_cc_param = *(gen_aud_codec_cfg_param_t *)(&p_ase_info->p_cfg->param);
+        p_param->u_param.cfg_codec.codec_cfg_param.add_cc_param.len = p_ase_info->p_cfg->add_cfg.len;
+        memcpy(p_param->u_param.cfg_codec.codec_cfg_param.add_cc_param.data,
+               p_ase_info->p_cfg->add_cfg.data, p_ase_info->p_cfg->add_cfg.len);
+
+        app_bap_cfg_print(p_ase_info->p_cfg);
+
+        uint16_t status = bap_uc_cli_ase_operation(ASCS_OPCODE_CFG_CODEC, p_param);
+
+        app_gaf_free_buff(p_param);
+
+        return status;
+    }
+
+    return BT_STS_INVALID_PARM;
+}
+
 int app_bap_uc_cli_set_test_mode(bool enable)
 {
     p_app_ascc_env->tm_enable = enable;
@@ -1030,7 +1118,7 @@ static void app_bap_ascc_cb_set_cfg_cmp_evt(uint8_t con_lid, uint8_t char_type, 
 static void app_bap_ascc_cb_ase_err_state_ind(uint8_t con_lid, uint8_t ase_id, uint8_t ase_state,
                                               uint16_t err_code)
 {
-    LOG_E("ase err occure!!!, release all");
+    LOG_E("ase err occured!!!, release all");
 
     if (!app_bap_uc_cli_is_already_bonded(con_lid))
     {
@@ -1151,7 +1239,7 @@ static void app_bap_ascc_cb_ase_codec_cfg_state_ind(uint8_t con_lid, uint8_t ase
     // ase stm also should update, when it is idle state, ase stm is NULL
     if (p_ase_info->p_cfg == NULL)
     {
-        uint8_t add_cc_len = p_codec_cfg->p_add_cc_param != NULL ? p_codec_cfg->p_add_cc_param->len : 0;
+        uint8_t add_cc_len = p_codec_cfg->add_cc_param_ptr.data != NULL ? p_codec_cfg->add_cc_param_ptr.len : 0;
 
         /// alloc mem for ase-bap_cfg
         p_ase_info->p_cfg = (app_gaf_bap_cfg_t *)app_gaf_malloc_buff(sizeof(*p_ase_info->p_cfg) + add_cc_len);
@@ -1167,8 +1255,8 @@ static void app_bap_ascc_cb_ase_codec_cfg_state_ind(uint8_t con_lid, uint8_t ase
 
         if (add_cc_len != 0)
         {
-            memcpy(&p_ase_info->p_cfg->add_cfg, p_codec_cfg->p_add_cc_param,
-                   sizeof(p_ase_info->p_cfg->add_cfg) + add_cc_len);
+            p_ase_info->p_cfg->add_cfg.len = add_cc_len;
+            memcpy(p_ase_info->p_cfg->add_cfg.data, p_codec_cfg->add_cc_param_ptr.data, add_cc_len);
         }
     }
 

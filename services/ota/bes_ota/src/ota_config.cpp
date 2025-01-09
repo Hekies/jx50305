@@ -61,9 +61,16 @@ extern uint32_t __userdata_end[];
 #ifdef COMBO_CUSBIN_IN_FLASH
 static CONTENT_INFO_T* combo_info = NULL;
 
-static FLASH_MODULE_INFO_T combo_flash_mapping_table[COMBO_INFO_NUM_MAX] = { \
-    {NORFLASH_API_MODULE_ID_OTA,COMBO_SOC_FW,(OTA_FLASH_LOGIC_ADDR+NEW_IMAGE_FLASH_OFFSET),(uint32_t)__flash_end},\
-    {NORFLASH_API_MODULE_ID_TEST2,COMBO_MCU_FW,(uint32_t)__combo_start,(uint32_t)__combo_end},\
+static FLASH_MODULE_INFO_T combo_flash_mapping_table[COMBO_INFO_NUM_MAX] = {
+    {NORFLASH_API_MODULE_ID_OTA,COMBO_SOC_FW,(OTA_FLASH_LOGIC_ADDR+NEW_IMAGE_FLASH_OFFSET),(uint32_t)__flash_end},
+    {NORFLASH_API_MODULE_ID_TEST2,COMBO_MCU_FW,(uint32_t)__combo_start,(uint32_t)__combo_end},
+    #ifdef ARM_CMNS
+    {NORFLASH_API_MODULE_ID_OTA,COMBO_TZ_NSB,(OTA_FLASH_LOGIC_ADDR+NEW_IMAGE_FLASH_OFFSET),(uint32_t)__flash_end},
+    {NORFLASH_API_MODULE_ID_OTA,COMBO_TZ_SB,OTA_FLASH_LOGIC_ADDR,(uint32_t)FLASH_S_SIZE},
+    #endif
+    #ifdef PROMPT_IN_FLASH
+    {NORFLASH_API_MODULE_ID_OTA, COMBO_PROMPT,(uint32_t)__prompt_start,(uint32_t)__prompt_end},   
+    #endif
 };
 #endif
 /****************************function defination****************************/
@@ -107,6 +114,9 @@ static void _parse_custom_image(void *addr, CUSTOM_IMAGE_HEADER_T *info)
 
         info->info[i].length = _read_uint32_little_endian_and_increment(&pRead);
         LOG_D("content %d len:0x%x", i, info->info[i].length);
+
+        info->info[i].crc32 = _read_uint32_little_endian_and_increment(&pRead);
+        LOG_D("content %d crc32:0x%x", i, info->info[i].crc32);
     }
 
     info->crc32 =  _read_uint32_little_endian_and_increment(&pRead);
@@ -242,6 +252,7 @@ static void _register_firmware_user(void)
 }
 #endif
 
+#ifndef ARM_CMNS    // boot info in cmse if tz is enabled
 static void _register_bootinfo_user(void)
 {
     LOG_D("%s", __func__);
@@ -250,19 +261,16 @@ static void _register_bootinfo_user(void)
     info.user = BES_OTA_USER_BOOTUP_INFO;
     info.norflashId = NORFLASH_API_MODULE_ID_BOOTUP_INFO;
     info.startAddr = ota_common_get_boot_info_flash_offset();
-#ifndef OTA_BOOT_USE_FLASH_NC_SECTION
+
     info.length = norflash_api_get_sector_size(HAL_FLASH_ID_0);
     info.start = NULL;
-#else
-    info.length = ota_common_get_boot_info_secion_size();
-    info.start = ota_app_boot_info_rebuild;
 
-#endif	
     info.reception_done = NULL;
     info.apply = NULL;
 
     ota_control_register_ota_user(info);
 }
+#endif
 
 static void _register_upgradelog_user(void)
 {
@@ -281,7 +289,7 @@ static void _register_upgradelog_user(void)
 }
 
 #ifdef COMBO_CUSBIN_IN_FLASH
-static uint32_t _combo_bin_get_addr_by_id(uint32_t id)
+uint32_t _combo_bin_get_addr_by_id(uint32_t id)
 {
     uint8_t index = 0;
 
@@ -292,6 +300,22 @@ static uint32_t _combo_bin_get_addr_by_id(uint32_t id)
         if(id == combo_flash_mapping_table[index].FwId)
         {
             return combo_flash_mapping_table[index].StartAddr;
+        }
+    }
+    return 0;
+}
+
+uint32_t _combo_bin_get_max_size(uint32_t id)
+{
+    uint8_t index = 0;
+
+    //LOG_D("%s:fw id %x", __func__,id);
+
+    for(index = 0; index < COMBO_INFO_NUM_MAX ; index++)
+    {
+        if(id == combo_flash_mapping_table[index].FwId)
+        {
+            return combo_flash_mapping_table[index].EndAddr - combo_flash_mapping_table[index].StartAddr;
         }
     }
     return 0;
@@ -351,8 +375,8 @@ static uint8_t _combo_bin_package_process(uint8_t evt_type,uint8_t* parm0,uint32
 static void _combobin_package_apply(uint32_t startAddr, uint32_t imageLen)
 {
     LOG_D("%s", __func__);
-    nv_record_combo_bin_clear_info();
     ota_update_info();
+    nv_record_combo_bin_clear_info();
     ota_check_and_reboot_to_use_new_image();
 }
 
@@ -382,8 +406,10 @@ void bes_ota_init_handler(void)
     _register_firmware_user();
 #endif
 
+#ifndef ARM_CMNS    // boot info in cmse if tz is enabled
     /// register bootup info user
     _register_bootinfo_user();
+#endif
 
     /// register upgrade log user
     _register_upgradelog_user();
@@ -395,7 +421,5 @@ void bes_ota_init_handler(void)
 #ifdef COMBO_CUSBIN_IN_FLASH
     _register_cusfirmware_user();
 #endif
-#ifdef SECURE_BOOT_WORKAROUND_SOLUTION
-    ota_boot_info_env_setup_for_secure_boot();
-#endif
+
 }

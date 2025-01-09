@@ -140,7 +140,7 @@ uint32_t nv_record_combo_bin_get_datalen(uint8_t id)
     return pcombo->info[id -1].length;
 }
 
-uint32_t nv_record_combo_bin_get_crc32(void)
+uint32_t nv_record_combo_bin_get_whole_crc32(void)
 {
     NV_COMBO_IMAGE_INFO_T *pcombo= nvrecord_combo_p;
     return pcombo->crc32;
@@ -150,5 +150,11 @@ uint32_t nv_record_combo_bin_get_fw_id(uint8_t id)
 {
     NV_COMBO_IMAGE_INFO_T *pcombo= nvrecord_combo_p;
     return pcombo->info[id -1].id;
+}
+
+uint32_t nv_record_combo_bin_get_id_crc32(uint8_t id)
+{
+    NV_COMBO_IMAGE_INFO_T *pcombo= nvrecord_combo_p;
+    return pcombo->info[id -1].crc32;
 }
 #endif

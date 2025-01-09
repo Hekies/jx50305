@@ -18,10 +18,6 @@ ifeq ($(BLE), 1)
 OTA_LIB_NAME := $(OTA_LIB_NAME)_ble
 endif
 
-ifeq ($(SECURE_BOOT_WORKAROUND_SOLUTION), 1)
-OTA_LIB_NAME := $(OTA_LIB_NAME)_scboot
-endif
-
 $(OTA_LIB_NAME)-y := $(src_obj)
 
 obj-y += $(OTA_LIB_NAME).a

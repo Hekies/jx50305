@@ -204,6 +204,8 @@ audio_focus_req_info_t* app_audio_focus_ctrl_stack_find_specific_focus(int index
 
 AUDIO_USAGE_TYPE_E app_audio_get_curr_audio_focus_type();
 
+uint8_t app_audio_get_curr_audio_focus_audio_type();
+
 void app_audio_focus_insert_blow_top_focus(audio_focus_req_info_t* requester);
 
 audio_focus_req_info_t* app_audio_get_curr_audio_focus();

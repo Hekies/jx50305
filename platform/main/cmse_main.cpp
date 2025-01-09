@@ -21,6 +21,7 @@
 #include "hal_timer.h"
 #include "hal_trace.h"
 #include "hal_sec.h"
+#include "hal_cmu.h"
 #include "hwtimer_list.h"
 #include "main_entry.h"
 #include "pmu.h"
@@ -31,6 +32,7 @@
 #include "norflash_cfg.h"
 #include <arm_cmse.h>
 #include "cmse/tz_trace_s.h"
+#include "cmse/tz_flash.h"
 
 #include "partition_ARMCM33.h"
 #include "mpc.h"
@@ -95,6 +97,8 @@ int MAIN_ENTRY(void)
 #endif
     hal_trace_open(transport);
 #endif
+
+    sec_flash_init(HAL_FLASH_ID_0);
 
 #ifdef RTOS
 #if !(defined(ROM_BUILD) || defined(PROGRAMMER))

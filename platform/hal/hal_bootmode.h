@@ -74,7 +74,6 @@ extern "C" {
 #ifdef SDK_WITH_USER_PROGRAM
 #define HAL_SW_BOOTMODE_REBOOT_TWS_ON           (1 << 29)
 #endif
-
 #ifdef TOTA_FACTORY_USED
 #define HAL_SW_BOOTMODE_TOTA_REBOOT             (1 << 31)
 #endif

@@ -171,7 +171,7 @@ extern "C" {
 #error "Bad RAM_SIZE"
 #endif
 #else
-#if defined(CP_IN_SAME_EE)
+#if defined(CP_IN_SAME_EE) || defined(CP_AS_SUBSYS)
 #define RAM_NORM_SIZE                                (RAM_TOTAL_SIZE - RAMCP_SIZE - RAMCPX_SIZE)
 #else
 #define RAM_NORM_SIZE                                (RAM_TOTAL_SIZE)
@@ -181,13 +181,14 @@ extern "C" {
 #if defined(ARM_CMSE) || defined(ARM_CMNS)
 /*MPC: SRAM block size: 0x8000, FLASH block size 0x40000*/
 #ifdef LARGE_SE_RAM
-#define RAM_S_SIZE                              0x00038000
+#define RAM_S_SIZE                              0x00037000
+#define RAM_NSC_SIZE                            0x08000
 #else
-#define RAM_S_SIZE                              0x00018000
+#define RAM_S_SIZE                              0x00020000
+#define RAM_NSC_SIZE                            0x08000
 #endif
-#define RAM_NSC_SIZE                            0
 #ifndef FLASH_S_SIZE
-#define FLASH_S_SIZE                            0x00040000
+#define FLASH_S_SIZE                            0x00080000
 #endif
 
 #undef RAM_BASE
@@ -202,9 +203,9 @@ extern "C" {
 #undef RAM_NORM_SIZE
 
 #define RAMCPX_BASE                             (RAMX0_BASE + RAM_S_SIZE + RAM_NSC_SIZE)
-#define RAMCPX_SIZE                             0x20000
+#define RAMCPX_SIZE                             0x10000
 #define RAMCP_BASE                              (RAM0_BASE + RAM_S_SIZE + RAM_NSC_SIZE + RAMCPX_SIZE)
-#define RAMCP_SIZE                              0x20000
+#define RAMCP_SIZE                              0x40000
 #define RAM_NS_BASE                             (RAMCP_BASE + RAMCP_SIZE)
 #define RAMX_NS_BASE                            (RAMCPX_BASE + RAMCPX_SIZE + RAMCP_SIZE)
 #define RAM_NS_SIZE                             (RAM7_BASE + RAM7_SIZE - RAM_NORM_BASE)
@@ -525,7 +526,6 @@ extern "C" {
 #define GPADC_SAR_INPUT_BUF_CTRL
 #define GPADC_VBAT_VOLT_DIV                     5
 #define APP_BATTERY_GPADC_CH_NUM                HAL_GPADC_CHAN_6
-#define GPIO_HAS_BOTH_EDGE_IRQ
 #define PAGE_SPY_HAS_IRQ
 #define DCDC_CLOCK_CONTROL
 #define PWRKEY_IRQ_IN_PMU

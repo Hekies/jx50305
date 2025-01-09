@@ -827,14 +827,6 @@ typedef struct {
     APP_BLE_CORE_GLOBAL_HANDLER_FUNC func;
 } ble_event_handler_t;
 
-void bes_ble_stack_init(void);
-
-void bes_ble_ke_event_schedule(void);
-
-void bes_ble_reset_start(void);
-
-void bes_ble_init_ble_name(const char *name);
-
 #ifdef __cplusplus
 }
 #endif

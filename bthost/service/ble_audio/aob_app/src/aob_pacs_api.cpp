@@ -29,7 +29,6 @@
 
 #include "aob_pacs_api.h"
 #include "aob_mgr_gaf_evt.h"
-#include "app_gaf_common.h"
 #include "app_gaf_define.h"
 #include "ble_audio_define.h"
 #include "app_gaf_custom_api.h"
@@ -41,19 +40,10 @@
 /************************private macro defination***************************/
 
 #ifndef LC3PLUS_SUPPORT
-#ifdef NO_DEFINE_SOURCE_PAC_NON_AUDIO_CHAR
 /// lc3 sink pac_lid
 #define AOB_LC3_SINK_PAC_LID       (0x00)
 /// non sink pac_lid
 #define AOB_LC3_SRC_PAC_LID        (0x01)
-/// lc3 src pac_lid
-#define AOB_NON_AUDIO_SRC_PAC_LID  (0x02)
-#else
-/// lc3 sink pac_lid
-#define AOB_LC3_SINK_PAC_LID      (0x00)
-/// lc3 source pac_lid
-#define AOB_LC3_SRC_PAC_LID       (0x01)
-#endif /// NO_DEFINE_SOURCE_PAC_NON_AUDIO_CHAR
 #else
 /// lc3 sink pac_lid
 #define AOB_LC3_SINK_PAC_LID      (0x00)
@@ -148,23 +138,63 @@ void aob_pacs_add_src_pac_record(aob_codec_id_t *codec_id, aob_codec_capa_t *p_c
     app_bap_capa_srv_add_pac_record(pac_lid, (app_gaf_codec_id_t *)codec_id,  p_codec_capa->capa, p_codec_capa->metadata);
 }
 
-#ifdef NO_DEFINE_SOURCE_PAC_NON_AUDIO_CHAR
-void aob_call_if_add_no_audio_src_capa(aob_codec_id_t *codec_id, aob_lc3_capa_t* p_codec_capa)
+void aob_pacs_add_chan_capa_record(uint32_t channel_type, const uint8_t *p_desc_val, uint8_t val_len)
 {
-    LOG_D("%s codec capa_len:%d  meta_len:%d", __func__, p_codec_capa->capa->add_capa.len, p_codec_capa->metadata->add_metadata.len);
-    app_bap_capa_srv_add_pac_record(AOB_NON_AUDIO_SRC_PAC_LID, (app_gaf_codec_id_t *)codec_id,
-        p_codec_capa->capa, p_codec_capa->metadata);
+    if (p_desc_val == NULL || val_len == 0)
+    {
+        LOG_E("%s invalid param", __func__);
+        return;
+    }
+
+    app_bap_capa_srv_add_chan_capa_record(channel_type, p_desc_val, val_len);
 }
-#endif
+
+void aob_pacs_add_pref_aud_cfg_record(uint16_t use_case_id, uint16_t data_present_bits,
+                                             const app_gaf_pref_aud_cfg_data_t *p_pref_aud_cfg_field)
+{
+    if (data_present_bits == 0 || p_pref_aud_cfg_field == NULL)
+    {
+        LOG_E("%s invalid param", __func__);
+        return;
+    }
+
+    app_bap_capa_srv_add_pref_aud_cfg_record(use_case_id, data_present_bits, p_pref_aud_cfg_field);
+}
+
+void aob_pacs_del_pref_aud_cfg_record(uint16_t use_case_id)
+{
+    app_bap_capa_srv_delete_pref_aud_cfg_record_by_use_case(use_case_id);
+}
+
+void aob_pacs_add_sink_pac_v2_record(aob_codec_id_t *codec_id, aob_codec_capa_t *p_codec_capa)
+{
+    if (codec_id == NULL || p_codec_capa == NULL || p_codec_capa->capa == NULL)
+    {
+        LOG_E("%s invalid param", __func__);
+        return;
+    }
+
+    app_bap_capa_srv_add_pac_v2_record(APP_GAF_DIRECTION_SINK, (app_gaf_codec_id_t *)codec_id,
+                                       p_codec_capa->capa, p_codec_capa->metadata);
+}
+
+void aob_pacs_add_src_pac_v2_record(aob_codec_id_t *codec_id, aob_codec_capa_t *p_codec_capa)
+{
+    if (codec_id == NULL || p_codec_capa == NULL || p_codec_capa->capa == NULL)
+    {
+        LOG_E("%s invalid param", __func__);
+        return;
+    }
+
+    app_bap_capa_srv_add_pac_v2_record(APP_GAF_DIRECTION_SRC, (app_gaf_codec_id_t *)codec_id,
+                                       p_codec_capa->capa, p_codec_capa->metadata);
+}
 
 void aob_pacs_clear_all_src_capa(void)
 {
     app_bap_capa_srv_clear_pac_record(AOB_LC3_SRC_PAC_LID);
 #ifdef LC3PLUS_SUPPORT
     app_bap_capa_srv_clear_pac_record(AOB_LC3PLUS_SRC_PAC_LID);
-#endif
-#ifdef NO_DEFINE_SOURCE_PAC_NON_AUDIO_CHAR
-    app_bap_capa_srv_clear_pac_record(AOB_NON_AUDIO_SRC_PAC_LID);
 #endif
 }
 

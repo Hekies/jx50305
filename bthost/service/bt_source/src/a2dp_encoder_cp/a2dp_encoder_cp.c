@@ -32,7 +32,9 @@
 #define CP_IN_FRAME_CNT                 100
 #define CP_OUT_FRAME_CNT                3
 
+#ifndef CP_IN_CACHE_SIZE
 #define CP_IN_CACHE_SIZE                (1024 * 10)
+#endif
 
 #define CP_HEAP_MIN_SIZE                (1024 * 64)
 

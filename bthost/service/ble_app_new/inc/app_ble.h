@@ -122,7 +122,6 @@ typedef struct {
     bool ble_stub_adv_enable;
     uint8_t default_tx_pref_phy_bits;
     uint8_t default_rx_pref_phy_bits;
-    nvrec_appmode_e app_mode;
     ble_smp_require_t *p_smp_req[BLE_CONNECTION_MAX];
     uint16_t curr_mtu_size[BLE_CONNECTION_MAX];
     const char *ble_dev_name;
@@ -359,7 +358,7 @@ typedef bool (*app_ble_adv_activity_func)(ble_adv_activity_t *adv);
 void app_ble_init(void);
 const gap_ext_func_cbs_t *const app_ble_get_gap_ext_callbacks(void);
 ble_global_t *ble_get_global(void);
-void app_ble_ready_and_init_done(nvrec_appmode_e mode);
+void app_ble_ready_and_init_done();
 void app_ble_core_evt_cb_register(APP_BLE_CORE_EVENT_CALLBACK cb);
 void app_ble_core_evt_cb_unregister(APP_BLE_CORE_EVENT_CALLBACK cb);
 void app_ble_core_register_global_handler_ind(APP_BLE_CORE_GLOBAL_HANDLER_FUNC handler);
@@ -375,9 +374,9 @@ void app_ble_gap_get_specifc_record_callback_register(bool (*ble_get_specific_re
 void app_ble_gatt_get_specifc_hash_callback_register(void (*ble_get_specific_hash)(uint16_t, uint8_t **));
 void app_sec_reg_dist_lk_bit_set_callback(set_rsp_dist_lk_bit_field_func callback);
 void *app_sec_reg_dist_lk_bit_get_callback(void);
-void app_ble_start_connect(const ble_bdaddr_t *peer_addr, uint8_t ia_rpa_npa);
-void app_ble_connect_ble_audio_device(const ble_bdaddr_t *peer_addr, uint8_t ia_rpa_npa);
-void app_ble_start_auto_connect(const ble_bdaddr_t *addr_list, uint16_t list_size, uint8_t ia_rpa_npa, uint32_t connect_time);
+bt_status_t app_ble_start_connect(const ble_bdaddr_t *peer_addr, uint8_t ia_rpa_npa);
+bt_status_t app_ble_connect_ble_audio_device(const ble_bdaddr_t *peer_addr, uint8_t ia_rpa_npa, uint32_t connect_time);
+bt_status_t app_ble_start_auto_connect(const ble_bdaddr_t *addr_list, uint16_t list_size, uint8_t ia_rpa_npa, uint32_t connect_time);
 void app_ble_cancel_connecting(void);
 void app_ble_disconnect(uint16_t connhdl);
 void app_ble_disconnect_all(void);
@@ -420,7 +419,7 @@ void app_ble_dt_set_local_name(gap_adv_param_t *adv_param, const char *cust_le_n
 void app_ble_parse_out_adv_data_service_uuid(BLE_ADV_PARAM_T *data, gap_dt_buf_t *out_uuid_16, gap_dt_buf_t *out_uuid_128);
 void app_ble_parse_out_scan_rsp_service_uuid(BLE_ADV_PARAM_T *data, gap_dt_buf_t *out_uuid_16, gap_dt_buf_t *out_uuid_128);
 BLE_ADV_ACTIVITY_USER_E app_ble_param_get_actv_user_from_adv_user(BLE_ADV_USER_E user);
-void app_ble_param_set_adv_interval(BLE_ADV_INTERVALREQ_USER_E adv_intv_user, BLE_ADV_USER_E adv_user, uint32_t interval);
+void app_ble_param_set_adv_interval(BLE_ADV_INTERVALREQ_USER_E adv_intv_user, BLE_ADV_USER_E adv_user, uint32_t interval_ms);
 void app_ble_force_switch_adv(enum BLE_ADV_SWITCH_USER_E user, bool enable_adv);
 bool app_ble_is_connection_on_by_addr(uint8_t *addr);
 int app_ble_server_callback_api(uintptr_t connhdl, gap_adv_event_t event, gap_adv_callback_param_t param);
@@ -473,6 +472,10 @@ uint32_t app_ble_restore_ctx(uint8_t conidx, uint8_t *buf, uint16_t buf_len);
 void app_ble_adv_set_param(BLE_ADV_PARAM_T *param, uint8_t user);
 ble_adv_activity_t *app_ble_adv_get_param(BLE_ADV_ACTIVITY_USER_E actv_user);
 
+#if (mHDT_LE_SUPPORT)
+void app_ble_mhdt_hci_le_rd_local_proprietary_feat_cmd();
+void app_ble_mhdt_hci_le_rd_remote_proprietary_feat_cmd(uint8_t conidx);
+#endif
 #ifdef __cplusplus
 }
 #endif

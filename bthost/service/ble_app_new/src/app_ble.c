@@ -16,6 +16,7 @@
 #ifdef BLE_HOST_SUPPORT
 #undef MOUDLE
 #define MOUDLE APP_BLE
+#include "bluetooth_ble_api.h"
 #include "apps.h"
 #include "app_ble.h"
 #include "app_a2dp.h"
@@ -34,6 +35,7 @@
 #include "app_tws_ibrt.h"
 #include "app_tws_ibrt_conn_api.h"
 #if BLE_AUDIO_ENABLED
+#include "aob_gaf_api.h"
 #include "app_ui_api.h"
 #include "gaf_service.h"
 #endif
@@ -58,7 +60,6 @@
 #include "bt_mesh_ble_export.h"
 #endif
 
-#define APP_BLE_GAP_STACK_READY 0x02 // STACK_READY_BLE
 #ifndef ADV_DATA_LEN
 #define ADV_DATA_LEN                    (0x1F)
 #endif
@@ -526,6 +527,8 @@ void app_ble_add_dev_to_rpa_list_in_controller(const ble_bdaddr_t *ble_addr, con
     }
 
     gap_resolving_list_add((bt_addr_type_t)ble_addr->addr_type, (bt_bdaddr_t *)ble_addr->addr, irk, true, false);
+
+    app_ble_refresh_adv_state_generic();
 }
 
 void app_ble_add_devices_info_to_resolving(void)
@@ -848,24 +851,6 @@ bool app_ble_check_device_master_role(void)
 #endif
 }
 
-static void app_ble_connection_encrypted(gap_conn_param_t *encrypted)
-{
-    if (app_ble_check_device_master_role())
-    {
-#if defined(ANCC_ENABLED)
-        ble_ancc_start_discover(encrypted->connhdl);
-#endif
-
-#if defined(BLE_HID_HOST)
-        ble_hid_host_start_discover(encrypted->connhdl);
-#endif
-
-#if defined (BLE_IAS_ENABLED)
-        ble_iac_start_discover(encrypted->connhdl);
-#endif
-    }
-}
-
 // bit mask of the existing conn param modes
 static uint32_t existingBleConnParamModes[BLE_CONNECTION_MAX] = {0};
 
@@ -907,7 +892,11 @@ typedef struct {
 static bool app_ble_update_conn_foreach(gap_conn_item_t *conn, void *priv)
 {
     app_ble_updata_conn_param_t *p = (app_ble_updata_conn_param_t *)priv;
-    app_ble_update_conn_param_mode_of_specific_connection(conn->con_idx, p->mode, p->enable);
+    // Only update le acl
+    if (conn->conn_type == HCI_CONN_TYPE_LE_ACL)
+    {
+        app_ble_update_conn_param_mode_of_specific_connection(conn->con_idx, p->mode, p->enable);
+    }
     return gap_continue_loop;
 }
 
@@ -935,6 +924,12 @@ void app_ble_update_conn_param_mode_of_specific_connection(uint8_t con_idx, BLE_
     const BLE_CONN_PARAM_CONFIG_T *pConfig = &ble_conn_param_config[mode];
     uint8_t conidx = gap_zero_based_conidx(con_idx);
     uint32_t index = 0;
+
+    if (conidx > BLE_CONNECTION_MAX)
+    {
+        CO_LOG_ERR_1(BT_STS_INVALID_CONNECTION, conidx);
+        return;
+    }
 
     CO_LOG_INFO_4(BT_STS_CONN_STATUS, conidx, existingBleConnParamModes[conidx], mode, enable);
 
@@ -1182,7 +1177,27 @@ static void app_ble_stack_ready(void)
 
     gap_set_report_sec_error_directly(true);
 
-    app_notify_stack_ready(APP_BLE_GAP_STACK_READY);
+    bt_host_ready(STACK_READY_BLE);
+
+#ifdef CUSTOMER_DEFINE_ADV_DATA
+    app_ble_custom_init();
+#endif
+
+#ifdef BLE_MESH_ENABLE
+    app_ble_mesh_init();
+#endif
+
+#if (BLE_AUDIO_ENABLED)
+#if defined (IBRT)
+    ble_audio_tws_sync_init();
+#endif
+
+#ifndef BLE_AUDIO_TEST_ENABLED
+    ble_audio_tws_init();   //Normal init cfg
+#endif
+#endif
+
+    app_ble_ready_and_init_done();
 }
 
 static void app_ble_reply_peer_ltk_request(gap_conn_item_t *conn, uint16_t ediv)
@@ -1252,21 +1267,18 @@ void app_ble_enable_and_start_adv(void)
 #endif
 }
 
-void app_ble_ready_and_init_done(nvrec_appmode_e mode)
+void app_ble_ready_and_init_done()
 {
     uint8_t zero_irk[GAP_KEY_LEN] = {0};
-    ble_global_t *g = ble_get_global();
     NV_RECORD_PAIRED_BLE_DEV_INFO_T *dev_info = nv_record_blerec_get_ptr();
 
-    CO_LOG_INFO_S_2(BT_STS_GLOBAL_STATUS, INTD, mode, (sizeof(gatt_client_cache_t)<<16) |
+    CO_LOG_INFO_S_1(BT_STS_GLOBAL_STATUS, INTD, (sizeof(gatt_client_cache_t)<<16) |
 #if BLE_AUDIO_ENABLED || defined(KEEP_BLE_AUDIO_IN_NV_RECORD)
         sizeof(GATTC_SRV_ATTR_t)
 #else
         0x0000
 #endif
         );
-
-    g->app_mode = mode;
 
     // If local irk specifc by upper set is zero, use default
     if (memcmp(gap_get_local_irk(), zero_irk, sizeof(zero_irk)) == 0)
@@ -1368,6 +1380,62 @@ int app_ble_recv_stack_global_event(uintptr_t priv, gap_global_event_t event, ga
     return 0;
 }
 
+static void app_ble_connection_opened(gap_conn_item_t *p_conn)
+{
+    ble_global_t *g = ble_get_global();
+    // Load gatt server cache
+    app_ble_check_load_server_cache(p_conn);
+    // Load gatt client cache
+    app_ble_check_load_client_cache(p_conn);
+
+    app_ble_reset_conn_param_mode(p_conn->con_idx);
+    // Reset MTU size
+    g->curr_mtu_size[gap_zero_based_conidx(p_conn->con_idx)] = L2CAP_LE_MIN_MTU;
+
+#if BLE_GAP_CENTRAL_ROLE
+    // Cancel all pending initiating in list
+    if (app_ble_connection_count() + 1 >= BLE_CONNECTION_MAX)
+    {
+        gap_cancel_all_pend_initiating(app_is_arrive_at_max_ble_connections());
+    }
+#endif
+}
+
+static void app_ble_connection_encrypted(gap_conn_param_t *encrypted)
+{
+    if (app_ble_check_device_master_role())
+    {
+#if defined(ANCC_ENABLED)
+        ble_ancc_start_discover(encrypted->connhdl);
+#endif
+
+#if defined(BLE_HID_HOST)
+        ble_hid_host_start_discover(encrypted->connhdl);
+#endif
+
+#if defined (BLE_IAS_ENABLED)
+        ble_iac_start_discover(encrypted->connhdl);
+#endif
+    }
+}
+
+static void app_ble_connection_paring_request(uint16_t connhdl)
+{
+    // Just thread call to validate async call works well
+    bt_thread_call_func_3(gap_reply_peer_pairing_request, bt_fixed_param(connhdl),
+                                                          bt_fixed_param(false), bt_fixed_param(0));
+
+#if (BLE_AUDIO_ENABLED)
+    gap_local_info_t *local = gap_local_info();
+    // Slave earbuds clear db hash after first paring request
+    if (bes_ble_audio_get_tws_nv_role() == BES_BLE_AUDIO_TWS_SLAVE)
+    {
+        TRACE(1, "Clear db hash after paring request");
+        memset(local->local_database_hash, 0, 16);
+    }
+#endif /* BLE_AUDIO_ENABLED */
+}
+
 static int app_ble_conn_event_handle(uintptr_t connhdl, gap_conn_event_t event, gap_conn_callback_param_t param)
 {
     ble_global_t *g = ble_get_global();
@@ -1390,14 +1458,7 @@ static int app_ble_conn_event_handle(uintptr_t connhdl, gap_conn_event_t event, 
                 (la->address[0]<<24)|(la->address[1]<<16)|(la->address[5]<<8)|opened->own_addr_type,
                 (pa->address[0]<<24)|(pa->address[1]<<16)|(pa->address[5]<<8)|opened->peer_type);
 
-            // Load gatt server cache
-            app_ble_check_load_server_cache(opened->conn);
-            // Load gatt client cache
-            app_ble_check_load_client_cache(opened->conn);
-
-            app_ble_reset_conn_param_mode(opened->con_idx);
-            // Reset MTU size
-            g->curr_mtu_size[gap_zero_based_conidx(opened->con_idx)] = L2CAP_LE_MIN_MTU;
+            app_ble_connection_opened(opened->conn);
 
             cb_event.evt_type = BLE_LINK_CONNECTED_EVENT;
             cb_event.p.connect_handled.conidx = gap_zero_based_conidx(opened->con_idx);
@@ -1482,7 +1543,9 @@ static int app_ble_conn_event_handle(uintptr_t connhdl, gap_conn_event_t event, 
                 p->mtu);
             // Update mtu size
             g->curr_mtu_size[gap_zero_based_conidx(p->con_idx)] = p->mtu;
-
+#if (mHDT_LE_SUPPORT)
+            app_ble_mhdt_hci_le_rd_remote_proprietary_feat_cmd(p->con_idx);
+#endif
             cb_event.evt_type = BLE_MTU_EXECHANGE_EVENT;
             cb_event.p.mtu_exec_handled.conidx = gap_zero_based_conidx(p->con_idx);
             cb_event.p.mtu_exec_handled.mtu = p->mtu;
@@ -1756,9 +1819,7 @@ static int app_ble_conn_event_handle(uintptr_t connhdl, gap_conn_event_t event, 
 
             if (smp_req->pairing_req_or_rsp == true)
             {
-                // Just thread call to validate async call works well
-                bt_thread_call_func_3(gap_reply_peer_pairing_request, bt_fixed_param(smp_req->connhdl),
-                                                                        bt_fixed_param(false), bt_fixed_param(0));
+                app_ble_connection_paring_request(smp_req->connhdl);
             }
             break;
         }
@@ -1878,54 +1939,70 @@ static int app_ble_client_callback(uintptr_t connhdl, gap_init_event_t event, ga
 }
 #endif /* BLE_GAP_CENTRAL_ROLE */
 
-static void app_ble_impl_start_connection(const ble_bdaddr_t *peer_addr_or_list, uint32_t ListSize_IaRpaNpa, uint32_t conn_time_ms, bool is_ble_audio)
+static uint16_t app_ble_impl_start_connection(const ble_bdaddr_t *peer_addr_or_list, uint32_t ListSize_IaRpaNpa, uint32_t connect_to_ms, bool is_ble_audio)
 {
 #if BLE_GAP_CENTRAL_ROLE
+    uint16_t status = BT_STS_SUCCESS;
     uint16_t list_size = (uint16_t)(ListSize_IaRpaNpa >> 16);
     uint8_t ia_rpa_npa = (uint8_t)(ListSize_IaRpaNpa & 0xff);
     bt_addr_type_t own_addr_type = app_ble_get_own_addr_type(ia_rpa_npa);
     const ble_bdaddr_t *peer_addr = peer_addr_or_list;
 
+    if (app_is_arrive_at_max_ble_connections() ||
+            (list_size + app_ble_connection_count() > BLE_CONNECTION_MAX))
+    {
+        CO_LOG_ERR_2(BT_STS_REACH_MAX_NUMBER, list_size, app_ble_connection_count());
+        return BT_STS_NOT_ALLOW;
+    }
+
+    gap_init_param_t init_param =
+    {
+        .own_addr_type = own_addr_type,
+        // Default using 1M for scan and estb, 2M for estb
+        .initiating_phys = (GAP_PHY_BIT_LE_1M | GAP_PHY_BIT_LE_2M),
+        .has_custom_scan_timing = true,
+        .has_custom_init_timing = true,
+        .scan_timing = gap_default_scan_timing(),
+        .init_timing = gap_default_init_timing(),
+    };
+
+    init_param.init_timing.init_proc_timeout_ms = connect_to_ms;
+
     if (list_size)
     {
-        gap_init_param_t init_param =
-        {
-            .own_addr_type = own_addr_type,
-            // Default using 1M for scan and estb, 2M for estb
-            .initiating_phys = (GAP_PHY_BIT_LE_1M | GAP_PHY_BIT_LE_2M),
-        };
-        gap_filter_list_add_user_item(BLE_WHITE_LIST_USER_CENTRAL, peer_addr, list_size);
-        gap_start_auto_initiating(&init_param, app_ble_client_callback);
+        init_param.filter_policy = GAP_INIT_FILTER_POLICY_USE_FILTER_TO_ALL_PDUS;
+        status = gap_filter_list_add_user_item(BLE_WHITE_LIST_USER_CENTRAL, peer_addr, list_size);
     }
     else
     {
-        if (is_ble_audio)
-        {
-            gap_connect_ble_audio_device(own_addr_type, (bt_addr_type_t)peer_addr->addr_type,
-                (bt_bdaddr_t *)peer_addr->addr, app_ble_client_callback);
-        }
-        else
-        {
-            gap_start_direct_initiating(own_addr_type, (bt_addr_type_t)peer_addr->addr_type,
-                (bt_bdaddr_t *)peer_addr->addr, app_ble_client_callback);
-        }
+        init_param.peer_type = (bt_addr_type_t)peer_addr->addr_type;
+        init_param.peer_addr = *(bt_bdaddr_t *)peer_addr->addr;
     }
+
+    if (status == BT_STS_SUCCESS)
+    {
+        status = gap_start_ext_initiating(&init_param, is_ble_audio, app_ble_client_callback);
+    }
+
+    return status;
+#else
+    return BT_STS_NOT_SUPPORTED;
 #endif /*BLE_GAP_CENTRAL_ROLE*/
 }
 
-void app_ble_start_auto_connect(const ble_bdaddr_t *addr_list, uint16_t list_size, uint8_t ia_rpa_npa, uint32_t connect_time)
+bt_status_t app_ble_start_auto_connect(const ble_bdaddr_t *addr_list, uint16_t list_size, uint8_t ia_rpa_npa, uint32_t conn_to_ms)
 {
-    app_ble_impl_start_connection(addr_list, ((list_size)<<16)|((ia_rpa_npa)&0xff), connect_time*10, false);
+    return app_ble_impl_start_connection(addr_list, ((list_size)<<16)|((ia_rpa_npa)&0xff), conn_to_ms, false);
 }
 
-void app_ble_start_connect(const ble_bdaddr_t *peer_addr, uint8_t ia_rpa_npa)
+bt_status_t app_ble_start_connect(const ble_bdaddr_t *peer_addr, uint8_t ia_rpa_npa)
 {
-    app_ble_impl_start_connection(peer_addr, ia_rpa_npa, 0, false);
+    return app_ble_impl_start_connection(peer_addr, ia_rpa_npa, 0, false);
 }
 
-void app_ble_connect_ble_audio_device(const ble_bdaddr_t *peer_addr, uint8_t ia_rpa_npa)
+bt_status_t app_ble_connect_ble_audio_device(const ble_bdaddr_t *peer_addr, uint8_t ia_rpa_npa, uint32_t conn_to_ms)
 {
-    app_ble_impl_start_connection(peer_addr, ia_rpa_npa, 0, true);
+    return app_ble_impl_start_connection(peer_addr, ia_rpa_npa, conn_to_ms, true);
 }
 
 void app_ble_cancel_connecting(void)
@@ -2277,21 +2354,45 @@ ble_adv_activity_t *app_ble_get_advertising_by_user(BLE_ADV_USER_E user)
 }
 
 void app_ble_param_set_adv_interval(BLE_ADV_INTERVALREQ_USER_E adv_intv_user,
-        BLE_ADV_USER_E adv_user, uint32_t interval)
+                                    BLE_ADV_USER_E adv_user, uint32_t interval_ms)
 {
-    ble_adv_activity_t *adv = NULL;
-    adv = app_ble_get_advertising_by_user(adv_user);
-    if (adv)
+    ble_adv_activity_t *adv = app_ble_get_advertising_by_user(adv_user);
+
+    if (adv && (adv->custom_adv_interval_ms != interval_ms))
     {
-        adv->custom_adv_interval_ms = interval;
+        adv->custom_adv_interval_ms = interval_ms;
+        // Adv is started and need to refresh its param
+        if (adv->adv_is_started == true)
+        {
+            app_ble_refresh_adv_state_generic();
+        }
     }
 }
 
 static void app_ble_set_adv_interval(ble_adv_activity_t *adv)
-{
-    if (!adv->adv_param.fast_advertising && adv->custom_adv_interval_ms && adv->custom_adv_interval_ms < 100)
+{   
+    if (adv->custom_adv_interval_ms == 0)
+    {
+        return;
+    }
+
+    adv->adv_param.has_custom_adv_timing = true;
+
+    if (adv->custom_adv_interval_ms < 100)
     {
         adv->adv_param.fast_advertising = true;
+        adv->adv_param.adv_timing.min_adv_fast_interval_ms = adv->custom_adv_interval_ms;
+        adv->adv_param.adv_timing.max_adv_fast_interval_ms = adv->custom_adv_interval_ms;
+        adv->adv_param.adv_timing.min_adv_fast_interval_coded_ms = adv->custom_adv_interval_ms;
+        adv->adv_param.adv_timing.max_adv_fast_interval_coded_ms = adv->custom_adv_interval_ms;
+    }
+    else
+    {
+        adv->adv_param.fast_advertising = false;
+        adv->adv_param.adv_timing.min_adv_slow_interval_ms = adv->custom_adv_interval_ms;
+        adv->adv_param.adv_timing.max_adv_slow_interval_ms = adv->custom_adv_interval_ms;
+        adv->adv_param.adv_timing.min_adv_slow_interval_coded_ms = adv->custom_adv_interval_ms;
+        adv->adv_param.adv_timing.max_adv_slow_interval_coded_ms = adv->custom_adv_interval_ms;
     }
 }
 
@@ -2942,6 +3043,8 @@ BLE_ADV_USER_E app_ble_get_adv_user(uint32_t user)
 uint8_t app_ble_filter_duplicate_data(uint8_t *ori, uint8_t oriLen, uint8_t *data, uint8_t dataLen)
 {
     uint8_t leftLen = 0;
+    uint8_t totalLen = dataLen;
+    uint8_t tempOriLen = 0;
     uint8_t tempData[dataLen];
     gap_dt_head_t *oriHeader = NULL;
     gap_dt_head_t *dataHeader = NULL;
@@ -2949,31 +3052,34 @@ uint8_t app_ble_filter_duplicate_data(uint8_t *ori, uint8_t oriLen, uint8_t *dat
     uint8_t *dataPtr = data;
     bool isFilter = false;
 
-    while (oriLen)
+    while (dataLen)
     {
-        oriHeader = (gap_dt_head_t *)oriPtr;
-        while (dataLen)
+        dataHeader = (gap_dt_head_t *)dataPtr;
+        oriPtr = ori;
+        tempOriLen = oriLen;
+        isFilter = false;
+        while (tempOriLen)
         {
-            dataHeader = (gap_dt_head_t *)dataPtr;
-            if ((oriHeader->length !=  dataHeader->length) ||
-                (oriHeader->ad_type != dataHeader->length) ||
-                memcmp(oriPtr+1, dataPtr+1, oriHeader->length))
-            {
-                memcpy(tempData, dataPtr, dataHeader->length+1);
-                leftLen += dataHeader->length+1;
-            }
-            else
+            oriHeader = (gap_dt_head_t *)oriPtr;
+            if (!memcmp(oriPtr, dataPtr, dataHeader->length+1))
             {
                 isFilter = true;
+                break;
             }
-            dataPtr += dataHeader->length+1;
-            dataLen -= dataHeader->length+1;
+            tempOriLen -= oriHeader->length+1;
+            oriPtr += oriHeader->length+1;
         }
-        oriLen -= oriHeader->length+1;
-        oriPtr += oriHeader->length+1;
+
+        if (!isFilter)
+        {
+            memcpy(tempData+leftLen, dataPtr, dataHeader->length+1);
+            leftLen += dataHeader->length+1;
+        }
+        dataPtr += dataHeader->length+1;
+        dataLen -= dataHeader->length+1;
     }
 
-    if (isFilter && leftLen)
+    if (totalLen != leftLen)
     {
         memcpy(data, tempData, leftLen);
     }
@@ -3347,8 +3453,10 @@ int8_t app_ble_get_rssi(uint8_t con_idx)
 
     if (connHandle != GAP_INVALID_CONN_HANDLE)
     {
-        rssi = bt_drv_reg_op_read_ble_rssi_in_dbm(connHandle, &tws_agc);
-        rssi = bt_drv_reg_op_rssi_correction(tws_agc.rssi);
+        if(bt_drv_reg_op_read_ble_rssi_in_dbm(connHandle, &tws_agc))
+        {
+            return tws_agc.rssi;
+        }
     }
 
     return rssi;
@@ -4765,6 +4873,8 @@ static void app_ble_gatt_cache_recv_service_changed_confirm(uint16_t connhdl)
 static void app_ble_gatt_cache_recv_databash_hash_request(uint16_t connhdl)
 {
     app_ble_gatt_cache_peer_client_aware_the_change(connhdl);
+
+    app_ble_gap_update_local_database_hash();
 }
 
 static int app_ble_gatt_server_callback(gatt_svc_t *svc, gatt_server_event_t event, gatt_server_callback_param_t param)
@@ -5493,8 +5603,8 @@ void app_ble_gatt_standard_service_init(void)
 #ifndef BLE_ONLY_ENABLED
     if (bt_l2cap_get_config().gatt_over_br_edr && bt_l2cap_get_config().stack_new_design)
     {
-        uint8_t btgatt_add_std_gap_service_sdp = true;
-        uint8_t btgatt_add_std_gatt_service_sdp = true;
+        uint8_t btgatt_add_std_gap_service_sdp = false;
+        uint8_t btgatt_add_std_gatt_service_sdp = false;
         int gap_sdp_attrs = ARRAY_SIZE(_gap_service_sdp_attrs);
         int gatt_sdp_attrs = ARRAY_SIZE(_gatt_service_sdp_attrs);
 
@@ -5627,7 +5737,7 @@ void app_ble_init(void)
     ble_hid_host_init();
 #endif
 
-#ifdef CFG_APP_AHP_SERVER
+#if (BLE_AHP_SERVER_SUPPORT)
     ble_ahp_init();
 #endif
 
@@ -5698,4 +5808,15 @@ uint32_t app_ble_restore_ctx(uint8_t conidx, uint8_t *buf, uint16_t buf_len)
     return offset;
 }
 
+#if (mHDT_LE_SUPPORT)
+void app_ble_mhdt_hci_le_rd_local_proprietary_feat_cmd()
+{
+    gap_mhdt_hci_le_rd_local_proprietary_feat_cmd();
+}
+
+void app_ble_mhdt_hci_le_rd_remote_proprietary_feat_cmd(uint8_t conidx)
+{
+    gap_mhdt_hci_le_rd_remote_proprietary_feat_cmd(conidx);
+}
+#endif
 #endif /* BLE_HOST_SUPPORT */

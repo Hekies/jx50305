@@ -86,13 +86,6 @@ osMutexId rxQueueMutexID = NULL;
 uint8_t relayBuf[TWS_RELAY_DATA_MAX_SIZE];
 #endif
 
-#ifdef OTA_BOOT_USE_FLASH_NC_SECTION
-extern uint32_t __ota_app_boot_info_start[];
-extern uint32_t __ota_app_boot_info_end[];
-extern void * ota_boot_info_configure_ptr_get(void);
-static uint32_t ai_ota_common_get_boot_info_secion_size(void);
-#endif
-
 OTA_COMMON_ENV_T otaEnv;
 
 /****************************function defination****************************/
@@ -666,23 +659,12 @@ static void _update_boot_info(OTA_BOOT_INFO_T *otaBootInfo)
     enum NORFLASH_API_MODULE_ID_T mod = NORFLASH_API_MODULE_ID_BOOTUP_INFO;
     uint32_t flashOffset = 0;
 
-#ifndef SECURE_BOOT_WORKAROUND_SOLUTION
     app_flash_sector_erase(mod, flashOffset);
     app_flash_program(mod,
                     flashOffset,
                     (uint8_t *)otaBootInfo,
                     sizeof(OTA_BOOT_INFO_T),
                     true);
-#else
-    OTA_BOOT_INFO_T * ota_boot_info_secure_boot_info_ptr = (OTA_BOOT_INFO_T *)ota_boot_info_configure_ptr_get();
-    *ota_boot_info_secure_boot_info_ptr = *otaBootInfo;
-    app_flash_sector_erase(mod, flashOffset);
-    app_flash_program(mod,
-                    flashOffset,
-                    (uint8_t *)otaBootInfo,
-                    ai_ota_common_get_boot_info_secion_size(),
-                    true);
-#endif
 }
 
 static void _update_magic_number(uint32_t newMagicNumber)
@@ -843,16 +825,8 @@ static void _tws_rsp(OTA_STATUS_E status)
 }
 #endif
 
-#ifdef OTA_BOOT_USE_FLASH_NC_SECTION
-static uint32_t ai_ota_common_get_boot_info_secion_size(void)
-{
-    return ((uint32_t)__ota_app_boot_info_end - (uint32_t)__ota_app_boot_info_start);
-}
-#endif
-
 uint32_t ai_ota_common_get_boot_info_flash_offset(void)
 {
-#ifndef OTA_BOOT_USE_FLASH_NC_SECTION
     OTA_BOOT_INFO_T otaBootInfo;
     uint32_t otaBootInfoAddr = OTA_INFO_IN_OTA_BOOT_SEC;
 
@@ -866,10 +840,6 @@ uint32_t ai_ota_common_get_boot_info_flash_offset(void)
     {
         return (OTA_INFO_IN_OTA_BOOT_SEC - OTA_OFFSET/2);
     }
-#else
-    TRACE(2,"%s addr = 0x%02x",__func__,(uint32_t)__ota_app_boot_info_start);
-    return (uint32_t)__ota_app_boot_info_start;
-#endif
 }
 
 OTA_COMMON_ENV_T *ota_common_get_env(void)
@@ -932,19 +902,11 @@ void ota_common_init_handler(void)
                               hal_norflash_get_flash_total_size(HAL_FLASH_ID_0) - NEW_IMAGE_FLASH_OFFSET - 2*4096,
                               0);
 
-#ifndef OTA_BOOT_USE_FLASH_NC_SECTION
     app_flash_register_module((uint8_t)NORFLASH_API_MODULE_ID_BOOTUP_INFO,
                               app_flash_get_dev_id_by_addr(ai_ota_common_get_boot_info_flash_offset()),
                               ai_ota_common_get_boot_info_flash_offset(),
                               norflash_api_get_sector_size(HAL_FLASH_ID_0),
                               0);
-#else
-    app_flash_register_module((uint8_t)NORFLASH_API_MODULE_ID_BOOTUP_INFO,
-                              app_flash_get_dev_id_by_addr(ai_ota_common_get_boot_info_flash_offset()),
-                              ai_ota_common_get_boot_info_flash_offset(),
-                              ai_ota_common_get_boot_info_secion_size(),
-                              0);
-#endif
 
 #if defined IBRT && !defined(FREEMAN_ENABLED_STERO)
     /// init tws RX queue mutex

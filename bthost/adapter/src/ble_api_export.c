@@ -66,89 +66,6 @@
 #ifdef SPOT_ENABLED
 #include "ble_dult.h"
 #endif
-/**
- * BLE HOST INIT API
- *
- */
-void bes_ble_app_init(nvrec_appmode_e app_mode)
-{
-#if (BLE_AUDIO_STEREO_CHAN_OVER_CIS_CNT == 2)
-    app_mode = NV_APP_HEADSET_STEREO_TWO_CIS;
-#endif
-
-#if (BLE_AUDIO_ENABLED)
-    /// trans app_mode to bes aob aud cfg
-    aob_audio_cfg_e bes_aob_aud_cfg = AOB_AUD_CFG_MIN;
-
-    switch (app_mode)
-    {
-        case NV_APP_EARBUDS_MONO:
-            bes_aob_aud_cfg = AOB_AUD_CFG_TWS_MONO;
-            break;
-        case NV_APP_EARBUDS_STEREO_ONE_CIS:
-            bes_aob_aud_cfg = AOB_AUD_CFG_TWS_STEREO_ONE_CIS;
-            break;
-        case NV_APP_EARBUDS_STEREO_TWO_CIS:
-            bes_aob_aud_cfg = AOB_AUD_CFG_TWS_STEREO_TWO_CIS;
-            break;
-        case NV_APP_HEADSET_STEREO_ONE_CIS:
-            bes_aob_aud_cfg = AOB_AUD_CFG_FREEMAN_STEREO_ONE_CIS;
-            break;
-        case NV_APP_HEADSET_STEREO_TWO_CIS:
-            bes_aob_aud_cfg = AOB_AUD_CFG_FREEMAN_STEREO_TWO_CIS;
-            break;
-        default:
-            break;
-    }
-
-#if defined (IBRT)
-    ble_audio_tws_sync_init();
-#endif
-
-    ble_audio_core_init(bes_aob_aud_cfg);
-
-#ifndef BLE_AUDIO_TEST_ENABLED
-    ble_audio_tws_init();   //Normal init cfg
-#endif
-#endif //BLE_AUDIO_ENABLED
-
-#ifdef CUSTOMER_DEFINE_ADV_DATA
-    app_ble_custom_init();
-#endif
-
-#ifdef BLE_MESH_ENABLE
-    app_ble_mesh_init();
-#endif
-}
-
-void bes_ble_app_reinit()
-{
-
-}
-
-/**
- * BLE STACK API
- *
- */
-void bes_ble_stack_init(void)
-{
-
-}
-
-void bes_ble_init_ble_name(const char *name)
-{
-
-}
-
-void bes_ble_ke_event_schedule(void)
-{
-
-}
-
-void bes_ble_reset_start(void)
-{
-
-}
 
 /**
  * IBRT CALL FUNC
@@ -192,14 +109,14 @@ void bes_ble_gap_stub_user_init(void)
     app_ble_stub_user_init();
 }
 
-void bes_ble_gap_start_connect(bes_ble_bdaddr_t *addr, BES_GAP_OWN_ADDR_E own_type)
+int bes_ble_gap_start_connect(bes_ble_bdaddr_t *addr, BES_GAP_OWN_ADDR_E own_type)
 {
-    app_ble_start_connect((ble_bdaddr_t *)addr, own_type);
+    return app_ble_start_connect((ble_bdaddr_t *)addr, own_type);
 }
 
-void bes_ble_gap_connect_ble_audio_device(bes_ble_bdaddr_t *addr, BES_GAP_OWN_ADDR_E own_type)
+int bes_ble_gap_connect_ble_audio_device(bes_ble_bdaddr_t *addr, BES_GAP_OWN_ADDR_E own_type)
 {
-    app_ble_connect_ble_audio_device((ble_bdaddr_t *)addr, own_type);
+    return app_ble_connect_ble_audio_device((ble_bdaddr_t *)addr, own_type, 0);
 }
 
 void bes_ble_gap_cancel_connecting(void)
@@ -259,14 +176,16 @@ uint8_t bes_ble_get_con_id_by_addr(const ble_bdaddr_t *peer_addr)
     return conid;
 }
 
-bt_status_t bes_ble_gap_disconnect_by_addr(const ble_bdaddr_t *peer_addr)
+int bes_ble_gap_disconnect_by_addr(const ble_bdaddr_t *peer_addr)
 {
-    uint8_t conid = bes_ble_get_con_id_by_addr(peer_addr);
-    if(conid != 0xFF)
+    uint8_t conidx = bes_ble_get_con_id_by_addr(peer_addr);
+
+    if(conidx != 0xFF)
     {
-        bes_ble_gap_start_disconnect(conid);
+        bes_ble_gap_start_disconnect(conidx);
         return BT_STS_SUCCESS;
     }
+
     return BT_STS_FAILED;
 }
 
@@ -320,11 +239,6 @@ void bes_ble_gap_set_rpa_list(const ble_bdaddr_t *ble_addr, const uint8_t *irk)
     app_ble_add_dev_to_rpa_list_in_controller(ble_addr, irk);
 }
 
-void bes_ble_gap_ready_and_init_done(nvrec_appmode_e mode)
-{
-    app_ble_ready_and_init_done(mode);
-}
-
 void bes_ble_gap_set_adv_param(BLE_ADV_PARAM_T *param, uint8_t user)
 {
     app_ble_adv_set_param(param, user);
@@ -369,9 +283,9 @@ void bes_ble_gap_custom_adv_stop(BLE_ADV_ACTIVITY_USER_E actv_user)
     app_ble_custom_adv_stop(actv_user);
 }
 
-void bes_ble_gap_param_set_adv_interval(BLE_ADV_INTERVALREQ_USER_E adv_intv_user, BLE_ADV_USER_E adv_user, uint32_t interval)
+void bes_ble_gap_param_set_adv_interval(BLE_ADV_INTERVALREQ_USER_E adv_intv_user, BLE_ADV_USER_E adv_user, uint32_t interval_ms)
 {
-    app_ble_param_set_adv_interval(adv_intv_user, adv_user, interval);
+    app_ble_param_set_adv_interval(adv_intv_user, adv_user, interval_ms);
 }
 
 void bes_ble_gap_set_all_adv_txpwr(int8_t txpwr_dbm)
@@ -1122,6 +1036,11 @@ bool bes_ble_aob_csip_is_use_custom_sirk(void)
     return aob_csip_is_use_custom_sirk();
 }
 
+bool bes_ble_aob_csip_get_rsi_value(uint8_t *p_rsi_get)
+{
+    return aob_csip_if_get_rsi_data(p_rsi_get);
+}
+
 void bes_ble_aob_conn_dump_state_info(void)
 {
     aob_conn_dump_state_info();
@@ -1220,6 +1139,11 @@ void bes_ble_aob_call_if_terminate_call(uint8_t conidx, uint8_t call_id)
 void bes_ble_aob_call_if_accept_call(uint8_t conidx, uint8_t call_id)
 {
     aob_call_if_accept_call(conidx, call_id);
+}
+
+void bes_ble_aob_call_if_free_pending_actions(struct list_node *action_list)
+{
+    aob_call_if_free_pending_actions(action_list);
 }
 
 uint8_t bes_ble_aob_call_if_get_any_call_by_conidx(uint8_t conidx, uint8_t *p_call_id)
@@ -1473,6 +1397,13 @@ void bes_ble_bis_scan_pa_sync_with_to(ble_bdaddr_t *p_addr, uint8_t adv_sid, uin
 #endif
 }
 
+void bes_ble_bis_scan_pa_sync_cancel(void)
+{
+#ifdef APP_BLE_BIS_SINK_ENABLE
+    aob_bis_scan_pa_sync_cancel();
+#endif
+}
+
 void bes_ble_bis_scan_pa_sync_stop(void)
 {
 #ifdef APP_BLE_BIS_SINK_ENABLE
@@ -1492,6 +1423,11 @@ void bes_ble_bis_sink_stop()
 #ifdef APP_BLE_BIS_SINK_ENABLE
     aob_bis_sink_stop();
 #endif
+}
+
+void bes_ble_bis_sink_set_aud_location_bf(uint32_t aud_loc_bf)
+{
+    aob_bis_sink_set_player_channel(aud_loc_bf);
 }
 
 void bes_ble_bap_start_discovery(uint8_t con_lid)
@@ -1567,6 +1503,11 @@ uint8_t bes_ble_audio_get_tws_nv_role(void)
 uint8_t bes_ble_audio_get_location_fs_l_r_cnt(uint32_t audio_location_bf)
 {
     return app_bap_get_audio_location_l_r_cnt(audio_location_bf);
+}
+
+uint8_t *bes_ble_audio_get_ltv_value_by_type(AOB_CFG_LTV_T *p_ltv_data, uint8_t ltv_type)
+{
+    return app_bap_get_ltv_value_by_type((app_gaf_ltv_t *)p_ltv_data, ltv_type);
 }
 
 uint8_t bes_ble_arc_get_mic_state(uint8_t con_lid)
@@ -1679,7 +1620,7 @@ void bes_ble_bap_ascc_link_remove_group_req(uint8_t grp_lid)
 
 void bes_ble_bap_ascc_ase_qos_cfg_by_ase_lid(uint8_t ase_lid, uint8_t grp_lid)
 {
-    app_bap_uc_cli_configure_qos(ase_lid, grp_lid);
+    app_bap_uc_cli_configure_qos(ase_lid, grp_lid, 0);
 }
 
 void bes_ble_bap_ascc_ase_enable_by_ase_lid(uint8_t ase_lid, uint16_t context_bf)

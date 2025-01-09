@@ -251,9 +251,9 @@ static uint8_t media_buffer[APP_MEDIA_BUFFER_SIZE] __attribute__((aligned(4)));
 
 static uint32_t media_buff_size_used;
 
-APP_BLE_AUDIO_CALLBACK_T g_app_ble_audio_start_cb = NULL;
-APP_BLE_AUDIO_CALLBACK_T g_app_ble_audio_stop_cb = NULL;
-APP_BLE_AUDIO_CALLBACK_T g_app_ble_audio_stop_single_stream_cb = NULL;
+app_ble_audio_callback_t g_app_ble_audio_start_cb = NULL;
+app_ble_audio_callback_t g_app_ble_audio_stop_cb = NULL;
+app_ble_audio_callback_t g_app_ble_audio_stop_single_stream_cb = NULL;
 
 int app_media_mempool_init(void)
 {
@@ -701,17 +701,17 @@ static int app_audio_handle_process(APP_AUDIO_MESSAGE_BODY *msg_body)
     case APP_BT_SETTING_START_BLEAUDIO:
     if (g_app_ble_audio_start_cb)
     {
-        g_app_ble_audio_start_cb((uint8_t)aud_status.id, (uint16_t)msg_body->message_ptr, (uint8_t)msg_body->message_Param0);
+        g_app_ble_audio_start_cb((uint8_t)aud_status.id);
     } break;
     case APP_BT_SETTING_STOP_BLEAUDIO:
     if (g_app_ble_audio_stop_cb)
     {
-        g_app_ble_audio_stop_cb((uint8_t)aud_status.id, (uint16_t)msg_body->message_ptr, (uint8_t)msg_body->message_Param0);
+        g_app_ble_audio_stop_cb((uint8_t)aud_status.id);
     } break;
     case APP_BT_SETTING_STOP_SINGLE_STREAM:
     if (g_app_ble_audio_stop_single_stream_cb)
     {
-        g_app_ble_audio_stop_single_stream_cb((uint8_t)aud_status.id, (uint16_t)msg_body->message_ptr, (uint8_t)msg_body->message_Param0);
+        g_app_ble_audio_stop_single_stream_cb((uint8_t)aud_status.id);
     } break;
     case APP_BT_SETTING_OUTPUT_ROUTE:
     {
@@ -1156,17 +1156,17 @@ void app_audio_close(void)
     app_audio_init = false;
 }
 
-void app_ble_audio_register_start_callback(APP_BLE_AUDIO_CALLBACK_T cb)
+void app_ble_audio_register_start_callback(app_ble_audio_callback_t cb)
 {
     g_app_ble_audio_start_cb = cb;
 }
 
-void app_ble_audio_register_stop_callback(APP_BLE_AUDIO_CALLBACK_T cb)
+void app_ble_audio_register_stop_callback(app_ble_audio_callback_t cb)
 {
     g_app_ble_audio_stop_cb = cb;
 }
 
-void app_ble_audio_register_stop_single_stream_callback(APP_BLE_AUDIO_CALLBACK_T cb)
+void app_ble_audio_register_stop_single_stream_callback(app_ble_audio_callback_t cb)
 {
     g_app_ble_audio_stop_single_stream_cb = cb;
 }

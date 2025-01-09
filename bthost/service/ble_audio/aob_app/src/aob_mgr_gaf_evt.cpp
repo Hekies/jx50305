@@ -53,6 +53,10 @@
 #include "app_ble.h"
 #include "app_bap_bc_assist_msg.h"
 
+#if (BLE_AHP_SERVER_SUPPORT)
+#include "gaf_non_codec_stream.h"
+#endif
+
 #ifdef AOB_UC_TEST
 #include "app_ble_cmd_handler.h"
 #include "cmsis_os.h"
@@ -202,6 +206,29 @@ static void aob_mgr_gaf_ascs_cis_stream_started_ind(void *event)
     LOG_I("[%d]%s ase_lid:%d direction:%d", ascs_cis_stream_started->con_lid, __func__,
           ascs_cis_stream_started->ase_lid, ascs_cis_stream_started->direction);
 
+#if (BLE_AHP_SERVER_SUPPORT)
+    app_bap_ascs_ase_t *p_ase_info = app_bap_uc_srv_get_ase_info(ascs_cis_stream_started->ase_lid);
+    // Fetch intv and fmt ltv
+    app_gaf_bap_ht_cfg_intv_ltv_t *p_ht_intv =
+            (app_gaf_bap_ht_cfg_intv_ltv_t *)app_bap_get_ltv_value_by_type(&p_ase_info->p_cfg->add_cfg,
+                                                                           APP_GAF_BAP_CFG_TYPE_HT_FRAME_INTV);
+    app_gaf_bap_ht_cfg_fmt_ltv_t *p_ht_fmt =
+            (app_gaf_bap_ht_cfg_fmt_ltv_t *)app_bap_get_ltv_value_by_type(&p_ase_info->p_cfg->add_cfg,
+                                                                          APP_GAF_BAP_CFG_TYPE_HT_FRAME_FMT);
+
+    if (APP_GAF_DIRECTION_SRC == p_ase_info->direction && p_ht_intv != NULL && p_ht_fmt != NULL)
+    {
+        LOG_I("HT src ase_lid %d to start gaf, intv %x, supp_fmt %x, rel_flags %x",
+                                                             ascs_cis_stream_started->ase_lid,
+                                                             p_ht_intv->intv, p_ht_fmt->data_format,
+                                                             p_ht_fmt->related_flags);
+
+        gaf_simulated_sensor_data_update_upstream_start(p_ase_info, p_ht_intv->intv,
+                                                        ((p_ht_fmt->data_format << 8) | p_ht_fmt->related_flags));
+        return;
+    }
+#endif
+
     gaf_audio_stream_update_and_start_handler(ascs_cis_stream_started->ase_lid);
     app_ble_audio_stream_start_handler(ascs_cis_stream_started->ase_lid);
 }
@@ -266,32 +293,6 @@ void aob_mgr_gaf_stream_stop_handler(uint8_t ase_lid)
             return;
     }
 
-#ifdef NO_DEFINE_SOURCE_PAC_NON_AUDIO_CHAR
-    uint8_t ase_lid = ascs_cis_stream_started->ase_lid;
-    app_bap_ascs_ase_t *p_bap_ase_stream_info = app_bap_uc_srv_get_ase_info(ase_lid);
-    if (APP_GAF_CODEC_TYPE_VENDOR == p_bap_ase_stream_info->codec_id.codec_id[0] &&
-            0x00 == p_bap_ase_stream_info->codec_id.codec_id[3] &&
-            0x00 == p_bap_ase_stream_info->codec_id.codec_id[4] &&
-            APP_GAF_DIRECTION_SRC == p_bap_ase_stream_info->direction)
-    {
-        gaf_simulated_sensor_data_update_upstream_start(p_bap_ase_stream_info, ase_lid);
-        return ;
-    }
-#endif
-
-#ifdef HID_ULL_ENABLE
-    uint8_t ull_ase_lid = ascs_cis_stream_started->ase_lid;
-    app_bap_ascs_ase_t *p_bap_ase_hid_stream_info = app_bap_uc_srv_get_ase_info(ull_ase_lid);
-    if (APP_GAF_CODEC_TYPE_ULL == p_bap_ase_hid_stream_info->codec_id.codec_id[0] &&
-            0x00 == p_bap_ase_hid_stream_info->codec_id.codec_id[3] &&
-            0x00 == p_bap_ase_hid_stream_info->codec_id.codec_id[4] &&
-            APP_GAF_DIRECTION_SRC == p_bap_ase_hid_stream_info->direction)
-    {
-        gaf_ull_hid_data_update_upstream_start(p_bap_ase_hid_stream_info, ull_ase_lid);
-        return ;
-    }
-#endif
-
     app_ble_audio_sink_streaming_handle_event(p_ase_info->con_lid, ase_lid, APP_GAF_DIRECTION_MAX, evt);
     LOG_D("%s end", __func__);
 }
@@ -302,14 +303,21 @@ static void aob_mgr_gaf_ascs_cis_stream_stopped_ind(void *event)
     LOG_I("%s ase lid %d direction %d", __func__,
           ascs_cis_stream_stopped->ase_lid, ascs_cis_stream_stopped->direction);
 
-#ifdef NO_DEFINE_SOURCE_PAC_NON_AUDIO_CHAR
-    app_bap_ascs_ase_t *p_bap_ase_stream_stop_info = app_bap_uc_srv_get_ase_info(ascs_cis_stream_stopped->ase_lid);
-    if (APP_GAF_DIRECTION_SRC == p_bap_ase_stream_stop_info->direction
-            && APP_GAF_CODEC_TYPE_VENDOR == p_bap_ase_stream_stop_info->codec_id.codec_id[0]
-            && 0x00 == p_bap_ase_stream_stop_info->codec_id.codec_id[3]
-            && 0x00 == p_bap_ase_stream_stop_info->codec_id.codec_id[4])
+#if (BLE_AHP_SERVER_SUPPORT)
+    app_bap_ascs_ase_t *p_ase_info = app_bap_uc_srv_get_ase_info(ascs_cis_stream_stopped->ase_lid);
+
+    // Fetch intv and fmt ltv
+    app_gaf_bap_ht_cfg_intv_ltv_t *p_ht_intv =
+            (app_gaf_bap_ht_cfg_intv_ltv_t *)app_bap_get_ltv_value_by_type(&p_ase_info->p_cfg->add_cfg,
+                                                                           APP_GAF_BAP_CFG_TYPE_HT_FRAME_INTV);
+    app_gaf_bap_ht_cfg_fmt_ltv_t *p_ht_fmt =
+            (app_gaf_bap_ht_cfg_fmt_ltv_t *)app_bap_get_ltv_value_by_type(&p_ase_info->p_cfg->add_cfg,
+                                                                          APP_GAF_BAP_CFG_TYPE_HT_FRAME_FMT);
+
+    if (APP_GAF_DIRECTION_SRC == p_ase_info->direction && p_ht_intv != NULL && p_ht_fmt != NULL)
     {
-        gaf_non_codec_upstream_stop(ascs_cis_stream_stopped->con_lid);
+        LOG_I("%s HT src ase_lid %d to start gaf", __func__, ascs_cis_stream_stopped->ase_lid);
+        gaf_non_codec_upstream_stop(ascs_cis_stream_stopped->ase_lid);
         return;
     }
 #endif

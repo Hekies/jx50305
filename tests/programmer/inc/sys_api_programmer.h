@@ -144,10 +144,10 @@ int send_debug_event(const void *buf, size_t len);
 
 void programmer_watchdog_init(void);
 void programmer_watchdog_ping(void);
-void programmer_watchdog_reconfigure(uint32_t seconds);
 
 void copy_new_image(void);
-void programmer_copy_new_image(uint32_t srcFlashOffset, uint32_t dstFlashOffset);
+bool programmer_copy_new_image(uint32_t srcFlashOffset, uint32_t dstFlashOffset,
+                                uint32_t imageCrc, uint32_t imageSize);
 
 typedef void (*PROGRAMMER_EXTRA_TASK_CALLBACK_T)(void);
 void programmer_extra_task_setup_callback(PROGRAMMER_EXTRA_TASK_CALLBACK_T cb);

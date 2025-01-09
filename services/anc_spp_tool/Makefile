@@ -11,10 +11,6 @@ ifeq ($(USE_TRACE_ID), 1)
 ANC_TEST_LIB_NAME := $(ANC_TEST_LIB_NAME)_log_compressed
 endif
 
-ifeq ($(SECURE_BOOT_WORKAROUND_SOLUTION),1)
-ANC_TEST_LIB_NAME := $(ANC_TEST_LIB_NAME)_scboot
-endif
-
 ifeq ($(AUDIO_SECTION_ENABLE), 1)
 ANC_TEST_LIB_NAME := $(ANC_TEST_LIB_NAME)_eq
 endif

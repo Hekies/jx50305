@@ -303,7 +303,6 @@ static void app_bt_init_config(struct app_bt_config *config)
     config->call_preempt_play_mode = false;
     config->second_sco_handle_mode = IBRT_REJECT_SECOND_SCO;
 #elif defined(AUTO_ACCEPT_SECOND_SCO)
-    // only accept 2nd sco after call active, let user choise to accept 2nd call or not
     config->call_preempt_play_mode = false;
     config->second_sco_bg_action = IBRT_ACTION_HOLD_ACTIVE_SCO;
     config->second_sco_handle_mode = IBRT_ACCEPT_SECOND_SCO;
@@ -1575,7 +1574,10 @@ void app_bt_disconnect_a2dp_profile(a2dp_stream_t *a2dp)
 void app_bt_reconnect_avrcp_profile(const bt_bdaddr_t *mobile_addr)
 {
 #ifdef BT_AVRCP_SUPPORT
-    app_bt_start_custom_function_in_bt_thread((uint32_t)mobile_addr, (uint32_t)NULL, (uint32_t)btif_avrcp_connect);
+    TRACE(0, "app_bt_reconnect_avrcp_profile ");
+    DUMP8("%02x ", mobile_addr, 6);
+    struct bt_defer_param_t param_a = bt_alloc_param_size(mobile_addr, 6);
+    bt_defer_call_func_1((uint32_t)btif_avrcp_connect, param_a);
 #endif
 }
 
@@ -3285,7 +3287,7 @@ void app_bt_global_handle(const btif_event_t *Event)
         case BTIF_BTEVENT_DEFAULT_LINK_POLICY_CHANGED:
         {
             DEBUG_INFO(0,"[BTEVENT] DEFAULT_LINK_POLICY_CHANGED-->BT_STACK_INITIALIZED");
-            app_notify_stack_ready(STACK_READY_BT);
+            bt_host_ready(STACK_READY_BT);
             break;
         }
         case BTIF_BTEVENT_NAME_RESULT:
@@ -3325,6 +3327,11 @@ void app_bt_global_handle(const btif_event_t *Event)
         {
             btm_conn = btif_me_get_callback_event_rem_dev(Event);
             app_bt_user_passkey_request_callback(btm_conn);
+            break;
+        }
+        case BTIF_BTEVENT_SET_BT_BLE_ACTIVE_LINK_COMPLETE:
+        {
+            bt_audio_event_handler(0, APP_BT_AUDIO_EVENT_SET_BT_BLE_ACTIVE_LINK_COMPLETE, (uint32_t)error_code);
             break;
         }
         default:
@@ -5903,6 +5910,7 @@ static void app_bt_inquiry_event_callback(const btif_event_t* event)
             char device_name[NAME_MAX_LEN+1] = {0};
             int POSSIBLY_UNUSED device_name_len = 0;
             uint8_t *eir = NULL;
+            int8_t POSSIBLY_UNUSED rssi = BTIF_INQ_INVALID_RSSI;
 
             if ((mode == BTIF_INQ_MODE_EXTENDED) &&
                 (eir = btif_me_get_callback_event_inq_result_ext_inq_resp(event)))
@@ -5910,13 +5918,19 @@ static void app_bt_inquiry_event_callback(const btif_event_t* event)
                 device_name_len = btif_me_get_ext_inq_data(eir, 0x09, (uint8_t *)device_name, NAME_MAX_LEN);
             }
 
+            if (mode == BTIF_INQ_MODE_RSSI || mode == BTIF_INQ_MODE_EXTENDED)
+            {
+                rssi = (int8_t)btif_me_get_callback_event_rssi(event);
+            }
+
             if (g_bt_inquiry_response_callback)
             {
                 g_bt_inquiry_response_callback((uint8_t *)addr, (uint8_t *)device_name, eir);
             }
 
-            //DEBUG_INFO(1,"%s device addr is: ", __func__);
-            //DUMP8("0x%0x ", addr, BT_ADDR_OUTPUT_PRINT_NUM);
+            DEBUG_INFO(1, "device rssi: %d", rssi);
+            DEBUG_INFO(1, "device addr is: ");
+            DUMP8("0x%0x ", addr, BT_ADDR_OUTPUT_PRINT_NUM);
         }
         break;
         case BTIF_BTEVENT_INQUIRY_COMPLETE:
@@ -7149,15 +7163,30 @@ void app_bt_multi_ibrt_music_bulid_hci(uint8_t* link_id, uint8_t* active, uint8_
     }
 }
 
-void app_audio_policy_set_bt_ble_active_link(bt_ble_link_active_mode active_mode, uint16_t link_handle)
+void app_audio_policy_set_bt_ble_active_link(link_traffic_mode_t traffic_mode, uint16_t link_handle)
 {
-    DEBUG_INFO(0, "active mode %d link_handle 0x%x", active_mode, link_handle);
+    DEBUG_INFO(0, "traffic mode %d link_handle 0x%x", traffic_mode, link_handle);
+
     if (bt_drv_is_support_set_bt_ble_active_link_switch() == false)
     {
         TRACE(0, "not_support_set_bt_ble_active_link_switc");
         return;
     }
-    btif_dbg_set_bt_ble_active_link(active_mode, link_handle);
+
+    if (btif_dbg_set_bt_ble_active_link(traffic_mode, link_handle) != BT_STS_FAILED)
+    {
+        app_bt_manager.active_link_info.traffic_mode = traffic_mode;
+        app_bt_manager.active_link_info.link_handle = link_handle;
+    }
+    else
+    {
+        TRACE(0, "%s error!", __func__);
+    }
+}
+
+const bt_ble_active_link_info_t *app_audio_policy_get_bt_ble_active_link_info(void)
+{
+    return &app_bt_manager.active_link_info;
 }
 
 void app_bt_multi_ibrt_music_config(uint8_t* link_id, uint8_t* active, uint8_t num)
@@ -7389,6 +7418,71 @@ void app_bt_access_mode_change_event_handle(const btif_event_t *event, uint8_t e
 struct app_bt_config *app_bt_get_config(void)
 {
     return  &app_bt_manager.config;
+}
+
+/**
+ * @brief Class of device for generic headset
+ *
+ */
+uint32_t app_bt_get_class_of_device_headset(void)
+{
+    uint32_t class_of_device = 0;
+    uint32_t services = CFG_COD_AUDIO | CFG_COD_RENDERING;
+
+#ifdef BT_A2DP_SRC_ROLE
+    services |= CFG_COD_CAPTURING;
+#endif
+
+    if (besbt_cfg.bt_hid_cod_enable)
+    {
+        class_of_device = CFG_COD_MAJOR_PERIPHERAL | CFG_COD_MINOR_PERIPH_KEYBOARD;
+    }
+    else
+    {
+#if defined(BLE_USB_AUDIO_SUPPORT) || defined(APP_USB_A2DP_SOURCE)
+        class_of_device = CFG_COD_MAJOR_AUDIO | CFG_COD_MINOR_AUDIO_PORTABLEAUDIO;
+#else
+        class_of_device = CFG_COD_MAJOR_AUDIO | CFG_COD_MINOR_AUDIO_HEADSET;
+#endif
+    }
+
+#if BLE_AUDIO_ENABLED
+    if (besbt_cfg.le_audio_enabled)
+    {
+        class_of_device |= CFG_COD_MAJOR_LE_AUDIO;
+    }
+#endif
+
+    return services | class_of_device;
+}
+
+/**
+ * @brief Class of device for generic watch
+ *
+ */
+uint32_t app_bt_get_class_of_device_watch(void)
+{
+    uint32_t class_of_device = 0;
+    uint32_t services = CFG_COD_AUDIO | CFG_COD_TELEPHONY |
+                        CFG_COD_OBJECT_TRANSFER | CFG_COD_CAPTURING | CFG_COD_NETWORKING;
+
+    if (besbt_cfg.bt_hid_cod_enable)
+    {
+        class_of_device = CFG_COD_MAJOR_PERIPHERAL | CFG_COD_MINOR_PERIPH_KEYBOARD;
+    }
+    else
+    {
+        class_of_device = CFG_COD_MAJOR_WEARABLE | CFG_COD_MINOR_PHONE_CELLULAR;
+    }
+
+#if BLE_AUDIO_ENABLED
+    if (besbt_cfg.le_audio_enabled)
+    {
+        class_of_device |= CFG_COD_MAJOR_LE_AUDIO;
+    }
+#endif
+
+    return services | class_of_device;
 }
 
 /**

@@ -222,19 +222,11 @@ int bes_bt_call_custom_function_in_bt_thread(uint32_t param0, uint32_t param1, u
 
 void bes_bt_app_init(void);
 
-void bes_bt_thread_init(bool fastboot, int bt_priority, int hci_rx_priority);
-
-void bes_bt_init_global_handle(void);
-
 void bes_bt_sleep_init(void);
 
 bool bes_bt_me_is_bt_thread(void);
 
 void bes_bt_me_gen_addr_for_debug(void);
-
-void bes_bt_me_gen_ecdh_key_pair(void);
-
-void bes_bt_me_gen_full_ecdh_key_pair(void);
 
 void bes_bt_me_transfer_pairing_to_connectable(void);
 
@@ -255,10 +247,6 @@ void bes_bt_osapi_notify_evm(void);
 bool bes_bt_me_get_remote_cod_by_addr(const bt_bdaddr_t *bd_ddr, uint8_t *cod);
 
 void *bes_bt_me_cmgr_create_handler(void);
-
-void bes_bt_me_apply_full_ecdh_key_pair(void);
-
-void bes_bt_me_apply_ecdh_key_pair(void);
 
 btif_remote_device_t* bes_bt_get_remote_dev_by_handle(uint16_t hci_handle);
 

@@ -71,9 +71,9 @@ typedef enum app_gaf_stream_context_state
 } gaf_stream_context_state_t;
 
 /****************************function declaration***************************/
-void gaf_audio_stream_start(uint8_t con_lid, uint8_t ase_lid);
-void gaf_audio_stream_stop(uint8_t con_lid, uint8_t ase_lid);
-void gaf_audio_stream_refresh_and_stop(uint8_t con_lid, uint16_t stream_type, uint8_t ase_lid);
+void gaf_audio_stream_start(uint8_t con_lid);
+void gaf_audio_stream_stop(uint8_t con_lid);
+void gaf_audio_stream_refresh_and_stop(uint8_t con_lid);
 gaf_stream_context_state_t gaf_audio_update_stream_state_info_from_ase(
                             GAF_AUDIO_UPDATE_STREAM_INFO_PURPOSE_E purpose, uint8_t ase_lid);
 gaf_stream_context_state_t gaf_audio_stream_update_and_start_handler(uint8_t ase_lid);

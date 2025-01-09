@@ -285,15 +285,51 @@ static void app_bap_pacc_cb_location_value_evt(uint8_t con_lid, uint8_t directio
                               sizeof(app_gaf_capa_cli_location_ind_t));
 }
 
-static void app_bap_pacc_cb_pac_record_value_evt(uint8_t con_lid, uint8_t direction,
-                                                 uint8_t pac_lid, uint8_t rec_lid,
-                                                 const uint8_t *p_codec_id, const gen_aud_capa_ptr_t *p_capa_codec,
-                                                 const gen_aud_metadata_ptr_t *p_metadata)
+static void app_bap_pacc_cb_chan_capa_record_value_evt(uint8_t con_lid, uint8_t num_record, uint8_t record_lid,
+                                                       uint32_t channel_type, const pacs_chan_capa_desc_u *p_desc, uint16_t err_code)
 {
-    LOG_I("app_bap capa cli capa record ind: con_lid = %d, pac_lid = %d, rec_lid = %d", con_lid,
-          pac_lid, rec_lid);
+    LOG_I("app_bap capa cli chan capa: con_lid = %d, num_record = %d rec_lid = %d, chan_type = 0x%x",
+          con_lid, num_record, record_lid, channel_type);
 
+    if (err_code == BT_STS_SUCCESS && p_desc != NULL)
+    {
+        DUMP8("%02x ", p_desc, sizeof(*p_desc));
+    }
+}
+
+static void app_bap_pacc_cb_pref_aud_cfg_record_value_evt(uint8_t con_lid, uint8_t num_record, uint8_t record_lid,
+                                                          uint16_t use_case_id, const pacs_pref_aud_cfg_ptr_t *p_pref_aud_cfg, uint16_t err_code)
+{
+    LOG_I("app_bap capa cli pref aud cfg: con_lid = %d, num_record = %d rec_lid = %d, use_case_id = 0x%x",
+          con_lid, num_record, record_lid, use_case_id);
+
+    if (err_code == BT_STS_SUCCESS && p_pref_aud_cfg != NULL)
+    {
+        LOG_I("pref data present bf = 0x%02x ", p_pref_aud_cfg->data_present_bits);
+    }
+}
+
+static void app_bap_pacc_cb_pac_record_value_evt(uint8_t con_lid, uint8_t direction, uint8_t pac_lid,
+                                                 uint8_t num_record,
+                                                 uint8_t rec_lid, const pacc_pac_set_record_t *pac_record, uint16_t err_code)
+{
     app_bap_capa_record_cfg_t *p_record_cfg = NULL;
+    const uint8_t *p_codec_id = NULL;
+    const gen_aud_capa_ptr_t *p_capa_codec = NULL;
+    const gen_aud_metadata_ptr_t *p_metadata = NULL;
+
+    LOG_I("app_bap capa cli pac ind: con_lid = %d, pac_lid = %d, num_record = %d rec_lid = %d", con_lid,
+          pac_lid, num_record, rec_lid);
+
+    if (err_code != BT_STS_SUCCESS)
+    {
+        LOG_E("app_bap capa cli capa record ind, err_code = %d", err_code);
+        return;
+    }
+
+    p_codec_id = pac_record->p_codec_id;
+    p_capa_codec = pac_record->p_capa_codec;
+    p_metadata = pac_record->p_metadata;
 
     uint16_t status = BT_STS_SUCCESS;
 
@@ -332,8 +368,8 @@ static void app_bap_pacc_cb_pac_record_value_evt(uint8_t con_lid, uint8_t direct
 
         //****************************CODEC CFG(CAPA TRANS)*******************
 
-        uint8_t add_param_len = p_capa_codec->p_add_capa_param != NULL ?
-                                p_capa_codec->p_add_capa_param->len : 0;
+        uint8_t add_param_len = p_capa_codec->add_capa_param_ptr.data != NULL ?
+                                p_capa_codec->add_capa_param_ptr.len : 0;
 
         p_record_cfg->p_cfg = (app_gaf_bap_cfg_t *)app_gaf_malloc_buff(sizeof(app_gaf_bap_cfg_t) + add_param_len);
 
@@ -358,10 +394,10 @@ static void app_bap_pacc_cb_pac_record_value_evt(uint8_t con_lid, uint8_t direct
 
         if (add_param_len != 0)
         {
-            DUMP8("%02x ", p_capa_codec->p_add_capa_param->data, p_capa_codec->p_add_capa_param->len);
-
-            memcpy(&p_record_cfg->p_cfg->add_cfg, p_capa_codec->p_add_capa_param,
-                   sizeof(gen_aud_var_info_t) + p_capa_codec->p_add_capa_param->len);
+            DUMP8("%02x ", p_capa_codec->add_capa_param_ptr.data, p_capa_codec->add_capa_param_ptr.len);
+            p_record_cfg->p_cfg->add_cfg.len = p_capa_codec->add_capa_param_ptr.len;
+            memcpy(p_record_cfg->p_cfg->add_cfg.data, p_capa_codec->add_capa_param_ptr.data,
+                   p_capa_codec->add_capa_param_ptr.len);
         }
 
         if (true == app_bap_codec_is_lc3((app_gaf_codec_id_t *)&p_record_cfg->codec_id))
@@ -382,7 +418,7 @@ static void app_bap_pacc_cb_pac_record_value_evt(uint8_t con_lid, uint8_t direct
         add_param_len = gen_aud_codec_calc_metadata_ltv_list_value_len(&p_metadata->parsed_metadata_ptr);
 
         p_record_cfg->p_metadata = (app_gaf_bap_cfg_metadata_t *)app_gaf_malloc_buff(sizeof(
-                                                                                  app_gaf_bap_cfg_metadata_t) + add_param_len);
+                                                                                         app_gaf_bap_cfg_metadata_t) + add_param_len);
 
         if (p_record_cfg->p_metadata == NULL)
         {
@@ -416,7 +452,7 @@ static void app_bap_pacc_cb_pac_record_value_evt(uint8_t con_lid, uint8_t direct
             LOG_I("app_bap capa cli new pac, direction = %d, pac_lid = %d", direction, pac_lid);
 
             capa_cfg->p_pac_cfg[pac_lid] = (app_bap_capa_pac_cfg_t *)app_gaf_malloc_buff(sizeof(
-                                                                                      app_bap_capa_pac_cfg_t));
+                                                                                             app_bap_capa_pac_cfg_t));
 
             if (capa_cfg->p_pac_cfg[pac_lid] == NULL)
             {
@@ -467,6 +503,30 @@ static void app_bap_pacc_cb_pac_record_value_evt(uint8_t con_lid, uint8_t direct
     }
 
     return;
+}
+
+static void app_bap_pacc_cb_pac_v2_record_value_evt(uint8_t con_lid, uint8_t direction, uint8_t pac_lid,
+                                                    uint8_t pac_set_id, uint8_t num_record, uint8_t rec_lid,
+                                                    const pacc_pac_set_record_t *pac_record, uint16_t err_code)
+{
+    const uint8_t *p_codec_id = NULL;
+    const gen_aud_capa_ptr_t *p_capa_codec = NULL;
+    const gen_aud_metadata_ptr_t *p_metadata = NULL;
+
+    LOG_I("app_bap capa cli pac v2: con_lid = %d, pac_lid = %d, pac_set_id = %d, num_record = %d rec_lid = %d",
+          con_lid, pac_lid, pac_set_id, num_record, rec_lid);
+
+    if (err_code != BT_STS_SUCCESS)
+    {
+        LOG_E("app_bap capa cli capa v2 record ind, err_code = %d", err_code);
+        return;
+    }
+
+    p_codec_id = pac_record->p_codec_id;
+    p_capa_codec = pac_record->p_capa_codec;
+    p_metadata = pac_record->p_metadata;
+
+    gen_aud_codec_capa_ptr_print(p_codec_id, p_capa_codec, p_metadata);
 }
 
 static void app_bap_pacc_cb_set_location_cmp_evt(uint8_t con_lid, uint8_t direction,
@@ -544,7 +604,10 @@ static const bap_uc_cli_pacc_evt_cb_t pacc_evt_cb =
     .cb_ava_context_value = app_bap_pacc_cb_ava_context_value_evt,
     .cb_supp_context_value = app_bap_pacc_cb_supp_context_value_evt,
     .cb_location_bf_value = app_bap_pacc_cb_location_value_evt,
+    .cb_chan_capa_record_value = app_bap_pacc_cb_chan_capa_record_value_evt,
+    .cb_pref_aud_cfg_record_value = app_bap_pacc_cb_pref_aud_cfg_record_value_evt,
     .cb_pac_record_value = app_bap_pacc_cb_pac_record_value_evt,
+    .cb_pac_v2_record_value = app_bap_pacc_cb_pac_v2_record_value_evt,
     .cb_set_location_cmp = app_bap_pacc_cb_set_location_cmp_evt,
     .cb_prf_status_event = app_bap_pacc_cb_prf_status_event,
 };
@@ -557,6 +620,10 @@ int app_bap_capa_cli_init(void)
     {
         .max_supp_sink_pac = APP_BAP_DFT_CAPA_C_SINK_SUPP_NUN,
         .max_supp_src_pac = APP_BAP_DFT_CAPA_C_SRC_SUPP_NUN,
+#if (BLE_AHP_CLIENT_SUPPORT)
+        .max_supp_sink_pac_v2 = 1,
+        .max_supp_src_pac_v2 = 1,
+#endif /* BLE_AHP_CLIENT_SUPPORT */
     };
 
     return bap_uc_cli_pacc_init(&init_cfg, &pacc_evt_cb);
@@ -573,7 +640,7 @@ static uint16_t app_bap_capa_cli_capa_init(app_gaf_codec_id_t *codec_id,
                                            app_gaf_bap_capa_t **p_capa_out)
 {
     app_gaf_bap_capa_t *p_capa = (app_gaf_bap_capa_t *)app_gaf_malloc_buff(sizeof(app_gaf_bap_capa_t) +
-                                                                    APP_BAP_DFT_CAPA_C_ADD_CAPA_LEN);
+                                                                           APP_BAP_DFT_CAPA_C_ADD_CAPA_LEN);
 
     if (NULL == p_capa)
     {
@@ -613,7 +680,7 @@ static uint16_t app_bap_capa_cli_capa_init(app_gaf_codec_id_t *codec_id,
 static uint16_t app_bap_capa_cli_capa_metadata_init(app_gaf_bap_capa_metadata_t **p_metadata_out)
 {
     app_gaf_bap_capa_metadata_t *p_metadata = (app_gaf_bap_capa_metadata_t *)app_gaf_malloc_buff(sizeof(
-                                                                                              app_gaf_bap_capa_metadata_t) + APP_BAP_DFT_CAPA_C_METADATA_CAPA_LEN);
+                                                                                                     app_gaf_bap_capa_metadata_t) + APP_BAP_DFT_CAPA_C_METADATA_CAPA_LEN);
 
     if (NULL == p_metadata)
     {

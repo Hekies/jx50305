@@ -13,6 +13,14 @@ ifeq ($(A2DP_AAC_ON),1)
 A2DPCODECS_LIB_NAME := $(A2DPCODECS_LIB_NAME)_aac
 endif
 
+ifeq ($(A2DP_LHDC_ON),1)
+A2DPCODECS_LIB_NAME := $(A2DPCODECS_LIB_NAME)_lhdc
+endif
+
+ifeq ($(A2DP_LDAC_ON),1)
+A2DPCODECS_LIB_NAME := $(A2DPCODECS_LIB_NAME)_ldac
+endif
+
 obj-y += $(A2DPCODECS_LIB_NAME).a
 
 $(A2DPCODECS_LIB_NAME)-y := $(obj_c:.c=.o) $(obj_s:.S=.o) $(obj_cpp:.cpp=.o)

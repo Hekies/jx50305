@@ -212,6 +212,12 @@ typedef struct
 
 typedef struct
 {
+    bool                is_busy;
+    struct list_node    action_list;
+} AOB_CALL_ACTION_CONTEXT_T;
+
+typedef struct
+{
     /// Number of calls (only join opcode)
     uint8_t                         nb_calls;
     /// Status flag feature
@@ -220,6 +226,8 @@ typedef struct
     AOB_CALL_OPT_OPCODE_FEATURE_T   opt_opcode_flags;
     /// List of call indexes (only join opcode)
     AOB_SINGLE_CALL_INFO_T          single_call_info[AOB_COMMON_CALL_MAX_NB_IDS];
+    /// Call control action queue
+    AOB_CALL_ACTION_CONTEXT_T       action_ctx;
 } AOB_CALL_ENV_INFO_T;
 
 typedef struct

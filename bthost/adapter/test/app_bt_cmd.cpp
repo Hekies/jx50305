@@ -53,7 +53,9 @@
 #if defined(BT_SOURCE)
 #include "bt_source.h"
 #include "app_a2dp_source.h"
+#if defined(BT_WATCH_MASTER) || defined(BT_WATCH_SLAVE)
 #include "bts_a2dp_source.h"
+#endif
 #endif
 
 #ifdef AUDIO_LINEIN
@@ -612,35 +614,35 @@ static void app_bt_pts_hf_ag_enable_inband_ring_tone(const char* param, uint32_t
 
 static void app_bt_pts_hf_ag_place_a_call(const char* param, uint32_t param_len)
 {
-    app_bt_pts_hf_ag_send_callsetup_status();
-    app_bt_pts_hf_ag_send_calling_ring();
-    app_bt_pts_hf_ag_send_call_active_status();
-    app_bt_pts_hf_ag_send_callsetup_status_0();
-    app_bt_pts_hf_ag_create_audio_link();
+    app_bt_pts_hf_ag_send_callsetup_status(param, param_len);
+    app_bt_pts_hf_ag_send_calling_ring(param, param_len);
+    app_bt_pts_hf_ag_send_call_active_status(param, param_len);
+    app_bt_pts_hf_ag_send_callsetup_status_0(param, param_len);
+    app_bt_pts_hf_ag_create_audio_link(param, param_len);
 }
 
 static void app_bt_pts_hf_ag_ongoing_call(const char* param, uint32_t param_len)
 {
-    app_bt_pts_hf_ag_send_callsetup_status_2();
-    app_bt_pts_hf_ag_send_callsetup_status_3();
+    app_bt_pts_hf_ag_send_callsetup_status_2(param, param_len);
+    app_bt_pts_hf_ag_send_callsetup_status_3(param, param_len);
 }
 
 static void app_bt_pts_hf_ag_ongoing_call_setup(const char* param, uint32_t param_len)
 {
-    app_bt_pts_hf_ag_send_callsetup_status_2();
-    app_bt_pts_hf_ag_create_audio_link();
+    app_bt_pts_hf_ag_send_callsetup_status_2(param, param_len);
+    app_bt_pts_hf_ag_create_audio_link(param, param_len);
     osDelay(100);
-    app_bt_pts_hf_ag_send_callsetup_status_3();
-    app_bt_pts_hf_ag_send_call_active_status();
-    app_bt_pts_hf_ag_send_callsetup_status_0();
+    app_bt_pts_hf_ag_send_callsetup_status_3(param, param_len);
+    app_bt_pts_hf_ag_send_call_active_status(param, param_len);
+    app_bt_pts_hf_ag_send_callsetup_status_0(param, param_len);
 }
 
 static void app_bt_pts_hf_ag_answer_incoming_call(const char* param, uint32_t param_len)
 {
-    app_bt_pts_hf_ag_send_callsetup_status();
-    app_bt_pts_hf_ag_send_call_active_status();
-    app_bt_pts_hf_ag_send_callsetup_status_0();
-    app_bt_pts_hf_ag_create_audio_link();
+    app_bt_pts_hf_ag_send_callsetup_status(param, param_len);
+    app_bt_pts_hf_ag_send_call_active_status(param, param_len);
+    app_bt_pts_hf_ag_send_callsetup_status_0(param, param_len);
+    app_bt_pts_hf_ag_create_audio_link(param, param_len);
 }
 
 static void app_bt_pts_hf_ag_clear_last_dial_number(const char* param, uint32_t param_len)
@@ -666,8 +668,8 @@ static void app_bt_pts_hf_ag_send_callheld_status_0(const char* param, uint32_t 
 
 static void app_bt_pts_hf_ag_send_status_3_0_4_1(const char* param, uint32_t param_len)
 {
-    app_bt_pts_hf_ag_send_callsetup_status_0();
-    app_bt_pts_hf_ag_send_callheld_status();
+    app_bt_pts_hf_ag_send_callsetup_status_0(param, param_len);
+    app_bt_pts_hf_ag_send_callheld_status(param, param_len);
 }
 
 static void app_bt_pts_hf_ag_set_pts_enable(const char* param, uint32_t param_len)
@@ -970,12 +972,12 @@ static void app_bt_enter_normal_mode_test(const char* param, uint32_t param_len)
 #endif
 
 #if defined(BT_SOURCE)
-static void app_bt_a2dp_source_pts_enable(const char* param, uint32_t param_len)
+POSSIBLY_UNUSED static void app_bt_a2dp_source_pts_enable(const char* param, uint32_t param_len)
 {
     besbt_cfg.a2dp_source_pts_test = true;
 }
 
-static bool app_bt_a2dp_source_pts_is_enabled(const char* param, uint32_t param_len)
+POSSIBLY_UNUSED static bool app_bt_a2dp_source_pts_is_enabled(const char* param, uint32_t param_len)
 {
     return besbt_cfg.a2dp_source_pts_test;
 }
@@ -1313,7 +1315,7 @@ static void app_bt_source_exit_mhdt_mode_test(const char* param, uint32_t param_
     app_a2dp_source_exit_mhdt_mode();
 }
 
-#endif
+#endif  //mHDT_SUPPORT
 
 static void app_bt_source_disconnect_link(const char* param, uint32_t param_len)
 {

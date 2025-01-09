@@ -65,7 +65,7 @@ void aob_pacs_clear_all_sink_capa(void);
 
 /**
  ****************************************************************************************
- * @brief Add LC3 src capability record.
+ * @brief Add src capability record.
  *
  * @param[in] codec_id      Codec Identifier
  * @param[in] p_codec_capa  codec capablity
@@ -77,16 +77,62 @@ void aob_pacs_add_src_pac_record(aob_codec_id_t *codec_id, aob_codec_capa_t *p_c
 
 /**
  ****************************************************************************************
- * @brief Add vendor spec src capability record.
+ * @brief Add pacs channel capability record.
  *
- * @param[in] codec_id      Codec Identifier
- * @param[in] p_codec_capa  codec capablity
+ * @param[in] channel_type  Channel Type
+ * @param[in] p_desc_val    Descriptor value in ltv
+ * @param[in] val_len       Length of descriptor value in ltv
  *
  ****************************************************************************************
  */
-#ifdef NO_DEFINE_SOURCE_PAC_NON_AUDIO_CHAR
-void aob_call_if_add_no_audio_src_capa(aob_codec_id_t *codec_id, aob_lc3_capa_t* p_codec_capa);
-#endif
+void aob_pacs_add_chan_capa_record(uint32_t channel_type, const uint8_t *p_desc_val, uint8_t val_len);
+
+/**
+ ****************************************************************************************
+ * @brief Add pacs Preferred audio configurations record.
+ *
+ * @param[in] use_case_id   Use case id
+ * @param[in] data_present_bits
+ *                          Filed present bits @see app_gaf_bap_aud_cfg_data_present_bit
+ * @param[in] p_pref_aud_cfg_data
+ *                          Filed value pointer list corresponding to @see data_present_bits
+ *
+ ****************************************************************************************
+ */
+void aob_pacs_add_pref_aud_cfg_record(uint16_t use_case_id, uint16_t data_present_bits,
+                                             const app_gaf_pref_aud_cfg_data_t *p_pref_aud_cfg_data);
+
+/**
+ ****************************************************************************************
+ * @brief Delete pacs Preferred audio configurations record.
+ *
+ * @param[in] use_case_id   Use case id
+ *
+ ****************************************************************************************
+ */
+void aob_pacs_del_pref_aud_cfg_record(uint16_t use_case_id);
+
+/**
+ ****************************************************************************************
+ * @brief Add sink capability v2 record.
+ *
+ * @param[in] codec_id      Codec Identifier
+ * @param[in] p_codec_capa  codec capablity with no basic parameters
+ *
+ ****************************************************************************************
+ */
+void aob_pacs_add_sink_pac_v2_record(aob_codec_id_t *codec_id, aob_codec_capa_t *p_codec_capa);
+
+/**
+ ****************************************************************************************
+ * @brief Add src capability v2 record.
+ *
+ * @param[in] codec_id      Codec Identifier
+ * @param[in] p_codec_capa  codec capablity with no basic parameters
+ *
+ ****************************************************************************************
+ */
+void aob_pacs_add_src_pac_v2_record(aob_codec_id_t *codec_id, aob_codec_capa_t *p_codec_capa);
 
 /**
  ****************************************************************************************

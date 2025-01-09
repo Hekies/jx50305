@@ -1,7 +1,7 @@
 ## ------------------------------------------------------------------- ##
 ## BT service features config
 ## ------------------------------------------------------------------- ##
-export BT_SERVICE_ENABLE ?= 0
+export BT_SERVICE_ENABLE ?= 1
 ifeq ($(BT_SERVICE_ENABLE),1)
 KBUILD_CPPFLAGS += -DBT_SERVICE_ENABLE
 
@@ -18,7 +18,7 @@ endif #BTHOST_USE_IBRT
 ## ------------------------------------------------------------------- ##
 ## framework config
 ## ------------------------------------------------------------------- ##
-export BT_SVC_FW_ENABLED ?= 0
+export BT_SVC_FW_ENABLED ?= 1
 ifeq ($(BT_SVC_FW_ENABLED),1)
 KBUILD_CPPFLAGS += -DBT_SVC_FW_ENABLED
 
@@ -58,7 +58,7 @@ ifeq ($(BT_SVC_MODULE_IBRT_ENABLED),1)
 KBUILD_CPPFLAGS += -DBT_SVC_MODULE_IBRT_ENABLED
 endif #BT_SVC_MODULE_IBRT_ENABLED
 
-export BT_SVC_MODULE_LEA_ENABLED ?= 0
+export BT_SVC_MODULE_LEA_ENABLED ?= 1
 ifeq ($(BT_SVC_MODULE_LEA_ENABLED),1)
 KBUILD_CPPFLAGS += -DBT_SVC_MODULE_LEA_ENABLED
 
@@ -105,20 +105,4 @@ export BT_SERVICE_UX_INCLUDES = \
     -I$(BT_SERVICE_UX_DIR_PATH)/framework/product/glasses/inc \
     -I$(BT_SERVICE_UX_DIR_PATH)/framework/product/speaker/inc \
     -I$(BT_SERVICE_UX_DIR_PATH)/framework/product/watch/inc
-
-else #BT_SERVICE_ENABLE
-
-## ------------------------------------------------------------------- ##
-## BT service includes header file path
-## ------------------------------------------------------------------- ##
-export BT_SERVICE_UX_DIR_PATH = services/ux
-export BT_SERVICE_UX_INCLUDES = \
-    -I$(BT_SERVICE_UX_DIR_PATH)/common/ibrt/app_ibrt/inc \
-    -I$(BT_SERVICE_UX_DIR_PATH)/common/ibrt/ibrt_ui/inc \
-    -I$(BT_SERVICE_UX_DIR_PATH)/common/ibrt/ibrt_core/inc  \
-    -I$(BT_SERVICE_UX_DIR_PATH)/common/ibrt/custom_api \
-    -I$(BT_SERVICE_UX_DIR_PATH)/common/ibrt/ibrt_middleware/inc \
-    -I$(BT_SERVICE_UX_DIR_PATH)/common/ble_audio_core \
-    -I$(BT_SERVICE_UX_DIR_PATH)/product/earbud_tws/inc \
-    -I$(BT_SERVICE_UX_DIR_PATH)/common/ble_audio_core/inc
 endif #BT_SERVICE_ENABLE

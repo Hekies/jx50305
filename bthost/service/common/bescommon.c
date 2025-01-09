@@ -21,6 +21,7 @@
 #include "hal_trace.h"
 #include "hal_timer.h"
 #include "hal_location.h"
+#include "bluetooth_ble_api.h"
 #include "app_bt_media_manager.h"
 #include "apps.h"
 #include "app_bt.h"
@@ -258,8 +259,53 @@ void app_bt_print_buff_status(void)
     btif_hci_print_statistic();
 }
 
+
+//immediate send disconnect api only assert
+#ifdef BLE_HOST_SUPPORT
+static bool app_bt_fault_free_ble_conn(gap_conn_item_t *conn, void *priv)
+{
+    if (conn->conn_type == HCI_CONN_TYPE_LE_ACL)
+    {
+        btif_me_fault_free_link(conn->connhdl);
+    }
+    return true;
+}
+#endif
+
+void app_bt_host_fault_free_links(void)
+{
+    struct BT_DEVICE_T *curr_device = NULL;
+    uint8_t i = 0;
+    for (i = 0; i < BT_DEVICE_NUM; i += 1)
+    {
+        curr_device = app_bt_get_device(i);
+        if (curr_device->acl_is_connected)
+        {
+            btif_me_fault_free_link(curr_device->acl_conn_hdl);
+        }
+    }
+#if defined(BT_SOURCE)
+    struct BT_SOURCE_DEVICE_T *device = NULL;
+    for (i = BT_SOURCE_DEVICE_ID_1; i < BT_SOURCE_DEVICE_ID_N; i += 1)
+    {
+        device = app_bt_source_get_device(i);
+        if (device->base_device->acl_is_connected)
+        {
+            btif_me_fault_free_link(device->base_device->acl_conn_hdl);
+        }
+    }
+#endif
+
+#ifdef BLE_HOST_SUPPORT
+    gap_conn_foreach(app_bt_fault_free_ble_conn, NULL);
+#endif
+
+}
+
 void app_bt_host_fault_dump_trace(void)
 {
+    app_bt_host_fault_free_links();
+
     if (bt_defer_curr_func_0(app_bt_host_fault_dump_trace))
     {
         return;
@@ -932,16 +978,6 @@ bt_status_t bes_bt_me_acl_set_link_monitor(uint16_t conn_handle, uint8_t control
     return btif_me_set_link_lowlayer_monitor_by_handle(conn_handle, control_flag, report_format, data_format, report_unit);
 }
 
-void bes_bt_me_gen_ecdh_key_pair(void)
-{
-    bt_generate_ecdh_key_pair();
-}
-
-void bes_bt_me_gen_full_ecdh_key_pair(void)
-{
-    bt_generate_full_ecdh_key_pair();
-}
-
 bt_status_t bes_bt_me_set_accessible_mode(btif_accessible_mode_t mode,
                                         const btif_access_mode_info_t *info)
 {
@@ -1086,18 +1122,26 @@ void bes_bt_me_set_findme_fadein_vol(uint8_t vol)
 }
 #endif
 
-void bes_bt_init_global_handle(void)
+extern void app_ble_custom_deinit(void);
+
+bt_status_t bt_host_init(void (*init_done_cb)())
 {
-#ifndef BLE_ONLY_ENABLED
-    app_bt_global_handle_init();
+    bes_bt_app_init();
+    hci_set_rx_thread_priority(osPriorityHigh);
+#if (defined(BT_SOURCE) && defined(A2DP_SOURCE_LHDC_ON) && defined(A2DP_SOURCE_LHDCV5_ON))
+    bt_host_thread_init(osPriorityHigh1, init_done_cb);
+#else
+    bt_host_thread_init(osPriorityHigh, init_done_cb);
 #endif
+
+    return BT_STS_SUCCESS;
 }
 
-void bes_bt_thread_init(bool fastboot, int bt_priority, int hci_rx_priority)
+bt_status_t bt_host_deinit()
 {
-    app_bt_set_main_priority(bt_priority);
-    hci_set_rx_thread_priority(hci_rx_priority);
-    BesbtInit(fastboot);
+    app_ble_custom_deinit();
+    bt_host_thread_deinit();
+    return BT_STS_SUCCESS;
 }
 
 bool bes_bt_me_is_bt_thread(void)
@@ -1114,9 +1158,3 @@ void bes_bt_app_init(void)
     app_bt_init();
 #endif
 }
-
-void bes_bt_me_apply_full_ecdh_key_pair(void)
-    __attribute__((alias("bt_apply_full_ecdh_key_pair")));
-
-void bes_bt_me_apply_ecdh_key_pair(void)
-    __attribute__((alias("bt_apply_ecdh_key_pair")));

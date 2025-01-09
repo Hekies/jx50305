@@ -40,9 +40,6 @@
 #define AUD_SECTION_LOC						0
 #define ANC_SECTION_LOC						0
 #define FACTORY_SECTION_LOC					0
-#if defined(SECURE_BOOT_WORKAROUND_SOLUTION)
-#define OTA_APP_BOOT_INFO_SECTION_LOC		0
-#endif
 #ifdef USE_MULTI_FLASH
 #define COMBO_SECTION_LOC					1
 #define HOTWORD_SECTION_LOC					1

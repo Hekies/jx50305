@@ -1416,6 +1416,7 @@ SECTIONS
 			*:cmsis_dsp.o(.text.arm_cmplx_mag_f32)
 			*:cmsis_dsp.o(.text.arm_dot_prod_f32)
 			*:cmsis_dsp.o(.text.arm_add_f32)
+			*:cmsis_dsp.o(.text.arm_fill_f32)
 #endif
 
 #if defined(SPEECH_TX_NS4) || defined(SPEECH_TX_2MIC_NS4) || defined(SPEECH_TX_AEC2FLOAT)
@@ -3205,18 +3206,20 @@ SECTIONS
     } > FLASH
 
 #endif
-	.system_info (.) :
+	. = FLASH_C_TO_NC(.);
+	.system_info (.) : AT (FLASH_NC_TO_C(ADDR(.system_info)))
 	{
 		KEEP(*(.system_info_list_size))
 		KEEP(*(.system_info_list))
 		. = ALIGN(4);
-	}  > FLASH
+	}  > FLASH_NC = 0x00000000
 
-	.build_info (.) :
+	.build_info (.) : AT (FLASH_NC_TO_C(ADDR(.build_info)))
 	{
 		KEEP(*(.build_info))
 		. = ALIGN(4);
-	} > FLASH = 0x00000000
+	} > FLASH_NC = 0x00000000
+	. = FLASH_NC_TO_C(.);
 
 #ifdef SLAVE_BIN_FLASH_OFFSET
 	.slave_code (ORIGIN(FLASH) + SLAVE_BIN_FLASH_OFFSET):
@@ -3243,7 +3246,7 @@ SECTIONS
 		LONG(0);
 #endif
 		LONG(BUILD_INFO_MAGIC);
-		LONG(ABSOLUTE(__flash_start));
+		LONG(FLASH_C_TO_NC(ABSOLUTE(__flash_start)));
 	} > FLASH
 
 	__flash_end = .;

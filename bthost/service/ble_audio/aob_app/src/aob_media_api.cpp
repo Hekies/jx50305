@@ -53,10 +53,6 @@
 #include "app_bap_uc_srv_msg.h"
 #include "app_acc_mcc_msg.h"
 
-#ifdef NO_DEFINE_SOURCE_PAC_NON_AUDIO_CHAR
-#include "gaf_non_codec_stream.h"
-#endif
-
 #ifdef HID_ULL_ENABLE
 #include "gaf_ull_hid_stream.h"
 #endif
@@ -760,19 +756,6 @@ void aob_media_api_init(void)
     aob_mgr_media_evt_handler_register(&media_event_cb);
 }
 
-#ifdef NO_DEFINE_SOURCE_PAC_NON_AUDIO_CHAR
-/// This global array is used to store the sensor data
-#define NON_SENSOR_DATA_BUF_SIZE        14
-extern uint8_t g_head_tracking_data[NON_SENSOR_DATA_BUF_SIZE];
-void aob_media_changed_head_tracking_data_handler(uint8_t *headtrack_data)
-{
-    /// Stored the headtracking data from sensor into the global variable -- g_head_tracking_data
-    memcpy(g_head_tracking_data, headtrack_data, sizeof(g_head_tracking_data));
-    /// register head tracking data changed callback api
-    gaf_media_head_track_data_changed_register_cb(gaf_media_head_tracking_data_changed_handler);
-}
-#endif /// NO_DEFINE_SOURCE_PAC_NON_AUDIO_CHAR
-
 #ifdef AOB_MOBILE_ENABLED
 
 /****************************for client(mobile)*****************************/
@@ -854,10 +837,17 @@ void aob_media_mobile_cfg_codec(uint8_t ase_lid, uint8_t cis_id,
                                    sampleRate_enum, frame_octet);
 }
 
-void aob_media_mobile_cfg_qos(uint8_t ase_lid, uint8_t cig_id)
+void aob_media_mobile_configure_codec_with_cfg(uint8_t ase_lid, uint8_t cis_id,
+                                                const app_gaf_codec_id_t *codec_id,
+                                                const app_gaf_bap_cfg_t *p_cfg)
+{
+    app_bap_uc_cli_configure_codec_with_cfg(ase_lid, cis_id, codec_id, p_cfg);
+}
+
+void aob_media_mobile_cfg_qos(uint8_t ase_lid, uint8_t cig_id, uint16_t max_sdu_size)
 {
     app_bap_uc_cli_link_create_group_req(cig_id);
-    app_bap_uc_cli_configure_qos(ase_lid, cig_id);
+    app_bap_uc_cli_configure_qos(ase_lid, cig_id, max_sdu_size);
 }
 
 void aob_media_mobile_set_sdu_interval(uint32_t sdu_intv_m2s_us, uint32_t sdu_intv_s2m_us)

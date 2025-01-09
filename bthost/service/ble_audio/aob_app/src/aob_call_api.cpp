@@ -40,11 +40,154 @@
 #include "app_acc_tbc_msg.h"
 
 /************************private macro defination***************************/
+#define AOB_CALL_MAX_CACHE_CATION 5
 
 /************************private type defination****************************/
 static aob_call_report_ui_value_handler_t aob_call_report_ui_value_handler_cb = NULL;
 const BLE_AUD_CORE_EVT_CB_T *p_call_cb = NULL;
+
+/**
+ * @brief
+ */
+typedef struct _action_node
+{
+    struct list_node    action_node;
+    uint8_t             action_opcode;
+    uint8_t             bearer_lid;
+    uint8_t             call_id;
+    /* action additional parameters */
+    union
+    {
+        struct
+        {
+            uint8_t *call_ids;
+            uint8_t nb_calls;
+        } join;
+
+        struct
+        {
+            uint8_t *uri;
+            uint8_t uri_len;
+        } outgoing;
+    } parameters;
+} action_node_t;
+
 /****************************function defination****************************/
+static void aob_call_execute_pending_action(uint8_t conidx)
+{
+    AOB_CALL_ENV_INFO_T *info = NULL;
+    AOB_CALL_ACTION_CONTEXT_T *ctx = NULL;
+
+    info = ble_audio_earphone_info_get_call_env_info(conidx);
+    if (!info)
+    {
+        LOG_E("NULL pointer in %s", __func__);
+        return;
+    }
+
+    ctx = &info->action_ctx;
+    if (ctx->is_busy == true)
+    {
+        return;
+    }
+
+    struct list_node *node = colist_get_head(&ctx->action_list);
+    if (node)
+    {
+        action_node_t *p_action = colist_structure(node, action_node_t, action_node);
+        colist_delete(node);
+
+        switch (p_action->action_opcode)
+        {
+            case APP_GAF_ACC_TB_OPCODE_ACCEPT:
+            case APP_GAF_ACC_TB_OPCODE_TERMINATE:
+            case APP_GAF_ACC_TB_OPCODE_HOLD:
+            case APP_GAF_ACC_TB_OPCODE_RETRIEVE:
+            {
+                app_acc_tbc_call_action(conidx, p_action->bearer_lid, p_action->call_id, p_action->action_opcode);
+            } break;
+            case APP_GAF_ACC_TB_OPCODE_ORIGINATE:
+            {
+                app_acc_tbc_call_outgoing(conidx, 0, p_action->parameters.outgoing.uri,
+                                                     p_action->parameters.outgoing.uri_len);
+                bes_bt_buf_free(p_action->parameters.outgoing.uri);
+            } break;
+            case APP_GAF_ACC_TB_OPCODE_JOIN:
+            {
+                app_acc_tbc_call_join(conidx, p_action->bearer_lid, p_action->parameters.join.nb_calls,
+                                                                    p_action->parameters.join.call_ids);
+                bes_bt_buf_free(p_action->parameters.join.call_ids);
+            } break;
+            default:
+            {
+                ASSERT(0, "%s invalid opcode %d", __func__, p_action->action_opcode);
+            }
+        }
+
+        bes_bt_buf_free(p_action);
+        ctx->is_busy = true;
+    }
+}
+
+static void aob_call_start_pending_action(uint8_t conidx, action_node_t *action)
+{
+    AOB_CALL_ENV_INFO_T *info = NULL;
+    AOB_CALL_ACTION_CONTEXT_T *ctx = NULL;
+
+    info = ble_audio_earphone_info_get_call_env_info(conidx);
+    if (!info || !action)
+    {
+        LOG_E("NULL pointer in %s", __func__);
+        return;
+    }
+
+    ctx = &info->action_ctx;
+
+    if (colist_item_count(&ctx->action_list) <= AOB_CALL_MAX_CACHE_CATION)
+    {
+        colist_addto_tail(&action->action_node, &ctx->action_list);
+    }
+    else
+    {
+        LOG_E("%s cache action reach max", __func__);
+    }
+
+    aob_call_execute_pending_action(conidx);
+}
+
+void aob_call_if_free_pending_actions(struct list_node *action_list)
+{
+    struct list_node *curr = NULL;
+    struct list_node *next = NULL;
+
+    if (!action_list)
+    {
+        LOG_E("NULL pointer in %s", __func__);
+        return;
+    }
+
+    colist_iterate_safe(curr, next, action_list)
+    {
+        action_node_t *p_action = colist_structure(curr, action_node_t, action_node);
+        colist_delete(curr);
+
+        switch (p_action->action_opcode)
+        {
+            case APP_GAF_ACC_TB_OPCODE_ORIGINATE:
+            {
+                bes_bt_buf_free(p_action->parameters.outgoing.uri);
+            } break;
+            case APP_GAF_ACC_TB_OPCODE_JOIN:
+            {
+                bes_bt_buf_free(p_action->parameters.join.call_ids);
+            } break;
+        }
+
+        bes_bt_buf_free(p_action);
+    }
+}
+
+
 void aob_call_tbs_discovery(uint8_t con_lid)
 {
     app_acc_tbc_start(con_lid);
@@ -52,7 +195,7 @@ void aob_call_tbs_discovery(uint8_t con_lid)
 
 void aob_call_if_join_call(uint8_t conidx, uint8_t callNb, uint8_t *callIds)
 {
-    AOB_MOBILE_INFO_T *info = ble_audio_earphone_info_get_mobile_info(conidx);
+    AOB_CALL_ENV_INFO_T *info = ble_audio_earphone_info_get_call_env_info(conidx);
     if (!info)
     {
         LOG_E("NULL pointer in %s", __func__);
@@ -60,12 +203,26 @@ void aob_call_if_join_call(uint8_t conidx, uint8_t callNb, uint8_t *callIds)
     }
     ASSERT(callNb <= AOB_COMMON_CALL_MAX_NB_IDS, "callIds exceeds the capability %s", __func__);
 
-    app_acc_tbc_call_join(conidx, info->call_env_info.single_call_info[0].bearer_lid, callNb, callIds);
+    action_node_t *action = (action_node_t *)bes_bt_buf_malloc(sizeof(action_node_t));
+    memset(action, 0, sizeof(action_node_t));
+    action->action_opcode = APP_GAF_ACC_TB_OPCODE_JOIN;
+    action->bearer_lid = info->single_call_info[0].bearer_lid;
+    action->parameters.join.nb_calls = callNb;
+    action->parameters.join.call_ids = (uint8_t *)bes_bt_buf_malloc(callNb);
+    memcpy(action->parameters.join.call_ids, callIds, callNb);
+    aob_call_start_pending_action(conidx, action);
 }
 
 void aob_call_if_outgoing_dial(uint8_t conidx, uint8_t *uri, uint8_t uriLen)
 {
-    app_acc_tbc_call_outgoing(conidx, 0, uri, uriLen);
+    action_node_t *action = (action_node_t *)bes_bt_buf_malloc(sizeof(action_node_t));
+    memset(action, 0, sizeof(action_node_t));
+    action->action_opcode = APP_GAF_ACC_TB_OPCODE_ORIGINATE;
+    action->bearer_lid = 0;
+    action->parameters.outgoing.uri_len = uriLen;
+    action->parameters.outgoing.uri = (uint8_t *)bes_bt_buf_malloc(uriLen);
+    memcpy(action->parameters.outgoing.uri, uri, uriLen);
+    aob_call_start_pending_action(conidx, action);
 }
 
 void aob_call_if_retrieve_call(uint8_t conidx, uint8_t call_id)
@@ -77,7 +234,12 @@ void aob_call_if_retrieve_call(uint8_t conidx, uint8_t call_id)
         return;
     }
 
-    app_acc_tbc_call_action(conidx, info->bearer_lid, call_id, APP_GAF_ACC_TB_OPCODE_RETRIEVE);
+    action_node_t *action = (action_node_t *)bes_bt_buf_malloc(sizeof(action_node_t));
+    memset(action, 0, sizeof(action_node_t));
+    action->action_opcode = APP_GAF_ACC_TB_OPCODE_RETRIEVE;
+    action->bearer_lid = info->bearer_lid;
+    action->call_id = call_id;
+    aob_call_start_pending_action(conidx, action);
 }
 
 void aob_call_if_hold_call(uint8_t conidx, uint8_t call_id)
@@ -89,7 +251,12 @@ void aob_call_if_hold_call(uint8_t conidx, uint8_t call_id)
         return;
     }
 
-    app_acc_tbc_call_action(conidx, info->bearer_lid, call_id, APP_GAF_ACC_TB_OPCODE_HOLD);
+    action_node_t *action = (action_node_t *)bes_bt_buf_malloc(sizeof(action_node_t));
+    memset(action, 0, sizeof(action_node_t));
+    action->action_opcode = APP_GAF_ACC_TB_OPCODE_HOLD;
+    action->bearer_lid = info->bearer_lid;
+    action->call_id = call_id;
+    aob_call_start_pending_action(conidx, action);
 }
 
 void aob_call_if_terminate_call(uint8_t conidx, uint8_t call_id)
@@ -101,7 +268,12 @@ void aob_call_if_terminate_call(uint8_t conidx, uint8_t call_id)
         return;
     }
 
-    app_acc_tbc_call_action(conidx, info->bearer_lid, call_id, APP_GAF_ACC_TB_OPCODE_TERMINATE);
+    action_node_t *action = (action_node_t *)bes_bt_buf_malloc(sizeof(action_node_t));
+    memset(action, 0, sizeof(action_node_t));
+    action->action_opcode = APP_GAF_ACC_TB_OPCODE_TERMINATE;
+    action->bearer_lid = info->bearer_lid;
+    action->call_id = call_id;
+    aob_call_start_pending_action(conidx, action);
 }
 
 void aob_call_if_accept_call(uint8_t conidx, uint8_t call_id)
@@ -113,12 +285,22 @@ void aob_call_if_accept_call(uint8_t conidx, uint8_t call_id)
         return;
     }
 
-    app_acc_tbc_call_action(conidx, info->bearer_lid, call_id, APP_GAF_ACC_TB_OPCODE_ACCEPT);
+    action_node_t *action = (action_node_t *)bes_bt_buf_malloc(sizeof(action_node_t));
+    memset(action, 0, sizeof(action_node_t));
+    action->action_opcode = APP_GAF_ACC_TB_OPCODE_ACCEPT;
+    action->bearer_lid = info->bearer_lid;
+    action->call_id = call_id;
+    aob_call_start_pending_action(conidx, action);
 }
 
 void aob_call_if_action_call(uint8_t conidx, uint8_t call_id, uint8_t opcode)
 {
-    app_acc_tbc_call_action(conidx, 0, call_id, opcode);
+    action_node_t *action = (action_node_t *)bes_bt_buf_malloc(sizeof(action_node_t));
+    memset(action, 0, sizeof(action_node_t));
+    action->action_opcode = opcode;
+    action->bearer_lid = 0;
+    action->call_id = call_id;
+    aob_call_start_pending_action(conidx, action);
 }
 
 /// return AOB_CALL_STATE_E type
@@ -390,6 +572,13 @@ static void aob_call_svc_changed_ind_cb(uint8_t con_lid)
 static void aob_call_action_result_ind_cb(uint8_t con_lid, void *param)
 {
     AOB_CALL_CLI_ACTION_RESULT_IND_T *call_action_result = (AOB_CALL_CLI_ACTION_RESULT_IND_T *)param;
+    AOB_CALL_ENV_INFO_T *info = ble_audio_earphone_info_get_call_env_info(con_lid);
+    if (!info)
+    {
+        LOG_E("[%s] call env info NULL", __func__);
+        return;
+    }
+
     LOG_I("[%s] con_lid:%d result:%d", __func__, con_lid, call_action_result->result);
 
     if (call_action_result->result == APP_GAF_ACC_TB_CP_NTF_RESULT_SUCCESS)
@@ -415,6 +604,9 @@ static void aob_call_action_result_ind_cb(uint8_t con_lid, void *param)
                 break;
         }
     }
+
+    info->action_ctx.is_busy = false;
+    aob_call_execute_pending_action(con_lid);
 
     if (NULL != p_call_cb && NULL != p_call_cb->ble_call_action_result_ind_cb)
     {

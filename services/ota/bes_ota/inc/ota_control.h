@@ -7,6 +7,8 @@
 
 #define BOOT_WORD_A                     0xAAAAAAAA
 #define BOOT_WORD_B                     0xBBBBBBBB
+#define BOOT_WORD_C                     0xCCCCCCCC
+#define BOOT_WORD_D                     0xDDDDDDDD
 
 #define F_PACK                      __attribute__ ((__packed__))
 #define OTA_TLV_PACKET_HEADER_LEN   (OFFSETOF(OTA_PACKET_T, payload))
@@ -70,7 +72,7 @@
 #define BES_OTA_BLE_DATA_PACKET_MAX_SIZE    512
 #define BES_OTA_BT_DATA_PACKET_MAX_SIZE     BT_SPP_MAX_TX_MTU
 
-#define IMAGE_RECV_FLASH_CHECK              1  // It's best to turn it on durning development and not a big deal off in the release.
+#define IMAGE_RECV_FLASH_CHECK              0  // It's best to turn it on durning development and not a big deal off in the release.
 
 #define MAX_IMAGE_SIZE                      ota_basic_get_max_image_size()
 
@@ -478,6 +480,9 @@ enum combin_sub_id
     COMBO_SOC_FW         = 0x00000101,
     COMBO_MCU_FW         = 0x00000102,
     COMBO_SENSOR_FW_1    = 0x00000103,
+    COMBO_TZ_SB          = 0x00000104,
+    COMBO_TZ_NSB         = 0x00000105,
+    COMBO_PROMPT         = 0x00000106,
 };
 
 enum combin_process_evt
@@ -559,8 +564,9 @@ typedef struct
     uint32_t lastdstFlashOffsetForNewImage;
     uint32_t currentlengthlimit;
     uint32_t combinedSize;
+    uint32_t crc32OfHeader;
     uint8_t  blockid;
-    uint8_t  is_crossregion;
+    bool  is_crossregion;   // true: if the received data contains multiple regions
     bool  is_started;
 #endif
 /*****************************************************************************/
@@ -582,6 +588,9 @@ typedef struct
     uint32_t imageCrc;
     uint32_t newImageFlashOffset;
     uint32_t boot_word;
+    uint32_t tzNsImageSize;
+    uint32_t tzNsImageCrc;
+    uint32_t tzNsNewImageFlashOffset;
 } FLASH_OTA_BOOT_INFO_T;
 
 typedef struct
@@ -631,17 +640,10 @@ void ota_control_send_resume_response(uint32_t breakPoint, uint8_t randomCode[])
 void ota_control_handle_received_data(uint8_t *otaBuf, bool isViaBle, uint16_t len);
 void ota_control_side_selection_rsp(uint8_t success);
 uint8_t ota_control_get_datapath_type(void);
-uint32_t app_get_magic_number(void);
 void Bes_exit_ota_state(void);
 void ibrt_ota_send_version_rsp(void);
 void ota_upgradeLog_destroy(void);
 void ota_status_change(bool status);
-#ifdef SECURE_BOOT_WORKAROUND_SOLUTION
-void ota_boot_info_env_setup_for_secure_boot();
-uint32_t ota_common_get_boot_info_secion_size(void);
-void app_ota_boot_info_section_dump(void);
-void ota_app_boot_info_rebuild(void);
-#endif
 void ota_control_send_start_role_switch(void);
 void ota_control_send_role_switch_complete(void);
 uint8_t app_get_bes_ota_state(void);
@@ -672,6 +674,7 @@ uint8_t _combo_bin_start_load(uint8_t* buf,uint32_t* len);
 uint8_t _combo_bin_get_module_id(uint32_t offset);
 uint8_t _combo_bin_check_is_exchange_area(uint8_t* buf,uint32_t len, uint32_t* offset);
 void _combo_bin_calc_crc32(void);
+void _combo_bin_erase_segment(uint32_t addr, uint32_t length);
 void _combo_bin_package_handler(uint8_t *buf, bool isViaBle,uint16_t length);
 void  ota_combo_bin_data_check_image_crc(void);
 void _combo_bin_breakpoint_recovery(uint32_t breakpoint);

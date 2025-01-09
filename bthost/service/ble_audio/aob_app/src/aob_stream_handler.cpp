@@ -91,33 +91,45 @@ static void(*cis_switch_cmp_cb)(uint8_t device_id);
 static void(*gaf_media_status_handler_cb)(uint8_t con_lid, bool paused);
 uint8_t curr_playing_le_id = INVALID_BLE_CONIDX;
 
-void app_ble_audio_sink_stream_start(uint8_t conlid, uint16_t stream_type, uint8_t stream_lid)
+BLE_AUDIO_SINK_DEVICE_T *app_ble_audio_get_device(uint8_t con_lid)
 {
-    if (stream_type == GAF_AUDIO_STREAM_CONTEXT_TYPE_BIS)
+    if (con_lid < AOB_COMMON_MOBILE_CONNECTION_MAX)
+    {
+        return ble_audio_sink_device + con_lid;
+    }
+
+    return NULL;
+}
+
+void app_ble_audio_sink_stream_start(uint8_t conlid)
+{
+    BLE_AUDIO_SINK_DEVICE_T *ble_device = app_ble_audio_get_device(conlid);
+    if (ble_device->current_context_type == GAF_AUDIO_STREAM_CONTEXT_TYPE_BIS)
     {
 #ifdef APP_BLE_BIS_SINK_ENABLE
         ///for bis frist param is stream_lid
-        gaf_bis_audio_stream_start_handler(stream_lid);
+        gaf_bis_audio_stream_start_handler(0);
 #endif
     }
     else
     {
-        gaf_audio_stream_start(conlid, stream_lid);
+        gaf_audio_stream_start(conlid);
     }
 }
 
-void app_ble_audio_sink_stream_stop(uint8_t conlid, uint16_t stream_type, uint8_t stream_lid)
+void app_ble_audio_sink_stream_stop(uint8_t conlid)
 {
-    if (stream_type == GAF_AUDIO_STREAM_CONTEXT_TYPE_BIS)
+    BLE_AUDIO_SINK_DEVICE_T *ble_device = app_ble_audio_get_device(conlid);
+    if (ble_device->current_context_type == GAF_AUDIO_STREAM_CONTEXT_TYPE_BIS)
     {
 #ifdef APP_BLE_BIS_SINK_ENABLE
         ///for bis frist param is stream_lid
-        gaf_bis_audio_stream_stop_handler(stream_lid);
+        gaf_bis_audio_stream_stop_handler(0);
 #endif
     }
     else
     {
-        gaf_audio_stream_stop(conlid, stream_lid);
+        gaf_audio_stream_stop(conlid);
     }
 }
 
@@ -130,16 +142,6 @@ void app_ble_audio_policy_config(void)
 BLE_AUDIO_POLICY_CONFIG_T *app_ble_audio_get_policy_config(void)
 {
     return &ble_audio_policy_config;
-}
-
-BLE_AUDIO_SINK_DEVICE_T *app_ble_audio_get_device(uint8_t con_lid)
-{
-    if (con_lid < AOB_COMMON_MOBILE_CONNECTION_MAX)
-    {
-        return ble_audio_sink_device + con_lid;
-    }
-
-    return NULL;
 }
 
 static void app_ble_set_ble_active_link(BLE_AUDIO_SINK_DEVICE_T *device)
@@ -169,12 +171,20 @@ static void app_ble_set_ble_active_link(BLE_AUDIO_SINK_DEVICE_T *device)
 static int app_ble_audio_music_ext_policy(focus_device_info_t *cdevice_info, focus_device_info_t *rdevice_info)
 {
     BLE_AUDIO_SINK_DEVICE_T *device = app_ble_audio_get_device(cdevice_info->device_idx);
-
+#ifdef APP_SOUND_ENABLE
+    if(rdevice_info->stream_type == USAGE_MEDIA &&
+       device->current_context_type == GAF_AUDIO_STREAM_CONTEXT_TYPE_BIS)
+    {
+        TRACE(0, "lea_music_ext: new music play!");
+        return AUDIOFOCUS_REQUEST_GRANTED;
+    }
+#else
     if (rdevice_info->stream_type == USAGE_MEDIA)
     {
         TRACE(0, "lea_music_ext: new music delay play!");
         return AUDIOFOCUS_REQUEST_DELAYED;
     }
+#endif
 
     if (rdevice_info->audio_type == AUDIO_TYPE_BT
         && (rdevice_info->stream_type == USAGE_CALL || rdevice_info->stream_type == USAGE_RINGTONE))
@@ -185,8 +195,7 @@ static int app_ble_audio_music_ext_policy(focus_device_info_t *cdevice_info, foc
 
     if ((rdevice_info->stream_type == USAGE_MEDIA) && (device->current_context_type != GAF_AUDIO_STREAM_CONTEXT_TYPE_BIS))
     {
-        TRACE(0, "[%s][%d]:Allow new music play!", __FUNCTION__, __LINE__);
-        // Allow request music play
+        TRACE(0, "[%s][%d]:dont allow new music play!", __FUNCTION__, __LINE__);
         return AUDIOFOCUS_REQUEST_FAILED;
     }
 
@@ -247,6 +256,11 @@ static int app_ble_audio_call_ext_policy(focus_device_info_t* cdevice_info, focu
         TRACE(0, "ble_call_ext: new music delay!");
         // Allow request music play
         return AUDIOFOCUS_REQUEST_DELAYED;
+    }
+    else if(rdevice_info->stream_type == USAGE_CALL)
+    {
+        TRACE(0, "ble_call_ext:new call preempt!");
+        return AUDIOFOCUS_REQUEST_GRANTED;
     }
     else if (rdevice_info->stream_type == USAGE_FLEXIBLE)
     {
@@ -1357,6 +1371,7 @@ void app_ble_audio_sink_streaming_handle_event(uint8_t con_lid, uint8_t stream_l
             app_ble_audio_sink_stop_play(con_lid, USAGE_CALL, stream_lid);
             break;
         case BLE_AUDIO_MUSIC_STREAM_START_IND:
+        case BLE_AUDIO_PROMPT_SOUND_START:
             device->streamming_context = STREAMMING_MUSIC;
             device->set_as_bg_device = false;
 

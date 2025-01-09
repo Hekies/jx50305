@@ -21,6 +21,12 @@
 
 #define CODE_MSG_OVERHEAD			8
 
+#ifdef OTA_BOOT_TO_DUAL_CHIP
+#define OTA_SIZE_FACTOR				2
+#else
+#define OTA_SIZE_FACTOR				1
+#endif
+
 #if !defined(OTA_BOOT_SIZE) && defined(OTA_CODE_OFFSET)
 #define FLASH_REGION_BASE			(FLASH_BASE + OTA_CODE_OFFSET)
 #elif defined(OTA_BOOT_OFFSET)
@@ -333,4 +339,28 @@ SECTIONS
 	__fast_sram_text_data_start_flash__ = .;
 	__fast_sram_text_data_end_flash__ = .;
 	__fast_sram_text_data_start__ = .;
+
+#ifdef OTA_SEC_BOOT_INFO_OFFSET
+#ifdef OTA_BOOT_SIZE
+#if (OTA_CODE_OFFSET < (OTA_SEC_BOOT_INFO_OFFSET + (OTA_BOOT_INFO_SECTION_SIZE) * 2))
+#error "OTA_CODE_OFFSET should >= (OTA_SEC_BOOT_INFO_OFFSET + (OTA_BOOT_INFO_SECTION_SIZE) * 2)"
+#endif
+	.sec_ota_boot_info (FLASH_NC_BASE + OTA_SEC_BOOT_INFO_OFFSET) (NOLOAD) :
+	{
+		__sec_ota_boot_info_start = .;
+		*(.sec_ota_boot_info)
+		. = OTA_BOOT_INFO_SECTION_SIZE;
+		__sec_ota_boot_info_bak_start = .;
+		*(.sec_ota_boot_info_bak)
+		. = (OTA_BOOT_INFO_SECTION_SIZE) * 2;
+	} > FLASH_NC
+
+#ifdef OTA_BOOT_OFFSET
+	__ota_boot_code_end = FLASH_NC_BASE + (OTA_BOOT_OFFSET + OTA_BOOT_SIZE) * OTA_SIZE_FACTOR;
+#else
+	__ota_boot_code_end = FLASH_NC_BASE + (OTA_BOOT_SIZE) * OTA_SIZE_FACTOR;
+#endif
+	ASSERT(__sec_ota_boot_info_start >= __ota_boot_code_end, ".sec_ota_boot_info section overlaps with ota boot codes")
+#endif
+#endif
 }

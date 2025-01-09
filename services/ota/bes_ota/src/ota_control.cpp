@@ -86,23 +86,12 @@ static uint8_t upsize_erase_cnt = 0;
 #define OTA_I6_BELOW_DEFAULT_MTU                (185)
 
 extern uint32_t __ota_upgrade_log_start[];
-#ifdef OTA_BOOT_USE_FLASH_NC_SECTION
-extern uint32_t __ota_app_boot_info_start[];
-extern uint32_t __ota_app_boot_info_end[];
-static const FLASH_OTA_BOOT_INFO_T otaAppBootInfoInFlash  =
-    {NORMAL_BOOT, 0, 0, (OTA_FLASH_LOGIC_ADDR + NEW_IMAGE_FLASH_OFFSET), BOOT_WORD_A};
-#endif
-#ifdef SECURE_BOOT_WORKAROUND_SOLUTION
-typedef struct{
-    FLASH_OTA_BOOT_INFO_T flash_boot_info;
-    uint32_t single_mode_en;
-}APP_OTA_BOOT_INFO_FLASH_STRUCT_T;
-APP_OTA_BOOT_INFO_FLASH_STRUCT_T boot_info_of_secure_boot_app;
-#endif
+
 extern OtaContext ota;
 #ifdef COMBO_CUSBIN_IN_FLASH
-#define COMBO_BIN_HEADER_TOTAL_LEN   256
-static void _combo_bin_erase_segment(uint32_t addr, uint32_t length);
+#define COMBO_BIN_HEADER_TOTAL_LEN      256
+#define COMBO_BIN_HEADER_OFFSET_OF_INFO (sizeof(uint32_t)*3)    //NV_COMBO_IMAGE_INFO_T:sizeof(mainInfo)+sizeof(version)+sizeof(contentNum)
+void _combo_bin_erase_segment(uint32_t addr, uint32_t length);
 #endif
 static uint8_t ota_role_switch_req_timer_num = 1;
 static bool ota_get_pkt_in_role_switch = false;
@@ -196,57 +185,7 @@ static char *_user2str(uint8_t user)
 
     return (char *)str;
 }
-#ifdef SECURE_BOOT_WORKAROUND_SOLUTION
-void ota_boot_info_env_setup_for_secure_boot()
-{
-    boot_info_of_secure_boot_app.flash_boot_info = otaAppBootInfoInFlash;
-    boot_info_of_secure_boot_app.single_mode_en = false;
-}
 
-void * ota_boot_info_configure_ptr_get(void)
-{
-    return (void*)&boot_info_of_secure_boot_app;
-}
-
-static void ota_boot_info_syc_write_flash_for_secure_boot(void)
-{
-    NORFLASH_API_MODULE_ID_T mod = NORFLASH_API_MODULE_ID_BOOTUP_INFO;
-
-    uint32_t otaBootInfoAddr = ota_common_get_boot_info_flash_offset();
-
-    memcpy((uint8_t *)&(boot_info_of_secure_boot_app.flash_boot_info), (uint8_t *)otaBootInfoAddr, sizeof(FLASH_OTA_BOOT_INFO_T));
-
-    app_flash_sector_erase(mod,
-                         0);
-    app_flash_program(mod,
-                      0,
-                      (uint8_t *)&boot_info_of_secure_boot_app,
-                      sizeof(boot_info_of_secure_boot_app),
-                      true);
-}
-
-/*
-    currently only used to update the instant info except ota itself of APP_OTA_BOOT_INFO_FLASH_STRUCT_T
-*/
-void ota_boot_info_configure_for_secure_boot(uint16_t offset, uint8_t *buf,uint16_t len)
-{
-    TRACE(3,"%s [%d] offset %d %d ",__func__,sizeof(APP_OTA_BOOT_INFO_FLASH_STRUCT_T),offset,len);
-    if(offset +len> sizeof(APP_OTA_BOOT_INFO_FLASH_STRUCT_T)){
-        return;
-    }
-    uint8_t *boot_info_ptr = (uint8_t*)&boot_info_of_secure_boot_app;
-    memcpy(boot_info_ptr+offset,buf,len);
-    DUMP8("0x%02x ",boot_info_ptr+offset,len);
-}
-
-void ota_boot_info_operation_single_mode_download(uint32_t operation)
-{
-    uint16_t offset = OFFSETOF(APP_OTA_BOOT_INFO_FLASH_STRUCT_T, single_mode_en);
-    
-    ota_boot_info_configure_for_secure_boot(offset,(uint8_t*)&operation,sizeof(operation));
-    ota_boot_info_syc_write_flash_for_secure_boot();
-}
-#endif
 static void ota_env_var_init(void)
 {
     isInBesOtaState = true;
@@ -560,104 +499,6 @@ static POSSIBLY_UNUSED uint32_t _get_user_start_addr(uint8_t user)
     return addr;
 }
 
-static void ota_update_userdata_pool(void)
-{
-/// I don't think this API can still work as expected, so disable it
-#if 0
-    NORFLASH_API_MODULE_ID_T mod = NORFLASH_API_MODULE_ID_USERDATA;
-    uint32_t addr = 0;
-
-    if (ota_control_env.configuration.isToClearUserData)
-    {
-        nv_record_rebuild();
-    }
-
-    if (ota_control_env.configuration.isToRenameBT ||
-        ota_control_env.configuration.isToRenameBLE ||
-        ota_control_env.configuration.isToUpdateBTAddr ||
-        ota_control_env.configuration.isToUpdateBLEAddr)
-    {
-        app_flash_read(mod, addr, ota_control_env.dataBufferForBurning, FLASH_SECTOR_SIZE_IN_BYTES);
-
-        factory_section_t *pUpdatedFactoryData = (factory_section_t *)(ota_control_env.dataBufferForBurning);
-        uint32_t nv_record_dev_rev = factory_section_get_version();
-
-        if (1 == nv_record_dev_rev)
-        {
-            if (ota_control_env.configuration.isToRenameBT)
-            {
-                // memset(pUpdatedFactoryData->data.device_name, 0, sizeof(pUpdatedFactoryData->data.device_name));
-                memcpy(pUpdatedFactoryData->data.device_name,
-                       (uint8_t *)(ota_control_env.configuration.newBTName),
-                       BES_OTA_NAME_LENGTH);
-            }
-
-            if (ota_control_env.configuration.isToUpdateBTAddr)
-            {
-                memcpy(pUpdatedFactoryData->data.bt_address,
-                       (uint8_t *)(ota_control_env.configuration.newBTAddr),
-                       BD_ADDR_LEN);
-            }
-
-            if (ota_control_env.configuration.isToUpdateBLEAddr)
-            {
-                memcpy(pUpdatedFactoryData->data.ble_address,
-                       (uint8_t *)(ota_control_env.configuration.newBLEAddr),
-                       BD_ADDR_LEN);
-            }
-
-            pUpdatedFactoryData->head.crc =
-                crc32_c(0,(unsigned char *)(&(pUpdatedFactoryData->head.reserved0)),
-                    sizeof(factory_section_t)-2-2-4-(5+63+2+2+2+1+8)*sizeof(int));
-        }
-        else
-        {
-            if (ota_control_env.configuration.isToRenameBT) {
-                // memset(pUpdatedFactoryData->data.rev2_bt_name, 0,
-                //        sizeof(pUpdatedFactoryData->data.rev2_bt_name));
-                memcpy(pUpdatedFactoryData->data.rev2_bt_name,
-                       (uint8_t *)(ota_control_env.configuration.newBTName),
-                       BES_OTA_NAME_LENGTH);
-            }
-
-            if (ota_control_env.configuration.isToRenameBLE) {
-                memset(pUpdatedFactoryData->data.rev2_ble_name,
-                    0, sizeof(pUpdatedFactoryData->data.rev2_ble_name));
-                memcpy(pUpdatedFactoryData->data.rev2_ble_name,
-                    (uint8_t *)(ota_control_env.configuration.newBLEName),
-                    BES_OTA_NAME_LENGTH);
-            }
-
-            if (ota_control_env.configuration.isToUpdateBTAddr) {
-              memcpy(pUpdatedFactoryData->data.rev2_bt_addr,
-                     (uint8_t *) (ota_control_env.configuration.newBTAddr),
-                     BD_ADDR_LEN);
-            }
-
-            if (ota_control_env.configuration.isToUpdateBLEAddr) {
-              memcpy(pUpdatedFactoryData->data.rev2_ble_addr,
-                     (uint8_t *) (ota_control_env.configuration.newBLEAddr),
-                     BD_ADDR_LEN);
-            }
-
-             pUpdatedFactoryData->head.crc =
-                crc32_c(0,(unsigned char *)(&(pUpdatedFactoryData->head.reserved0)),
-                    sizeof(factory_section_t)-2-2-4-(5+63+2+2+2+1+8)*sizeof(int));
-            pUpdatedFactoryData->data.rev2_crc =
-                crc32_c(0,(unsigned char *)(&(pUpdatedFactoryData->data.rev2_reserved0)),
-                pUpdatedFactoryData->data.rev2_data_len);
-        }
-
-        app_flash_sector_erase(mod,
-                             addr);
-        app_flash_program(mod,
-                          addr,
-                          (uint8_t *)pUpdatedFactoryData,
-                          FLASH_SECTOR_SIZE_IN_BYTES,
-                          true);
-    }
-#endif
-}
 /**
  * @brief Reset the environment of the OTA handling
  *
@@ -683,7 +524,7 @@ void ota_control_reset_env(bool resetUser)
     ota_control_env.leftSizeOfFlashContentToRead = 0;
 
 #ifdef COMBO_CUSBIN_IN_FLASH
-    ota_control_env.is_crossregion = 0;
+    ota_control_env.is_crossregion = false;
     ota_control_env.blockid = 0;
     ota_control_env.currentlengthlimit = 0;
     ota_control_env.lastdstFlashOffsetForNewImage = 0;
@@ -1415,79 +1256,89 @@ void ibrt_ota_send_ota_version_rsp(uint8_t *buf, uint16_t len)
 static void ota_control_flush_data_to_flash(uint8_t* ptrSource, uint32_t lengthToBurn, uint32_t offsetInFlashToProgram)
 {
     LOG_D("flush %d bytes to flash offset 0x%x", lengthToBurn, offsetInFlashToProgram);
-    NORFLASH_API_MODULE_ID_T mod = _get_user_flash_module(ota_control_env.currentUser);
-
-    uint8_t i = _get_user_index(ota_control_env.currentUser);
-
-    offsetInFlashToProgram = ota_control_env.dstFlashOffsetForNewImage - 
-                            (ota_control_env.userInfo[i].startAddr&0xFFFFFF) + 
-                            offsetInFlashToProgram;
-
-    uint32_t preBytes = (FLASH_SECTOR_SIZE_IN_BYTES - (offsetInFlashToProgram % FLASH_SECTOR_SIZE_IN_BYTES)) % FLASH_SECTOR_SIZE_IN_BYTES;
-    if (lengthToBurn < preBytes)
+    #ifdef ARM_CMNS
+    if(BES_OTA_USER_COMBOFIRMWARE == ota_control_env.currentUser &&
+        nv_record_combo_bin_get_fw_id(ota_control_env.blockid) == COMBO_TZ_SB)
     {
-        preBytes = lengthToBurn;
+        app_flash_tz_ota_program(offsetInFlashToProgram, ptrSource, lengthToBurn);
     }
-
-    uint32_t middleBytes = 0;
-    if (lengthToBurn > preBytes)
+    else
+    #endif
     {
-        middleBytes = ((lengthToBurn - preBytes) / FLASH_SECTOR_SIZE_IN_BYTES * FLASH_SECTOR_SIZE_IN_BYTES);
-    }
+        NORFLASH_API_MODULE_ID_T mod = _get_user_flash_module(ota_control_env.currentUser);
 
-    uint32_t postBytes = 0;
-    if (lengthToBurn > (preBytes + middleBytes))
-    {
-        postBytes = (offsetInFlashToProgram + lengthToBurn) % FLASH_SECTOR_SIZE_IN_BYTES;
-    }
+        uint8_t i = _get_user_index(ota_control_env.currentUser);
 
-    LOG_D("Prebytes is %d middlebytes is %d postbytes is %d", preBytes, middleBytes, postBytes);
+        offsetInFlashToProgram = ota_control_env.dstFlashOffsetForNewImage - 
+                                (ota_control_env.userInfo[i].startAddr&0xFFFFFF) + 
+                                offsetInFlashToProgram;
 
-    if (preBytes > 0)
-    {
-        app_flash_program(mod,
-                          offsetInFlashToProgram,
-                          ptrSource,
-                          preBytes,
-                          false);
-
-        ptrSource += preBytes;
-        offsetInFlashToProgram += preBytes;
-    }
-
-    uint32_t sectorIndexInFlash = offsetInFlashToProgram/FLASH_SECTOR_SIZE_IN_BYTES;
-
-    if (middleBytes > 0)
-    {
-        uint32_t sectorCntToProgram = middleBytes/FLASH_SECTOR_SIZE_IN_BYTES;
-        for (uint32_t sector = 0;sector < sectorCntToProgram;sector++)
+        uint32_t preBytes = (FLASH_SECTOR_SIZE_IN_BYTES - (offsetInFlashToProgram % FLASH_SECTOR_SIZE_IN_BYTES)) % FLASH_SECTOR_SIZE_IN_BYTES;
+        if (lengthToBurn < preBytes)
         {
-            app_flash_sector_erase(mod,
-                                 sectorIndexInFlash * FLASH_SECTOR_SIZE_IN_BYTES);
-            app_flash_program(mod,
-                              sectorIndexInFlash * FLASH_SECTOR_SIZE_IN_BYTES,
-                              ptrSource + sector * FLASH_SECTOR_SIZE_IN_BYTES, FLASH_SECTOR_SIZE_IN_BYTES,
-                              false);
-
-            sectorIndexInFlash++;
+            preBytes = lengthToBurn;
         }
 
-        ptrSource += middleBytes;
-    }
+        uint32_t middleBytes = 0;
+        if (lengthToBurn > preBytes)
+        {
+            middleBytes = ((lengthToBurn - preBytes) / FLASH_SECTOR_SIZE_IN_BYTES * FLASH_SECTOR_SIZE_IN_BYTES);
+        }
 
-    if (postBytes > 0)
-    {
-        app_flash_sector_erase(mod,
-                             sectorIndexInFlash * FLASH_SECTOR_SIZE_IN_BYTES);
-        app_flash_program(mod,
-                          sectorIndexInFlash * FLASH_SECTOR_SIZE_IN_BYTES,
-                          ptrSource,
-                          postBytes,
-                          false);
-    }
+        uint32_t postBytes = 0;
+        if (lengthToBurn > (preBytes + middleBytes))
+        {
+            postBytes = (offsetInFlashToProgram + lengthToBurn) % FLASH_SECTOR_SIZE_IN_BYTES;
+        }
 
-    app_flash_flush_pending_op(mod,
-                               NORFLASH_API_ALL);
+        LOG_D("Prebytes is %d middlebytes is %d postbytes is %d", preBytes, middleBytes, postBytes);
+
+        if (preBytes > 0)
+        {
+            app_flash_program(mod,
+                            offsetInFlashToProgram,
+                            ptrSource,
+                            preBytes,
+                            false);
+
+            ptrSource += preBytes;
+            offsetInFlashToProgram += preBytes;
+        }
+
+        uint32_t sectorIndexInFlash = offsetInFlashToProgram/FLASH_SECTOR_SIZE_IN_BYTES;
+
+        if (middleBytes > 0)
+        {
+            uint32_t sectorCntToProgram = middleBytes/FLASH_SECTOR_SIZE_IN_BYTES;
+            for (uint32_t sector = 0;sector < sectorCntToProgram;sector++)
+            {
+                app_flash_sector_erase(mod,
+                                    sectorIndexInFlash * FLASH_SECTOR_SIZE_IN_BYTES);
+                app_flash_program(mod,
+                                sectorIndexInFlash * FLASH_SECTOR_SIZE_IN_BYTES,
+                                ptrSource + sector * FLASH_SECTOR_SIZE_IN_BYTES, FLASH_SECTOR_SIZE_IN_BYTES,
+                                false);
+
+                sectorIndexInFlash++;
+            }
+
+            ptrSource += middleBytes;
+        }
+
+        if (postBytes > 0)
+        {
+            app_flash_sector_erase(mod,
+                                sectorIndexInFlash * FLASH_SECTOR_SIZE_IN_BYTES);
+            app_flash_program(mod,
+                            sectorIndexInFlash * FLASH_SECTOR_SIZE_IN_BYTES,
+                            ptrSource,
+                            postBytes,
+                            false);
+        }
+
+        app_flash_flush_pending_op(mod,
+                                NORFLASH_API_ALL);
+    }
 }
 
 /**
@@ -1647,8 +1498,16 @@ static bool ota_control_check_image_crc(void)
 
 void ota_update_info(void)
 {
+#ifdef ARM_CMNS
+#ifdef FLASH_REMAP
+    app_flash_tz_ota_apply(OTA_CODE_OFFSET, OTA_REMAP_OFFSET, ota_control_env.crc32OfImage);
+#else
+    app_flash_tz_ota_apply(ota_control_env.dstFlashOffsetForNewImage, 
+            ota_control_env.totalImageSize, ota_control_env.crc32OfImage);
+#endif
+#else
     app_update_ota_boot_info();
-    ota_update_userdata_pool();
+#endif
 }
 
 void ota_check_and_reboot_to_use_new_image(void)
@@ -1860,18 +1719,15 @@ void ota_get_start_message(void)
           __func__, ota_control_env.totalImageSize, ota_control_env.crc32OfImage);
 }
 
-#ifdef OTA_BOOT_USE_FLASH_NC_SECTION
-uint32_t ota_common_get_boot_info_secion_size(void)
-{
-    return ((uint32_t)__ota_app_boot_info_end - (uint32_t)__ota_app_boot_info_start);
-}
-#endif
 
 uint32_t ota_common_get_boot_info_flash_offset(void)
 {
-#ifndef OTA_BOOT_USE_FLASH_NC_SECTION
     FLASH_OTA_BOOT_INFO_T otaBootInfo;
+    #ifndef OTA_SEC_BOOT_INFO_OFFSET
     uint32_t otaBootInfoAddr = OTA_INFO_IN_OTA_BOOT_SEC;
+    #else
+    uint32_t otaBootInfoAddr = OTA_SEC_BOOT_INFO_OFFSET;
+    #endif
 
     memcpy((uint8_t *)&otaBootInfo, (uint8_t *)otaBootInfoAddr, sizeof(FLASH_OTA_BOOT_INFO_T));
     LOG_D("[%s],otaBootInfo.magicNumber = 0x%04X", __func__, otaBootInfo.magicNumber);
@@ -1885,62 +1741,21 @@ uint32_t ota_common_get_boot_info_flash_offset(void)
         ASSERT(0, "OTA bootinfo addr is wrong");
         return 0;
     }
-#else
-    TRACE(2,"%s addr = 0x%02x",__func__,(uint32_t)__ota_app_boot_info_start);
-    return (uint32_t)__ota_app_boot_info_start;
-#endif
 }
 void ota_upgradeSize_log(void)
 {
     LOG_D("[%s] totalImageSize = 0x%x, crc32OfImage = 0x%x",
           __func__, ota_control_env.totalImageSize, ota_control_env.crc32OfImage);
-    NORFLASH_API_MODULE_ID_T mod = NORFLASH_API_MODULE_ID_UPGRADE_LOG;
 
-#if PUYA_FLASH_ERASE_LIMIT
-    if(upsize_segment_cnt < UPSIZE_WRITE_FREQ)
+    #ifdef ARM_CMNS
+    if(BES_OTA_USER_COMBOFIRMWARE == ota_control_env.currentUser &&
+        nv_record_combo_bin_get_fw_id(ota_control_env.blockid) == COMBO_TZ_SB)
     {
-        upsize_segment_cnt++;
-        LOG_D("PUYA upgradesize return");
         return;
     }
-    else if((upsize_segment_cnt == UPSIZE_WRITE_FREQ) && (upsize_erase_cnt < UPSIZE_ELEMENT_LIMIT))
-    {
-        upsize_segment_cnt = 0;
-        upsize_erase_cnt++;
-        app_flash_program(mod,
-                          OFFSETOF(FLASH_OTA_UPGRADE_LOG_FLASH_T, upgradeSize) + (sizeof(uint32_t) * (++ota_control_env.i_log)),
-                          (uint8_t *)&ota_control_env.alreadyReceivedDataSizeOfImage,
-                          sizeof(ota_control_env.alreadyReceivedDataSizeOfImage),
-                          false);
-        LOG_D("PUYA WRITE {i_log: %d, RecSize: 0x%x, FlashWrSize: 0x%x}", ota_control_env.i_log,
-              ota_control_env.alreadyReceivedDataSizeOfImage, otaUpgradeLog.upgradeSize[ota_control_env.i_log]);
-    }
-    else if((upsize_segment_cnt == UPSIZE_WRITE_FREQ) && (upsize_erase_cnt == UPSIZE_ELEMENT_LIMIT))
-    {
-        ota_control_env.i_log = 0;
-        upsize_erase_cnt = 0;
-        upsize_segment_cnt = 0;
-        app_flash_read(mod,
-                       0,
-                       ota_control_env.dataBufferForBurning,
-                       OTAUPLOG_HEADSIZE);
+    #endif
+    NORFLASH_API_MODULE_ID_T mod = NORFLASH_API_MODULE_ID_UPGRADE_LOG;
 
-        app_flash_sector_erase(mod,
-                             (uint32_t)&otaUpgradeLog);
-        app_flash_program(mod,
-                          (uint32_t)&otaUpgradeLog,
-                          ota_control_env.dataBufferForBurning,
-                          OTAUPLOG_HEADSIZE,
-                          false);
-        app_flash_program(mod,
-                          (uint32_t)&otaUpgradeLog.upgradeSize[ota_control_env.i_log],
-                          (uint8_t *)&ota_control_env.alreadyReceivedDataSizeOfImage,
-                          sizeof(ota_control_env.alreadyReceivedDataSizeOfImage),
-                          false);
-        LOG_D("PUYA ERASE WRITE {i_log: %d, RecSize: 0x%x, FlashWrSize: 0x%x}", ota_control_env.i_log,
-              ota_control_env.alreadyReceivedDataSizeOfImage, otaUpgradeLog.upgradeSize[ota_control_env.i_log]);
-    }
-#else
     if(++ota_control_env.i_log >= sizeof(otaUpgradeLog.upgradeSize)/(sizeof(uint32_t)/sizeof(uint8_t)))
     {
         ota_control_env.i_log = 0;
@@ -1967,7 +1782,6 @@ void ota_upgradeSize_log(void)
     LOG_D("{i_log: %d, RecSize: 0x%x, FlashWrSize: 0x%x}",
           ota_control_env.i_log, ota_control_env.alreadyReceivedDataSizeOfImage,
           otaUpgradeLog.upgradeSize[ota_control_env.i_log]);
-#endif
 }
 
 void ota_upgradeLog_destroy(void)
@@ -2456,12 +2270,6 @@ static void _calcute_segment_crc32(uint32_t offset)
 
     uint32_t lengthToDoCrcCheck = ota_control_env.alreadyReceivedDataSizeOfImage -
                                   ota_control_env.offsetOfImageOfCurrentSegment;
-
-// #if OTA_NON_CACHE_READ_ISSUE_WORKAROUND
-//     hal_cache_invalidate(HAL_CACHE_ID_D_CACHE,
-//                          (uint32_t)startFlashAddr,
-//                           lengthToDoCrcCheck);
-// #endif
 
     while (lengthToDoCrcCheck > lengthCrcCheckDone)
     {
@@ -3158,8 +2966,6 @@ void ota_control_handle_received_data(uint8_t *otaBuf, bool isViaBle, uint16_t l
 
 static void app_update_magic_number_of_app_image(uint32_t newMagicNumber)
 {
-    LOG_D("%s", __func__);
-
     NORFLASH_API_MODULE_ID_T mod = _get_user_flash_module(ota_control_env.currentUser);
     uint8_t i = _get_user_index(ota_control_env.currentUser);
     uint32_t flashOffset = ota_control_env.dstFlashOffsetForNewImage - (ota_control_env.userInfo[i].startAddr&0xFFFFFF);
@@ -3182,32 +2988,6 @@ static void app_update_magic_number_of_app_image(uint32_t newMagicNumber)
             __func__, flashOffset, *(uint32_t *)ota_control_env.dataBufferForBurning);
 }
 
-uint32_t app_get_magic_number(void)
-{
-    // Workaround for reboot: controller in standard SPI mode while FLASH in QUAD mode
-    // First read will fail when FLASH in QUAD mode, but it will make FLASH roll back to standard SPI mode
-    // Second read will succeed
-#ifndef OTA_BOOT_USE_FLASH_NC_SECTION
-    uint32_t magic;
-
-    magic = (uint32_t)&otaBootInfoInFlash;
-
-    // First read (and also flush the controller prefetch buffer)
-    *(volatile uint32_t *)(magic + 0x400);
-
-    return *(volatile uint32_t *)magic;
-#else
-    uint32_t otaBootInfoAddr = ota_common_get_boot_info_flash_offset();
-
-    volatile uint32_t *magic;
-
-    magic = (volatile uint32_t *)&otaBootInfoAddr;
-
-    return *magic;
-
-#endif
-}
-
 uint32_t app_get_boot_word(void)
 {
     if (ota_basic_is_remap_enabled())
@@ -3223,41 +3003,7 @@ uint32_t app_get_boot_word(void)
     }
 }
 
-#ifdef OTA_BOOT_USE_FLASH_NC_SECTION
-void app_ota_boot_info_section_dump(void)
-{
-    uint32_t addr = ota_common_get_boot_info_flash_offset();
-    uint32_t size = ota_common_get_boot_info_secion_size();
-    LOG_D("%s section : start_addr= 0x%02x size = 0x%02x",__func__,addr,size);
-    DUMP8("0x%02x ",(uint8_t*)addr,sizeof(FLASH_OTA_BOOT_INFO_T));
-
-    LOG_D("instant:%p ",(uint8_t*)&otaAppBootInfoInFlash);
-    DUMP8("0x%02x ",(uint8_t*)&otaAppBootInfoInFlash,sizeof(FLASH_OTA_BOOT_INFO_T));
-
-}
-
-void ota_app_boot_info_rebuild(void)
-{
-    FLASH_OTA_BOOT_INFO_T otaBootInfo;
-    NORFLASH_API_MODULE_ID_T mod = NORFLASH_API_MODULE_ID_BOOTUP_INFO;
-
-    memcpy((uint8_t *)&otaBootInfo, (uint8_t *)&otaAppBootInfoInFlash, sizeof(FLASH_OTA_BOOT_INFO_T));
-
-    app_ota_boot_info_section_dump();
-
-    LOG_D("%s magic 0x%x addr 0x%x", __func__, otaBootInfo.magicNumber, OTA_INFO_IN_OTA_BOOT_SEC);
-    app_flash_sector_erase(mod,
-                         0);
-    app_flash_program(mod,
-                      0,
-                      (uint8_t *)&otaBootInfo,
-                      sizeof(FLASH_OTA_BOOT_INFO_T),
-                      true);
-
-}
-#endif
-
-static void app_update_ota_boot_info(void)
+POSSIBLY_UNUSED static void app_update_ota_boot_info(void)
 {
     FLASH_OTA_BOOT_INFO_T otaBootInfo;
     NORFLASH_API_MODULE_ID_T mod = NORFLASH_API_MODULE_ID_BOOTUP_INFO;
@@ -3291,20 +3037,11 @@ static void app_update_ota_boot_info(void)
 
     // LOG_D("%s magic 0x%x addr 0x%x", __func__, otaBootInfo->magicNumber, OTA_INFO_IN_OTA_BOOT_SEC);
     app_flash_sector_erase(mod,0);
-#ifdef SECURE_BOOT_WORKAROUND_SOLUTION
-    boot_info_of_secure_boot_app.flash_boot_info = otaBootInfo;
-    app_flash_program(mod,
-                      0,
-                      (uint8_t *)&boot_info_of_secure_boot_app,
-                      sizeof(boot_info_of_secure_boot_app),
-                      true);
-#else
     app_flash_program(mod,
                       0,
                       (uint8_t *)&otaBootInfo,
                       sizeof(FLASH_OTA_BOOT_INFO_T),
                       true);
-#endif
 
 }
 
@@ -3421,8 +3158,8 @@ void ota_data_reception_done(void)
 
 void ota_apply(void)
 {
-    uint32_t _boot_word = app_get_boot_word();
-    LOG_D("[%s] _boot_word 0x%x",__func__, _boot_word);
+    // uint32_t _boot_word = app_get_boot_word();
+    // LOG_D("[%s] _boot_word 0x%x",__func__, _boot_word);
 
     uint8_t i = _get_user_index(ota_control_env.currentUser);
 
@@ -3660,7 +3397,7 @@ void _combo_bin_exception_disconnect(void)
 #ifdef __IAG_BLE_INCLUDE__
         else if (DATA_PATH_BLE == ota_control_env.dataPathType)
         {
-            app_ble_disconnect_all();
+            bes_ble_gap_disconnect_all();
         }
 #endif
     }
@@ -3676,6 +3413,10 @@ uint8_t _combo_bin_start_load(uint8_t* buf,uint32_t* len)
     {
         index = _get_user_index(BES_OTA_USER_COMBOFIRMWARE);
         status = ota_control_env.userInfo[index].process(COMBIN_PARASE_HEADER_EVT,buf,0);
+        // calculate combo bin header crc
+        ota_control_env.crc32OfHeader = crc32_c(ota_control_env.crc32OfSegment,
+                                                (uint8_t *)buf,
+                                                COMBO_BIN_HEADER_TOTAL_LEN);
         if(!status)
         {
             LOG_D("[COMBO]0x%x",nv_record_combo_bin_get_hearlen());
@@ -3685,7 +3426,7 @@ uint8_t _combo_bin_start_load(uint8_t* buf,uint32_t* len)
             {
                 ota_control_env.totalImageSize -= nv_record_combo_bin_get_hearlen();
             }
-            ota_control_env.crc32OfImage = nv_record_combo_bin_get_crc32();
+            ota_control_env.crc32OfImage = nv_record_combo_bin_get_whole_crc32();
             ota_control_env.blockid = 1;
             ota_control_env.is_started = true;
             ota_control_env.currentlengthlimit = nv_record_combo_bin_get_datalen(ota_control_env.blockid);
@@ -3735,17 +3476,20 @@ static uint32_t _combo_bin_common_crc32(uint32_t start_addr, uint32_t need_check
     return crc;
 }
 
-static void _combo_bin_cross_regional_crc32_c(void)
+#ifdef ARM_CMNS
+static void app_cmse_initial_crc_set(void)
 {
     uint8_t index  = 0;
     uint32_t startFlashAddr = 0;
     uint32_t total_len = 0;
     uint32_t tmp,need_check_len = 0;
+    uint32_t crc32 = 0;
     uint8_t i = _get_user_index(ota_control_env.currentUser);
 
-    LOG_D("[COMBO]_combo_bin_cross_regional_crc32");
-    if ((ota_control_env.is_crossregion)&&(BES_OTA_USER_COMBOFIRMWARE == ota_control_env.currentUser))
+    if (ota_control_env.is_crossregion)
     {
+        LOG_D("[COMBO]cross regional crc32 calcuate");
+        // get previous region data crc
         for(index = 1; index <= ota_control_env.blockid-1; index++)
         {
             total_len += nv_record_combo_bin_get_datalen(index);
@@ -3758,47 +3502,83 @@ static void _combo_bin_cross_regional_crc32_c(void)
         LOG_D("n:%x t:%x",need_check_len,tmp);
         startFlashAddr = ota_control_env.lastdstFlashOffsetForNewImage - (ota_control_env.userInfo[i].startAddr&0xFFFFFF) + tmp;
         LOG_D("[COMBO]start address %x %x",startFlashAddr,ota_control_env.lastdstFlashOffsetForNewImage);
-
-        ota_control_env.crc32OfSegment = _combo_bin_common_crc32(startFlashAddr,need_check_len,ota_control_env.crc32OfSegment);
-
-        need_check_len = ota_control_env.alreadyReceivedDataSizeOfImage - total_len;
-        startFlashAddr = ota_control_env.dstFlashOffsetForNewImage - (ota_control_env.userInfo[i].startAddr&0xFFFFFF);
-
-        ota_control_env.crc32OfSegment = _combo_bin_common_crc32(startFlashAddr,need_check_len,ota_control_env.crc32OfSegment);
-
-        LOG_D("[COMBO]region crc32 val %x",ota_control_env.crc32OfSegment);
+        crc32 = _combo_bin_common_crc32(startFlashAddr,need_check_len, 0);
+        app_flash_tz_ota_set_segment_crc(crc32);
     }
 }
+#endif
 
 void _combo_bin_calc_crc32(void)
 {
-    //LOG_D(1,"id %d %d",ota_control_env.blockid,ota_control_env.offsetOfImageOfCurrentSegment);
-    if(ota_control_env.offsetOfImageOfCurrentSegment == 0)
-    {
-        uint8_t tmp_buf[240] = {0x00};
-        uint16_t headerlen = (1+nv_record_combo_bin_get_content_num())*sizeof(uint32_t)*3;
-        uint32_t crc = nv_record_combo_bin_get_crc32();
-        memset(tmp_buf,0xFF,sizeof(tmp_buf)/sizeof(uint8_t));
-        memcpy(tmp_buf,(uint8_t*)(&crc),4);
-        ota_control_env.crc32OfSegment = crc32_c(ota_control_env.crc32OfSegment,(uint8_t*)nv_record_combo_bin_rec_get_ptr(),headerlen);
-        ota_control_env.crc32OfSegment = crc32_c(ota_control_env.crc32OfSegment,tmp_buf,(COMBO_BIN_HEADER_TOTAL_LEN - headerlen));
-        LOG_D("crc start %x", ota_control_env.crc32OfSegment);
-    }
+    uint8_t index  = 0;
+    uint32_t startFlashAddr = 0;
+    uint32_t total_len = 0;
+    uint32_t tmp,need_check_len = 0;
+    uint8_t i = _get_user_index(ota_control_env.currentUser);
 
     if (ota_control_env.is_crossregion)
     {
-        LOG_D("crc start - region calcuate");
-        _combo_bin_cross_regional_crc32_c();
-        ota_control_env.is_crossregion = 0;
+        LOG_D("[COMBO]cross regional crc32 calcuate");
+        // get previous region data crc
+        for(index = 1; index <= ota_control_env.blockid-1; index++)
+        {
+            total_len += nv_record_combo_bin_get_datalen(index);
+            LOG_D("[COMBO]%x %x",total_len,index);
+        }
+        LOG_D("[COMBO]region crc32 %x %x",total_len,ota_control_env.offsetOfImageOfCurrentSegment);
+        need_check_len = total_len - ota_control_env.offsetOfImageOfCurrentSegment;
+        tmp = nv_record_combo_bin_get_datalen(ota_control_env.blockid-1) - need_check_len;
+        LOG_D("[COMBO] %x %x",nv_record_combo_bin_get_datalen(ota_control_env.blockid-1),(ota_control_env.blockid-1));
+        LOG_D("n:%x t:%x",need_check_len,tmp);
+        startFlashAddr = ota_control_env.lastdstFlashOffsetForNewImage - (ota_control_env.userInfo[i].startAddr&0xFFFFFF) + tmp;
+        LOG_D("[COMBO]start address %x %x",startFlashAddr,ota_control_env.lastdstFlashOffsetForNewImage);
+        ota_control_env.crc32OfSegment = _combo_bin_common_crc32(startFlashAddr,need_check_len,ota_control_env.crc32OfSegment);
+
+        // get current region data crc
+        need_check_len = ota_control_env.alreadyReceivedDataSizeOfImage - total_len;
+        startFlashAddr = ota_control_env.dstFlashOffsetForNewImage - (ota_control_env.userInfo[i].startAddr&0xFFFFFF);
+        #ifdef ARM_CMNS
+        if(nv_record_combo_bin_get_fw_id(ota_control_env.blockid) == COMBO_TZ_SB)
+        {
+            ota_control_env.crc32OfSegment = app_flash_tz_ota_get_segment_crc();
+        }
+        else
+        #endif
+        {
+            ota_control_env.crc32OfSegment = _combo_bin_common_crc32(startFlashAddr,need_check_len,ota_control_env.crc32OfSegment);
+        }
+
+        LOG_D("[COMBO]region crc32 val %x",ota_control_env.crc32OfSegment);
+        ota_control_env.is_crossregion = false;
     }
     else
     {
-        LOG_D("crc start - common calcuate");
-        _calcute_segment_crc32(0);
+        LOG_D("[COMBO]cross common crc32 calcuate");
+        startFlashAddr = ota_control_env.dstFlashOffsetForNewImage - 
+                        (ota_control_env.userInfo[i].startAddr&0xFFFFFF) + 
+                        ota_control_env.offsetInFlashOfCurrentSegment;
+        LOG_D("Calculate the crc32 of the segment, startAddr:0x%x, curSeg:0x%x",
+                startFlashAddr, ota_control_env.offsetInFlashOfCurrentSegment);
+        need_check_len = ota_control_env.alreadyReceivedDataSizeOfImage - ota_control_env.offsetOfImageOfCurrentSegment;
+        if (ota_control_env.offsetOfImageOfCurrentSegment == 0)
+        {
+            ota_control_env.crc32OfSegment = ota_control_env.crc32OfHeader;
+        }
+
+        #ifdef ARM_CMNS
+        if(nv_record_combo_bin_get_fw_id(ota_control_env.blockid) == COMBO_TZ_SB)
+        {
+            ota_control_env.crc32OfSegment = app_flash_tz_ota_get_segment_crc();
+        }
+        else
+        #endif
+        {
+            ota_control_env.crc32OfSegment = _combo_bin_common_crc32(startFlashAddr,need_check_len,ota_control_env.crc32OfSegment);
+        }
     }
 }
 
-static void _combo_bin_erase_segment(uint32_t addr, uint32_t length)
+void _combo_bin_erase_segment(uint32_t addr, uint32_t length)
 {
     LOG_D("%s addr 0x%x length 0x%x", __func__, addr, length);
     if(ota_control_env.offsetOfImageOfCurrentSegment == 0)
@@ -3809,12 +3589,10 @@ static void _combo_bin_erase_segment(uint32_t addr, uint32_t length)
     if(ota_control_env.offsetInFlashToProgram >= length)
     {
         LOG_D("erase start - common calcuate");
-        ota_control_erase_segment(addr, length);
     }
     else
     {
         uint32_t total_len = 0;
-        uint8_t i = _get_user_index(ota_control_env.currentUser);
         LOG_D("erase start - region calcuate");
         for(uint8_t index = 1; index <= ota_control_env.blockid-1; index++)
         {
@@ -3824,13 +3602,6 @@ static void _combo_bin_erase_segment(uint32_t addr, uint32_t length)
         uint32_t need_check_len = total_len - ota_control_env.offsetOfImageOfCurrentSegment;
         uint32_t offsetInFlashOfpreSegment = nv_record_combo_bin_get_datalen(ota_control_env.blockid-1) - need_check_len;
         LOG_D("n:0x%x t:0x%x",need_check_len,offsetInFlashOfpreSegment);
-        uint32_t startFlashAddr = ota_control_env.lastdstFlashOffsetForNewImage - (ota_control_env.userInfo[i].startAddr&0xFFFFFF) + offsetInFlashOfpreSegment;
-        LOG_D("[COMBO]start address %x %x",startFlashAddr,ota_control_env.lastdstFlashOffsetForNewImage);
-        erase_segment(startFlashAddr, need_check_len);
-        
-        need_check_len = ota_control_env.alreadyReceivedDataSizeOfImage - total_len;
-        startFlashAddr = ota_control_env.dstFlashOffsetForNewImage - (ota_control_env.userInfo[i].startAddr&0xFFFFFF);
-        erase_segment(startFlashAddr, need_check_len);
 
         //restore param
         ota_control_env.blockid--;
@@ -3872,20 +3643,6 @@ uint8_t  _combo_bin_update_data_block(void)
     return OTA_COMBO_PROCESS_SUCCESS;
 }
 
-void _combo_bin_breakpoint_alignment(void)
-{
-    NORFLASH_API_MODULE_ID_T mod = _get_user_flash_module(ota_control_env.currentUser);
-    uint8_t i = _get_user_index(ota_control_env.currentUser);
-    uint32_t startFlashAddr = ota_control_env.dstFlashOffsetForNewImage - (ota_control_env.userInfo[i].startAddr&0xFFFFFF)
-                            + ota_control_env.offsetInFlashOfCurrentSegment;
-    uint32_t preBytes = startFlashAddr % FLASH_SECTOR_SIZE_IN_BYTES;
-    
-    startFlashAddr -= preBytes;
-    app_flash_read(mod, startFlashAddr, ota_control_env.dataBufferForBurning, FLASH_SECTOR_SIZE_IN_BYTES);
-    app_flash_sector_erase(mod, startFlashAddr);
-    app_flash_program(mod, startFlashAddr,ota_control_env.dataBufferForBurning, preBytes, false);
-}
-
 void _combo_bin_breakpoint_recovery(uint32_t breakpoint)
 {
     uint8_t i = 0;
@@ -3920,11 +3677,6 @@ void _combo_bin_breakpoint_recovery(uint32_t breakpoint)
                 ota_control_env.userInfo[index].process(COMBIN_SET_START_ADDRESS,NULL,&id);
                 ota_control_env.offsetInFlashToProgram = breakpoint - offset;
                 ota_control_env.offsetInFlashOfCurrentSegment = ota_control_env.offsetInFlashToProgram;
-                if(ota_control_env.offsetInFlashToProgram % FLASH_SECTOR_SIZE_IN_BYTES)
-                {
-                    //not allign
-                    _combo_bin_breakpoint_alignment();
-                }
                 TRACE(4, "%s offset %d id %d dst %x",
                         __func__,ota_control_env.offsetInFlashToProgram, ota_control_env.blockid, ota_control_env.dstFlashOffsetForNewImage);
             }
@@ -4013,7 +3765,7 @@ void _combo_bin_package_handler(uint8_t *buf, bool isViaBle,uint16_t length)
         {
             bytesToCopy = ota_control_env.currentlengthlimit - ota_control_env.alreadyReceivedDataSizeOfImage;
             detech_cross_region = true;
-            ota_control_env.is_crossregion = 1;
+            ota_control_env.is_crossregion = true;
         }
 
         leftDataSize -= bytesToCopy;
@@ -4028,7 +3780,6 @@ void _combo_bin_package_handler(uint8_t *buf, bool isViaBle,uint16_t length)
         if (detech_cross_region)
         {
             LOG_D("detech cross region");
-
             detech_cross_region = false;
             ota_control_flush_data_to_flash(ota_control_env.dataBufferForBurning,
                                             ota_control_env.offsetInDataBufferForBurning,
@@ -4036,7 +3787,12 @@ void _combo_bin_package_handler(uint8_t *buf, bool isViaBle,uint16_t length)
             ota_control_env.offsetInFlashToProgram += ota_control_env.offsetInDataBufferForBurning;
             ota_control_env.offsetInDataBufferForBurning = 0;
             _combo_bin_update_data_block();
-            //ASSERT(0,"YIHENG");
+            #ifdef ARM_CMNS
+            if(nv_record_combo_bin_get_fw_id(ota_control_env.blockid) == COMBO_TZ_SB)
+            {
+                app_cmse_initial_crc_set();
+            }
+            #endif
         }
         else if (OTA_DATA_BUFFER_SIZE_FOR_BURNING <= ota_control_env.offsetInDataBufferForBurning)
         {
@@ -4057,7 +3813,6 @@ void _combo_bin_package_handler(uint8_t *buf, bool isViaBle,uint16_t length)
                 /// In order to reduce unnecessary erasures and retransmissions we don't imeediately destory the log
                 /// but reset ota, because a boundary check is performed before flashing and if there is really wrong
                 /// we'll catch when an image CRC32 check finally.
-                // ota_upgradeLog_destroy();
                 ota_control_send_result_response(OTA_RESULT_ERR_FLASH_OFFSET);
                 return;
             }
@@ -4102,8 +3857,7 @@ void _combo_bin_package_handler(uint8_t *buf, bool isViaBle,uint16_t length)
 
 void  ota_combo_bin_data_check_image_crc(void)
 {
-    bool ret = true;
-    bool soc_fw_is_exist = false;
+    bool ret = false;
     uint8_t num ,i ,index = 0;
     uint32_t startaddr,crc32 = 0;
 
@@ -4114,40 +3868,37 @@ void  ota_combo_bin_data_check_image_crc(void)
 
         index = _get_user_index(BES_OTA_USER_COMBOFIRMWARE);
 
-        for(i = 1; i <= num -1; i++)
-        {
-            ota_control_env.totalImageSize -= nv_record_combo_bin_get_datalen(i);
-        }
-
         //sanity crc check
-        if(nv_record_combo_bin_get_fw_id(num) == COMBO_SOC_FW)
+        for(i = 1; i <= num; i++)
         {
-            ret = ota_check_image_data_sanity_crc();
-            soc_fw_is_exist = true;
-        }
-
-        if(ret)
-        {
-            for(i = 1; i <= num; i++)
+            ota_control_env.userInfo[index].process(COMBIN_GET_START_ADDRESS,&i,&startaddr);
+            #ifdef ARM_CMNS
+            if (nv_record_combo_bin_get_fw_id(i) == COMBO_TZ_SB)
             {
-                //crc32 = ~crc32;
-                ota_control_env.userInfo[index].process(COMBIN_GET_START_ADDRESS,&i,&startaddr);
-                LOG_D("soc info num %x, address %x",i,startaddr);
-                crc32 = _combo_bin_common_crc32((startaddr-ota_control_env.userInfo[index].startAddr)&0xFFFFFF,\
-                                                nv_record_combo_bin_get_datalen(i),crc32);
+                crc32 = app_flash_tz_ota_get_whole_crc();
             }
-        }
+            else
+            #endif
+            {
+                crc32 = _combo_bin_common_crc32((startaddr-ota_control_env.userInfo[index].startAddr)&0xFFFFFF,\
+                                                nv_record_combo_bin_get_datalen(i),0);
+            }
 
-        ret = (ret && (crc32 == nv_record_combo_bin_get_crc32()));
-        if(ret && soc_fw_is_exist)
-        {
-            ota_control_env.userInfo[index].process(COMBIN_GET_START_ADDRESS,&num,&startaddr);
-            LOG_D("soc info num %x, address %x",num,startaddr);
-            ota_control_env.crc32OfImage = _combo_bin_common_crc32(\
-                                            (startaddr-ota_control_env.userInfo[index].startAddr)&0xFFFFFF,\
-                                            ota_control_env.totalImageSize,0);
-            LOG_D("soc info crc %x, len %x",ota_control_env.crc32OfImage,ota_control_env.totalImageSize);
-            app_update_magic_number_of_app_image(NORMAL_BOOT);
+            // TRACE(0,"[%s] %x == %x? len:%x offset:%x",__func__, crc32, nv_record_combo_bin_get_id_crc32(i),
+            //         nv_record_combo_bin_get_datalen(i), (startaddr-ota_control_env.userInfo[index].startAddr)&0xFFFFFF);
+            ret = (crc32==nv_record_combo_bin_get_id_crc32(i)) ? true : false;
+            if (!ret)
+            {
+                break;
+            }
+
+            if (nv_record_combo_bin_get_fw_id(i) == COMBO_SOC_FW || nv_record_combo_bin_get_fw_id(i) == COMBO_TZ_NSB)
+            {
+                ota_control_env.crc32OfImage = crc32;
+                ota_control_env.totalImageSize = nv_record_combo_bin_get_datalen(i);
+                ota_control_env.dstFlashOffsetForNewImage = startaddr&0xFFFFFF;
+                app_update_magic_number_of_app_image(NORMAL_BOOT);
+            }
         }
 
         ota_data_check_image_crc_handler(ret);
@@ -4165,5 +3916,4 @@ uint32_t ota_bin_breakpoint_update(uint32_t breakpoint)
         return breakpoint;
     }
 }
-
 #endif

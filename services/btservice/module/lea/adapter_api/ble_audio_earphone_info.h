@@ -153,8 +153,6 @@ typedef struct
     uint8_t peer_ble_addr[BLE_ADDR_SIZE];
     uint8_t bis_src_ble_addr[BLE_ADDR_SIZE];
 
-    uint8_t rsi[6];
-    bool is_adv_rsi_refresh_need;
     AOB_MOBILE_INFO_T mobile_info[AOB_COMMON_MOBILE_CONNECTION_MAX];
 
     AOB_BIS_GROUP_INFO_T bis_group_info;
@@ -204,8 +202,6 @@ void app_ble_audio_dump_adv_state(void);
 
 uint8_t ble_audio_get_tws_conidx(void);
 
-void app_ble_audio_set_rsi_2_aob_earphone_info(uint8_t* rsi);
-
 bool ble_audio_earphone_info_connected_set(uint8_t conidx, ble_bdaddr_t *mobile_addr);
 
 bool ble_audio_earphone_info_check_conn_exited(uint8_t conidx, ble_bdaddr_t *mobile_addr);
@@ -213,10 +209,6 @@ bool ble_audio_earphone_info_check_conn_exited(uint8_t conidx, ble_bdaddr_t *mob
 bool ble_audio_earphone_info_disconnected_clear(uint8_t conidx);
 
 void ble_audio_advData_prepare(BLE_ADV_PARAM_T *adv_param, uint8_t adv_flag);
-
-void ble_audio_clear_adv_rsi_refresh_need_flag(void);
-
-void ble_audio_get_rsi(uint8_t* rsi);
 
 /**
  * @brief Set nv vol info flag valid for next read vol procedure

@@ -1,6 +1,6 @@
 /***************************************************************************
  *
- * Copyright 2015-2024 BES.
+ * Copyright 2015-2025 BES.
  * All rights reserved. All unpublished rights reserved.
  *
  * No part of this work may be used or reproduced in any form or by any
@@ -99,13 +99,36 @@ typedef struct {
     uint8_t          extra_info[APP_BT_SYNC_EXTRA_INFO_LEN];
 }  __attribute__((packed)) BT_SYNC_SHARE_INFO_T;
 
+typedef enum {
+    // No synchronization
+    BT_SYNC_TYPE_NONE = 0,
+     // Common synchronization
+    BT_SYNC_TYPE_COMMON,
+    // Audio synchronization
+    BT_SYNC_TYPE_AUDIO,
+
+    BT_SYNC_TYPE_LIMIT,
+} BT_SYNC_TYPE_E;
+_Static_assert(BT_SYNC_TYPE_LIMIT <= 4, "Error: BT_SYNC_TYPE_E values must fit within 2 bits");
+
 typedef struct {
-    uint8_t                                          used:1;
-    // indicates that the trigger info hase been shared with peer bud
-    uint8_t                                  twsShareDone:1;
-    BT_SYNC_TRIGGER_INFO_T                          triInfo;
-    // run-time timeout left milliseconds
-    uint32_t                                  msTillTimeout;
+    // Synchronization type (2 bits, @BT_SYNC_TYPE_E)
+    uint8_t                                         syncType:2;
+
+    // Indicates if the trigger information has been shared with peer device (1 bit)
+    uint8_t                                     twsShareDone:1;
+
+    // Indicates the work instance has been cancelled
+    uint8_t                                      isAbandoned:1;
+
+    // Reserved bits for future use (5 bits)
+    uint8_t                                         reserved:4;
+
+    // Trigger information associated with the synchronization
+    BT_SYNC_TRIGGER_INFO_T                             triInfo;
+
+    // Run-time timeout left in milliseconds
+    uint32_t                                     msTillTimeout;
 } __attribute__((packed)) BT_SYNC_INSTANCE_T;
 
 typedef struct {
@@ -167,15 +190,23 @@ void app_bt_sync_send_tws_cmd_done(uint8_t *ptrParam, uint16_t paramLen);
 
 /**
  ****************************************************************************************
+ * @brief Cancel the previously initiated BT SYNC operation.
+ * @param[out] none
+ * @param[in]  opCode                operation code
+ ****************************************************************************************/
+void app_bt_sync_abandon_work_instance(uint32_t opCode);
+
+/**
+ ****************************************************************************************
  * @brief register the callback for reporting the extra shared information
  ****************************************************************************************/
 void app_bt_sync_register_report_info_callback(APP_BT_SYNC_INFO_REPORT_T cb);
 
-
 void app_bt_sync_get_master_time_from_slave_time(uint32_t SlaveBtTicksUs,
     uint32_t* p_master_clk_cnt, uint16_t* p_master_bit_cnt);
-uint32_t app_bt_sync_get_slave_time_from_master_time(uint32_t master_clk_cnt, uint16_t master_bit_cnt);
-uint32_t app_bt_sync_get_current_slave_bt_ticks_in_us(void);
+uint32_t app_bt_sync_get_slave_time_from_master_time(uint32_t master_clk_cnt,
+    uint16_t master_bit_cnt);
+
 #ifdef __cplusplus
 }
 #endif

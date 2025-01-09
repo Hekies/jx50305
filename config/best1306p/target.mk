@@ -198,7 +198,7 @@ A2DP_LHDC_ON ?= 0
 
 A2DP_LHDCV5_ON ?= 0
 
-A2DP_LDAC_ON ?= 1
+A2DP_LDAC_ON ?= 0
 
 export A2DP_LC3_ON ?= 0
 export A2DP_LC3_HR ?= 0
@@ -392,7 +392,7 @@ OS_THREAD_TIMING_STATISTICS_ENABLE ?= 0
 ifeq ($(AI_ENABLE),1)
 include $(srctree)/config/$(CHIP)/ai_config.mk
 endif
-export ANC_ENABLE ?= 1
+export ANC_ENABLE ?= 0
 ifeq ($(ANC_ENABLE),1)
 include $(srctree)/config/$(CHIP)/anc_config.mk
 endif
@@ -411,3 +411,10 @@ include $(srctree)/config/$(CHIP)/mem_config.mk
 
 include $(srctree)/config/$(CHIP)/bt_config.mk
 
+ifeq ($(DOLBY_AUDIO_ENABLE),1)
+include $(srctree)/config/$(CHIP)/dolby_config.mk
+endif
+
+ifeq ($(LARGE_SE_RAM),1)
+KBUILD_CPPFLAGS += -DLARGE_SE_RAM
+endif

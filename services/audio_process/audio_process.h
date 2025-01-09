@@ -52,12 +52,7 @@ void audio_eq_usb_eq_update (void);
 
 #ifdef __AUDIO_DYNAMIC_BOOST__
 int audio_dynamic_boost_switch(int val);
-#ifdef SDK_WITH_USER_PROGRAM
-void dynamic_boost_set_level(uint8_t level);
-int audio_dynamic_boost_get_switch(void);
 #endif
-#endif
-
 #ifdef __cplusplus
 }
 #endif

@@ -41,6 +41,7 @@
 #if BLE_AUDIO_ENABLED
 #include "bap_uc_test.h"
 #include "app_bap.h"
+#include "app_ahp.h"
 #include "app_arc.h"
 #include "aob_conn_api.h"
 #include "aob_media_api.h"
@@ -1791,7 +1792,14 @@ static int app_ble_test_client_callback(gatt_prf_t *prf, gatt_profile_event_t ev
                 else
                 {
                     gattc_discover_all_include_of_service(prf, p->service);
-                    gattc_discover_all_characters(prf, p->service);
+                    if (p->service_uuid % 2 == 0)
+                    {
+                        gattc_discover_all_real_characters(prf, p->service);
+                    }
+                    else
+                    {
+                        gattc_discover_all_characters(prf, p->service);
+                    }
                 }
             }
             break;
@@ -1808,7 +1816,8 @@ static int app_ble_test_client_callback(gatt_prf_t *prf, gatt_profile_event_t ev
                 bool notify = (p->char_prop & GATT_NTF_PROP) ? true : false;
                 bool indicate = (p->char_prop & GATT_IND_PROP) ? true : false;
                 TRACE(0, "app_ble_test_client char_uuid %02x value_handle %04x service %p, cmpl %d",
-                                                            gatt_char_16_uuid_le(p->character), p->char_value_handle, p->service, p->discover_cmpl);
+                                                            gatt_char_16_uuid_le(p->character), p->char_value_handle,
+                                                            p->service, p->discover_cmpl);
                 if (p->char_value_handle != 0 && gatt_char_16_uuid_le(p->character) == 0)
                 {
                     DUMP8("%02x ", gatt_char_128_uuid_le(p->character), 16);
@@ -1826,6 +1835,10 @@ static int app_ble_test_client_callback(gatt_prf_t *prf, gatt_profile_event_t ev
                 cccd_config |= (p->char_prop & GATT_IND_PROP) ? GATT_CCCD_SET_INDICATION : 0;
                 TRACE(0, "app_ble_test_client desc_uuid %04x desc_handle %04x character %p, cmpl %d",
                                                             p->desc_uuid, p->desc_handle, p->owner_character, p->discover_cmpl);
+                if (p->desc_uuid_le)
+                {
+                    DUMP8("%02x ", p->desc_uuid_le, 16);
+                }
                 if (cccd_config && p->desc_uuid == GATT_DESC_UUID_CHAR_CLIENT_CONFIG)
                 {
                     uint8_t data_le[2] = {CO_SPLIT_UINT16_LE(cccd_config)};
@@ -1869,6 +1882,9 @@ static void gattc_test_add_profile(void)
 #endif
 
 #if (BLE_AUDIO_ENABLED)
+#if defined(BT_WATCH_APP)
+int app_watch_switch_mode(int mode, bool reboot);
+#endif
 static void ble_audio_set_audio_configuration_test(const char *cmdParam, uint32_t cmdParam_len)
 {
     uint32_t aud_cfg_select = 0;
@@ -1989,7 +2005,12 @@ static void bap_test_start_direct_connection(const char *cmdParam, uint32_t cmdP
             _str_to_hex(cmdParam + i * (2*sizeof(ble_bdaddr_t) + 1), (uint8_t *)&remote_device[i], sizeof(ble_bdaddr_t));
         }
 
+#ifdef AOB_MOBILE_ENABLED
+        app_bap_set_device_num_to_be_connected(dev_num);
+        /// preset cis num in cig
+        app_bap_uc_cli_set_cis_num_in_cig(dev_num);
         app_bap_set_activity_type(GAF_BAP_ACT_TYPE_CIS_AUDIO);
+#endif
 
         if (dev_num == 1)
         {
@@ -1997,7 +2018,7 @@ static void bap_test_start_direct_connection(const char *cmdParam, uint32_t cmdP
         }
         else
         {
-            app_ble_start_auto_connect(remote_device, dev_num, APP_GAPM_STATIC_ADDR, 500);
+            app_ble_start_auto_connect(remote_device, dev_num, APP_GAPM_STATIC_ADDR, 5000);
         }
     }
 }
@@ -2112,8 +2133,7 @@ static void bap_test_start_uc_cli_cfg_qos(const char *cmdParam, uint32_t cmdPara
 
     _str_to_hex(cmdParam, param, sizeof(param));
 
-    aob_media_mobile_cfg_qos(param[0],
-                                param[1]);
+    aob_media_mobile_cfg_qos(param[0], param[1], 0);
 }
 
 static void bap_test_start_uc_cli_enable(const char *cmdParam, uint32_t cmdParam_len)
@@ -4208,14 +4228,6 @@ static void ble_test_stop_scanning(void)
 {
     gap_disable_scanning();
 }
-
-static void ble_test_direct_connect(void)
-{
-    bt_addr_type_t peer_type;
-    const bt_bdaddr_t *peer_addr = NULL;
-    peer_addr = app_test_get_le_address(&peer_type);
-    gap_start_direct_initiating(BT_ADDR_TYPE_PUBLIC, peer_type, peer_addr, NULL);
-}
 #endif
 
 static void ble_test_disconnect_all(void)
@@ -4607,6 +4619,404 @@ static void bap_test_stop_advertising(void)
     aob_conn_stop_adv();
 }
 
+#if (BLE_AHP_SERVER_SUPPORT)
+#define APP_AHP_MAX_DATA_PRESENT_BUF_SIZE   (sizeof(app_gaf_pref_aud_cfg_data_t) +\
+                                                sizeof(app_gaf_pref_ac_data_aud_cfg_u) +\
+                                                sizeof(app_gaf_pref_ac_data_chan_capa_idx_t) +\
+                                                sizeof(app_gaf_pref_ac_data_pac_rec_t) +\
+                                                sizeof(app_gaf_pref_ac_data_qos_setting_t) +\
+                                                sizeof(app_gaf_pref_ac_data_pac_rec_t) +\
+                                                sizeof(app_gaf_pref_ac_data_qos_setting_t) +\
+                                                sizeof(app_gaf_pref_ac_data_specific_cc_t) +\
+                                                2 * sizeof(app_gaf_pref_ac_data_pres_delay_t))
+
+static app_gaf_pref_aud_cfg_data_t *ahp_amt_pref_aud_cfg_test_alloc(uint8_t pref_pac_sink_num, uint8_t pref_pac_src_num, uint8_t add_cc_len)
+{
+    uint8_t *data_present = NULL;
+    // Total buf
+    app_gaf_pref_aud_cfg_data_t *pref_aud_cfg =
+        (app_gaf_pref_aud_cfg_data_t *)bes_bt_buf_malloc(APP_AHP_MAX_DATA_PRESENT_BUF_SIZE + (pref_pac_sink_num +  pref_pac_src_num) * sizeof(uint16_t) + add_cc_len);
+
+    if (pref_aud_cfg == NULL)
+    {
+        return NULL;
+    }
+
+    data_present = (uint8_t *)(pref_aud_cfg + 1);
+
+    pref_aud_cfg->pref_aud_cfg = (app_gaf_pref_ac_data_aud_cfg_u *)data_present;
+    data_present += sizeof(*pref_aud_cfg->pref_aud_cfg);
+    pref_aud_cfg->pref_chan_capa = (app_gaf_pref_ac_data_chan_capa_idx_t *)data_present;
+    data_present += sizeof(*pref_aud_cfg->pref_chan_capa);
+    pref_aud_cfg->pref_pac_sink = (app_gaf_pref_ac_data_pac_rec_t *)data_present;
+    data_present += sizeof(*pref_aud_cfg->pref_pac_sink) + pref_pac_sink_num * sizeof(uint16_t);
+    pref_aud_cfg->pref_qos_setting_sink = (app_gaf_pref_ac_data_qos_setting_t *)data_present;
+    data_present += sizeof(*pref_aud_cfg->pref_qos_setting_sink);
+    pref_aud_cfg->pref_pac_src = (app_gaf_pref_ac_data_pac_rec_t *)data_present;
+    data_present += sizeof(*pref_aud_cfg->pref_pac_src) + pref_pac_src_num * sizeof(uint16_t);
+    pref_aud_cfg->pref_qos_setting_src = (app_gaf_pref_ac_data_qos_setting_t *)data_present;
+    data_present += sizeof(*pref_aud_cfg->pref_qos_setting_src);
+    pref_aud_cfg->pref_codec_cfg = (app_gaf_pref_ac_data_specific_cc_t  *)data_present;
+    data_present += sizeof(*pref_aud_cfg->pref_codec_cfg) + add_cc_len;
+    pref_aud_cfg->pref_pres_delay_sink = (app_gaf_pref_ac_data_pres_delay_t  *)data_present;
+    data_present += sizeof(*pref_aud_cfg->pref_pres_delay_sink);
+    pref_aud_cfg->pref_pres_delay_src = (app_gaf_pref_ac_data_pres_delay_t  *)data_present;
+    data_present += sizeof(*pref_aud_cfg->pref_pres_delay_src);
+
+    return pref_aud_cfg;
+}
+
+static void ahp_amt_pref_aud_cfg_common_fill(app_gaf_pref_aud_cfg_data_t *pref_aud_cfg, app_gaf_pref_ac_data_aud_cfg_u aud_cfg)
+{
+    // Preferred Aud cfg
+    memcpy(pref_aud_cfg->pref_aud_cfg->aud_cfg, aud_cfg.aud_cfg, sizeof(aud_cfg));
+    // Preferred Chan capa
+    pref_aud_cfg->pref_chan_capa->chan_capa_idx = 0;
+    // Preferred Sink PAC record
+    pref_aud_cfg->pref_pac_sink->pref_pac_num = 1;
+    pref_aud_cfg->pref_pac_sink->pac_info[0].pac_set_id = APP_GAF_DIRECTION_SINK;
+    pref_aud_cfg->pref_pac_sink->pac_info[0].pac_idx = 0;
+    // Preferred Src PAC record
+    pref_aud_cfg->pref_pac_src->pref_pac_num = 1;
+    pref_aud_cfg->pref_pac_src->pac_info[0].pac_set_id = APP_GAF_DIRECTION_SRC;
+    pref_aud_cfg->pref_pac_src->pac_info[0].pac_idx = 1;
+    // Preferred Qos setting Sink
+    pref_aud_cfg->pref_qos_setting_sink->sdu_interval_us = 10000;
+    pref_aud_cfg->pref_qos_setting_sink->framing_type = APP_ISO_UNFRAMED_MODE;
+    pref_aud_cfg->pref_qos_setting_sink->max_sdu_size = 120;
+    pref_aud_cfg->pref_qos_setting_sink->rtn = 0x08;
+    pref_aud_cfg->pref_qos_setting_sink->trans_latency_ms = 10;
+    // Preferred Qos setting Src
+    pref_aud_cfg->pref_qos_setting_src->sdu_interval_us = 10000;
+    pref_aud_cfg->pref_qos_setting_src->framing_type = APP_ISO_UNFRAMED_MODE;
+    pref_aud_cfg->pref_qos_setting_src->max_sdu_size = 120;
+    pref_aud_cfg->pref_qos_setting_src->rtn = 0x08;
+    pref_aud_cfg->pref_qos_setting_src->trans_latency_ms = 10;
+    // Preferred Codec Cfg
+    app_gaf_pref_ac_data_specific_cc_t pref_cc =
+    {
+        .codec_id = {0xFF, 0x02, 0x00, 0x00, 0x00},
+        .codec_cfg =
+        {
+            .param =
+            {
+                .location_bf = 0x01,
+                .frame_octet = 120,
+                .sampling_freq = APP_GAF_BAP_SAMPLING_FREQ_48000HZ_BIT,
+                .frame_dur = APP_GAF_BAP_FRAME_DURATION_10MS,
+                .frames_sdu = 1,
+            },
+            .add_cfg =
+            {
+                .len = 0,
+            }
+        }
+    };
+    memcpy(pref_aud_cfg->pref_codec_cfg, &pref_cc, sizeof(pref_cc));
+    // Preferred Pres Delay Sink
+    pref_aud_cfg->pref_pres_delay_sink->pres_delay_us = 40000;
+    // Preferred Pres Delay Src
+    pref_aud_cfg->pref_pres_delay_src->pres_delay_us = 40000;
+}
+
+static void ahp_amt_pref_aud_cfg_test_free(void *pref_aud_cfg)
+{
+    bes_bt_buf_free(pref_aud_cfg);
+}
+
+static void ahp_amt_case_a_pref_1_add_test(void)
+{
+    // Preferred Audio Configurations
+    uint16_t data_present = APP_GAF_PREF_AC_DATA_PRES_MASK;
+    // Total buf
+    app_gaf_pref_aud_cfg_data_t *pref_aud_cfg = ahp_amt_pref_aud_cfg_test_alloc(1, 1, 0);
+    // Aud cfg
+    app_gaf_pref_ac_data_aud_cfg_u ac_data =
+    {
+        .data =
+        {
+            .uc_aud_cfg = {0},
+            .bc_aud_cfg = APP_AHP_AC_B4,
+        },
+    };
+    // Fill common part
+    ahp_amt_pref_aud_cfg_common_fill(pref_aud_cfg, ac_data);
+    // Preferred Audio Configurations add for use case id APP_GAF_USE_CASE_ID_SPA_MEDIA_AV_SYNC
+    aob_pacs_add_pref_aud_cfg_record(APP_GAF_USE_CASE_ID_SPA_MEDIA_AV_SYNC, data_present, pref_aud_cfg);
+
+    ahp_amt_pref_aud_cfg_test_free(pref_aud_cfg);
+}
+
+static void ahp_amt_case_a_pref_2_add_test(void)
+{
+    // Preferred Audio Configurations
+    uint16_t data_present = APP_GAF_PREF_AC_DATA_PRES_MASK;
+    // Total buf
+    app_gaf_pref_aud_cfg_data_t *pref_aud_cfg = ahp_amt_pref_aud_cfg_test_alloc(1, 1, 0);
+    // Fill common part
+    ahp_amt_pref_aud_cfg_common_fill(pref_aud_cfg, (app_gaf_pref_ac_data_aud_cfg_u)APP_AHP_AC_U2);
+    // Preferred Audio Configurations add for use case id APP_GAF_USE_CASE_ID_SPA_MEDIA_AV_SYNC
+    aob_pacs_add_pref_aud_cfg_record(APP_GAF_USE_CASE_ID_SPA_MEDIA_AV_SYNC, data_present, pref_aud_cfg);
+
+    ahp_amt_pref_aud_cfg_test_free(pref_aud_cfg);
+}
+
+static void ahp_amt_case_b_pref_1_add_test(void)
+{
+    // Preferred Audio Configurations
+    uint16_t data_present = APP_GAF_PREF_AC_DATA_PRES_MASK;
+    data_present &= ~(APP_GAF_PREF_AC_DATA_SRC_PAC_RECORD_LIST | APP_GAF_PREF_AC_DATA_SRC_QOS_SETTING | APP_GAF_PREF_AC_DATA_PRES_DELAY_US_SRC);
+    // Total buf
+    app_gaf_pref_aud_cfg_data_t *pref_aud_cfg = ahp_amt_pref_aud_cfg_test_alloc(1, 1, 0);
+    // Aud cfg
+    app_gaf_pref_ac_data_aud_cfg_u ac_data =
+    {
+        .data =
+        {
+            .uc_aud_cfg = {0},
+            .bc_aud_cfg = APP_AHP_AC_B5,
+        },
+    };
+    // Fill common part
+    ahp_amt_pref_aud_cfg_common_fill(pref_aud_cfg, ac_data);
+    // Preferred Audio Configurations add for use case id APP_GAF_USE_CASE_ID_SPA_MEDIA
+    aob_pacs_add_pref_aud_cfg_record(APP_GAF_USE_CASE_ID_SPA_MEDIA, data_present, pref_aud_cfg);
+
+    ahp_amt_pref_aud_cfg_test_free(pref_aud_cfg);
+}
+
+static void ahp_amt_case_b_pref_2_add_test(void)
+{
+    // Preferred Audio Configurations
+    uint16_t data_present = APP_GAF_PREF_AC_DATA_PRES_MASK;
+    data_present &= ~(APP_GAF_PREF_AC_DATA_SRC_PAC_RECORD_LIST | APP_GAF_PREF_AC_DATA_SRC_QOS_SETTING | APP_GAF_PREF_AC_DATA_PRES_DELAY_US_SRC);
+    // Total buf
+    app_gaf_pref_aud_cfg_data_t *pref_aud_cfg = ahp_amt_pref_aud_cfg_test_alloc(1, 1, 0);
+    // Aud cfg
+    app_gaf_pref_ac_data_aud_cfg_u ac_data =
+    {
+        .data =
+        {
+            .uc_aud_cfg = {0},
+            .bc_aud_cfg = APP_BAP_AC_B13,
+        },
+    };
+    // Fill common part
+    ahp_amt_pref_aud_cfg_common_fill(pref_aud_cfg, ac_data);
+    // Preferred Audio Configurations add for use case id APP_GAF_USE_CASE_ID_SPA_MEDIA
+    aob_pacs_add_pref_aud_cfg_record(APP_GAF_USE_CASE_ID_SPA_MEDIA, data_present, pref_aud_cfg);
+
+    ahp_amt_pref_aud_cfg_test_free(pref_aud_cfg);
+}
+
+static void ahp_amt_case_add_test(char case_voc)
+{
+    // Preferred Audio Configurations
+    uint16_t data_present = APP_GAF_PREF_AC_DATA_PRES_MASK;
+    uint16_t use_case_id = 0;
+    bool coversational_exist = false;
+
+    data_present &= ~(APP_GAF_PREF_AC_DATA_SRC_PAC_RECORD_LIST | APP_GAF_PREF_AC_DATA_SRC_QOS_SETTING | APP_GAF_PREF_AC_DATA_PRES_DELAY_US_SRC);
+
+    switch (case_voc)
+    {
+        case 'A':
+        {
+            ahp_amt_case_a_pref_1_add_test();
+            ahp_amt_case_a_pref_2_add_test();
+            return;
+        }
+        break;
+        case 'B':
+        {
+            ahp_amt_case_b_pref_1_add_test();
+            ahp_amt_case_b_pref_2_add_test();
+            return;
+        }
+        break;
+        case 'M':
+        {
+            use_case_id = APP_GAF_USE_CASE_ID_CONVERSATIONAL;
+            data_present &= ~(APP_GAF_PREF_AC_DATA_SINK_PAC_RECORD_LIST | APP_GAF_PREF_AC_DATA_SINK_QOS_SETTING | APP_GAF_PREF_AC_DATA_PRES_DELAY_US_SINK);
+        }
+        break;
+        case 'N':
+        {
+            use_case_id = APP_GAF_USE_CASE_ID_SPA_CONVERSATIONAL;
+            data_present &= ~(APP_GAF_PREF_AC_DATA_SINK_PAC_RECORD_LIST | APP_GAF_PREF_AC_DATA_SINK_QOS_SETTING | APP_GAF_PREF_AC_DATA_PRES_DELAY_US_SINK);
+        }
+        break;
+        case 'O':
+        {
+            use_case_id = APP_GAF_USE_CASE_ID_MEDIA;
+        }
+        break;
+        case 'P':
+        {
+            use_case_id = APP_GAF_USE_CASE_ID_MEDIA_AV_SYNC;
+        }
+        break;
+        case 'Q':
+        {
+            use_case_id = APP_GAF_USE_CASE_ID_SPA_MEDIA;
+        }
+        break;
+        case 'R':
+        {
+            use_case_id = APP_GAF_USE_CASE_ID_SPA_MEDIA_AV_SYNC;
+        }
+        break;
+        case 'S':
+        {
+            use_case_id = APP_GAF_USE_CASE_ID_GAMING;
+        }
+        break;
+        case 'T':
+        {
+            use_case_id = APP_GAF_USE_CASE_ID_SPA_GAMING;
+        }
+        break;
+        case 'U':
+        {
+            use_case_id = APP_GAF_USE_CASE_ID_GAMING_VOICE_BACK;
+        }
+        break;
+        case 'V':
+        {
+            use_case_id = APP_GAF_USE_CASE_ID_SPA_GAMING_VOICE;
+        }
+        break;
+        default:
+        TRACE(1, "%s case err %c", __func__, case_voc);
+        return;
+    }
+
+    TRACE(1, "%s case %c", __func__, case_voc);
+
+    app_gaf_pref_ac_data_aud_cfg_u aud_cfg = APP_BAP_AC_U1;
+
+    if (use_case_id & APP_GAF_BAP_CONTEXT_TYPE_CONVERSATIONAL)
+    {
+        data_present |= (APP_GAF_PREF_AC_DATA_SRC_PAC_RECORD_LIST | APP_GAF_PREF_AC_DATA_SRC_QOS_SETTING | APP_GAF_PREF_AC_DATA_PRES_DELAY_US_SRC);
+        coversational_exist = true;
+    }
+
+    aob_audio_cfg_e aob_aud_cfg = ble_audio_earphone_info_get_audido_cfg_select();
+
+    if (aob_aud_cfg == AOB_AUD_CFG_TWS_STEREO_ONE_CIS)
+    {
+        aud_cfg = coversational_exist ? (app_gaf_pref_ac_data_aud_cfg_u)APP_AHP_AC_U4 : (app_gaf_pref_ac_data_aud_cfg_u)APP_AHP_AC_U2;
+    }
+    else if (aob_aud_cfg == AOB_AUD_CFG_FREEMAN_STEREO_TWO_CIS)
+    {
+        aud_cfg = coversational_exist ? (app_gaf_pref_ac_data_aud_cfg_u)APP_AHP_AC_U3 : (app_gaf_pref_ac_data_aud_cfg_u)APP_AHP_AC_U1;
+    }
+
+    // Total buf
+    app_gaf_pref_aud_cfg_data_t *pref_aud_cfg = ahp_amt_pref_aud_cfg_test_alloc(1, 1, 0);
+    // Fill common part
+    ahp_amt_pref_aud_cfg_common_fill(pref_aud_cfg, aud_cfg);
+    // Preferred Audio Configurations add for use case id APP_GAF_USE_CASE_ID_SPA_MEDIA
+    aob_pacs_add_pref_aud_cfg_record(use_case_id, data_present, pref_aud_cfg);
+
+    ahp_amt_pref_aud_cfg_test_free(pref_aud_cfg);
+}
+
+static void ahp_amt_case_del_test(char case_voc)
+{
+    uint16_t use_case_id = 0;
+
+    switch (case_voc)
+    {
+        case 'A':
+        {
+            use_case_id = APP_GAF_USE_CASE_ID_SPA_MEDIA_AV_SYNC;
+        }
+        break;
+        case 'B':
+        {
+            use_case_id = APP_GAF_USE_CASE_ID_SPA_MEDIA;
+        }
+        break;
+        case 'M':
+        {
+            use_case_id = APP_GAF_USE_CASE_ID_CONVERSATIONAL;
+        }
+        break;
+        case 'N':
+        {
+            use_case_id = APP_GAF_USE_CASE_ID_SPA_CONVERSATIONAL;
+        }
+        break;
+        case 'O':
+        {
+            use_case_id = APP_GAF_USE_CASE_ID_MEDIA;
+        }
+        break;
+        case 'P':
+        {
+            use_case_id = APP_GAF_USE_CASE_ID_MEDIA_AV_SYNC;
+        }
+        break;
+        case 'Q':
+        {
+            use_case_id = APP_GAF_USE_CASE_ID_SPA_MEDIA;
+        }
+        break;
+        case 'R':
+        {
+            use_case_id = APP_GAF_USE_CASE_ID_SPA_MEDIA_AV_SYNC;
+        }
+        break;
+        case 'S':
+        {
+            use_case_id = APP_GAF_USE_CASE_ID_GAMING;
+        }
+        break;
+        case 'T':
+        {
+            use_case_id = APP_GAF_USE_CASE_ID_SPA_GAMING;
+        }
+        break;
+        case 'U':
+        {
+            use_case_id = APP_GAF_USE_CASE_ID_GAMING_VOICE_BACK;
+        }
+        break;
+        case 'V':
+        {
+            use_case_id = APP_GAF_USE_CASE_ID_SPA_GAMING_VOICE;
+        }
+        break;
+        default:
+        TRACE(1, "%s case err %c", __func__, case_voc);
+        return;
+    }
+
+    TRACE(1, "%s case %c", __func__, case_voc);
+
+    aob_pacs_del_pref_aud_cfg_record(use_case_id);
+}
+
+static void ahp_amt_case_add_test(const char *cmdParam, uint32_t cmdParam_len)
+{
+    while (cmdParam_len--)
+    {
+        ahp_amt_case_add_test(*cmdParam);
+        cmdParam++;
+    }
+}
+
+static void ahp_amt_case_delete_test(const char *cmdParam, uint32_t cmdParam_len)
+{
+    while (cmdParam_len--)
+    {
+        ahp_amt_case_del_test(*cmdParam);
+        cmdParam++;
+    }
+}
+#endif /* BLE_AHP_SERVER_SUPPORT */
+
 #ifdef AOB_MOBILE_ENABLED
 static void aob_mobile_scan_start_handler(void)
 {
@@ -4620,14 +5030,6 @@ static void aob_mobile_scan_start_handler(void)
         scan_param.scanIntervalMs   = 50;
         app_ble_start_scan(&scan_param);
     }
-}
-
-static void bap_test_start_reconnection(void)
-{
-    bt_addr_type_t peer_type;
-    const bt_bdaddr_t *peer_addr = NULL;
-    peer_addr = app_test_get_le_address(&peer_type);
-    bap_start_direct_connection(BT_ADDR_TYPE_PUBLIC, peer_type, peer_addr);
 }
 
 static void aob_media_start_test_handler(uint16_t frame_octet)
@@ -4699,6 +5101,61 @@ static void aob_media_start_2_5ms_test(void)
     aob_media_start_test_media(lc3plus_cis_timing_2_5ms, 2500,
                         APP_GAF_BAP_SAMPLING_FREQ_48000HZ, 40);
 }
+
+#if (BLE_AHP_SERVER_SUPPORT)
+#define AOB_TEST_AHP_ASE_SRC_LID (3)
+static void aob_ahp_spatial_audio_codec_cfg_test(void)
+{
+    app_gaf_bap_ht_cfg_fmt_ltv_t *ht_fmt = NULL;
+    app_gaf_bap_ht_cfg_intv_ltv_t *ht_intv = NULL;
+    app_gaf_bap_cfg_t *p_cfg = NULL;
+    // Use dft cis timing @see dft_cis_timing
+    ble_audio_test_update_cis_timing(dft_cis_timing_7_5ms);
+    // Use 10ms sdu interval
+    ble_audio_test_update_sdu_intv(7500, 7500);
+    // Next to start upload stream for HT src
+    p_cfg = (app_gaf_bap_cfg_t *)bes_bt_buf_malloc(sizeof(app_gaf_bap_cfg_t) +
+                                    sizeof(app_gaf_bap_ht_cfg_fmt_ltv_t) + sizeof(app_gaf_bap_ht_cfg_intv_ltv_t));
+    if (p_cfg == NULL)
+    {
+        return;
+    }
+    memset(p_cfg, 0, sizeof(app_gaf_bap_cfg_t));
+    p_cfg->param.frame_dur = 0xFF;
+    p_cfg->add_cfg.len = sizeof(app_gaf_bap_ht_cfg_fmt_ltv_t) + sizeof(app_gaf_bap_ht_cfg_intv_ltv_t);
+
+    ht_fmt = (app_gaf_bap_ht_cfg_fmt_ltv_t *)(p_cfg->add_cfg.data);
+    ht_intv = (app_gaf_bap_ht_cfg_intv_ltv_t *)(ht_fmt + 1);
+
+    // Supported_HT_Frame_Formats length
+    ht_fmt->len = sizeof(app_gaf_bap_ht_cfg_fmt_ltv_t) - 1;
+    // Supported_HT_Frame_Formats Type
+    ht_fmt->type = APP_GAF_BAP_CFG_TYPE_HT_FRAME_FMT;
+    // Rotation Vector and qu are supported
+    ht_fmt->data_format = APP_GAF_BAP_HT_TYPE_DATA_QUATERNION;
+    ht_fmt->related_flags = 0;
+    // Supported_HT_Frame_Intervals length
+    ht_intv->len = sizeof(app_gaf_bap_ht_cfg_intv_ltv_t) - 1;
+    // Supported_HT_Frame_Intervals type
+    ht_intv->type = APP_GAF_BAP_CFG_TYPE_HT_FRAME_INTV;
+    // 7.5ms
+    ht_intv->intv = APP_GAF_BAP_HT_FRAME_INTV_7_5MS;
+
+    aob_media_mobile_configure_codec_with_cfg(AOB_TEST_AHP_ASE_SRC_LID, 0, (app_gaf_codec_id_t *)"\xFF\x00\x00\x00\x00", p_cfg);
+
+    bes_bt_buf_free(p_cfg);
+}
+
+static void aob_ahp_spatial_audio_qos_cfg_test(void)
+{
+    aob_media_mobile_cfg_qos(AOB_TEST_AHP_ASE_SRC_LID, 0, 13);
+}
+
+static void aob_ahp_spatial_audio_enable_test(void)
+{
+    aob_media_mobile_enable(AOB_TEST_AHP_ASE_SRC_LID, APP_GAF_BAP_CONTEXT_TYPE_UNSPECIFIED, 0, NULL);
+}
+#endif /* BLE_AHP_SERVER_SUPPORT */
 
 static void aob_media_start_test(void)
 {
@@ -6118,7 +6575,9 @@ static const app_ble_test_handler_t g_app_ble_test_cmd_table[] =
     {"ble_monitored_clear",         ble_test_monitored_list_clear},
     {"ble_monitored_set_bonded",    ble_test_monitored_list_set_bonded_devices},
 
+#if BLE_GAP_CENTRAL_ROLE
     {"ble_decision_instructs_test", ble_test_set_decision_instructs},
+#endif
 
     // advertising
     {"ble_legacy_none_adv",         ble_test_legacy_non_discoverable_adv},
@@ -6137,7 +6596,6 @@ static const app_ble_test_handler_t g_app_ble_test_cmd_table[] =
 #if BLE_GAP_CENTRAL_ROLE
     {"open_scan",                   ble_test_start_scanning},
     {"close_scan",                  ble_test_stop_scanning},
-    {"ble_connect",                 ble_test_direct_connect},
     {"ble_cancel_initiating",       app_ble_cancel_connecting},
 #endif
 #if BLE_PA_SUPPORT
@@ -6183,7 +6641,6 @@ static const app_ble_test_handler_t g_app_ble_test_cmd_table[] =
 #if (BLE_AUDIO_ENABLED)
 #ifdef AOB_MOBILE_ENABLED
     {"uc_mobile_scan_start",        aob_mobile_scan_start_handler}, /// BAP Unicast client
-    {"uc_mobile_start_reconnect",   bap_test_start_reconnection},
     // UC CLI
     {"uc_media_start",              aob_media_start_test},
     {"uc_media_rejoin",             aob_media_rejoin_media_test},
@@ -6193,6 +6650,12 @@ static const app_ble_test_handler_t g_app_ble_test_cmd_table[] =
     {"uc_call_stream_disable",      aob_media_disable_test},
     {"uc_media_2_5_start",          aob_media_start_2_5ms_test},
     {"uc_media_5ms_start",          aob_media_start_5ms_test},
+
+#if (BLE_AHP_SERVER_SUPPORT)
+    {"uc_ahp_spa_aud_codec_cfg",    aob_ahp_spatial_audio_codec_cfg_test},
+    {"uc_ahp_spa_aud_qos_cfg",      aob_ahp_spatial_audio_qos_cfg_test},
+    {"uc_ahp_spa_aud_enable",       aob_ahp_spatial_audio_enable_test},
+#endif /* */
 
     {"vcc_discovery",               app_arc_discovery_test},
     {"vcc_set_vol_up",              app_vcc_vol_up},
@@ -6245,6 +6708,14 @@ static const app_ble_test_handler_t g_app_ble_test_cmd_table[] =
     {"aob_get_call_state",          aob_get_call_state_test},
 
     {"aob_focus_switch",            ble_switch_focus_test},
+
+#if (BLE_AHP_SERVER_SUPPORT)
+    {"ahp_amt_a_pref_1",            ahp_amt_case_a_pref_1_add_test},
+    {"ahp_amt_a_pref_2",            ahp_amt_case_a_pref_2_add_test},
+    {"ahp_amt_b_pref_1",            ahp_amt_case_b_pref_1_add_test},
+    {"ahp_amt_b_pref_2",            ahp_amt_case_b_pref_2_add_test},
+#endif /* BLE_AHP_SERVER_SUPPORT */
+
 #endif /// (BLE_AUDIO_ENABLED)
 
 #ifdef BLE_CPS_ENABLED
@@ -6402,6 +6873,11 @@ static const app_ble_test_with_param_handler_t g_app_ble_test_cmd_with_param_tab
 #ifdef APP_BLE_BIS_DELEG_ENABLE
     {"bc_deleg_add_src",            bap_test_start_deleg_add_source},
 #endif /// APP_BLE_BIS_DELEG_ENABLE
+
+#if (BLE_AHP_SERVER_SUPPORT)
+    {"ahp_amt_case_add",            ahp_amt_case_add_test},
+    {"ahp_amt_case_del",            ahp_amt_case_delete_test},
+#endif /* BLE_AHP_SERVER_SUPPORT */
 
 #ifdef AOB_MOBILE_ENABLED
     {"bc_assist_add_src",           bap_test_start_assist_add_source},

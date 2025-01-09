@@ -921,6 +921,9 @@ uint8_t gatt_get_same_uuid_char_count(const gatt_peer_character_t *c);
 uint16_t gatt_char_16_uuid_le(const gatt_peer_character_t *c);
 const uint8_t *gatt_char_128_uuid_le(const gatt_peer_character_t *c);
 uint16_t gatt_get_char_uuid_len(const gatt_peer_character_t *c);
+uint16_t gatt_desc_16_uuid_le(const gatt_peer_character_t *c, uint16_t desc_handle);
+const uint8_t *gatt_desc_128_uuid_le(const gatt_peer_character_t *c, uint16_t desc_handle);
+uint16_t gatt_get_desc_uuid_len(const gatt_peer_character_t *c, uint16_t desc_handle);
 bt_status_t gatt_create_att_bearer(uint16_t connhdl);
 bt_status_t gatt_disconnect_att_bearers(uint16_t connhdl, bool include_no_initiator_att, uint8_t reason);
 bt_status_t gatt_create_eatt_bearer(uint16_t connhdl);
@@ -936,6 +939,7 @@ bt_status_t gattc_discover_all_include_of_service(gatt_prf_t *prf, gatt_peer_ser
 bt_status_t gattc_discover_character(gatt_prf_t *prf, gatt_peer_service_t *s, uint16_t char_uuid, const uint8_t *uuid_128_le);
 bt_status_t gattc_discover_multi_characters(gatt_prf_t *prf, gatt_peer_service_t *s, const uint16_t *char_uuid, uint16_t count);
 bt_status_t gattc_discover_all_characters(gatt_prf_t *prf, gatt_peer_service_t *s);
+bt_status_t gattc_discover_all_real_characters(gatt_prf_t *prf, gatt_peer_service_t *s);
 bt_status_t gattc_discover_multi_128_characters(gatt_prf_t *prf, gatt_peer_service_t *s, const gatt_char_uuid_t *char_uuid, uint16_t count);
 bt_status_t gattc_discover_descriptor_by_value_handle(gatt_prf_t *prf, uint16_t char_value_handle, uint16_t char_end_handle, uint16_t char_prop);
 bt_status_t gattc_discover_descriptor_by_character(gatt_prf_t *prf, gatt_peer_character_t *c);
@@ -1206,6 +1210,7 @@ uint32_t gatt_restore_ctx(uint16_t connhdl, uint8_t *buf, uint32_t buf_len);
 #define GATT_UUID_TMA_SERVICE   0x1855 // Telephone and Media
 #define GATT_UUID_PBA_SERVICE   0x1856 // Public Broadcast Announcement
 #define GATT_UUID_GMA_SERVICE   0x1858 // Gaming Audio
+#define GATT_UUID_AHP_SERVICE   0x7FA0 // Advanced Headphone
 
 /* DECLARATIONS */
 #define GATT_UUID_PRI_SERVICE           0x2800 // Primary Service
@@ -1674,6 +1679,18 @@ uint32_t gatt_restore_ctx(uint16_t connhdl, uint8_t *buf, uint32_t buf_len);
 #define GATT_CHAR_UUID_GMAP_UGT_FEATURES                                 0x2C02
 #define GATT_CHAR_UUID_GMAP_BGS_FEATURES                                 0x2C03
 #define GATT_CHAR_UUID_GMAP_BGR_FEATURES                                 0x2C04
+
+#define GATT_CHAR_UUID_AMT_FEATURES                                      0x7F9D
+#define GATT_CHAR_UUID_AMG_FEATURES                                      0x7F9E
+#define GATT_CHAR_UUID_AHP_ROLE                                          0x7F9F
+#define GATT_CHAR_UUID_BINAURAL_RENDERING_CONTROL                        0x7FA1
+#define GATT_CHAR_UUID_HEAD_TRACKING_CONTROL                             0x7FA2
+#define GATT_CHAR_UUID_CHANNEL_CAPABILITIES                              0x7FA3
+#define GATT_CHAR_UUID_PREFERRED_AUDIO_CONFIG                            0x7FA4
+#define GATT_CHAR_UUID_SINK_PAC_V2                                       0x7FA6
+#define GATT_CHAR_UUID_SOURCE_PAC_V2                                     0x7FA7
+#define GATT_CHAR_UUID_SINK_ASE_V2                                       0x7FA8
+#define GATT_CHAR_UUID_SOURCE_ASE_V2                                     0x7FA9
 
 /* GATT UNIT */
 #define GATT_UNIT_UUID_UNITLESS                                          0x2700

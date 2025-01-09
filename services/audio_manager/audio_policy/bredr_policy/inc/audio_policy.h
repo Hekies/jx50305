@@ -48,6 +48,8 @@ typedef enum
 
 struct app_bt_config;
 
+#define CHECK_A2DP_RESTREAMING_TIME    (3000)
+
 typedef struct
 {
     bool time_valid;
@@ -60,6 +62,8 @@ typedef bool (*app_bt_audio_ui_allow_resume_request)(bt_bdaddr_t *bdaddr);
 void app_bt_audio_register_local_stream_callback(local_stream_status_changed cb);
 
 void app_bt_init_config_postphase(struct app_bt_config *config);
+
+bool app_bt_audio_curr_a2dp_data_need_receive(uint8_t device_id);
 
 int app_bt_audio_event_handler(uint8_t device_id, enum app_bt_audio_event_t event, uint32_t data);
 
@@ -175,6 +179,12 @@ void app_bt_ibrt_audio_play_a2dp_stream(uint8_t device_id);
 
 void app_bt_audio_a2dp_switch_trigger(void);
 
+void app_bt_start_audio_focus_timer(uint8_t device_id);
+
+void app_bt_stop_audio_focus_timer(uint8_t device_id);
+
+void app_bt_audio_abandon_focus_timer_handler(void const *param);
+
 void app_bt_select_hfp_behavior_handler(uint8_t device_id);
 
 uint32_t app_bt_audio_trigger_switch_mute_streaming_sco(uint32_t btclk);
@@ -184,6 +194,8 @@ bool app_bt_audio_sco_switch_trigger(void);
 bool app_bt_audio_allow_send_profile_immediate(void *remote);
 
 void app_audio_toggle_a2dp_cis_trigger(void);
+
+void app_bt_audio_a2dp_switch_trigger(void);
 
 uint8_t app_audio_hfp_machine_convert(uint8_t device_id);
 
@@ -210,6 +222,16 @@ uint8 app_bt_audio_a2dp_close_req_allow(uint8_t device_id);
 void app_bt_audio_switch_a2dp_cmp_cb_init(void (*a2dp_switch_cb)(uint8_t device_id));
 
 void app_audio_toggle_a2dp_cis_cmp_cb_init(void (*a2dp_cis_toggle_cb)(uint8_t device_id));
+
+void app_bt_stop_check_a2dp_restreaming_timer(uint8_t device_id);
+
+void app_bt_start_check_a2dp_restreaming_timer(uint8_t device_id, uint32_t timeout);
+
+void app_bt_stop_delay_play_a2dp_timer(uint8_t device_id);
+
+void app_bt_start_delay_play_a2dp_timer(uint8_t device_id, uint32_t timeout);
+
+bool app_bt_audio_judge_is_pc_bydevid(uint8 devid);
 
 #ifdef __cplusplus
 }

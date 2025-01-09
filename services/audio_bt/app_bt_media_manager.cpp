@@ -142,12 +142,12 @@ static int bt_audio_media_stop(uint16_t stream_type, const Audio_device_t* devic
     return -1;
 }
 
-static void bt_audio_local_volume_up()
+void bt_audio_local_volume_up()
 {
     app_audio_manager_ctrl_volume_with_callback(APP_AUDIO_MANAGER_VOLUME_CTRL_UP, 0, NULL);
 }
 
-static void bt_audio_volume_down()
+void bt_audio_volume_down()
 {
     app_audio_manager_ctrl_volume_with_callback(APP_AUDIO_MANAGER_VOLUME_CTRL_DOWN, 0, NULL);
 }
@@ -172,10 +172,31 @@ static void bt_audio_set_output_route(Audio_output_route_t *route_info)
     app_audio_manager_set_output_route(route_info);
 }
 
-static void bt_audio_play_media(uint8_t id,uint8_t device_id)
+static bool bt_audio_is_continue_media(uint32_t id)
+{
+    bool is_continue_id = false;
+    switch(id)
+    {
+        case AUD_ID_BT_CALL_INCOMING_CALL:
+            is_continue_id = true;
+        break;
+        default:
+        break;
+    }
+    return is_continue_id;
+}
+
+static void bt_audio_play_media(uint32_t id,uint8_t device_id)
 {
 #ifdef MEDIA_PLAYER_SUPPORT
-    media_PlayAudio((AUD_ID_ENUM)id, device_id);
+    if(bt_audio_is_continue_media(id))
+    {
+        media_PlayAudio_continuous_start((AUD_ID_ENUM)id, device_id);
+    }
+    else
+    {
+        media_PlayAudio((AUD_ID_ENUM)id, device_id);
+    }
 #endif
 }
 

@@ -535,7 +535,7 @@ uint32_t app_bap_get_role_bit_filed(void)
 
 uint32_t app_bap_frame_dur_enum_to_frame_dur_us(uint8_t frame_duration_e)
 {
-    LOG_I("%s  duration %d", __func__, frame_duration_e);
+    LOG_I("%s duration %d", __func__, frame_duration_e);
 
     switch (frame_duration_e)
     {
@@ -554,7 +554,30 @@ uint32_t app_bap_frame_dur_enum_to_frame_dur_us(uint8_t frame_duration_e)
             return 10000;
             break;
         default:
-            LOG_I("%s unsupported duration enum%d", __func__, frame_duration_e);
+            LOG_I("%s unsupported duration enum %d", __func__, frame_duration_e);
+            break;
+    }
+
+    return 0;
+}
+
+uint32_t app_ahp_ht_intv_enum_to_ht_intv_us(uint8_t ht_intv_e)
+{
+    LOG_I("%s interval %d", __func__, ht_intv_e);
+
+    switch (ht_intv_e)
+    {
+        case APP_GAF_BAP_HT_FRAME_INTV_7_5MS:
+            return 7500;
+            break;
+        case APP_GAF_BAP_HT_FRAME_INTV_10MS:
+            return 10000;
+            break;
+        case APP_GAF_BAP_HT_FRAME_INTV_20MS:
+            return 20000;
+            break;
+        default:
+            LOG_I("%s unsupported intv enum %d", __func__, ht_intv_e);
             break;
     }
 
@@ -591,6 +614,11 @@ uint8_t app_bap_get_max_audio_channel_supp_cnt(uint32_t audio_channel_cnt_bf)
         }
     }
     return channel_cnt + 1;
+}
+
+uint8_t *app_bap_get_ltv_value_by_type(app_gaf_ltv_t *p_ltv_data, uint8_t ltv_type)
+{
+    return gen_aud_get_ltv_value_by_type((gen_aud_var_info_t *)p_ltv_data, ltv_type);
 }
 
 #ifdef AOB_MOBILE_ENABLED

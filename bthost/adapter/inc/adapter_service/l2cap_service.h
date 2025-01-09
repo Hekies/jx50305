@@ -43,7 +43,7 @@ extern "C" {
 #define PSM_LE_IPSP             0x0023 // internet protocol support profile IPSP
 #define PSM_OTS                 0x0025 // object transfer service OTS
 #define PSM_EATT                0x0027
-#define PSM_SPSM_GFPS           0x0041
+#define PSM_SPSM_GFPS           0x0081
 
 #define L2CAP_NULL_CID              0x0000
 #define L2CAP_SIG_CID               0x0001

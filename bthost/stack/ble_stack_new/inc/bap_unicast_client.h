@@ -73,7 +73,6 @@ typedef struct bap_uc_cli_prf_svc_info bap_uc_cli_ascc_prf_svc_t;
 typedef struct bap_uc_cli_ase_qos_cfg_param bap_uc_cli_ase_qos_cfg_t;
 typedef struct bap_uc_cli_ase_qos_req_param bap_uc_cli_ase_qos_req_t;
 
-
 /// Callback for ascs discovery cmp
 typedef void (*bap_uc_cli_cb_discovery_cmp)(uint8_t con_lid, uint16_t err_code);
 /// Callback for ascs bond data

@@ -145,6 +145,19 @@ enum HAL_FLASH_ID_T app_flash_get_dev_id_by_addr(uint32_t addr);
  */
 void app_flash_api_set_async(bool async);
 
+#ifdef ARM_CMNS
+#ifdef FLASH_REMAP
+void app_flash_set_trust_zone_ota_remap_config(void);
+#endif
+
+void app_flash_tz_ota_start(void);
+uint32_t app_flash_tz_ota_program(uint32_t flashOffset, uint8_t *ptr, uint32_t len);
+void app_flash_tz_ota_set_segment_crc(uint32_t crc_origin);
+uint32_t app_flash_tz_ota_get_segment_crc(void);
+uint32_t app_flash_tz_ota_get_whole_crc(void);
+uint32_t app_flash_tz_ota_apply(uint32_t ns_offset, uint32_t ns_length, uint32_t ns_crc);
+#endif
+
 #ifdef __cplusplus
 }
 #endif

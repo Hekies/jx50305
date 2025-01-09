@@ -441,7 +441,6 @@ int main(void)
     list_init();
 
     app_os_init();
-    bes_bt_app_init();
     a2dp_audio_init();
 
     af_open();
@@ -478,11 +477,13 @@ int main(void)
 #endif
     {
 //    demo_bin_aes_crypt_main();
+#if defined(ARM_CMNS)
+    boot_secure_nse_boot_init();
+#endif
 #ifdef SPA_AUDIO_SEC
     tz_customer_load_ram_ramx_section_info_t info = {0};
 #if defined(ARM_CMNS)
     TRACE(0,"start to jump to trust zone");
-    boot_secure_nse_boot_init();
 
     info.flash_addr = (unsigned int )inc_enc_bin_sec_start;
     info.dst_text_sramx_addr_start = (unsigned int )__customer_load_sram_text_start__;
@@ -564,12 +565,7 @@ int main(void)
         AUTO_TEST_SEND("System reset.");
         osDelay(50);
 #endif
-#ifdef SECURE_BOOT_WORKAROUND_SOLUTION
-//        hal_cmu_sys_reboot();
         pmu_reboot();
-#else
-        pmu_reboot();
-#endif
     }
 
 #endif // !FPGA

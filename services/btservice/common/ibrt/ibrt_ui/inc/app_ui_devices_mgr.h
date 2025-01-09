@@ -166,11 +166,11 @@ typedef struct
 extern "C" {
 #endif
 
-void app_dev_mgr_init(bool enable_multipoint, bool enable_leaudio);
+void app_dev_mgr_init(multipoint_mode_t multipoint_mode, bool enable_leaudio);
 
 void app_dev_mgr_ux_reload_mobile_instance(bt_bdaddr_t *bt_addr, uint8_t num);
 
-void app_dev_mgr_ux_change_mode(bool enable_leaudio, bool enable_multipoint, const bt_bdaddr_t *addr);
+void app_dev_mgr_ux_change_mode(bool enable_leaudio, multipoint_mode_t multipoint_mode, const bt_bdaddr_t *addr);
 
 bool app_dev_mgr_bt_conn_request_handle(bt_bdaddr_t *addr, uint8_t *cod);
 
@@ -196,6 +196,7 @@ void app_dev_mgr_register_devices_limite_callback(bt_bdaddr_t *(*cb)(bt_bdaddr_t
 
 uint8_t app_dev_mgr_check_lea_connected_by_addr(const bt_bdaddr_t *addr);
 
+bool app_dev_mgr_update_bt_state(uint8_t state, bt_bdaddr_t *addr, uint8_t device_id);
 #ifdef __cplusplus
 }
 #endif

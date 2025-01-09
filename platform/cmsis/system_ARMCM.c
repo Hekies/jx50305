@@ -106,9 +106,35 @@ uint32_t BOOT_TEXT_SRAM_DEF(get_cpu_id) (void)
 #endif
 }
 
+#if defined(ARM_CMSE) || defined(ARM_CMNS)
+void TZ_set_beco_coprocessor_S(int enable);
+
+#ifdef ARM_CMSE
+__attribute__((cmse_nonsecure_entry))
+void TZ_set_beco_coprocessor_S(int enable)
+{
+    if (enable) {
+        // Set NS CP0 Full Access
+        SCB->NSACR |= (3UL << 0*2);
+    } else {
+        // Clear NS CP0 Full Access
+        SCB->NSACR &= ~(3UL << 0*2);
+    }
+}
+#endif
+#endif
+
 int set_beco_coprocessor(int enable)
 {
     uint32_t val;
+#ifdef ARM_CMNS
+#if defined(CHIP_BEST1501P) || defined(CHIP_BEST1306P)
+    if (get_cpu_id() == 0)
+#endif
+    {
+        TZ_set_beco_coprocessor_S(enable);
+    }
+#endif
 
     if (enable) {
         val = SCB->CPACR;

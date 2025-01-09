@@ -597,10 +597,6 @@ bool aob_media_is_device_any_ase_in_streamimg_state(uint8_t con_lid);
 
 AOB_MGR_CONTEXT_TYPE_BF_E aob_media_get_cur_context_type_by_ase_lid(uint8_t ase_lid);
 
-#ifdef NO_DEFINE_SOURCE_PAC_NON_AUDIO_CHAR
-void aob_media_changed_head_tracking_data_handler(uint8_t *headtrack_data);
-#endif /// NO_DEFINE_SOURCE_PAC_NON_AUDIO_CHAR
-
 #ifdef AOB_MOBILE_ENABLED
 /****************************for client(mobile)*****************************/
 /******************************macro defination*****************************/
@@ -667,14 +663,30 @@ void aob_media_mobile_cfg_codec(uint8_t ase_lid, uint8_t cis_id,
 
 /**
  ****************************************************************************************
+ * @brief start ASE cfg codec with cfg procedure
+ *
+ * @param[in] ase_lid      ASE local index
+ * @param[in] cis_id       CIS ID
+ * @param[in] codec_id     Codec ID
+ * @param[in] p_cfg        Codec Configurations
+ *
+ ****************************************************************************************
+*/
+void aob_media_mobile_configure_codec_with_cfg(uint8_t ase_lid, uint8_t cis_id,
+                                                const app_gaf_codec_id_t *codec_id,
+                                                const app_gaf_bap_cfg_t *p_cfg);
+
+/**
+ ****************************************************************************************
  * @brief start ASE cfg qos procedure
  *
  * @param[in] ase_lid      ASE local index
  * @param[in] cig_id       CIG ID
+ * @param[in] max_sdu_size Max SDU size
  *
  ****************************************************************************************
 */
-void aob_media_mobile_cfg_qos(uint8_t ase_lid, uint8_t cig_id);
+void aob_media_mobile_cfg_qos(uint8_t ase_lid, uint8_t cig_id, uint16_t max_sdu_size);
 
 /**
  ****************************************************************************************

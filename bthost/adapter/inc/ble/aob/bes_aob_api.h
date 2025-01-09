@@ -704,6 +704,16 @@ bool bes_ble_aob_conn_stop_adv(void);
 bool bes_ble_aob_csip_is_use_custom_sirk(void);
 
 /**
+ * @brief Get set rsi generated using pre set sirk
+ * 
+ * @param[in] p_rsi_get
+ *                     RSI value in 6 octets
+ * 
+ * @return bool        RSI value exist or not
+ */
+bool bes_ble_aob_csip_get_rsi_value(uint8_t *p_rsi_get);
+
+/**
  * @brief Gattc reset cache
  * 
  * @param[in] record  Cache record in nv@GATTC_NV_SRV_ATTR_t
@@ -842,6 +852,14 @@ void bes_ble_aob_media_fast_rw(uint8_t con_lid);
 void bes_ble_aob_call_if_retrieve_call(uint8_t conidx, uint8_t call_id);
 
 /**
+ * @brief TBC hold local call
+ *
+ * @param[in] conidx     Connection lid
+ * @param[in] call_id    Call lid
+ */
+void bes_ble_aob_call_if_hold_call(uint8_t conidx, uint8_t call_id);
+
+/**
  * @brief TBC terminate the call
  * 
  * @param[in] conidx     Connection lid
@@ -856,6 +874,13 @@ void bes_ble_aob_call_if_terminate_call(uint8_t conidx, uint8_t call_id);
  * @param[in] call_id    Call lid
  */
 void bes_ble_aob_call_if_accept_call(uint8_t conidx, uint8_t call_id);
+
+/**
+ * @brief TBC free pending actions
+ *
+ * @param[in] action_list list of pending actions
+ */
+void bes_ble_aob_call_if_free_pending_actions(struct list_node *action_list);
 
 /**
  * @brief Get if any call state not idle at the connection
@@ -1020,6 +1045,14 @@ void bes_ble_bis_sink_start(bes_ble_bis_sink_start_param_t *param);
 void bes_ble_bis_sink_stop();
 
 /**
+ * @brief Set bis audio location bf preferred
+ * 
+ * @param  aud_loc_bf  Audio location bf
+ * 
+ */
+void bes_ble_bis_sink_set_aud_location_bf(uint32_t aud_loc_bf);
+
+/**
  * @brief BIS sink set src id and code
  * 
  * @param[in] bcast_id   BIS src id len APP_GAP_BCAST_ID_LEN
@@ -1044,6 +1077,13 @@ uint16_t bes_ble_bis_sink_get_pa_sync_hdl_by_pa_lid(uint8_t pa_lid);
  * @param[in] sync_to_s Sync timeout *100ms
  */
 void bes_ble_bis_scan_pa_sync_with_to(ble_bdaddr_t *p_addr, uint8_t adv_sid, uint16_t sync_to_s);
+
+/**
+ * @brief Cancel PA sync
+ * 
+ * 
+ */
+void bes_ble_bis_scan_pa_sync_cancel(void);
 
 /**
  * @brief Stop scan pa
@@ -1173,6 +1213,16 @@ uint8_t bes_ble_audio_get_location_fs_l_r_cnt(uint32_t audio_location_bf);
  * @return uint8_t      Mic state
  */
 uint8_t bes_ble_arc_get_mic_state(uint8_t con_lid);
+
+/**
+ * @brief Get ltv that specified by ltv type
+ * 
+ * @param  p_ltv_data  LTV data start
+ * @param  ltv_type    LTV type
+ * 
+ * @return uint8_t*    LTV data specified by type
+ */
+uint8_t *bes_ble_audio_get_ltv_value_by_type(AOB_CFG_LTV_T *p_ltv_data, uint8_t ltv_type);
 
 /**
  * @brief Convert le real vol to local vol

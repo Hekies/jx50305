@@ -1544,7 +1544,7 @@ static void a2dp_source_set_packet_tx_done(uint8_t device_id)
     }
     a2dp_source_packet_list_unlock();
 
-#if 0
+#if 1
     if (a2dp_source_packet_list_length() >= A2DP_SOURCE_DATA_FRAME_NUM_WATER_LINE) {
         TRACE(1, "[%s] continue send packet", __func__);
         a2dp_source_send_packet(device_id);
@@ -1566,7 +1566,7 @@ osThreadDef(a2dp_send_thread, osPriorityHigh, 1, 1024*2, "a2dp_send_thread");
 static void a2dp_send_thread(const void *arg)
 {
     struct BT_SOURCE_DEVICE_T *curr_device = NULL;
-    int max_encoded_packets = 1;
+    int max_encoded_packets = 3;
     int i = 0;
     uint8_t encode_type = 0;
     uint8_t aac_count = 0;
@@ -2371,7 +2371,6 @@ extern void a2dp_init(void);
 #ifdef APP_USB_A2DP_SOURCE
 static const USB_AUDIO_SOURCE_EVENT_CALLBACK_T a2dp_usb_audio_stream_func_cb_list =
 {
-    .src_type = USB_AUDIO_SOURCE_BT_A2DP,
     .init_cb = app_a2dp_source_audio_init,
     .deinit_cb = app_a2dp_source_audio_deinit,
     .data_playback_cb = a2dp_source_write_pcm_data,

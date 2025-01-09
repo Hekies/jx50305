@@ -168,7 +168,7 @@ enum APP_AUDIO_CACHE_T {
 #define  app_audio_mempool_force_set_buff_used    syspool_force_used_size
 #endif
 
-typedef void (*APP_BLE_AUDIO_CALLBACK_T)(uint8_t conlid, uint16_t stream_type, uint8_t stream_lid);
+typedef void (*app_ble_audio_callback_t)(uint8_t conlid);
 
 void UNLOCK_APP_AUDIO_QUEUE();
 
@@ -250,11 +250,11 @@ uint32_t app_tota_mempool_free_buff_size();
 int app_tota_mempool_get_buff(uint8_t **buff, uint32_t size);
 #endif
 
-void app_ble_audio_register_start_callback(APP_BLE_AUDIO_CALLBACK_T cb);
+void app_ble_audio_register_start_callback(app_ble_audio_callback_t cb);
 
-void app_ble_audio_register_stop_callback(APP_BLE_AUDIO_CALLBACK_T cb);
+void app_ble_audio_register_stop_callback(app_ble_audio_callback_t cb);
 
-void app_ble_audio_register_stop_single_stream_callback(APP_BLE_AUDIO_CALLBACK_T cb);
+void app_ble_audio_register_stop_single_stream_callback(app_ble_audio_callback_t cb);
 
 #if defined(APP_ANC_TEST)
 int app_anc_test_mempool_init(uint32_t buff_size);

@@ -323,15 +323,6 @@ typedef bool (*app_bt_sco_switch_trigger_t)(void);
 void app_bt_sco_switch_trigger_init(app_bt_sco_switch_trigger_t sco_switch_trigger);
 
 void app_bt_sco_switch_trigger_deinit(void);
-
-#ifndef PRODUCT_PM136
-#ifdef SDK_WITH_USER_PROGRAM
-void bt_audio_get_eq_config(uint8_t * buff);
-void bt_audio_update_eq_config(void);
-void bt_audio_update_eq_by_volume(uint8_t level);
-#endif
-#endif /* PRODUCT_PM136 */
-
 #ifdef __cplusplus
 }
 #endif

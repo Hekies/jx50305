@@ -494,27 +494,6 @@ bool bt_adapter_is_remote_tws_device(const bt_bdaddr_t *remote)
     return false;
 }
 
-uint8_t bt_adapter_count_connected_device(void)
-{
-    uint8_t count_device = 0;
-    struct BT_ADAPTER_DEVICE_T *curr_device = NULL;
-
-    bt_adapter_mutex_lock();
-
-    for (int i = 0; i < BT_ADAPTER_MAX_DEVICE_NUM; i += 1)
-    {
-        curr_device = g_bt_adapter_manager.bt_sink_device + i;
-        if (curr_device->acl_is_connected)
-        {
-            count_device += 1;
-        }
-    }
-
-    bt_adapter_mutex_unlock();
-
-    return count_device;
-}
-
 uint8_t bt_adapter_count_connected_source_device(void)
 {
     uint8_t count_device = 0;
@@ -524,7 +503,7 @@ uint8_t bt_adapter_count_connected_source_device(void)
 
     for (int i = 0; i < BT_ADAPTER_MAX_DEVICE_NUM; i += 1)
     {
-        curr_device = g_bt_adapter_manager.bt_sink_device + i;
+        curr_device = g_bt_adapter_manager.bt_source_device + i;
         if (curr_device->acl_is_connected)
         {
             count_device += 1;
@@ -573,7 +552,7 @@ uint8_t bt_adapter_create_new_device_id(const bt_bdaddr_t *remote, bool local_as
             goto unlock_return;
         }
 
-        count_device = bt_adapter_count_connected_device();
+        count_device = bt_adapter_count_mobile_link();
 
         if (count_device >= BT_ADAPTER_MAX_DEVICE_NUM)
         {
@@ -1730,7 +1709,6 @@ void bt_adapter_callback_func_init(void)
     fn.bt_get_pts_address = app_bt_get_pts_address;
     fn.bt_set_ble_local_name = bt_set_ble_local_name;
     fn.bt_get_ble_local_name = bt_get_ble_local_name;
-    fn.bt_get_class_of_device = bt_get_class_of_device;
 #if BLE_AUDIO_ENABLED
     fn.iso_rx_buf_malloc = gaf_stream_heap_malloc;
     fn.iso_rx_buf_free = gaf_stream_heap_free;
@@ -1743,6 +1721,7 @@ void bt_adapter_callback_func_init(void)
     fn.is_bt_thread = app_bt_is_besbt_thread;
     fn.bt_get_hf_custom_id = app_bt_get_hf_custom_id;
 #ifndef BLE_ONLY_ENABLED
+    fn.bt_get_class_of_device = app_bt_get_class_of_device_headset;
     fn.read_le_host_chnl_map_cmpl= app_bt_process_cmd_complete_read_le_host_chnl_map;
     fn.bt_get_device = app_bt_get_device;
     fn.get_device_id_byaddr = app_bt_get_device_id_byaddr;

@@ -281,9 +281,9 @@ extern "C" void mcpp_srv_open(void);
 #if defined(AUDIO_OUTPUT_DC_AUTO_CALIB) || defined(AUDIO_ADC_DC_AUTO_CALIB)
 #include "codec_calib.h"
 #endif
-#ifdef SECURE_BOOT_WORKAROUND_SOLUTION
-#include "hal_wdt.h"
-#include "watchdog/watchdog.h"
+
+#ifdef BT_SERVICE_ENABLE
+#include "bt_service.h"
 #endif
 
 #if BLE_AUDIO_ENABLED
@@ -296,10 +296,6 @@ extern "C" void mcpp_srv_open(void);
 
 #ifdef APP_RPC_ENABLE
 #include "rpc.h"
-#endif
-
-#ifdef BT_SERVICE_ENABLE
-#include "bt_service.h"
 #endif
 
 #ifdef GFPS_ENABLED
@@ -343,6 +339,9 @@ extern "C" int32_t voice_dev_init(void);
 #if defined(GATT_RATE_TESTS) || defined(GATT_RATE_TESTC)
 #include "rate_test_demo.h"
 #endif
+
+#define APP_SIGNAL_POWERON        0x2
+#define APP_SIGNAL_BT_HOST_READY  0x3
 
 #ifdef SDK_WITH_USER_PROGRAM
 #include "ux_tone.h"
@@ -554,39 +553,24 @@ void CloseEarphone(void)
 
 extern "C" int signal_send_to_main_thread(uint32_t signals);
 static uint8_t stack_ready_flag = 0;
-void app_notify_stack_ready(uint8_t ready_flag)
+void app_notify_stack_ready(void)
 {
-    TRACE(2,"app_notify_stack_ready %d %d", stack_ready_flag, ready_flag);
+    TRACE(2,"app_notify_stack_ready!");
 
-    stack_ready_flag |= ready_flag;
-
-#ifdef __IAG_BLE_INCLUDE__
-    if(stack_ready_flag == (STACK_READY_BT|STACK_READY_BLE))
-#endif
-    {
-        signal_send_to_main_thread(STACK_READY_BLE | STACK_READY_BT);
-    }
+    signal_send_to_main_thread(APP_SIGNAL_BT_HOST_READY);
+    stack_ready_flag = 1;
 }
 
 bool app_is_stack_ready(void)
 {
     bool ret = false;
 
-    if (stack_ready_flag == (STACK_READY_BT
-#ifdef __IAG_BLE_INCLUDE__
-                             | STACK_READY_BLE
-#endif
-                             ))
+    if (stack_ready_flag)
     {
         ret = true;
     }
 
     return ret;
-}
-
-__attribute__((weak)) void ble_uart_cmd_init(void)
-{
-
 }
 
 extern "C" WEAK void app_debug_tool_printf(const char *fmt, ...)
@@ -657,7 +641,7 @@ static void app_poweron_normal(APP_KEY_STATUS *status, void *param)
     TRACE(3,"%s %d,%d",__func__, status->code, status->event);
     g_pwron_case = APP_POWERON_CASE_NORMAL;
 
-    signal_send_to_main_thread(0x2);
+    signal_send_to_main_thread(APP_SIGNAL_POWERON);
 }
 
 #if !defined(BLE_ONLY_ENABLED)
@@ -666,7 +650,7 @@ static void app_poweron_scan(APP_KEY_STATUS *status, void *param)
     TRACE(3,"%s %d,%d",__func__, status->code, status->event);
     g_pwron_case = APP_POWERON_CASE_BOTHSCAN;
 
-    signal_send_to_main_thread(0x2);
+    signal_send_to_main_thread(APP_SIGNAL_POWERON);
 }
 #endif
 
@@ -700,13 +684,13 @@ static void app_poweron_finished(APP_KEY_STATUS *status, void *param)
 {
     TRACE(3,"%s %d,%d",__func__, status->code, status->event);
     g_pwron_finished = true;
-    signal_send_to_main_thread(0x2);
+    signal_send_to_main_thread(APP_SIGNAL_POWERON);
 }
 
 void app_poweron_wait_finished(void)
 {
     if (!g_pwron_finished){
-        osSignalWait(0x2, osWaitForever);
+        osSignalWait(APP_SIGNAL_POWERON, osWaitForever);
     }
 }
 
@@ -760,7 +744,7 @@ static uint8_t app_poweron_wait_case(void)
     TRACE(1,"poweron_wait_case enter:%d", g_pwron_case);
     if (g_pwron_case == APP_POWERON_CASE_INVALID){
         stime = hal_sys_timer_get();
-        osSignalWait(0x2, POWERON_PRESSMAXTIME_THRESHOLD_MS);
+        osSignalWait(APP_SIGNAL_POWERON, POWERON_PRESSMAXTIME_THRESHOLD_MS);
         etime = hal_sys_timer_get();
     }
     TRACE(2,"powon raw case:%d time:%d", g_pwron_case, TICKS_TO_MS(etime - stime));
@@ -774,7 +758,7 @@ static void POSSIBLY_UNUSED app_wait_stack_ready(void)
 {
     uint32_t stime, etime;
     stime = hal_sys_timer_get();
-    osSignalWait(0x3, osWaitForever);
+    osSignalWait(APP_SIGNAL_BT_HOST_READY, osWaitForever);
     etime = hal_sys_timer_get();
     TRACE(1,"app_wait_stack_ready: wait:%d ms", TICKS_TO_MS(etime - stime));
 
@@ -928,12 +912,7 @@ void app_otaMode_enter(APP_KEY_STATUS *status, void *param)
     media_PlayAudio(AUD_ID_BT_WARNING, 0);
     osDelay(1200);
 #endif
-#ifdef SECURE_BOOT_WORKAROUND_SOLUTION
-    app_wdt_reopen(10);
-    hal_cmu_sys_reboot();
-#else
     pmu_reboot();
-#endif
 }
 
 extern "C" void sys_otaMode_enter()
@@ -1495,14 +1474,11 @@ int app_init(void)
     af_open();
     app_os_init();
     app_pwl_open();
-    bes_bt_app_init();
     btdrv_start_bt();
-    bes_bt_thread_init(false, osPriorityAboveNormal, osPriorityHigh2);
+    bt_host_init(app_notify_stack_ready);
     app_wait_stack_ready();
     bt_drv_config_after_hci_reset();
     app_bt_sleep_init();
-    app_bt_start_custom_function_in_bt_thread((uint32_t)0,
-        0, (uint32_t)bes_bt_init_global_handle);
     osDelay(500);
     bes_bt_me_write_access_mode(BTIF_BT_DEFAULT_ACCESS_MODE_PAIR,1);
 
@@ -1809,7 +1785,6 @@ void app_ibrt_init(void)
 #endif
     if (app_bt_sink_is_enabled())
     {
-        bes_bt_init_global_handle();
 #if defined(IBRT)
         ibrt_config_t config;
         app_tws_ibrt_init();
@@ -1913,24 +1888,19 @@ void app_ibrt_init(void)
 void app_walkie_talkie_mode_init()
 {
 #ifdef __IAG_BLE_INCLUDE__
-    bes_ble_app_init(NV_APP_WALKIE_TALKIE);
-
 #ifdef BLE_WALKIE_TALKIE
     app_walkie_talkie_init();
     wt_test_uart_cmd_init();
 #endif
-
 #endif //__IAG_BLE_INCLUDE__
 }
 
 void app_earbud_mode_init(nvrec_appmode_e mode)
 {
-#ifdef BLE_HOST_PTS_TEST_ENABLED
-    // Noting to do
-#else
 #ifdef __IAG_BLE_INCLUDE__
-    ble_uart_cmd_init();
-    bes_ble_app_init(mode);
+#if BLE_AUDIO_ENABLED
+    ble_audio_core_init(mode);
+#endif
 #ifdef IBRT
     bes_ble_gap_force_switch_adv(BLE_SWITCH_USER_IBRT, true);
 #ifdef IBRT_UI
@@ -1941,7 +1911,6 @@ void app_earbud_mode_init(nvrec_appmode_e mode)
     bes_ble_gap_stub_user_init();
 #endif
 #endif //__IAG_BLE_INCLUDE__
-#endif //BLE_HOST_PTS_TEST_ENABLED
 
 #ifdef APP_SOUND_ENABLE
     soundInit(true);
@@ -1975,14 +1944,6 @@ int app_bluetooth_application_init()
         default:
             break;
     }
-
-#ifdef BLE_HOST_SUPPORT
-    bes_ble_gap_ready_and_init_done(mode);
-#endif
-
-#ifdef BLE_BIS_TRANSPORT
-    //app_bis_tran_cmd_init();
-#endif
 
 #ifdef BIS_SELFSCAN_ENABLED
     app_bis_selfscan_cmd_init();
@@ -2089,8 +2050,8 @@ static void app_staying_at_highest_freq_timeout_timer_start(void)
 
 static void app_start_bt_module_thread(void)
 {
-    bes_bt_thread_init(true, osPriorityAboveNormal, osPriorityHigh2);
-
+    btdrv_start_bt();
+    bt_host_init(app_notify_stack_ready);
     osThreadId app_thread_id = osThreadGetId();
 
     osThreadSetPriority(app_thread_id, osPriorityAboveNormal);
@@ -2106,10 +2067,6 @@ static int app_sn_global_tag_handler(char *buf, unsigned int buf_len)
     hal_trace_set_id(buf, SET_BITFIELD(id, USER_ID_SN, sn_id++));
     return id;
 }
-#endif
-
-#ifdef CP_SUBSYS_TEST
-    extern "C" void cp_subsys_test(void);
 #endif
 
 int app_init(void)
@@ -2141,9 +2098,6 @@ osPriority formerPriority = osThreadGetPriority(app_thread_id);
     TRACE(0,"please check all sections sizes and heads is correct ........");
     TRACE(2,"__prompt_start: %p length: 0x%x", __prompt_start, PROMPT_SECTION_SIZE);
     TRACE(2,"__hotword_model_start: %p length: 0x%x", __hotword_model_start, HOTWORD_SECTION_SIZE);
-#ifdef OTA_BOOT_USE_FLASH_NC_SECTION
-    TRACE(2,"__ota_app_boot_info_start: %p length: 0x%x", __ota_app_boot_info_start, OTA_APP_BOOT_INFO_SECTION_SIZE);
-#endif
     TRACE(2,"__coredump_section_start: %p length: 0x%x", __coredump_section_start, CORE_DUMP_SECTION_SIZE);
     TRACE(2,"__ota_upgrade_log_start: %p length: 0x%x", __ota_upgrade_log_start, OTA_UPGRADE_SECTION_SIZE);
     TRACE(2,"__log_dump_start: %p length: 0x%x", __log_dump_start, LOG_DUMP_SECTION_SIZE);
@@ -2575,10 +2529,6 @@ osPriority formerPriority = osThreadGetPriority(app_thread_id);
 #endif
 
     TRACE(1,"\n\n\nbt_stack_init_done:%d\n\n\n", pwron_case);
-
-#ifdef CP_SUBSYS_TEST
-    cp_subsys_test();
-#endif
 
     app_application_ready_to_start_callback();
 #ifdef SDK_WITH_USER_PROGRAM

@@ -912,7 +912,7 @@ void a2dp_update_local_volume(int id, uint8_t localVol)
 {
     a2dp_volume_local_set(id, localVol);
 
-    if (app_audio_adm_music_stream_is_active(id))
+    if (app_audio_adm_music_stream_is_active(id, AUDIO_TYPE_BT))
     {
         audio_player_set_volume(localVol);
     }

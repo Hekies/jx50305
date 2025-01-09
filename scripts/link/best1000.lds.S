@@ -4439,14 +4439,13 @@ guess 2 lib can put in first line in 'EXCLUDE_FILE'
 
 #endif
 
-	.system_info (.) :
+	. = FLASH_C_TO_NC(.);
+	.system_info (.) : AT (FLASH_NC_TO_C(ADDR(.system_info)))
 	{
 		KEEP(*(.system_info_list_size))
 		KEEP(*(.system_info_list))
 		. = ALIGN(4);
-	}  > FLASH
-
-	. = FLASH_C_TO_NC(.);
+	}  > FLASH_NC = 0x00000000
 	.build_info (.) : AT (FLASH_NC_TO_C(ADDR(.build_info)))
 	{
 		KEEP(*(.build_info))

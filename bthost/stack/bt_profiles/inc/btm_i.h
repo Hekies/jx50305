@@ -139,217 +139,148 @@ typedef void (*btm_pairing_callback_t)(enum btm_pairing_event event,void *pdata)
 
 typedef void (*btm_chip_init_ready_callback_t)(int status);
 
-/*bt event definition to application layer*/
-#define BTEVENT_INQUIRY_RESULT       1
-
-#define BTEVENT_INQUIRY_COMPLETE     2
-
-#define BTEVENT_INQUIRY_CANCELED     3
-
-#define BTEVENT_LINK_CONNECT_IND     4
-
-#define BTEVENT_SCO_CONNECT_IND      5
-
-#define BTEVENT_LINK_DISCONNECT      6
-
-#define BTEVENT_LINK_CONNECT_CNF     7
-
-#define BTEVENT_ROLE_DISCOVERED      8
-
-#define BTEVENT_MODE_CHANGE          9
-
-#define BTEVENT_ACCESSIBLE_CHANGE   10
-
-#define BTEVENT_AUTHENTICATED       11
-
-#define BTEVENT_ENCRYPTION_CHANGE   12
-
-#define BTEVENT_SECURITY_CHANGE     13
-
-#define BTEVENT_ROLE_CHANGE         14
-
-#define BTEVENT_SCO_DISCONNECT      15
-
-#define BTEVENT_SCO_CONNECT_CNF     16
-
-#define BTEVENT_SIMPLE_PAIRING_COMPLETE       17
-
-#define BTEVENT_REMOTE_FEATURES               18
-
-#define BTEVENT_REM_HOST_FEATURES             19
-
-#define BTEVENT_LINK_SUPERV_TIMEOUT_CHANGED   20
-
-#define BTEVENT_SET_SNIFF_SUBRATING_PARMS_CNF 21
-
-#define BTEVENT_SNIFF_SUBRATE_INFO            22
-
-#define BTEVENT_SET_INQUIRY_MODE_CNF          23
-
-#define BTEVENT_SET_INQ_TX_PWR_LVL_CNF        24
-
-#define BTEVENT_SET_EXT_INQUIRY_RESP_CNF      25
-
-#define BTEVENT_SET_ERR_DATA_REPORTING_CNF    26
-
-#define BTEVENT_KEY_PRESSED                   27
-
-#define BTEVENT_QOS_SETUP_COMPLETE            28
+/**
+ * bt event definition to application layer
+ */
+#define BTEVENT_INQUIRY_RESULT                  1
+#define BTEVENT_INQUIRY_COMPLETE                2
+#define BTEVENT_INQUIRY_CANCELED                3
+#define BTEVENT_LINK_CONNECT_IND                4
+#define BTEVENT_SCO_CONNECT_IND                 5
+#define BTEVENT_LINK_DISCONNECT                 6
+#define BTEVENT_LINK_CONNECT_CNF                7
+#define BTEVENT_ROLE_DISCOVERED                 8
+#define BTEVENT_MODE_CHANGE                     9
+#define BTEVENT_ACCESSIBLE_CHANGE               10
+#define BTEVENT_AUTHENTICATED                   11
+#define BTEVENT_ENCRYPTION_CHANGE               12
+#define BTEVENT_SECURITY_CHANGE                 13
+#define BTEVENT_ROLE_CHANGE                     14
+#define BTEVENT_SCO_DISCONNECT                  15
+#define BTEVENT_SCO_CONNECT_CNF                 16
+#define BTEVENT_SIMPLE_PAIRING_COMPLETE         17
+#define BTEVENT_REMOTE_FEATURES                 18
+#define BTEVENT_REM_HOST_FEATURES               19
+#define BTEVENT_LINK_SUPERV_TIMEOUT_CHANGED     20
+#define BTEVENT_SET_SNIFF_SUBRATING_PARMS_CNF   21
+#define BTEVENT_SNIFF_SUBRATE_INFO              22
+#define BTEVENT_SET_INQUIRY_MODE_CNF            23
+#define BTEVENT_SET_INQ_TX_PWR_LVL_CNF          24
+#define BTEVENT_SET_EXT_INQUIRY_RESP_CNF        25
+#define BTEVENT_SET_ERR_DATA_REPORTING_CNF      26
+#define BTEVENT_KEY_PRESSED                     27
+#define BTEVENT_QOS_SETUP_COMPLETE              28
 
 #ifdef __TWS_RECONNECT_USE_BLE__
-#define BTEVENT_TWS_BLE_ADV_REPORT_EVENT      29
-#endif /*  */
+#define BTEVENT_TWS_BLE_ADV_REPORT_EVENT        29
+#endif /* __TWS_RECONNECT_USE_BLE__ */
 
-/**  an ACL connection has received an internal data transmit
- *  request while it is in hold, park or sniff mode. The data will still be
- *  passed to the radio in park and sniff modes. However, hold mode will
- *  block data transmit. It may be necessary to return the ACL to active
- *  mode to restore normal data transfer.
+/* Indicates the name of a remote device or cancellation of a name request. */
+#define BTEVENT_NAME_RESULT                     30
+#define BTEVENT_SCO_DATA_IND                    31
+/**
+ * Outgoing SCO data has been sent and the packet is free for re-use by
+ * the application.
  */
-#define BTEVENT_ACL_DATA_NOT_ACTIVE 99
-
-/*
-Indicate that an ACL connection is sending or receiving data
-while it is in active mode. Then, keep resetting the sniff timer.
-*/
-#define BTEVENT_ACL_DATA_ACTIVE 98
-/** Indicates that the HCI failed to initialize.
- */
-#define BTEVENT_HCI_INIT_ERROR      100
-
-#define BTEVENT_HCI_INITIALIZED     101
-/** Indicates that a fatal error has occurred in the radio or the HCI transport.
- */
-#define BTEVENT_HCI_FATAL_ERROR     102
-
-/** Indicates that the HCI has been deinitialized.
- */
-#define BTEVENT_HCI_DEINITIALIZED   103
-
-/** Indicates that the HCI cannot be initialized.
- */
-#define BTEVENT_HCI_FAILED          104
-
-#define BTEVENT_HCI_COMMAND_SENT    105
-
-/** Indicates the name of a remote device or cancellation of a name request.
- */
-#define BTEVENT_NAME_RESULT         30
-
-#define BTEVENT_SCO_DATA_IND        31
-
-/** Outgoing SCO data has been sent and the packet is free for re-use by
- *  the application.
- */
-#define BTEVENT_SCO_DATA_CNF        32
-
-#define BTEVENT_LINK_CONNECT_REQ    33
-
-/** Incoming link accept complete.  */
-#define BTEVENT_LINK_ACCEPT_RSP     34
-
-/** Incoming link reject complete. . */
-#define BTEVENT_LINK_REJECT_RSP     35
-
-#define BTEVENT_COMMAND_COMPLETE    36
-
-#define BTEVENT_SCO_CONNECT_REQ     37
-
-/** Set Audio/Voice settings complete.  */
-#define BTEVENT_SCO_VSET_COMPLETE   38
-
-/** SCO link connection process started. */
-#define BTEVENT_SCO_STARTED         39
-
-/** Select Device operation complete, "p.select" is valid. */
-#define BTEVENT_DEVICE_SELECTED     40
-
-/** The eSCO connection has changed. "p.scoConnect" is valid.
- */
-#define BTEVENT_SCO_CONN_CHNG       41
+#define BTEVENT_SCO_DATA_CNF                    32
+#define BTEVENT_LINK_CONNECT_REQ                33
+/* Incoming link accept complete. */
+#define BTEVENT_LINK_ACCEPT_RSP                 34
+/* Incoming link reject complete. */
+#define BTEVENT_LINK_REJECT_RSP                 35
+#define BTEVENT_COMMAND_COMPLETE                36
+#define BTEVENT_SCO_CONNECT_REQ                 37
+/* Set Audio/Voice settings complete. */
+#define BTEVENT_SCO_VSET_COMPLETE               38
+/* SCO link connection process started. */
+#define BTEVENT_SCO_STARTED                     39
+/* Select Device operation complete, "p.select" is valid. */
+#define BTEVENT_DEVICE_SELECTED                 40
+/* The eSCO connection has changed. "p.scoConnect" is valid. */
+#define BTEVENT_SCO_CONN_CHNG                   41
 
 /* Group: Security-related events. */
 
-/** Indicates access request is successful. "p.secToken" is valid. */
-#define BTEVENT_ACCESS_APPROVED     50
-
-/** Indicates access request failed. "p.secToken" is valid. */
-#define BTEVENT_ACCESS_DENIED       51
-
-/** Request authorization when "errCode" is BEC_NO_ERROR.
- *  "p.remDev" is valid.
+/* Indicates access request is successful. "p.secToken" is valid. */
+#define BTEVENT_ACCESS_APPROVED                 50
+/* Indicates access request failed. "p.secToken" is valid. */
+#define BTEVENT_ACCESS_DENIED                   51
+/**
+ * Request authorization when "errCode" is BEC_NO_ERROR.
+ * "p.remDev" is valid.
  */
-#define BTEVENT_AUTHORIZATION_REQ   52
-
-/** Request a Pin for pairing when "errCode" is BEC_NO_ERROR.
- *  "p.pinReq" is valid. If p.pinReq.pinLen is > 0 then SEC_SetPin()
- *  must be called in response to this event with a pin length >=
- *  p.pinReq.pinLen.
+#define BTEVENT_AUTHORIZATION_REQ               52
+/**
+ * Request a Pin for pairing when "errCode" is BEC_NO_ERROR.
+ * "p.pinReq" is valid. If p.pinReq.pinLen is > 0 then SEC_SetPin()
+ * must be called in response to this event with a pin length >=
+ * p.pinReq.pinLen.
  */
-#define BTEVENT_PIN_REQ             53
-
-/** Pairing operation is complete.
+#define BTEVENT_PIN_REQ                         53
+/* Pairing operation is complete. */
+#define BTEVENT_PAIRING_COMPLETE                54
+/* Authentication operation complete. "p.remDev" is valid. */
+#define BTEVENT_AUTHENTICATE_CNF                55
+/* Encryption operation complete. "p.remDev" is valid. */
+#define BTEVENT_ENCRYPT_COMPLETE                56
+/* Security mode 3 operation complete. "p.secMode" is valid. */
+#define BTEVENT_SECURITY3_COMPLETE              57
+/* A link key is returned. "p.bdLinkKey" is valid. */
+#define BTEVENT_RETURN_LINK_KEYS                58
+/* Out of Band data has been received from the host controller. */
+#define BTEVENT_LOCAL_OOB_DATA                  59
+/**
+ * Request a Pass Key for simple pairing when "errCode" is BEC_NO_ERROR. The
+ * application should call SEC_SetPassKey() to provide the passkey or reject
+ * the request, and optionally save the link key.
  */
-#define BTEVENT_PAIRING_COMPLETE    54
-
-/** Authentication operation complete. "p.remDev" is valid. */
-#define BTEVENT_AUTHENTICATE_CNF    55
-
-/** Encryption operation complete. "p.remDev" is valid. */
-#define BTEVENT_ENCRYPT_COMPLETE    56
-
-/** Security mode 3 operation complete. "p.secMode" is valid. */
-#define BTEVENT_SECURITY3_COMPLETE  57
-
-/** A link key is returned. "p.bdLinkKey" is valid.  */
-#define BTEVENT_RETURN_LINK_KEYS    58
-
-/** Out of Band data has been received from the host controller. */
-#define BTEVENT_LOCAL_OOB_DATA      59
-
-/** Request a Pass Key for simple pairing when "errCode" is BEC_NO_ERROR. The
- *  application should call SEC_SetPassKey() to provide the passkey or reject
- *  the request, and optionally save the link key.
+#define BTEVENT_PASS_KEY_REQ                    60
+/**
+ * Request a User Confirmation for simple pairing when "errCode" is
+ * BEC_NO_ERROR.
  */
-#define BTEVENT_PASS_KEY_REQ        60
-
-/** Request a User Confirmation for simple pairing when "errCode" is
- *  BEC_NO_ERROR.
- */
-
-#define BTEVENT_CONFIRM_NUMERIC_REQ 61
-
-#define BTEVENT_DISPLAY_NUMERIC_IND 62
-
-#define BTEVENT_CONN_PACKET_TYPE_CHNG   63
-
-#define SDEVENT_QUERY_RSP           70
-
-#define SDEVENT_QUERY_ERR           71
-
-#define SDEVENT_QUERY_FAILED        72
-
-#define BTEVENT_SELECT_DEVICE_REQ   80
-
-#define BTEVENT_DEVICE_ADDED        81
-
-#define BTEVENT_DEVICE_DELETED      	82
-
-#define BTEVENT_MAX_SLOT_CHANGED		83
-
-#define BTEVENT_SNIFFER_CONTROL_DONE 	84
-
-#define BTEVENT_LINK_POLICY_CHANGED		85
-
+#define BTEVENT_CONFIRM_NUMERIC_REQ             61
+#define BTEVENT_DISPLAY_NUMERIC_IND             62
+#define BTEVENT_CONN_PACKET_TYPE_CHNG           63
+#define SDEVENT_QUERY_RSP                       70
+#define SDEVENT_QUERY_ERR                       71
+#define SDEVENT_QUERY_FAILED                    72
+#define BTEVENT_SELECT_DEVICE_REQ               80
+#define BTEVENT_DEVICE_ADDED                    81
+#define BTEVENT_DEVICE_DELETED      	        82
+#define BTEVENT_MAX_SLOT_CHANGED		        83
+#define BTEVENT_SNIFFER_CONTROL_DONE 	        84
+#define BTEVENT_LINK_POLICY_CHANGED		        85
 /* added for pass command status to up level */
-#define BTEVENT_COMMAND_STATUS	    	86
-
-#define BTEVENT_VENDOR_EVENT	    	87
-
-#define BTEVENT_COMMAND_CMP_EVENT	    88
-
+#define BTEVENT_COMMAND_STATUS	    	        86
+#define BTEVENT_VENDOR_EVENT	    	        87
+#define BTEVENT_COMMAND_CMP_EVENT	            88
 #define BTEVENT_USER_PASSKEY_NOTIFY_EVENT	    89
 #define BTEVENT_USER_PASSKEY_REQUEST_EVENT	    90
+#define BTEVENT_SET_BT_BLE_ACTIVE_LINK_COMPLETE 93
+/**
+ * Indicate that an ACL connection is sending or receiving data
+ * while it is in active mode. Then, keep resetting the sniff timer.
+ */
+#define BTEVENT_ACL_DATA_ACTIVE                 98
+/**
+ * an ACL connection has received an internal data transmit
+ * request while it is in hold, park or sniff mode. The data will still be
+ * passed to the radio in park and sniff modes. However, hold mode will
+ * block data transmit. It may be necessary to return the ACL to active
+ * mode to restore normal data transfer.
+ */
+#define BTEVENT_ACL_DATA_NOT_ACTIVE             99
+/* Indicates that the HCI failed to initialize. */
+#define BTEVENT_HCI_INIT_ERROR                  100
+#define BTEVENT_HCI_INITIALIZED                 101
+/* Indicates that a fatal error has occurred in the radio or the HCI transport. */
+#define BTEVENT_HCI_FATAL_ERROR                 102
+/* Indicates that the HCI has been deinitialized. */
+#define BTEVENT_HCI_DEINITIALIZED               103
+/* Indicates that the HCI cannot be initialized. */
+#define BTEVENT_HCI_FAILED                      104
+#define BTEVENT_HCI_COMMAND_SENT                105
 
 
 typedef uint32_t event_mask_t;
@@ -558,6 +489,11 @@ struct user_passkey_notify_data{
 
 struct user_passkey_request_data{
     struct btm_conn_item_t *rem_dev;
+    uint8 err_code;
+    uint32 emask;
+};
+
+struct set_bt_ble_active_link_complete_data{
     uint8 err_code;
     uint32 emask;
 };
@@ -1127,7 +1063,7 @@ bool btm_acl_role_switch_pending(uint16_t conn_handle);
 uint8_t btm_conn_get_device_id(struct bdaddr_t* remote);
 void btm_chip_init_noraml_test_mode_switch(void);
 bool btm_is_stack_ready(void);
-
+bt_status_t hci_send_cmd_packet_immediately(struct pp_buff *ppb);
 int8 btlib_hcicmd_acl_connect(struct bdaddr_t *bdaddr,
                               uint16 pkt_type,
                               uint8 page_scan_repetition_mode,
@@ -1170,7 +1106,7 @@ int8 btlib_hcicmd_authentication_req (uint16 conn_handle);
 int8 btlib_hcicmd_write_auth_enable(uint8 flag);
 int8 btlib_hcicmd_set_conn_encryption (uint16 conn_handle, uint8 encry_enable);
 int8 btlib_hcicmd_disconnect (uint16 conn_handle, uint8 reason);
-
+int8 btlib_hcicmd_fault_free_link(uint16 conn_handle, uint8 reason);
 int8 btlib_hcicmd_write_class_of_device(uint8 *cod);
 int8 btlib_hcicmd_write_localname (uint8 *local_name);
 int8 btlib_hcicmd_set_bdaddr (uint8 *address);
@@ -1228,7 +1164,7 @@ int8 btlib_hcicmd_user_passkey_request_neg_reply(struct bdaddr_t *bdaddr);
 int8 btlib_hcicmd_write_simple_pairing_mode(uint8 enable);
 int8 btlib_hcicmd_dbg_le_tx_power_request(uint16 conn_handle,  uint8 enable, int8 delta, uint8 rx_rate);
 int8 btlib_hcicmd_ble_audio_dbg_trc_enable_cmd(uint32_t trc_enable_opcode);
-int8 btlib_hcicmd_dbg_set_bt_ble_active_link(uint8_t active_mode, uint16_t link_handle);
+int8 btlib_hcicmd_dbg_set_bt_ble_active_link(uint8_t traffic_mode, uint16_t link_handle);
 void register_hci_debug_trace_callback(void (*cb)(uint8_t* p_buf, uint16_t buf_len));
 #if BLE_AUDIO_ENABLED
 int8 btlib_hcicmd_dbg_set_iso_quality_rep_thr(uint16 conn_handle,                   uint16 qlty_rep_evt_cnt_thr,

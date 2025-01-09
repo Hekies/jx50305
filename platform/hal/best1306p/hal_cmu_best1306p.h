@@ -375,11 +375,15 @@ enum HAL_CMU_FREQ_T {
     HAL_CMU_FREQ_78M,
     HAL_CMU_FREQ_104M,
     HAL_CMU_FREQ_208M,
+#ifdef AUD_PLL_DOUBLE
     HAL_CMU_FREQ_390M,
-
+#endif
     HAL_CMU_FREQ_QTY
 };
+
+#ifdef AUD_PLL_DOUBLE
 #define HAL_CMU_FREQ_390M                   HAL_CMU_FREQ_390M
+#endif
 #define HAL_CMU_FREQ_T                      HAL_CMU_FREQ_T
 
 enum HAL_CMU_RAM_CFG_SEL_T {
@@ -555,6 +559,14 @@ void hal_cmu_cp_sys_set_freq_register(HAL_CMU_CP_SYS_SET_FREQ_CB_T cb);
 
 void hal_cmu_cp_sleep_signal_set(void);
 
+void hal_cmu_acquire_x2_x4(void);
+
+void hal_cmu_release_x2_x4(void);
+
+void hal_cmu_low_freq_mode_enable(enum HAL_CMU_FREQ_T old_freq, enum HAL_CMU_FREQ_T new_freq);
+
+void hal_cmu_low_freq_mode_disable(enum HAL_CMU_FREQ_T old_freq, enum HAL_CMU_FREQ_T new_freq);
+
 void hal_cmu_global_reset(void);
 
 #ifdef __cplusplus
@@ -562,4 +574,3 @@ void hal_cmu_global_reset(void);
 #endif
 
 #endif
-

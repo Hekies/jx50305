@@ -16,7 +16,6 @@
 #ifndef __AOB_STREAMINAOBG_HANDLER_H__
 #define __AOB_STREAMINAOBG_HANDLER_H__
 #include "ble_aob_common.h"
-#include "app_gaf_common.h"
 
 #ifdef __cplusplus
 extern "C" {

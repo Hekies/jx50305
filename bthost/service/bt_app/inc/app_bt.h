@@ -570,6 +570,10 @@ void app_bt_coex_sink_global_event_ind(const btif_event_t * event);
 
 void app_bt_coex_audio_sink_event_ind(bt_bdaddr_t *addr, enum app_bt_audio_event_t event, uint32_t data);
 
+uint32_t app_bt_get_class_of_device_headset(void);
+
+uint32_t app_bt_get_class_of_device_watch(void);
+
 #ifdef __cplusplus
 }
 #endif

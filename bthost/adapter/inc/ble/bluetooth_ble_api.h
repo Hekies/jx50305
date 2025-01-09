@@ -41,14 +41,6 @@ extern "C" {
 #include "bes_walkie_talkie_ble_gap_api.h"
 #endif
 
-void bes_ble_app_init(nvrec_appmode_e app_mode);
-
-void bes_ble_app_reinit();
-
-#if defined(BT_WATCH_APP)
-int app_watch_switch_mode(int mode, bool reboot);
-#endif
-
 #ifdef __cplusplus
 }
 #endif

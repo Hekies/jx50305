@@ -26,9 +26,9 @@
 #endif
 
 // increase by 1 if the nvrecord's whole data structure is changed and the content needs to be rebuilt
-#define NV_EXTENSION_MAJOR_VERSION 17
+#define NV_EXTENSION_MAJOR_VERSION 18
 // increase by 1 if the new items are appended to the tail of the former nvrecord's data structure
-#define NV_EXTENSION_MINOR_VERSION 3
+#define NV_EXTENSION_MINOR_VERSION 1
 
 #define NV_EXTENSION_SIZE NORFLASH_API_SECTOR_MAX_SIZE       // one flash sector size
 #define NV_EXTENSION_PAGE_SIZE NORFLASH_API_PAGE_MAX_SIZE    // one flash page size
@@ -87,7 +87,7 @@
 #endif
 
 #ifdef COMBO_CUSBIN_IN_FLASH
-#define COMBO_INFO_NUM_MAX   2 // current :soc firmware + mcu firmware
+#define COMBO_INFO_NUM_MAX   4 // current :soc firmware + mcu firmware
 #endif
 
 /* tws name max length */
@@ -455,6 +455,7 @@ typedef struct
     uint32_t id;
     uint32_t offset;
     uint32_t length;
+    uint32_t crc32;
 } COMBO_CONTENT_INFO_T;
 
 typedef struct

@@ -2412,9 +2412,9 @@ static GAF_AUDIO_STREAM_ENV_T* _gaf_refresh_all_stream_info_by_con_lid(uint8_t c
     }
 }
 
-void gaf_audio_stream_start(uint8_t con_lid, uint8_t ase_lid)
+void gaf_audio_stream_start(uint8_t con_lid)
 {
-    LOG_D("%s start,con_lid = 0x%x,ase_lid = 0x%x", __func__,con_lid, ase_lid);
+    LOG_I("%s start,con_lid = 0x%x", __func__,con_lid);
 
 #ifdef GAF_DSP
     dsp_open();
@@ -2684,7 +2684,7 @@ void _gaf_audio_bth_received_encoder_deinit_signal_from_m55(uint8_t con_lid, uin
 }
 #endif
 
-static void gaf_audio_stream_stop_generic(bool isCheckServiceState, uint8_t con_lid, uint8_t ase_lid)
+static void gaf_audio_stream_stop_generic(bool isCheckServiceState, uint8_t con_lid)
 {
     LOG_D("%s", __func__);
 
@@ -2797,21 +2797,21 @@ static void gaf_audio_stream_stop_generic(bool isCheckServiceState, uint8_t con_
     }
     else
     {
-        LOG_W("%s no ase_lid: %d stream to stop, may be already stopped", __func__, ase_lid);
+        LOG_W("%s no ase_lid stream to stop, may be already stopped", __func__);
     }
 #ifdef GAF_DSP
     dsp_close();
 #endif
 }
 
-void gaf_audio_stream_stop(uint8_t con_lid, uint8_t ase_lid)
+void gaf_audio_stream_stop(uint8_t con_lid)
 {
-    gaf_audio_stream_stop_generic(false, con_lid, ase_lid);
+    gaf_audio_stream_stop_generic(false, con_lid);
 }
 
-void gaf_audio_stream_refresh_and_stop(uint8_t con_lid, uint16_t stream_type, uint8_t ase_lid)
+void gaf_audio_stream_refresh_and_stop(uint8_t con_lid)
 {
-    gaf_audio_stream_stop_generic(true, con_lid, ase_lid);
+    gaf_audio_stream_stop_generic(true, con_lid);
 }
 
 static void gaf_audio_steam_retrigger_handler(void* stream_env)
@@ -2832,7 +2832,7 @@ static void gaf_audio_steam_retrigger_handler(void* stream_env)
     gaf_audio_clear_playback_ase_index_list(pStreamEnv->stream_info.con_lid);
     gaf_audio_clear_capture_ase_index_list(pStreamEnv->stream_info.con_lid);
     // Stop this must in this thread
-    gaf_audio_stream_stop_generic(false, pStreamEnv->stream_info.con_lid, pStreamEnv->stream_info.contextType);
+    gaf_audio_stream_stop_generic(false, pStreamEnv->stream_info.con_lid);
     // Recovery this
     memcpy_s(is_gaf_audio_startedStreamTypes, sizeof(is_gaf_audio_startedStreamTypes),
                 is_gaf_audio_startedStreamTypes_rec, sizeof(is_gaf_audio_startedStreamTypes));
@@ -2840,7 +2840,7 @@ static void gaf_audio_steam_retrigger_handler(void* stream_env)
                 sizeof(GAF_MEDIA_DWELLING_INFO_T),
                 &gaf_cis_media_dwelling_info_rec, sizeof(GAF_MEDIA_DWELLING_INFO_T));
     // Start this in other thread is ok
-    gaf_audio_stream_start(pStreamEnv->stream_info.con_lid, pStreamEnv->stream_info.contextType);
+    gaf_audio_stream_start(pStreamEnv->stream_info.con_lid);
 }
 
 void gaf_audio_stream_register_func_list(GAF_AUDIO_STREAM_ENV_T* pStreamEnv, GAF_AUDIO_FUNC_LIST_T* funcList)

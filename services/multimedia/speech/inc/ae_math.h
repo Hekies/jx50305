@@ -59,7 +59,7 @@
 
 #define SQUARE(x) ((x) * (x))
 
-#define DB2LIN(x) (fastpow10((x) / 20.f))
+#define DB2LIN(x) (pow10f_approx((x) / 20.f))
 
 #define LIN2DB(x) (20.f * log10f_approx(x))
 

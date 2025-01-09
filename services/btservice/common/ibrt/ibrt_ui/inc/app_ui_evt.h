@@ -237,6 +237,13 @@ typedef struct {
     bool                  mobile_link_status;
 } ibrt_ui_nv_info_rec; //26 bytes
 
+typedef enum {
+    SINGLE_POINT_MODE = 1,
+    DOUBLE_POINT_MODE,
+    TRIPLE_POINT_MODE,
+    MAX_POINT_MODE = TRIPLE_POINT_MODE,
+} multipoint_mode_t;
+
 typedef struct {
     ibrt_ui_evt_header       header;
     uint32_t                 status;     /* 0:SUCCESS,1:FAIL */

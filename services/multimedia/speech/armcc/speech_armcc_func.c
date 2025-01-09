@@ -19,7 +19,6 @@
 * The reason is gcc and armcc generate different names for standard math lib. So we need to do a wrap for armcc function
 */
 #include "math.h"
-#include "assert.h"
 
 float __hardfp_logf (float x) { return logf(x); }
 float __hardfp_expf (float x) { return expf(x); }
@@ -36,11 +35,7 @@ double __hardfp_sqrt (double x) { return sqrt(x); }
 double __hardfp_floor (double x) { return floor(x); }
 
 // Add more math function
-__attribute__((weak,noreturn))
-void __aeabi_assert (const char *expr, const char *file, int line)
-{
-    __assert(file, line, expr);
-}
+
 
 /* FIXME:rm this for nuttx compile*/
 #if defined(__NuttX__)
