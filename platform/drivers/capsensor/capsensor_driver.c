@@ -19,6 +19,10 @@
 #include "cmsis_os.h"
 #include "hal_cmu.h"
 #include "tgt_hardware_capsensor.h"
+#ifdef SDK_WITH_USER_PROGRAM
+#include "device_adapter.h"
+#include "bes1306p_cap.h"
+#endif /*SDK_WITH_USER_PROGRAM*/
 #ifdef CHIP_SUBSYS_SENS
 #include CHIP_SPECIFIC_HDR(capsensor_sens_driver)
 #else
@@ -55,10 +59,15 @@ const TouchConfig cap_touch_config=
 //Wear confign
 const WearConfig cap_wear_config=
 {
+#ifdef PRODUCT_PM136
+    .wear_detect_channel_0             = WORKING_CH2,
+    .wear_reference_channel_0          = WORKING_CH3,
+#else
     .wear_detect_channel_0             = WORKING_CH1,
     .wear_detect_channel_1             = WORKING_CH2,
     .wear_reference_channel_0          = WORKING_CH4,
     .wear_reference_channel_1          = WORKING_CH3,
+#endif
     .cap_wear_threshold_high1          = CAP_WEAR_THRESHOLD_HIGH1,
     .cap_wear_threshold_high2          = CAP_WEAR_THRESHOLD_HIGH2,
     .cap_wear_threshold_low1           = CAP_WEAR_THRESHOLD_LOW1,
@@ -95,6 +104,10 @@ void capsensor_drv_start(void)
     capsensor_cfg.ch_map = capsensor_ch_map_get();     //cap_channel_set
 
     capsensor_gpio_init();
+#ifdef USER_CAPSENSOR_CFG
+	bes1306p_cap_baseline_init();
+    device_capsensor_init();
+#endif
     capsensor_setup_cfg(&capsensor_cfg);
 
 #if (CHIP_CAPSENSOR_VER < 1)

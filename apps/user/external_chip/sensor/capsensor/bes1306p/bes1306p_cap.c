@@ -18,16 +18,18 @@ uint32_t bes1306p_cap_init(void)
 {
     uint8_t event = 0;
 
-
     int offset0, offset1;
     uint32_t baseline_value_p[8];
     uint32_t baseline_value_n[4];
 
-
     app_user_get_init_data(&offset0, &offset1, baseline_value_p, baseline_value_n);
     USER_TRACE(0, "bes1306p_cap_init offset0: %d offset0: %d", offset0, offset1);
 
+#ifdef PRODUCT_PM136
+    if (offset0 != 0 && offset0 != 0xFFFFFFFF) {
+#else
     if (offset0 != 0 && offset0 != 0xFFFFFFFF && offset1 != 0 && offset1 != 0xFFFFFFFF) {
+#endif
         capsensor_set_offset(offset0, offset1);
         capsensor_set_calculate_flag(false);
     }
