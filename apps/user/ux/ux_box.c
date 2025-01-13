@@ -197,6 +197,9 @@ static bool box_cmd_handle(BOX_ANALYSIS_TYPE_T receive_cmd, uint8_t *data, uint8
             }
             data = NULL;
             *len = 0;
+
+            system_event_send(UX_TWS_PAIRING_EVENT);
+            system_event_send(UX_BT_PAIRING_EVENT);
             break;
 
         case BOX_UART_VHOUSE_CMD_CLEAR_PAIR:
