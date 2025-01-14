@@ -5,8 +5,9 @@ obj-y := $(obj-y:.c=.o)
 obj-y := $(obj-y:.cpp=.o)
 obj-y := $(obj-y:.S=.o)
 
-
-#obj-y += V2/
+ifneq ($(BOX_V3_BASEUS),1)
+obj-y += V2/
+endif
 
 ifeq ($(BOX_V3_BASEUS),1)
 obj-y += V3_baseus/
