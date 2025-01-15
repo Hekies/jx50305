@@ -161,7 +161,9 @@ static void ux_tone_disconnect_delay_process(void)
     TONE_TRACE(0, "[%s]--->BT_status:%d", __func__, bt_get_bt_connect_status());
     if (false == bt_get_bt_connect_status()) {
         wear_connect_play_status = WEAR_CONNECT_NO;
-        ux_tone_wear_connect_sync_send();
+        if (TWS_SLAVE_ROLE != bt_get_tws_role()) {
+            ux_tone_wear_connect_sync_send();
+        }
     }
     audio_control_a2dp_resume_init();
 }
@@ -505,10 +507,8 @@ void ux_tone_disconnect_process(uint8_t id, uint8_t discReason)
         }
     }
 
-    if (!ux_tone_tws_is_slave_mode()) {
-        user_timer_ctrl_stop((uint32_t)ux_tone_disconnect_delay_process);
-        user_timer_ctrl_start(UX_TONE_DIS_DELAY_MS, (uint32_t)ux_tone_disconnect_delay_process, 0, 0, 0);
-    }
+    user_timer_ctrl_stop((uint32_t)ux_tone_disconnect_delay_process);
+    user_timer_ctrl_start(UX_TONE_DIS_DELAY_MS, (uint32_t)ux_tone_disconnect_delay_process, 0, 0, 0);
 }
 
 //配置提示音音量
