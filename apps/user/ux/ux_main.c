@@ -406,7 +406,7 @@ void ux_power_process(uint32_t event)
             ux_battery_level_update();
             break;
         case UX_POWER_BAT_LEVEL_LOW:
-
+            ux_tone_lowbat_process();
             break;
         case UX_VBUS_PLUG_IN:
 
