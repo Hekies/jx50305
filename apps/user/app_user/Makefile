@@ -19,5 +19,4 @@ subdir-ccflags-y += -Iapps/user/device/power/adapter \
                     -Iplatform/drivers/bt \
                     -Iapps/user/bt \
                     -Iapps/user/adapter/system \
-                    -Iplatform/drivers/capsensor/best1306p 
-
+                    -Iplatform/drivers/capsensor/best1306p

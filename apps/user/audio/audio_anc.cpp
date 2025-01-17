@@ -24,7 +24,7 @@
 #include "ux_tone.h"
 #include "ux_main.h"
 #include "user_audio.h"
-#include "ux_app.h"
+#include "ux_app_module_handler.h"
 #include "app_user.h"
 #include "audio_freq.h"
 #include "ux_key.h"
@@ -212,7 +212,7 @@ static uint8_t audio_anc_get_mode(uint8_t status)
 static void audio_anc_to_app(uint8_t mode)
 {
     //添加上传APP的接口
-    iot_app_update_anc_mode_to_app(mode);
+    // iot_app_update_anc_mode_to_app(mode);
 }
 
 static void audio_anc_update_mode_to_app_process(void)
@@ -367,12 +367,12 @@ static USER_ANC_MODE_T audio_anc_mode_converted_from_app(uint8_t app_noise)
 {
     switch (app_noise)
     {
-        case IOT_APP_NOISE_STRONG:      return USER_ANC_MODE_STRONG;
-        case IOT_APP_NOISE_NORMAL:      return USER_ANC_MODE_NORMAL;
-        case IOT_APP_NOISE_WEAK:        return USER_ANC_MODE_WEAK;
-        case IOT_APP_NOISE_ADAPT:       return USER_ANC_MODE_QUITE;
-        case IOT_APP_NOISE_OFF:         return USER_ANC_MODE_OFF;
-        case IOT_APP_NOISE_THROUGH:     return USER_ANC_MODE_THROUGH;
+        case UX_APP_NOISE_STRONG:      return USER_ANC_MODE_STRONG;
+        case UX_APP_NOISE_NORMAL:      return USER_ANC_MODE_NORMAL;
+        case UX_APP_NOISE_WEAK:        return USER_ANC_MODE_WEAK;
+        case UX_APP_NOISE_ADAPT:       return USER_ANC_MODE_QUITE;
+        case UX_APP_NOISE_OFF:         return USER_ANC_MODE_OFF;
+        case UX_APP_NOISE_THROUGH:     return USER_ANC_MODE_THROUGH;
         default:
             break;
     }
@@ -406,19 +406,18 @@ uint8_t audio_anc_mode_converted_to_app(uint8_t anc_mode)
 {
     switch (anc_mode)
     {
-        case USER_ANC_MODE_STRONG:      return IOT_APP_NOISE_STRONG;
-        case USER_ANC_MODE_NORMAL:      return IOT_APP_NOISE_NORMAL;
-        case USER_ANC_MODE_WEAK:        return IOT_APP_NOISE_WEAK;
-        case USER_ANC_MODE_QUITE:       return IOT_APP_NOISE_ADAPT;
-        case USER_ANC_MODE_OFF:         return IOT_APP_NOISE_OFF;
-        case USER_ANC_MODE_THROUGH:     return IOT_APP_NOISE_THROUGH;
+        case USER_ANC_MODE_STRONG:      return UX_APP_NOISE_STRONG;
+        case USER_ANC_MODE_NORMAL:      return UX_APP_NOISE_NORMAL;
+        case USER_ANC_MODE_WEAK:        return UX_APP_NOISE_WEAK;
+        case USER_ANC_MODE_QUITE:       return UX_APP_NOISE_ADAPT;
+        case USER_ANC_MODE_OFF:         return UX_APP_NOISE_OFF;
+        case USER_ANC_MODE_THROUGH:     return UX_APP_NOISE_THROUGH;
         default:
             break;
     }
 
-    return IOT_APP_NOISE_OFF;
+    return UX_APP_NOISE_OFF;
 }
-
 void audio_anc_mode_print_log(void)
 {
     ANC_TRACE(2,"memory anc mode single:%s double:%s\n",
@@ -726,7 +725,7 @@ void audio_anc_app_set_process(uint8_t app_noise)
     audio_freq_frequency_run_timer_start(HOLDFREQ_208M, 4);
 #endif
     if (app_noise != audio_anc_mode_converted_to_app(audio_anc_get_mode(false))) {
-        if (app_noise >= IOT_APP_NOISE_STRONG && app_noise <= IOT_APP_NOISE_ADAPT) {
+        if (app_noise >= UX_APP_NOISE_STRONG && app_noise <= UX_APP_NOISE_ADAPT) {
             app_user_nv_set_audio_cfg(APP_AUDIO_ANC_ON_LEVEL, &app_noise, 1);
             audio_anc_data.anc_on_level = anc_mode;
         }

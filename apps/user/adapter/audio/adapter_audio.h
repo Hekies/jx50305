@@ -43,6 +43,12 @@ uint8_t adapter_audio_get_anc_use_mode(void);
 void adapter_audio_anc_sync_mode(uint8_t mode);
 void adapter_audio_anc_switch_locally(uint8_t mode);
 
+int adapter_audio_bass_enhancer_get_switch(void);
+void adapter_audio_bass_enhancer_switch(bool onoff);
+
+int adapter_audio_dolby_get_switch(void);
+void adapter_audio_dolby_switch(bool onoff);
+
 int adapter_audio_dynamic_boost_get_switch(void);
 void adapter_audio_dynamic_boost_switch(int val);
 void adapter_audio_dynamic_boost_set_level(uint8_t level);

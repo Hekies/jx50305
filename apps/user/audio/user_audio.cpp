@@ -27,7 +27,6 @@
 #include "ux_tone.h"
 #include "app_ble.h"
 #include "ux_bt.h"
-#include "ux_app.h"
 
 #if defined(SPEECH_TX_THIRDPARTY_SNDP)
 #include "Soundplus_adapter.h"
@@ -733,9 +732,11 @@ void audio_mute_process(uint8_t *buf, uint32_t len, uint8_t type)
         is_mute = false;   
     }
 #endif
+#ifndef PRODUCT_PM136
     if (iot_ctrl_app_get_ear_reboot_flag()) {
         adapter_audio_ldac_mute();
     }
+#endif
     if (is_mute) {
         memset(buf, 0, len);
     }
@@ -848,12 +849,14 @@ uint8_t audio_get_open_siri_flag(void)
 static uint8_t support_spatial_audio = 0;
 static uint8_t spatial_audio_device = 0;
 
+#ifndef PRODUCT_PM136
 void audio_set_spatial_audio_onoff(uint8_t status)
 {
     USER_TRACE(1, "%s:%d", __func__, status);
     app_user_nv_set_audio_cfg(APP_AUDIO_VIRTUAL, &status, 1);
     ux_app_virtual_onoff_notify(status);
 }
+#endif
 
 uint8_t audio_get_spatial_audio_onoff(void)
 {

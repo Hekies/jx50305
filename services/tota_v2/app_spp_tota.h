@@ -17,6 +17,9 @@
 #define __APP_SPP_TOTA_H__
 
 #include "bt_sys_config.h"
+#ifdef SDK_WITH_USER_PROGRAM
+#include "spp_service.h"
+#endif
 
 #define MAX_SPP_PACKET_SIZE          RFCOMM_DEFAULT_MTU
 
@@ -45,7 +48,8 @@ bool spp_tota_in_progress();
 #ifdef SDK_WITH_USER_PROGRAM
 typedef void (*spp_receive_func_typedef)(uint8_t *buf, uint8_t len);
 int spp_receive_register_callback(spp_receive_func_typedef p);
-#endif
+int ux_app_spp_client_register_recv_callback(bt_spp_callback_t client_callback);
+#endif /*SDK_WITH_USER_PROGRAM*/
 
 #endif
 

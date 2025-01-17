@@ -1,0 +1,251 @@
+/***************************************************************************
+ *
+ * Copyright 2023-2024
+ * All rights reserved. All unpublished rights reserved.
+ *
+ * No part of this work may be used or reproduced in any form or by any
+ * means, or stored in a database or retrieval system, without prior written
+ * permission of JINGXUN.
+ *
+ * Use of this work is governed by a license granted by JINGXUN.
+ * This work contains confidential and proprietary information of
+ * JINGXUN. which is protected by copyright, trade secret,
+ * trademark and other intellectual property rights.
+ *
+ ****************************************************************************/
+/*author: zhc*/
+/*date: 2023-2024*/
+/*file: ux_app_module_handler.h*/
+/*brief: 功能层被业务层调用,业务层在此拿数据后返回业务层进行协议组包,不能直接被通信层调用*/
+
+#ifndef __UX_APP_MODULE_HANDLER_H__
+#define __UX_APP_MODULE_HANDLER_H__
+
+#include "bluetooth_bt_api.h"
+#include "app_user.h"
+
+#define MAX_DATA_SIZE (200)
+#define DYNAMIC_LEVEL_DEFAULT (0x06)
+
+typedef enum ux_app_noise_type
+{
+    UX_APP_NOISE_ERR,
+    UX_APP_NOISE_STRONG, // 降噪模式:强降噪水平
+    UX_APP_NOISE_NORMAL, // 降噪模式:中降噪水平
+    UX_APP_NOISE_WEAK,   // 降噪模式:弱降噪水平
+    UX_APP_NOISE_ADAPT,  // 降噪模式:自适应降噪
+    UX_APP_NOISE_OFF,    // 关闭模式
+    UX_APP_NOISE_RESERVED,
+    UX_APP_NOISE_THROUGH, // 通透模式
+    UX_APP_NOISE_MAX,
+} ux_app_noise_type_e;
+
+typedef enum ux_app_spatial_sound_mode
+{
+    UX_APP_SPATIAL_SOUND_NORMAL = 0x00,
+    UX_APP_SPATIAL_SOUND_MUSIC = 0x01,
+    UX_APP_SPATIAL_SOUND_CINEMA = 0x02,
+    UX_APP_SPATIAL_SOUND_GAME = 0x03,
+    UX_APP_SPATIAL_SOUND_FIXED = 0x04,
+    UX_APP_SPATIAL_SOUND_HEAD_TRACKING = 0x05,
+} ux_app_spatial_sound_mode_e;
+
+typedef enum ux_app_device_type
+{
+    UX_APP_DEVICE_WATCH = 0x01,          // 手表
+    UX_APP_DEVICE_LEFT_EAR = 0x02,       // 左耳
+    UX_APP_DEVICE_RIGHT_EAR = 0x03,      // 右耳
+    UX_APP_DEVICE_CAHRGER_BOX = 0x04,    // 充电盒
+    UX_APP_DEVICE_TWS_EARBUDS = 0x05,    // TWS耳机
+    UX_APP_DEVICE_STEREO_EARBUDS = 0x06, // 立体声耳机
+    UX_APP_DEVICE_SPEAKER = 0x07,        // 扬声器
+} ux_app_device_type_e;
+
+typedef enum ux_app_button
+{
+    UX_APP_BUTTON_MFB = 0x01,          // 功能键
+    UX_APP_BUTTON_VOLUME_UP = 0x02,    // 音量+键
+    UX_APP_BUTTON_VOLUME_DOWN = 0x03,  // 音量-键
+    UX_APP_BUTTON_ANC = 0x04,          // ANC键
+    UX_APP_BUTTON_SWIPE_UP = 0x05,     // 上滑动键
+    UX_APP_BUTTON_SWIPE_DOWN = 0x06,   // 下滑动键
+    UX_APP_BUTTON_VOICE_WAKEUP = 0x07, // 语音唤醒键
+    UX_APP_BUTTON_ROTATE = 0x08,       // 旋钮键
+    UX_APP_BUTTON_CALL_CUSTOM = 0x09,  // 通话自定义键
+    UX_APP_BUTTON_MAGIC = 0x0A         // Magic键
+} ux_app_button_e;
+
+// 耳机版本号
+typedef struct
+{
+    uint8_t version[16];
+} ux_app_device_version_t;
+
+//地址信息
+typedef struct
+{
+    uint8_t left_ear_mac[6];
+    uint8_t right_ear_mac[6];
+    bool is_right_side;
+    bool is_bt_connected;
+} ux_app_device_mac_t;
+
+// 电量
+typedef struct
+{
+    uint8_t left_ear_battery;
+    uint8_t right_ear_battery;
+    uint8_t box_battery;
+
+    bool left_ear_charging;
+    bool right_ear_charging;
+    bool box_charging;
+
+    bool left_ear_in_box;
+    bool right_ear_in_box;
+} ux_app_module_battery_level_t;
+
+// ANC
+typedef struct
+{
+    uint8_t noise_mode;  // 三个可选值 关闭模式/通透模式/降噪模式(强/中/弱/自适应)
+    uint8_t noise_level; // 降噪模式的等级 强/中/弱/自适应降噪
+    bool is_anc_mode_switch_success;
+} ux_app_anc_mode_t;
+
+// 恢复出厂设置
+typedef struct
+{
+    bool is_support;
+    bool is_reset_success;
+} ux_app_factory_reset_t;
+
+// 低延迟
+typedef struct
+{
+    bool is_low_latency;
+    bool is_low_latency_switch_success;
+} ux_app_low_latency_switch_t;
+
+// 低音增强
+typedef struct
+{
+    bool is_bass_boost;
+    uint8_t bass_boost_level;
+    bool is_bass_boost_switch_success;
+} ux_app_bass_boost_switch_t;
+
+// LDAC
+typedef struct
+{
+    bool is_ldac;
+    bool is_ldac_switch_success;
+} ux_app_ldac_switch_t;
+
+// 空间音频/杜比音效
+typedef struct
+{
+    uint8_t spatial_sound_mode;
+    bool is_switch_success;
+} ux_app_spatial_sound_switch_t;
+
+// 抗风噪
+typedef struct
+{
+    bool is_wind_noise;
+    bool is_switch_success;
+} ux_app_wind_noise_switch_t;
+
+// 助眠模式
+typedef struct
+{
+    bool is_sleep_mode;
+    uint8_t music_index;
+    bool is_switch_success;
+} ux_app_sleep_mode_t;
+
+// 按键
+typedef struct
+{
+    uint8_t device_type; // ux_app_device_type_e
+    uint8_t gesture;     // ux_key.h key_event
+    uint8_t button;      // ux_app_button_e
+    uint8_t operation;   // ux_key.h WearSdkKeyOperation
+    bool is_set_success;
+} ux_app_custom_key_t;
+
+/*
+//EQ band参数
+    uint8_t filter_type; // 1字节滤波器类型，PEAK（峰型滤波）、LOW_SHELF（低搁架）、HIGH_SHELF（高搁架）、LOW_PASS（低通）、HIGH_PASS（高通）
+    float freq;          // 4字节中心频率 / 截止频率 (Hz)
+    float gain;          // 4字节增益 (dB)，正值表示提升、负值表示衰减
+    float Q_factor;      // 4字节 Q 值（带宽/品质因数） 常见是用浮点（如 0.7、1.0、1.4 等）或将其再乘以 10、100 后以整形存储。
+
+// EQ配置
+    uint8_t num_bands;                          // 实际启用的 EQ 段数，最大不超过 MAX_EQ_BANDS
+    float master_gain;                          // 可选的总增益 (dB)，用于整体补偿 master_gain（total_gain) 没定义时可传0
+    ux_app_eq_band_param_t bands[MAX_EQ_BANDS]; // 多段 EQ 参数数组
+*/
+
+// EQ 模式
+typedef struct
+{
+    uint8_t eq_mode; // user_audio.h EQ_MODE_E
+    APP_IIR_CFG_CUSTOM_T eq_config;
+    bool is_switch_success;
+} ux_app_eq_mode_t;
+
+// 支持的功能 根据需要添加
+typedef struct
+{
+    ux_app_module_battery_level_t battery_level;
+    ux_app_spatial_sound_switch_t spatial_sound;
+    ux_app_eq_mode_t eq_mode;
+    ux_app_anc_mode_t anc_mode;
+    ux_app_sleep_mode_t sleep_mode;
+    ux_app_low_latency_switch_t low_latency_switch;
+    ux_app_bass_boost_switch_t bass_boost_switch;
+    ux_app_device_version_t device_version;
+    ux_app_factory_reset_t factory_reset;
+} ux_app_all_features_t;
+
+// 模块数据用于功能层与业务层传输
+typedef struct
+{
+    uint8_t module_data[MAX_DATA_SIZE];
+    uint16_t len;
+} ux_app_module_data_t;
+
+// 业务层解析的payload参数传给功能层
+typedef union
+{
+    ux_app_device_version_t device_version;
+    ux_app_device_mac_t device_mac;
+    ux_app_module_battery_level_t battery_level;
+    ux_app_anc_mode_t anc_mode;
+    ux_app_factory_reset_t factory_reset;
+    ux_app_low_latency_switch_t low_latency_switch;
+    ux_app_bass_boost_switch_t bass_boost_switch;
+    ux_app_ldac_switch_t ldac_switch;
+    ux_app_spatial_sound_switch_t spatial_sound;
+    ux_app_wind_noise_switch_t wind_noise_switch;
+    ux_app_sleep_mode_t sleep_mode;
+    ux_app_custom_key_t custom_key;
+    ux_app_eq_mode_t eq_mode;
+    ux_app_all_features_t all_features;
+} cmd_params;
+
+typedef void (*module_func_handle_t)(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data);
+
+typedef struct
+{
+    module_func_handle_t module_func_handle;
+    uint8_t event_id;
+} ux_app_module_func_handle_t;
+
+extern ux_app_module_func_handle_t ux_app_module_func_handle[];
+extern const size_t ux_app_module_func_handle_size;
+
+void ux_app_module_handle_get_battery_level(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data);
+void ux_app_module_handle_get_anc_mode(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data);
+#endif //__UX_APP_MODULE_HANDLER_H__

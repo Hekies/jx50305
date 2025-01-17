@@ -4,13 +4,14 @@
 #include "flash_config.h"
 #include "ux_main.h"
 #include "ux_key.h"
-#include "ux_app.h"
 #include "audio_anc.h"
 #include "ux_bt.h"
 #include "app_at_flash.h"
 #include "bt.h"
 #include "tws_msg_sync.h"
 #include "system.h"
+#include "ux_app_protocol_manager.h"
+
 // #define CUSTOM_EQ_DEBUG_LOG
 #ifdef PRODUCT_NT24232
 #define EQ_MODE_DEFAULT     (0)
@@ -233,9 +234,6 @@ void app_user_init(void)
     device_msg_init();
     ux_main_init();
     device_init();
-#ifndef PRODUCT_PM136
-    ux_app_init();
-#endif
 }
 
 void app_user_deinit(void)
@@ -706,27 +704,18 @@ void nv_userdata_sync_key_param(void)
 	}
 }
 
-void nv_userdata_check_ot_mode(void)
+static void nv_userdata_check_multipoint_mode(void)
 {
-    USER_TRACE(0,"ott sync ot nv_userdata_check_ot_mode local:%d peer:%d\n", user_data.connect_type, userdata_sync_p.connect_type);
-
-	if(user_data.connect_type != userdata_sync_p.connect_type)
-	{
-		if(userdata_sync_p.connect_type) //open
-		{
-			USER_TRACE(0,"ott sync ot nv_userdata_check_ot_mode, open\n");
-		}else  //close
-		{
-			USER_TRACE(0,"ott sync ot nv_userdata_check_ot_mode, close\n");	
-		}
-#ifndef PRODUCT_PM136
-		sync_set_one_bring_two_enable(userdata_sync_p.connect_type);
-#endif
-	}
-    else
-	{
-		USER_TRACE(0,"ott sync ot nv_userdata_check_ot_mode, same\n");
-	}
+    if (user_data.connect_type != userdata_sync_p.connect_type) {
+        if (userdata_sync_p.connect_type) {
+            USER_TRACE(0, "MULTIPOINT nv_userdata_check_multipoint_mode open \n");
+        } else {
+            USER_TRACE(0, "MULTIPOINT nv_userdata_check_multipoint_mode close \n");
+        }
+        ux_app_protocol_manager_sync_connect_type(userdata_sync_p.connect_type);
+    } else {
+        USER_TRACE(0, "MULTIPOINT nv_userdata_check_multipoint_mode same \n");
+    }
 }
 
 //同步数据到peer
@@ -754,10 +743,6 @@ void copy_sync_to_peer(void)
 	userdata_sync_p.anc_mode_double = user_data.anc_mode_double;
 	userdata_sync_p.anc_on_mode_level = user_data.anc_on_mode_level;
 	userdata_sync_p.anc_mode_list = user_data.anc_mode_list;
-#ifndef PRODUCT_PM136
-	userdata_sync_p.latency_mode = ux_app_get_latency_mode();
-	userdata_sync_p.ble_conneted = ux_app_get_ble_status();
-#endif
 }
 
 //同步数据到Local
@@ -773,12 +758,7 @@ void copy_sync_to_local(void)
 	user_data.dynamic_onff = userdata_sync_p.dynamic_onff;
 	user_data.dynamic_level = userdata_sync_p.dynamic_level;	
 	user_data.custom_eq = userdata_sync_p.custom_eq;
-#ifndef PRODUCT_PM136
-	ux_app_set_ble_status(userdata_sync_p.ble_conneted);
-	app_set_latency_mode(userdata_sync_p.latency_mode);
-#endif
-	nv_userdata_sync_key_param();
-	nv_userdata_check_ot_mode();
+	nv_userdata_check_multipoint_mode();
 #ifndef PRODUCT_PM136
 #ifdef A2DP_LDAC_ON
 	nv_userdata_check_ladc_mode();

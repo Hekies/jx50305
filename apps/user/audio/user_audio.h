@@ -188,7 +188,9 @@ uint8_t audio_get_open_siri_flag(void);
 void at_audio_status_ctrl(bool enable);
 #endif
 
+#ifndef PRODUCT_PM136
 void audio_set_spatial_audio_onoff(uint8_t status);
+#endif
 uint8_t audio_get_spatial_audio_onoff(void);
 void audio_set_spatial_audio_is_support(uint8_t status, uint8_t device_id);
 uint8_t audio_get_spatial_audio_is_support(void);

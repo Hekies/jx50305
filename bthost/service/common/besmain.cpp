@@ -51,6 +51,10 @@
 #include "app_bt_cmd.h"
 #include "bt_drv_reg_op.h"
 
+#ifdef SDK_WITH_USER_PROGRAM
+#include "ux_app_protocol_manager.h"
+#endif
+
 #if defined(WIFI_BT_COEX_SERVICE)
 #include "coex_service_main.h"
 #endif
@@ -1129,6 +1133,10 @@ void bt_host_thread(void const *argument)
 
 #ifdef TEST_OVER_THE_AIR_ENANBLED
     app_tota_init();
+#endif
+
+#ifdef SDK_WITH_USER_PROGRAM
+    ux_app_protocol_manager_init();
 #endif
 
 #ifdef SPOT_ENABLED

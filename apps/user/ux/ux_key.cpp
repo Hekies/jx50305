@@ -24,7 +24,6 @@
 #include "audio_anc.h"
 #include "bt.h"
 #include "user_audio.h"
-#include "ux_app.h"
 #ifdef MASS_DATA_DOT_ENABLED
 #include "mass_data_dot.h"
 #endif

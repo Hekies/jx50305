@@ -29,7 +29,6 @@
 #include "ux_spp.h"
 #include "device_adapter.h"
 #include "audio_anc.h"
-#include "ux_app_api.h"
 #include "ux_tone.h"
 #include "user_audio.h"
 #include "app_at.h"
@@ -371,9 +370,6 @@ void ux_battery_level_update(void)
     ux_set_battery_level_both(local_level, peer_level);
 
     if ((bat_level_changed | EAR_BAT_LEVEL_CHANGED) || (bat_level_changed | BOX_BAT_LEVEL_CHANGED)) {
-#ifndef PRODUCT_PM136
-        ux_app_update_battery(local_level, peer_level, ear_status.box_level);
-#endif
 #ifdef GFPS_ENABLED
         gfps_notify_battery_levels();
 #endif

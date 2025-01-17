@@ -63,17 +63,47 @@ void adapter_audio_anc_switch_locally(uint8_t mode)
     app_anc_switch_locally((app_anc_mode_t)mode);
 }
 
+//bass enhancer
+void adapter_audio_bass_enhancer_switch(bool onoff)
+{
+#ifdef __AUDIO_BASS_ENHANCER__
+    audio_virtual_bass_switch(onoff);
+#endif
+}
+
+int adapter_audio_bass_enhancer_get_switch(void)
+{
+#ifdef __AUDIO_BASS_ENHANCER__
+    return audio_virtual_bass_get_switch();
+#else
+    return false;
+#endif
+}
+
+//dloby
+int adapter_audio_dolby_get_switch(void)
+{
+#ifdef DOLBY_AUDIO_ENABLE
+    return app_get_dolby_lwh_state();
+#else
+    return false;
+#endif
+}
+
+void adapter_audio_dolby_switch(bool onoff)
+{
+#ifdef DOLBY_AUDIO_ENABLE
+    app_set_dolby_lwh_state((DOLBY_STATE_t)onoff);
+#endif
+}
+
 int adapter_audio_dynamic_boost_get_switch(void)
 {
-#ifndef PRODUCT_PM136
 #ifdef __AUDIO_DYNAMIC_BOOST__
     return audio_dynamic_boost_get_switch();
 #else
     return false;
 #endif
-#else
-    return false;
-#endif /* PRODUCT_PM136 */
 }
 
 void adapter_audio_dynamic_boost_switch(int val)
@@ -85,11 +115,9 @@ void adapter_audio_dynamic_boost_switch(int val)
 
 void adapter_audio_dynamic_boost_set_level(uint8_t level)
 {
-#ifndef PRODUCT_PM136
 #if defined(__AUDIO_DYNAMIC_BOOST__)
     dynamic_boost_set_level(level);
 #endif
-#endif /* PRODUCT_PM136 */
 }
 
 int32_t adapter_audio_get_virtual_status(void)

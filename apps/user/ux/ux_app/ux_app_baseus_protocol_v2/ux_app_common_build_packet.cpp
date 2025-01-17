@@ -1,0 +1,1148 @@
+/***************************************************************************
+ *
+ * Copyright 2023-2024
+ * All rights reserved. All unpublished rights reserved.
+ *
+ * No part of this work may be used or reproduced in any form or by any
+ * means, or stored in a database or retrieval system, without prior written
+ * permission of JINGXUN.
+ *
+ * Use of this work is governed by a license granted by JINGXUN.
+ * This work contains confidential and proprietary information of
+ * JINGXUN. which is protected by copyright, trade secret,
+ * trademark and other intellectual property rights.
+ *
+ ****************************************************************************/
+/*author: zhc*/
+/*date: 2023-2024*/
+/*file: ux_app_common_build_packet.cpp*/
+/*brief: 业务层用于组包*/
+
+#include <string.h>
+#include "hal_trace.h"
+#include "bluetooth_bt_api.h"
+#include "btapp.h"
+#include "app_tws_ibrt.h"
+#include "app_tws_ibrt_conn.h"
+#include "app_ibrt_middleware.h"
+#include "app_user.h"
+#include "app_ui_api.h"
+#include "tws_msg_sync.h"
+#include "app_bt.h"
+#include "bt.h"
+#include "audio_anc.h"
+
+#include "ux_app_protocol_manager.h"
+#include "ux_app_spp_client.h"
+#include "ux_app_gatt_service.h"
+#include "ux_app_ble_adv.h"
+#include "ux_app_module_handler.h"
+
+#include "ux_app_common_init.h"
+#include "ux_app_common_public.h"
+
+common_key_operation_e ux_app_common_build_convert_wear_operation_to_key_operation(WearSdkKeyOperation wear_operation)
+{
+    for (size_t i = 0; i < ux_app_parse_payload_key_operation_map_size; i++)
+    {
+        if (common_operation_map_entry[i].wear_operation == wear_operation)
+        {
+            return common_operation_map_entry[i].key_operation;
+        }
+    }
+    return KEY_OPERATION_NONE;
+}
+
+common_eq_mode_e ux_app_common_build_convert_eq_mode_to_common_eq_mode(EQ_MODE_E eq_mode)
+{
+    for (size_t i = 0; i < ux_app_parse_payload_eq_mode_map_size; i++)
+    {
+        if (common_eq_mode_map_entry[i].audio_eq_mode == eq_mode)
+        {
+            return common_eq_mode_map_entry[i].common_eq_mode;
+        }
+    }
+    return COMMON_EQ_MODE_DEFAULT;
+}
+
+void ux_app_common_build_get_device_mac(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data)
+{
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_common_build_get_device_mac module_data is NULL\n");
+        return;
+    }
+
+    ux_app_device_mac_t *device_mac = (ux_app_device_mac_t *)ux_app_module_data->module_data;
+
+    for (uint8_t i = 0; i < pkt->block_count; i++)
+    {
+        if (pkt->blocks[i].target == GET_DEVICE_MAC_EVENT)
+        {
+            int index = 0;
+            pkt->blocks[i].value[index++] = device_mac->left_ear_mac[0];
+            pkt->blocks[i].value[index++] = device_mac->left_ear_mac[1];
+            pkt->blocks[i].value[index++] = device_mac->left_ear_mac[2];
+            pkt->blocks[i].value[index++] = device_mac->left_ear_mac[3];
+            pkt->blocks[i].value[index++] = device_mac->left_ear_mac[4];
+            pkt->blocks[i].value[index++] = device_mac->left_ear_mac[5];
+
+            pkt->blocks[i].value[index++] = device_mac->right_ear_mac[0];
+            pkt->blocks[i].value[index++] = device_mac->right_ear_mac[1];
+            pkt->blocks[i].value[index++] = device_mac->right_ear_mac[2];
+            pkt->blocks[i].value[index++] = device_mac->right_ear_mac[3];
+            pkt->blocks[i].value[index++] = device_mac->right_ear_mac[4];
+            pkt->blocks[i].value[index++] = device_mac->right_ear_mac[5];
+
+            pkt->blocks[i].value[index++] = device_mac->is_right_side;
+            pkt->blocks[i].value_len = index;
+            pkt->blocks[i].block_len = index + 1;
+
+            APP_LOG_DBG(0, "ux_app_common_build_get_device_mac block_len:%d value_len:%d \n", pkt->blocks[i].block_len, pkt->blocks[i].value_len);
+            // 完整块数据 = 1字节block_len + 1字节value_len + block_len字节(value + target)
+            APP_LOG_DUMP((uint8_t *)&pkt->blocks[i], pkt->blocks[i].block_len + 1);
+            break;
+        }
+    }
+}
+
+void ux_app_common_build_get_bt_state(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data)
+{
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_common_build_get_bt_state module_data is NULL\n");
+        return;
+    }
+
+    ux_app_device_mac_t *device_mac = (ux_app_device_mac_t *)ux_app_module_data->module_data;
+
+    for (uint8_t i = 0; i < pkt->block_count; i++)
+    {
+        if (pkt->blocks[i].target == GET_BT_STATE_EVENT)
+        {
+            int index = 0;
+            pkt->blocks[i].value[index++] = device_mac->is_bt_connected;
+            pkt->blocks[i].value[index++] = device_mac->left_ear_mac[0];
+            pkt->blocks[i].value[index++] = device_mac->left_ear_mac[1];
+            pkt->blocks[i].value[index++] = device_mac->left_ear_mac[2];
+            pkt->blocks[i].value[index++] = device_mac->left_ear_mac[3];
+            pkt->blocks[i].value[index++] = device_mac->left_ear_mac[4];
+            pkt->blocks[i].value[index++] = device_mac->left_ear_mac[5];
+            pkt->blocks[i].value_len = index;
+            pkt->blocks[i].block_len = index + 1;
+
+            APP_LOG_DBG(0, "ux_app_common_build_get_bt_state block_len:%d value_len:%d \n", pkt->blocks[i].block_len, pkt->blocks[i].value_len);
+            // 完整块数据 = 1字节block_len + 1字节value_len + block_len字节(value + target)
+            APP_LOG_DUMP((uint8_t *)&pkt->blocks[i], pkt->blocks[i].block_len + 1);
+            break;
+        }
+    }
+}
+
+void ux_app_common_build_get_battery_level(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data)
+{
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_common_build_get_battery_level module_data is NULL\n");
+        return;
+    }
+
+    ux_app_module_battery_level_t *battery_level = (ux_app_module_battery_level_t *)ux_app_module_data->module_data;
+    bool is_in_blocks = false; // app下发查询则包含在blocks中，否则需要自己组包
+
+    for (uint8_t i = 0; i < pkt->block_count; i++)
+    {
+        if (pkt->blocks[i].target == GET_BATTERY_LEVEL_EVENT)
+        {
+
+            is_in_blocks = true;
+            int index = 0;
+
+            pkt->blocks[i].value[index++] = battery_level->left_ear_battery;
+            pkt->blocks[i].value[index++] = 0x00;
+            pkt->blocks[i].value[index++] = battery_level->left_ear_battery; // stereo左右耳返回电量一致
+            pkt->blocks[i].value[index++] = 0x01;
+            pkt->blocks[i].value_len = index;
+            pkt->blocks[i].block_len = index + 1;
+
+            APP_LOG_DBG(0, "ux_app_common_build_get_battery_level block_len:%d value_len:%d \n", pkt->blocks[i].block_len, pkt->blocks[i].value_len);
+            // 完整块数据 = 1字节block_len + 1字节value_len + block_len字节(value + target)
+            APP_LOG_DUMP((uint8_t *)&pkt->blocks[i], pkt->blocks[i].block_len + 1);
+            break;
+        }
+    }
+
+    if (!is_in_blocks)
+    {
+        int index = 0;
+        pkt->blocks[0].target = GET_BATTERY_LEVEL_EVENT;
+        pkt->blocks[0].value[index++] = battery_level->left_ear_battery;
+        pkt->blocks[0].value[index++] = 0x00;
+        pkt->blocks[0].value[index++] = battery_level->left_ear_battery; // stereo左右耳返回电量一致
+        pkt->blocks[0].value[index++] = 0x01;
+        pkt->blocks[0].value_len = index;
+        pkt->blocks[0].block_len = index + 1;
+
+        pkt->feature = FEATURE_VALUE;
+        pkt->func_code = FUNC_CODE_GET;
+        pkt->block_count = 1;
+
+        APP_LOG_DBG(0, "ux_app_common_build_get_battery_level \n");
+        // 完整块数据 = 1字节block_len + 1字节value_len + block_len字节(value + target)
+        APP_LOG_DUMP((uint8_t *)&pkt->blocks[0], pkt->blocks[0].block_len + 1);
+    }
+}
+
+void ux_app_common_build_get_eq_mode(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data)
+{
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_common_build_get_eq_mode module_data is NULL\n");
+        return;
+    }
+
+    ux_app_eq_mode_t *eq_mode = (ux_app_eq_mode_t *)ux_app_module_data->module_data;
+
+    for (uint8_t i = 0; i < pkt->block_count; i++)
+    {
+        if (pkt->blocks[i].target == GET_EQ_MODE_EVENT)
+        {
+            int index = 0;
+            pkt->blocks[i].value[index++] = (common_eq_mode_e)ux_app_common_build_convert_eq_mode_to_common_eq_mode((EQ_MODE_E)eq_mode->eq_mode);
+            pkt->blocks[i].value_len = index;
+            pkt->blocks[i].block_len = index + 1;
+
+            APP_LOG_DBG(0, "ux_app_common_build_get_eq_mode block_len:%d value_len:%d \n", pkt->blocks[i].block_len, pkt->blocks[i].value_len);
+            // 完整块数据 = 1字节block_len + 1字节value_len + block_len字节(value + target)
+            APP_LOG_DUMP((uint8_t *)&pkt->blocks[i], pkt->blocks[i].block_len + 1);
+            break;
+        }
+    }
+}
+
+void ux_app_common_build_set_eq_mode(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data)
+{
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_common_build_set_eq_mode module_data is NULL\n");
+        return;
+    }
+
+    ux_app_eq_mode_t *eq_mode = (ux_app_eq_mode_t *)ux_app_module_data->module_data;
+
+    for (uint8_t i = 0; i < pkt->block_count; i++)
+    {
+        if (pkt->blocks[i].target == SET_EQ_MODE_EVENT)
+        {
+            int index = 0;
+            pkt->blocks[i].value[index++] = eq_mode->is_switch_success;
+            pkt->blocks[i].value_len = index;
+            pkt->blocks[i].block_len = index + 1;
+
+            APP_LOG_DBG(0, "ux_app_common_build_set_eq_mode block_len:%d value_len:%d \n", pkt->blocks[i].block_len, pkt->blocks[i].value_len);
+            // 完整块数据 = 1字节block_len + 1字节value_len + block_len字节(value + target)
+            APP_LOG_DUMP((uint8_t *)&pkt->blocks[i], pkt->blocks[i].block_len + 1);
+            break;
+        }
+    }
+}
+
+void ux_app_common_build_get_button(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data)
+{
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_common_build_get_button module_data is NULL\n");
+        return;
+    }
+
+    ux_app_custom_key_t *custom_key = (ux_app_custom_key_t *)ux_app_module_data->module_data;
+
+    for (uint8_t i = 0; i < pkt->block_count; i++)
+    {
+        if (pkt->blocks[i].target == GET_BUTTON_EVENT)
+        {
+            int index = 0;
+
+            if (custom_key->gesture == KEY_DOUBLECLICK_EVENT)
+            {
+                pkt->blocks[i].value[index++] = 0x00;
+            }
+            else if (custom_key->gesture == KEY_TRIPLECLICK_EVENT)
+            {
+                pkt->blocks[i].value[index++] = 0x01;
+            }
+            else if (custom_key->gesture == KEY_LONGPRESS_EVENT)
+            {
+                pkt->blocks[i].value[index++] = 0x02;
+            }
+            else if (custom_key->gesture == KEY_CLICK_EVENT)
+            {
+                pkt->blocks[i].value[index++] = 0x03;
+            }
+
+            pkt->blocks[i].value[index++] = ux_app_common_build_convert_wear_operation_to_key_operation((WearSdkKeyOperation)custom_key->operation);
+            pkt->blocks[i].value[index++] = ux_app_common_build_convert_wear_operation_to_key_operation((WearSdkKeyOperation)custom_key->operation);
+            pkt->blocks[i].value_len = index;
+            pkt->blocks[i].block_len = index + 1;
+
+            APP_LOG_DBG(0, "ux_app_common_build_get_button block_len:%d value_len:%d \n", pkt->blocks[i].block_len, pkt->blocks[i].value_len);
+            // 完整块数据 = 1字节block_len + 1字节value_len + block_len字节(value + target)
+            APP_LOG_DUMP((uint8_t *)&pkt->blocks[i], pkt->blocks[i].block_len + 1);
+            break;
+        }
+    }
+}
+
+void ux_app_common_build_set_button(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data)
+{
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_common_build_set_button module_data is NULL\n");
+        return;
+    }
+
+    ux_app_custom_key_t *custom_key = (ux_app_custom_key_t *)ux_app_module_data->module_data;
+
+    for (uint8_t i = 0; i < pkt->block_count; i++)
+    {
+        if (pkt->blocks[i].target == SET_BUTTON_EVENT)
+        {
+            int index = 0;
+            pkt->blocks[i].value[index++] = custom_key->is_set_success;
+            pkt->blocks[i].value_len = index;
+            pkt->blocks[i].block_len = index + 1;
+
+            APP_LOG_DBG(0, "ux_app_common_build_set_button block_len:%d value_len:%d \n", pkt->blocks[i].block_len, pkt->blocks[i].value_len);
+            // 完整块数据 = 1字节block_len + 1字节value_len + block_len字节(value + target)
+            APP_LOG_DUMP((uint8_t *)&pkt->blocks[i], pkt->blocks[i].block_len + 1);
+            break;
+        }
+    }
+}
+
+void ux_app_common_build_get_factory_reset_support(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data)
+{
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_common_build_get_factory_reset_support module_data is NULL\n");
+        return;
+    }
+
+    ux_app_factory_reset_t *factory_reset = (ux_app_factory_reset_t *)ux_app_module_data->module_data;
+
+    for (uint8_t i = 0; i < pkt->block_count; i++)
+    {
+        if (pkt->blocks[i].target == GET_FACTORY_RESET_SUPPORT_EVENT)
+        {
+            int index = 0;
+            pkt->blocks[i].value[index++] = factory_reset->is_support;
+            pkt->blocks[i].value_len = index;
+            pkt->blocks[i].block_len = index + 1;
+
+            APP_LOG_DBG(0, "ux_app_common_build_get_factory_reset_support block_len:%d value_len:%d \n", pkt->blocks[i].block_len, pkt->blocks[i].value_len);
+            // 完整块数据 = 1字节block_len + 1字节value_len + block_len字节(value + target)
+            APP_LOG_DUMP((uint8_t *)&pkt->blocks[i], pkt->blocks[i].block_len + 1);
+            break;
+        }
+    }
+}
+
+void ux_app_common_build_set_factory_reset(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data)
+{
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_common_build_set_factory_reset module_data is NULL\n");
+        return;
+    }
+
+    ux_app_factory_reset_t *factory_reset = (ux_app_factory_reset_t *)ux_app_module_data->module_data;
+
+    for (uint8_t i = 0; i < pkt->block_count; i++)
+    {
+        if (pkt->blocks[i].target == SET_FACTORY_RESET_EVENT)
+        {
+            int index = 0;
+            pkt->blocks[i].value[index++] = factory_reset->is_reset_success;
+            pkt->blocks[i].value_len = index;
+            pkt->blocks[i].block_len = index + 1;
+
+            APP_LOG_DBG(0, "ux_app_common_build_set_factory_reset block_len:%d value_len:%d \n", pkt->blocks[i].block_len, pkt->blocks[i].value_len);
+            // 完整块数据 = 1字节block_len + 1字节value_len + block_len字节(value + target)
+            APP_LOG_DUMP((uint8_t *)&pkt->blocks[i], pkt->blocks[i].block_len + 1);
+            break;
+        }
+    }
+}
+
+void ux_app_common_build_get_low_latency_switch(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data)
+{
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_common_build_get_low_latency_switch module_data is NULL\n");
+        return;
+    }
+
+    ux_app_low_latency_switch_t *low_latency_switch = (ux_app_low_latency_switch_t *)ux_app_module_data->module_data;
+
+    for (uint8_t i = 0; i < pkt->block_count; i++)
+    {
+        if (pkt->blocks[i].target == GET_LOW_LATENCY_SWITCH_EVENT)
+        {
+            int index = 0;
+            pkt->blocks[i].value[index++] = low_latency_switch->is_low_latency;
+            pkt->blocks[i].value_len = index;
+            pkt->blocks[i].block_len = index + 1;
+
+            APP_LOG_DBG(0, "ux_app_common_build_get_low_latency_switch block_len:%d value_len:%d \n", pkt->blocks[i].block_len, pkt->blocks[i].value_len);
+            // 完整块数据 = 1字节block_len + 1字节value_len + block_len字节(value + target)
+            APP_LOG_DUMP((uint8_t *)&pkt->blocks[i], pkt->blocks[i].block_len + 1);
+            break;
+        }
+    }
+}
+
+void ux_app_common_build_set_low_latency_switch(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data)
+{
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_common_build_set_low_latency_switch module_data is NULL\n");
+        return;
+    }
+
+    ux_app_low_latency_switch_t *low_latency_switch = (ux_app_low_latency_switch_t *)ux_app_module_data->module_data;
+
+    for (uint8_t i = 0; i < pkt->block_count; i++)
+    {
+        if (pkt->blocks[i].target == SET_LOW_LATENCY_SWITCH_EVENT)
+        {
+            int index = 0;
+            pkt->blocks[i].value[index++] = low_latency_switch->is_low_latency_switch_success;
+            pkt->blocks[i].value_len = index;
+            pkt->blocks[i].block_len = index + 1;
+
+            APP_LOG_DBG(0, "ux_app_common_build_set_low_latency_switch block_len:%d value_len:%d \n", pkt->blocks[i].block_len, pkt->blocks[i].value_len);
+            APP_LOG_DUMP((uint8_t *)&pkt->blocks[i], pkt->blocks[i].block_len + 1);
+            break;
+        }
+    }
+}
+
+void ux_app_common_build_get_anc_mode(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data)
+{
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_common_build_get_anc_switch module_data is NULL\n");
+        return;
+    }
+
+    ux_app_anc_mode_t *anc_mode = (ux_app_anc_mode_t *)ux_app_module_data->module_data;
+    bool is_in_blocks = false; // app下发查询则包含在blocks中，否则需要自己组包
+
+    for (uint8_t i = 0; i < pkt->block_count; i++)
+    {
+        if (pkt->blocks[i].target == GET_ANC_MODE_EVENT)
+        {
+            is_in_blocks = true;
+            int index = 0;
+
+            // noise mode
+            if (anc_mode->noise_mode == UX_APP_NOISE_OFF)
+            {
+                pkt->blocks[i].value[index++] = 0x00;
+            }
+            else if (anc_mode->noise_mode >= UX_APP_NOISE_STRONG && anc_mode->noise_mode <= UX_APP_NOISE_ADAPT)
+            {
+                pkt->blocks[i].value[index++] = 0x01;
+            }
+            else if (anc_mode->noise_mode == UX_APP_NOISE_THROUGH)
+            {
+                pkt->blocks[i].value[index++] = 0x02;
+            }
+
+            // noise_level
+            if (anc_mode->noise_mode == UX_APP_NOISE_OFF || anc_mode->noise_mode == UX_APP_NOISE_THROUGH)
+            {
+                pkt->blocks[i].value[index++] = 0xff; // 关闭模式和通透模式的降噪level为0xff
+            }
+            else
+            {
+                if (anc_mode->noise_mode == UX_APP_NOISE_STRONG)
+                {
+                    pkt->blocks[i].value[index++] = 106; // 深度 0x6a
+                }
+                else if (anc_mode->noise_mode == UX_APP_NOISE_NORMAL)
+                {
+                    pkt->blocks[i].value[index++] = 107; // 普通 0x6b
+                }
+                else if (anc_mode->noise_mode == UX_APP_NOISE_WEAK)
+                {
+                    pkt->blocks[i].value[index++] = 105; // 轻度 0x69
+                }
+                else if (anc_mode->noise_mode == UX_APP_NOISE_ADAPT)
+                {
+                    pkt->blocks[i].value[index++] = 104; // 自适应 0x68
+                }
+                // 目前anc level没有通勤、室内、户外、自定义
+            }
+
+            pkt->blocks[i].value_len = index;
+            pkt->blocks[i].block_len = index + 1;
+
+            APP_LOG_DBG(0, "ux_app_common_build_get_anc_switch block_len:%d value_len:%d \n", pkt->blocks[i].block_len, pkt->blocks[i].value_len);
+            APP_LOG_DUMP((uint8_t *)&pkt->blocks[i], pkt->blocks[i].block_len + 1);
+            break;
+        }
+    }
+
+    if (!is_in_blocks)
+    {
+        int index = 0;
+        pkt->blocks[0].target = GET_ANC_MODE_EVENT;
+
+        // noise mode
+        if (anc_mode->noise_mode == UX_APP_NOISE_OFF)
+        {
+            pkt->blocks[0].value[index++] = 0x00;
+        }
+        else if (anc_mode->noise_mode >= UX_APP_NOISE_STRONG && anc_mode->noise_mode <= UX_APP_NOISE_ADAPT)
+        {
+            pkt->blocks[0].value[index++] = 0x01;
+        }
+        else if (anc_mode->noise_mode == UX_APP_NOISE_THROUGH)
+        {
+            pkt->blocks[0].value[index++] = 0x02;
+        }
+
+        // noise_level
+        if (anc_mode->noise_mode == UX_APP_NOISE_OFF || anc_mode->noise_mode == UX_APP_NOISE_THROUGH)
+        {
+            pkt->blocks[0].value[index++] = 0xff; // 关闭模式和通透模式的降噪level为0xff
+        }
+        else
+        {
+            if (anc_mode->noise_mode == UX_APP_NOISE_STRONG)
+            {
+                pkt->blocks[0].value[index++] = 106; // 深度 0x6a
+            }
+            else if (anc_mode->noise_mode == UX_APP_NOISE_NORMAL)
+            {
+                pkt->blocks[0].value[index++] = 107; // 普通 0x6b
+            }
+            else if (anc_mode->noise_mode == UX_APP_NOISE_WEAK)
+            {
+                pkt->blocks[0].value[index++] = 105; // 轻度 0x69
+            }
+            else if (anc_mode->noise_mode == UX_APP_NOISE_ADAPT)
+            {
+                pkt->blocks[0].value[index++] = 104; // 自适应 0x68
+            }
+        }
+
+        pkt->blocks[0].value_len = index;
+        pkt->blocks[0].block_len = index + 1;
+
+        pkt->feature = FEATURE_VALUE;
+        pkt->func_code = FUNC_CODE_GET;
+        pkt->block_count = 1;
+
+        APP_LOG_DBG(0, "ux_app_common_build_get_anc_switch \n");
+        APP_LOG_DUMP((uint8_t *)&pkt->blocks[0], pkt->blocks[0].block_len + 1);
+    }
+}
+
+void ux_app_common_build_set_anc_mode(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data)
+{
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_common_build_set_anc_switch module_data is NULL\n");
+        return;
+    }
+
+    ux_app_anc_mode_t *anc_mode = (ux_app_anc_mode_t *)ux_app_module_data->module_data;
+
+    for (uint8_t i = 0; i < pkt->block_count; i++)
+    {
+        if (pkt->blocks[i].target == SET_ANC_MODE_EVENT)
+        {
+            int index = 0;
+            pkt->blocks[i].value[index++] = anc_mode->is_anc_mode_switch_success;
+            pkt->blocks[i].value_len = index;
+            pkt->blocks[i].block_len = index + 1;
+
+            APP_LOG_DBG(0, "ux_app_common_build_set_anc_switch block_len:%d value_len:%d \n", pkt->blocks[i].block_len, pkt->blocks[i].value_len);
+            APP_LOG_DUMP((uint8_t *)&pkt->blocks[i], pkt->blocks[i].block_len + 1);
+            break;
+        }
+    }
+}
+
+void ux_app_common_build_get_spatial_sound(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data)
+{
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_common_build_get_spatial_sound module_data is NULL\n");
+        return;
+    }
+
+    ux_app_spatial_sound_switch_t *spatial_sound = (ux_app_spatial_sound_switch_t *)ux_app_module_data->module_data;
+
+    for (uint8_t i = 0; i < pkt->block_count; i++)
+    {
+        if (pkt->blocks[i].target == GET_SPATIAL_SOUND_EVENT)
+        {
+            int index = 0;
+            pkt->blocks[i].value[index++] = spatial_sound->spatial_sound_mode;
+            pkt->blocks[i].value_len = index;
+            pkt->blocks[i].block_len = index + 1;
+
+            APP_LOG_DBG(0, "ux_app_common_build_get_spatial_sound block_len:%d value_len:%d \n", pkt->blocks[i].block_len, pkt->blocks[i].value_len);
+            APP_LOG_DUMP((uint8_t *)&pkt->blocks[i], pkt->blocks[i].block_len + 1);
+            break;
+        }
+    }
+}
+
+void ux_app_common_build_set_spatial_sound(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data)
+{
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_common_build_set_spatial_sound module_data is NULL\n");
+        return;
+    }
+
+    ux_app_spatial_sound_switch_t *spatial_sound = (ux_app_spatial_sound_switch_t *)ux_app_module_data->module_data;
+
+    for (uint8_t i = 0; i < pkt->block_count; i++)
+    {
+        if (pkt->blocks[i].target == SET_SPATIAL_SOUND_EVENT)
+        {
+            int index = 0;
+            pkt->blocks[i].value[index++] = spatial_sound->is_switch_success;
+            pkt->blocks[i].value_len = index;
+            pkt->blocks[i].block_len = index + 1;
+
+            APP_LOG_DBG(0, "ux_app_common_build_set_spatial_sound block_len:%d value_len:%d \n", pkt->blocks[i].block_len, pkt->blocks[i].value_len);
+            APP_LOG_DUMP((uint8_t *)&pkt->blocks[i], pkt->blocks[i].block_len + 1);
+            break;
+        }
+    }
+}
+
+void ux_app_common_build_get_wind_noise_switch(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data)
+{
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_common_build_get_wind_noise_switch module_data is NULL\n");
+        return;
+    }
+
+    ux_app_wind_noise_switch_t *wind_noise = (ux_app_wind_noise_switch_t *)ux_app_module_data->module_data;
+
+    for (uint8_t i = 0; i < pkt->block_count; i++)
+    {
+        if (pkt->blocks[i].target == GET_WIND_NOISE_SWITCH_EVENT)
+        {
+            int index = 0;
+            pkt->blocks[i].value[index++] = wind_noise->is_wind_noise;
+            pkt->blocks[i].value_len = index;
+            pkt->blocks[i].block_len = index + 1;
+
+            APP_LOG_DBG(0, "ux_app_common_build_get_wind_noise_switch block_len:%d value_len:%d \n", pkt->blocks[i].block_len, pkt->blocks[i].value_len);
+            APP_LOG_DUMP((uint8_t *)&pkt->blocks[i], pkt->blocks[i].block_len + 1);
+            break;
+        }
+    }
+}
+
+void ux_app_common_build_set_wind_noise_switch(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data)
+{
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_common_build_set_wind_noise_switch module_data is NULL\n");
+        return;
+    }
+
+    ux_app_wind_noise_switch_t *wind_noise = (ux_app_wind_noise_switch_t *)ux_app_module_data->module_data;
+
+    for (uint8_t i = 0; i < pkt->block_count; i++)
+    {
+        if (pkt->blocks[i].target == SET_WIND_NOISE_SWITCH_EVENT)
+        {
+            int index = 0;
+            pkt->blocks[i].value[index++] = wind_noise->is_switch_success;
+            pkt->blocks[i].value_len = index;
+            pkt->blocks[i].block_len = index + 1;
+
+            APP_LOG_DBG(0, "ux_app_common_build_set_wind_noise_switch block_len:%d value_len:%d \n", pkt->blocks[i].block_len, pkt->blocks[i].value_len);
+            APP_LOG_DUMP((uint8_t *)&pkt->blocks[i], pkt->blocks[i].block_len + 1);
+            break;
+        }
+    }
+}
+
+void ux_app_common_build_get_sleep_mode(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data)
+{
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_common_build_get_sleep_mode module_data is NULL\n");
+        return;
+    }
+
+    ux_app_sleep_mode_t *sleep_mode = (ux_app_sleep_mode_t *)ux_app_module_data->module_data;
+
+    for (uint8_t i = 0; i < pkt->block_count; i++)
+    {
+        if (pkt->blocks[i].target == GET_SLEEP_MODE_EVENT)
+        {
+            int index = 0;
+            pkt->blocks[i].value[index++] = sleep_mode->is_sleep_mode;
+            pkt->blocks[i].value[index++] = sleep_mode->music_index;
+            pkt->blocks[i].value_len = index;
+            pkt->blocks[i].block_len = index + 1;
+
+            APP_LOG_DBG(0, "ux_app_common_build_get_sleep_mode block_len:%d value_len:%d \n", pkt->blocks[i].block_len, pkt->blocks[i].value_len);
+            APP_LOG_DUMP((uint8_t *)&pkt->blocks[i], pkt->blocks[i].block_len + 1);
+            break;
+        }
+    }
+}
+
+void ux_app_common_build_set_sleep_mode(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data)
+{
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_common_build_set_sleep_mode module_data is NULL\n");
+        return;
+    }
+
+    ux_app_sleep_mode_t *sleep_mode = (ux_app_sleep_mode_t *)ux_app_module_data->module_data;
+
+    for (uint8_t i = 0; i < pkt->block_count; i++)
+    {
+        if (pkt->blocks[i].target == SET_SLEEP_MODE_EVENT)
+        {
+            int index = 0;
+            pkt->blocks[i].value[index++] = sleep_mode->is_switch_success;
+            pkt->blocks[i].value_len = index;
+            pkt->blocks[i].block_len = index + 1;
+
+            APP_LOG_DBG(0, "ux_app_common_build_set_sleep_mode block_len:%d value_len:%d \n", pkt->blocks[i].block_len, pkt->blocks[i].value_len);
+            APP_LOG_DUMP((uint8_t *)&pkt->blocks[i], pkt->blocks[i].block_len + 1);
+            break;
+        }
+    }
+}
+
+void ux_app_common_build_get_device_version(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data)
+{
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_common_build_get_device_version module_data is NULL\n");
+        return;
+    }
+
+    ux_app_device_version_t *device_version = (ux_app_device_version_t *)ux_app_module_data->module_data;
+
+    uint8_t a = device_version->version[0];
+    uint8_t b = device_version->version[1];
+    uint8_t c = device_version->version[2];
+    uint8_t d = device_version->version[3];
+
+    // 1) 按协议，Byte0 = (a<<4 | b)，其中 a,b 取值 0x00~0x0F
+    uint8_t byte0 = ((a & 0x0F) << 4) | (b & 0x0F);
+
+    // 2) Byte1 = (c*10 + d)，范围 0x00~0xFF
+    //   => 0.0.1.2 => c=1, d=2 => 1*10+2=12
+    //      1.0.1.3 => c=1, d=3 => 1*10+3=13
+    uint8_t byte1 = (uint8_t)((c * 10) + d);
+
+    for (uint8_t i = 0; i < pkt->block_count; i++)
+    {
+        if (pkt->blocks[i].target == GET_DEVICE_VERSION_EVENT)
+        {
+            int index = 0;
+
+            pkt->blocks[i].value[index++] = 0x00;
+
+            // 写入 2字节 XXYY
+            // Byte0=(a<<4|b), Byte1=(c*10+d)
+            pkt->blocks[i].value[index++] = byte0;
+            pkt->blocks[i].value[index++] = byte1;
+
+            pkt->blocks[i].value[index++] = 0x01;
+            pkt->blocks[i].value[index++] = byte0;
+            pkt->blocks[i].value[index++] = byte1;
+
+            pkt->blocks[i].value_len = index;
+            pkt->blocks[i].block_len = index + 1;
+
+            APP_LOG_DBG(0, "ux_app_common_build_get_device_version block_len=%d value_len=%d\n", pkt->blocks[i].block_len, pkt->blocks[i].value_len);
+            APP_LOG_DUMP((uint8_t *)&pkt->blocks[i], pkt->blocks[i].block_len + 1);
+            break;
+        }
+    }
+}
+
+void ux_app_common_build_send_firmware_size_version(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data)
+{
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_common_build_send_firmware_size_version module_data is NULL\n");
+        return;
+    }
+}
+
+void ux_app_common_build_confirm_firmware_transfer(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data)
+{
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_common_build_confirm_firmware_transfer module_data is NULL\n");
+        return;
+    }
+}
+
+void ux_app_common_build_get_ldac_switch(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data)
+{
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_common_build_get_ldac_switch module_data is NULL\n");
+        return;
+    }
+
+    ux_app_ldac_switch_t *ldac_switch = (ux_app_ldac_switch_t *)ux_app_module_data->module_data;
+
+    for (uint8_t i = 0; i < pkt->block_count; i++)
+    {
+        if (pkt->blocks[i].target == GET_LDAC_SWITCH_EVENT)
+        {
+            int index = 0;
+            pkt->blocks[i].value[index++] = ldac_switch->is_ldac;
+            pkt->blocks[i].value_len = index;
+            pkt->blocks[i].block_len = index + 1;
+
+            APP_LOG_DBG(0, "ux_app_common_build_get_ldac_switch block_len:%d value_len:%d \n", pkt->blocks[i].block_len, pkt->blocks[i].value_len);
+            APP_LOG_DUMP((uint8_t *)&pkt->blocks[i], pkt->blocks[i].block_len + 1);
+            break;
+        }
+    }
+}
+
+void ux_app_common_build_set_ldac_switch(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data)
+{
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_common_build_set_ldac_switch module_data is NULL\n");
+        return;
+    }
+
+    ux_app_ldac_switch_t *ldac_switch = (ux_app_ldac_switch_t *)ux_app_module_data->module_data;
+
+    for (uint8_t i = 0; i < pkt->block_count; i++)
+    {
+        if (pkt->blocks[i].target == SET_LDAC_SWITCH_EVENT)
+        {
+            int index = 0;
+            pkt->blocks[i].value[index++] = ldac_switch->is_ldac_switch_success;
+            pkt->blocks[i].value_len = index;
+            pkt->blocks[i].block_len = index + 1;
+
+            APP_LOG_DBG(0, "ux_app_common_build_set_ldac_switch block_len:%d value_len:%d \n", pkt->blocks[i].block_len, pkt->blocks[i].value_len);
+            APP_LOG_DUMP((uint8_t *)&pkt->blocks[i], pkt->blocks[i].block_len + 1);
+            break;
+        }
+    }
+}
+
+void ux_app_common_build_get_bass_boost_switch(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data)
+{
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_common_build_get_bass_boost_switch module_data is NULL\n");
+        return;
+    }
+
+    ux_app_bass_boost_switch_t *bass_boost_switch = (ux_app_bass_boost_switch_t *)ux_app_module_data->module_data;
+
+    for (uint8_t i = 0; i < pkt->block_count; i++)
+    {
+        if (pkt->blocks[i].target == GET_BASS_BOOST_SWITCH_EVENT)
+        {
+            int index = 0;
+            pkt->blocks[i].value[index++] = bass_boost_switch->is_bass_boost;
+            pkt->blocks[i].value_len = index;
+            pkt->blocks[i].block_len = index + 1;
+
+            APP_LOG_DBG(0, "ux_app_common_build_get_bass_boost_switch block_len:%d value_len:%d \n", pkt->blocks[i].block_len, pkt->blocks[i].value_len);
+            APP_LOG_DUMP((uint8_t *)&pkt->blocks[i], pkt->blocks[i].block_len + 1);
+            break;
+        }
+    }
+}
+
+void ux_app_common_build_set_bass_boost_switch(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data)
+{
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_common_build_set_bass_boost_switch module_data is NULL\n");
+        return;
+    }
+
+    ux_app_bass_boost_switch_t *bass_boost_switch = (ux_app_bass_boost_switch_t *)ux_app_module_data->module_data;
+
+    for (uint8_t i = 0; i < pkt->block_count; i++)
+    {
+        if (pkt->blocks[i].target == SET_BASS_BOOST_SWITCH_EVENT)
+        {
+            int index = 0;
+            pkt->blocks[i].value[index++] = bass_boost_switch->is_bass_boost_switch_success;
+            pkt->blocks[i].value_len = index;
+            pkt->blocks[i].block_len = index + 1;
+
+            APP_LOG_DBG(0, "ux_app_common_build_set_bass_boost_switch block_len:%d value_len:%d \n", pkt->blocks[i].block_len, pkt->blocks[i].value_len);
+            APP_LOG_DUMP((uint8_t *)&pkt->blocks[i], pkt->blocks[i].block_len + 1);
+            break;
+        }
+    }
+}
+
+void ux_app_common_build_get_all_features(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data)
+{
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_common_build_get_all_features module_data is NULL\n");
+        return;
+    }
+
+    ux_app_all_features_t *all_features = (ux_app_all_features_t *)ux_app_module_data->module_data;
+    pkt->block_count = 0;
+    pkt->feature = FEATURE_VALUE;
+    pkt->func_code = FUNC_CODE_GET;
+
+    // block 电量
+    {
+        uint8_t block_index = pkt->block_count++;
+        pkt->blocks[block_index].target = GET_BATTERY_LEVEL_EVENT;
+
+        int index = 0;
+        pkt->blocks[block_index].value[index++] = all_features->battery_level.left_ear_battery;
+        pkt->blocks[block_index].value[index++] = 0x00;
+        pkt->blocks[block_index].value[index++] = all_features->battery_level.left_ear_battery;
+        pkt->blocks[block_index].value[index++] = 0x01;
+        pkt->blocks[block_index].value_len = index;
+        pkt->blocks[block_index].block_len = index + 1;
+    }
+
+    // block 空间音频
+    {
+        uint8_t block_index = pkt->block_count++;
+        pkt->blocks[block_index].target = GET_SPATIAL_SOUND_EVENT;
+
+        int index = 0;
+        pkt->blocks[block_index].value[index++] = all_features->spatial_sound.spatial_sound_mode;
+        pkt->blocks[block_index].value_len = index;
+        pkt->blocks[block_index].block_len = index + 1;
+    }
+
+    // block EQ模式
+    {
+        uint8_t block_index = pkt->block_count++;
+        pkt->blocks[block_index].target = GET_EQ_MODE_EVENT;
+
+        int index = 0;
+        pkt->blocks[block_index].value[index++] = (common_eq_mode_e)ux_app_common_build_convert_eq_mode_to_common_eq_mode((EQ_MODE_E)all_features->eq_mode.eq_mode);
+        pkt->blocks[block_index].value_len = index;
+        pkt->blocks[block_index].block_len = index + 1;
+    }
+
+    // block ANC模式
+    {
+        uint8_t block_index = pkt->block_count++;
+        pkt->blocks[block_index].target = GET_ANC_MODE_EVENT;
+
+        int index = 0;
+        
+        if (all_features->anc_mode.noise_mode == UX_APP_NOISE_OFF)
+        {
+            pkt->blocks[block_index].value[index++] = 0x00;
+        }
+        else if (all_features->anc_mode.noise_mode >= UX_APP_NOISE_STRONG && all_features->anc_mode.noise_mode <= UX_APP_NOISE_ADAPT)
+        {
+            pkt->blocks[block_index].value[index++] = 0x01;
+        }
+        else if (all_features->anc_mode.noise_mode == UX_APP_NOISE_THROUGH)
+        {
+            pkt->blocks[block_index].value[index++] = 0x02;
+        }
+
+        if (all_features->anc_mode.noise_mode == UX_APP_NOISE_OFF || all_features->anc_mode.noise_mode == UX_APP_NOISE_THROUGH)
+        {
+            pkt->blocks[block_index].value[index++] = 0xff; // 关闭模式和通透模式的降噪level为0xff
+        }
+        else
+        {
+            if (all_features->anc_mode.noise_mode == UX_APP_NOISE_STRONG)
+            {
+                pkt->blocks[block_index].value[index++] = 0x06;
+            }
+            else if (all_features->anc_mode.noise_mode == UX_APP_NOISE_NORMAL)
+            {
+                pkt->blocks[block_index].value[index++] = 0x07;
+            }
+            else if (all_features->anc_mode.noise_mode == UX_APP_NOISE_WEAK)
+            {
+                pkt->blocks[block_index].value[index++] = 0x05;
+            }
+            else if (all_features->anc_mode.noise_mode == UX_APP_NOISE_ADAPT)
+            {
+                pkt->blocks[block_index].value[index++] = 0x04;
+            }
+        }
+
+        pkt->blocks[block_index].value_len = index;
+        pkt->blocks[block_index].block_len = index + 1;
+    }
+
+
+    // block 助眠模式
+    {
+        uint8_t block_index = pkt->block_count++;
+        pkt->blocks[block_index].target = GET_SLEEP_MODE_EVENT;
+
+        int index = 0;
+        pkt->blocks[block_index].value[index++] = all_features->sleep_mode.is_sleep_mode;
+        pkt->blocks[block_index].value[index++] = all_features->sleep_mode.music_index;
+        pkt->blocks[block_index].value_len = index;
+        pkt->blocks[block_index].block_len = index + 1;
+    }
+
+    // block 低延时开关
+    {
+        uint8_t block_index = pkt->block_count++;
+        pkt->blocks[block_index].target = GET_LOW_LATENCY_SWITCH_EVENT;
+
+        int index = 0;
+        pkt->blocks[block_index].value[index++] = all_features->low_latency_switch.is_low_latency;
+        pkt->blocks[block_index].value_len = index;
+        pkt->blocks[block_index].block_len = index + 1;
+    }
+
+    // block 低音增强
+    {
+        uint8_t block_index = pkt->block_count++;
+        pkt->blocks[block_index].target = GET_BASS_BOOST_SWITCH_EVENT;
+
+        int index = 0;
+        pkt->blocks[block_index].value[index++] = all_features->bass_boost_switch.is_bass_boost;
+        pkt->blocks[block_index].value_len = index;
+        pkt->blocks[block_index].block_len = index + 1;
+    }
+
+
+
+    // block 耳机版本号
+    {
+        uint8_t block_index = pkt->block_count++;
+        pkt->blocks[block_index].target = GET_DEVICE_VERSION_EVENT;
+
+        uint8_t fw0 = all_features->device_version.version[0];
+        uint8_t fw1 = all_features->device_version.version[1];
+        uint8_t fw2 = all_features->device_version.version[2];
+        uint8_t fw3 = all_features->device_version.version[3];
+
+        uint8_t major = fw0 * 16 + fw1; // 1*16+0
+        uint8_t minor = fw2 * 16 + fw3; // 9*16+0
+
+        int index = 0;
+        pkt->blocks[block_index].value[index++] = 0x00; // stereo返回0x00 tws耳机左主耳0x00 右主耳0x01 单耳0x02
+        pkt->blocks[block_index].value[index++] = major;
+        pkt->blocks[block_index].value[index++] = minor;
+
+        pkt->blocks[block_index].value[index++] = 0x01; // stereo返回左右耳一致的版本号
+        pkt->blocks[block_index].value[index++] = major;
+        pkt->blocks[block_index].value[index++] = minor;
+
+        pkt->blocks[block_index].value_len = index;
+        pkt->blocks[block_index].block_len = index + 1;
+    }
+
+    // block 是否支持恢复出厂设置
+    {
+        uint8_t block_index = pkt->block_count++;
+        pkt->blocks[block_index].target = GET_FACTORY_RESET_SUPPORT_EVENT;
+
+        int index = 0;
+        pkt->blocks[block_index].value[index++] = all_features->factory_reset.is_support;
+        pkt->blocks[block_index].value_len = index;
+        pkt->blocks[block_index].block_len = index + 1;
+    }   
+
+    if (pkt->block_count > MAX_BLOCK_COUNT)
+    {
+        APP_LOG_DBG(0, "ux_app_common_build_get_all_features block_count:%d > MAX_BLOCK_COUNT:%d \n", pkt->block_count, MAX_BLOCK_COUNT);
+        return;
+    }
+    APP_LOG_DBG(0, "ux_app_common_build_get_all_features block_count:%d\n", pkt->block_count);
+}
+
+const ux_app_common_build_func_handle_t ux_app_common_build_func_handle[] = {
+    // 支持的所有功能
+    {ux_app_common_build_get_all_features, GET_ALL_FEATURES_EVENT}, // 查询耳机支持的所有功能
+
+    // 耳机地址
+    {ux_app_common_build_get_device_mac, GET_DEVICE_MAC_EVENT}, // 获取耳机地址
+
+    // 连接状态
+    {ux_app_common_build_get_bt_state, GET_BT_STATE_EVENT}, // 获取经典蓝牙状态
+
+    // 电量显示
+    {ux_app_common_build_get_battery_level, GET_BATTERY_LEVEL_EVENT}, // 获取设备电量
+
+    // EQ模式
+    {ux_app_common_build_get_eq_mode, GET_EQ_MODE_EVENT}, // 获取当前EQ模式
+    {ux_app_common_build_set_eq_mode, SET_EQ_MODE_EVENT}, // 设置EQ模式
+
+    // 按键功能配置
+    {ux_app_common_build_get_button, GET_BUTTON_EVENT}, // 获取按键事件
+    {ux_app_common_build_set_button, SET_BUTTON_EVENT}, // 设置按键事件
+
+    // 恢复出厂设置
+    {ux_app_common_build_get_factory_reset_support, GET_FACTORY_RESET_SUPPORT_EVENT}, // 查询耳机是否支持"恢复出厂设置"功能
+    {ux_app_common_build_set_factory_reset, SET_FACTORY_RESET_EVENT},                 // 恢复出厂设置
+
+    // 低延时开关
+    {ux_app_common_build_get_low_latency_switch, GET_LOW_LATENCY_SWITCH_EVENT}, // 获取低延时开关状态
+    {ux_app_common_build_set_low_latency_switch, SET_LOW_LATENCY_SWITCH_EVENT}, // 设置低延时开关状态
+
+    // ANC
+    {ux_app_common_build_get_anc_mode, GET_ANC_MODE_EVENT}, // 获取ANC模式
+    {ux_app_common_build_set_anc_mode, SET_ANC_MODE_EVENT}, // 设置ANC模式
+
+    // 空间音效
+    {ux_app_common_build_get_spatial_sound, GET_SPATIAL_SOUND_EVENT}, // 获取空间音效
+    {ux_app_common_build_set_spatial_sound, SET_SPATIAL_SOUND_EVENT}, // 设置空间音效
+
+    // 抗风噪开关
+    {ux_app_common_build_get_wind_noise_switch, GET_WIND_NOISE_SWITCH_EVENT}, // 获取抗风噪开关状态
+    {ux_app_common_build_set_wind_noise_switch, SET_WIND_NOISE_SWITCH_EVENT}, // 设置抗风噪开关状态
+
+    // 助眠模式
+    {ux_app_common_build_get_sleep_mode, GET_SLEEP_MODE_EVENT}, // 获取助眠模式
+    {ux_app_common_build_set_sleep_mode, SET_SLEEP_MODE_EVENT}, // 设置助眠模式
+
+    // 听力保护
+
+    // OTA
+    {ux_app_common_build_get_device_version, GET_DEVICE_VERSION_EVENT},                 // 获取耳机版本号
+    {ux_app_common_build_send_firmware_size_version, SEND_FIRMWARE_SIZE_VERSION_EVENT}, // 发固件大小和版本号
+    {ux_app_common_build_confirm_firmware_transfer, CONFIRM_FIRMWARE_TRANSFER_EVENT},   // 确认传输完成
+
+    // LDAC
+    {ux_app_common_build_get_ldac_switch, GET_LDAC_SWITCH_EVENT}, // 获取LDAC开关状态
+    {ux_app_common_build_set_ldac_switch, SET_LDAC_SWITCH_EVENT}, // 设置LDAC开关状态
+
+    // 低音增强
+    {ux_app_common_build_get_bass_boost_switch, GET_BASS_BOOST_SWITCH_EVENT}, // 获取低音增强开关状态
+    {ux_app_common_build_set_bass_boost_switch, SET_BASS_BOOST_SWITCH_EVENT}, // 设置低音增强开关状态
+};
+
+const size_t ux_app_common_build_func_handle_size = sizeof(ux_app_common_build_func_handle) / sizeof(ux_app_common_build_func_handle_t);

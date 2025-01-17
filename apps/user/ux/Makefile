@@ -57,4 +57,4 @@ endif
 #obj-y += ux_mass_data_dot/
 obj-y += ux_box_analysis/
 obj-y += ux_spp_analysis/
-#obj-y += ux_app/
+obj-y += ux_app/

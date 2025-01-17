@@ -174,6 +174,7 @@ static bt_sdp_record_attr_t TotaSppSdpAttributes1[] = { // list attr id in ascen
 
 #ifdef SDK_WITH_USER_PROGRAM
 static spp_receive_func_typedef spp_receive_cb = NULL;
+static bt_spp_callback_t ux_app_spp_client_callback = NULL;
 
 int spp_receive_register_callback(spp_receive_func_typedef p)
 {
@@ -186,7 +187,20 @@ int spp_receive_register_callback(spp_receive_func_typedef p)
 
     return 0;
 }
-#endif
+
+int ux_app_spp_client_register_recv_callback(bt_spp_callback_t client_callback)
+{
+    if (client_callback == NULL)
+    {
+        return -1;
+    }
+
+    ux_app_spp_client_callback = client_callback;
+    TRACE(1, "[%s] register receive callback success\n", __func__);
+
+    return 0;
+}
+#endif /*SDK_WITH_USER_PROGRAM*/
 
 /*
 static bt_sdp_record_attr_t TotaSppSdpAttributes2[] = { // list attr id in ascending order

@@ -1,0 +1,72 @@
+/***************************************************************************
+ *
+ * Copyright 2023-2024
+ * All rights reserved. All unpublished rights reserved.
+ *
+ * No part of this work may be used or reproduced in any form or by any
+ * means, or stored in a database or retrieval system, without prior written
+ * permission of JINGXUN.
+ *
+ * Use of this work is governed by a license granted by JINGXUN.
+ * This work contains confidential and proprietary information of
+ * JINGXUN. which is protected by copyright, trade secret,
+ * trademark and other intellectual property rights.
+ *
+ ****************************************************************************/
+/*author: zhc*/
+/*date: 2023-2024*/
+/*file: ux_app_protocol_manager.h*/
+/*brief: 调度层 可以调用业务层的接口比如电量组包，不要直接调用功能层接口，封装的接口可供业务层和其它模块使用如BT/Audio*/
+
+#ifndef UX_APP_PROTOCOL_MANAGER_H
+#define UX_APP_PROTOCOL_MANAGER_H
+
+#include "hal_trace.h"
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+#define APP_LOG_DBG(n, s, ...) TRACE(n, "[APP_DBG]" s, ##__VA_ARGS__)
+#define APP_LOG_DUMP(buf, cnt)        \
+    do                                \
+    {                                 \
+        TRACE_NOCRLF(0, "[APP_DBG]"); \
+        DUMP8("%02x ", buf, cnt);     \
+    } while (0)
+
+#define BT_ADDR_STR_LEN 18
+
+typedef bool (*ux_app_protocol_init_func_t)(void);
+
+typedef struct
+{
+    ux_app_protocol_init_func_t spp_client_init;
+    ux_app_protocol_init_func_t gatt_service_init;
+    ux_app_protocol_init_func_t ble_adv_init;
+} ux_app_protocol_interface_t;
+
+void ux_app_protocol_manager_init(void);
+bool ux_app_protocol_manager_send_data(bt_bdaddr_t remote, const uint8_t *ptrData, uint16_t length);
+bool ux_app_protocol_manager_print_bt_addr(const bt_bdaddr_t *addr, char *buffer, size_t buffer_size);
+void ux_app_protocol_manager_print_all_device_info(void);
+void ux_app_protocol_manager_sync_connect_type(bool mode);
+
+bool ux_app_protocol_manager_is_spp_connected_by_addr(bt_bdaddr_t *addr);
+bool ux_app_protocol_manager_is_gatt_connected_by_addr(bt_bdaddr_t *addr);
+bool ux_app_protocol_manager_is_spp_connected(bt_bdaddr_t *addr);
+bool ux_app_protocol_manager_is_gatt_connected(bt_bdaddr_t *addr);
+bool ux_app_protocol_manager_is_app_connected(bt_bdaddr_t *addr);
+
+bool ux_app_protocol_manager_is_in_call(void);
+void ux_app_protocol_manager_printf_user_key_info(void);
+void ux_app_protocol_manager_reverse_addr(uint8_t *addr);
+
+bool ux_app_protocol_manager_notify_battery_level(void);
+bool ux_app_protocol_manager_notify_anc_mode(void);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif // UX_APP_PROTOCOL_MANAGER_H

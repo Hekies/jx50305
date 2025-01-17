@@ -114,6 +114,9 @@ bool bt_get_ble_condix_connect(uint8_t condix);
 #ifndef PRODUCT_PM136
 bool bt_get_sync_audio_mismatch_onprocess_flag(void);
 #endif
+#ifdef SDK_WITH_USER_PROGRAM
+int bt_ibrt_nvrecord_get_mobile_record(void);
+#endif
 #ifdef __cplusplus
 }
 #endif

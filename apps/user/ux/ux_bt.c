@@ -40,7 +40,6 @@
 #include "bt_drv_reg_op.h"
 #include "app_at_flash.h"
 #include "ux_tone.h"
-#include "ux_app.h"
 #include "tgt_hardware.h"
 #include "apps.h"
 #include "gpio_config.h"
@@ -61,38 +60,6 @@ uint32_t out_box_time = 0;
 bool service_disconnect_flag = false;
 uint32_t service_disconnect_time_count = 0;
 #endif
-
-void ux_bt_handle_a2dp_state_change(const bt_bdaddr_t *addr, a2dp_profile_state state)
-{
-    UX_BT_TRACE(0, "ux_app ux_bt_handle_a2dp_state_change is_notified:%d \n", ux_app_get_notify_flag());
-    switch (state)
-    {
-        case A2DP_PROFILE_IDLE:
-            if (!ux_app_get_notify_flag()) //disconnected notify app if need
-            {
-                UX_BT_TRACE(0, "ux_app renotify disconnect state to app \n");
-                iot_ctrl_app_notify_connected_state_to_app((uint8_t *)addr->address, 0);
-            }
-            break;
-        case A2DP_PROFILE_CLOSED:
-            break;
-        case A2DP_PROFILE_CONFIGURED:
-            break;
-        case A2DP_PROFILE_OPEN:
-            if (!ux_app_get_notify_flag()) //connected notify app if need
-            {
-                UX_BT_TRACE(0, "ux_app renotify connected state to app \n");
-                iot_ctrl_app_notify_connected_state_to_app((uint8_t *)addr->address, 1);
-            }
-            break;
-        case A2DP_PROFILE_STREAMING:
-            break;
-        case A2DP_PROFILE_SUSPENED:
-            break;
-        default:
-            break;
-    }
-}
 
 void ux_bt_handle_tws_role_switch_state(const bt_bdaddr_t *addr, tws_role_change_state state, ibrt_role_e role)
 {
@@ -991,18 +958,6 @@ void ux_bt_get_mobile_address(uint8_t num, at_mobile_info_t *at_mobile_info)
     {
         ux_bt_at_get_mobile_address(i, &at_mobile_info->mobbuff[i].btaddr);
     }
-}
-
-void ux_bt_handle_connect_function(const bt_bdaddr_t *addr)
-{
-	ux_tone_connect_process();
-	ux_app_send_device_handle(addr);
-}
-
-void ux_bt_handle_disconnect_function(const bt_bdaddr_t *addr)
-{
-	//app_set_latency_mode(0x02);
-	ux_app_send_device_handle(addr);
 }
 
 bool ux_bt_refresh_adv_is_allowed(void)

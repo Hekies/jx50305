@@ -1,0 +1,124 @@
+/***************************************************************************
+ *
+ * Copyright 2023-2024
+ * All rights reserved. All unpublished rights reserved.
+ *
+ * No part of this work may be used or reproduced in any form or by any
+ * means, or stored in a database or retrieval system, without prior written
+ * permission of JINGXUN.
+ *
+ * Use of this work is governed by a license granted by JINGXUN.
+ * This work contains confidential and proprietary information of
+ * JINGXUN. which is protected by copyright, trade secret,
+ * trademark and other intellectual property rights.
+ *
+ ****************************************************************************/
+#ifndef __UX_APP_COMMON_PUBLIC_H__
+#define __UX_APP_COMMON_PUBLIC_H__
+
+#include "bluetooth_bt_api.h"
+
+#define PAYLOAD_MAX_SIZE 128 * 3
+#define PROTOCOL_VERSION "4.0"
+#define PACKET_SOF 0x55
+
+typedef struct
+{
+    uint8_t sof;                       // SOF = 0x55
+    uint16_t control;                  // Control 字段(2字节)
+    uint16_t command;                  // Command 字段(2字节)
+    uint16_t length;                   // Length 字段(2字节)
+    uint8_t fsn;                       // FSN(1字节)
+    uint8_t payload[PAYLOAD_MAX_SIZE]; // 可变长度 payload
+    uint16_t crc16;                    // Checksum(2字节)
+} common_packet_format;
+
+typedef void (*event_func_handle_t)(bt_bdaddr_t remote, common_packet_format *receive_packet);
+
+typedef struct
+{
+    uint16_t event_id;
+    event_func_handle_t event_func_handle;
+} ux_app_common_event_func_handle_t;
+
+typedef enum common_event_id
+{
+    GET_PROTOCOL_VERSION_IOT_CTRL_EVENT = 0XC001,
+    GET_REMOTE_CONFIGURATION_IOT_CTRL_EVENT = 0XC006,
+    GET_REMOTE_BATTERY_LEVEL_IOT_CTRL_EVENT = 0XC007,
+    GET_UPGRADE_CAPABILITY_IOT_CTRL_EVENT = 0XC008,
+    GET_DEVICE_STATUS_IOT_CTRL_EVENT = 0XC00A,
+    GET_REMOTE_EXTRA_VERSION_CODE_IOT_CTRL_EVENT = 0XC00B,
+    GET_REMOTE_COLOR_ID_IOT_CTRL_EVENT = 0XC00C,
+    GET_SUPPORTED_FEATURE_IOT_CTRL_EVENT = 0XC00D,
+    GET_EXTRA_FEATURE_STATUS_IOT_CTRL_EVENT = 0XC00E,
+    GET_KEY_CONFIGURATION_IOT_CTRL_EVENT = 0XC018,
+    GET_DEVICE_NAME_IOT_CTRL_EVENT = 0XC01B,
+    GET_DEVICE_MODEL_IOT_CTRL_EVENT = 0XC01C,
+    GET_NOISE_REDUCTION_CONFIGURATION_IOT_CTRL_EVENT = 0XC01D,
+    GET_CURRENT_NOISE_REDUCTION_IOT_CTRL_EVENT = 0XC01E,
+    GET_EQ_MODE_IOT_CTRL_EVENT = 0XC01F,
+    GET_ONE_BRING_TWO_ENABLE_IOT_CTRL_EVENT = 0XC027,
+    GET_PAIRED_DEVICE_LIST_IOT_CTRL_EVENT = 0XC028,
+    GET_HIRES_CODEC_EVENT = 0XC029,
+    GET_LAG_MODE_IOT_CTRL_EVENT = 0XC041,
+    GET_FW_VERSION_IOT_CTRL_EVENT = 0XC042,
+    GET_ADAPTIVE_EQ_MODE_IOT_CTRL_EVENT = 0XC043,
+    GET_CUSTOM_EQ_VALUE_IOT_CTRL_EVENT = 0XC044,
+    GET_DYNAMIC_BASS_BOOST_MODE_IOT_CTRL_EVENT = 0XC04E,
+    GET_VIRTUAL_SURROUND_MODE_IOT_CTRL_EVENT = 0XC04F,
+    GET_DIRAC_OPTEO_EQ_MODE_IOT_CTRL_EVENT = 0XC050,
+
+    BATTERY_CHANGED_EVENT_IOT_CTRL_EVENT = 0XE001,
+    DEVICE_STATUS_CHANGED_EVENT_IOT_CTRL_EVENT = 0XE002,
+    NOISE_REDUCTION_LEVEL_CHANGED_EVENT_IOT_CTRL_EVENT = 0XE003,
+    COMPACTNESS_DETECTION_EVENT_IOT_CTRL_EVENT = 0XE004,
+    GAME_MODE_CHANGED_EVENT_IOT_CTRL_EVENT = 0XE005,
+    WORKING_STATUS_CHANGE_EVEN_IOT_CTRL_EVENT = 0XE009,
+    TWS_CONNECTED_STATUS_CHANGE_EVEN_IOT_CTRL_EVENT = 0XE00A,
+    EAR_LEAK_DETECT_RESULT_EVENT_IOT_CTRL_EVENT = 0XE00D,
+    DEVICE_CONNECTED_STATUS_CHANGE_EVENT_IOT_CTRL_EVENT = 0XE00E,
+    NEWS_WIDGET_EVENT_IOT_CTRL_EVENT = 0XE014,
+
+    SET_PROTOCOL_ACTIVATED_IOT_CTRL_EVENT = 0XF001,
+    SET_WHERE_AM_I_IOT_CTRL_EVENT = 0XF002,
+    SET_KEY_CONFIGURATION_IOT_CTRL_EVENT = 0XF003,
+    SET_EXTRA_FEATURE_ENABLE_DISABLE_IOT_CTRL_EVENT = 0XF004,
+    SET_EQ_ID_IOT_CTRL_EVENT = 0XF007,
+    SET_DEVICE_NAME_IOT_CTRL_EVENT = 0XF009,
+    SET_CURRENT_NOISE_REDUCTION_IOT_CTRL_EVENT = 0XF00F,
+    SET_EQ_MODE_IOT_CTRL_EVENT = 0XF010,
+    SET_EAR_LEAK_DETECT_IOT_CTRL_EVENT = 0XF014,
+    SET_ONE_BRING_TWO_ENABLE_IOT_CTRL_EVENT = 0XF01A,
+    SET_DEVICE_CONNECT_IOT_CTRL_EVENT = 0XF01B,
+    SET_HIRES_CODEC_EVENT = 0XF01C,
+    SET_DIRAC_OPTEO_EQ_MODE_IOT_CTRL_EVENT = 0XF01D,
+    SET_LATENCY_MODE_IOT_CTRL_EVENT = 0XF040,
+    SET_CUSTOM_EQ_IOT_CTRL_EVENT = 0XF041,
+    SET_ADAPTIVE_EQ_MODE_IOT_CTRL_EVENT = 0XF042,
+    SELECT_CURRENT_EQ_MODE_IOT_CTRL_EVENT = 0XF043,
+    SET_DYNAMIC_BASS_BOOST_MODE_IOT_CTRL_EVENT = 0XF051,
+    SET_VIRTUAL_SURROUND_MODE_IOT_CTRL_EVENT = 0XF052,
+#ifdef DUMP_NORMAL_LOG
+    LOG_DUMP_DEBUG_COMMANDS_EVENT = 0XFC00,
+    LOG_DUMP_ENTER_TEST_MODE_EVENT = 0XFC01,
+    LOG_DUMP_PARAMETER_NEGOTIATION_EVENT = 0XFC02,
+    LOG_DUMP_GET_DEBUG_FILE_LIST_EVENT = 0XFC03,
+    LOG_DUMP_QUERY_SINGLE_FILE_INFO_EVENT = 0XFC04,
+    LOG_DUMP_REQUEST_SINGLE_FILE_INFO_EVENT = 0XFC05,
+    LOG_DUMP_DEVICE_SEND_DATA_EVENT = 0XFC06,
+    LOG_DUMP_EXIT_TEST_MODE_EVENT = 0XFC07,
+    LOG_DUMP_SET_DEBUG_INFO_EVENT = 0XFC08,
+    LOG_DUMP_GET_DEBUG_INFO_EVENT = 0XFC09,
+#endif
+#ifdef MASS_DATA_DOT_ENABLED
+    ENTER_TEST_MODE_FC20 = 0XFC20, // 设备连接后主动向 app 发起数据请求
+    ENTER_TEST_MODE_FC21 = 0XFC21, // app 主动发起数据请求
+    ENTER_TEST_MODE_FC22 = 0XFC22, // 数据传输到
+#endif
+
+} common_event_id_t;
+
+void ux_app_common_parse_packet(bt_bdaddr_t remote, const uint8_t *ptrData, uint16_t length);
+
+#endif //__UX_APP_COMMON_PUBLIC_H__

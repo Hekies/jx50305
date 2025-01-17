@@ -107,8 +107,6 @@ uint8_t ux_bt_hfp_volume_get(void);
 int ux_bt_get_tws_role(void);
 bool ux_bt_get_bt_connect_status(void);
 int ux_bt_get_bt_status(void);
-void ux_bt_handle_connect_function(const bt_bdaddr_t *addr);
-void ux_bt_handle_disconnect_function(const bt_bdaddr_t *addr);
 bool ux_bt_refresh_adv_is_allowed(void);
 int ux_bt_get_mobile_record();
 void ux_bt_get_mobile_address(uint8_t num, at_mobile_info_t *at_mobile_info);

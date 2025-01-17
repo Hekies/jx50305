@@ -68,6 +68,8 @@ typedef enum {
 	WEARSDK_OFF_NOISE_REDUCTION,// 降噪切换(关闭-降噪)
 	WEARSDK_PASSTHROUGH_OFF,	// 降噪切换(关闭-通透)
 	WEARSDK_PASSTHROUGH_NOISE_REDUCTION,// 降噪切换(降噪-通透)
+    WEARSDK_SYRROND_SWITCH,// 空间音频切换
+    WEARSDK_BASS_ENHANCEMENT,// 低音增强
     WEARSDK_NT_NEWS_WIDGET = 0x1f, //新闻小助手
 } WearSdkKeyOperation;
 

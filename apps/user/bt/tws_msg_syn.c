@@ -25,7 +25,6 @@
 #include "user_audio.h"
 #include "audio_anc.h"
 #include "ux_tone.h"
-#include "ux_app.h"
 #include "app_user.h"
 #include "system.h"
 
@@ -205,7 +204,7 @@ void ux_userdata_sync_tws_version(void)
 	bt_get_system_info(&fw_rev_0, &fw_rev_1, &fw_rev_2, &fw_rev_3);
 	memset(local_version, 0, sizeof(local_version));
     sprintf((char*)local_version, "%d.%d.%d.%d", fw_rev_0, fw_rev_1, fw_rev_2, fw_rev_3);
-	IOT_PROTOCOL_DBG(1,"*sync *version: [%s]\n", local_version);
+	TRACE(1,"*sync *version: [%s]\n", local_version);
 	user_tws_msg_send(TWS_MSG_SYNC_VERSION, (uint8_t)sizeof(local_version), (uint8_t *)local_version);
 }
 

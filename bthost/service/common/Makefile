@@ -111,6 +111,10 @@ ccflags-y += \
 	-Iapps/earbuds/conn \
 	-Iservices/ble_stack/profiles/gfps/api
 
+ifeq ($(SDK_WITH_USER_PROGRAM),1)
+ccflags-y += -Iapps/user/ux/ux_app
+endif
+
 ifeq ($(GATT_OVER_BR_EDR),1)
 ccflags-y += -Iservices/ble_stack/hl/src/l2c/l2cm
 endif

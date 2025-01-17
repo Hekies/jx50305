@@ -1,0 +1,342 @@
+/***************************************************************************
+ *
+ * Copyright 2023-2024
+ * All rights reserved. All unpublished rights reserved.
+ *
+ * No part of this work may be used or reproduced in any form or by any
+ * means, or stored in a database or retrieval system, without prior written
+ * permission of JINGXUN.
+ *
+ * Use of this work is governed by a license granted by JINGXUN.
+ * This work contains confidential and proprietary information of
+ * JINGXUN. which is protected by copyright, trade secret,
+ * trademark and other intellectual property rights.
+ *
+ ****************************************************************************/
+/*author: zhc*/
+/*date: 2023-2024*/
+/*file: ux_app_protocol_manager.cpp*/
+/*brief: 调度层 可以调用业务层的接口比如电量组包，不要直接调用功能层接口，封装的接口可供业务层和其它模块使用如BT/Audio*/
+
+#include <string.h>
+#include "hal_trace.h"
+#include "bluetooth_bt_api.h"
+#include "btapp.h"
+#include "app_tws_ibrt.h"
+#include "app_tws_ibrt_conn.h"
+#include "app_ibrt_middleware.h"
+#include "app_user.h"
+#include "app_ui_api.h"
+#include "tws_msg_sync.h"
+#include "app_bt.h"
+#include "bt.h"
+#include "ux_bt.h"
+#include "ux_sdk_adapt.h"
+#include "system.h"
+#include "ux_key.h"
+
+#include "ux_app_protocol_manager.h"
+#include "ux_app_spp_client.h"
+#include "ux_app_gatt_service.h"
+#include "ux_app_ble_adv.h"
+#include "ux_app_module_handler.h"
+
+#include "ux_app_common_init.h"
+#include "ux_app_common_public.h"
+
+static ux_app_protocol_interface_t current_protocol_interface;
+
+void ux_app_protocol_manager_init()
+{
+    APP_LOG_DBG(0, "APP_MNG ux_app_protocol_manager_init ");
+
+    current_protocol_interface.spp_client_init = ux_app_common_spp_init;
+    current_protocol_interface.gatt_service_init = ux_app_common_gatt_init;
+    current_protocol_interface.ble_adv_init = ux_app_common_adv_init;
+
+    if (current_protocol_interface.spp_client_init)
+    {
+        current_protocol_interface.spp_client_init();
+    }
+
+    if (current_protocol_interface.gatt_service_init)
+    {
+        current_protocol_interface.gatt_service_init();
+    }
+
+    if (current_protocol_interface.ble_adv_init)
+    {
+        current_protocol_interface.ble_adv_init();
+    }
+}
+
+bool ux_app_protocol_manager_send_data(bt_bdaddr_t remote, const uint8_t *ptrData, uint16_t length)
+{
+    bool is_sent = false;
+    bool ret = false;
+
+    // 1. 尝试通过 GATT 发送数据
+    for (size_t i = 0; i < GATT_SERVICE_MAX_CONDIXS; i++)
+    {
+        if (memcmp(&gatt_channels[i].connect_info.remote, &remote, sizeof(bt_bdaddr_t)) == 0 &&
+            gatt_channels[i].connect_info.is_connected)
+        {
+            ret = ux_app_gatt_service_send_data(remote, ptrData, length);
+            if (!ret)
+            {
+                APP_LOG_DBG(0, "APP_MNG ux_app_protocol_manager_send_data: send response via GATT error\n");
+                return false;
+            }
+            is_sent = true;
+            break;
+        }
+    }
+
+    // 2. 如果没通过GATT发送成功，再尝试通过SPP发送数据
+    if (!is_sent)
+    {
+        for (size_t i = 0; i < SPP_CLIENT_MAX_CHANNELS; i++)
+        {
+            if (spp_channels[i].channel && spp_channels[i].is_connected &&
+                memcmp(&spp_channels[i].channel->remote, &remote, sizeof(bt_bdaddr_t)) == 0)
+            {
+                ret = ux_app_spp_client_send_data(remote, ptrData, length);
+                if (!ret)
+                {
+                    APP_LOG_DBG(0, "APP_MNG ux_app_protocol_manager_send_data: send response via SPP error\n");
+                    return false;
+                }
+                is_sent = true;
+                break;
+            }
+        }
+    }
+
+    // 3. 如果没有通过任一通道发送数据，则返回false
+    if (!is_sent)
+    {
+        APP_LOG_DBG(0, "APP_MNG ux_app_protocol_manager_send_data: no connected channel found\n");
+        return false;
+    }
+
+    return true;
+}
+
+bool ux_app_protocol_manager_print_bt_addr(const bt_bdaddr_t *addr, char *buffer, size_t buffer_size)
+{
+    if (addr == NULL || buffer == NULL)
+    {
+        APP_LOG_DBG(0, "APP_MNG printf addr invalid parameter \n");
+        return false;
+    }
+
+    if (buffer_size < BT_ADDR_STR_LEN)
+    {
+        APP_LOG_DBG(0, " APP_MNG printf addr buffer too small \n");
+        return false;
+    }
+
+    int ret = snprintf(buffer, buffer_size, "%02X:%02X:%02X:%02X:%02X:%02X",
+                       addr->address[0], addr->address[1],
+                       addr->address[2], addr->address[3],
+                       addr->address[4], addr->address[5]);
+
+    if (ret < 0 || ret >= (int)buffer_size)
+    {
+        APP_LOG_DBG(0, "APP_MNG printf addr snprintf failed \n");
+        return false;
+    }
+
+    return true;
+}
+
+void ux_app_protocol_manager_print_all_device_info(void)
+{
+    int mobile_record_cnt = 0;
+    uint8_t connected = 0;
+    uint8_t nameLen = 0;
+    ibrt_link_type_e link_type = NO_LINK_TYPE;
+    btif_device_record_t record = {0};
+    char paired_device_name[32] = {0};
+    char print_addr_str[18] = {0};
+    struct BT_ADAPTER_DEVICE_T *curr_device = NULL;
+    int paired_dev_count = bt_ibrt_nvrecord_get_mobile_record(); // get mobile link count
+
+    for (int i = 0; i < 8; i++) // nv record 8 max
+    {
+        nv_record_enum_dev_records(i, &record);
+        link_type = app_tws_ibrt_get_link_type_by_addr(&record.bdAddr);
+        app_ui_get_remote_name(&record.bdAddr, paired_device_name, &nameLen);
+        connected = bt_is_hfp_connected_byaddr(&record.bdAddr) || bt_is_a2dp_connected_byaddr(&record.bdAddr);
+
+        if (ux_app_protocol_manager_print_bt_addr(&record.bdAddr, print_addr_str, sizeof(print_addr_str)))
+        {
+            if (link_type == MOBILE_LINK)
+            {
+                curr_device = bt_adapter_get_connected_device_byaddr(&record.bdAddr);
+                if (curr_device != NULL)
+                {
+                    // if acl connected, print device id and acl conn handle
+                    APP_LOG_DBG(0, "APP_MNG dev[%d] connected:%d d[%d] hdl:%04x %s %s \n", i, connected, curr_device->device_id, curr_device->acl_conn_hdl, print_addr_str, paired_device_name);
+                }
+                else
+                {
+                    APP_LOG_DBG(0, "APP_MNG dev[%d] connected:%d %s %s \n", i, connected, print_addr_str, paired_device_name);
+                }
+            }
+        }
+
+        if (MOBILE_LINK == link_type)
+        {
+            mobile_record_cnt++;
+        }
+
+        if (mobile_record_cnt == paired_dev_count)
+        {
+            break; // all mobile info has been printed
+        }
+    }
+}
+
+void ux_app_protocol_manager_sync_connect_type(bool mode)
+{
+    APP_LOG_DBG(0, "APP_MNG ux_app_protocol_manager_sync_connect_type mode:%d \n", mode);
+    if (mode)
+    {
+        nv_userdata_set_connect_type(1);
+    }
+    else
+    {
+        nv_userdata_set_connect_type(0);
+    }
+}
+
+// 指定地址的SPP是否连接
+bool ux_app_protocol_manager_is_spp_connected_by_addr(bt_bdaddr_t *addr)
+{
+    for (size_t i = 0; i < SPP_CLIENT_MAX_CHANNELS; i++)
+    {
+        if (spp_channels[i].channel && spp_channels[i].is_connected &&
+            memcmp(&spp_channels[i].channel->remote, addr, sizeof(bt_bdaddr_t)) == 0)
+        {
+            APP_LOG_DBG(0, "APP_MNG SPP is_connected by addr:%02x:%02x:%02x:%02x:%02x:%02x \n", addr->address[0], addr->address[1], addr->address[2], addr->address[3], addr->address[4], addr->address[5]);
+            return true;
+        }
+    }
+    return false;
+    APP_LOG_DBG(0, "APP_MNG SPP not connected by addr \n");
+}
+
+// 指定地址的GATT是否连接
+bool ux_app_protocol_manager_is_gatt_connected_by_addr(bt_bdaddr_t *addr)
+{
+    for (size_t i = 0; i < GATT_SERVICE_MAX_CONDIXS; i++)
+    {
+        if (memcmp(&gatt_channels[i].connect_info.remote, addr, sizeof(bt_bdaddr_t)) == 0 &&
+            gatt_channels[i].connect_info.is_connected)
+        {
+            APP_LOG_DBG(0, "APP_MNG GATT is_connected by addr:%02x:%02x:%02x:%02x:%02x:%02x \n", addr->address[0], addr->address[1], addr->address[2], addr->address[3], addr->address[4], addr->address[5]);
+            return true;
+        }
+    }
+    return false;
+    APP_LOG_DBG(0, "APP_MNG GATT not connected by addr \n");
+}
+
+// spp是否连接如果存在连接则返回true和连接的地址
+bool ux_app_protocol_manager_is_spp_connected(bt_bdaddr_t *addr)
+{
+    for (size_t i = 0; i < SPP_CLIENT_MAX_CHANNELS; i++)
+    {
+        if (spp_channels[i].channel && spp_channels[i].is_connected)
+        {
+            memcpy(addr, &spp_channels[i].channel->remote, sizeof(bt_bdaddr_t));
+            APP_LOG_DBG(0, "APP_MNG SPP connected addr:%02x:%02x:%02x:%02x:%02x:%02x \n", addr->address[0], addr->address[1], addr->address[2], addr->address[3], addr->address[4], addr->address[5]);
+            return true;
+        }
+    }
+    return false;
+}
+
+// gatt是否连接如果存在连接则返回true和连接的地址
+bool ux_app_protocol_manager_is_gatt_connected(bt_bdaddr_t *addr)
+{
+    for (size_t i = 0; i < GATT_SERVICE_MAX_CONDIXS; i++)
+    {
+        if (gatt_channels[i].connect_info.is_connected)
+        {
+            memcpy(addr, &gatt_channels[i].connect_info.remote, sizeof(bt_bdaddr_t));
+            APP_LOG_DBG(0, "APP_MNG GATT connected addr:%02x:%02x:%02x:%02x:%02x:%02x \n", addr->address[0], addr->address[1], addr->address[2], addr->address[3], addr->address[4], addr->address[5]);
+            return true;
+        }
+    }
+    return false;
+}
+
+bool ux_app_protocol_manager_is_app_connected(bt_bdaddr_t *addr)
+{
+    if (ux_app_protocol_manager_is_spp_connected(addr))
+    {
+        return true;
+    }
+    else if (ux_app_protocol_manager_is_gatt_connected(addr))
+    {
+        return true;
+    }
+
+    APP_LOG_DBG(0, "APP_MNG APP not connected \n");
+    return false;
+}
+
+bool ux_app_protocol_manager_notify_battery_level(void)
+{
+    return ux_app_common_notify_battery_level();
+}
+
+bool ux_app_protocol_manager_notify_anc_mode(void)
+{
+    return ux_app_common_notify_anc_mode();
+}
+
+// 是否在通话中
+bool ux_app_protocol_manager_is_in_call(void)
+{
+    HFCALL_MACHINE_ENUM hfcall_machine = bt_get_hfcall_machine();
+    if (hfcall_machine != HFCALL_MACHINE_CURRENT_IDLE && hfcall_machine != HFCALL_MACHINE_CURRENT_IDLE_ANOTHER_IDLE)
+    {
+        return true;
+    }
+    else
+    {
+        return false;
+    }
+}
+
+// 打印用户按键信息
+void ux_app_protocol_manager_printf_user_key_info(void)
+{
+    for (uint8_t i = 0; i < KEY_MAX_NUM_EVENT; i++)
+    {
+        // APP_LOG_DBG(0, "KEY_DBG BEFORE PWRON_KEY key_event:%d key_val:0x%x", i, g_user_key_cfg.ear_role[PWRON_KEY].key_attr[i].key_val);
+        // APP_LOG_DBG(0, "KEY_DBG BEFORE ANC_KEY key_event:%d key_val:0x%x", i, g_user_key_cfg.ear_role[ANC_KEY].key_attr[i].key_val);
+        // APP_LOG_DBG(0, "KEY_DBG MFB_KEY key_event:%d key_val:0x%x key_rsp:0x%x", i, g_user_key_cfg.ear_role[MFB_KEY].key_attr[i].key_val, g_user_key_cfg.ear_role[MFB_KEY].key_attr[i].key_rsp);
+        // APP_LOG_DBG(0, "KEY_DBG BEFORE VOL_PLUS_KEY key_event:%d key_val:0x%x", i, g_user_key_cfg.ear_role[VOL_PLUS_KEY].key_attr[i].key_val);
+        // APP_LOG_DBG(0, "KEY_DBG BEFORE VOL_MINUS_KEY key_event:%d key_val:0x%x", i, g_user_key_cfg.ear_role[VOL_MINUS_KEY].key_attr[i].key_val);
+        // APP_LOG_DBG(0, "KEY_DBG BEFORE VOL_PIUS_MINUS_KEY key_event:%d key_val:0x%x", i, g_user_key_cfg.ear_role[VOL_PIUS_MINUS_KEY].key_attr[i].key_val);
+        // APP_LOG_DBG(0, "KEY_DBG BEFORE MFB_VOL_PIUS_KEY key_event:%d key_val:0x%x", i, g_user_key_cfg.ear_role[MFB_VOL_PIUS_KEY].key_attr[i].key_val);
+        // APP_LOG_DBG(0, "KEY_DBG BEFORE MFB_VOL_MINUS_KEY key_event:%d key_val:0x%x", i, g_user_key_cfg.ear_role[MFB_VOL_MINUS_KEY].key_attr[i].key_val);
+        // APP_LOG_DBG(0, "KEY_DBG BEFORE MFB_ANC_KEY key_event:%d key_val:0x%x", i, g_user_key_cfg.ear_role[MFB_ANC_KEY].key_attr[i].key_val);
+        // APP_LOG_DBG(0, "KEY_DBG BEFORE PWR_VOL_MINUS_KEY key_event:%d key_val:0x%x", i, g_user_key_cfg.ear_role[PWR_VOL_MINUS_KEY].key_attr[i].key_val);
+    }
+}
+
+// 将指定地址反转大端->小端 或者 小端->大端
+void ux_app_protocol_manager_reverse_addr(uint8_t *addr)
+{
+    uint8_t addr_reverse[BD_ADDR_LEN];
+    memcpy(addr_reverse, addr, BD_ADDR_LEN);
+    for (uint8_t i = 0; i < BD_ADDR_LEN; i++)
+    {
+        *(addr + i) = addr_reverse[BD_ADDR_LEN - i - 1];
+    }
+}
