@@ -419,7 +419,8 @@ static uint8_t ux_bt_is_enable_opt(void)
     return bt_enable_opt;
 }
 
-#ifdef PRODUCT_LAVA
+#ifdef PRODUCT_PM136
+#if 1//def PRODUCT_LAVA
 static osTimerId user_open_box_timer = NULL;
 static void user_open_box_reconnect_timeout_handler(void const *param);
 osTimerDef (USER_OPENBOX_HANDLER, user_open_box_reconnect_timeout_handler);
@@ -428,15 +429,16 @@ void user_open_box_reconnect_timer_start(void)
     if (user_open_box_timer == NULL) {
         user_open_box_timer = osTimerCreate (osTimer(USER_OPENBOX_HANDLER), osTimerOnce, NULL);
     }
-    if(user_open_box_timer != NULL){
+
+    if (user_open_box_timer != NULL) {
         osTimerStop(user_open_box_timer);
-        osTimerStart(user_open_box_timer, 15000);
+        osTimerStart(user_open_box_timer, 5000);
     }
 }
 
 void user_open_box_reconnect_timer_stop(void)
 {
-    if(user_open_box_timer != NULL) {
+    if (user_open_box_timer != NULL) {
         osTimerStop(user_open_box_timer);
         osTimerDelete(user_open_box_timer);
         user_open_box_timer = NULL;
@@ -447,14 +449,14 @@ static void user_open_box_reconnect_timeout_handler(void const *param)
 {
     TRACE(0,"user_open_box_reconnect_timeout_handler");
     //如果有配对记录，但是没有和手机连接
-    if (bt_ibrt_nvrecord_get_mobile_record() != 0 && !app_tws_ibrt_mobile_link_connected(NULL)) 
-    {
+    if (bt_ibrt_nvrecord_get_mobile_record() != 0 && !app_tws_ibrt_mobile_link_connected(NULL)) {
         ux_bt_enter_bt_pair_event();
     }
- 
+
     user_open_box_reconnect_timer_stop();
 }
 #endif
+#endif /*PRODUCT_PM136*/
 
 
 
@@ -471,12 +473,14 @@ void ux_ear_bt_status_process(uint32_t event)
             ux_bt_clear_reset_event();
             return;
         case UX_OPEN_BOX_EVENT:
-#ifdef PRODUCT_LAVA
+#ifdef PRODUCT_PM136
+#if 1//def PRODUCT_LAVA
             if(g_ear_event == UX_CLOSE_BOX_EVENT)
             {
                 user_open_box_reconnect_timer_start();
             }
-#endif        
+#endif
+#endif /*PRODUCT_PM136*/
             if (g_ear_event == UX_CLOSE_BOX_EVENT || g_ear_event == UX_INVALID_EVENT) {
                 memset(bt_event_callback_tab, 0, BT_EVENT_NUM * sizeof(bt_event_callback));
                 bt_event_callback_tab[0] = ux_bt_open_box_event;
