@@ -5,6 +5,7 @@
 #include "string.h"
 #include "system.h"
 #include "ux_main.h"
+#include "tgt_hardware.h"
 
 #define BOX_CMD_HEAD	    (0x55AA)
 #define BOX_CMD_HEAD_H_POS	(0)
@@ -175,12 +176,17 @@ void ux_box_data_code_handle(uint8_t *buf, uint8_t *lenth, BOX_ANALYSIS_TYPE_T b
     buf[0] = 0x55;
     buf[1] = 0xAA;
     buf[2] = box.id;
+
     if (box.cmd == BOX_UART_VHOUSE_CMD_GET_PAIR) {
         buf[3] = BOX_UART_VHOUSE_CMD_GET_TWS_BTADDR;
     } else if (box.cmd == BOX_UART_VHOUSE_CMD_GET_TWS_BTADDR) {
         buf[3] = BOX_UART_VHOUSE_CMD_SUCCESS;
     } else {
         buf[3] = box.cmd;
+    }
+
+    if (user_best_ibrt_struct.baseus_box_tws_pair == true) {
+        buf[3] = BOX_UART_VHOUSE_CMD_GET_TWS_BTADDR;
     }
 
     buf[4] = box.len;

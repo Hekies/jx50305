@@ -130,12 +130,22 @@ static bool box_cmd_handle(BOX_ANALYSIS_TYPE_T receive_cmd, uint8_t *data, uint8
                 ux_set_battery_level_box_local(*(receive_cmd.data));
             }
 #endif
-            *(data + BOX_ACK_DATA_POS) = receive_cmd.side;
-            *(data + BOX_ACK_DATA_POS + 1) = receive_cmd.data[1];
-            *(data + BOX_ACK_DATA_POS + 2) = ux_get_battery_level_local();
-            *(data + BOX_ACK_DATA_POS + 3) = 0x12;//TWS连接状态
+            if (bt_tws_is_connected()) {
+                *(data + BOX_ACK_DATA_POS) = receive_cmd.side;
+                *(data + BOX_ACK_DATA_POS + 1) = receive_cmd.data[1];
+                *(data + BOX_ACK_DATA_POS + 2) = ux_get_battery_level_local();
+                *(data + BOX_ACK_DATA_POS + 3) = 0x12;//TWS连接状态
 
-            *len = 4;
+                *len = 4;
+            } else {
+                user_best_ibrt_struct.baseus_box_tws_pair = true;
+                *(data + BOX_ACK_DATA_POS) = receive_cmd.side;
+                bt_get_local_mac_address(data + 1);
+                bt_get_local_mac_address(data + 7);
+                *(data + BOX_ACK_DATA_POS + 13) = 0x00;//未连接过TWS
+                *len = 14;
+                DUMP8("%02x ", data, 14);
+            }
             break;
 
         case BOX_UART_VHOUSE_CMD_GET_VBAT:
