@@ -76,6 +76,7 @@
 
 #if defined(SDK_WITH_USER_PROGRAM)
 #include "tws_msg_sync.h"
+#include "ux_bt.h"
 #endif
 extern ibrt_link_status_changed_cb_t* ibrt_link_status_changed_client_cb;
 extern ibrt_mgr_status_changed_cb_t *ibrt_mgr_status_changed_client_cb;
@@ -569,6 +570,14 @@ void app_ibrt_customif_on_mobile_acl_state_changed(const bt_bdaddr_t *addr, ibrt
 #ifdef GFPS_ENABLED
             gfps_link_disconnect_handler(SET_BT_ID(state->device_id), addr, reason_code);
 #endif
+
+#ifdef SDK_WITH_USER_PROGRAM
+        //如果是0X13断连,并且没有其他设备连接，断连进配对
+        if (reason_code == BTIF_BEC_USER_TERMINATED && !app_tws_ibrt_mobile_link_connected(NULL)) {
+            ux_bt_enter_bt_pair_event();
+        }
+
+#endif /*SDK_WITH_USER_PROGRAM*/
             break;
         case IBRT_CONN_ACL_CONNECTING:
             break;
