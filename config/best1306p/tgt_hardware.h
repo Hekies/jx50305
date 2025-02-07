@@ -70,7 +70,7 @@ extern const uint16_t CFG_HW_ADCKEY_MAP_TABLE[CFG_HW_ADCKEY_NUMBER];
 #define CFG_HW_GPIOKEY_NUM (6)
 #else
 #ifdef PRODUCT_PM136
-#define CFG_HW_GPIOKEY_NUM (0)
+#define CFG_HW_GPIOKEY_NUM (1)
 #else
 #define CFG_HW_GPIOKEY_NUM (3)
 #endif /* PRODUCT_PM136 */
