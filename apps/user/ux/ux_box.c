@@ -476,8 +476,7 @@ void ux_receive_from_box(uint8_t *data, uint8_t lenth)
 {
     BOX_ANALYSIS_TYPE_T receive_box;
     BOX_ERROE_CODE_T ret = ux_box_data_decode_handle(data, lenth, &receive_box);
-    if(ret == BOX_CMD_OK)
-    {
+    if (ret == BOX_CMD_OK) {
         BOX_ANALYSIS_TYPE_T send_box;
         uint8_t buf[20];
         uint8_t pdata[20];
@@ -524,13 +523,9 @@ void ux_receive_from_box(uint8_t *data, uint8_t lenth)
         }
         ux_box_data_code_handle(buf, &len, send_box);
         ux_send_to_box(buf, len);
-    }
-#ifndef BOX_V3_BASEUS
-    else
-    {
+    } else {
         app_at_cmd_receive(AT_SOURCE_PATH_UART, data, lenth);
     }
-#endif
 }
 
 void ux_box_init(void)
