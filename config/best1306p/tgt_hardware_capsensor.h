@@ -27,7 +27,7 @@ extern "C" {
 #else
 #define CAP_SAMP_FS          50  /* ms */
 #endif
-#define CAP_CHNUM            5   /* channel numbers, CAP_USED_TOUCH_NUM+CAP_USED_WEAR_NUM */
+#define CAP_CHNUM            2   /* channel numbers, CAP_USED_TOUCH_NUM+CAP_USED_WEAR_NUM */
 #define CAP_REPNUM           1   /* rep numbers */
 #define CAP_CLK_DIV          20  /* clk_samp_fs = clk/(CAP_CLK_DIV+2): 591K = 13M/(CAP_CLK_DIV + 2) */
 
@@ -58,16 +58,16 @@ extern "C" {
 // end touch key
 
 // wear detect
-#define CAP_WEAR_THRESHOLD_HIGH1            8000
+#define CAP_WEAR_THRESHOLD_HIGH1            70000
 #define CAP_WEAR_THRESHOLD_HIGH2            8000
-#define CAP_WEAR_THRESHOLD_LOW1             6000
+#define CAP_WEAR_THRESHOLD_LOW1             50000
 #define CAP_WEAR_THRESHOLD_LOW2             6000
-#define CAP_WEAR_TWOPAD_THRESHOLD1          10000
+#define CAP_WEAR_TWOPAD_THRESHOLD1          50000
 #define CAP_WEAR_TWOPAD_STATE_WIN1          12
 #define CAP_WEAR_EAR_ON_STATE_WIN           15
 #define CAP_WEAR_EAR_OFF_STATE_WIN          12
-#define CAP_WEAR_OFFSET0_UPDATE_THRESHOLD   1500
-#define CAP_WEAR_OFFSET1_UPDATE_THRESHOLD   1500
+#define CAP_WEAR_OFFSET0_UPDATE_THRESHOLD   4000
+#define CAP_WEAR_OFFSET1_UPDATE_THRESHOLD   4000
 #define CAP_WEAR_JUMP_THRESHOLD1            200000
 #define CAP_WEAR_JUMP_THRESHOLD2            200000
 #define CAP_WEAR_ON_DELAY_MSE_TH            200

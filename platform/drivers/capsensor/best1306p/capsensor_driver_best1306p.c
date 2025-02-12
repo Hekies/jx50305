@@ -57,7 +57,7 @@ uint16_t capsensor_samp_fs_get(void)
 
 uint8_t capsensor_ch_map_get(void)
 {
-    return (CAP_CH0 | CAP_CH1 | CAP_CH2 | CAP_CH3 | CAP_CH4);
+    return (CAP_CH2 | CAP_CH3);
 }
 
 void capsensor_gpio_init(void)

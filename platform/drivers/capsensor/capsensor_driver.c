@@ -60,8 +60,10 @@ const TouchConfig cap_touch_config=
 const WearConfig cap_wear_config=
 {
 #ifdef PRODUCT_PM136
-    .wear_detect_channel_0             = WORKING_CH2,
-    .wear_reference_channel_0          = WORKING_CH3,
+    .wear_detect_channel_0             = WORKING_CH0,
+    .wear_detect_channel_1             = WORKING_NULL,
+    .wear_reference_channel_0          = WORKING_CH1,
+    .wear_reference_channel_1          = WORKING_NULL,
 #else
     .wear_detect_channel_0             = WORKING_CH1,
     .wear_detect_channel_1             = WORKING_CH2,
