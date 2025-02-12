@@ -57,6 +57,8 @@ void device_process_10s(void)
 {
     DEVICE_TRACE(1, "%s, %d", __func__, __LINE__);
     device_msg_send(POWER_EVENT_HEART, NULL, 0);
+#ifndef PRODUCT_PM136
     ux_bt_auto_poweroff_check_event();
+#endif /*PRODUCT_PM136*/
 }
 
