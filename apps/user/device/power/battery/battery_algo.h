@@ -84,7 +84,7 @@ void battery_sync_voltage_soc(BATTERY_MEASURE_DATA_T *data);
 
 void battery_update_soc(BATTERY_UPDATE_TYPE type, BATTERY_MEASURE_DATA_T *data);
 
-#ifdef PRODUCT_LAVA
+#ifdef PRODUCT_PM136
 void ux_set_charge_full_state(bool state);
 bool ux_get_charge_full_state(void);
 uint8_t ux_get_charge_full_soc(void);

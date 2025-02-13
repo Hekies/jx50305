@@ -217,7 +217,7 @@ static int32_t battery_calculate_delta_soc(int32_t current, int32_t time)
     return (int32_t)(current * time * BATTERY_SOC_PERCENT * BATTERY_SOC_COEFF / \
         g_battery_data->capacity / BATTERY_HOUR_TO_S);
 }
-#ifdef PRODUCT_LAVA
+#ifdef PRODUCT_PM136
 static bool charge_full_state = false;
 void ux_set_charge_full_state(bool state)
 {

@@ -49,6 +49,7 @@ typedef enum {
     BOX_UART_VHOUSE_CMD_CLOSE_WINDOW = 0x08,//关盖指令
     BOX_UART_VHOUSE_CMD_OPEN_WINDOW = 0x09,//开盖指令
     BOX_UART_VHOUSE_CMD_CLOSE_WIN_GET_VBAT = 0x0A,//充电仓获取耳机电量
+    BOX_UART_VHOUSE_CMD_CLOSE_WIN_GET_EAR_CHARGE_STATE = 0x30,//充电仓获取耳机是否充满
     BOX_UART_VHOUSE_CMD_SYS_RST = 0xFF,//充电仓给耳机发复位
     BOX_UART_VHOUSE_CMD_GET_COUNTRY_CODE = 0x90,//充电仓获取耳机国家码
     BOX_UART_VHOUSE_CMD_SET_COUNTRY_CODE = 0x91,//充电池设置耳机国家码
@@ -120,6 +121,13 @@ typedef struct {
     uint8_t len;
     uint8_t *data;
 }BOX_ANALYSIS_TYPE_T;
+
+typedef enum
+{
+    FULL_CHARGE = 1,
+    UNFULL_CHARGE = 2,
+    NTC_PROTECT = 3,
+} EAR_CHARGE_STATE_T;
 
 typedef enum
 {
