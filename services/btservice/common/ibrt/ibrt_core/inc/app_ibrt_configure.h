@@ -19,7 +19,11 @@
 #define  IBRT_UI_ROLE_SWITCH_TIME_THRESHOLD                         (2)  //
 #define  IBRT_UI_ROLE_SWITCH_THRESHOLD_WITH_RSSI                    (10) //dbm
 
+#ifdef SDK_WITH_USER_PROGRAM
+#define  IBRT_UI_RECONNECT_MOBILE_MAX_TIMES                 (60)
+#else
 #define  IBRT_UI_RECONNECT_MOBILE_MAX_TIMES                 (20)
+#endif /*SDK_WITH_USER_PROGRAM*/
 #define  IBRT_UI_RECONNECT_IBRT_MAX_TIMES                   (20)
 
 #define  IBRT_MOBILE_PAGE_TIMEOUT                           (0x2000)

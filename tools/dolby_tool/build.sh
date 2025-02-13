@@ -32,6 +32,7 @@ build_cmd="make T=best1306p -j40 DEBUG=1  \
 	SPEECH_TX_3MIC_NS=0 USER_DOLBY_CFG=0 BOX_V3_BASEUS=1 \
 	CHIP_CAPSENSOR_VER=4 CAPSENSOR_FP_MODE=1 CAPSENSOR_MEDIAN_FILTERING=1 \
 	CAPSENSOR_SPP_SERVER=1 \
+	FAST_TIMER_COMPENSATE=1 \
 "
 
 #-------------------------------------------------------------------------------------------------------------------------
