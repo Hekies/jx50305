@@ -108,7 +108,7 @@ static uint32_t bes1306p_chg_set_params(CHARGE_PARAMS_T *charge_params)
     } else {
         TRACE(0,"bes1306 chg 2c.\n");
         hal_iomux_init((struct HAL_IOMUX_PIN_FUNCTION_MAP *)&gpio_charge_cfg1, 1);
-        hal_gpio_pin_set_dir((enum HAL_GPIO_PIN_T)gpio_charge_cfg1.pin, HAL_GPIO_DIR_IN, 0);
+        hal_gpio_pin_set_dir((enum HAL_GPIO_PIN_T)gpio_charge_cfg1.pin, HAL_GPIO_DIR_OUT, 0);
 #ifndef PRODUCT_PM136
         hal_iomux_init((struct HAL_IOMUX_PIN_FUNCTION_MAP *)&gpio_charge_cfg0, 1);
         hal_gpio_pin_set_dir((enum HAL_GPIO_PIN_T)gpio_charge_cfg0.pin, HAL_GPIO_DIR_OUT, 0);
