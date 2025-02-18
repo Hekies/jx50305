@@ -44,9 +44,6 @@ static BOX_ANALYSIS_TYPE_T g_box_data = {
 
 static BOX_ANALYSIS_TYPE_T user_box_uart_data_handle(uint8_t valid_head, uint8_t *buf, uint8_t len)
 {
-    // uint8_t head_h = 0;
-    // uint8_t head_l = 0;
-    // uint16_t head = 0;
     uint8_t id = 0;
     uint8_t cmd = 0;
     uint8_t datalen = 0;
@@ -66,9 +63,6 @@ static BOX_ANALYSIS_TYPE_T user_box_uart_data_handle(uint8_t valid_head, uint8_t
 		return g_box_data;
 	}
 
-    // head_h = *(buf + valid_head);
-    // head_l = *(buf + valid_head + 1);
-    // head = ((head_h<<8) | head_l);
     id = *(buf + valid_head + 2);
     cmd = *(buf + valid_head + 3);
     datalen = *(buf + valid_head + 4);
@@ -78,10 +72,12 @@ static BOX_ANALYSIS_TYPE_T user_box_uart_data_handle(uint8_t valid_head, uint8_t
     TRACE(0, "data_len:%d", (len - 6));
 
     if (len > 20) {
+        TRACE(0, "user_box_uart_data_handle len error");
         return g_box_data;
     }
 
     if (id != 0xFF) {
+        TRACE(0, "user_box_uart_data_handle id error");
         return g_box_data;
     }
     g_box_data.id = ID_BASEUS_BOX;
@@ -93,6 +89,7 @@ static BOX_ANALYSIS_TYPE_T user_box_uart_data_handle(uint8_t valid_head, uint8_t
     } else if (data[0] == BOX_SEND_RIGHT_LEFT) {
         g_box_data.side = SIDE_BOTH;
     } else {
+        TRACE(0, "user_box_uart_data_handle side error");
         return g_box_data;
     }
     g_box_data.cmd = (user_box_uart_cmd)cmd;

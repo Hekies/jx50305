@@ -409,10 +409,110 @@ static bool box_cmd_handle(BOX_ANALYSIS_TYPE_T receive_cmd, uint8_t *data, uint8
     return true;
 }
 
-#ifndef BOX_V3_BASEUS
 static bool fac_cmd_handle(BOX_ANALYSIS_TYPE_T receive_cmd, uint8_t *data, uint8_t *len)
 {
+    TRACE(0, "fac_cmd_handle");
     switch(receive_cmd.cmd) {
+#ifdef BOX_V3_BASEUS
+        case FACTORY_UART_GET_RIGHT_LEFT_ADDR_AND_TWS_ADDR:
+            break;
+
+        case FACTORY_UART_CAPSENSOR_WEAR_AUTO_PLAY:
+            *(data + BOX_ACK_DATA_POS) = receive_cmd.side;
+            *len = 1;
+            break;
+
+        case FACTORY_UART_TEST_MIC:
+            *(data + BOX_ACK_DATA_POS) = receive_cmd.side;
+            *len = 1;
+            break;
+
+        case FACTORY_UART_CAPSENSOR_WEAR_ENABLE:
+            break;
+
+        case FACTORY_UART_CAPSENSOR_WEAR_STATUS:
+            break;
+
+        case FACTORY_UART_TOUCH_FUNC_ENABLE:
+            break;
+
+        case FACTORY_UART_DOLBY_MODE_SWITCH:
+            break;
+
+        case FACTORY_UART_LOW_LATENCY_ENABLE:
+            break;
+
+        case FACTORY_UART_AUDIO_BASS_ENHANCER_ENABLE:
+            break;
+
+        case FACTORY_UART_SPEECH_TX_2MIC_NS8_ENABLE:
+            break;
+
+        case FACTORY_UART_SHIP_MODE_ENABLE:
+            power_cmd_tmode(POWER_ENTER_SHIPMODE);
+            *(data + BOX_ACK_DATA_POS) = receive_cmd.side;
+            *len = 1;
+            break;
+
+        case FACTORY_UART_GET_BT_ADDR:
+            break;
+
+        case FACTORY_UART_GET_SW_VERSION:
+            break;
+
+        case FACTORY_UART_GET_NTC_VALUE:
+            break;
+
+        case FACTORY_UART_GET_EAR_BATTERY_VALUE:
+            break;
+
+        case FACTORY_UART_SHUTDOWN:
+            ux_power_off(PROTECT_POWER_OFF);
+            *(data + BOX_ACK_DATA_POS) = receive_cmd.side;
+            *len = 1;
+            break;
+        
+        case FACTORY_UART_DUT:
+            system_event_send(UX_DUT_EVENT);
+            *(data + BOX_ACK_DATA_POS) = receive_cmd.side;
+            *len = 1;
+            break;
+
+        case FACTORY_UART_RESET:
+            ux_power_reset(NORMAL_RESET);
+            *(data + BOX_ACK_DATA_POS) = receive_cmd.side;
+            *len = 1;
+            break;
+
+        case FACTORY_UART_CLEAR_TWS_RECORD:
+            break;
+
+        case FACTORY_UART_GET_TWS_RECORD:
+            break;
+
+        case FACTORY_UART_FACTORY_RESET:
+            break;
+
+        case FACTORY_UART_PAIRING:
+            system_event_send(UX_BT_PAIRING_EVENT);
+            *(data + BOX_ACK_DATA_POS) = receive_cmd.side;
+            *len = 1;
+            break;
+
+        case FACTORY_UART_DRC_ENABLE:
+            break;
+
+        case FACTORY_UART_EQ_ENABLE:
+            break;
+
+        case FACTORY_UART_DLD_CMD:
+            if (*(receive_cmd.data + 1) == 0x01) {
+                system_event_send(UX_DLD_EVENT);
+            }
+            *(data + BOX_ACK_DATA_POS) = receive_cmd.side;
+            *len = 1;
+            break;
+#else
         case FACTORY_UART_DUT_CMD:
             system_event_send(UX_DUT_EVENT);
             *data = 0x7d;
@@ -451,6 +551,7 @@ static bool fac_cmd_handle(BOX_ANALYSIS_TYPE_T receive_cmd, uint8_t *data, uint8
             *data = 0x7d;
             *len = 1;
             break;
+#endif
         default:
             return false;
             break;
@@ -458,6 +559,7 @@ static bool fac_cmd_handle(BOX_ANALYSIS_TYPE_T receive_cmd, uint8_t *data, uint8
     return true;
 }
 
+#ifndef BOX_V3_BASEUS
 static bool faclog_cmd_handle(BOX_ANALYSIS_TYPE_T receive_cmd, uint8_t *data, uint8_t *len)
 {
     switch(receive_cmd.cmd) {
@@ -504,10 +606,9 @@ void ux_receive_from_box(uint8_t *data, uint8_t lenth)
         send_box.len = 0;
         send_box.data = pdata;
 
-        
-        
 #ifdef BOX_V3_BASEUS
         BOX_TRACE(0, "ux_receive_from_box id:[0x%02x], cmd:[0x%02x], side:[0x%02x], len:[0x%02x]", receive_box.id, receive_box.cmd, receive_box.side, receive_box.len);
+        BOX_TRACE(0, "send_box.side side:[0x%02x]", send_box.side);
 #else
         BOX_TRACE(0, "ux_receive_from_box 0x%2x, 0x%2x, 0x%2x", receive_box.cmd, receive_box.side, receive_box.len);
 #endif
@@ -515,19 +616,19 @@ void ux_receive_from_box(uint8_t *data, uint8_t lenth)
             return;
         }
         
-#ifndef BOX_V3_BASEUS
-        if (receive_box.cmd >= BOX_UART_CMD_START && receive_box.cmd <= BOX_UART_CMD_END)
-#endif
-        {
+        if (receive_box.cmd >= BOX_UART_CMD_START && receive_box.cmd <= BOX_UART_CMD_END) {
             if (receive_box.side != send_box.side) {
-                return;
+                // return;
             }
             result = box_cmd_handle(receive_box, send_box.data, &send_box.len);
+        } else if (receive_box.cmd >= FACTORY_UART_CMD_START && receive_box.cmd <= FACTORY_UART_CMD_END) {
+            if (receive_box.side != send_box.side) {
+                receive_box.side = send_box.side;
+            }
+            result = fac_cmd_handle(receive_box, send_box.data, &send_box.len);
         }
 #ifndef BOX_V3_BASEUS
-        else if (receive_box.cmd >= FACTORY_UART_CMD_START && receive_box.cmd <= FACTORY_UART_CMD_END) {
-            result = fac_cmd_handle(receive_box, send_box.data, &send_box.len);
-        } else if (receive_box.cmd >= FACTORY_LOG_UART_CMD_START && receive_box.cmd <= FACTORY_LOG_UART_CMD_END) {
+        else if (receive_box.cmd >= FACTORY_LOG_UART_CMD_START && receive_box.cmd <= FACTORY_LOG_UART_CMD_END) {
             result = faclog_cmd_handle(receive_box, send_box.data, &send_box.len);
         }
 #endif
