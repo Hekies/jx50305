@@ -12,8 +12,6 @@
 #include "gpio_config.h"
 #include "pmu.h"
 
-
-
 void gpio_charger_irq_int(gpio_irq_callback_t gpio_irq_handler)
 {
 	static const struct HAL_IOMUX_PIN_FUNCTION_MAP hal_gpio_cfg[] = {
@@ -30,6 +28,9 @@ void gpio_charger_irq_int(gpio_irq_callback_t gpio_irq_handler)
     hal_gpio_setup_irq((enum HAL_GPIO_PIN_T)hal_gpio_cfg[0].pin, &gpiocfg);
 }
 
+struct HAL_IOMUX_PIN_FUNCTION_MAP ldo_gpio_cfg = {
+    HAL_IOMUX_PIN_P0_5, HAL_IOMUX_FUNC_AS_GPIO, HAL_IOMUX_PIN_VOLTAGE_VIO, HAL_IOMUX_PIN_PULLUP_ENABLE
+};
 
 const struct HAL_IOMUX_PIN_FUNCTION_MAP scl_gpio_cfg = {
 #ifdef PRODUCT_PM136
@@ -50,11 +51,15 @@ const struct HAL_IOMUX_PIN_FUNCTION_MAP sda_gpio_cfg = {
 #ifdef PRODUCT_PM136
 void gsensor_i2c_init(void)
 {
+    TRACE(0,"i2c_init");
     hal_iomux_init((struct HAL_IOMUX_PIN_FUNCTION_MAP *)&scl_gpio_cfg, 1);
     hal_iomux_init((struct HAL_IOMUX_PIN_FUNCTION_MAP *)&sda_gpio_cfg, 1);
 
     hal_gpio_pin_set_dir((enum HAL_GPIO_PIN_T)scl_gpio_cfg.pin, HAL_GPIO_DIR_OUT, 1);
     hal_gpio_pin_set_dir((enum HAL_GPIO_PIN_T)sda_gpio_cfg.pin, HAL_GPIO_DIR_OUT, 1);
+
+    hal_iomux_init((struct HAL_IOMUX_PIN_FUNCTION_MAP *)&ldo_gpio_cfg, 1);
+    hal_gpio_pin_set_dir((enum HAL_GPIO_PIN_T)ldo_gpio_cfg.pin, HAL_GPIO_DIR_OUT, 1);
 }
 
 const struct HAL_IOMUX_PIN_FUNCTION_MAP gsensor_irq_gpio_cfg = {
@@ -88,7 +93,7 @@ uint32_t i2c_reset(void)
 {
 	uint32_t ret = 0;
 	
-    TRACE(0,"iic_rest");
+    TRACE(0,"i2c_rest");
     for(int i = 0; i < 10; i++)
     {
         if (scl_gpio_cfg.pin != HAL_IOMUX_PIN_NUM)

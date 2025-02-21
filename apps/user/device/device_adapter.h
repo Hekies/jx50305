@@ -45,6 +45,16 @@ typedef enum {
 #endif
     CAP_MSG_END,
 
+    GSR_MSG_START,
+    GSR_INIT = GSR_MSG_START, // 31
+    GSR_OPEN,
+    GSR_CLOSE,
+    GSR_GET_DATA,
+    GSR_STATUS_DETECT,
+    GSR_INTERRUPT,
+    GSR_TIME_OUT,
+    GSR_MSG_END,
+
 }DEVICE_MSG_TYPE_T;
 
 typedef enum {

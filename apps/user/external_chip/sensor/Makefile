@@ -10,5 +10,6 @@ obj-y += capsensor/
 endif
 
 ifeq ($(PRODUCT_PM136), 1)
-#obj-y += stk8327/
+obj-y += gsensor/
 endif
+

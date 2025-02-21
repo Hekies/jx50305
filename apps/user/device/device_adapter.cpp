@@ -3,6 +3,7 @@
 #include "power_public.h"
 #include "device_adapter.h"
 #include "capsensor.h"
+#include "gsensor.h"
 #include "charge.h"
 #include "ux_bt.h"
 
@@ -25,6 +26,9 @@ uint32_t device_msg_handle(APP_DEVICE_MSG_BLOCK *msg)
         cap_msg_handle((uint8_t)msg->msg_body.type, msg->msg_body.value, msg->msg_body.len);
     }
 #endif
+    else if (msg->msg_body.type >= GSR_MSG_START && msg->msg_body.type <= GSR_MSG_END) {
+        gsensor_msg_handle((uint8_t)msg->msg_body.type, msg->msg_body.value, msg->msg_body.len);
+    }
     return 0;
 }
 
@@ -44,8 +48,9 @@ void device_msg_init(void)
 
 int device_init(void)
 {
+    device_msg_send(GSR_INIT, NULL, 0);
     device_msg_send(POWER_INIT, NULL, 0);
-	return 0;
+    return 0;
 }
 
 void device_capsensor_init(void)

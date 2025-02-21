@@ -20,6 +20,8 @@ subdir-ccflags-y += -Iapps/user/adapter/debug \
                     -Iapps/user/device/power \
                     -Iapps/user/device/power/adapter \
                     -Iapps/user/device/power/charge \
-					-Iapps/user/device/sensor \
-					-Iapps/user/device/sensor/capsensor \
-					-Iapps/user/ux
+                    -Iapps/user/device/sensor \
+                    -Iapps/user/device/sensor/capsensor \
+                    -Iapps/user/device/sensor/gsensor \
+                    -Iapps/user/ux
+

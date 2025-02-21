@@ -8,3 +8,5 @@ obj-y := $(obj-y:.S=.o)
 ifeq ($(USER_CAPSENSOR_CFG), 1)
 obj-y += capsensor/
 endif
+obj-y += gsensor/
+

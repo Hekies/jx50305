@@ -24,6 +24,7 @@
 #include "cmsis_os.h"
 #include "gpio_config.h"
 
+#define I2C_CHANNEL HAL_I2C_ID_4
 #ifdef I2C_CHANNEL
 
 static struct HAL_I2C_CONFIG_T i2c_config = {
@@ -36,11 +37,8 @@ static struct HAL_I2C_CONFIG_T i2c_config = {
     .addr_as_slave = 0,
 };
 
-
-
 #define BUFFER_SIZE_MAX         128
 static uint8_t buffer[BUFFER_SIZE_MAX] = {0};
-
 
 int i2c_reg_read_with_len(uint32_t device_addr, uint8_t reg, uint8_t *val, uint16_t len)
 {
@@ -62,7 +60,7 @@ int i2c_reg_read_with_len(uint32_t device_addr, uint8_t reg, uint8_t *val, uint1
     ret = hal_i2c_recv(I2C_CHANNEL, device_addr, buffer, 1, len, HAL_I2C_RESTART_AFTER_WRITE, 0, 0);
     if (ret)
     {
-        TRACE(0, "%s:i2c recv failed,ret = %x", __func__, ret);
+        TRACE(0, "%s:i2c recv failed, chn:%d dev:%d reg:%d ret = %x", __func__, I2C_CHANNEL, device_addr, reg, ret);
         hal_i2c_close(I2C_CHANNEL);
         return ret;
     }
@@ -111,7 +109,6 @@ int i2c_reg_write_with_len(uint32_t device_addr, uint8_t reg, uint8_t *val, uint
     return 0;
 }
 
-
 int i2c_write_data(unsigned char add, unsigned char reg, unsigned char *data, unsigned char length)
 {
     int32_t ret = 0;
@@ -127,8 +124,6 @@ int i2c_write_data(unsigned char add, unsigned char reg, unsigned char *data, un
 
     return ret;
 }
-
-
 
 int i2c_read_data(unsigned char add, unsigned char reg, unsigned char *data, unsigned char length)
 {
@@ -147,3 +142,28 @@ int i2c_read_data(unsigned char add, unsigned char reg, unsigned char *data, uns
 
 #endif
 
+#ifdef ANALOG_IIC
+static const struct HAL_GPIO_I2C_CONFIG_T gpio_i2c = {
+    .scl = HAL_IOMUX_PIN_P1_0,
+    .sda = HAL_IOMUX_PIN_P1_1,
+    .speed = 100
+};
+
+int gpio_i2c_open()
+{
+    return hal_gpio_i2c_open(&gpio_i2c);
+}
+
+uint32_t gpio_i2c_write_data(uint8_t addr, uint8_t reg, uint8_t *data, uint16_t length)
+{
+    uint8_t buf[64] = {0};
+    buf[0] = reg;
+    memcpy(buf + 1, data, length);
+    return hal_gpio_i2c_simple_send(&gpio_i2c, addr, buf, strlen((const char *)buf));
+}
+
+uint32_t gpio_i2c_read_data(uint8_t addr, uint8_t reg, uint8_t *data, uint16_t length)
+{
+    return hal_gpio_i2c_simple_recv(&gpio_i2c, addr, &reg, 1, data, length);
+}
+#endif

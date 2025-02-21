@@ -24,6 +24,8 @@ void gpio_ntc_pwr_set(uint8_t put_out);
 
 #ifdef PRODUCT_PM136
 void gsensor_i2c_init(void);
+void gsensor_irq_init(void);
+void gsensor_irq_set(gpio_irq_callback_t gpio_irq_handler, enum USER_GPIO_IRQ_POLARITY_T polarity);
 #endif
 
 #ifdef __cplusplus

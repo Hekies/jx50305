@@ -8,6 +8,7 @@ obj-y := $(obj-y:.S=.o)
 obj-y += bes1306p/
 
 subdir-ccflags-y += -Iapps/user/adapter/bsp/i2c \
-					-Iapps/user/device \
+                    -Iapps/user/device \
                     -Iapps/user/device/sensor \
                     -Iapps/user/device/sensor/capsensor
+
