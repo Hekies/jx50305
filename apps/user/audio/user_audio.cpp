@@ -182,6 +182,27 @@ static void audio_control_a2dp_process(uint8_t type)
     }
 }
 
+extern "C" int32_t bt_sco_chain_bypass_tx_algo(uint32_t sel_ch);
+void SetMicResponse(factory_mic_code_e mic)
+{
+    TRACE(0, "SetMicResponse mic:%d", mic);
+    switch(mic)
+    {
+        case MIC_TEST_TALK://单测TALK MIC
+            {
+                bt_sco_chain_bypass_tx_algo(0x0);
+            }
+            break;
+        case MIC_TEST_FF://单测FF MIC
+            {
+                bt_sco_chain_bypass_tx_algo(0x1);
+            }
+            break;
+        default:
+            break;
+    } 
+}
+
 factory_mic_code_e audio_sco_get_factory_select_mic(void)
 {
     return factory_mic;
