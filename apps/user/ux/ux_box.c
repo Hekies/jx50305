@@ -415,6 +415,15 @@ static bool fac_cmd_handle(BOX_ANALYSIS_TYPE_T receive_cmd, uint8_t *data, uint8
     switch(receive_cmd.cmd) {
 #ifdef BOX_V3_BASEUS
         case FACTORY_UART_GET_RIGHT_LEFT_ADDR_AND_TWS_ADDR:
+            *(data + BOX_ACK_DATA_POS) = receive_cmd.side;
+            ux_bt_get_bt_mac_addr(data + BOX_ACK_DATA_POS+1);
+            ux_bt_get_peer_mac_address(data + BOX_ACK_DATA_POS+7);
+            if(receive_cmd.side == SIDE_RIGHT){
+                ux_bt_get_bt_mac_addr(data + BOX_ACK_DATA_POS+13);
+            } else {
+                ux_bt_get_peer_mac_address(data + BOX_ACK_DATA_POS+13);
+            }
+            *len = 19;
             break;
 
         case FACTORY_UART_CAPSENSOR_WEAR_AUTO_PLAY:
