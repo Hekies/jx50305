@@ -182,6 +182,7 @@ static void audio_control_a2dp_process(uint8_t type)
     }
 }
 
+#ifdef SDK_WITH_USER_PROGRAM
 extern "C" int32_t bt_sco_chain_bypass_tx_algo(uint32_t sel_ch);
 void SetMicResponse(factory_mic_code_e mic)
 {
@@ -202,6 +203,7 @@ void SetMicResponse(factory_mic_code_e mic)
             break;
     } 
 }
+#endif
 
 factory_mic_code_e audio_sco_get_factory_select_mic(void)
 {

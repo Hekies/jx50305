@@ -194,7 +194,12 @@ void ux_box_data_code_handle(uint8_t *buf, uint8_t *lenth, BOX_ANALYSIS_TYPE_T b
         } else {
             buf[5] = LEFT_REPLY_BOX;
         }
-        memcpy((buf + 6), (box.data + 1), (box.len - 1));
+
+        if(box.cmd != FACTORY_UART_CAPSENSOR_WEAR_STATUS){
+            memcpy((buf + 6), (box.data + 1), (box.len - 1));
+        } else {
+            memcpy((buf + 5), box.data, box.len);
+        }
     }
 
     TRACE(0, "[ux_box_data_code_handle] [0]");

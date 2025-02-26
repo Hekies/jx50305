@@ -440,24 +440,41 @@ static bool fac_cmd_handle(BOX_ANALYSIS_TYPE_T receive_cmd, uint8_t *data, uint8
             break;
 
         case FACTORY_UART_CAPSENSOR_WEAR_ENABLE:
+            *(data + BOX_ACK_DATA_POS) = receive_cmd.side;
+            *len = 1;
             break;
 
         case FACTORY_UART_CAPSENSOR_WEAR_STATUS:
+            *(data + BOX_ACK_DATA_POS) = 1;
+            *(data + BOX_ACK_DATA_POS + 1) = 1;
+            *(data + BOX_ACK_DATA_POS + 2) = 1;
+            *len = 3;
             break;
 
         case FACTORY_UART_TOUCH_FUNC_ENABLE:
+            *(data + BOX_ACK_DATA_POS) = receive_cmd.side;
+            *(data + BOX_ACK_DATA_POS + 1 )= 1;
+            *len = 2;
             break;
 
         case FACTORY_UART_DOLBY_MODE_SWITCH:
+            *(data + BOX_ACK_DATA_POS) = receive_cmd.side;
+            *len = 1;
             break;
 
         case FACTORY_UART_LOW_LATENCY_ENABLE:
+            *(data + BOX_ACK_DATA_POS) = receive_cmd.side;
+            *len = 1;
             break;
 
         case FACTORY_UART_AUDIO_BASS_ENHANCER_ENABLE:
+            *(data + BOX_ACK_DATA_POS) = receive_cmd.side;
+            *len = 1;
             break;
 
         case FACTORY_UART_SPEECH_TX_2MIC_NS8_ENABLE:
+            *(data + BOX_ACK_DATA_POS) = receive_cmd.side;
+            *len = 1;
             break;
 
         case FACTORY_UART_SHIP_MODE_ENABLE:
@@ -467,15 +484,29 @@ static bool fac_cmd_handle(BOX_ANALYSIS_TYPE_T receive_cmd, uint8_t *data, uint8
             break;
 
         case FACTORY_UART_GET_BT_ADDR:
+            *(data + BOX_ACK_DATA_POS) = receive_cmd.side;
+            ux_bt_get_bt_mac_addr(data + BOX_ACK_DATA_POS+1);
+            *len = 7;
             break;
 
         case FACTORY_UART_GET_SW_VERSION:
+            *(data + BOX_ACK_DATA_POS) = receive_cmd.side;
+
+            *len = 7;
             break;
 
         case FACTORY_UART_GET_NTC_VALUE:
+            *(data + BOX_ACK_DATA_POS) = receive_cmd.side;
+            *(data + BOX_ACK_DATA_POS+1)=25;
+            *len = 2;
             break;
 
         case FACTORY_UART_GET_EAR_BATTERY_VALUE:
+            *(data + BOX_ACK_DATA_POS) = receive_cmd.side;
+            *(data + BOX_ACK_DATA_POS+1)=90;
+            *(data + BOX_ACK_DATA_POS+2)=10;
+            *(data + BOX_ACK_DATA_POS+3)=36;
+            *len = 4;
             break;
 
         case FACTORY_UART_SHUTDOWN:
@@ -497,12 +528,19 @@ static bool fac_cmd_handle(BOX_ANALYSIS_TYPE_T receive_cmd, uint8_t *data, uint8
             break;
 
         case FACTORY_UART_CLEAR_TWS_RECORD:
+            *(data + BOX_ACK_DATA_POS) = receive_cmd.side;
+            *len = 1;
             break;
 
         case FACTORY_UART_GET_TWS_RECORD:
+            *(data + BOX_ACK_DATA_POS) = receive_cmd.side;
+
+            *len = 7;
             break;
 
         case FACTORY_UART_FACTORY_RESET:
+            *(data + BOX_ACK_DATA_POS) = receive_cmd.side;
+            *len = 1;
             break;
 
         case FACTORY_UART_PAIRING:
@@ -512,9 +550,13 @@ static bool fac_cmd_handle(BOX_ANALYSIS_TYPE_T receive_cmd, uint8_t *data, uint8
             break;
 
         case FACTORY_UART_DRC_ENABLE:
+            *(data + BOX_ACK_DATA_POS) = receive_cmd.side;
+            *len = 1;
             break;
 
         case FACTORY_UART_EQ_ENABLE:
+            *(data + BOX_ACK_DATA_POS) = receive_cmd.side;
+            *len = 1;
             break;
 
         case FACTORY_UART_DLD_CMD:
