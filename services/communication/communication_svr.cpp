@@ -126,7 +126,7 @@ static const struct HAL_UART_CFG_T uart_cfg = {
     1152000,
 #else
 #ifdef SDK_WITH_USER_PROGRAM
-    19200,
+    9600,
 #else
     921600,
 #endif
