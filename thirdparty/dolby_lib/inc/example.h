@@ -1,0 +1,34 @@
+#ifndef EXAMPLE_H
+#define EXAMPLE_H
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+#include <stdio.h>
+#include <stddef.h>
+
+#if 1//def DOLBY_AUDIO_DAW_ENABLE
+enum{
+    DOLBY_MODE_DEFAULT = 0,
+    DOLBY_MODE_NATUAL,
+    DOLBY_MODE_MOVIE,
+
+    DOLBY_MODE_MAX
+};
+
+
+void dolby_audio_init(uint32_t sample_rate);
+void dolby_lwh_onoff(uint8_t sta);
+void dolby_audio_alog_process(uint8_t* buf, uint32_t len);
+void dolby_mode_set(uint8_t mode);
+void dolby_audio_free(void);
+void dolby_lwh_init(void);
+void dolby_audio_deinit(void);
+#endif
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif

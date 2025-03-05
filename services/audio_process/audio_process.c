@@ -73,6 +73,23 @@ Audio Flow:
 #include "dynamic_eq.h"
 #include "app_bt_stream.h"
 
+
+
+#ifdef DOLBY_AUDIO_DAW_ENABLE//DOLBY_AUDIO_ENABLE
+#include "example.h"
+#include "lwh.h"
+#include "app_audio.h"
+#if defined(BOLBY_AUDIO_DAW_ENABLE)
+#define DOLBY_SIZE (1024*140)
+#elif defined(DOLBY_AUDIO_DAW1P6_ENABLE)
+#define DOLBY_SIZE (1024*44)
+#endif
+
+#if defined(DOLBY_AUDIO_DAW_ENABLE)//defined(DOLBY_AUDIO_ENABLE)
+#define MINI_SIZE (1024*0)
+#endif
+#endif
+
 // Enable this to test AUDIO_CUSTOM_EQ with audiotools,
 // eq config from audiotools will be merge with default eq config.
 // #define TEST_AUDIO_CUSTOM_EQ
@@ -260,6 +277,16 @@ extern const BassEnhancerConfig audio_bass_enhancer_cfg;
 #define AUDIO_UPDATE_CFG
 #endif
 
+
+
+#ifdef __AUDIO_DOBLY__
+#define AUDIO_DOBLEY_NEEDED_SIZE (1024*36)
+#else
+#define AUDIO_DOBLEY_NEEDED_SIZE (0)
+#endif
+
+
+
 #ifdef __AUDIO_DRC__
 #define AUDIO_DRC_NEEDED_SIZE (1024*13)
 #else
@@ -316,12 +343,14 @@ extern const BassEnhancerConfig audio_bass_enhancer_cfg;
 StereoSurroundState * stereo_surround_st = NULL;
 #endif
 
-#define AUDIO_MEMORY_SIZE (AUDIO_DRC_NEEDED_SIZE + AUDIO_LIMITER_NEEDED_SIZE + AUDIO_REVERB_NEEDED_SIZE + AUDIO_STEREO_SORROUNDING_NEEDED_SIZE + AUDIO_BASS_ENHANCER_NEEDED_SIZE + + AUDIO_DYNAMIC_BOOST_NEEDED_SIZE + AUDIO_DYNAMIC_EQ_NEEDED_SIZE)
+#define  AUDIO_MEMORY_SIZE (AUDIO_DRC_NEEDED_SIZE + AUDIO_LIMITER_NEEDED_SIZE + AUDIO_REVERB_NEEDED_SIZE + AUDIO_STEREO_SORROUNDING_NEEDED_SIZE + AUDIO_BASS_ENHANCER_NEEDED_SIZE + + AUDIO_DYNAMIC_BOOST_NEEDED_SIZE + AUDIO_DYNAMIC_EQ_NEEDED_SIZE + AUDIO_DOBLEY_NEEDED_SIZE)
 #ifdef DIRAC_AUDIO_ENABLE
 #define DIRAC_SIZE (1024*48)
 #undef AUDIO_MEMORY_SIZE
-#define AUDIO_MEMORY_SIZE (AUDIO_DRC_NEEDED_SIZE + AUDIO_LIMITER_NEEDED_SIZE + AUDIO_REVERB_NEEDED_SIZE + AUDIO_STEREO_SORROUNDING_NEEDED_SIZE + AUDIO_BASS_ENHANCER_NEEDED_SIZE + DIRAC_SIZE + + AUDIO_DYNAMIC_BOOST_NEEDED_SIZE + AUDIO_DYNAMIC_EQ_NEEDED_SIZE)
+#define AUDIO_MEMORY_SIZE (AUDIO_DRC_NEEDED_SIZE + AUDIO_LIMITER_NEEDED_SIZE + AUDIO_REVERB_NEEDED_SIZE + AUDIO_STEREO_SORROUNDING_NEEDED_SIZE + AUDIO_BASS_ENHANCER_NEEDED_SIZE + DIRAC_SIZE + + AUDIO_DYNAMIC_BOOST_NEEDED_SIZE + AUDIO_DYNAMIC_EQ_NEEDED_SIZE + AUDIO_DOBLEY_NEEDED_SIZE)
+
 #endif
+
 
 #define SPEECH_MEMORY_SIZE (AUDIO_STEREO_SORROUNDING_NEEDED_SIZE2)
 
@@ -1389,6 +1418,11 @@ int SRAM_TEXT_LOC audio_process_run(uint8_t *buf, uint32_t len)
         ASSERT(0, "[%s] sw_ch_num(%d) or hw_ch_num(%d) is invalid", __FUNCTION__, audio_process.sw_ch_num, audio_process.hw_ch_num);
     }
 
+#ifdef DOLBY_AUDIO_DAW_ENABLE//DOLBY_AUDIO_ENABLE
+	dolby_audio_alog_process(buf,pcm_len);
+#endif
+
+
 #ifdef AUDIO_PROCESS_DUMP
         //for(int i=0;i<1024;i++)
         //    dump_buf[i] = buf32[2 * i+0]>>8;
@@ -1591,6 +1625,7 @@ int audio_process_open(enum AUD_SAMPRATE_T sample_rate, enum AUD_BITS_T sample_b
 #if AUDIO_MEMORY_SIZE > 0
     syspool_get_buff(&audio_process.audio_heap, AUDIO_MEMORY_SIZE);
     audio_heap_init(audio_process.audio_heap, AUDIO_MEMORY_SIZE);
+	TRACE(1,"[audio_process] AUDIO_MEMORY_SIZE=%d ", AUDIO_MEMORY_SIZE);
 #endif
 
 #if SPEECH_MEMORY_SIZE > 0
@@ -1623,6 +1658,16 @@ int audio_process_open(enum AUD_SAMPRATE_T sample_rate, enum AUD_BITS_T sample_b
 #ifdef VIRTUAL_SURROUND_UPDATE_CFG
     audio_process.virtual_surround_update = false;
 #endif
+#endif
+
+#ifdef DOLBY_AUDIO_DAW_ENABLE//DOLBY_AUDIO_ENABLE
+	//if(uictl.dolby_onoff_sta)
+	{
+		#if 1
+		dolby_audio_init(sample_rate);
+		#endif
+		//dolby_mode_set(uictl.dolby_mode);
+	}
 #endif
 
 #ifdef __AUDIO_DRC__
@@ -1937,6 +1982,10 @@ int audio_process_close(void)
 #ifdef DIRAC_AUDIO_ENABLE
     dirac_destroy();
     audio_free(dirac_memory);
+#endif
+
+#ifdef DOLBY_AUDIO_DAW_ENABLE//DOLBY_AUDIO_ENABLE
+	dolby_audio_deinit();
 #endif
 
 #if AUDIO_MEMORY_SIZE > 0

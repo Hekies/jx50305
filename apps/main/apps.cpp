@@ -57,6 +57,11 @@
 #include "earbud_ux_api.h"
 #include "bt_app_api.h"
 
+
+#include "lwh.h"
+
+
+
 #ifdef SUPPORT_SINGLE_WIRE_COM
 #include "communication_svr.h"
 #endif
@@ -2078,6 +2083,11 @@ static int app_sn_global_tag_handler(char *buf, unsigned int buf_len)
 }
 #endif
 
+
+//extern int dlb_setup_succeeded(void);
+extern "C" void lwh_static_init(void);
+extern "C" int dlb_setup_succeeded(void);
+
 int app_init(void)
 {
     app_sysfreq_req(APP_SYSFREQ_USER_APP_INIT, APP_SYSFREQ_208M);
@@ -2833,6 +2843,12 @@ osPriority formerPriority = osThreadGetPriority(app_thread_id);
 exit:
 #ifdef SDK_WITH_USER_PROGRAM
     bt_init_state_set();
+#endif
+#if 1
+	int dolby_dec = 0;
+	lwh_static_init();
+    dolby_dec = dlb_setup_succeeded();
+    TRACE(2,"[DOLBY]%s, dlb_setup_succeeded = %d", __func__, dolby_dec);
 #endif
 #ifdef MSD_MODE
     if (pwron_case == APP_BATTERY_OPEN_MODE_CHARGING_PWRON)

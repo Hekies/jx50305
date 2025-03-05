@@ -63,6 +63,26 @@ subdir-ccflags-y += \
 	-Iutils/kfifo 
 endif
 
+ifeq ($(DOLBY_AUDIO_DAW_ENABLE),1)
+#ccflags-y += -Ithirdparty/dolby_lib/inc
+#ccflags-y += -Ithirdparty/dolby_lib/lib
+#ccflags-y += -Ithirdparty/dolby_lib
+
+subdir-ccflags-y += -Ithirdparty/dolby_lib/inc
+subdir-ccflags-y += -Ithirdparty/dolby_lib/lib
+subdir-ccflags-y += -Ithirdparty/dolby_lib
+
+
+ccflags-y += -Ithirdparty/dolby_lib/inc
+ccflags-y += -Ithirdparty/dolby_lib/lib
+ccflags-y += -Ithirdparty/dolby_lib
+
+endif
+
+
+
+
+
 ifeq ($(HW_FIR_EQ_PROCESS),1)
 ccflags-y += -D__HW_FIR_EQ_PROCESS__
 endif

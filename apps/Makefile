@@ -122,6 +122,7 @@ subdir-ccflags-y += -Iapps/app_test/apptester \
 					-Iutils/list \
 					-Iutils/heap \
 					-Iservices/audio_manager \
+					-Ithirdparty/dolby_lib/inc \
 					-Iservices/multimedia/audio/process/filters/include\
 					-Ibthost/service/ble_app_new/inc  
 

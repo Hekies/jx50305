@@ -12,6 +12,9 @@ ifeq ($(SPEECH_TX_DTLN), 1)
 obj-y += tflite/
 endif
 
+obj-y += dolby_lib/
+obj-y += dolby_lib/lib/
+
 ifeq ($(THIRDPARTY_LIB),)
 THIRDPARTY_LIB := demo
 $(info demo)

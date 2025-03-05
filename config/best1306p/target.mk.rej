@@ -1,0 +1,19 @@
+diff a/config/best1306p/target.mk b/config/best1306p/target.mk	(rejected hunks)
+@@ -65,7 +65,7 @@ SW_IIR_PROMPT_EQ_PROCESS ?= 0
+ 
+ HW_DAC_IIR_EQ_PROCESS ?= 1
+ 
+-IIR_EQ_PROCESS_LR_2CH ?= 1
++IIR_EQ_PROCESS_LR_2CH ?= 0
+ 
+ HW_IIR_EQ_PROCESS ?= 0
+ 
+@@ -405,3 +405,7 @@ include $(srctree)/config/$(CHIP)/mem_config.mk
+ 
+ include $(srctree)/config/$(CHIP)/bt_config.mk
+ 
++export DOLBY_AUDIO_ENABLE ?= 1
++ifeq ($(DOLBY_AUDIO_ENABLE),1)
++include $(srctree)/config/$(CHIP)/dolby_config.mk
++endif
+\ No newline at end of file

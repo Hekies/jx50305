@@ -124,7 +124,7 @@ chmod 777 ./$tool_path/best_sign_v5_static
 chmod 777 ./$tool_path/rsa3072_private_key.pem
 chmod 777 ./$tool_path/bin_ota.sh
 
-python tools/generate_crc32_of_image.py $tool_path/best1306p.bin
+python2.7 tools/generate_crc32_of_image.py $tool_path/best1306p.bin
 mv $tool_path/best1306p.bin.converted.bin $tool_path/best1306p.bin
 
 cmse_cmd=$(sed -n "17p" "$txt_file")

@@ -1300,7 +1300,7 @@ static int32_t audio_cache_buffer[AUDIO_CACHE_LEN];
 extern int get_ibrt_ch(void);
 extern int32_t g_adj_eq;
 #endif
-
+extern void spatial_audio_app_run_if(unsigned char * data_ptr, int data_size, unsigned char role);
 FRAM_TEXT_LOC uint32_t bt_sbc_player_more_data(uint8_t *buf, uint32_t len)
 {
     POSSIBLY_UNUSED uint8_t nonType = bta_get_curr_a2dp_vender_codec_type();
@@ -1522,10 +1522,10 @@ if (stream_route_info.output_route_info)
         audio_process_run(buf, len);
 
 #if defined(SPA_AUDIO_ENABLE)
-        spatial_audio_app_run_if(buf,len,app_ibrt_if_get_ui_role());
+        //spatial_audio_app_run_if(buf,len,app_ibrt_if_get_ui_role());
 #ifdef SPA_AUDIO_SEC
-        tz_audio_process_stream_proc_handler(buf,len);
-        ree_audio_test_demo(buf,len);
+        //tz_audio_process_stream_proc_handler(buf,len);
+       // ree_audio_test_demo(buf,len);
 #endif
 #endif
 #if defined(IBRT) && !defined(FPGA)
@@ -2935,7 +2935,7 @@ static int bt_sbc_player(enum PLAYER_OPER_T on, enum APP_SYSFREQ_FREQ_T freq)
 #endif
             a2dp_audio_deinit();
 #if defined(SPA_AUDIO_ENABLE)
-        spatial_audio_app_deinit_if();
+       // spatial_audio_app_deinit_if();
 #ifdef SPA_AUDIO_SEC
         tz_audio_process_info_deinit();
 #endif
@@ -3619,7 +3619,7 @@ static int bt_sbc_player(enum PLAYER_OPER_T on, enum APP_SYSFREQ_FREQ_T freq)
 
         audio_process_open(stream_cfg.sample_rate, stream_cfg.bits, sw_ch_num, stream_cfg.channel_num, stream_cfg.data_size/stream_cfg.channel_num/(stream_cfg.bits <= AUD_BITS_16 ? 2 : 4)/2, bt_eq_buff, eq_buff_size);
 #if defined(SPA_AUDIO_ENABLE)
-        spatial_audio_app_init_if(stream_cfg.sample_rate,stream_cfg.bits,stream_cfg.channel_num,stream_cfg.data_size/sw_ch_num/(stream_cfg.bits <= AUD_BITS_16 ? 2 : 4)/2,(void*)app_audio_mempool_get_buff, app_ibrt_if_get_ui_role(), ((ibrt_ctrl_t *)app_tws_ibrt_get_bt_ctrl_ctx())->audio_chnl_sel);
+        //spatial_audio_app_init_if(stream_cfg.sample_rate,stream_cfg.bits,stream_cfg.channel_num,stream_cfg.data_size/sw_ch_num/(stream_cfg.bits <= AUD_BITS_16 ? 2 : 4)/2,(void*)app_audio_mempool_get_buff, app_ibrt_if_get_ui_role(), ((ibrt_ctrl_t *)app_tws_ibrt_get_bt_ctrl_ctx())->audio_chnl_sel);
 #ifdef SPA_AUDIO_SEC
         {
             tz_audio_process_info_t info;

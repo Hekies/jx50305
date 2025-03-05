@@ -520,7 +520,7 @@ static int32_t update_algo_cfg(uint32_t user_status, AncAssistConfig *cfg, Third
 	cfg->fb_howling_en = false;
 	cfg->psap_ns_en = false;
 	cfg->noise_en = false;
-	cfg->wind_en = true;
+	cfg->wind_en = false;
     cfg->noise_classify_en = false;
 	cfg->wind_single_mic_en = false;
 	cfg->pilot_en = false;

@@ -184,11 +184,11 @@ extern "C" {
 #define RAM_S_SIZE                              0x00037000
 #define RAM_NSC_SIZE                            0x08000
 #else
-#define RAM_S_SIZE                              0x00020000
-#define RAM_NSC_SIZE                            0x08000
+#define RAM_S_SIZE                              0x27000//0x0001f000//0x0002f000//0x0001f000//0x0002f000//0x0003f000//0x0001f000
+#define RAM_NSC_SIZE                            0x01000
 #endif
 #ifndef FLASH_S_SIZE
-#define FLASH_S_SIZE                            0x00080000
+#define FLASH_S_SIZE                            0x00080000//0x00040000//0x00080000
 #endif
 
 #undef RAM_BASE
@@ -203,9 +203,9 @@ extern "C" {
 #undef RAM_NORM_SIZE
 
 #define RAMCPX_BASE                             (RAMX0_BASE + RAM_S_SIZE + RAM_NSC_SIZE)
-#define RAMCPX_SIZE                             0x10000
+#define RAMCPX_SIZE                            0x8C00// 0xC800//0xD000//0x10000
 #define RAMCP_BASE                              (RAM0_BASE + RAM_S_SIZE + RAM_NSC_SIZE + RAMCPX_SIZE)
-#define RAMCP_SIZE                              0x40000
+#define RAMCP_SIZE                              0x38000//0x35800//0x2A800//0x25800//0x28000//0x40000
 #define RAM_NS_BASE                             (RAMCP_BASE + RAMCP_SIZE)
 #define RAMX_NS_BASE                            (RAMCPX_BASE + RAMCPX_SIZE + RAMCP_SIZE)
 #define RAM_NS_SIZE                             (RAM7_BASE + RAM7_SIZE - RAM_NORM_BASE)

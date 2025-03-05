@@ -85,11 +85,11 @@ static int security_get_efuse_setting(void)
     ret = pmu_get_security_value(&security);
 #ifdef SECURE_BOOT
     if (ret) {
-        USER_SECURE_ASSERT(0,"%s error ret = %d line %d",__func__,ret,__LINE__);
+     //   USER_SECURE_ASSERT(0,"%s error ret = %d line %d",__func__,ret,__LINE__);
         return ret;
     }
     security_value.reg = security.reg;
-    USER_SECURE_TRACE(0,"%s, Efus_Value = 0x%04X",__func__, security_value.reg);
+  //  USER_SECURE_TRACE(0,"%s, Efus_Value = 0x%04X",__func__, security_value.reg);
 #endif
 
     return ret;
@@ -216,7 +216,7 @@ static int security_get_flash_otp_key_base_addr(uint32_t * addr,uint32_t * lenth
 static int security_boot_jump_entry_check(void)
 {
 #ifdef SECURE_BOOT
-    USER_SECURE_TRACE(0,"%s enter mode : %d %d",__func__,security_value.root.security_en,security_value.root.mode);
+   // USER_SECURE_TRACE(0,"%s enter mode : %d %d",__func__,security_value.root.security_en,security_value.root.mode);
     if ((security_value.root.security_en) &&
     (security_value.root.mode == SECURE_BOOT_MODE_OTP_KEY)){
         uint32_t addr;
@@ -227,7 +227,7 @@ static int security_boot_jump_entry_check(void)
 
         ret = security_get_flash_otp_key_base_addr(&addr,&len);
         if(ret != 0){
-            USER_SECURE_ASSERT(0,"%s error ret = %d line %d",__func__,ret,__LINE__);
+         //   USER_SECURE_ASSERT(0,"%s error ret = %d line %d",__func__,ret,__LINE__);
         }
 
         addr = 0;//suggestion : secure-boot using key locate in otp offset 0 is better
@@ -236,11 +236,11 @@ static int security_boot_jump_entry_check(void)
 
         memcpy(&vendor_key[0], &((struct boot_struct_t *)scratch_buf)->key[0], MAX_KEY_LEN);
 
-        USER_SECURE_TRACE(0,"start verify max_key_len = %d code_size %d boot_strcut_len %d",MAX_KEY_LEN,flash_code_sig->code_size,len);
+       // USER_SECURE_TRACE(0,"start verify max_key_len = %d code_size %d boot_strcut_len %d",MAX_KEY_LEN,flash_code_sig->code_size,len);
 #ifdef CHIP_BEST1306
-        USER_SECURE_TRACE(0,"sig_type %d verify_func 0x%02x sig_addr 0x%02x verify_addr 0x%02x",security_value.root.sig_type,(uint32_t)export_fn_rom->verify_signature,(uint32_t)&flash_code_sig->sig[0],(uint32_t)(flash_code_sig + 1));
+       // USER_SECURE_TRACE(0,"sig_type %d verify_func 0x%02x sig_addr 0x%02x verify_addr 0x%02x",security_value.root.sig_type,(uint32_t)export_fn_rom->verify_signature,(uint32_t)&flash_code_sig->sig[0],(uint32_t)(flash_code_sig + 1));
 #else
-        USER_SECURE_TRACE(0,"sig_type %d verify_func 0x%02x sig_addr 0x%02x verify_addr 0x%02x",security_value.root.sig_type,(uint32_t)__export_fn_rom.verify_signature,(uint32_t)&flash_code_sig->sig[0],(uint32_t)(flash_code_sig + 1));
+       // USER_SECURE_TRACE(0,"sig_type %d verify_func 0x%02x sig_addr 0x%02x verify_addr 0x%02x",security_value.root.sig_type,(uint32_t)__export_fn_rom.verify_signature,(uint32_t)&flash_code_sig->sig[0],(uint32_t)(flash_code_sig + 1));
 #endif
         time[0] = hal_sys_timer_get();
 
@@ -255,14 +255,16 @@ static int security_boot_jump_entry_check(void)
 #endif
 
         if (ret) {
-            USER_SECURE_ASSERT(0,"%s error ret = %d line %d",__func__,ret,__LINE__);
+           // USER_SECURE_ASSERT(0,"%s error ret = %d line %d",__func__,ret,__LINE__);
             return -1;
         }
 
         time[1] = hal_sys_timer_get();
 
-        USER_SECURE_TRACE(1,"C-V: %u ms\r\n",
-            TICKS_TO_MS(time[1] - time[0]));
+        //USER_SECURE_TRACE(1,"C-V: %u ms\r\n",
+            //TICKS_TO_MS(time[1] - time[0]));
+          //  USER_SECURE_TRACE(1,"C-V: %u ms\r\n",
+         //   TICKS_TO_MS(time[1] - time[0]));
         }else{
             return -1;
         }
@@ -323,22 +325,22 @@ int user_secure_boot_check(void)
     uint32_t jump_entry = USER_SECURE_BOOT_JUMP_ENTRY_ADDR;
     jump_entry += hal_norflash_get_nc_base(SECURE_BOOT_CHAIN_FLASH_ID);
 
-    USER_SECURE_TRACE(1,"%s addr = 0x%02x 0x%02x ",__func__,USER_SECURE_BOOT_JUMP_ENTRY_ADDR,jump_entry);
+  //  USER_SECURE_TRACE(1,"%s addr = 0x%02x 0x%02x ",__func__,USER_SECURE_BOOT_JUMP_ENTRY_ADDR,jump_entry);
 
     security_get_flash_jump_entry_info(jump_entry);
 
     if((ret = security_boot_struct_jump_entry_check()) != 0){
-        USER_SECURE_TRACE(0,"security_boot_struct_jump_entry_check error");
+       // USER_SECURE_TRACE(0,"security_boot_struct_jump_entry_check error");
         goto error;
     }
 
     if((ret = security_get_efuse_setting()) != 0){
-        USER_SECURE_TRACE(0,"security_get_efuse_setting error");
+      //  USER_SECURE_TRACE(0,"security_get_efuse_setting error");
         goto error;
     }
 
     if((ret = security_boot_jump_entry_check()) != 0){
-        USER_SECURE_TRACE(0,"security_boot_jump_entry_check error");
+     //   USER_SECURE_TRACE(0,"security_boot_jump_entry_check error");
         goto error;
     }
 
@@ -348,7 +350,7 @@ int user_secure_boot_check(void)
 
     return 0;
 error:
-    USER_SECURE_TRACE(0,"%s secure boot check error ret = %d",__func__,ret );
+  //  USER_SECURE_TRACE(0,"%s secure boot check error ret = %d",__func__,ret );
     hal_trace_flush_buffer();
     pmu_shutdown();
 
@@ -367,7 +369,7 @@ void user_secure_checker(void)
         return ;
     }
 
-    USER_SECURE_ASSERT(user_secure_boot_valid, "user_secure !!!");
+  //  USER_SECURE_ASSERT(user_secure_boot_valid, "user_secure !!!");
     if (!user_secure_boot_valid){
         pmu_shutdown();
     }
@@ -381,16 +383,16 @@ int user_secure_boot_ota_check(uint32_t offset)
 #ifdef SECURE_BOOT
     uint32_t nc_addr = offset + hal_norflash_get_nc_base(SECURE_BOOT_CHAIN_FLASH_ID);
 
-    USER_SECURE_TRACE(1,"%s addr = 0x%02x 0x%02x ",__func__, offset, nc_addr);
+   // USER_SECURE_TRACE(1,"%s addr = 0x%02x 0x%02x ",__func__, offset, nc_addr);
 
     security_get_flash_jump_entry_info(nc_addr);
     if((ret = security_get_efuse_setting()) != 0){
-        USER_SECURE_TRACE(0,"security_get_efuse_setting error");
+      //  USER_SECURE_TRACE(0,"security_get_efuse_setting error");
         goto error;
     }
 
     if((ret = security_boot_jump_entry_check()) != 0){
-        USER_SECURE_TRACE(0,"security_boot_jump_entry_check error");
+      //  USER_SECURE_TRACE(0,"security_boot_jump_entry_check error");
         goto error;
     }
 

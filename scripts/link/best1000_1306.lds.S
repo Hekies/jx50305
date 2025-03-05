@@ -468,9 +468,113 @@ SECTIONS
 		/* BEST1501 SAU set FLASH_BASE region as nonsecure region becase of the SAU region number limitation,
 		CPU can't access FLASH_BASE region in secure state, so the text should be located in SRAM */
 #if (defined(CMSE_RAM_RAMX_LEND_NSE))
+	#if !defined(DLB_SEC_BOOT_LIB)
 		EXCLUDE_FILE(*:rsa_test.o *:user_secure_boot.o *:crypt_lib.o *:bin_aes_crypt.o *:parser.o)
+	#else
+		EXCLUDE_FILE(	
+						*:dlb_sec_boot.a 
+						*:1.o 
+						*:user_secure_boot.o 
+						*:bin_aes_crypt.o 
+						*:parser.o
+						//*:crypt_lib.o 
+						*:ssl_ticket.o
+						*:psa_crypto_mac.o
+						*:psa_crypto_aead.o
+						*:chacha20.o
+						*:ssl_cookie.o
+						*:cipher_wrap.o
+						*:padlock.o
+						*:pkparse.o
+						*:x509_crl.o
+						*:pem.o
+						*:md5.o
+						*:base64.o
+						*:pkcs12.o
+						*:des.o
+						*:oid.o
+						//*:sha256.o
+						*:chachapoly.o
+						*:ecp_curves.o
+						*:constant_time.o
+						*:nist_kw.o
+						*:debug.o
+						*:ctr_drbg.o
+						*:sha1.o
+						*:ssl_msg.o
+						*:x509_crt.o
+						*:x509_csr.o
+						*:x509write_crt.o
+						*:camellia.o
+						*:mps_reader.o
+						*:gcm.o
+						*:hmac_drbg.o
+						*:cipher.o
+						*:x509.o
+						*:asn1write.o
+						*:pkcs5.o
+						*:aria.o
+						*:psa_crypto_hash.o
+						*:net_sockets.o
+						*:ccm.o
+						*:psa_crypto_ecp.o
+						*:psa_crypto.o
+						*:hkdf.o
+						*:bignum.o
+						*:aesni.o
+						*:ssl_tls12_client.o
+						*:ssl_tls13_client.o
+						*:ssl_tls.o
+						*:ssl_tls13_generic.o
+						*:timing.o
+						*:entropy_poll.o
+						*:x509_create.o
+						*:hash_info.o
+						*:rsa_alt_helpers.o
+						*:sha512.o
+						*:threading.o
+						//*:platform_util.o
+						*:ripemd160.o
+						*:poly1305.o
+						*:ssl_tls13_server.o
+						*:psa_its_file.o
+						*:rsa.o
+						*:cmac.o
+						*:ecp.o
+						*:pk_wrap.o
+						*:dhm.o
+						*:ssl_ciphersuites.o
+						*:psa_crypto_slot_management.o
+						*:pkwrite.o
+						*:ssl_tls13_keys.o
+						*:asn1parse.o
+						*:psa_crypto_cipher.o
+						*:x509write_csr.o
+						*:pk.o
+						*:mps_trace.o
+						//*:platform.o
+						*:psa_crypto_se.o
+						*:psa_crypto_storage.o
+						*:md.o
+						*:entropy.o
+						*:psa_crypto_rsa.o
+						//*:memory_buffer_alloc.o
+						*:psa_crypto_client.o
+						*:ssl_cache.o
+						*:ecdh.o
+						//*:aes.o
+						*:ssl_client.o
+						*:ecjpake.o
+						*:ecdsa.o
+						*:ssl_tls12_server.o
+						*:version.o)
+	#endif
 #elif defined(CMSE_CRYPT_TEST_DEMO)
+	#if !defined(DLB_SEC_BOOT_LIB)
 		EXCLUDE_FILE(*:rsa_test.o)
+	#else
+		EXCLUDE_FILE(*:dlb_sec_boot.a *:1.o)
+	#endif
 #endif
 		*(EXCLUDE_FILE(*crt*) .text* .flash_text*)
 #endif
@@ -522,9 +626,113 @@ SECTIONS
 		/* BEST1501 SAU set FLASH_BASE region as nonsecure region becase of the SAU region number limitation,
 		CPU can't access FLASH_BASE region in secure state, so the data and rodata should be located in SRAM */
 #if (defined(CMSE_RAM_RAMX_LEND_NSE))
+	#if !defined(DLB_SEC_BOOT_LIB)
 		EXCLUDE_FILE(*:rsa_test.o *:user_secure_boot.o *:crypt_lib.o *:bin_aes_crypt.o *:parser.o)
+	#else
+		EXCLUDE_FILE(	
+						*:dlb_sec_boot.a 
+						*:1.o 
+						*:user_secure_boot.o
+						*:bin_aes_crypt.o 
+						*:parser.o 
+						//*:crypt_lib.o 
+						*:ssl_ticket.o
+						*:psa_crypto_mac.o
+						*:psa_crypto_aead.o
+						*:chacha20.o
+						*:ssl_cookie.o
+						*:cipher_wrap.o
+						*:padlock.o
+						*:pkparse.o
+						*:x509_crl.o
+						*:pem.o
+						*:md5.o
+						*:base64.o
+						*:pkcs12.o
+						*:des.o
+						*:oid.o
+						//*:sha256.o
+						*:chachapoly.o
+						*:ecp_curves.o
+						*:constant_time.o
+						*:nist_kw.o
+						*:debug.o
+						*:ctr_drbg.o
+						*:sha1.o
+						*:ssl_msg.o
+						*:x509_crt.o
+						*:x509_csr.o
+						*:x509write_crt.o
+						*:camellia.o
+						*:mps_reader.o
+						*:gcm.o
+						*:hmac_drbg.o
+						*:cipher.o
+						*:x509.o
+						*:asn1write.o
+						*:pkcs5.o
+						*:aria.o
+						*:psa_crypto_hash.o
+						*:net_sockets.o
+						*:ccm.o
+						*:psa_crypto_ecp.o
+						*:psa_crypto.o
+						*:hkdf.o
+						*:bignum.o
+						*:aesni.o
+						*:ssl_tls12_client.o
+						*:ssl_tls13_client.o
+						*:ssl_tls.o
+						*:ssl_tls13_generic.o
+						*:timing.o
+						*:entropy_poll.o
+						*:x509_create.o
+						*:hash_info.o
+						*:rsa_alt_helpers.o
+						*:sha512.o
+						*:threading.o
+						//*:platform_util.o
+						*:ripemd160.o
+						*:poly1305.o
+						*:ssl_tls13_server.o
+						*:psa_its_file.o
+						*:rsa.o
+						*:cmac.o
+						*:ecp.o
+						*:pk_wrap.o
+						*:dhm.o
+						*:ssl_ciphersuites.o
+						*:psa_crypto_slot_management.o
+						*:pkwrite.o
+						*:ssl_tls13_keys.o
+						*:asn1parse.o
+						*:psa_crypto_cipher.o
+						*:x509write_csr.o
+						*:pk.o
+						*:mps_trace.o
+						//*:platform.o
+						*:psa_crypto_se.o
+						*:psa_crypto_storage.o
+						*:md.o
+						*:entropy.o
+						*:psa_crypto_rsa.o
+						//*:memory_buffer_alloc.o
+						*:psa_crypto_client.o
+						*:ssl_cache.o
+						*:ecdh.o
+						//*:aes.o
+						*:ssl_client.o
+						*:ecjpake.o
+						*:ecdsa.o
+						*:ssl_tls12_server.o
+						*:version.o)
+	#endif
 #elif defined(CMSE_CRYPT_TEST_DEMO)
+	#if !defined(DLB_SEC_BOOT_LIB)
 		EXCLUDE_FILE(*:rsa_test.o)
+	#else
+		EXCLUDE_FILE(*:dlb_sec_boot.a *:1.o)
+	#endif
 #endif
 		*(.data* .rodata*)
 #endif
@@ -667,6 +875,10 @@ SECTIONS
 		*:cmsis_dsp.o(.text.arm_rfft_fast_f32)
 #endif
 		*:speech_win.o(.text*)
+#if defined(ARM_CMSE) || defined(ARM_CMNS_OTA)
+		*:norflash_api.o(.text*)
+#endif
+
 		*(.sram_text*)
 		/*
 		   If you want protect one section by armv8's mpu, the section should
@@ -2524,9 +2736,20 @@ SECTIONS
 	{
         __customer_load_sram_text_exec_start__ = .;
 #if defined(CMSE_CRYPT_TEST_DEMO)
-		*:rsa_test.o(.text*)
+		//*:rsa_test.o(.text*)
 #endif
-		*:ree_audio_process.o(.text*)
+		//*:ree_audio_process.o(.text*)
+#if defined(DLB_SEC_BOOT_LIB)
+		*:dlb_sec_boot.o(.text*)
+		*:1.o(.text*)
+#endif
+
+#if defined(DOLBY_AUDIO_DAW_ENABLE)
+		//*:liblwh_cortex-m33_gf32_sec_basic.o(.text*)
+		*:liblwh_cortex-m33_gf32_advanced_sec.o(.text*)
+		*:dlb_daw.o(.text*)
+		*:1.o(.text*)
+#endif
 
         *(.customer_load_sram_text_section*)
         . = ALIGN(32);
@@ -2544,12 +2767,28 @@ SECTIONS
     __customer_load_ram_data_start_flash__ = __customer_load_sram_text_end_flash__;
 
 	.customer_load_ram_data_section : AT(__customer_load_ram_data_start_flash__)
-	{
+ {
         __customer_load_ram_data_start__ = .;
 #if defined(CMSE_CRYPT_TEST_DEMO)
-		*:rsa_test.o(.data* .rodata*)
+  //*:rsa_test.o(.data* .rodata*)
 #endif
-		*:ree_audio_process.o(.data* .rodata*)
+  //*:ree_audio_process.o(.data* .rodata*)
+#if defined(DLB_SEC_BOOT_LIB)
+  *:dlb_sec_boot.o(.data* .rodata*)
+  *:1.o(.data* .rodata*)
+  
+
+  
+#endif
+
+#if defined(DOLBY_AUDIO_DAW_ENABLE)
+  //*:liblwh_cortex-m33_gf32_sec_basic.o(.data* .rodata*)
+  *:liblwh_cortex-m33_gf32_advanced_sec.o(.data* .rodata*)
+  *:dlb_daw.o(.data* .rodata*)
+  *:1.o(.data* .rodata*)
+#endif
+
+
 
         *(.customer_load_ram_data_section*)
         . = ALIGN(32);
@@ -2697,9 +2936,100 @@ SECTIONS
         __cmse_ramx_lend_text_section_exec_start__ = .;
         *(.cmse_ramx_lend_text_section*)
         *:user_secure_boot.o(.text*)
-        *:crypt_lib.o(.text*)
+        //*:crypt_lib.o(.text*)
         *:bin_aes_crypt.o(.text*)
         *:parser.o(.text*)
+        //*:crypt_lib.o(.text*)
+		*:ssl_ticket.o(.text*)
+		*:psa_crypto_mac.o(.text*)
+		*:psa_crypto_aead.o(.text*)
+		*:chacha20.o(.text*)
+		*:ssl_cookie.o(.text*)
+		*:cipher_wrap.o(.text*)
+		*:padlock.o(.text*)
+		*:pkparse.o(.text*)
+		*:x509_crl.o(.text*)
+		*:pem.o(.text*)
+		*:md5.o(.text*)
+		*:base64.o(.text*)
+		*:pkcs12.o(.text*)
+		*:des.o(.text*)
+		*:oid.o(.text*)
+		//*:sha256.o(.text*)
+		*:chachapoly.o(.text*)
+		*:ecp_curves.o(.text*)
+		*:constant_time.o(.text*)
+		*:nist_kw.o(.text*)
+		*:debug.o(.text*)
+		*:ctr_drbg.o(.text*)
+		*:sha1.o(.text*)
+		*:ssl_msg.o(.text*)
+		*:x509_crt.o(.text*)
+		*:x509_csr.o(.text*)
+		*:x509write_crt.o(.text*)
+		*:camellia.o(.text*)
+		*:mps_reader.o(.text*)
+		*:gcm.o(.text*)
+		*:hmac_drbg.o(.text*)
+		*:cipher.o(.text*)
+		*:x509.o(.text*)
+		*:asn1write.o(.text*)
+		*:pkcs5.o(.text*)
+		*:aria.o(.text*)
+		*:psa_crypto_hash.o(.text*)
+		*:net_sockets.o(.text*)
+		*:ccm.o(.text*)
+		*:psa_crypto_ecp.o(.text*)
+		*:psa_crypto.o(.text*)
+		*:hkdf.o(.text*)
+		*:bignum.o(.text*)
+		*:aesni.o(.text*)
+		*:ssl_tls12_client.o(.text*)
+		*:ssl_tls13_client.o(.text*)
+		*:ssl_tls.o(.text*)
+		*:ssl_tls13_generic.o(.text*)
+		*:timing.o(.text*)
+		*:entropy_poll.o(.text*)
+		*:x509_create.o(.text*)
+		*:hash_info.o(.text*)
+		*:rsa_alt_helpers.o(.text*)
+		*:sha512.o(.text*)
+		*:threading.o(.text*)
+		//*:platform_util.o(.text*)
+		*:ripemd160.o(.text*)
+		*:poly1305.o(.text*)
+		*:ssl_tls13_server.o(.text*)
+		*:psa_its_file.o(.text*)
+		*:rsa.o(.text*)
+		*:cmac.o(.text*)
+		*:ecp.o(.text*)
+		*:pk_wrap.o(.text*)
+		*:dhm.o(.text*)
+		*:ssl_ciphersuites.o(.text*)
+		*:psa_crypto_slot_management.o(.text*)
+		*:pkwrite.o(.text*)
+		*:ssl_tls13_keys.o(.text*)
+		*:asn1parse.o(.text*)
+		*:psa_crypto_cipher.o(.text*)
+		*:x509write_csr.o(.text*)
+		*:pk.o(.text*)
+		*:mps_trace.o(.text*)
+		//*:platform.o(.text*)
+		*:psa_crypto_se.o(.text*)
+		*:psa_crypto_storage.o(.text*)
+		*:md.o(.text*)
+		*:entropy.o(.text*)
+		*:psa_crypto_rsa.o(.text*)
+		//*:memory_buffer_alloc.o(.text*)
+		*:psa_crypto_client.o(.text*)
+		*:ssl_cache.o(.text*)
+		*:ecdh.o(.text*)
+		//*:aes.o(.text*)
+		*:ssl_client.o(.text*)
+		*:ecjpake.o(.text*)
+		*:ecdsa.o(.text*)
+		*:ssl_tls12_server.o(.text*)
+		*:version.o(.text*)
         . = ALIGN(32);
         __cmse_ramx_lend_text_section_exec_end__ = .;
     } > ARM_CMSE_RAMX_TEXT_LEND
@@ -2718,10 +3048,101 @@ SECTIONS
         __cmse_ram_lend_data_section_exec_start__ = .;
 
         *(.cmse_ram_lend_data_section*)
-		*:crypt_lib.o(.data* .rodata*)
+		//*:crypt_lib.o(.data* .rodata*)
         *:user_secure_boot.o(.data* .rodata*)
         *:bin_aes_crypt.o(.data* .rodata*)
         *:parser.o(.data* .rodata*)
+   	  	//*:crypt_lib.o(.data* .rodata*)
+		*:ssl_ticket.o(.data* .rodata*)
+		*:psa_crypto_mac.o(.data* .rodata*)
+		*:psa_crypto_aead.o(.data* .rodata*)
+		*:chacha20.o(.data* .rodata*)
+		*:ssl_cookie.o(.data* .rodata*)
+		*:cipher_wrap.o(.data* .rodata*)
+		*:padlock.o(.data* .rodata*)
+		*:pkparse.o(.data* .rodata*)
+		*:x509_crl.o(.data* .rodata*)
+		*:pem.o(.data* .rodata*)
+		*:md5.o(.data* .rodata*)
+		*:base64.o(.data* .rodata*)
+		*:pkcs12.o(.data* .rodata*)
+		*:des.o(.data* .rodata*)
+		*:oid.o(.data* .rodata*)
+		//*:sha256.o(.data* .rodata*)
+		*:chachapoly.o(.data* .rodata*)
+		*:ecp_curves.o(.data* .rodata*)
+		*:constant_time.o(.data* .rodata*)
+		*:nist_kw.o(.data* .rodata*)
+		*:debug.o(.data* .rodata*)
+		*:ctr_drbg.o(.data* .rodata*)
+		*:sha1.o(.data* .rodata*)
+		*:ssl_msg.o(.data* .rodata*)
+		*:x509_crt.o(.data* .rodata*)
+		*:x509_csr.o(.data* .rodata*)
+		*:x509write_crt.o(.data* .rodata*)
+		*:camellia.o(.data* .rodata*)
+		*:mps_reader.o(.data* .rodata*)
+		*:gcm.o(.data* .rodata*)
+		*:hmac_drbg.o(.data* .rodata*)
+		*:cipher.o(.data* .rodata*)
+		*:x509.o(.data* .rodata*)
+		*:asn1write.o(.data* .rodata*)
+		*:pkcs5.o(.data* .rodata*)
+		*:aria.o(.data* .rodata*)
+		*:psa_crypto_hash.o(.data* .rodata*)
+		*:net_sockets.o(.data* .rodata*)
+		*:ccm.o(.data* .rodata*)
+		*:psa_crypto_ecp.o(.data* .rodata*)
+		*:psa_crypto.o(.data* .rodata*)
+		*:hkdf.o(.data* .rodata*)
+		*:bignum.o(.data* .rodata*)
+		*:aesni.o(.data* .rodata*)
+		*:ssl_tls12_client.o(.data* .rodata*)
+		*:ssl_tls13_client.o(.data* .rodata*)
+		*:ssl_tls.o(.data* .rodata*)
+		*:ssl_tls13_generic.o(.data* .rodata*)
+		*:timing.o(.data* .rodata*)
+		*:entropy_poll.o(.data* .rodata*)
+		*:x509_create.o(.data* .rodata*)
+		*:hash_info.o(.data* .rodata*)
+		*:rsa_alt_helpers.o(.data* .rodata*)
+		*:sha512.o(.data* .rodata*)
+		*:threading.o(.data* .rodata*)
+		//*:platform_util.o(.data* .rodata*)
+		*:ripemd160.o(.data* .rodata*)
+		*:poly1305.o(.data* .rodata*)
+		*:ssl_tls13_server.o(.data* .rodata*)
+		*:psa_its_file.o(.data* .rodata*)
+		*:rsa.o(.data* .rodata*)
+		*:cmac.o(.data* .rodata*)
+		*:ecp.o(.data* .rodata*)
+		*:pk_wrap.o(.data* .rodata*)
+		*:dhm.o(.data* .rodata*)
+		*:ssl_ciphersuites.o(.data* .rodata*)
+		*:psa_crypto_slot_management.o(.data* .rodata*)
+		*:pkwrite.o(.data* .rodata*)
+		*:ssl_tls13_keys.o(.data* .rodata*)
+		*:asn1parse.o(.data* .rodata*)
+		*:psa_crypto_cipher.o(.data* .rodata*)
+		*:x509write_csr.o(.data* .rodata*)
+		*:pk.o(.data* .rodata*)
+		*:mps_trace.o(.data* .rodata*)
+		//*:platform.o(.data* .rodata*)
+		*:psa_crypto_se.o(.data* .rodata*)
+		*:psa_crypto_storage.o(.data* .rodata*)
+		*:md.o(.data* .rodata*)
+		*:entropy.o(.data* .rodata*)
+		*:psa_crypto_rsa.o(.data* .rodata*)
+		//*:memory_buffer_alloc.o(.data* .rodata*)
+		*:psa_crypto_client.o(.data* .rodata*)
+		*:ssl_cache.o(.data* .rodata*)
+		*:ecdh.o(.data* .rodata*)
+		//*:aes.o(.data* .rodata*)
+		*:ssl_client.o(.data* .rodata*)
+		*:ecjpake.o(.data* .rodata*)
+		*:ecdsa.o(.data* .rodata*)
+		*:ssl_tls12_server.o(.data* .rodata*)
+		*:version.o(.data* .rodata*)
         . = ALIGN(32);
         __cmse_ram_lend_data_section_exec_end__ = .;
     } > ARM_CMSE_RAM_DATA_LEND
@@ -2733,10 +3154,101 @@ SECTIONS
         __cmse_ram_lend_bss_sram_section_start = .;
 
         *(.cmse_ram_lend_bss_sram_section*)
-		*:crypt_lib.o(.bss*)
+	//*:crypt_lib.o(.bss*)
         *:user_secure_boot.o(.bss*)
         *:bin_aes_crypt.o(.bss*)
         *:parser.o(.bss*)
+	  //*:crypt_lib.o(.bss*)
+		*:ssl_ticket.o(.bss*)
+		*:psa_crypto_mac.o(.bss*)
+		*:psa_crypto_aead.o(.bss*)
+		*:chacha20.o(.bss*)
+		*:ssl_cookie.o(.bss*)
+		*:cipher_wrap.o(.bss*)
+		*:padlock.o(.bss*)
+		*:pkparse.o(.bss*)
+		*:x509_crl.o(.bss*)
+		*:pem.o(.bss*)
+		*:md5.o(.bss*)
+		*:base64.o(.bss*)
+		*:pkcs12.o(.bss*)
+		*:des.o(.bss*)
+		*:oid.o(.bss*)
+		//*:sha256.o(.bss*)
+		*:chachapoly.o(.bss*)
+		*:ecp_curves.o(.bss*)
+		*:constant_time.o(.bss*)
+		*:nist_kw.o(.bss*)
+		*:debug.o(.bss*)
+		*:ctr_drbg.o(.bss*)
+		*:sha1.o(.bss*)
+		*:ssl_msg.o(.bss*)
+		*:x509_crt.o(.bss*)
+		*:x509_csr.o(.bss*)
+		*:x509write_crt.o(.bss*)
+		*:camellia.o(.bss*)
+		*:mps_reader.o(.bss*)
+		*:gcm.o(.bss*)
+		*:hmac_drbg.o(.bss*)
+		*:cipher.o(.bss*)
+		*:x509.o(.bss*)
+		*:asn1write.o(.bss*)
+		*:pkcs5.o(.bss*)
+		*:aria.o(.bss*)
+		*:psa_crypto_hash.o(.bss*)
+		*:net_sockets.o(.bss*)
+		*:ccm.o(.bss*)
+		*:psa_crypto_ecp.o(.bss*)
+		*:psa_crypto.o(.bss*)
+		*:hkdf.o(.bss*)
+		*:bignum.o(.bss*)
+		*:aesni.o(.bss*)
+		*:ssl_tls12_client.o(.bss*)
+		*:ssl_tls13_client.o(.bss*)
+		*:ssl_tls.o(.bss*)
+		*:ssl_tls13_generic.o(.bss*)
+		*:timing.o(.bss*)
+		*:entropy_poll.o(.bss*)
+		*:x509_create.o(.bss*)
+		*:hash_info.o(.bss*)
+		*:rsa_alt_helpers.o(.bss*)
+		*:sha512.o(.bss*)
+		*:threading.o(.bss*)
+		//*:platform_util.o(.bss*)
+		*:ripemd160.o(.bss*)
+		*:poly1305.o(.bss*)
+		*:ssl_tls13_server.o(.bss*)
+		*:psa_its_file.o(.bss*)
+		*:rsa.o(.bss*)
+		*:cmac.o(.bss*)
+		*:ecp.o(.bss*)
+		*:pk_wrap.o(.bss*)
+		*:dhm.o(.bss*)
+		*:ssl_ciphersuites.o(.bss*)
+		*:psa_crypto_slot_management.o(.bss*)
+		*:pkwrite.o(.bss*)
+		*:ssl_tls13_keys.o(.bss*)
+		*:asn1parse.o(.bss*)
+		*:psa_crypto_cipher.o(.bss*)
+		*:x509write_csr.o(.bss*)
+		*:pk.o(.bss*)
+		*:mps_trace.o(.bss*)
+		//*:platform.o(.bss*)
+		*:psa_crypto_se.o(.bss*)
+		*:psa_crypto_storage.o(.bss*)
+		*:md.o(.bss*)
+		*:entropy.o(.bss*)
+		*:psa_crypto_rsa.o(.bss*)
+		//*:memory_buffer_alloc.o(.bss*)
+		*:psa_crypto_client.o(.bss*)
+		*:ssl_cache.o(.bss*)
+		*:ecdh.o(.bss*)
+		//*:aes.o(.bss*)
+		*:ssl_client.o(.bss*)
+		*:ecjpake.o(.bss*)
+		*:ecdsa.o(.bss*)
+		*:ssl_tls12_server.o(.bss*)
+		*:version.o(.bss*)
 #if 0
 		*:rsa_test.o(.bss*)
 #endif

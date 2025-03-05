@@ -103,8 +103,14 @@ ccflags-y += \
 	-Iservices/bt_watch_service/inc \
     -Iservices/audio_manager\
 	-Iservices/audio_manager/audio_policy/bredr_policy/inc \
-	-Ibthost/service/ble_app_new/inc
+	-Ibthost/service/ble_app_new/inc \
+	-Ithirdparty/userapi/spa_dummy_app/inc
 
+
+ccflags-y += -Ithirdparty/userapi/spa_dummy_app/
+
+ccflags-y += -Ithirdparty/userapi/spa_dummy_app/sec
+ccflags-y += -Ithirdparty/userapi/spa_dummy_app/sec
 ifeq ($(GFPS_ENABLE),1)
 ccflags-y += \
    -Iservices/ble_app/app_gfps \
@@ -395,7 +401,7 @@ ccflags-y += -Ithirdparty/userapi/spa_dummy_app/sec
 endif
 endif
 
-ifeq ($(DOLBY_AUDIO_ENABLE),1)
+ifeq ($(DOLBY_AUDIO_DAW_ENABLE),1)
 ccflags-y += \
         -Iplatform/main/cmse \
         -Ithirdparty/userapi/spa_dummy_app/inc \

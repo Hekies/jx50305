@@ -19,4 +19,6 @@ ccflags-y +=  \
     -Iconfig/sensor_hub/ \
     -Iplatform/drivers/capsensor/
 
-
+ifeq ($(CAPSENSOR_TRACE_DEBUG),1)
+KBUILD_CFLAGS += -DCAPSENSOR_TRACE_DEBUG
+endif

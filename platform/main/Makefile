@@ -822,7 +822,7 @@ ccflags-y += \
 				   -Itests/hwtest/qspi/ \
 				   -Iutils/hwtimer_list/
 endif #end of GPU_TEST
-
+ccflags-y += -Iplatform/main/cmse
 ifeq ($(GRAPHIC_TEST),1)
 obj-y += ../../tests/hwtest/graphic/test_cases.c
 ccflags-y += -DGRAPHIC_TEST
@@ -930,7 +930,8 @@ ccflags-y +=  \
         -Iservices/audio_bt \
 	-Iservices/norflash_api  \
 	-Iservices/nv_section/log_section \
-	-Iinclude/
+	-Iinclude/ \
+	-Iplatform/main/cmse
 
 ifeq ($(BOOT_LOADER_ENTRY_HOOK),1)
 asflags-y += -DBOOT_LOADER_ENTRY_HOOK
@@ -1006,3 +1007,7 @@ ifeq ($(ARM_CMNS),1)
 ccflags-y += -Iplatform/main/cmse
 endif
 
+
+#ccflags-y += -Ithirdparty/dolby_lib/inc
+#ccflags-y += -Ithirdparty/dolby_lib/lib
+#ccflags-y += -Ithirdparty/dolby_lib

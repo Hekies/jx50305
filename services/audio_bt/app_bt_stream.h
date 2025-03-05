@@ -25,7 +25,7 @@ extern "C" {
 #include "stdint.h"
 #define BT_AUDIO_BUFF_AAC_SIZE (1024*2*2*2)
 
-#define BT_AUDIO_BUFF_SBC_44P1K_SIZE (128*5*2*2*2)
+#define BT_AUDIO_BUFF_SBC_44P1K_SIZE (128*8*2*2*2)
 #define BT_AUDIO_BUFF_SBC_48K_SIZE (128*6*2*2*2)
 
 #ifdef A2DP_LHDC_ON

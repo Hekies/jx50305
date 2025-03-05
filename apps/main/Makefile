@@ -257,9 +257,19 @@ ifeq ($(CHIP_HAS_USBPHY),1)
 CFLAGS_apps.o += -DCHIP_HAS_USBPHY
 endif
 
-ifeq ($(DOLBY_AUDIO_ENABLE),1)
+ifeq ($(DOLBY_AUDIO_DAW_ENABLE),1)
 ccflags-y += \
         -Iplatform/main/cmse \
         -Ithirdparty/userapi/spa_dummy_app/inc \
         -Ithirdparty/userapi/spa_dummy_app/sec
 endif
+
+
+
+
+#ccflags-y += -Ithirdparty/dolby_lib/inc
+#ccflags-y += -Ithirdparty/dolby_lib
+ccflags-y += -Ithirdparty/dolby_lib/inc
+ccflags-y += -Ithirdparty/dolby_lib/lib
+ccflags-y += -Ithirdparty/dolby_lib
+

@@ -6,6 +6,8 @@
 #include "beco.h"
 #endif
 
+#define  MED_HEAP_DEBUG
+
 // TODO: multi heap and block
 #define MED_HEAP_BLOCK_MAX_NUM  (3)
 static int g_block_index = 0;

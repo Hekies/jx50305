@@ -294,7 +294,7 @@ void boot_secure_nse_boot_init(void)
 
 }
 #endif
-
+extern uint32_t inc_enc_bin_sec_start[];
 #if RTT_APP_SUPPORT || defined(CHIP_SUBSYS_SENS)
 int main_enter(void)
 #else
