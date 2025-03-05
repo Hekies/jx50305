@@ -291,6 +291,17 @@ enum sound_id {
     BT_ALEXA_START,
     BT_ALEXA_STOP,
 
+#ifdef PRODUCT_PM136
+    POWER_ON_DU,
+    CONNECTED_DU,
+    DIS_CONNECT_DI,
+    LOW_LATENCY_ON_DU,
+    LOW_LATENCY_OFF_DU,
+    BASS_ENHANCER_DU,
+    BAT_LOW_DI,
+    POWER_OFF_DU,
+#endif
+
 #if defined(BISTO_ENABLED) || defined(__AI_VOICE__)
     BT_GSOUND_MIC_OPEN,
     BT_GSOUND_MIC_CLOSE,
@@ -407,6 +418,17 @@ static const media_sound_map_t media_sound_map_en[] =
     SOUND_ITEM_DEF(EN_, BT_WARNING),
     SOUND_ITEM_DEF(EN_, BT_ALEXA_START),
     SOUND_ITEM_DEF(EN_, BT_ALEXA_STOP),
+
+#ifdef PRODUCT_PM136
+    SOUND_ITEM_DEF(EN_, POWER_ON_DU),
+    SOUND_ITEM_DEF(EN_, CONNECTED_DU),
+    SOUND_ITEM_DEF(EN_, DIS_CONNECT_DI),
+    SOUND_ITEM_DEF(EN_, LOW_LATENCY_ON_DU),
+    SOUND_ITEM_DEF(EN_, LOW_LATENCY_OFF_DU),
+    SOUND_ITEM_DEF(EN_, BASS_ENHANCER_DU),
+    SOUND_ITEM_DEF(EN_, BAT_LOW_DI),
+    SOUND_ITEM_DEF(EN_, POWER_OFF_DU),
+#endif
 
 #if defined(BISTO_ENABLED) || defined(__AI_VOICE__)
     SOUND_ITEM_DEF(EN_, BT_GSOUND_MIC_OPEN),
@@ -843,6 +865,7 @@ static void media_playAudio_forware_playing_request_to_peer_dev(AUD_ID_ENUM id)
 
 void media_PlayAudio(AUD_ID_ENUM id,uint8_t device_id)
 {
+    TRACE(1,"%s : %d",__func__,id);
     bool isToBeProcessed = media_playAudio_pre_processing(id, device_id, media_PlayAudio);
     if (!isToBeProcessed)
     {
@@ -1428,6 +1451,32 @@ void media_runtime_audio_prompt_update(uint16_t id, uint8_t** ptr, uint32_t* len
 #ifdef __INTERACTION__
     case AUD_ID_BT_FINDME:
         get_sound_id_info(BT_FINDME, &sound_data, &length);
+        break;
+#endif
+#ifdef PRODUCT_PM136
+    case AUD_ID_POWER_ON_DU:
+        get_sound_id_info(POWER_ON_DU, &sound_data, &length);
+        break;
+    case AUD_ID_BT_CONNECTED_DU:
+        get_sound_id_info(CONNECTED_DU, &sound_data, &length);
+        break;
+    case AUD_ID_BT_DIS_CONNECT_DI:
+        get_sound_id_info(DIS_CONNECT_DI, &sound_data, &length);
+        break;
+    case AUD_ID_LOW_LATENCY_ON_DU:
+        get_sound_id_info(LOW_LATENCY_ON_DU, &sound_data, &length);
+        break;
+    case AUD_ID_LOW_LATENCY_OFF_DU:
+        get_sound_id_info(LOW_LATENCY_OFF_DU, &sound_data, &length);
+        break;
+    case AUDIO_ID_BASS_ENHANCER_DU:
+        get_sound_id_info(BASS_ENHANCER_DU, &sound_data, &length);
+        break;
+    case AUD_ID_BAT_LOW_DI:
+        get_sound_id_info(BAT_LOW_DI, &sound_data, &length);
+        break;
+    case AUD_ID_POWER_OFF_DU:
+        get_sound_id_info(POWER_OFF_DU, &sound_data, &length);
         break;
 #endif
     default:

@@ -154,6 +154,40 @@ const uint8_t EN_BT_GSOUND_NC[] = {
 #include "res/en/SOUND_GSOUND_NC.txt"
 };
 
+#ifdef PRODUCT_PM136
+const uint8_t EN_POWER_ON_DU[] = {
+#include "res/en/SOUND_DUDUDUDU_UP.txt"
+};
+
+const uint8_t EN_CONNECTED_DU[] = {
+#include "res/en/SOUND_DU.txt"
+};
+
+const uint8_t EN_DIS_CONNECT_DI[] = {
+#include "res/en/SOUND_DIDI.txt"
+};
+
+const uint8_t EN_LOW_LATENCY_ON_DU[] = {
+#include "res/en/SOUND_DUDUDU.txt"
+};
+
+const uint8_t EN_LOW_LATENCY_OFF_DU[] = {
+#include "res/en/SOUND_DUDU.txt"
+};
+
+const uint8_t EN_BASS_ENHANCER_DU[] = {
+#include "res/en/SOUND_DU.txt"
+};
+
+const uint8_t EN_BAT_LOW_DI[] = {
+#include "res/en/SOUND_DIDI.txt"
+};
+
+const uint8_t EN_POWER_OFF_DU[] = {
+#include "res/en/SOUND_DUDUDUDU_DOWN.txt"
+};
+#endif
+
 #ifdef __INTERACTION__
 const uint8_t EN_BT_FINDME[] = {
 #include "res/en/SOUND_FINDME.txt"

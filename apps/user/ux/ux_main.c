@@ -402,7 +402,11 @@ void ux_power_process(uint32_t event)
             ux_battery_level_update();
             break;
         case UX_POWER_BAT_LEVEL_LOW:
+#ifdef PRODUCT_PM136
+            ux_tone_lowbat_play();
+#else
             ux_tone_lowbat_process();
+#endif
             break;
         case UX_VBUS_PLUG_IN:
 

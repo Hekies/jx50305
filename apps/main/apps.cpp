@@ -1077,11 +1077,19 @@ void app_switch_player_key(APP_KEY_STATUS *status, void *param)
     app_rbplay_audio_reset_pause_status();
 
     if(app_rbplay_mode_switch()) {
+#ifdef PRODUCT_PM136
+        media_PlayAudio(AUD_ID_POWER_ON_DU, 0);
+#else        
         media_PlayAudio(AUD_ID_POWER_ON, 0);
+#endif
         app_rbcodec_ctr_play_onoff(true);
     } else {
         app_rbcodec_ctr_play_onoff(false);
+#ifdef PRODUCT_PM136
+        media_PlayAudio(AUD_ID_POWER_OFF_DU, 0);
+#else  
         media_PlayAudio(AUD_ID_POWER_OFF, 0);
+#endif
     }
     return ;
 
@@ -1430,7 +1438,8 @@ int app_deinit(int deinit_case)
         app_status_indication_set(APP_STATUS_INDICATION_POWEROFF);
 #ifdef MEDIA_PLAYER_SUPPORT
 #ifdef SDK_WITH_USER_PROGRAM
-        ux_tone_power_off_process();
+        media_PlayAudio(AUD_ID_POWER_OFF_DU, 0);
+        //ux_tone_power_off_process();
 #else
         media_PlayAudio_standalone_locally(AUD_ID_POWER_OFF, 0);
 #endif
@@ -2543,7 +2552,11 @@ osPriority formerPriority = osThreadGetPriority(app_thread_id);
 
         app_status_indication_set(APP_STATUS_INDICATION_POWERON);
 #ifdef MEDIA_PLAYER_SUPPORT
+#ifdef SDK_WITH_USER_PROGRAM
+        media_PlayAudio(AUD_ID_POWER_ON_DU, 0);
+#else
         media_PlayAudio(AUD_ID_POWER_ON, 0);
+#endif
 #endif
 
 #ifndef BT_BUILD_WITH_CUSTOMER_HOST
@@ -2619,7 +2632,11 @@ osPriority formerPriority = osThreadGetPriority(app_thread_id);
         app_factorymode_set(true);
         app_status_indication_set(APP_STATUS_INDICATION_POWERON);
 #ifdef MEDIA_PLAYER_SUPPORT
+#ifdef SDK_WITH_USER_PROGRAM
+        media_PlayAudio(AUD_ID_POWER_ON_DU, 0);
+#else
         media_PlayAudio(AUD_ID_POWER_ON, 0);
+#endif
 #endif
 #ifdef __WATCHER_DOG_RESET__
         app_wdt_close();
@@ -2641,7 +2658,11 @@ osPriority formerPriority = osThreadGetPriority(app_thread_id);
     else{
         app_status_indication_set(APP_STATUS_INDICATION_POWERON);
 #ifdef MEDIA_PLAYER_SUPPORT
+#ifdef SDK_WITH_USER_PROGRAM
+        media_PlayAudio(AUD_ID_POWER_ON_DU, 0);
+#else
         media_PlayAudio(AUD_ID_POWER_ON, 0);
+#endif
 #endif
         if (need_check_key){
             pwron_case = app_poweron_wait_case();

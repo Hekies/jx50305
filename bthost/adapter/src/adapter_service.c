@@ -1424,6 +1424,16 @@ static const char * const aud_id_str[] =
     "[BT_GSOUND_NC]",
     "[BT_MUTE]",
     "[RING_WARNING]",
+#ifdef PRODUCT_PM136
+    "[POWER_ON_DU]",
+    "[CONNECTED_DU}",
+    "[DIS_CONNECT_DU]",
+    "[LOW_LATENCY_ON_DU]",
+    "[LOW_LATENCY_OFF_DU]",
+    "[BASS_ENHANCER_DU]",
+    "[BAT_LOW_DI]",
+    "[POWER_OFF_DU]",
+#endif
 #ifdef __INTERACTION__
     "[BT_FINDME]",
 #else

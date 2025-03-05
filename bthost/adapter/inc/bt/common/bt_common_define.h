@@ -669,6 +669,14 @@ typedef enum {
     AUD_ID_BT_DIRAC = 0x39,
     AUD_ID_BT_DOUBLEKEY = 0x3A,
     AUD_ID_BT_TRIPLEKEY = 0x3B,
+    AUD_ID_POWER_ON_DU = 0x3C,
+    AUD_ID_BT_CONNECTED_DU = 0x3D,
+    AUD_ID_BT_DIS_CONNECT_DI = 0x3E,
+    AUD_ID_LOW_LATENCY_ON_DU = 0x3F,
+    AUD_ID_LOW_LATENCY_OFF_DU = 0x40,
+    AUDIO_ID_BASS_ENHANCER_DU = 0x41,
+    AUD_ID_BAT_LOW_DI = 0x42,
+    AUD_ID_POWER_OFF_DU = 0x43,
 #else
     AUD_ID_WT_FIND_DIVICE = 0x32,//walkie build process find divce
     AUD_ID_WT_ERROR = 0x3f,//walkie build process error

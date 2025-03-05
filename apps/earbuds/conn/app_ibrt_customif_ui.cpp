@@ -47,6 +47,7 @@
 #endif
 #include "ble_core_common.h"
 #include "bes_gap_api.h"
+#include "ux_tone.h"
 
 #if defined(SNDP_VAD_ENABLE)
 #include "mcu_sensor_hub_app_soundplus.h"
@@ -578,6 +579,9 @@ void app_ibrt_customif_on_mobile_acl_state_changed(const bt_bdaddr_t *addr, ibrt
         }
 
 #endif /*SDK_WITH_USER_PROGRAM*/
+#ifdef PRODUCT_PM136
+            ux_tone_disconnect_play();
+#endif
             break;
         case IBRT_CONN_ACL_CONNECTING:
             break;
@@ -605,6 +609,9 @@ void app_ibrt_customif_on_mobile_acl_state_changed(const bt_bdaddr_t *addr, ibrt
 
 #ifdef GFPS_ENABLED
             gfps_link_connect_handler(SET_BT_ID(state->device_id), addr);
+#endif
+#ifdef PRODUCT_PM136
+            ux_tone_connect_play();
 #endif
             break;
         case IBRT_CONN_ACL_PROFILES_CONNECTED:

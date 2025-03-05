@@ -75,6 +75,16 @@ typedef enum {
     USER_AUD_ID_BT_DIRAC = 0x39,
     USER_AUD_ID_BT_DOUBLEKEY = 0x3A,
     USER_AUD_ID_BT_TRIPLEKEY = 0x3B,
+#ifdef PRODUCT_PM136
+    USER_AUD_ID_POWER_ON_DU = 0x3C,
+    USER_AUD_ID_BT_CONNECTED_DU = 0x3D,
+    USER_AUD_ID_BT_DIS_CONNECT_DI = 0x3E,
+    USER_AUD_ID_LOW_LATENCY_ON_DU = 0x3F,
+    USER_AUD_ID_LOW_LATENCY_OFF_DU = 0x40,
+    USER_AUD_ID_BASS_ENHANCER_DU = 0x41,
+    USER_AUD_ID_BAT_LOW_DI = 0x42,
+    USER_AUD_ID_POWER_OFF_DU = 0x43,
+#endif
 #ifdef AGING_TEST
     USER_AUD_ID_BT_PINK_NOISE = 0x3C,
 #endif
@@ -618,6 +628,50 @@ void ux_tone_incoming_call_delay_click_tone(void)
         sco_click_event = 0;
     }
 }
+
+#ifdef PRODUCT_PM136
+//播放连接提示音
+void ux_tone_connect_play(void)
+{
+    TRACE(1,"%s",__func__);
+    adapter_audio_tone_play(USER_AUD_ID_BT_CONNECTED_DU, 0);
+}
+
+//播放断连提示音
+void ux_tone_disconnect_play(void)
+{
+    TRACE(1,"%s",__func__);
+    adapter_audio_tone_play(USER_AUD_ID_BT_DIS_CONNECT_DI, 0);
+}
+
+//播放低延时提示音
+void ux_tone_low_latency_play(bool on_off)
+{
+    TRACE(1,"%s : %d",__func__,on_off);
+    if(on_off)
+    {
+        adapter_audio_tone_play(USER_AUD_ID_LOW_LATENCY_ON_DU, 0);
+    }
+    else
+    {
+        adapter_audio_tone_play(USER_AUD_ID_LOW_LATENCY_OFF_DU, 0);
+    }
+}
+
+//播放低音增强提示音
+void ux_tone_bass_enhancer_play(void)
+{
+    TRACE(1,"%s",__func__);
+    adapter_audio_tone_play(USER_AUD_ID_BASS_ENHANCER_DU, 0);
+}
+
+//播放低电量提示音
+void ux_tone_lowbat_play(void)
+{
+    TRACE(1,"%s",__func__);
+    adapter_audio_tone_play(USER_AUD_ID_BAT_LOW_DI, 0);
+}
+#endif
 
 void ux_tone_set_sco_click_event(uint8_t event)
 {
