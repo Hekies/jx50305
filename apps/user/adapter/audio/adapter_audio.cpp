@@ -84,7 +84,8 @@ int adapter_audio_bass_enhancer_get_switch(void)
 int adapter_audio_dolby_get_switch(void)
 {
 #ifdef DOLBY_AUDIO_ENABLE
-    return app_get_dolby_lwh_state();
+    return false;
+    // return app_get_dolby_lwh_state();
 #else
     return false;
 #endif
@@ -93,7 +94,7 @@ int adapter_audio_dolby_get_switch(void)
 void adapter_audio_dolby_switch(bool onoff)
 {
 #ifdef DOLBY_AUDIO_ENABLE
-    app_set_dolby_lwh_state((DOLBY_STATE_t)onoff);
+    // app_set_dolby_lwh_state((DOLBY_STATE_t)onoff);
 #endif
 }
 
