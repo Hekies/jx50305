@@ -279,10 +279,10 @@ extern const BassEnhancerConfig audio_bass_enhancer_cfg;
 
 
 
-#ifdef __AUDIO_DOBLY__
-#define AUDIO_DOBLEY_NEEDED_SIZE (1024*36)
+#if 1//def __AUDIO_DOBLY__
+#define AUDIO_DOBLEY_NEEDED_SIZE (1024*56)
 #else
-#define AUDIO_DOBLEY_NEEDED_SIZE (0)
+//#define AUDIO_DOBLEY_NEEDED_SIZE (0)
 #endif
 
 
