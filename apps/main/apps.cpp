@@ -2845,10 +2845,10 @@ exit:
     bt_init_state_set();
 #endif
 #if 1
-	int dolby_dec = 0;
+	// int dolby_dec = 0;
 	lwh_static_init();
-    dolby_dec = dlb_setup_succeeded();
-    TRACE(2,"[DOLBY]%s, dlb_setup_succeeded = %d", __func__, dolby_dec);
+    user_best_ibrt_struct.dolby_dec = dlb_setup_succeeded();
+    TRACE(2,"[DOLBY]%s, dlb_setup_succeeded = %d", __func__, user_best_ibrt_struct.dolby_dec);
 #endif
 #ifdef MSD_MODE
     if (pwron_case == APP_BATTERY_OPEN_MODE_CHARGING_PWRON)

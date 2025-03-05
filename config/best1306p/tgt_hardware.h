@@ -178,6 +178,7 @@ typedef struct
 #ifdef BOX_V3_BASEUS
     bool baseus_box_tws_pair;
 #endif /*BOX_V3_BASEUS*/
+    int dolby_dec;
 } APP_COMMON_VALUE;
 
 extern APP_COMMON_VALUE user_best_ibrt_struct;

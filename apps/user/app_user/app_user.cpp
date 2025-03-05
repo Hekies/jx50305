@@ -543,6 +543,11 @@ void app_user_audio_default_cfg(void)
 #endif
 }
 
+static void app_user_best_ibrt_struct_default_cfg(void)
+{
+    user_best_ibrt_struct.dolby_dec = 0;
+}
+
 void app_user_connect_default_cfg(void)
 {
 	if(user_data.connect_type == 0xff)
@@ -605,6 +610,7 @@ void app_user_data_default_cfg(void)
 #endif
     audio_sound_algorithms_init();
 	app_user_connect_default_cfg();
+    app_user_best_ibrt_struct_default_cfg();
 }
 
 //10s
