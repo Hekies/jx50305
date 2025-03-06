@@ -886,7 +886,7 @@ void bt_drv_rf_sdk_init(void)
     btdrv_rf_customer_config.bt_tx_idx1_pwr = TX_PWR_4DBM;//in dbm
     btdrv_rf_customer_config.bt_tx_idx0_pwr = TX_PWR_0DBM;//in dbm
 
-    btdrv_rf_customer_config.le_tx_idx3_pwr = TX_PWR_12DBM;//in dbm
+    btdrv_rf_customer_config.le_tx_idx3_pwr = TX_PWR_9DBM;//in dbm
     btdrv_rf_customer_config.le_tx_idx2_pwr = TX_PWR_8DBM;//in dbm
     btdrv_rf_customer_config.le_tx_idx1_pwr = TX_PWR_4DBM;//in dbm
     btdrv_rf_customer_config.le_tx_idx0_pwr = TX_PWR_0DBM;//in dbm
