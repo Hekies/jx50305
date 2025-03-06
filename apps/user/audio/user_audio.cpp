@@ -27,6 +27,7 @@
 #include "ux_tone.h"
 #include "app_ble.h"
 #include "ux_bt.h"
+#include "adapter_audio.h"
 
 #if defined(SPEECH_TX_THIRDPARTY_SNDP)
 #include "Soundplus_adapter.h"
@@ -56,6 +57,9 @@
 #define AUTO_PLAY_DELAY_CNT                         100
 #define AUTO_PLAY_DELAY_TIME                        220
 #define AUTO_PLAY_DELAY_TIME_TWS                    520
+
+#define ABS_VOLUME_DEFAULT                          56
+#define LOCAL_VOLUME_DEFAULT                        7
 
 static factory_mic_code_e factory_mic = MIC_TEST_NORMAl;
 #if defined(SPEECH_TX_THIRDPARTY_SNDP)
@@ -928,3 +932,18 @@ uint8_t user_audio_get_aps_enable(void)
     return aps_enable;
 }
 
+uint8_t audio_set_a2dp_volume_default(uint8_t cur_volume, uint8_t device_id)
+{
+    TRACE(0,"[%s] vol %d-%d", __func__, cur_volume, nv_userdata_get_restory_factory());
+    if (nv_userdata_get_restory_factory() == 0xff) {
+        nv_userdata_set_restory_factory(0);
+#ifndef USER_STEREO_CFG
+        user_tws_msg_send(TWS_MSG_RESTORE_FACTORY, 0, NULL);
+#endif
+		cur_volume = ABS_VOLUME_DEFAULT;
+	    TRACE(0,"---abs vol to %d---", ABS_VOLUME_DEFAULT);
+        user_timer_ctrl_stop((uint32_t)adapter_audio_set_a2dp_current_abs_volume);
+        user_timer_ctrl_start(500, (uint32_t)adapter_audio_set_a2dp_current_abs_volume, device_id, ABS_VOLUME_DEFAULT, 0);   
+    }
+    return cur_volume;
+}

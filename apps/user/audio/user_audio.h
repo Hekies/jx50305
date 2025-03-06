@@ -210,6 +210,7 @@ uint8_t audio_get_spatial_audio_is_match(uint8_t id);
 
 void user_audio_set_aps_enable(uint8_t is_enable);
 uint8_t user_audio_get_aps_enable(void);
+uint8_t audio_set_a2dp_volume_default(uint8_t cur_volume, uint8_t device_id);
 #ifdef __cplusplus
 }
 #endif

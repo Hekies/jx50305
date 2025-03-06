@@ -32,6 +32,7 @@
 #include "ux_tone.h"
 #include "user_audio.h"
 #include "app_at.h"
+#include "adapter_audio.h"
 #ifdef GFPS_ENABLED
 #include "gfps.h"
 #endif
@@ -621,7 +622,7 @@ void ux_power_reset(SYSTEM_RESET_REASON_T reason)
 
 static void ux_low_volume_process(uint8_t device_id)
 {
-    ux_app_ibrt_if_set_a2dp_current_abs_volume(device_id,35);
+    adapter_audio_set_a2dp_current_abs_volume(device_id,35);
 }
 
 void ux_set_low_volume(uint8_t init_abs_volume, uint8_t init_local_volume, uint8_t device_id)

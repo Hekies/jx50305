@@ -25,6 +25,7 @@
 #include "audio_policy.h"
 #include "app_voice_assist_noise_adapt_anc.h"
 #include "btapp.h"
+#include "earbud_profiles_api.h"
 #ifdef VOICE_ASSIST_FF_FIR_LMS
 #include "app_voice_assist_fir_lms.h"
 #endif
@@ -373,6 +374,22 @@ void adapter_audio_app_set_detect_flag(uint8_t num)
 void adapter_audio_app_stop_both_prompt_playing(void)
 {
 	app_stop_both_prompt_playing();
+}
+
+//volume
+uint8_t adapter_audio_volume_abs_get(int id)
+{
+    return a2dp_abs_volume_get(id);
+}
+
+uint8_t adapter_audio_volume_local_get(int id)
+{
+    return a2dp_volume_local_get(id);
+}
+
+void adapter_audio_set_a2dp_current_abs_volume(int device_id, uint8_t volume)
+{
+    app_ibrt_if_set_a2dp_current_abs_volume(device_id, volume);
 }
 
 void adapter_audio_update_eq_cfg(void)

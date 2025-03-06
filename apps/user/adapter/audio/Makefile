@@ -17,7 +17,8 @@ ccflags-y += \
 		-Iservices/audio_process \
 		-Iservices/audio_bt \
 		-Iapps/voice_assist/inc \
-		-Ibthost/service/bt_app/inc
+		-Ibthost/service/bt_app/inc \
+		-Iservices/ux/product/earbud_tws/inc
 
 ifeq ($(AUDIO_DYNAMIC_BOOST),1)
 ccflags-y += -D__AUDIO_DYNAMIC_BOOST__

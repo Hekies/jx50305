@@ -172,6 +172,10 @@ extern "C"
 
 #include "audio_player_adapter.h"
 
+#ifdef SDK_WITH_USER_PROGRAM
+#include "user_audio.h"
+#endif
+
 extern "C" void gaf_bis_stream_dump_dma_trigger_status(void);
 extern "C" void app_read_rpa_when_bt_connect(const bt_bdaddr_t *peer_addr);
 extern "C" bool app_anc_work_status(void);
@@ -568,6 +572,9 @@ void app_bt_a2dp_abs_volume_mix_version_handled(int device_id)
             app_bt_a2dp_send_volume_change(device_id);
 #endif
         }
+#ifdef SDK_WITH_USER_PROGRAM
+        audio_set_a2dp_volume_default(curr_device->a2dp_current_abs_volume, device_id);
+#endif
     }
 }
 

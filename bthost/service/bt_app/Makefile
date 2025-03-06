@@ -120,6 +120,11 @@ ccflags-y += \
 	-Iservices/audio_manager/audio_policy/bredr_policy/inc \
 	-Iutils/encrypt
 
+ifeq ($(SDK_WITH_USER_PROGRAM), 1)
+ccflags-y += \
+	-Iapps/user/audio
+endif
+
 ifeq ($(GATT_OVER_BR_EDR),1)
 ccflags-y += -Iservices/ble_stack/hl/src/l2c/l2cm
 endif
