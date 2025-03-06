@@ -108,7 +108,9 @@ void ux_wear_handle(bool type, uint8_t wear_state)
             if (ux_get_power_off_reason_local() == 0) {
                 audio_control_a2dp_status(type);
             }
+            #ifndef PRODUCT_PM136
             ux_tone_lowbat_wear_delay_10s_play(wear_state);
+            #endif
 #ifdef ANC_ENABLE
             audio_anc_wear_box(true);
 #endif

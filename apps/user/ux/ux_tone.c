@@ -37,6 +37,7 @@
 #define UX_TONE_BEYOND_DISTANCE_PROMPT_MS   (2000)
 #define UX_TONE_DIS_DELAY_MS                (200)
 #define UX_TONE_TOUCH_MS                    (400)
+#define UX_TONE_LOWBAT_DELAY_MS             (5*60*1000)
 
 #define VOLUME_LEVEL_MIN                    (0)
 #define VOLUME_LEVEL_MAX                    (16)
@@ -668,8 +669,16 @@ void ux_tone_bass_enhancer_play(void)
 //播放低电量提示音
 void ux_tone_lowbat_play(void)
 {
-    TRACE(1,"%s",__func__);
+    static uint8_t count = 0;
+    if(count == 3) 
+    {
+        return ;
+    }
+    TRACE(1,"%s : %d",__func__,count);
+    count++;
     adapter_audio_tone_play(USER_AUD_ID_BAT_LOW_DI, 0);
+    user_timer_ctrl_stop((uint32_t)ux_tone_lowbat_play);
+    user_timer_ctrl_start(UX_TONE_LOWBAT_DELAY_MS, (uint32_t)ux_tone_lowbat_play, 0, 0, 0);
 }
 #endif
 
