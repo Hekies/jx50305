@@ -30,5 +30,6 @@ subdir-ccflags-y += \
 	-Iapps/user/adapter/bsp \
     -Iapps/user/device \
     -Iapps/user/device/power/adc_ntc \
-    -Iapps/user/adapter/system
+    -Iapps/user/adapter/system \
+    -Iapps/user/ux
 endif

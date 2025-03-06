@@ -354,7 +354,7 @@ int app_hfp_battery_report(uint8_t level)
     uint8_t i;
     int nRet = 0;
 
-    if (level>9)
+    if (level > 10)
         return -1;
 
     for(i=0; i<BT_DEVICE_NUM; i++)

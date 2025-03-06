@@ -48,6 +48,7 @@
 #include "ntc.h"
 #include "gpio_config.h"
 #include "system.h"
+#include "ux_main.h"
 #endif
 #if (defined(BTUSB_AUDIO_MODE) || defined(BTUSB_AUDIO_MODE))
 extern "C" bool app_usbaudio_mode_on(void);
@@ -351,6 +352,7 @@ int app_status_battery_report(uint8_t level)
 #if defined(__BTIF_EARPHONE__)
     app_10_second_timer_check();
 #endif
+    return 0;
 
 #ifndef SDK_WITH_USER_PROGRAM
     if (app_is_stack_ready())
@@ -589,7 +591,21 @@ uint16_t app_battery_get_current_volt(void)
 {
     return app_battery_measure.currvolt;
 }
-#endif
+
+int app_battery_get_info(APP_BATTERY_MV_T *currvolt, uint8_t *currlevel, enum APP_BATTERY_STATUS_T *status)
+{
+    if (currvolt) {
+        *currvolt = (uint16_t)power_get_data(POWER_BATTERY_VOLTAGE);
+    }
+    if (currlevel) {
+        *currlevel = ux_get_battery_level_bt();
+    }
+    if (status) {
+        *status = (enum APP_BATTERY_STATUS_T)power_get_data(POWER_CHARGE_STATUS);
+    }
+    return 0;
+}
+#elif
 
 int app_battery_get_info(APP_BATTERY_MV_T *currvolt, uint8_t *currlevel, enum APP_BATTERY_STATUS_T *status)
 {
@@ -614,6 +630,7 @@ int app_battery_get_info(APP_BATTERY_MV_T *currvolt, uint8_t *currlevel, enum AP
 
     return 0;
 }
+#endif
 
 #ifdef MORE_THAN_ONE_TYPE_OF_CHARGER
 static void app_battery_gpadc_configuration_init(void)

@@ -48,6 +48,7 @@
 #define UX_TRACE(...)
 #endif
 
+#define UX_BATTERY_LEVEL_BT_LIMIT(x, min, max)    ((x < min) ? min : (x > max ? max : x))
 
 #ifdef MASS_DATA_DOT_ENABLED
 #include "mass_data_dot.h"
@@ -175,7 +176,9 @@ uint8_t ux_get_battery_level_bt(void)
 {
     uint8_t bt_level = 0;
     bt_level = ear_status.both_level / 10;
-    bt_level = (bt_level > 9) ? 9 : bt_level;
+    // bt_level = (bt_level > 9) ? 9 : bt_level;
+    bt_level =  UX_BATTERY_LEVEL_BT_LIMIT(bt_level, 1, 10);
+    UX_TRACE(0, "ux_get_battery_level_bt %d", bt_level);
     return bt_level;
 }
 
