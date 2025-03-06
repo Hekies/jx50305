@@ -3,7 +3,7 @@ CMD1=$1
 
 #-------------------------------------------------------------------------------------------------------------------------
 build_otacopy_cmd="make T=prod_test/ota_copy CHIP=best1306p DEBUG=1 -j40 \
-	OTA_BIN_COMPRESSED=1\
+	OTA_BIN_COMPRESSED=0\
 	FLASH_SECURITY_REGISTER=1 FLASH_SIZE=0x400000 \
 	SPA_AUDIO_ENABLE=1 SPA_AUDIO_SEC=1 \
 	SECURE_BOOT=1 USER_SECURE_BOOT=1 SECURE_BOOT_WORKAROUND_SOLUTION=1 OTA_REBOOT_FLASH_REMAP=0 \
@@ -19,7 +19,7 @@ build_cmse_cmd="make T=arm_cmse DEBUG=0 -j40 CHIP=best1306p \
 	RC_CLK_ENABLE=1 GEN_LIB=1 \
 "
 build_cmd="make T=best1306p -j40 DEBUG=1  \
-	OTA_BIN_COMPRESSED=1\
+	OTA_BIN_COMPRESSED=0\
 	A2DP_CP_ACCEL=1 SCO_CP_ACCEL=1 CHIP_HAS_CP=1 NO_OVERLAY=0 \
 	LIBC_ROM=0 ARM_CMNS=1 TZ_ROM_UTILS_IF=0 ROM_UTILS_ON=0 \
 	LARGE_SE_RAM=0 OSC_26M_X4_AUD2BB=1 \
