@@ -23,6 +23,7 @@ subdir-ccflags-y += \
     -Iapps/earbuds/conn \
     -Iapps/app_ibrt/inc \
     -Iservices/bt_app/ \
+    -Iapps/app_ibrt/inc \
     -Iservices/osif/ \
     -Iservices/ota/ \
     -Iservices/norflash_api \

@@ -70,6 +70,7 @@ subdir-ccflags-y += \
     -Iservices/ai_voice/transport \
     -Iservices/app_ai/inc \
     -Iapps/battery/ \
+    -Iapps/app_ibrt/inc \
     -Iutils/crc16 \
     -Iutils/crc32 \
     -Iutils/rom_utils \

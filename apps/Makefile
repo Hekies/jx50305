@@ -12,6 +12,8 @@ ifeq ($(APP_TEST_AUDIO),1)
 obj-y += app_test/apptester/
 endif
 
+obj-y += app_ibrt/
+
 ifeq ($(BLE), 1)
 ifeq ($(BLE_AUDIO_ENABLED),1)
 obj-y += app_test/ble_audio_test/

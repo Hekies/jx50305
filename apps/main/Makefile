@@ -34,6 +34,7 @@ ccflags-y +=  \
     -Iutils/intersyshci \
     -Iservices/ux/common/sound \
     -Iapps/btapp \
+    -Iapps/app_ibrt/inc \
     -Iapps/btapp/app_rssi/ \
     -Iapps/app_test/apptester \
     -Iapps/factory \

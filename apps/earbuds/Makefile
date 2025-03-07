@@ -25,6 +25,7 @@ subdir-ccflags-y += \
     -Iutils/list \
     -Iapps \
     -Iapps/key \
+    -Iapps/app_ibrt/inc \
     -Iapps/main \
     -Iapps/common \
     -Iapps/audioplayers \
