@@ -65,6 +65,7 @@ subdir-ccflags-y += \
     -Iapps/audioplayers/a2dp_decoder \
     -Iapps/anc/inc \
     -Iapps/factory \
+    -Iapps/app_ibrt/inc \
     -Iservices/interconnection/green \
     -Iutils/hwtimer_list \
     -Ithirdparty/audio_codec_lib/liblhdc-dec/inc \

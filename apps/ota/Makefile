@@ -21,6 +21,7 @@ subdir-ccflags-y += \
     -Iapps/key \
     -Iapps/common \
     -Iapps/earbuds/conn \
+    -Iapps/app_ibrt/inc \
     -Iservices/bt_app/ \
     -Iservices/osif/ \
     -Iservices/ota/ \

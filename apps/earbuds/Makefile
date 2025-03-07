@@ -29,6 +29,7 @@ subdir-ccflags-y += \
     -Iapps/common \
     -Iapps/audioplayers \
     -Iapps/audioplayers/a2dp_decoder \
+    -Iapps/app_ibrt/inc \
     -Iapps/factory \
     -Iservices/nv_section/log_section \
     -Iservices/audio_bt/ \
