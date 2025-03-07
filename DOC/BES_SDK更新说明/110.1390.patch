@@ -1,0 +1,166 @@
+From a743a8e1b253304a766a5f2a56d62f0ae0df4ef5 Mon Sep 17 00:00:00 2001
+From: qianglin <qianglin@bestechnic.com>
+Date: Thu, 6 Mar 2025 11:18:49 +0800
+Subject: [PATCH] patch
+
+---
+ apps/Makefile                                                   | 2 +-
+ {services/btservice/common/ibrt => apps}/app_ibrt/Makefile      | 1 +
+ .../common/ibrt => apps}/app_ibrt/inc/app_fpga_test_proxy.h     | 0
+ .../common/ibrt => apps}/app_ibrt/inc/app_ibrt_auto_test.h      | 0
+ .../ibrt => apps}/app_ibrt/inc/app_ibrt_auto_test_cmd_handle.h  | 0
+ .../common/ibrt => apps}/app_ibrt/inc/app_ibrt_ble_adv.h        | 0
+ .../common/ibrt => apps}/app_ibrt/inc/app_ibrt_debug.h          | 0
+ .../common/ibrt => apps}/app_ibrt/inc/app_ibrt_keyboard.h       | 0
+ .../common/ibrt => apps}/app_ibrt/src/app_fpga_test_proxy.cpp   | 0
+ .../common/ibrt => apps}/app_ibrt/src/app_ibrt_auto_test.cpp    | 0
+ .../app_ibrt/src/app_ibrt_auto_test_cmd_handle.cpp              | 0
+ .../common/ibrt => apps}/app_ibrt/src/app_ibrt_ble_adv.cpp      | 0
+ .../common/ibrt => apps}/app_ibrt/src/app_ibrt_keyboard.cpp     | 0
+ .../ibrt => apps}/app_ibrt/src/app_ibrt_search_pair_ui.cpp      | 0
+ apps/earbuds/Makefile                                           | 1 +
+ apps/main/Makefile                                              | 1 +
+ apps/ota/Makefile                                               | 1 +
+ bthost/adapter/Makefile                                         | 1 +
+ 18 files changed, 6 insertions(+), 1 deletion(-)
+ rename {services/btservice/common/ibrt => apps}/app_ibrt/Makefile (99%)
+ rename {services/btservice/common/ibrt => apps}/app_ibrt/inc/app_fpga_test_proxy.h (100%)
+ rename {services/btservice/common/ibrt => apps}/app_ibrt/inc/app_ibrt_auto_test.h (100%)
+ rename {services/btservice/common/ibrt => apps}/app_ibrt/inc/app_ibrt_auto_test_cmd_handle.h (100%)
+ rename {services/btservice/common/ibrt => apps}/app_ibrt/inc/app_ibrt_ble_adv.h (100%)
+ rename {services/btservice/common/ibrt => apps}/app_ibrt/inc/app_ibrt_debug.h (100%)
+ rename {services/btservice/common/ibrt => apps}/app_ibrt/inc/app_ibrt_keyboard.h (100%)
+ rename {services/btservice/common/ibrt => apps}/app_ibrt/src/app_fpga_test_proxy.cpp (100%)
+ rename {services/btservice/common/ibrt => apps}/app_ibrt/src/app_ibrt_auto_test.cpp (100%)
+ rename {services/btservice/common/ibrt => apps}/app_ibrt/src/app_ibrt_auto_test_cmd_handle.cpp (100%)
+ rename {services/btservice/common/ibrt => apps}/app_ibrt/src/app_ibrt_ble_adv.cpp (100%)
+ rename {services/btservice/common/ibrt => apps}/app_ibrt/src/app_ibrt_keyboard.cpp (100%)
+ rename {services/btservice/common/ibrt => apps}/app_ibrt/src/app_ibrt_search_pair_ui.cpp (100%)
+
+diff --git a/apps/Makefile b/apps/Makefile
+index 286a13f..9de20ca 100644
+--- a/apps/Makefile
++++ b/apps/Makefile
+@@ -7,7 +7,7 @@ endif
+ ifeq ($(APP_TEST_AUDIO),1)
+ obj-y += app_test/apptester/
+ endif
+-
++obj-y += app_ibrt/
+ ifeq ($(BLE), 1)
+ ifeq ($(BLE_AUDIO_ENABLED),1)
+ obj-y += app_test/ble_audio_test/
+diff --git a/services/btservice/common/ibrt/app_ibrt/Makefile b/apps/app_ibrt/Makefile
+similarity index 99%
+rename from services/btservice/common/ibrt/app_ibrt/Makefile
+rename to apps/app_ibrt/Makefile
+index 380bcd4..ba2ac54 100644
+--- a/services/btservice/common/ibrt/app_ibrt/Makefile
++++ b/apps/app_ibrt/Makefile
+@@ -70,6 +70,7 @@ subdir-ccflags-y += \
+     -Iservices/ai_voice/transport \
+     -Iservices/app_ai/inc \
+     -Iapps/battery/ \
++    -Iapps/app_ibrt/inc \
+     -Iutils/crc16 \
+     -Iutils/crc32 \
+     -Iutils/rom_utils \
+diff --git a/services/btservice/common/ibrt/app_ibrt/inc/app_fpga_test_proxy.h b/apps/app_ibrt/inc/app_fpga_test_proxy.h
+similarity index 100%
+rename from services/btservice/common/ibrt/app_ibrt/inc/app_fpga_test_proxy.h
+rename to apps/app_ibrt/inc/app_fpga_test_proxy.h
+diff --git a/services/btservice/common/ibrt/app_ibrt/inc/app_ibrt_auto_test.h b/apps/app_ibrt/inc/app_ibrt_auto_test.h
+similarity index 100%
+rename from services/btservice/common/ibrt/app_ibrt/inc/app_ibrt_auto_test.h
+rename to apps/app_ibrt/inc/app_ibrt_auto_test.h
+diff --git a/services/btservice/common/ibrt/app_ibrt/inc/app_ibrt_auto_test_cmd_handle.h b/apps/app_ibrt/inc/app_ibrt_auto_test_cmd_handle.h
+similarity index 100%
+rename from services/btservice/common/ibrt/app_ibrt/inc/app_ibrt_auto_test_cmd_handle.h
+rename to apps/app_ibrt/inc/app_ibrt_auto_test_cmd_handle.h
+diff --git a/services/btservice/common/ibrt/app_ibrt/inc/app_ibrt_ble_adv.h b/apps/app_ibrt/inc/app_ibrt_ble_adv.h
+similarity index 100%
+rename from services/btservice/common/ibrt/app_ibrt/inc/app_ibrt_ble_adv.h
+rename to apps/app_ibrt/inc/app_ibrt_ble_adv.h
+diff --git a/services/btservice/common/ibrt/app_ibrt/inc/app_ibrt_debug.h b/apps/app_ibrt/inc/app_ibrt_debug.h
+similarity index 100%
+rename from services/btservice/common/ibrt/app_ibrt/inc/app_ibrt_debug.h
+rename to apps/app_ibrt/inc/app_ibrt_debug.h
+diff --git a/services/btservice/common/ibrt/app_ibrt/inc/app_ibrt_keyboard.h b/apps/app_ibrt/inc/app_ibrt_keyboard.h
+similarity index 100%
+rename from services/btservice/common/ibrt/app_ibrt/inc/app_ibrt_keyboard.h
+rename to apps/app_ibrt/inc/app_ibrt_keyboard.h
+diff --git a/services/btservice/common/ibrt/app_ibrt/src/app_fpga_test_proxy.cpp b/apps/app_ibrt/src/app_fpga_test_proxy.cpp
+similarity index 100%
+rename from services/btservice/common/ibrt/app_ibrt/src/app_fpga_test_proxy.cpp
+rename to apps/app_ibrt/src/app_fpga_test_proxy.cpp
+diff --git a/services/btservice/common/ibrt/app_ibrt/src/app_ibrt_auto_test.cpp b/apps/app_ibrt/src/app_ibrt_auto_test.cpp
+similarity index 100%
+rename from services/btservice/common/ibrt/app_ibrt/src/app_ibrt_auto_test.cpp
+rename to apps/app_ibrt/src/app_ibrt_auto_test.cpp
+diff --git a/services/btservice/common/ibrt/app_ibrt/src/app_ibrt_auto_test_cmd_handle.cpp b/apps/app_ibrt/src/app_ibrt_auto_test_cmd_handle.cpp
+similarity index 100%
+rename from services/btservice/common/ibrt/app_ibrt/src/app_ibrt_auto_test_cmd_handle.cpp
+rename to apps/app_ibrt/src/app_ibrt_auto_test_cmd_handle.cpp
+diff --git a/services/btservice/common/ibrt/app_ibrt/src/app_ibrt_ble_adv.cpp b/apps/app_ibrt/src/app_ibrt_ble_adv.cpp
+similarity index 100%
+rename from services/btservice/common/ibrt/app_ibrt/src/app_ibrt_ble_adv.cpp
+rename to apps/app_ibrt/src/app_ibrt_ble_adv.cpp
+diff --git a/services/btservice/common/ibrt/app_ibrt/src/app_ibrt_keyboard.cpp b/apps/app_ibrt/src/app_ibrt_keyboard.cpp
+similarity index 100%
+rename from services/btservice/common/ibrt/app_ibrt/src/app_ibrt_keyboard.cpp
+rename to apps/app_ibrt/src/app_ibrt_keyboard.cpp
+diff --git a/services/btservice/common/ibrt/app_ibrt/src/app_ibrt_search_pair_ui.cpp b/apps/app_ibrt/src/app_ibrt_search_pair_ui.cpp
+similarity index 100%
+rename from services/btservice/common/ibrt/app_ibrt/src/app_ibrt_search_pair_ui.cpp
+rename to apps/app_ibrt/src/app_ibrt_search_pair_ui.cpp
+diff --git a/apps/earbuds/Makefile b/apps/earbuds/Makefile
+index 4418681..2421ea2 100644
+--- a/apps/earbuds/Makefile
++++ b/apps/earbuds/Makefile
+@@ -25,6 +25,7 @@ subdir-ccflags-y += \
+     -Iutils/list \
+     -Iapps \
+     -Iapps/key \
++        -Iapps/app_ibrt/inc \
+     -Iapps/main \
+     -Iapps/common \
+     -Iapps/audioplayers \
+diff --git a/apps/main/Makefile b/apps/main/Makefile
+index 96f7b54..d72d575 100644
+--- a/apps/main/Makefile
++++ b/apps/main/Makefile
+@@ -36,6 +36,7 @@ ccflags-y +=  \
+     -Iutils/intersyshci \
+     -Iservices/ux/common/sound \
+     -Iapps/btapp \
++        -Iapps/app_ibrt/inc \
+     -Iapps/btapp/app_rssi/ \
+     -Iapps/app_test/apptester \
+     -Iapps/factory \
+diff --git a/apps/ota/Makefile b/apps/ota/Makefile
+index 488d422..71b3cbb 100644
+--- a/apps/ota/Makefile
++++ b/apps/ota/Makefile
+@@ -22,6 +22,7 @@ subdir-ccflags-y += \
+     -Iapps/common \
+     -Iapps/earbuds/conn \
+     -Iservices/bt_app/ \
++       -Iapps/app_ibrt/inc \
+     -Iservices/osif/ \
+     -Iservices/ota/ \
+     -Iservices/norflash_api \
+diff --git a/bthost/adapter/Makefile b/bthost/adapter/Makefile
+index e107572..72746f4 100644
+--- a/bthost/adapter/Makefile
++++ b/bthost/adapter/Makefile
+@@ -35,6 +35,7 @@ ccflags-y += \
+ 	-Imultimedia/inc/speech/inc \
+ 	-Iservices/bone_sensor \
+ 	-Iservices/overlay \
++	-Iapps/app_ibrt/inc \
+ 	-Iservices/audio_manager \
+ 	-Ithirdparty/tile/tile_common/tile_storage \
+ 	-Ithirdparty/tile/tile_common/tile_features \
+-- 
+2.34.1
+
