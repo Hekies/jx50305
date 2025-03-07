@@ -35,6 +35,7 @@ ccflags-y += \
 	-Imultimedia/inc/speech/inc \
 	-Iservices/bone_sensor \
 	-Iservices/overlay \
+	-Iapps/app_ibrt/inc \
 	-Iservices/audio_manager \
 	-Ithirdparty/tile/tile_common/tile_storage \
 	-Ithirdparty/tile/tile_common/tile_features \
