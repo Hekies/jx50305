@@ -47,7 +47,6 @@ ccflags-y +=  \
     -Itests/anc_usb \
     -Iapps/anc/inc \
     -Iapps/btspeaker \
-    -Iapps/app_ibrt/inc \
     -Ithirdparty/userapi \
     -Iservices/communication \
     -Iutils/cqueue \

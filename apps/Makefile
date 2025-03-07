@@ -64,8 +64,6 @@ ifeq ($(AUDIO_HEARING_COMPSATN),1)
 obj-y += hearing_detec/
 endif
 
-obj-y += app_ibrt/
-
 _APP_BT_WATCH ?= 0
 ifeq ($(BT_WATCH_MASTER),1)
 _APP_BT_WATCH := 1
