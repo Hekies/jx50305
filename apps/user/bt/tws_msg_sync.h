@@ -28,6 +28,7 @@ typedef enum{
 	TWS_MSG_SYNC_DATA,
 	TWS_MSG_SYNC_VERSION,
 	TWS_POWEROFF_SYNC,
+	TWS_GSENSOR_SIDE_SYNC,
     TWS_MSG_MAX
 }tws_msg_type_t;
 

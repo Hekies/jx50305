@@ -12,6 +12,8 @@
 #include "i2c.h"
 #include "ux_main.h"
 #include "a2dp_decoder.h"
+#include "tws_msg_sync.h"
+
 
 #define GSENSOR_DEBUG_OPEN
 
@@ -30,6 +32,22 @@
 // static int32_t g_time_start = 0;    // 敲击后计时
 
 static int16_t g_xyz_data[GSENSOR_XYZ_DATA] = {0};    // 敲击次数
+
+typedef struct {
+    int16_t x_axis;
+    int16_t y_axis;
+    int16_t z_axis;
+} gsensor_data_type_t;
+
+#define GS_DATA_NUM 10
+typedef struct {
+    uint8_t process_status;
+    uint8_t data_num;
+    uint8_t status;
+    gsensor_data_type_t gsdata[GS_DATA_NUM];
+} gsensor_get_status_type_t;
+
+gsensor_get_status_type_t gsensor_get_status;
 
 static void gsensor_timer_handler(void const *param);
 osTimerDef (GSENSOR, gsensor_timer_handler);
@@ -53,26 +71,64 @@ static void gsensor_timer_handler(void const *param)
     device_msg_send(GSR_TIME_OUT, NULL, 0);
 }
 
+static void gsensor_status_get_timer(void)
+{
+    static uint8_t flag = 0;
+    if (flag) {
+        flag = 0;
+    } else {
+        flag = 1;
+        device_msg_send(GSR_TIME_OUT, NULL, 0);
+    }
+}
+
+extern EAR_STATUS_T ear_status;
+
+//0:left 1:right
+void gsensor_side_local_set(uint8_t side)
+{
+    ear_status.local.gs_side = side;
+    user_tws_msg_send(TWS_GSENSOR_SIDE_SYNC, 1, (uint8_t *)&ear_status.local.gs_side);
+}
+
 static void gsensor_time_out_handler(void)
 {
     if (gsensor_opt.get_data == NULL) {
         return;
     }
     gsensor_opt.get_data(g_xyz_data, sizeof(g_xyz_data) / sizeof(g_xyz_data[0]));
-    // GSENSOR_TRACE(0, "[gsensor] get data x:%d y:%d z:%d\n", g_xyz_data[0], g_xyz_data[1], g_xyz_data[2]);
-    // switch (g_nock_cnt) {
-    //     case 1:
-    //         break;
-    //     case 2:
-    //         GSENSOR_TRACE(0, "stk8327 nock double \n");
-    //         break;
-    //     default:
-    //         break;
-    // }
-    // g_nock_cnt = 0; // reset count
-    // g_time_start = 0;
+
+    if (gsensor_get_status.process_status) {
+        
+        if (gsensor_get_status.data_num >= GS_DATA_NUM) {
+            device_timer_stop(DEVICE_TIMER_GSENSOR);
+        } else {
+            memcpy(gsensor_get_status.gsdata + (sizeof(g_xyz_data) / sizeof(g_xyz_data[0])) * gsensor_get_status.data_num \
+            , g_xyz_data, sizeof(g_xyz_data) / sizeof(g_xyz_data[0]));
+            gsensor_get_status.data_num++;
+            if (gsensor_get_status.data_num >= GS_DATA_NUM) {
+                device_timer_stop(DEVICE_TIMER_GSENSOR);
+                // data process
+                gsensor_side_local_set(0);
+                system_event_send(UX_GSENSOR_SIDE_DECTED_DONE_EVENT);
+            } else {
+                device_timer_start(DEVICE_TIMER_GSENSOR, 30, gsensor_status_get_timer);
+            }
+        }
+    }
+
 }
 
+static void gsensor_status_get_start(bool enable)
+{
+    if (enable) {
+        gsensor_get_status.process_status = 1;
+        device_msg_send(GSR_TIME_OUT, NULL, 0);
+    } else {
+        gsensor_get_status.process_status = 0;
+    }
+    gsensor_get_status.data_num = 0;
+}
 #define RATIO_CRIT_NUM    10
 #define TOUCH_KEY_DEBOUNCE_MS        130
 // static void gsensor_check_nock_operation(void)
@@ -170,6 +226,13 @@ uint32_t gsensor_msg_handle(uint8_t type, uint8_t *value, uint8_t len)
             break;
         case GSR_EAR_SIDE_CFG:
             gsensor_ear_side_config();
+            break;
+        case GSR_STATUS_DETECT_START:
+            gsensor_status_get_start(true);
+            break;
+        
+        case GSR_STATUS_DETECT_STOP:
+            gsensor_status_get_start(false);
             break;
         default:
             break;

@@ -54,6 +54,7 @@ typedef enum {
     UX_SENSOR_EVENT_START = 0x30,
     UX_SENSOR_WEAR_ON_EVENT,
     UX_SENSOR_WEAR_OFF_EVENT,
+    UX_GSENSOR_SIDE_DECTED_DONE_EVENT,
     UX_SENSOR_EVENT_END,
 
     UX_POWER_EVENT_START = 0x40,
@@ -106,6 +107,25 @@ typedef enum {
     AT_CMD_RESET,
     RESET_REASON_MAX,
 } SYSTEM_RESET_REASON_T;
+
+typedef struct {
+    uint8_t in_box;
+    uint8_t wear_on;
+    uint8_t battery_level;
+    uint8_t box_level;
+    uint8_t power_off_reason;
+    uint8_t gs_side;
+}BASIC_STATUS_T;
+
+typedef struct {
+    BASIC_STATUS_T local;
+    BASIC_STATUS_T peer;
+    uint8_t side;
+    uint8_t box_level;
+    uint8_t both_level;
+    uint8_t local_battery_low;
+    uint8_t reset_reason;
+}EAR_STATUS_T;
 
 void ux_set_ear_side(uint8_t side);
 uint8_t ux_get_ear_side(void);

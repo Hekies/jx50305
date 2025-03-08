@@ -22,6 +22,8 @@
 #include "ux_tone.h"
 #include "audio_anc.h"
 #include "user_audio.h"
+#include "device_adapter.h"
+#include "a2dp_decoder.h"
 
 #define UX_WEAR_DEBUG_OPEN
 
@@ -82,8 +84,50 @@ void ux_wear_process(uint32_t event)
             device_timer_stop(DEVICE_TIMER_WEAR);
             wear_event_send(UX_WEAR_OFF_EVENT);
             break;
+        case UX_GSENSOR_SIDE_DECTED_DONE_EVENT:
+
+            break;
         default:
             break;
+    }
+}
+
+void ux_channel_set(uint8_t cfg)
+{
+    if (cfg == 0) {
+        if (ux_get_ear_side() == UX_EAR_SIDE_RIGHT) {
+            a2dp_audio_set_channel_select(A2DP_AUDIO_CHANNEL_SELECT_RCHNL);
+        } else {
+            a2dp_audio_set_channel_select(A2DP_AUDIO_CHANNEL_SELECT_LCHNL);
+        }
+    } else if (cfg == 1) {
+        if (ux_get_ear_side() == UX_EAR_SIDE_RIGHT) {
+            a2dp_audio_set_channel_select(A2DP_AUDIO_CHANNEL_SELECT_LCHNL);
+        } else {
+            a2dp_audio_set_channel_select(A2DP_AUDIO_CHANNEL_SELECT_RCHNL);
+        }
+    } else if (cfg == 2) {
+        a2dp_audio_set_channel_select(A2DP_AUDIO_CHANNEL_SELECT_LRMERGE);
+    }
+    
+}
+
+extern EAR_STATUS_T ear_status;
+
+void ux_audio_channel_select(void)
+{
+    if (ux_get_ear_wear_local_state() && ux_get_ear_wear_peer_state()) { //根据检测状态设置声道
+        if (ear_status.local.gs_side == ear_status.peer.gs_side) {
+            ux_channel_set(0);
+        } else if (ear_status.local.gs_side && ux_get_ear_side() == UX_EAR_SIDE_LEFT) {
+            ux_channel_set(1);
+        } else {
+            ux_channel_set(0);
+        }
+    } else if (!ux_get_ear_wear_local_state() && !ux_get_ear_wear_peer_state()) {//保持默认声道
+        ux_channel_set(0);
+    } else { //左右声道混音
+        ux_channel_set(2);
     }
 }
 
@@ -117,14 +161,23 @@ void ux_wear_handle(bool type, uint8_t wear_state)
 #ifdef ANC_ENABLE
             audio_anc_wear_box(true);
 #endif
+            if (ux_get_ear_wear_local_state()) {
+                device_msg_send(GSR_STATUS_DETECT_START, NULL, 0);
+            } else {
+                device_msg_send(GSR_STATUS_DETECT_STOP, NULL, 0);
+            }
         } else {
             return;
         }
     }
-    if (ux_get_ear_wear_local_state() && ux_get_ear_wear_peer_state()) {  //both wear
 
-    } else {
-
+    if ((wear_state != ux_get_ear_wear_peer_state() && type) || (wear_state != ux_get_ear_wear_local_state() && !type)) {
+        if (ux_get_ear_wear_local_state() && ux_get_ear_wear_peer_state()) {  //both wear
+            device_msg_send(GSR_STATUS_DETECT_START, NULL, 0);
+        } else {
+            device_msg_send(GSR_STATUS_DETECT_STOP, NULL, 0);
+        }
+        user_timer_ctrl_start(500, (uint32_t)ux_audio_channel_select, 0, 0, 0);
     }
 }
 

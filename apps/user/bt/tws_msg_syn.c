@@ -265,6 +265,22 @@ void ux_power_off_reason_rece_handle(uint8_t* p_buff, uint16_t length)
     ux_set_power_off_reason_peer(*p_buff);
 }
 
+extern EAR_STATUS_T ear_status;
+void gsensor_side_peer_set(uint8_t side)
+{
+    ear_status.peer.gs_side = side;
+}
+
+void ux_gsensor_side_sync_rev_handle(uint8_t* p_buff, uint16_t length)
+{
+    if(length == 0 || p_buff == NULL)
+	{
+		USER_TRACE(0,"*sync recv data is NULL\n");
+		return;
+	}
+    gsensor_side_peer_set(*p_buff);
+}
+
 const tws_receive_msg_type_t tws_receive_msg_process[] = {
     {TWS_MSG_BATTERY, ux_battery_tws_recv_handle, ux_battery_tws_send_handle, ux_battery_tws_init_handle},
     {TWS_MSG_EAR_STATUS, ux_ear_state_tws_recv_handle, ux_ear_state_tws_send_handle, ux_ear_state_tws_init_handle},
@@ -285,6 +301,7 @@ const tws_receive_msg_type_t tws_receive_msg_process[] = {
     {TWS_MSG_SYNC_DATA, ux_userdata_sync_rev_handler, ux_user_sync_tws_data, NULL},
     {TWS_MSG_SYNC_VERSION, ux_userdata_sync_rev_version, ux_userdata_sync_tws_version, NULL},
     {TWS_POWEROFF_SYNC, ux_power_off_reason_rece_handle, ux_power_off_reason_send, NULL},
+    {TWS_GSENSOR_SIDE_SYNC, ux_gsensor_side_sync_rev_handle, NULL, NULL},
 };
 
 void user_tws_msg_receive_handle(uint8_t* p_buff, uint16_t length)
