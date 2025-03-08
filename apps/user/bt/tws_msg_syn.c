@@ -312,7 +312,7 @@ void user_tws_msg_receive_handle(uint8_t* p_buff, uint16_t length)
 void user_tws_msg_sync_tws_connected(void)
 {
     TRACE(0, "user_tws_msg_sync_tws_connected");
-    for (uint8_t i = 0; i < TWS_MSG_MAX; i++) {
+    for (uint8_t i = 0; i < sizeof(tws_receive_msg_process) / sizeof(tws_receive_msg_type_t); i++) {
         if (tws_receive_msg_process[i].tws_msg_send != NULL) {
             tws_receive_msg_process[i].tws_msg_send();
         }
@@ -322,7 +322,7 @@ void user_tws_msg_sync_tws_connected(void)
 void user_tws_msg_sync_tws_disconnected(void)
 {
     TRACE(0, "user_tws_msg_sync_tws_disconnected");
-    for (uint8_t i = 0; i < TWS_MSG_MAX; i++) {
+    for (uint8_t i = 0; i < sizeof(tws_receive_msg_process) / sizeof(tws_receive_msg_type_t); i++) {
         if (tws_receive_msg_process[i].tws_msg_init != NULL) {
             tws_receive_msg_process[i].tws_msg_init();
         }

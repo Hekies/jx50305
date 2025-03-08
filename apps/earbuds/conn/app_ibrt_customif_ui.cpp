@@ -519,7 +519,7 @@ void app_ibrt_customif_tws_on_acl_state_changed(ibrt_conn_tws_conn_state_event *
         case IBRT_CONN_ACL_DISCONNECTED:
 #ifdef SDK_WITH_USER_PROGRAM
 #ifndef USER_STEREO_CFG
-            // user_tws_msg_sync_tws_disconnected();
+            user_tws_msg_sync_tws_disconnected();
 #endif
 #endif
             break;
@@ -530,7 +530,7 @@ void app_ibrt_customif_tws_on_acl_state_changed(ibrt_conn_tws_conn_state_event *
 #ifdef SDK_WITH_USER_PROGRAM
 #ifndef USER_STEREO_CFG
         case IBRT_CONN_ACL_PROFILES_CONNECTED:
-            // user_tws_msg_sync_tws_connected();
+            user_tws_msg_sync_tws_connected();
             break;
 #endif
 #endif
