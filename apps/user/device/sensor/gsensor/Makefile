@@ -9,7 +9,10 @@ subdir-ccflags-y += -Iapps/user/external_chip/sensor/gsensor \
                     -Iapps/user/adapter/bsp \
                     -Iapps/user/adapter/bsp/i2c \
                     -Iapps/user/adapter/system \
+                    -Iapps/user/adapter/bt \
                     -Iapps/user/device \
                     -Iapps/user/ux \
                     -Iapps/user/app_user \
+                    -Iutils/cqueue \
+                    -Iplatform/drivers/bt
 

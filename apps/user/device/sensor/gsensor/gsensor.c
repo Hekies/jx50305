@@ -1,5 +1,8 @@
-#include "cmsis_os.h"
+#include <string.h>
+#include "ux_main.h"
 #include "system.h"
+#include "ux_box.h"
+#include "bt.h"
 #include "hal_timer.h"
 #include "gpio_config.h"
 #include "driver_gsensor.h"
@@ -7,6 +10,7 @@
 #include "user_debug.h"
 #include "device_adapter.h"
 #include "i2c.h"
+#include "ux_main.h"
 
 #define GSENSOR_DEBUG_OPEN
 
@@ -17,6 +21,9 @@
 #endif
 
 #define GSENSOR_XYZ_DATA    3
+#define GSENSOR_X_AXIS      0
+#define GSENSOR_Y_AXIS      1
+#define GSENSOR_Z_AXIS      2
 
 // static int16_t g_nock_cnt = 0;    // 敲击次数
 // static int32_t g_time_start = 0;    // 敲击后计时
@@ -125,6 +132,23 @@ static void gsensor_interrupt_handle()
     // gsensor_int_enable();
 }
 
+static uint8_t gsensor_ear_side_config(void)
+{
+    uint8_t ear_side;
+
+    if (gsensor_opt.get_data == NULL) {
+        return -1;
+    }
+    gsensor_opt.get_data(g_xyz_data, sizeof(g_xyz_data) / sizeof(g_xyz_data[0]));
+
+    ear_side = (g_xyz_data[GSENSOR_X_AXIS] < 0) ? UX_EAR_SIDE_LEFT : UX_EAR_SIDE_RIGHT;
+
+    GSENSOR_TRACE(0, "ear side config %d", ear_side);
+    ux_set_ear_side(ear_side);
+    bt_ibrt_middleware_set_side(ear_side);
+    return 0;
+}
+
 uint32_t gsensor_msg_handle(uint8_t type, uint8_t *value, uint8_t len)
 {
     GSENSOR_TRACE(0, "gsensor_msg_handle: %d", type);
@@ -137,6 +161,9 @@ uint32_t gsensor_msg_handle(uint8_t type, uint8_t *value, uint8_t len)
             break;
         case GSR_TIME_OUT:
             gsensor_time_out_handler();
+            break;
+        case GSR_EAR_SIDE_CFG:
+            gsensor_ear_side_config();
             break;
         default:
             break;

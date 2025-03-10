@@ -107,6 +107,7 @@ typedef enum {
     RESET_REASON_MAX,
 } SYSTEM_RESET_REASON_T;
 
+void ux_set_ear_side(uint8_t side);
 uint8_t ux_get_ear_side(void);
 uint8_t ux_get_power_off_reason_local(void);
 uint8_t ux_get_power_off_reason_peer(void);

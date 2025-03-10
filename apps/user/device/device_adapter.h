@@ -53,6 +53,7 @@ typedef enum {
     GSR_STATUS_DETECT,
     GSR_INTERRUPT,
     GSR_TIME_OUT,
+    GSR_EAR_SIDE_CFG,
     GSR_MSG_END,
 
 }DEVICE_MSG_TYPE_T;

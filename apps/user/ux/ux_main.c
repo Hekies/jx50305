@@ -51,10 +51,6 @@
 
 #define UX_BATTERY_LEVEL_BT_LIMIT(x, min, max)    ((x < min) ? min : (x > max ? max : x))
 
-#ifdef MASS_DATA_DOT_ENABLED
-#include "mass_data_dot.h"
-#endif
-
 typedef struct {
     uint8_t in_box;
     uint8_t wear_on;
@@ -297,7 +293,10 @@ void ux_ear_status_init(void)
 
 void ux_side_config(void)
 {
-	if (get_side_with_gpio()) {
+#ifdef PRODUCT_PM136
+    device_msg_send(GSR_EAR_SIDE_CFG, NULL, 0);
+#else
+    if (get_side_with_gpio()) {
         UX_TRACE(0, "ux_side_config right");
         ux_set_ear_side(UX_EAR_SIDE_RIGHT);
         bt_ibrt_middleware_set_side(UX_EAR_SIDE_RIGHT);
@@ -306,6 +305,7 @@ void ux_side_config(void)
         ux_set_ear_side(UX_EAR_SIDE_LEFT);
         bt_ibrt_middleware_set_side(UX_EAR_SIDE_LEFT);
     }
+#endif
 }
 
 void ux_battery_level_update(void)
@@ -567,6 +567,9 @@ void ux_ear_state_tws_update_handle(UX_EVENT_TYPE_T ux_ear_state)
         return;
     } else if (ux_ear_state == UX_WEAR_ON_EVENT) {
         ear_state = EAR_WEAR;
+#ifdef PRODUCT_PM136
+        device_msg_send(GSR_EAR_SIDE_CFG, NULL, 0);
+#endif
     } else if (ux_ear_state == UX_WEAR_OFF_EVENT || ux_ear_state == UX_PUT_OUT_EVENT) {
         ear_state = EAR_OUT_BOX;
     } else if (ux_ear_state <= UX_PUT_IN_EVENT) {
