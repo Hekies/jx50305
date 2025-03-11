@@ -286,6 +286,14 @@ static int spp_tota_callback(const bt_bdaddr_t *remote, bt_spp_event_t event, bt
     default:
         break;
     }
+
+#ifdef SDK_WITH_USER_PROGRAM
+    if (ux_app_spp_client_callback != NULL)
+    {
+        ux_app_spp_client_callback(remote, event, param);
+    }
+#endif
+
     return 0;
 }
 
