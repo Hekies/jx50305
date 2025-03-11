@@ -54,6 +54,7 @@ subdir-ccflags-y += \
     -Iapps \
     -Iapps/key \
     -Iapps/main \
+	-Iapps/user/ux \
     -Iapps/common \
     -Iapps/btspeaker \
     -Iapps/audioplayers \

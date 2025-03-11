@@ -31,6 +31,10 @@
 #include "earbud_ux_api.h"
 #include "earbud_ux_duplicate_api.h"
 
+#ifdef PRODUCT_PM136
+#include "ux_key.h"
+#endif
+
 #ifdef __AI_VOICE__
 #include "ai_manager.h"
 #endif
@@ -401,7 +405,12 @@ void app_ibrt_keyboard_request_handler_v2(uint16_t rsp_seq, uint8_t *p_buff, uin
 #ifdef IBRT_SEARCH_UI
         app_ibrt_search_ui_handle_key_v2(&req->remote, &req->key_status, NULL);
 #else
-        app_ibrt_normal_ui_handle_key_v2(&req->remote, &req->key_status, NULL);
+#ifdef PRODUCT_PM136 
+		user_key_connected_Master_handle(&req->key_status,NULL);
+#else
+		app_ibrt_normal_ui_handle_key_v2(&req->remote, &req->key_status, NULL);
+#endif
+
 #endif
     }
 #endif

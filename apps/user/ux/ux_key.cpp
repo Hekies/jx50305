@@ -71,23 +71,23 @@ const user_key_cfg g_user_key_default_cfg = {
 #else
 const user_key_cfg g_user_key_default_cfg = {
     //left val, rsp
-    0 , 0, // click
-    KEY_NEXT_MUSIC | KEY_ANSWER | KEY_3WAY_INCALLING_RESERVE_ANSWER, 1, // double click
-    KEY_LAST_MUSIC | KEY_RESIST_ANSWER | KEY_HUNG_UP | KEY_3WAY_INCALLING_RESERVE_HUNG_UP | KEY_DIAL_HUNG_UP, 1, // triple click
+    KEY_PLAY_PAUSE | KEY_ANSWER | KEY_HUNG_UP, 1, // click
+    KEY_NEXT_MUSIC , 1, // double click
+    KEY_LAST_MUSIC, 1, // triple click
     0, 0, // ultra click
     0, 0, // five click
-    KEY_ANC, 1, // long press
-    0, 0, // long long press
+    KEY_VOLUME_DOWN, 1, // long press
+    KEY_RESIST_ANSWER, 1, // long long press
     0, 1, // repeat press
 
     //right val, rsp
-    0 , 0, // click
-    KEY_NEXT_MUSIC | KEY_ANSWER | KEY_3WAY_INCALLING_RESERVE_ANSWER, 1, // double click
-    KEY_LAST_MUSIC | KEY_RESIST_ANSWER | KEY_HUNG_UP | KEY_3WAY_INCALLING_RESERVE_HUNG_UP | KEY_DIAL_HUNG_UP, 1, // triple click
+    KEY_PLAY_PAUSE | KEY_ANSWER | KEY_HUNG_UP, 1, // click
+    KEY_NEXT_MUSIC, 1, // double click
+    KEY_LAST_MUSIC, 1, // triple click
     0, 0, // ultra click
     0, 0, // five click
-    KEY_ANC, 1, // long press
-    0, 0, // long long press
+    KEY_VOLUME_UP, 1, // long press
+    KEY_VOICE_ASSIST, 1, // long long press
     0, 1, // repeat press
 };
 #endif
@@ -1024,7 +1024,7 @@ void user_key_ibrt_normal_ui_handle(APP_KEY_STATUS *status, void *param)
     struct BT_DEVICE_T *curr_device = ux_bt_get_device(device_id);
     TRACE(0,"%s %d,%d,%d",__func__, status->code, status->event,ux_tws_get_ibrt_role(&curr_device->remote));
     status->param = (ux_get_ear_side() == UX_EAR_SIDE_RIGHT) ? true : false;
-
+#ifndef PRODUCT_PM136
     if (!(status->event == APP_KEY_EVENT_INITLONGLONGPRESS
         || status->event == APP_KEY_EVENT_LONGLONGPRESS)) {
         if(ux_get_ear_inbox_local_state()) {
@@ -1038,6 +1038,7 @@ void user_key_ibrt_normal_ui_handle(APP_KEY_STATUS *status, void *param)
             return;
         }
     }
+#endif
 
     if(user_key_common_handle(status, param) == 1) {
         return;
