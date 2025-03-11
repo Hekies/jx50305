@@ -114,8 +114,11 @@ static bool box_cmd_handle(BOX_ANALYSIS_TYPE_T receive_cmd, uint8_t *data, uint8
             *(data + BOX_ACK_DATA_POS) = receive_cmd.side;
             *(data + BOX_ACK_DATA_POS + 1) = receive_cmd.data[1];
             *(data + BOX_ACK_DATA_POS + 2) = ux_get_battery_level_local();
-            *(data + BOX_ACK_DATA_POS + 3) = 0x12;//TWS连接状态
-
+            if (bt_tws_is_connected()) {
+                *(data + BOX_ACK_DATA_POS + 3) = 0x12;//TWS连接状态
+            } else {
+                *(data + BOX_ACK_DATA_POS + 3) = 0x13;//TWS未连接状态
+            }
             *len = 4;
             break;
 
@@ -155,8 +158,16 @@ static bool box_cmd_handle(BOX_ANALYSIS_TYPE_T receive_cmd, uint8_t *data, uint8
             *(data + BOX_ACK_DATA_POS) = receive_cmd.side;
             *(data + BOX_ACK_DATA_POS + 1) = receive_cmd.data[1];
             *(data + BOX_ACK_DATA_POS + 2) = ux_get_battery_level_local();
-            *(data + BOX_ACK_DATA_POS + 3) = 0x12;//TWS连接状态
-            *(data + BOX_ACK_DATA_POS + 4) = 0x14;//蓝牙连接状态
+            if (bt_tws_is_connected()) {
+                *(data + BOX_ACK_DATA_POS + 3) = 0x12;//TWS连接状态
+            } else {
+                *(data + BOX_ACK_DATA_POS + 3) = 0x13;//TWS未连接状态
+            }
+            if (bt_get_bt_connect_status()) {
+                *(data + BOX_ACK_DATA_POS + 4) = 0x14;//蓝牙连接状态
+            } else {
+                *(data + BOX_ACK_DATA_POS + 4) = 0x15;//蓝牙未连接状态
+            }
 
             *len = 5;
             break;
@@ -166,8 +177,11 @@ static bool box_cmd_handle(BOX_ANALYSIS_TYPE_T receive_cmd, uint8_t *data, uint8
             *(data + BOX_ACK_DATA_POS) = receive_cmd.side;
             *(data + BOX_ACK_DATA_POS + 1) = receive_cmd.data[1];
             *(data + BOX_ACK_DATA_POS + 2) = ux_get_battery_level_local();
-            *(data + BOX_ACK_DATA_POS + 3) = 0x12;//TWS连接状态
-
+            if (bt_tws_is_connected()) {
+                *(data + BOX_ACK_DATA_POS + 3) = 0x12;//TWS连接状态
+            } else {
+                *(data + BOX_ACK_DATA_POS + 3) = 0x13;//TWS未连接状态
+            }
             *len = 4;
             break;
 
