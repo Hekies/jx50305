@@ -198,7 +198,7 @@ A2DP_LHDC_ON ?= 0
 
 A2DP_LHDCV5_ON ?= 0
 
-A2DP_LDAC_ON ?= 1
+A2DP_LDAC_ON ?= 0
 
 export A2DP_LC3_ON ?= 0
 export A2DP_LC3_HR ?= 0
