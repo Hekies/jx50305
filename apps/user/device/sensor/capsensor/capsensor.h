@@ -114,6 +114,9 @@ int cap_get_touch_clearance_data(void);
 void cap_get_wear_clearance_data(CAPSENSOR_WEAR_CLEARANCE_DATA_T *buff);
 void cap_get_touch_diff_data(CAPSENSOR_TOUCH_DIFF_DATA_T *buff);
 void cap_get_wear_diff_data(CAPSENSOR_WEAR_DIFF_DATA_T *buff);
+
+void factory_cap_get_wear_clearance_data(uint8_t *data, uint8_t *len);
+void factory_cap_get_wear_diff_data(uint8_t *data, uint8_t *len);
 #endif
 
 #ifdef __cplusplus

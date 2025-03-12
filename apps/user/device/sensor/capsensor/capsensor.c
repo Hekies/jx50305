@@ -10,6 +10,7 @@
 #include "capsensor_factory_cal.h"
 #include "capsensor_algorithm.h"
 #include "capsensor_driver_best1306p.h"
+#include "cmsis_os.h"
 
 #ifndef PRODUCT_PM136
 #define CAPSENSOR_DEBUG_OPEN
@@ -198,6 +199,68 @@ void cap_get_wear_diff_data(CAPSENSOR_WEAR_DIFF_DATA_T *buff)
     cap_wear_cal_data.wear_diff_data.wear_offset0, cap_wear_cal_data.wear_diff_data.wear_offset1, cap_wear_cal_data.wear_diff_data.wear_noise0, \
     cap_wear_cal_data.wear_diff_data.wear_noise1, cap_wear_cal_data.wear_diff_data.wear_snr0, cap_wear_cal_data.wear_diff_data.wear_snr1);
     memcpy(buff, &cap_wear_cal_data, sizeof(CAPSENSOR_WEAR_DIFF_DATA_T));       
+    return;
+}
+
+void factory_cap_get_wear_clearance_data(uint8_t *data, uint8_t *len)
+{
+    CAPSENSOR_WEAR_CLEARANCE_DATA_T wear_data_buf = {0};
+    cap_wear_clearance_test();
+    TRACE(0, "%s timer_start",__func__);
+    while(user_cal_id_product_mode_get_val() != CAL_ID_PRODUCT_TEST_MODE_FINISH)
+    {
+        osDelay(1000);
+        TRACE(0, "%s is CAL_ID_PRODUCT_TESTING",__func__);
+    }
+    TRACE(0, "%s timer_over",__func__);
+    cap_get_wear_clearance_data(&wear_data_buf);
+    memcpy(data+2, &wear_data_buf.wear_clearance_data[1],  4);
+    memcpy(data+6, &wear_data_buf.wear_clearance_data[0],  4);
+    memcpy(data+10, &wear_data_buf.wear_clearance_data[3], 4);
+    memcpy(data+14, &wear_data_buf.wear_clearance_data[2], 4);
+    *len = 18;   
+    return;
+}
+
+void factory_cap_get_wear_diff_data(uint8_t *data, uint8_t *len)
+{
+    CAPSENSOR_WEAR_DIFF_DATA_T diff_buff = {0};
+    cap_wear_diff_test();
+    TRACE(0, "%s timer_start",__func__);
+    while(user_cal_id_product_mode_get_val() != CAL_ID_PRODUCT_TEST_MODE_FINISH)
+    {
+        osDelay(1000);
+        TRACE(0, "%s is CAL_ID_PRODUCT_TESTING",__func__);
+    }
+    TRACE(0, "%s timer_over",__func__);
+    cap_get_wear_diff_data(&diff_buff);
+    memcpy(data+2, &diff_buff.wear_diff_data.wear_offset0,  4);
+    memcpy(data+6, &diff_buff.wear_diff_data.wear_offset1,  4);
+    memcpy(data+10, &diff_buff.wear_diff_data.wear_noise0,  4);
+    memcpy(data+14, &diff_buff.wear_diff_data.wear_noise1,  4);
+    memcpy(data+18, &diff_buff.wear_diff_data.wear_diff0,  4);
+    memcpy(data+22, &diff_buff.wear_diff_data.wear_diff1,  4);
+    memcpy(data+18, &diff_buff.wear_diff_data.wear_snr0,  4);
+    memcpy(data+22, &diff_buff.wear_diff_data.wear_snr1,  4);
+    memcpy(data+26, &diff_buff.cap_wear_fac_data[1],  4);
+    memcpy(data+30, &diff_buff.cap_wear_fac_data[3],  4);
+    memcpy(data+34, &diff_buff.cap_wear_fac_data[0],  4);
+    memcpy(data+38, &diff_buff.cap_wear_fac_data[2],  4);
+    memcpy(data+42, &diff_buff.wear_diff_data.wear_snr_result,  1);
+    memcpy(data+43, &diff_buff.wear_diff_data.wear_diff_result,  1);
+    memcpy(data+44, &diff_buff.baseline_value_p[0],  4);
+    memcpy(data+48, &diff_buff.baseline_value_p[1],  4);
+    memcpy(data+52, &diff_buff.baseline_value_p[2],  4);
+    memcpy(data+56, &diff_buff.baseline_value_p[3],  4);
+    memcpy(data+60, &diff_buff.baseline_value_p[4],  4);
+    memcpy(data+64, &diff_buff.baseline_value_p[5],  4);
+    memcpy(data+68, &diff_buff.baseline_value_p[6],  4);
+    memcpy(data+72, &diff_buff.baseline_value_p[7],  4);
+    memcpy(data+76, &diff_buff.baseline_value_n[0],  4);
+    memcpy(data+80, &diff_buff.baseline_value_n[1],  4);
+    memcpy(data+84, &diff_buff.baseline_value_n[2],  4);
+    memcpy(data+88, &diff_buff.baseline_value_n[3],  4);
+    *len = 92;
     return;
 }
 #endif

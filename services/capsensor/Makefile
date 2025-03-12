@@ -16,8 +16,8 @@ ccflags-y +=  \
     -Iplatform/drivers/capsensor/best1502p/ \
     -Iservices/capsensor/capsensor_algorithm/ \
     -Iconfig/sensor_hub/ \
-    -Iapps/common/
-
+    -Iapps/common/ \
+    -Iapps/user/device/sensor/capsensor
 ifeq ($(CAPSENSOR_SPP_SERVER), 1)
 ccflags-y += \
     -Iapps/app_spp

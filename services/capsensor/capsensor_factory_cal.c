@@ -24,6 +24,7 @@
 #include "app_sensor_hub.h"
 #endif
 #include "capsensor_algorithm.h"
+#include "capsensor.h"
 
 static int cal_count = 0;
 static bool cal_offset_flag = false;
@@ -154,6 +155,17 @@ static void capsensor_cal_offset(struct capsensor_sample_data * data, int len)
         TRACE(0, "capsensor_cal_offset touch_min0 = %d", cal_data_min[cap_touch_config.slide_channel_0]);
         TRACE(0, "capsensor_cal_offset touch_noise0 = %d", touch_cal_data.touch_noise0);
 #endif
+#endif
+#ifdef USER_CAPSENSOR_CFG
+        if (CAL_ID_PRODUCT_TOUCH_CLEARANCE == user_cal_id_product_get_val())
+        {
+            cap_touch_clearance_rsp();
+        }
+        else if (CAL_ID_PRODUCT_WEAR_CLEARANCE == user_cal_id_product_get_val())
+        {
+            cap_wear_clearance_rsp();
+        }
+        user_cal_id_product_set_val(CAL_ID_PRODUCT_END);
 #endif
     }
 }
@@ -298,7 +310,17 @@ static void capsensor_cal_diff(struct capsensor_sample_data * data, int len)
         }
 #endif
 #endif
-
+#ifdef USER_CAPSENSOR_CFG
+        if (CAL_ID_PRODUCT_TOUCH_DIFF == user_cal_id_product_get_val())
+        {
+            cap_touch_diff_rsp();
+        }
+        else if (CAL_ID_PRODUCT_WEAR_DIFF == user_cal_id_product_get_val())
+        {
+            cap_wear_diff_rsp();
+        }
+        user_cal_id_product_set_val(CAL_ID_PRODUCT_END);
+#endif
         for(i = 0; i < CAP_CHNUM; i++)
         {
             cal_data_sum[i] = 0;

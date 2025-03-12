@@ -29,6 +29,7 @@
 #include "user_audio.h"
 #include "app_at.h"
 #include "app_battery.h"
+#include "capsensor.h"
 
 #ifdef MASS_DATA_DOT_ENABLED
 #include "mass_data_dot.h"
@@ -428,6 +429,7 @@ static bool fac_cmd_handle(BOX_ANALYSIS_TYPE_T receive_cmd, uint8_t *data, uint8
     TRACE(0, "fac_cmd_handle");
     TRACE(0, "cmd: %02X \r\nreceive_data:",receive_cmd.cmd);
     DUMP8("%02x ", receive_cmd.data, receive_cmd.len);
+    static uint8_t CALIB_WEAR_STATUS = 0;
     switch(receive_cmd.cmd) {
 #ifdef BOX_V3_BASEUS
         case FACTORY_UART_GET_RIGHT_LEFT_ADDR_AND_TWS_ADDR:
@@ -580,6 +582,29 @@ static bool fac_cmd_handle(BOX_ANALYSIS_TYPE_T receive_cmd, uint8_t *data, uint8
             *(data + BOX_ACK_DATA_POS) = receive_cmd.side;
             *len = 1;
             break;
+
+        case FACTORY_UART_CALIB_WEAR_DETECT_CMD:
+            if(receive_cmd.data[1]==1)
+            {
+                TRACE(0, "FACTORY_UART_CALIB_WEAR_CLEARANCE_CMD");
+                *(data + BOX_ACK_DATA_POS) = receive_cmd.side;
+                *(data + BOX_ACK_DATA_POS+1) = receive_cmd.data[1];
+                factory_cap_get_wear_clearance_data(data + BOX_ACK_DATA_POS,len);
+                CALIB_WEAR_STATUS = 1;
+            }
+            else if(receive_cmd.data[1]==2&&CALIB_WEAR_STATUS==1)
+            {
+                TRACE(0, "FACTORY_UART_CALIB_WEAR_DIFF_CMD");
+                *(data + BOX_ACK_DATA_POS) = receive_cmd.side;
+                *(data + BOX_ACK_DATA_POS+1) = receive_cmd.data[1];
+                factory_cap_get_wear_diff_data(data + BOX_ACK_DATA_POS,len);
+                CALIB_WEAR_STATUS = 0;
+            }
+            else 
+            {
+                return false;
+            }
+            break;
 #else
         case FACTORY_UART_DUT_CMD:
             system_event_send(UX_DUT_EVENT);
@@ -661,8 +686,8 @@ void ux_receive_from_box(uint8_t *data, uint8_t lenth)
     BOX_ERROE_CODE_T ret = ux_box_data_decode_handle(data, lenth, &receive_box);
     if (ret == BOX_CMD_OK) {
         BOX_ANALYSIS_TYPE_T send_box;
-        uint8_t buf[20];
-        uint8_t pdata[20];
+        uint8_t buf[100];
+        uint8_t pdata[100];
         uint8_t len = 0;
         bool result = false;
 

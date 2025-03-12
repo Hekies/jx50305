@@ -46,7 +46,8 @@ subdir-ccflags-y += -Iapps/user/ux \
 					-Iapps/user/at \
 					-Iservices/gfps/inc \
                     -Iapps/battery \
-					-Iapps/user/device/power/battery
+					-Iapps/user/device/power/battery \
+					-Iapps/user/device/sensor/capsensor
 
 ifeq ($(PRODUCT_PM136), 1)
 subdir-ccflags-y += \
