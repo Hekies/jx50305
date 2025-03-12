@@ -31,6 +31,8 @@
 #include "bt_drv_1306p_config.h"
 #include "bt_drv_symbol_1306p_t0.h"
 #include "bt_patch_1306p_t0.h"
+#include "bt_drv_symbol_1306p_t1.h"
+#include "bt_patch_1306p_t1.h"
 
 /***************************************************************************
 *
@@ -311,8 +313,84 @@ void bt_drv_reg_op_global_symbols_init(void)
     bt_ram_start_addr = BT_RAM_BASE;
 
     enum HAL_CHIP_METAL_ID_T metal_id = hal_get_chip_metal_id();
-    if (metal_id >= HAL_CHIP_METAL_ID_0)
-    {
+        if (metal_id >= HAL_CHIP_METAL_ID_3)
+        {
+    #ifdef __NEW_SWAGC_MODE__
+            rf_rx_gain_ths_tbl_3m_addr = RF_RX_GAIN_THS_TBL_BT_3M_1306P_T1_ADDR;
+            rx_monitor_3m_rxgain_addr = RX_MONITOR_3M_RXGAIN_1306P_T1_ADDR;
+            off_bsse_in_dbhfsc_dbg_val = OFF_BSSE_IN_DBHFSC_DBG_1306P_T1;
+    #endif
+            workmode_patch_version_addr = WORKMODE_PATCH_VERSION_1306P_T1_ADDR;
+            rf_rx_gain_ths_tbl_ecc_addr = RF_RX_GAIN_THS_TBL_ECC_1306P_T1_ADDR;
+            hci_fc_env_addr = HCI_FC_ENV_1306P_T1_ADDR;
+            ld_acl_env_addr = LD_ACL_ENV_1306P_T1_ADDR;
+            bt_util_buf_env_addr = BT_UTIL_BUF_ENV_1306P_T1_ADDR;
+            ble_util_buf_env_addr = BLE_UTIL_BUF_ENV_1306P_T1_ADDR;
+            lc_state_addr = LC_STATE_1306P_T1_ADDR;
+            ld_sco_env_addr = LD_SCO_ENV_1306P_T1_ADDR;
+            rx_monitor_addr = RX_MONITOR_1306P_T1_ADDR;
+            lm_env_addr = LM_ENV_1306P_T1_ADDR;
+            lc_sco_env_addr = LC_SCO_ENV_1306P_T1_ADDR;
+            llm_env_addr = LLM_ENV_1306P_T1_ADDR;
+            rwip_env_addr = RWIP_ENV_1306P_T1_ADDR;
+            ble_rx_monitor_addr = BLE_RX_MONITOR_1306P_T1_ADDR;
+            ld_bes_bt_env_addr = LD_BES_BT_ENV_1306P_T1_ADDR;
+            #ifdef __DEBUG_FIX_RX_GAIN_CNTL__
+            rf_rx_gain_fixed_tbl_addr = RF_RX_GAIN_FIXED_TBL_1306P_T1_ADDR;
+            #endif
+            hci_dbg_ebq_test_mode_addr = HCI_DBG_EBQ_TEST_MODE_1306P_T1_ADDR;
+            dbg_bt_common_setting_addr = DBG_BT_COMMON_SETTING_1306P_T1_ADDR;
+            dbg_bt_sche_setting_addr = DBG_BT_SCHE_SETTING_1306P_T1_ADDR;
+            dbg_bt_ibrt_setting_addr = DBG_BT_IBRT_SETTING_1306P_T1_ADDR;
+            dbg_bt_hw_feat_setting_addr = DBG_BT_HW_FEAT_SETTING_1306P_T1_ADDR;
+            hci_dbg_set_sw_rssi_addr = HCI_DBG_SET_SW_RSSI_1306P_T1_ADDR;
+            sch_multi_ibrt_adjust_env_addr = SCH_MULTI_IBRT_ADJUST_ENV_1306P_T1_ADDR;
+            rf_rx_gain_ths_tbl_le_addr = RF_RX_GAIN_THS_TBL_LE_1306P_T1_ADDR;
+            llm_local_le_feats_addr = LLM_LOCAL_LE_FEATS_1306P_T1_ADDR;
+            rf_rx_gain_ths_tbl_le_2m_addr = RF_RX_GAIN_THS_TBL_LE_2M_1306P_T1_ADDR;
+            pcm_need_start_flag_addr = PCM_NEED_START_FLAG_1306P_T1_ADDR;
+            ecc_rx_monitor_addr = ECC_RX_MONITOR_1306P_T1_ADDR;
+            btc_stack_limited_addr = __STACKLIMIT_1306P_T1_ADDR;
+            lld_iso_env_addr = LLD_ISO_ENV_1306P_T1_ADDR;
+            dbg_bt_common_setting_t2_addr = DBG_BT_COMMON_SETTING_T2_1306P_T1_ADDR;
+            lld_bis_env_addr = LLD_BIS_ENV_1306P_T1_ADDR;
+            lld_big_env_addr = LLD_BIG_ENV_1306P_T1_ADDR;
+            lld_cis_env_addr = LLD_CIS_ENV_1306P_T1_ADDR;
+            lld_cig_env_addr = LLD_CIG_ENV_1306P_T1_ADDR;
+            //BT ROM 1306P_T1 struct offset
+            off_rr_in_laet_ld_val = OFF_RR_IN_LAET_LD_1306P_T1;
+            off_lsbo_in_laet_ld_val = OFF_LSBO_IN_LAET_LD_1306P_T1;
+            off_tp_in_laet_ld_val = OFF_TP_IN_LAET_LD_1306P_T1;
+            off_lsco_in_laet_ld_val = OFF_LSCO_IN_LAET_LD_1306P_T1;
+            off_r1_in_laet_ld_val = OFF_R1_IN_LAET_LD_1306P_T1;
+            off_arf_in_bubet_bt_val = OFF_ARF_IN_BUBET_BT_1306P_T1;
+            off_atf_in_bubet_bt_val = OFF_ATF_IN_BUBET_BT_1306P_T1;
+            off_atf_in_bubet_ble_val = OFF_ATF_IN_BUBET_BLE_1306P_T1;
+            off_mpl_in_dbssc_dbg_val = OFF_MPL_IN_DBSSC_DBG_1306P_T1;
+            off_asiim_in_dbssc_dbg_val = OFF_ASIIM_IN_DBSSC_DBG_1306P_T1;
+            off_aiiinm_in_dbssc_dbg_val = OFF_AIIINM_IN_DBSSC_DBG_1306P_T1;
+            off_tl_in_dbcsc_dbg_val = OFF_TL_IN_DBCSC_DBG_1306P_T1;
+            off_li_in_lbbet_ld_val = OFF_LI_IN_LBBET_LD_1306P_T1;
+            off_ares_in_dbisc_dbg_val = OFF_ARES_IN_DBISC_DBG_1306P_T1;
+            off_issd_in_dbisc_dbg_val = OFF_ISSD_IN_DBISC_DBG_1306P_T1;
+            off_li_in_lset_lc_val = OFF_LI_IN_LSET_LC_1306P_T1;
+            off_mpt_in_lsnpt_lc_val = OFF_MPT_IN_LSNPT_LC_1306P_T1;
+            off_am_in_lsnpt_lc_val = OFF_AM_IN_LSNPT_LC_1306P_T1;
+            off_lc_in_ret_rwip_val = OFF_LC_IN_RET_RWIP_1306P_T1;
+            off_h_in_ret_rwip_0_val = OFF_H_IN_RET_RWIP_0_1306P_T1;
+            off_h_in_ret_rwip_1_val = OFF_H_IN_RET_RWIP_1_1306P_T1;
+            off_lust_in_ret_rwip_val = OFF_LUST_IN_RET_RWIP_1306P_T1;
+            off_gh_in_lce_lld_val = OFF_GH_IN_LCE_LLD_1306P_T1;
+            off_ah_in_lce_lld_0_val = OFF_H_IN_LCE_LLD_0_1306P_T1;
+            off_ah_in_lce_lld_1_val = OFF_H_IN_LCE_LLD_1_1306P_T1;
+            off_ii_in_lce_lld_val = OFF_II_IN_LCE_LLD_1306P_T1;
+            off_gh_in_lbe_lld_val = OFF_GH_IN_LBE_LLD_1306P_T1;
+            off_ah_in_lbe_lld_0_val = OFF_H_IN_LBE_LLD_0_1306P_T1;
+            off_ah_in_lbe_lld_1_val = OFF_H_IN_LBE_LLD_1_1306P_T1;
+            off_ii_in_lbe_lld_val = OFF_II_IN_LBE_LLD_1306P_T1;
+        }
+        else if (metal_id >= HAL_CHIP_METAL_ID_0)
+        {
 #ifdef __NEW_SWAGC_MODE__
         rf_rx_gain_ths_tbl_3m_addr = RF_RX_GAIN_THS_TBL_BT_3M_1306P_T0_ADDR;
         rx_monitor_3m_rxgain_addr = RX_MONITOR_3M_RXGAIN_1306P_T0_ADDR;
@@ -607,7 +685,11 @@ void bt_drv_reg_op_crash_dump(void)
     if (workmode_patch_version_addr)
     {
         BT_DRV_TRACE(1,"BT_REG_OP:BT 1306p: metal id=%d,patch version=%08x", hal_get_chip_metal_id(), BTDIGITAL_REG(workmode_patch_version_addr));
-        if(metal_id >= 0)
+        if (metal_id >= HAL_CHIP_METAL_ID_3)
+        {
+            BT_DRV_TRACE(1,"BT_REG_OP:commit id %s", BT_PATCH_1306P_T1_COMMIT_ID);
+        }
+        else if (metal_id >= HAL_CHIP_METAL_ID_0)
         {
             BT_DRV_TRACE(1,"BT_REG_OP:commit id %s", BT_PATCH_1306P_T0_COMMIT_ID);
         }
