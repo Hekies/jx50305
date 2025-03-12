@@ -96,36 +96,41 @@ EQ_MODE_E ux_app_parse_payload_convert_common_eq_mode_to_audio_eq_mode(common_eq
     return EQ_MODE_BYPASS;
 }
 
-bool ux_app_parse_payload_get_device_mac(uint8_t *payload, uint16_t payload_len, cmd_params *params)
+const char* ux_app_parse_payload_convert_common_eq_mode_to_string(common_eq_mode_e eq_mode)
 {
-    if (payload == NULL || params == NULL)
+    switch (eq_mode)
     {
-        APP_LOG_DBG(0, "ux_app_parse_payload_get_device_mac invalid parameters \n");
-        return false;
+        case COMMON_EQ_MODE_DEFAULT:     return "COMMON_EQ_MODE_DEFAULT";
+        case COMMON_EQ_MODE_BASS_BOOST:  return "COMMON_EQ_MODE_BASS_BOOST";
+        case COMMON_EQ_MODE_CINEMA:      return "COMMON_EQ_MODE_CINEMA";
+        case COMMON_EQ_MODE_HIFI:        return "COMMON_EQ_MODE_HIFI";
+        case COMMON_EQ_MODE_CLEAR_VOICE: return "COMMON_EQ_MODE_CLEAR_VOICE";
+        case COMMON_EQ_MODE_DJ:          return "COMMON_EQ_MODE_DJ";
+        case COMMON_EQ_MODE_POP:         return "COMMON_EQ_MODE_POP";
+        case COMMON_EQ_MODE_JAZZ:        return "COMMON_EQ_MODE_JAZZ";
+        case COMMON_EQ_MODE_CLASSICAL:   return "COMMON_EQ_MODE_CLASSICAL";
+        case COMMON_EQ_MODE_TREBLE_BOOST:return "COMMON_EQ_MODE_TREBLE_BOOST";
+        case COMMON_EQ_MODE_ORIGINAL:    return "COMMON_EQ_MODE_ORIGINAL";
+        case COMMON_EQ_MODE_ROCK:        return "COMMON_EQ_MODE_ROCK";
+        case COMMON_EQ_MODE_CUSTOM:      return "COMMON_EQ_MODE_CUSTOM";
+        default:                         return "UNKNOWN_COMMON_EQ_MODE";
     }
-
-    if (payload_len < 1)
-    {
-        APP_LOG_DBG(0, "ux_app_parse_payload_get_device_mac no need to parse payload \n");
-    }
-
-    return true;
 }
 
-bool ux_app_parse_payload_get_bt_state(uint8_t *payload, uint16_t payload_len, cmd_params *params)
+const char* ux_app_parse_payload_convert_audio_eq_mode_to_string(EQ_MODE_E eq_mode)
 {
-    if (payload == NULL || params == NULL)
+    switch (eq_mode)
     {
-        APP_LOG_DBG(0, "ux_app_parse_payload_get_bt_state invalid parameters \n");
-        return false;
+        case EQ_MODE_DIRAC:          return "EQ_MODE_DIRAC";
+        case EQ_MODE_ROCK:           return "EQ_MODE_ROCK";
+        case EQ_MODE_ELECTRONIC:     return "EQ_MODE_ELECTRONIC";
+        case EQ_MODE_POP:            return "EQ_MODE_POP";
+        case EQ_MODE_ENHANCE_VOCALS: return "EQ_MODE_ENHANCE_VOCALS";
+        case EQ_MODE_CLASSICAL:      return "EQ_MODE_CLASSICAL";
+        case EQ_MODE_CUSTOM:         return "EQ_MODE_CUSTOM";
+        case EQ_MODE_BYPASS:         return "EQ_MODE_BYPASS";
+        default:                     return "UNKNOWN_EQ_MODE";
     }
-
-    if (payload_len < 1)
-    {
-        APP_LOG_DBG(0, "ux_app_parse_payload_get_bt_state no need to parse payload \n");
-    }
-
-    return true;
 }
 
 bool ux_app_parse_payload_get_battery_level(uint8_t *payload, uint16_t payload_len, cmd_params *params)
@@ -192,7 +197,7 @@ bool ux_app_parse_payload_set_eq_mode(uint8_t *payload, uint16_t payload_len, cm
 
         eq_mode->eq_config.num = band_num;
         eq_mode->eq_config.gain = 0.0f; // 如果没有设置master_gain(total_gain)可以默认为0
-        APP_LOG_DBG(0, "ux_app_parse_payload_set_eq_mode band_num:%d \n", band_num);
+        APP_LOG_DBG(0, "ux_app_parse_payload_set_eq_mode custom_eq band_num:%d \n", band_num);
 
         // 开始逐段解析
         uint16_t index = 1; // 从 payload[1] 开始
@@ -226,179 +231,180 @@ bool ux_app_parse_payload_set_eq_mode(uint8_t *payload, uint16_t payload_len, cm
         }
     }
 
+    APP_LOG_DBG(0, "ux_app_parse_payload_set_eq_mode common_eq_mode:%s \n", ux_app_parse_payload_convert_common_eq_mode_to_string((common_eq_mode_e)payload[0]));
+    APP_LOG_DBG(0, "ux_app_parse_payload_set_eq_mode audio_eq_mode:%s \n", ux_app_parse_payload_convert_audio_eq_mode_to_string((EQ_MODE_E)eq_mode->eq_mode));
+
     return true;
 }
 
-bool ux_app_parse_payload_get_button(uint8_t *payload, uint16_t payload_len, cmd_params *params)
+bool ux_app_parse_payload_get_ldac_switch(uint8_t *payload, uint16_t payload_len, cmd_params *params)
 {
-    APP_LOG_DBG(0, "ux_app_parse_payload_get_button \n");
-
+#ifdef A2DP_LDAC_ON
     if (payload == NULL || params == NULL)
     {
-        APP_LOG_DBG(0, "ux_app_parse_payload_get_button invalid parameters \n");
+        APP_LOG_DBG(0, "ux_app_parse_payload_get_ldac_switch invalid parameters \n");
         return false;
     }
 
     if (payload_len < 1)
     {
-        APP_LOG_DBG(0, "ux_app_parse_payload_get_button payload_len < 1 \n");
-        return false;
+        APP_LOG_DBG(0, "ux_app_parse_payload_get_ldac_switch no need to parse payload \n");
     }
-
-    ux_app_custom_key_t *custom_key = (ux_app_custom_key_t *)params;
-
-    if (payload[0] == 0x00)
-    {
-        custom_key->gesture = KEY_DOUBLECLICK_EVENT;
-    }
-    else if (payload[0] == 0x01)
-    {
-        custom_key->gesture = KEY_TRIPLECLICK_EVENT;
-    }
-    else if (payload[0] == 0x02)
-    {
-        custom_key->gesture = KEY_LONGPRESS_EVENT;
-    }
-    else if (payload[0] == 0x03)
-    {
-        custom_key->gesture = KEY_CLICK_EVENT;
-    }
-
     return true;
+#else
+    APP_LOG_DBG(0, "ux_app_parse_payload_get_ldac_switch ldac is not supported \n");
+    return false;
+#endif
 }
 
-bool ux_app_parse_payload_set_button(uint8_t *payload, uint16_t payload_len, cmd_params *params)
+bool ux_app_parse_payload_set_ldac_switch(uint8_t *payload, uint16_t payload_len, cmd_params *params)
 {
-    APP_LOG_DBG(0, "ux_app_parse_payload_set_button \n");
+#ifdef A2DP_LDAC_ON
+    APP_LOG_DBG(0, "ux_app_parse_payload_set_ldac_switch \n");
 
     if (payload == NULL || params == NULL)
     {
-        APP_LOG_DBG(0, "ux_app_parse_payload_set_button invalid parameters \n");
+        APP_LOG_DBG(0, "ux_app_parse_payload_set_ldac_switch invalid parameters \n");
         return false;
     }
 
     if (payload_len < 1)
     {
-        APP_LOG_DBG(0, "ux_app_parse_payload_set_button payload_len < 1 \n");
+        APP_LOG_DBG(0, "ux_app_parse_payload_set_ldac_switch payload_len < 1 \n");
         return false;
     }
 
-    ux_app_custom_key_t *custom_key = (ux_app_custom_key_t *)params;
-
-    if (payload[0] == 0x00)
-    {
-        custom_key->gesture = KEY_DOUBLECLICK_EVENT;
-    }
-    else if (payload[0] == 0x01)
-    {
-        custom_key->gesture = KEY_TRIPLECLICK_EVENT;
-    }
-    else if (payload[0] == 0x02)
-    {
-        custom_key->gesture = KEY_LONGPRESS_EVENT;
-    }
-    else if (payload[0] == 0x03)
-    {
-        custom_key->gesture = KEY_CLICK_EVENT;
-    }
-
-    custom_key->operation = ux_app_parse_payload_convert_key_operation_to_wear_operation((common_key_operation_e)payload[1]);
+    ux_app_ldac_switch_t *ldac_switch = (ux_app_ldac_switch_t *)params;
+    ldac_switch->is_ldac = payload[0];
     return true;
+#else
+    APP_LOG_DBG(0, "ux_app_parse_payload_set_ldac_switch ldac is not supported \n");
+    return false;
+#endif
 }
 
-bool ux_app_parse_payload_get_factory_reset_support(uint8_t *payload, uint16_t payload_len, cmd_params *params)
+bool ux_app_parse_payload_get_bass_boost_switch(uint8_t *payload, uint16_t payload_len, cmd_params *params)
 {
-    APP_LOG_DBG(0, "ux_app_parse_payload_get_factory_reset_support \n");
-
     if (payload == NULL || params == NULL)
     {
-        APP_LOG_DBG(0, "ux_app_parse_payload_get_factory_reset_support invalid parameters \n");
+        APP_LOG_DBG(0, "ux_app_parse_payload_get_bass_boost_switch invalid parameters \n");
         return false;
     }
 
     if (payload_len < 1)
     {
-        APP_LOG_DBG(0, "ux_app_parse_payload_get_factory_reset_support no need to parse payload \n");
+        APP_LOG_DBG(0, "ux_app_parse_payload_get_bass_boost_switch no need to parse payload \n");
     }
     return true;
 }
 
-bool ux_app_parse_payload_set_factory_reset(uint8_t *payload, uint16_t payload_len, cmd_params *params)
+bool ux_app_parse_payload_set_bass_boost_switch(uint8_t *payload, uint16_t payload_len, cmd_params *params)
 {
-    if (ux_app_protocol_manager_is_in_call())
-    {
-        APP_LOG_DBG(0, "ux_app_parse_payload_set_factory_reset is in call, can't factory reset \n");
-        return false;
-    }
-    else
-    {
-        APP_LOG_DBG(0, "ux_app_parse_payload_set_factory_reset \n");
-    }
+    APP_LOG_DBG(0, "ux_app_parse_payload_set_bass_boost_switch \n");
 
     if (payload == NULL || params == NULL)
     {
-        APP_LOG_DBG(0, "ux_app_parse_payload_set_factory_reset invalid parameters \n");
+        APP_LOG_DBG(0, "ux_app_parse_payload_set_bass_boost_switch invalid parameters \n");
         return false;
     }
 
     if (payload_len < 1)
     {
-        APP_LOG_DBG(0, "ux_app_parse_payload_set_factory_reset no need to parse payload \n");
+        APP_LOG_DBG(0, "ux_app_parse_payload_set_bass_boost_switch payload_len < 1 \n");
+        return false;
     }
-    return true;
 
+    ux_app_bass_boost_switch_t *bass_boost_switch = (ux_app_bass_boost_switch_t *)params;
+    bass_boost_switch->is_bass_boost = payload[0];
+    return true;
 }
 
-bool ux_app_parse_payload_get_low_latency_switch(uint8_t *payload, uint16_t payload_len, cmd_params *params)
+bool ux_app_parse_payload_get_spatial_sound(uint8_t *payload, uint16_t payload_len, cmd_params *params)
 {
-    APP_LOG_DBG(0, "ux_app_parse_payload_get_low_latency_switch \n");
-
     if (payload == NULL || params == NULL)
     {
-        APP_LOG_DBG(0, "ux_app_parse_payload_get_low_latency_switch invalid parameters \n");
+        APP_LOG_DBG(0, "ux_app_parse_payload_get_spatial_sound invalid parameters \n");
         return false;
     }
 
     if (payload_len < 1)
     {
-        APP_LOG_DBG(0, "ux_app_parse_payload_get_low_latency_switch no need to parse payload \n");
+        APP_LOG_DBG(0, "ux_app_parse_payload_get_spatial_sound no need to parse payload \n");
     }
     return true;
 }
 
-bool ux_app_parse_payload_set_low_latency_switch(uint8_t *payload, uint16_t payload_len, cmd_params *params)
+bool ux_app_parse_payload_set_spatial_sound(uint8_t *payload, uint16_t payload_len, cmd_params *params)
 {
-    if (ux_app_protocol_manager_is_in_call())
-    {
-        APP_LOG_DBG(0, "ux_app_parse_payload_set_low_latency_switch is in call, can't set low latency \n");
-        return false;
-    }
-    else
-    {
-        APP_LOG_DBG(0, "ux_app_parse_payload_set_low_latency_switch \n");
-    }
+    APP_LOG_DBG(0, "ux_app_parse_payload_set_spatial_sound \n");
 
     if (payload == NULL || params == NULL)
     {
-        APP_LOG_DBG(0, "ux_app_parse_payload_set_low_latency_switch invalid parameters \n");
+        APP_LOG_DBG(0, "ux_app_parse_payload_set_spatial_sound invalid parameters \n");
         return false;
     }
 
     if (payload_len < 1)
     {
-        APP_LOG_DBG(0, "ux_app_parse_payload_set_low_latency_switch payload_len < 1 \n");
+        APP_LOG_DBG(0, "ux_app_parse_payload_set_spatial_sound payload_len < 1 \n");
         return false;
     }
 
-    ux_app_low_latency_switch_t *low_latency_switch = (ux_app_low_latency_switch_t *)params;
-    low_latency_switch->is_low_latency = payload[0];
+    ux_app_spatial_sound_switch_t *spatial_sound = (ux_app_spatial_sound_switch_t *)params;
+
+    if (payload[0] == 0x06) // 杜比模式
+    {
+        spatial_sound->spatial_sound_mode = 0x01;
+    }
+    else if (payload[0] == 0x00) // 正常模式
+    {
+        spatial_sound->spatial_sound_mode = 0x00;
+    }
+
+    return true;
+}
+
+bool ux_app_parse_payload_get_hearing_protection(uint8_t *payload, uint16_t payload_len, cmd_params *params)
+{
+    if (payload == NULL || params == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_parse_payload_get_hearing_protection invalid parameters \n");
+        return false;
+    }
+
+    if (payload_len < 1)
+    {
+        APP_LOG_DBG(0, "ux_app_parse_payload_get_hearing_protection no need to parse payload \n");
+    }
+    return true;
+}
+
+bool ux_app_parse_payload_set_hearing_protection(uint8_t *payload, uint16_t payload_len, cmd_params *params)
+{
+    APP_LOG_DBG(0, "ux_app_parse_payload_set_hearing_protection \n");
+
+    if (payload == NULL || params == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_parse_payload_set_hearing_protection invalid parameters \n");
+        return false;
+    }
+
+    if (payload_len < 1)
+    {
+        APP_LOG_DBG(0, "ux_app_parse_payload_set_hearing_protection payload_len < 1 \n");
+        return false;
+    }
+
+    ux_app_hearing_protection_switch_t *hearing_protection = (ux_app_hearing_protection_switch_t *)params;
+    hearing_protection->is_hearing_protection = payload[0];
+    hearing_protection->level_state = payload[1];
+    APP_LOG_DUMP((uint8_t *)hearing_protection, sizeof(ux_app_hearing_protection_switch_t));
+
     return true;
 }
 
 bool ux_app_parse_payload_get_anc_mode(uint8_t *payload, uint16_t payload_len, cmd_params *params)
 {
-    APP_LOG_DBG(0, "ux_app_parse_payload_get_anc_mode \n");
-
     if (payload == NULL || params == NULL)
     {
         APP_LOG_DBG(0, "ux_app_parse_payload_get_anc_mode invalid parameters \n");
@@ -496,48 +502,8 @@ bool ux_app_parse_payload_set_anc_mode(uint8_t *payload, uint16_t payload_len, c
     return true;
 }
 
-bool ux_app_parse_payload_get_spatial_sound(uint8_t *payload, uint16_t payload_len, cmd_params *params)
-{
-    APP_LOG_DBG(0, "ux_app_parse_payload_get_spatial_sound \n");
-
-    if (payload == NULL || params == NULL)
-    {
-        APP_LOG_DBG(0, "ux_app_parse_payload_get_spatial_sound invalid parameters \n");
-        return false;
-    }
-
-    if (payload_len < 1)
-    {
-        APP_LOG_DBG(0, "ux_app_parse_payload_get_spatial_sound no need to parse payload \n");
-    }
-    return true;
-}
-
-bool ux_app_parse_payload_set_spatial_sound(uint8_t *payload, uint16_t payload_len, cmd_params *params)
-{
-    APP_LOG_DBG(0, "ux_app_parse_payload_set_spatial_sound \n");
-
-    if (payload == NULL || params == NULL)
-    {
-        APP_LOG_DBG(0, "ux_app_parse_payload_set_spatial_sound invalid parameters \n");
-        return false;
-    }
-
-    if (payload_len < 1)
-    {
-        APP_LOG_DBG(0, "ux_app_parse_payload_set_spatial_sound payload_len < 1 \n");
-        return false;
-    }
-
-    ux_app_spatial_sound_switch_t *spatial_sound = (ux_app_spatial_sound_switch_t *)params;
-    spatial_sound->spatial_sound_mode = payload[0];
-    return true;
-}
-
 bool ux_app_parse_payload_get_wind_noise_switch(uint8_t *payload, uint16_t payload_len, cmd_params *params)
 {
-    APP_LOG_DBG(0, "ux_app_parse_payload_get_wind_noise_switch \n");
-
     if (payload == NULL || params == NULL)
     {
         APP_LOG_DBG(0, "ux_app_parse_payload_get_wind_noise_switch invalid parameters \n");
@@ -572,10 +538,151 @@ bool ux_app_parse_payload_set_wind_noise_switch(uint8_t *payload, uint16_t paylo
     return true;
 }
 
+bool ux_app_parse_payload_get_button(uint8_t *payload, uint16_t payload_len, cmd_params *params)
+{
+    APP_LOG_DBG(0, "ux_app_parse_payload_get_button \n");
+
+    if (payload == NULL || params == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_parse_payload_get_button invalid parameters \n");
+        return false;
+    }
+
+    if (payload_len < 1)
+    {
+        APP_LOG_DBG(0, "ux_app_parse_payload_get_button payload_len < 1 \n");
+        return false;
+    }
+
+    ux_app_custom_key_t *custom_key = (ux_app_custom_key_t *)params;
+
+    if (payload[0] == 0x00)
+    {
+        custom_key->gesture = KEY_DOUBLECLICK_EVENT;
+    }
+    else if (payload[0] == 0x01)
+    {
+        custom_key->gesture = KEY_TRIPLECLICK_EVENT;
+    }
+    else if (payload[0] == 0x02)
+    {
+        custom_key->gesture = KEY_LONGPRESS_EVENT;
+    }
+    else if (payload[0] == 0x03)
+    {
+        custom_key->gesture = KEY_CLICK_EVENT;
+    }
+
+    return true;
+}
+
+bool ux_app_parse_payload_set_button(uint8_t *payload, uint16_t payload_len, cmd_params *params)
+{
+    APP_LOG_DBG(0, "ux_app_parse_payload_set_button \n");
+
+    if (payload == NULL || params == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_parse_payload_set_button invalid parameters \n");
+        return false;
+    }
+
+    if (payload_len < 1)
+    {
+        APP_LOG_DBG(0, "ux_app_parse_payload_set_button payload_len < 1 \n");
+        return false;
+    }
+
+    ux_app_custom_key_t *custom_key = (ux_app_custom_key_t *)params;
+
+    if (payload[0] == 0x00)
+    {
+        custom_key->gesture = KEY_DOUBLECLICK_EVENT;
+    }
+    else if (payload[0] == 0x01)
+    {
+        custom_key->gesture = KEY_TRIPLECLICK_EVENT;
+    }
+    else if (payload[0] == 0x02)
+    {
+        custom_key->gesture = KEY_LONGPRESS_EVENT;
+    }
+    else if (payload[0] == 0x03)
+    {
+        custom_key->gesture = KEY_CLICK_EVENT;
+    }
+
+    custom_key->operation = ux_app_parse_payload_convert_key_operation_to_wear_operation((common_key_operation_e)payload[1]);
+    return true;
+}
+
+bool ux_app_parse_payload_get_factory_reset_support(uint8_t *payload, uint16_t payload_len, cmd_params *params)
+{
+    if (payload == NULL || params == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_parse_payload_get_factory_reset_support invalid parameters \n");
+        return false;
+    }
+
+    if (payload_len < 1)
+    {
+        APP_LOG_DBG(0, "ux_app_parse_payload_get_factory_reset_support no need to parse payload \n");
+    }
+    return true;
+}
+
+bool ux_app_parse_payload_set_factory_reset(uint8_t *payload, uint16_t payload_len, cmd_params *params)
+{
+    if (payload == NULL || params == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_parse_payload_set_factory_reset invalid parameters \n");
+        return false;
+    }
+
+    if (payload_len < 1)
+    {
+        APP_LOG_DBG(0, "ux_app_parse_payload_set_factory_reset no need to parse payload \n");
+    }
+    return true;
+}
+
+bool ux_app_parse_payload_get_low_latency_switch(uint8_t *payload, uint16_t payload_len, cmd_params *params)
+{
+    if (payload == NULL || params == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_parse_payload_get_low_latency_switch invalid parameters \n");
+        return false;
+    }
+
+    if (payload_len < 1)
+    {
+        APP_LOG_DBG(0, "ux_app_parse_payload_get_low_latency_switch no need to parse payload \n");
+    }
+    return true;
+}
+
+bool ux_app_parse_payload_set_low_latency_switch(uint8_t *payload, uint16_t payload_len, cmd_params *params)
+{
+    APP_LOG_DBG(0, "ux_app_parse_payload_set_low_latency_switch \n");
+
+    if (payload == NULL || params == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_parse_payload_set_low_latency_switch invalid parameters \n");
+        return false;
+    }
+
+    if (payload_len < 1)
+    {
+        APP_LOG_DBG(0, "ux_app_parse_payload_set_low_latency_switch payload_len < 1 \n");
+        return false;
+    }
+
+    ux_app_low_latency_switch_t *low_latency_switch = (ux_app_low_latency_switch_t *)params;
+    low_latency_switch->is_low_latency = payload[0];
+    return true;
+}
+
 bool ux_app_parse_payload_get_sleep_mode(uint8_t *payload, uint16_t payload_len, cmd_params *params)
 {
-    APP_LOG_DBG(0, "ux_app_parse_payload_get_sleep_mode \n");
-
     if (payload == NULL || params == NULL)
     {
         APP_LOG_DBG(0, "ux_app_parse_payload_get_sleep_mode invalid parameters \n");
@@ -611,23 +718,6 @@ bool ux_app_parse_payload_set_sleep_mode(uint8_t *payload, uint16_t payload_len,
     return true;
 }
 
-bool ux_app_parse_payload_get_device_version(uint8_t *payload, uint16_t payload_len, cmd_params *params)
-{
-    APP_LOG_DBG(0, "ux_app_parse_payload_get_device_version \n");
-
-    if (payload == NULL || params == NULL)
-    {
-        APP_LOG_DBG(0, "ux_app_parse_payload_get_device_version invalid parameters \n");
-        return false;
-    }
-
-    if (payload_len < 1)
-    {
-        APP_LOG_DBG(0, "ux_app_parse_payload_get_device_version no need to parse payload \n");
-    }
-    return true;
-}
-
 bool ux_app_parse_payload_send_firmware_size_version(uint8_t *payload, uint16_t payload_len, cmd_params *params)
 {
     APP_LOG_DBG(0, "ux_app_parse_payload_send_firmware_size_version \n");
@@ -644,135 +734,117 @@ bool ux_app_parse_payload_send_firmware_size_version(uint8_t *payload, uint16_t 
         return false;
     }
 
+    ux_app_ota_info_t *ota_info = (ux_app_ota_info_t *)params;
+
+    ota_info->version_h = payload[0];
+    ota_info->version_l = payload[1];
+    ota_info->file_total_size = (payload[2] << 24) | (payload[3] << 16) | (payload[4] << 8) | payload[5];
+    ota_info->is_left_side = payload[6];
+
+    APP_LOG_DBG(0, "ux_app_parse_payload_send_firmware_size_version version_h:%d version_l:%d \n", ota_info->version_h, ota_info->version_l);
+    APP_LOG_DBG(0, "ux_app_parse_payload_send_firmware_size_version file_total_size:%d is_left_side:%d \n", ota_info->file_total_size, ota_info->is_left_side);
     return true;
 }
 
-bool ux_app_parse_payload_confirm_firmware_transfer(uint8_t *payload, uint16_t payload_len, cmd_params *params)
+bool ux_app_parse_payload_firmware_transfer_progress(uint8_t *payload, uint16_t payload_len, cmd_params *params)
 {
-    APP_LOG_DBG(0, "ux_app_parse_payload_confirm_firmware_transfer \n");
+    APP_LOG_DBG(0, "ux_app_parse_payload_firmware_transfer_progress \n");
 
     if (payload == NULL || params == NULL)
     {
-        APP_LOG_DBG(0, "ux_app_parse_payload_confirm_firmware_transfer invalid parameters \n");
+        APP_LOG_DBG(0, "ux_app_parse_payload_firmware_transfer_progress invalid parameters \n");
         return false;
     }
 
     if (payload_len < 1)
     {
-        APP_LOG_DBG(0, "ux_app_parse_payload_confirm_firmware_transfer payload_len < 1 \n");
+        APP_LOG_DBG(0, "ux_app_parse_payload_firmware_transfer_progress payload_len < 1 \n");
         return false;
     }
+
+    ux_app_ota_info_t *ota_info = (ux_app_ota_info_t *)params;
+    ota_info->is_left_side = payload[0];
+    ota_info->packet_num_h = payload[1];
+    ota_info->packet_num_l = payload[2];
+
+    uint16_t data_len = payload_len - 3;
+    if (data_len > OTA_BUFFER_SIZE_MAX)
+    {
+        APP_LOG_DBG(0, "ux_app_parse_payload_firmware_transfer_progress data_len > OTA_BUFFER_SIZE_MAX \n");
+        return false;
+    }
+
+    ota_info->ota_buffer.len = data_len;
+    memcpy(ota_info->ota_buffer.data, payload + 3, data_len);
 
     return true;
 }
 
-bool ux_app_parse_payload_get_ldac_switch(uint8_t *payload, uint16_t payload_len, cmd_params *params)
+bool ux_app_parse_payload_firmware_transfer_finish(uint8_t *payload, uint16_t payload_len, cmd_params *params)
 {
-#ifdef A2DP_LDAC_ON
-    APP_LOG_DBG(0, "ux_app_parse_payload_get_ldac_switch \n");
-
     if (payload == NULL || params == NULL)
     {
-        APP_LOG_DBG(0, "ux_app_parse_payload_get_ldac_switch invalid parameters \n");
+        APP_LOG_DBG(0, "ux_app_parse_payload_firmware_transfer_finish invalid parameters \n");
         return false;
     }
 
     if (payload_len < 1)
     {
-        APP_LOG_DBG(0, "ux_app_parse_payload_get_ldac_switch no need to parse payload \n");
+        APP_LOG_DBG(0, "ux_app_parse_payload_firmware_transfer_finish no need to parse payload \n");
     }
+
     return true;
-#else
-    APP_LOG_DBG(0, "ux_app_parse_payload_get_ldac_switch ldac is not supported \n");
-    return false;
-#endif
 }
 
-bool ux_app_parse_payload_set_ldac_switch(uint8_t *payload, uint16_t payload_len, cmd_params *params)
+bool ux_app_parse_payload_get_device_mac(uint8_t *payload, uint16_t payload_len, cmd_params *params)
 {
-#ifdef A2DP_LDAC_ON
-    APP_LOG_DBG(0, "ux_app_parse_payload_set_ldac_switch \n");
-
     if (payload == NULL || params == NULL)
     {
-        APP_LOG_DBG(0, "ux_app_parse_payload_set_ldac_switch invalid parameters \n");
+        APP_LOG_DBG(0, "ux_app_parse_payload_get_device_mac invalid parameters \n");
         return false;
     }
 
     if (payload_len < 1)
     {
-        APP_LOG_DBG(0, "ux_app_parse_payload_set_ldac_switch payload_len < 1 \n");
-        return false;
+        APP_LOG_DBG(0, "ux_app_parse_payload_get_device_mac no need to parse payload \n");
     }
 
-    ux_app_ldac_switch_t *ldac_switch = (ux_app_ldac_switch_t *)params;
-    ldac_switch->is_ldac = payload[0];
     return true;
-#else
-    APP_LOG_DBG(0, "ux_app_parse_payload_set_ldac_switch ldac is not supported \n");
-    return false;
-#endif
 }
 
-bool ux_app_parse_payload_get_bass_boost_switch(uint8_t *payload, uint16_t payload_len, cmd_params *params)
+bool ux_app_parse_payload_get_device_version(uint8_t *payload, uint16_t payload_len, cmd_params *params)
 {
-    if (ux_app_protocol_manager_is_in_call())
-    {
-        APP_LOG_DBG(0, "ux_app_parse_payload_get_bass_boost_switch is in call, can't get bass boost \n");
-        return false;
-    }
-    else
-    {
-        APP_LOG_DBG(0, "ux_app_parse_payload_get_bass_boost_switch \n");
-    }
-
     if (payload == NULL || params == NULL)
     {
-        APP_LOG_DBG(0, "ux_app_parse_payload_get_bass_boost_switch invalid parameters \n");
+        APP_LOG_DBG(0, "ux_app_parse_payload_get_device_version invalid parameters \n");
         return false;
     }
 
     if (payload_len < 1)
     {
-        APP_LOG_DBG(0, "ux_app_parse_payload_get_bass_boost_switch no need to parse payload \n");
+        APP_LOG_DBG(0, "ux_app_parse_payload_get_device_version no need to parse payload \n");
     }
     return true;
 }
 
-bool ux_app_parse_payload_set_bass_boost_switch(uint8_t *payload, uint16_t payload_len, cmd_params *params)
+bool ux_app_parse_payload_get_bt_state(uint8_t *payload, uint16_t payload_len, cmd_params *params)
 {
-
-    if (ux_app_protocol_manager_is_in_call())
-    {
-        APP_LOG_DBG(0, "ux_app_parse_payload_set_bass_boost_switch is in call, can't set bass boost \n");
-        return false;
-    }
-    else
-    {
-        APP_LOG_DBG(0, "ux_app_parse_payload_set_bass_boost_switch \n");
-    }
-
     if (payload == NULL || params == NULL)
     {
-        APP_LOG_DBG(0, "ux_app_parse_payload_set_bass_boost_switch invalid parameters \n");
+        APP_LOG_DBG(0, "ux_app_parse_payload_get_bt_state invalid parameters \n");
         return false;
     }
 
     if (payload_len < 1)
     {
-        APP_LOG_DBG(0, "ux_app_parse_payload_set_bass_boost_switch payload_len < 1 \n");
-        return false;
+        APP_LOG_DBG(0, "ux_app_parse_payload_get_bt_state no need to parse payload \n");
     }
 
-    ux_app_bass_boost_switch_t *bass_boost_switch = (ux_app_bass_boost_switch_t *)params;
-    bass_boost_switch->is_bass_boost = payload[0];
     return true;
 }
 
 bool ux_app_parse_payload_get_all_features(uint8_t *payload, uint16_t payload_len, cmd_params *params)
 {
-    APP_LOG_DBG(0, "ux_app_parse_payload_get_all_features \n");
-
     if (payload == NULL || params == NULL)
     {
         APP_LOG_DBG(0, "ux_app_parse_payload_get_all_features invalid parameters \n");
@@ -787,64 +859,56 @@ bool ux_app_parse_payload_get_all_features(uint8_t *payload, uint16_t payload_le
 }
 
 ux_app_parse_payload_func_handle_t ux_app_parse_payload_func_handle[] = {
-    // 支持的所有功能
-    {ux_app_parse_payload_get_all_features, GET_ALL_FEATURES_EVENT}, // 查询耳机支持的所有功能
-
-    // 耳机地址
-    {ux_app_parse_payload_get_device_mac, GET_DEVICE_MAC_EVENT}, // 获取耳机地址
-
-    // 连接状态
-    {ux_app_parse_payload_get_bt_state, GET_BT_STATE_EVENT}, // 获取经典蓝牙状态
-
-    // 电量显示
+    //------------------- 电量相关 -------------------
     {ux_app_parse_payload_get_battery_level, GET_BATTERY_LEVEL_EVENT}, // 获取设备电量
 
-    // EQ模式
-    {ux_app_parse_payload_get_eq_mode, GET_EQ_MODE_EVENT}, // 获取EQ模式
+    //------------------- 音频功能相关 -------------------
+    // EQ设置
+    {ux_app_parse_payload_get_eq_mode, GET_EQ_MODE_EVENT}, // 获取当前EQ模式
     {ux_app_parse_payload_set_eq_mode, SET_EQ_MODE_EVENT}, // 设置EQ模式
 
-    // 按键功能配置
-    {ux_app_parse_payload_get_button, GET_BUTTON_EVENT}, // 获取按键事件
-    {ux_app_parse_payload_set_button, SET_BUTTON_EVENT}, // 设置按键事件
-
-    // 恢复出厂设置
-    {ux_app_parse_payload_get_factory_reset_support, GET_FACTORY_RESET_SUPPORT_EVENT}, // 查询耳机是否支持"恢复出厂设置"功能
-    {ux_app_parse_payload_set_factory_reset, SET_FACTORY_RESET_EVENT},                 // 恢复出厂设置
-
-    // 低延时开关
-    {ux_app_parse_payload_get_low_latency_switch, GET_LOW_LATENCY_SWITCH_EVENT}, // 获取低延时开关状态
-    {ux_app_parse_payload_set_low_latency_switch, SET_LOW_LATENCY_SWITCH_EVENT}, // 设置低延时开关状态
-
-    // ANC
-    {ux_app_parse_payload_get_anc_mode, GET_ANC_MODE_EVENT}, // 获取ANC模式
-    {ux_app_parse_payload_set_anc_mode, SET_ANC_MODE_EVENT}, // 设置ANC模式
-
-    // 空间音效
-    {ux_app_parse_payload_get_spatial_sound, GET_SPATIAL_SOUND_EVENT}, // 获取空间音效
-    {ux_app_parse_payload_set_spatial_sound, SET_SPATIAL_SOUND_EVENT}, // 设置空间音效
-
-    // 抗风噪开关
-    {ux_app_parse_payload_get_wind_noise_switch, GET_WIND_NOISE_SWITCH_EVENT}, // 获取抗风噪开关状态
-    {ux_app_parse_payload_set_wind_noise_switch, SET_WIND_NOISE_SWITCH_EVENT}, // 设置抗风噪开关状态
-
-    // 助眠模式
-    {ux_app_parse_payload_get_sleep_mode, GET_SLEEP_MODE_EVENT}, // 获取助眠模式
-    {ux_app_parse_payload_set_sleep_mode, SET_SLEEP_MODE_EVENT}, // 设置助眠模式
-
-    // 听力保护
-
-    // OTA
-    {ux_app_parse_payload_get_device_version, GET_DEVICE_VERSION_EVENT},                 // 获取设备版本号
-    {ux_app_parse_payload_send_firmware_size_version, SEND_FIRMWARE_SIZE_VERSION_EVENT}, // 发固件大小和版本号
-    {ux_app_parse_payload_confirm_firmware_transfer, CONFIRM_FIRMWARE_TRANSFER_EVENT},   // 确认传输完成
-
-    // LDAC
+    // 音频编码
     {ux_app_parse_payload_get_ldac_switch, GET_LDAC_SWITCH_EVENT}, // 获取LDAC开关状态
     {ux_app_parse_payload_set_ldac_switch, SET_LDAC_SWITCH_EVENT}, // 设置LDAC开关状态
 
-    // 低音增强
+    // 音效增强
     {ux_app_parse_payload_get_bass_boost_switch, GET_BASS_BOOST_SWITCH_EVENT}, // 获取低音增强开关状态
     {ux_app_parse_payload_set_bass_boost_switch, SET_BASS_BOOST_SWITCH_EVENT}, // 设置低音增强开关状态
+    {ux_app_parse_payload_get_spatial_sound, GET_SPATIAL_SOUND_EVENT},         // 获取空间音效
+    {ux_app_parse_payload_set_spatial_sound, SET_SPATIAL_SOUND_EVENT},         // 设置空间音效
+
+    // 听力保护
+    {ux_app_parse_payload_get_hearing_protection, GET_HEARING_PROTECTION_EVENT}, // 获取听力保护开关
+    {ux_app_parse_payload_set_hearing_protection, SET_HEARING_PROTECTION_EVENT}, // 设置听力保护开关
+
+    //------------------- 降噪功能 -------------------
+    {ux_app_parse_payload_get_anc_mode, GET_ANC_MODE_EVENT},                   // 获取ANC模式
+    {ux_app_parse_payload_set_anc_mode, SET_ANC_MODE_EVENT},                   // 设置ANC模式
+    {ux_app_parse_payload_get_wind_noise_switch, GET_WIND_NOISE_SWITCH_EVENT}, // 获取抗风噪开关状态
+    {ux_app_parse_payload_set_wind_noise_switch, SET_WIND_NOISE_SWITCH_EVENT}, // 设置抗风噪开关状态
+
+    //------------------- 设备功能配置 -------------------
+    {ux_app_parse_payload_get_button, GET_BUTTON_EVENT},                               // 获取按键事件
+    {ux_app_parse_payload_set_button, SET_BUTTON_EVENT},                               // 设置按键事件
+    {ux_app_parse_payload_get_factory_reset_support, GET_FACTORY_RESET_SUPPORT_EVENT}, // 查询耳机是否支持"恢复出厂设置"功能
+    {ux_app_parse_payload_set_factory_reset, SET_FACTORY_RESET_EVENT},                 // 恢复出厂设置
+    {ux_app_parse_payload_get_low_latency_switch, GET_LOW_LATENCY_SWITCH_EVENT},       // 获取低延时开关状态
+    {ux_app_parse_payload_set_low_latency_switch, SET_LOW_LATENCY_SWITCH_EVENT},       // 设置低延时开关状态
+
+    //------------------- 助眠功能 -------------------
+    {ux_app_parse_payload_get_sleep_mode, GET_SLEEP_MODE_EVENT}, // 获取助眠模式
+    {ux_app_parse_payload_set_sleep_mode, SET_SLEEP_MODE_EVENT}, // 设置助眠模式
+
+    //------------------- OTA升级 -------------------
+    {ux_app_parse_payload_send_firmware_size_version, SEND_FIRMWARE_SIZE_VERSION_EVENT}, // 发固件大小和版本号
+    {ux_app_parse_payload_firmware_transfer_progress, FIRMWARE_TRANSFER_PROGRESS_EVENT}, // 固件数据传输
+    {ux_app_parse_payload_firmware_transfer_finish, FIRMWARE_TRANSFER_FINISH_EVENT},     // 固件传输完成
+
+    //------------------- 基础设备信息 -------------------
+    {ux_app_parse_payload_get_device_mac, GET_DEVICE_MAC_EVENT},         // 获取耳机地址
+    {ux_app_parse_payload_get_device_version, GET_DEVICE_VERSION_EVENT}, // 获取设备版本号
+    {ux_app_parse_payload_get_bt_state, GET_BT_STATE_EVENT},             // 获取经典蓝牙状态
+    {ux_app_parse_payload_get_all_features, GET_ALL_FEATURES_EVENT},     // 查询耳机支持的所有功能
 };
 
 const size_t ux_app_parse_payload_func_handle_size = sizeof(ux_app_parse_payload_func_handle) / sizeof(ux_app_parse_payload_func_handle_t);

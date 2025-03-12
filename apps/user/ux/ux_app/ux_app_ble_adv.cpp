@@ -156,10 +156,18 @@ bool ux_app_ble_adv_data_prepare(ble_adv_activity_t *ble_adv_activity)
 
 bool ux_app_ble_adv_init(ble_adv_config_t *ble_adv_config)
 {
-    APP_LOG_DBG(0, "ux_app_ble_adv_init \n");
     memcpy(&g_ble_adv_config, ble_adv_config, sizeof(ble_adv_config_t));
-    app_ble_register_advertising(g_ble_adv_config.adv_handle, ux_app_ble_adv_data_prepare);
-    return true;
+
+    if (app_ble_register_advertising(g_ble_adv_config.adv_handle, ux_app_ble_adv_data_prepare))
+    {
+        APP_LOG_DBG(0, "BLE_ADV ux_app_ble_adv_init success \n");
+        return true;
+    }
+    else
+    {
+        APP_LOG_DBG(0, "BLE_ADV ux_app_ble_adv_init failed \n");
+        return false;
+    }
 }
 
 void ux_app_ble_adv_start(void)

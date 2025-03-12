@@ -126,9 +126,8 @@ void ux_app_gatt_service_init_gatt_channels(gatt_channel_info_t gatt_channels[])
     }
 }
 
-#ifndef PRODUCT_PM136
 #ifndef USER_STEREO_CFG
-void ux_app_gatt_service_sync_ble_info(uint8_t *ptrData, uint16_t length)
+void ux_app_gatt_service_sync_ble_info(const uint8_t *ptrData, uint16_t length)
 {
     gatt_sync_ble_info_t ble_data;
 
@@ -150,7 +149,6 @@ void ux_app_gatt_service_sync_ble_info(uint8_t *ptrData, uint16_t length)
     user_tws_msg_send(TWS_MSG_APP, (uint8_t)(sizeof(gatt_sync_ble_info_t)), (uint8_t *)&ble_data);
 }
 #endif
-#endif /*PRODUCT_PM136*/
 
 int ux_app_gatt_service_recv_callback(gatt_svc_t *svc, gatt_server_event_t event, gatt_server_callback_param_t param)
 {
@@ -184,7 +182,15 @@ int ux_app_gatt_service_recv_callback(gatt_svc_t *svc, gatt_server_event_t event
             APP_LOG_DBG(0, "GATT_SERVICE recv data con_idx:%02x connhdl:%d %02x:%02x:%02x:%02x:%02x:%02x %s \n", svc->con_idx, svc->connhdl,
                         remote.address[0], remote.address[1], remote.address[2], remote.address[3], remote.address[4], remote.address[5],
                         device_name);
-            APP_LOG_DUMP(gatt_server_char_write->value, gatt_server_char_write->value_len);
+
+            // 按每16字节为一组dump接收到的数据
+            APP_LOG_DBG(0, "GATT_SERVICE received data (%d bytes):", gatt_server_char_write->value_len);
+            for (uint32_t offset = 0; offset < gatt_server_char_write->value_len; offset += 16)
+            {
+                uint32_t line_size = ((offset + 16) <= gatt_server_char_write->value_len) ? 16 : (gatt_server_char_write->value_len - offset);
+                APP_LOG_DBG(0, "Data[%03d-%03d]:", offset, offset + line_size - 1);
+                APP_LOG_DUMP(&gatt_server_char_write->value[offset], line_size);
+            }
 
             for (int i = 0; i < GATT_SERVICE_MAX_CONDIXS; i++)
             {
@@ -201,7 +207,6 @@ int ux_app_gatt_service_recv_callback(gatt_svc_t *svc, gatt_server_event_t event
             }
 
             //    将接收数据同步给对耳
-#ifndef PRODUCT_PM136
 #ifndef USER_STEREO_CFG
             if (bt_tws_is_connected())
             {
@@ -211,7 +216,7 @@ int ux_app_gatt_service_recv_callback(gatt_svc_t *svc, gatt_server_event_t event
                 }
             }
 #endif
-#endif /*PRODUCT_PM136*/
+
             // 标准协议规范 需要原数据回复write rsp
             bt_thread_call_func_3(gatts_send_defer_write_rsp, bt_fixed_param(svc->connhdl),
                                   bt_fixed_param(gatt_server_char_write->ctx->token),
@@ -285,7 +290,6 @@ int ux_app_gatt_service_recv_callback(gatt_svc_t *svc, gatt_server_event_t event
             }
 
             // 将连接状态同步给对耳
-#ifndef PRODUCT_PM136
 #ifndef USER_STEREO_CFG
             if (bt_tws_is_connected())
             {
@@ -295,7 +299,7 @@ int ux_app_gatt_service_recv_callback(gatt_svc_t *svc, gatt_server_event_t event
                 }
             }
 #endif
-#endif /*PRODUCT_PM136*/
+
             bt_thread_call_func_3(gatts_send_defer_write_rsp, bt_fixed_param(svc->connhdl),
                                   bt_fixed_param(gatt_server_desc_write->ctx->token),
                                   bt_fixed_param(0));

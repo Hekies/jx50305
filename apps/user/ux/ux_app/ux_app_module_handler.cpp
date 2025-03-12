@@ -37,6 +37,7 @@
 #include "audio_anc.h"
 #include "ux_key.h"
 #include "adapter_audio.h"
+#include "stdlib.h"
 
 #include "ux_app_protocol_manager.h"
 #include "ux_app_spp_client.h"
@@ -61,107 +62,24 @@ static ux_app_sleep_mode_t g_sleep_mode = {0};
 static ux_app_custom_key_t g_custom_key = {0};
 static ux_app_eq_mode_t g_eq_mode = {0};
 static ux_app_all_features_t g_all_features = {0};
+static ux_app_hearing_protection_switch_t g_hearing_protection = {0};
+ux_app_ota_info_t g_ota_info = {0};
 
-void ux_app_module_handle_get_device_mac(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
-{
-    if (ux_app_module_data->module_data == NULL)
-    {
-        APP_LOG_DBG(0, "ux_app_module_handle_get_device_mac module_data is NULL\n");
-        return;
-    }
-
-    memset(&g_device_mac, 0, sizeof(ux_app_device_mac_t));
-    uint8_t local_ear_mac[6] = {0};
-    uint8_t peer_ear_mac[6] = {0};
-
-#ifndef USER_STEREO_CFG
-    uint8_t ear_side = ux_get_ear_side();
-    ux_bt_get_bt_mac_addr(local_ear_mac);
-    ux_bt_get_peer_mac_address(peer_ear_mac);
-
-    if (ear_side == UX_EAR_SIDE_LEFT)
-    {
-        memcpy(g_device_mac.left_ear_mac, local_ear_mac, sizeof(local_ear_mac));
-        memcpy(g_device_mac.right_ear_mac, peer_ear_mac, sizeof(peer_ear_mac));
-        g_device_mac.is_right_side = false;
-    }
-    else if (ear_side == UX_EAR_SIDE_RIGHT)
-    {
-        memcpy(g_device_mac.left_ear_mac, peer_ear_mac, sizeof(peer_ear_mac));
-        memcpy(g_device_mac.right_ear_mac, local_ear_mac, sizeof(local_ear_mac));
-        g_device_mac.is_right_side = true;
-    }
-#else
-    ux_bt_get_bt_mac_addr(local_ear_mac);
-    memcpy(g_device_mac.left_ear_mac, local_ear_mac, sizeof(local_ear_mac));
-    memcpy(g_device_mac.right_ear_mac, peer_ear_mac, sizeof(peer_ear_mac));
-    g_device_mac.is_right_side = false;
-#endif
-
-    if (bt_get_bt_connect_status())
-    {
-        g_device_mac.is_bt_connected = true;
-    }
-    else
-    {
-        g_device_mac.is_bt_connected = false;
-    }
-
-    ux_app_module_data->len = sizeof(ux_app_device_mac_t);
-    if (ux_app_module_data->len > sizeof(ux_app_module_data->module_data))
-    {
-        APP_LOG_DBG(0, "ux_app_module_handle_get_device_mac: Data length (%d) exceeds module_data buffer size (%zu)\n",
-                    ux_app_module_data->len, sizeof(ux_app_module_data->module_data));
-        return;
-    }
-    memcpy(ux_app_module_data->module_data, &g_device_mac, ux_app_module_data->len);
-
-    APP_LOG_DBG(0, "ux_app_module_handle_get_device_mac L_mac:%02x:%02x:%02x:%02x:%02x:%02x R_mac:%02x:%02x:%02x:%02x:%02x:%02x\n",
-                g_device_mac.left_ear_mac[0], g_device_mac.left_ear_mac[1], g_device_mac.left_ear_mac[2],
-                g_device_mac.left_ear_mac[3], g_device_mac.left_ear_mac[4], g_device_mac.left_ear_mac[5],
-                g_device_mac.right_ear_mac[0], g_device_mac.right_ear_mac[1], g_device_mac.right_ear_mac[2],
-                g_device_mac.right_ear_mac[3], g_device_mac.right_ear_mac[4], g_device_mac.right_ear_mac[5]);
-    APP_LOG_DBG(0, "ux_app_module_handle_get_device_mac is_right_side:%d is_bt_connected:%d\n",
-                g_device_mac.is_right_side, g_device_mac.is_bt_connected);
-    APP_LOG_DUMP(ux_app_module_data->module_data, ux_app_module_data->len);
-}
-
-void ux_app_module_handle_get_bt_state(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
-{
-    if (ux_app_module_data->module_data == NULL)
-    {
-        APP_LOG_DBG(0, "ux_app_module_handle_get_bt_state module_data is NULL\n");
-        return;
-    }
-
-    ux_app_module_data_t tempData;
-
-    memset(&tempData, 0, sizeof(tempData));
-    //复用模块
-    ux_app_module_handle_get_device_mac(remote, NULL, &tempData);
-
-    if (tempData.len == sizeof(ux_app_device_mac_t))
-    {
-        ux_app_module_data->len = sizeof(ux_app_device_mac_t);
-        if (ux_app_module_data->len > sizeof(ux_app_module_data->module_data))
-        {
-            APP_LOG_DBG(0, "ux_app_module_handle_get_bt_state: Data length (%d) exceeds module_data buffer size (%zu)\n",
-                        ux_app_module_data->len, sizeof(ux_app_module_data->module_data));
-            return;
-        }
-        memcpy(ux_app_module_data->module_data, tempData.module_data, ux_app_module_data->len);
-    }
-    else
-    {
-        APP_LOG_DBG(0, "ux_app_module_handle_get_bt_state: Get device mac failed\n");
-    }
-}
-
+//------------------- 电量相关 ------------------
+// app获取耳机电量 左/右耳/充电盒等电量
 void ux_app_module_handle_get_battery_level(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
 {
     if (ux_app_module_data->module_data == NULL)
     {
         APP_LOG_DBG(0, "ux_app_module_handle_get_battery_level module_data is NULL\n");
+        return;
+    }
+
+    ux_app_module_data->len = sizeof(ux_app_module_battery_level_t);
+    if (ux_app_module_data->len > sizeof(ux_app_module_data->module_data))
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_get_battery_level: Data length (%d) exceeds module_data buffer size (%zu)\n",
+                    ux_app_module_data->len, sizeof(ux_app_module_data->module_data));
         return;
     }
 
@@ -219,13 +137,6 @@ void ux_app_module_handle_get_battery_level(bt_bdaddr_t remote, cmd_params *para
     g_battery_level.right_ear_in_box = peer_ear_in_box;
 #endif
 
-    ux_app_module_data->len = sizeof(ux_app_module_battery_level_t);
-    if (ux_app_module_data->len > sizeof(ux_app_module_data->module_data))
-    {
-        APP_LOG_DBG(0, "ux_app_module_handle_get_battery_level: Data length (%d) exceeds module_data buffer size (%zu)\n",
-                    ux_app_module_data->len, sizeof(ux_app_module_data->module_data));
-        return;
-    }
     memcpy(ux_app_module_data->module_data, &g_battery_level, ux_app_module_data->len);
 
     APP_LOG_DBG(0, "ux_app_module_handle_get_battery_level L_level:%d R_level:%d box_level:%d\n",
@@ -233,16 +144,18 @@ void ux_app_module_handle_get_battery_level(bt_bdaddr_t remote, cmd_params *para
     APP_LOG_DUMP(ux_app_module_data->module_data, ux_app_module_data->len);
 }
 
+//------------------- 音频功能相关 -------------------
+// app获取当前eq模式 流行/DJ/古典/自定义等
 void ux_app_module_handle_get_eq_mode(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
 {
+    POSSIBLY_UNUSED ux_app_eq_mode_t *eq_mode = (ux_app_eq_mode_t *)params;
+    memset(&g_eq_mode, 0, sizeof(ux_app_eq_mode_t));
+
     if (ux_app_module_data->module_data == NULL)
     {
         APP_LOG_DBG(0, "ux_app_module_handle_get_eq_mode module_data is NULL\n");
         return;
     }
-
-    memset(&g_eq_mode, 0, sizeof(ux_app_eq_mode_t));
-    g_eq_mode.eq_mode = (EQ_MODE_E)app_user_nv_get_audio_cfg(APP_AUDIO_EQ, NULL, 0);
 
     ux_app_module_data->len = sizeof(ux_app_eq_mode_t);
     if (ux_app_module_data->len > sizeof(ux_app_module_data->module_data))
@@ -251,31 +164,53 @@ void ux_app_module_handle_get_eq_mode(bt_bdaddr_t remote, cmd_params *params, ux
                     ux_app_module_data->len, sizeof(ux_app_module_data->module_data));
         return;
     }
+
+    g_eq_mode.eq_mode = (EQ_MODE_E)app_user_nv_get_audio_cfg(APP_AUDIO_EQ, NULL, 0);
     memcpy(ux_app_module_data->module_data, &g_eq_mode, ux_app_module_data->len);
 
     APP_LOG_DBG(0, "ux_app_module_handle_get_eq_mode eq_mode:%d\n", g_eq_mode.eq_mode);
-    APP_LOG_DUMP(ux_app_module_data->module_data, ux_app_module_data->len);
+    // APP_LOG_DUMP(ux_app_module_data->module_data, ux_app_module_data->len);
 }
 
+// app设置eq模式 下发EQ参数进行设置
 void ux_app_module_handle_set_eq_mode(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
 {
+    POSSIBLY_UNUSED ux_app_eq_mode_t *eq_mode = (ux_app_eq_mode_t *)params;
+    memset(&g_eq_mode, 0, sizeof(ux_app_eq_mode_t));
+
     if (ux_app_module_data->module_data == NULL)
     {
         APP_LOG_DBG(0, "ux_app_module_handle_set_eq_mode module_data is NULL\n");
         return;
     }
-    
-    //如果要设置的模式与当前模式相同，则不做处理
-    EQ_MODE_E current_eq_mode = (EQ_MODE_E)app_user_nv_get_audio_cfg(APP_AUDIO_EQ, NULL, 0);
-    if (current_eq_mode == ((ux_app_eq_mode_t *)params)->eq_mode)
+
+    ux_app_module_data->len = sizeof(ux_app_eq_mode_t);
+    if (ux_app_module_data->len > sizeof(ux_app_module_data->module_data))
     {
-        g_eq_mode.is_switch_success = false;
-        APP_LOG_DBG(0, "ux_app_module_handle_set_eq_mode eq_mode:%d is already set\n", current_eq_mode);
+        APP_LOG_DBG(0, "ux_app_module_handle_set_eq_mode: Data length (%d) exceeds module_data buffer size (%zu)\n",
+                    ux_app_module_data->len, sizeof(ux_app_module_data->module_data));
         return;
     }
 
-    memset(&g_eq_mode, 0, sizeof(ux_app_eq_mode_t));
-    ux_app_eq_mode_t *eq_mode = (ux_app_eq_mode_t *)params;
+    if (ux_app_protocol_manager_is_in_call())
+    {
+        g_eq_mode.is_switch_success = false;
+        memcpy(ux_app_module_data->module_data, &g_eq_mode, ux_app_module_data->len);
+        APP_LOG_DBG(0, "ux_app_module_handle_set_eq_mode in call, can't switch eq_mode\n");
+        return;
+    }
+
+#if 0
+    EQ_MODE_E current_eq_mode = (EQ_MODE_E)app_user_nv_get_audio_cfg(APP_AUDIO_EQ, NULL, 0);
+    APP_LOG_DBG(0, "ux_app_module_handle_set_eq_mode set_eq_mode:%d current_eq_mode:%d\n", eq_mode->eq_mode, current_eq_mode);
+    if (current_eq_mode == ((EQ_MODE_E)eq_mode->eq_mode))
+    {
+        g_eq_mode.is_switch_success = false;
+        memcpy(ux_app_module_data->module_data, &g_eq_mode, ux_app_module_data->len);
+        APP_LOG_DBG(0, "ux_app_module_handle_set_eq_mode eq_mode:%d is already set\n", current_eq_mode);
+        return;
+    }
+#endif
 
     if (eq_mode->eq_mode != EQ_MODE_CUSTOM)
     {
@@ -291,22 +226,590 @@ void ux_app_module_handle_set_eq_mode(bt_bdaddr_t remote, cmd_params *params, ux
     adapter_audio_update_eq_cfg();
     audio_set_eq_mode_change(true);
     g_eq_mode.is_switch_success = true;
-
-    ux_app_module_data->len = sizeof(ux_app_eq_mode_t);
-    if (ux_app_module_data->len > sizeof(ux_app_module_data->module_data))
-    {
-        APP_LOG_DBG(0, "ux_app_module_handle_set_eq_mode: Data length (%d) exceeds module_data buffer size (%zu)\n",
-                    ux_app_module_data->len, sizeof(ux_app_module_data->module_data));
-        return;
-    }
     memcpy(ux_app_module_data->module_data, &g_eq_mode, ux_app_module_data->len);
 
     APP_LOG_DBG(0, "ux_app_module_handle_set_eq_mode eq_mode:%d\n", eq_mode->eq_mode);
+    // APP_LOG_DUMP(ux_app_module_data->module_data, ux_app_module_data->len);
+}
+
+// 获取dirac_opteo_eq 类似于空间音频 特属于Nothing app
+void ux_app_module_handle_get_dirac_opteo_eq_mode(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
+{
+}
+
+// 设置dirac_opteo_eq 类似于空间音频 特属于Nothing app
+void ux_app_module_handle_set_dirac_opteo_eq_mode(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
+{
+}
+
+// 获取a2dp当前音频格式 包括AAC/LDAC/LHDC等
+void ux_app_module_handle_get_hires_codec(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
+{
+}
+
+// 设置a2dp当前音频格式 包括AAC/LDAC/LHDC等
+void ux_app_module_handle_set_hires_codec(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
+{
+}
+
+// 获取LDAC开关状态
+void ux_app_module_handle_get_ldac_switch(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
+{
+    POSSIBLY_UNUSED ux_app_ldac_switch_t *ldac_switch = (ux_app_ldac_switch_t *)params;
+    uint8_t hires_codec_mode = app_user_nv_get_audio_cfg(APP_AUDIO_HIRSE, NULL, 0);
+    memset(&g_ldac_switch, 0, sizeof(ux_app_ldac_switch_t));
+
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_get_ldac_switch module_data is NULL\n");
+        return;
+    }
+
+    ux_app_module_data->len = sizeof(ux_app_ldac_switch_t);
+    if (ux_app_module_data->len > sizeof(ux_app_module_data->module_data))
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_get_ldac_switch: Data length (%d) exceeds module_data buffer size (%zu)\n",
+                    ux_app_module_data->len, sizeof(ux_app_module_data->module_data));
+        return;
+    }
+
+    if (hires_codec_mode == HIRSE_CODE_LDAC) // 0 AAC 1 LHDC 2 LDAC
+    {
+        g_ldac_switch.is_ldac = true;
+    }
+    else
+    {
+        g_ldac_switch.is_ldac = false;
+    }
+
+    memcpy(ux_app_module_data->module_data, &g_ldac_switch, ux_app_module_data->len);
+
+    APP_LOG_DBG(0, "ux_app_module_handle_get_ldac_switch is_ldac:%d\n", g_ldac_switch.is_ldac);
     APP_LOG_DUMP(ux_app_module_data->module_data, ux_app_module_data->len);
 }
 
+// 设置LDAC开关状态
+void ux_app_module_handle_set_ldac_switch(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
+{
+    POSSIBLY_UNUSED ux_app_ldac_switch_t *ldac_switch = (ux_app_ldac_switch_t *)params;
+    uint8_t hires_codec_mode = HIRSE_CODE_AAC;
+    memset(&g_ldac_switch, 0, sizeof(ux_app_ldac_switch_t));
+
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_set_ldac_switch module_data is NULL\n");
+        return;
+    }
+
+    ux_app_module_data->len = sizeof(ux_app_ldac_switch_t);
+    if (ux_app_module_data->len > sizeof(ux_app_module_data->module_data))
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_set_ldac_switch: Data length (%d) exceeds module_data buffer size (%zu)\n",
+                    ux_app_module_data->len, sizeof(ux_app_module_data->module_data));
+        return;
+    }
+
+    if (ldac_switch->is_ldac)
+    {
+        hires_codec_mode = HIRSE_CODE_LDAC;
+        app_user_nv_set_audio_cfg(APP_AUDIO_HIRSE, &hires_codec_mode, 1);
+        g_ldac_switch.is_ldac_switch_success = true;
+    }
+    else
+    {
+        // 关闭ldac默认设置为AAC
+        hires_codec_mode = HIRSE_CODE_AAC;
+        app_user_nv_set_audio_cfg(APP_AUDIO_HIRSE, &hires_codec_mode, 1);
+        g_ldac_switch.is_ldac_switch_success = true;
+    }
+
+    memcpy(ux_app_module_data->module_data, &g_ldac_switch, ux_app_module_data->len);
+
+    APP_LOG_DBG(0, "ux_app_module_handle_set_ldac_switch is_ldac = %d \n", ldac_switch->is_ldac);
+    APP_LOG_DUMP(ux_app_module_data->module_data, ux_app_module_data->len);
+}
+
+// 获取低音增强开关状态
+void ux_app_module_handle_get_bass_boost_switch(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
+{
+    POSSIBLY_UNUSED ux_app_bass_boost_switch_t *bass_boost_switch = (ux_app_bass_boost_switch_t *)params;
+    // memset(&g_bass_boost_switch, 0, sizeof(ux_app_bass_boost_switch_t));
+
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_get_bass_boost_switch module_data is NULL\n");
+        return;
+    }
+
+    ux_app_module_data->len = sizeof(ux_app_bass_boost_switch_t);
+    if (ux_app_module_data->len > sizeof(ux_app_module_data->module_data))
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_get_bass_boost_switch: Data length (%d) exceeds module_data buffer size (%zu)\n",
+                    ux_app_module_data->len, sizeof(ux_app_module_data->module_data));
+        return;
+    }
+
+    //To do
+    // g_bass_boost_switch.is_bass_boost = adapter_audio_bass_enhancer_get_switch();
+    memcpy(ux_app_module_data->module_data, &g_bass_boost_switch, ux_app_module_data->len);
+
+    APP_LOG_DBG(0, "ux_app_module_handle_get_bass_boost_switch is_bass_boost:%d bass_get_switch:%d \n", g_bass_boost_switch.is_bass_boost, adapter_audio_bass_enhancer_get_switch());
+    APP_LOG_DUMP(ux_app_module_data->module_data, ux_app_module_data->len);
+}
+
+// 设置低音增强开关状态
+void ux_app_module_handle_set_bass_boost_switch(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
+{
+    POSSIBLY_UNUSED ux_app_bass_boost_switch_t *bass_boost_switch = (ux_app_bass_boost_switch_t *)params;
+
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_set_bass_boost_switch module_data is NULL\n");
+        return;
+    }
+
+    ux_app_module_data->len = sizeof(ux_app_bass_boost_switch_t);
+    if (ux_app_module_data->len > sizeof(ux_app_module_data->module_data))
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_set_bass_boost_switch: Data length (%d) exceeds module_data buffer size (%zu)\n",
+                    ux_app_module_data->len, sizeof(ux_app_module_data->module_data));
+        return;
+    }
+
+    if (ux_app_protocol_manager_is_in_call())
+    {
+        g_bass_boost_switch.is_bass_boost_switch_success = false;
+        memcpy(ux_app_module_data->module_data, &g_bass_boost_switch, ux_app_module_data->len);
+        APP_LOG_DBG(0, "ux_app_module_handle_set_bass_boost_switch is in call\n");
+        return;
+    }
+
+    APP_LOG_DBG(0, "ux_app_module_handle_set_bass_boost_switch need_set:%d cur_set:%d\n", bass_boost_switch->is_bass_boost, g_bass_boost_switch.is_bass_boost);
+    if (bass_boost_switch->is_bass_boost == g_bass_boost_switch.is_bass_boost)
+    {
+        g_bass_boost_switch.is_bass_boost_switch_success = true;
+        memcpy(ux_app_module_data->module_data, &g_bass_boost_switch, ux_app_module_data->len);
+        APP_LOG_DBG(0, "ux_app_module_handle_set_bass_boost_switch is_bass_boost:%d is already set\n", bass_boost_switch->is_bass_boost);
+        return;
+    }
+
+    if (bass_boost_switch->is_bass_boost)
+    {
+        // Todo 最新需求切换低音增强EQ模式
+        // app_user_nv_set_audio_cfg(APP_AUDIO_EQ, &eq_mode->eq_mode, 1);
+        // adapter_audio_update_eq_cfg();
+        // audio_set_eq_mode_change(true);
+
+        g_bass_boost_switch.is_bass_boost = true;
+        g_bass_boost_switch.is_bass_boost_switch_success = true;
+    }
+    else
+    {
+        // Todo 切换回正常EQ模式
+        g_bass_boost_switch.is_bass_boost = false;
+        g_bass_boost_switch.is_bass_boost_switch_success = true;
+    }
+
+    memcpy(ux_app_module_data->module_data, &g_bass_boost_switch, ux_app_module_data->len);
+    APP_LOG_DUMP(ux_app_module_data->module_data, ux_app_module_data->len);
+}
+
+// 获取空间音频开关状态
+void ux_app_module_handle_get_spatial_sound(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
+{
+    POSSIBLY_UNUSED ux_app_spatial_sound_switch_t *spatial_sound = (ux_app_spatial_sound_switch_t *)params;
+    memset(&g_spatial_sound_switch, 0, sizeof(ux_app_spatial_sound_switch_t));
+
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_get_spatial_sound module_data is NULL\n");
+        return;
+    }
+
+    ux_app_module_data->len = sizeof(ux_app_spatial_sound_switch_t);
+    if (ux_app_module_data->len > sizeof(ux_app_module_data->module_data))
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_get_spatial_sound: Data length (%d) exceeds module_data buffer size (%zu)\n",
+                    ux_app_module_data->len, sizeof(ux_app_module_data->module_data));
+        return;
+    }
+
+    // g_spatial_sound_switch.spatial_sound_mode = app_user_nv_get_audio_cfg(APP_AUDIO_DOLBY, NULL, 0);//zhc todo 需要audio提供空间接口
+    memcpy(ux_app_module_data->module_data, &g_spatial_sound_switch, ux_app_module_data->len);
+
+    APP_LOG_DBG(0, "ux_app_module_handle_get_spatial_sound spatial_sound_mode:%d dolby_switch:%d \n", g_spatial_sound_switch.spatial_sound_mode, adapter_audio_dolby_get_switch());
+    APP_LOG_DUMP(ux_app_module_data->module_data, ux_app_module_data->len);
+}
+
+// 设置空间音频开关状态
+void ux_app_module_handle_set_spatial_sound(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
+{
+    POSSIBLY_UNUSED ux_app_spatial_sound_switch_t *spatial_sound = (ux_app_spatial_sound_switch_t *)params;
+    memset(&g_spatial_sound_switch, 0, sizeof(ux_app_spatial_sound_switch_t));
+
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_set_spatial_sound module_data is NULL\n");
+        return;
+    }
+
+    ux_app_module_data->len = sizeof(ux_app_spatial_sound_switch_t);
+    if (ux_app_module_data->len > sizeof(ux_app_module_data->module_data))
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_set_spatial_sound: Data length (%d) exceeds module_data buffer size (%zu)\n",
+                    ux_app_module_data->len, sizeof(ux_app_module_data->module_data));
+        return;
+    }
+
+    if (ux_app_protocol_manager_is_in_call())
+    {
+        g_spatial_sound_switch.is_switch_success = false;
+        memcpy(ux_app_module_data->module_data, &g_spatial_sound_switch, ux_app_module_data->len);
+        APP_LOG_DBG(0, "ux_app_module_handle_set_spatial_sound is in call, can't set spatial sound\n");
+        return;
+    }
+
+    APP_LOG_DBG(0, "ux_app_module_handle_set_spatial_sound need_set:%d cur_set:%d\n", spatial_sound->spatial_sound_mode, adapter_audio_dolby_get_switch());
+    // if (spatial_sound->spatial_sound_mode == app_user_nv_get_audio_cfg(APP_AUDIO_DOLBY, NULL, 0))//zhc todo 需要audio提供空间接口
+    {
+        g_spatial_sound_switch.is_switch_success = true;
+        memcpy(ux_app_module_data->module_data, &g_spatial_sound_switch, ux_app_module_data->len);
+        APP_LOG_DBG(0, "ux_app_module_handle_set_spatial_sound spatial_sound_mode:%d is already set\n", spatial_sound->spatial_sound_mode);
+        return;
+    }
+
+    if (spatial_sound->spatial_sound_mode)
+    {
+        // audio_dolby_set_process(true);//zhc todo 需要audio提供空间接口
+        g_spatial_sound_switch.spatial_sound_mode = true;
+        g_spatial_sound_switch.is_switch_success = true;
+    }
+    else
+    {
+        // audio_dolby_set_process(false);//zhc todo 需要audio提供空间接口
+        g_spatial_sound_switch.spatial_sound_mode = false;
+        g_spatial_sound_switch.is_switch_success = true;
+    }
+
+    memcpy(ux_app_module_data->module_data, &g_spatial_sound_switch, ux_app_module_data->len);
+
+    APP_LOG_DUMP(ux_app_module_data->module_data, ux_app_module_data->len);
+}
+
+// 获取听力保护状态
+void ux_app_module_handle_get_hearing_protection(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
+{
+    POSSIBLY_UNUSED ux_app_hearing_protection_switch_t *hearing_protection = (ux_app_hearing_protection_switch_t *)params;
+    // memset(&g_hearing_protection, 0, sizeof(ux_app_hearing_protection_switch_t));
+
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_get_hearing_protection module_data is NULL\n");
+        return;
+    }
+
+    ux_app_module_data->len = sizeof(ux_app_hearing_protection_switch_t);
+    if (ux_app_module_data->len > sizeof(ux_app_module_data->module_data))
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_get_hearing_protection: Data length (%d) exceeds module_data buffer size (%zu)\n",
+                    ux_app_module_data->len, sizeof(ux_app_module_data->module_data));
+        return;
+    }
+
+    #if 0//zhc todo 需要audio提供空间接口
+    if (audio_get_ear_protection_switch()) // 听力保护处于开的状态 需要回复db值
+    {
+        g_hearing_protection.is_hearing_protection = true;
+        g_hearing_protection.level_state = audio_get_ear_protection_level();
+    }
+    else
+    {
+        g_hearing_protection.is_hearing_protection = false;
+    }
+    #endif
+
+    memcpy(ux_app_module_data->module_data, &g_hearing_protection, ux_app_module_data->len);
+    // APP_LOG_DBG(0, "ux_app_module_handle_get_hearing_protection is_g_level_state:%d  nv_level_state:%d\n", g_hearing_protection.level_state, audio_get_ear_protection_level());//zhc todo 需要audio提供空间接口
+    APP_LOG_DUMP(ux_app_module_data->module_data, ux_app_module_data->len);
+}
+
+// 设置听力保护状态
+void ux_app_module_handle_set_hearing_protection(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
+{
+    POSSIBLY_UNUSED ux_app_hearing_protection_switch_t *hearing_protection = (ux_app_hearing_protection_switch_t *)params;
+    // memset(&g_hearing_protection, 0, sizeof(ux_app_hearing_protection_switch_t));
+
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_set_hearing_protection module_data is NULL\n");
+        return;
+    }
+
+    ux_app_module_data->len = sizeof(ux_app_hearing_protection_switch_t);
+    if (ux_app_module_data->len > sizeof(ux_app_module_data->module_data))
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_set_hearing_protection: Data length (%d) exceeds module_data buffer size (%zu)\n",
+                    ux_app_module_data->len, sizeof(ux_app_module_data->module_data));
+        return;
+    }
+
+    // APP_LOG_DBG(0, "ux_app_module_handle_set_hearing_protection need_set:%d cur_set:%d level_state:%d\n", hearing_protection->is_hearing_protection, audio_get_ear_protection_switch(), hearing_protection->level_state);//zhc todo 需要audio提供空间接口
+    // if (hearing_protection->is_hearing_protection == audio_get_ear_protection_switch())//zhc todo 需要audio提供空间接口
+    {
+        g_hearing_protection.is_switch_success = true;
+        memcpy(ux_app_module_data->module_data, &g_hearing_protection, ux_app_module_data->len);
+        APP_LOG_DBG(0, "ux_app_module_handle_set_hearing_protection is_hearing_protection:%d is already set\n", hearing_protection->is_hearing_protection);
+        return;
+    }
+
+    if (hearing_protection->is_hearing_protection)
+    {
+        // audio_set_ear_protection_switch(true);//zhc todo 需要audio提供空间接口
+        if (hearing_protection->level_state != 0xFF) // 如果level_state为0xFF则不设置等级 只是打开听力保护
+        {
+            // audio_set_ear_protection_level(hearing_protection->level_state);//zhc todo 需要audio提供空间接口
+            g_hearing_protection.level_state = hearing_protection->level_state;
+        }
+
+        g_hearing_protection.is_switch_success = true;
+    }
+    else
+    {
+        // audio_set_ear_protection_switch(false);//zhc todo 需要audio提供空间接口
+        g_hearing_protection.is_switch_success = true;
+    }
+
+    memcpy(ux_app_module_data->module_data, &g_hearing_protection, ux_app_module_data->len);
+    APP_LOG_DUMP(ux_app_module_data->module_data, ux_app_module_data->len);
+}
+
+// 获取AudioDo开关状态 AudioDo特属于Nothing app
+void ux_app_module_handle_get_audiodo_sound_switch(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
+{
+}
+
+// 设置AudioDo开关状态 AudioDo特属于Nothing app
+void ux_app_module_handle_set_audiodo_sound_switch(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
+{
+}
+
+// 获取AudioDo连接状态 AudioDo特属于Nothing app
+void ux_app_module_handle_get_audiodo_sound_connected(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
+{
+}
+
+// 设置AudioDo连接状态 AudioDo特属于Nothing app
+void ux_app_module_handle_set_audiodo_sound_connected(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
+{
+}
+
+//------------------- 降噪功能 -------------------
+// 获取当前anc模式:降噪模式/透传模式  降噪等级：低/中/高/自适应/通勤/室内/户外等
+void ux_app_module_handle_get_anc_mode(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
+{
+    POSSIBLY_UNUSED ux_app_anc_mode_t *anc_mode = (ux_app_anc_mode_t *)params;
+    memset(&g_anc_mode, 0, sizeof(ux_app_anc_mode_t));
+
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_get_anc_mode module_data is NULL\n");
+        return;
+    }
+
+    ux_app_module_data->len = sizeof(ux_app_anc_mode_t);
+    if (ux_app_module_data->len > sizeof(ux_app_module_data->module_data))
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_get_anc_mode: Data length (%d) exceeds module_data buffer size (%zu)\n",
+                    ux_app_module_data->len, sizeof(ux_app_module_data->module_data));
+        return;
+    }
+
+    // g_anc_mode.noise_mode = audio_anc_get_mode_to_app();//zhc todo 找不到原型暂时屏蔽
+    g_anc_mode.noise_level = app_user_nv_get_audio_cfg(APP_AUDIO_ANC_ON_LEVEL, NULL, 0);
+    memcpy(ux_app_module_data->module_data, &g_anc_mode, ux_app_module_data->len);
+
+    APP_LOG_DBG(0, "ux_app_module_handle_get_anc_mode noise_mode:%d noise_level:%d\n", (ux_app_noise_type_e)g_anc_mode.noise_mode, g_anc_mode.noise_level);
+}
+
+// 设置当前anc模式:降噪模式/透传模式  降噪等级：低/中/高/自适应/通勤/室内/户外等
+void ux_app_module_handle_set_anc_mode(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
+{
+    POSSIBLY_UNUSED ux_app_anc_mode_t *anc_mode = (ux_app_anc_mode_t *)params;
+    memset(&g_anc_mode, 0, sizeof(ux_app_anc_mode_t));
+
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_set_anc_mode module_data is NULL\n");
+        return;
+    }
+
+    ux_app_module_data->len = sizeof(ux_app_anc_mode_t);
+    if (ux_app_module_data->len > sizeof(ux_app_module_data->module_data))
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_set_anc_mode: Data length (%d) exceeds module_data buffer size (%zu)\n",
+                    ux_app_module_data->len, sizeof(ux_app_module_data->module_data));
+        return;
+    }
+
+    if (ux_app_protocol_manager_is_in_call())
+    {
+        g_anc_mode.is_anc_mode_switch_success = false;
+        memcpy(ux_app_module_data->module_data, &g_anc_mode, ux_app_module_data->len);
+        APP_LOG_DBG(0, "ux_app_module_handle_set_anc_mode is in call, can't set anc_mode\n");
+        return;
+    }
+
+    // audio_anc_app_set_process((ux_app_noise_type_e)anc_mode->noise_mode);//zhc todo 找不到原型暂时屏蔽
+    g_anc_mode.is_anc_mode_switch_success = true;
+    memcpy(ux_app_module_data->module_data, &g_anc_mode, ux_app_module_data->len);
+
+    APP_LOG_DBG(0, "ux_app_module_handle_set_anc_mode noise_mode:%d noise_level:%d \n", (ux_app_noise_type_e)anc_mode->noise_mode, anc_mode->noise_level);
+}
+
+// 获取抗风噪开关状态
+void ux_app_module_handle_get_wind_noise_switch(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
+{
+    POSSIBLY_UNUSED ux_app_wind_noise_switch_t *wind_noise = (ux_app_wind_noise_switch_t *)params;
+    memset(&g_wind_noise, 0, sizeof(ux_app_wind_noise_switch_t));
+
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_get_wind_noise_switch module_data is NULL\n");
+        return;
+    }
+
+    ux_app_module_data->len = sizeof(ux_app_wind_noise_switch_t);
+    if (ux_app_module_data->len > sizeof(ux_app_module_data->module_data))
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_get_wind_noise_switch: Data length (%d) exceeds module_data buffer size (%zu)\n",
+                    ux_app_module_data->len, sizeof(ux_app_module_data->module_data));
+        return;
+    }
+
+    // g_wind_noise.is_wind_noise = adapter_audio_wind_get_status();//zhc todo 需要audio提供空间接口
+    memcpy(ux_app_module_data->module_data, &g_wind_noise, ux_app_module_data->len);
+
+    APP_LOG_DBG(0, "ux_app_module_handle_get_wind_noise_switch is_wind_noise:%d\n", g_wind_noise.is_wind_noise);
+    APP_LOG_DUMP(ux_app_module_data->module_data, ux_app_module_data->len);
+}
+
+// 设置抗风噪开关状态
+void ux_app_module_handle_set_wind_noise_switch(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
+{
+    POSSIBLY_UNUSED ux_app_wind_noise_switch_t *wind_noise = (ux_app_wind_noise_switch_t *)params;
+    memset(&g_wind_noise, 0, sizeof(ux_app_wind_noise_switch_t));
+
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_set_wind_noise_switch module_data is NULL\n");
+        return;
+    }
+
+    ux_app_module_data->len = sizeof(ux_app_wind_noise_switch_t);
+    if (ux_app_module_data->len > sizeof(ux_app_module_data->module_data))
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_set_wind_noise_switch: Data length (%d) exceeds module_data buffer size (%zu)\n",
+                    ux_app_module_data->len, sizeof(ux_app_module_data->module_data));
+        return;
+    }
+
+    // APP_LOG_DBG(0, "ux_app_module_handle_set_wind_noise_switch need_set:%d cur_set:%d\n", wind_noise->is_wind_noise, adapter_audio_wind_get_status());//zhc todo 需要audio提供接口
+    // if (wind_noise->is_wind_noise == adapter_audio_wind_get_status())//zhc todo 需要audio提供接口
+    {
+        g_wind_noise.is_switch_success = true;
+        APP_LOG_DBG(0, "ux_app_module_handle_set_wind_noise_switch is_wind_noise:%d is already set\n", wind_noise->is_wind_noise);
+        return;
+    }
+
+    if (wind_noise->is_wind_noise)
+    {
+        // adapter_audio_wind_switch(true);//zhc todo 需要audio提供空间接口
+        g_wind_noise.is_wind_noise = true;
+        g_wind_noise.is_switch_success = true;
+    }
+    else
+    {
+        // adapter_audio_wind_switch(false);
+        g_wind_noise.is_wind_noise = false;//zhc todo 需要audio提供空间接口
+        g_wind_noise.is_switch_success = true;
+    }
+
+    memcpy(ux_app_module_data->module_data, &g_wind_noise, ux_app_module_data->len);
+
+    APP_LOG_DBG(0, "ux_app_module_handle_set_wind_noise_switch is_wind_noise:%d\n", wind_noise->is_wind_noise);
+    APP_LOG_DUMP(ux_app_module_data->module_data, ux_app_module_data->len);
+}
+
+//------------------- 连接相关 -------------------
+// 获取耳机所有配对设备信息
+void ux_app_module_handle_get_paired_device_list(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
+{
+}
+
+// 获取双连接开关状态
+void ux_app_module_handle_get_multipoint_switch(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
+{
+}
+
+// 设置双连接开关状态
+void ux_app_module_handle_set_multipoint_switch(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
+{
+}
+
+// 设置指定设备连接
+void ux_app_module_handle_set_device_connect(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
+{
+}
+
+// 获取经典蓝牙连接状态
+void ux_app_module_handle_get_bt_state(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
+{
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_get_bt_state module_data is NULL\n");
+        return;
+    }
+
+    ux_app_module_data_t tempData;
+
+    memset(&tempData, 0, sizeof(tempData));
+    // 复用模块
+    ux_app_module_handle_get_device_mac(remote, NULL, &tempData);
+
+    if (tempData.len == sizeof(ux_app_device_mac_t))
+    {
+        ux_app_module_data->len = sizeof(ux_app_device_mac_t);
+        if (ux_app_module_data->len > sizeof(ux_app_module_data->module_data))
+        {
+            APP_LOG_DBG(0, "ux_app_module_handle_get_bt_state: Data length (%d) exceeds module_data buffer size (%zu)\n",
+                        ux_app_module_data->len, sizeof(ux_app_module_data->module_data));
+            return;
+        }
+        memcpy(ux_app_module_data->module_data, tempData.module_data, ux_app_module_data->len);
+    }
+    else
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_get_bt_state: Get device mac failed\n");
+    }
+}
+
+//------------------- 设备功能配置 -------------------
+// 用于获取耳机特殊功能（可以被Disable的功能）的状态
+void ux_app_module_handle_get_extra_feature_status(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
+{
+}
+
+// 使能或者取消设备的特殊功能（可以被Disable的功能）
+void ux_app_module_handle_set_extra_feature_status(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
+{
+}
+
+// 获取指定按键当前对应的功能配置 单击/双击/三击/长按
 void ux_app_module_handle_get_button(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
 {
+    POSSIBLY_UNUSED ux_app_custom_key_t *custom_key = (ux_app_custom_key_t *)params;
+    memset(&g_custom_key, 0, sizeof(ux_app_custom_key_t));
+
     if (ux_app_module_data->module_data == NULL)
     {
         APP_LOG_DBG(0, "ux_app_module_handle_get_button_config module_data is NULL\n");
@@ -320,14 +823,6 @@ void ux_app_module_handle_get_button(bt_bdaddr_t remote, cmd_params *params, ux_
         return;
     }
 
-    memset(&g_custom_key, 0, sizeof(ux_app_custom_key_t));
-    ux_app_custom_key_t *custom_key = (ux_app_custom_key_t *)params;
-    // 当前只获取MFB按键的配置
-#ifndef PRODUCT_PM136
-    g_custom_key.operation = (WearSdkKeyOperation)nv_userdata_get_key_val(MFB_KEY, (key_event)custom_key->gesture);
-#endif
-    g_custom_key.gesture = (key_event)custom_key->gesture;
-
     ux_app_module_data->len = sizeof(ux_app_custom_key_t);
     if (ux_app_module_data->len > sizeof(ux_app_module_data->module_data))
     {
@@ -335,115 +830,79 @@ void ux_app_module_handle_get_button(bt_bdaddr_t remote, cmd_params *params, ux_
                     ux_app_module_data->len, sizeof(ux_app_module_data->module_data));
         return;
     }
+
+    // 当前只获取MFB按键的配置
+    // g_custom_key.operation = (WearSdkKeyOperation)nv_userdata_get_key_val(MFB_KEY, (key_event)custom_key->gesture);//zhc todo 重新定义按键
+    g_custom_key.gesture = (key_event)custom_key->gesture;
     memcpy(ux_app_module_data->module_data, &g_custom_key, ux_app_module_data->len);
 
     APP_LOG_DBG(0, "ux_app_module_handle_get_button gesture:%d operation:%d\n", (key_event)custom_key->gesture, (WearSdkKeyOperation)g_custom_key.operation);
     APP_LOG_DUMP(ux_app_module_data->module_data, ux_app_module_data->len);
 }
 
+// 设置指定按键的功能配置 单击/双击/三击/长按
 void ux_app_module_handle_set_button(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
 {
+    POSSIBLY_UNUSED ux_app_custom_key_t *custom_key = (ux_app_custom_key_t *)params;
+    memset(&g_custom_key, 0, sizeof(ux_app_custom_key_t));
+
     if (ux_app_module_data->module_data == NULL)
     {
         APP_LOG_DBG(0, "ux_app_module_handle_set_button_config module_data is NULL\n");
         return;
     }
 
-    memset(&g_custom_key, 0, sizeof(ux_app_custom_key_t));
-    ux_app_custom_key_t *custom_key = (ux_app_custom_key_t *)params;
-
-    APP_LOG_DBG(0, "ux_app_module_handle_set_button before set \n");
-    ux_app_protocol_manager_printf_user_key_info();
-#ifndef PRODUCT_PM136
-    // 目前暂时只支持对MFB按键 单击/双击/三击/长按的配置
-    if (custom_key->gesture == KEY_DOUBLECLICK_EVENT || custom_key->gesture == KEY_TRIPLECLICK_EVENT || custom_key->gesture == KEY_CLICK_EVENT)
-    {
-        user_key_set_click_mode(MFB_KEY, (key_event)custom_key->gesture, (WearSdkKeyOperation)custom_key->operation);
-
-        g_custom_key.is_set_success = true;
-    }
-    else if (custom_key->gesture == KEY_LONGPRESS_EVENT)
-    {
-        user_key_set_long_mode(MFB_KEY, (key_event)custom_key->gesture, (WearSdkKeyOperation)custom_key->operation);
-        g_custom_key.is_set_success = true;
-    }
-#endif
-    APP_LOG_DBG(0, "ux_app_module_handle_set_button after set \n");
-    ux_app_protocol_manager_printf_user_key_info();
-
     ux_app_module_data->len = sizeof(ux_app_custom_key_t);
-
     if (ux_app_module_data->len > sizeof(ux_app_module_data->module_data))
     {
         APP_LOG_DBG(0, "ux_app_module_handle_set_button: Data length (%d) exceeds module_data buffer size (%zu)\n",
                     ux_app_module_data->len, sizeof(ux_app_module_data->module_data));
         return;
     }
+
+    if (ux_app_protocol_manager_is_in_call())
+    {
+        g_custom_key.is_set_success = false;
+        memcpy(ux_app_module_data->module_data, &g_custom_key, ux_app_module_data->len);
+        APP_LOG_DBG(0, "ux_app_module_handle_set_button in call, can't set button\n");
+        return;
+    }
+
+    APP_LOG_DBG(0, "ux_app_module_handle_set_button before set \n");
+    ux_app_protocol_manager_printf_user_key_info();
+
+    // 目前暂时只支持对MFB按键 单击/双击/三击/长按的配置
+    if (custom_key->gesture == KEY_DOUBLECLICK_EVENT || custom_key->gesture == KEY_TRIPLECLICK_EVENT || custom_key->gesture == KEY_CLICK_EVENT)
+    {
+        // user_key_set_click_mode(MFB_KEY, (key_event)custom_key->gesture, (WearSdkKeyOperation)custom_key->operation);//zhc todo 重新定义按键
+        g_custom_key.is_set_success = true;
+    }
+    else if (custom_key->gesture == KEY_LONGPRESS_EVENT)
+    {
+        // user_key_set_long_mode(MFB_KEY, (key_event)custom_key->gesture, (WearSdkKeyOperation)custom_key->operation);//zhc todo 重新定义按键
+        g_custom_key.is_set_success = true;
+    }
+
+    APP_LOG_DBG(0, "ux_app_module_handle_set_button after set \n");
+    ux_app_protocol_manager_printf_user_key_info();
+
     memcpy(ux_app_module_data->module_data, &g_custom_key, ux_app_module_data->len);
 
     APP_LOG_DBG(0, "ux_app_module_handle_set_button gesture:%d operation:%d\n", custom_key->gesture, custom_key->operation);
     APP_LOG_DUMP(ux_app_module_data->module_data, ux_app_module_data->len);
 }
 
-void ux_app_module_handle_get_factory_reset_support(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
-{
-    if (ux_app_module_data->module_data == NULL)
-    {
-        APP_LOG_DBG(0, "ux_app_module_handle_get_factory_reset_support module_data is NULL\n");
-        return;
-    }
-
-    memset(&g_factory_reset, 0, sizeof(ux_app_factory_reset_t));
-    g_factory_reset.is_support = true;
-
-    ux_app_module_data->len = sizeof(ux_app_factory_reset_t);
-    if (ux_app_module_data->len > sizeof(ux_app_module_data->module_data))
-    {
-        APP_LOG_DBG(0, "ux_app_module_handle_get_factory_reset_support: Data length (%d) exceeds module_data buffer size (%zu)\n",
-                    ux_app_module_data->len, sizeof(ux_app_module_data->module_data));
-        return;
-    }
-    memcpy(ux_app_module_data->module_data, &g_factory_reset, ux_app_module_data->len);
-
-    APP_LOG_DBG(0, "ux_app_module_handle_get_factory_reset_support is_support = %d \n", g_factory_reset.is_support);
-    APP_LOG_DUMP(ux_app_module_data->module_data, ux_app_module_data->len);
-}
-
-void ux_app_module_handle_set_factory_reset(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
-{
-    if (ux_app_module_data->module_data == NULL)
-    {
-        APP_LOG_DBG(0, "ux_app_module_handle_set_factory_reset module_data is NULL\n");
-        return;
-    }
-
-    memset(&g_factory_reset, 0, sizeof(ux_app_factory_reset_t));
-    g_factory_reset.is_reset_success = true;
-    user_timer_ctrl_start((uint32_t)2000, (uint32_t)ux_bt_clear_reset_event, 0, 0, 0); // 延时2s执行
-
-    ux_app_module_data->len = sizeof(ux_app_factory_reset_t);
-    if (ux_app_module_data->len > sizeof(ux_app_module_data->module_data))
-    {
-        APP_LOG_DBG(0, "ux_app_module_handle_set_factory_reset: Data length (%d) exceeds module_data buffer size (%zu)\n",
-                    ux_app_module_data->len, sizeof(ux_app_module_data->module_data));
-        return;
-    }
-    memcpy(ux_app_module_data->module_data, &g_factory_reset, ux_app_module_data->len);
-
-    APP_LOG_DBG(0, "ux_app_module_handle_set_factory_reset is_reset_success = %d \n", g_factory_reset.is_reset_success);
-    APP_LOG_DUMP(ux_app_module_data->module_data, ux_app_module_data->len);
-}
-
+// 获取低延迟开关状态
 void ux_app_module_handle_get_low_latency_switch(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
 {
+    POSSIBLY_UNUSED ux_app_low_latency_switch_t *low_latency_switch = (ux_app_low_latency_switch_t *)params;
+    memset(&g_low_latency_switch, 0, sizeof(ux_app_low_latency_switch_t));
+
     if (ux_app_module_data->module_data == NULL)
     {
         APP_LOG_DBG(0, "ux_app_module_handle_get_low_latency_switch module_data is NULL\n");
         return;
     }
-
-    memset(&g_low_latency_switch, 0, sizeof(ux_app_low_latency_switch_t));
-    g_low_latency_switch.is_low_latency = audio_get_latency_mode();
 
     ux_app_module_data->len = sizeof(ux_app_low_latency_switch_t);
     if (ux_app_module_data->len > sizeof(ux_app_module_data->module_data))
@@ -452,27 +911,47 @@ void ux_app_module_handle_get_low_latency_switch(bt_bdaddr_t remote, cmd_params 
                     ux_app_module_data->len, sizeof(ux_app_module_data->module_data));
         return;
     }
+
+    g_low_latency_switch.is_low_latency = audio_get_latency_mode();
     memcpy(ux_app_module_data->module_data, &g_low_latency_switch, ux_app_module_data->len);
 
     APP_LOG_DBG(0, "ux_app_module_handle_get_low_latency_switch is_low_latency:%d\n", g_low_latency_switch.is_low_latency);
     APP_LOG_DUMP(ux_app_module_data->module_data, ux_app_module_data->len);
 }
 
+// 设置低延迟开关状态
 void ux_app_module_handle_set_low_latency_switch(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
 {
+    POSSIBLY_UNUSED ux_app_low_latency_switch_t *low_latency_switch = (ux_app_low_latency_switch_t *)params;
+    memset(&g_low_latency_switch, 0, sizeof(ux_app_low_latency_switch_t));
+
     if (ux_app_module_data->module_data == NULL)
     {
         APP_LOG_DBG(0, "ux_app_module_handle_set_low_latency_switch module_data is NULL\n");
         return;
     }
 
-    memset(&g_low_latency_switch, 0, sizeof(ux_app_low_latency_switch_t));
-    ux_app_low_latency_switch_t *low_latency_switch = (ux_app_low_latency_switch_t *)params;
+    ux_app_module_data->len = sizeof(ux_app_low_latency_switch_t);
+    if (ux_app_module_data->len > sizeof(ux_app_module_data->module_data))
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_set_low_latency_switch: Data length (%d) exceeds module_data buffer size (%zu)\n",
+                    ux_app_module_data->len, sizeof(ux_app_module_data->module_data));
+        return;
+    }
+
+    if (ux_app_protocol_manager_is_in_call())
+    {
+        g_low_latency_switch.is_low_latency_switch_success = false;
+        memcpy(ux_app_module_data->module_data, &g_low_latency_switch, ux_app_module_data->len);
+        APP_LOG_DBG(0, "ux_app_module_handle_set_low_latency_switch is in call, can't set low latency\n");
+        return;
+    }
 
     APP_LOG_DBG(0, "ux_app_module_handle_set_low_latency_switch need_set:%d cur_set:%d\n", low_latency_switch->is_low_latency, audio_get_latency_mode());
     if (low_latency_switch->is_low_latency == audio_get_latency_mode())
     {
-        g_low_latency_switch.is_low_latency_switch_success = false;
+        g_low_latency_switch.is_low_latency_switch_success = true;
+        memcpy(ux_app_module_data->module_data, &g_low_latency_switch, ux_app_module_data->len);
         APP_LOG_DBG(0, "ux_app_module_handle_set_low_latency_switch is_low_latency:%d is already set\n", low_latency_switch->is_low_latency);
         return;
     }
@@ -490,205 +969,34 @@ void ux_app_module_handle_set_low_latency_switch(bt_bdaddr_t remote, cmd_params 
         g_low_latency_switch.is_low_latency_switch_success = true;
     }
 
-    ux_app_module_data->len = sizeof(ux_app_low_latency_switch_t);
-    if (ux_app_module_data->len > sizeof(ux_app_module_data->module_data))
-    {
-        APP_LOG_DBG(0, "ux_app_module_handle_set_low_latency_switch: Data length (%d) exceeds module_data buffer size (%zu)\n",
-                    ux_app_module_data->len, sizeof(ux_app_module_data->module_data));
-        return;
-    }
     memcpy(ux_app_module_data->module_data, &g_low_latency_switch, ux_app_module_data->len);
 
     APP_LOG_DBG(0, "ux_app_module_handle_set_low_latency_switch is_low_latency = %d \n", low_latency_switch->is_low_latency);
     APP_LOG_DUMP(ux_app_module_data->module_data, ux_app_module_data->len);
 }
 
-void ux_app_module_handle_get_anc_mode(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
+//------------------- 其他功能 -------------------
+// 耳机查找功能 通过耳机播放响铃提示音查找
+void ux_app_module_handle_set_find_earbuds(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
 {
-    if (ux_app_module_data->module_data == NULL)
-    {
-        APP_LOG_DBG(0, "ux_app_module_handle_get_anc_mode module_data is NULL\n");
-        return;
-    }
-
-    memset(&g_anc_mode, 0, sizeof(ux_app_anc_mode_t));    
-    g_anc_mode.noise_mode = audio_anc_get_mode_to_app();
-    g_anc_mode.noise_level = app_user_nv_get_audio_cfg(APP_AUDIO_ANC_ON_LEVEL, NULL, 0);
-
-    ux_app_module_data->len = sizeof(ux_app_anc_mode_t);
-    if (ux_app_module_data->len > sizeof(ux_app_module_data->module_data))
-    {
-        APP_LOG_DBG(0, "ux_app_module_handle_get_anc_mode: Data length (%d) exceeds module_data buffer size (%zu)\n",
-                    ux_app_module_data->len, sizeof(ux_app_module_data->module_data));
-        return;
-    }
-    memcpy(ux_app_module_data->module_data, &g_anc_mode, ux_app_module_data->len);
-
-    APP_LOG_DBG(0, "ux_app_module_handle_get_anc_mode noise_mode:%d noise_level:%d\n", (ux_app_noise_type_e)g_anc_mode.noise_mode, g_anc_mode.noise_level);
 }
 
-void ux_app_module_handle_set_anc_mode(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
+// 设置耳道泄漏检测功能开关 开始/停止
+void ux_app_module_handle_set_ear_leak_detect(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
 {
-    if (ux_app_module_data->module_data == NULL)
-    {
-        APP_LOG_DBG(0, "ux_app_module_handle_set_anc_mode module_data is NULL\n");
-        return;
-    }
-
-    memset(&g_anc_mode, 0, sizeof(ux_app_anc_mode_t));
-    ux_app_anc_mode_t *anc_mode = (ux_app_anc_mode_t *)params;
-    audio_anc_app_set_process((ux_app_noise_type_e)anc_mode->noise_mode);
-    g_anc_mode.is_anc_mode_switch_success = true;
-
-    ux_app_module_data->len = sizeof(ux_app_anc_mode_t);
-    if (ux_app_module_data->len > sizeof(ux_app_module_data->module_data))
-    {
-        APP_LOG_DBG(0, "ux_app_module_handle_set_anc_mode: Data length (%d) exceeds module_data buffer size (%zu)\n",
-                    ux_app_module_data->len, sizeof(ux_app_module_data->module_data));
-        return;
-    }
-    memcpy(ux_app_module_data->module_data, &g_anc_mode, ux_app_module_data->len);
-
-    APP_LOG_DBG(0, "ux_app_module_handle_set_anc_mode noise_mode:%d noise_level:%d \n", (ux_app_noise_type_e)anc_mode->noise_mode, anc_mode->noise_level);
 }
 
-void ux_app_module_handle_get_spatial_sound(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
-{
-    if (ux_app_module_data->module_data == NULL)
-    {
-        APP_LOG_DBG(0, "ux_app_module_handle_get_spatial_sound module_data is NULL\n");
-        return;
-    }
-
-    memset(&g_spatial_sound_switch, 0, sizeof(ux_app_spatial_sound_switch_t));
-    g_spatial_sound_switch.spatial_sound_mode = adapter_audio_dolby_get_switch();
-    ux_app_module_data->len = sizeof(ux_app_spatial_sound_switch_t);
-    if (ux_app_module_data->len > sizeof(ux_app_module_data->module_data))
-    {
-        APP_LOG_DBG(0, "ux_app_module_handle_get_spatial_sound: Data length (%d) exceeds module_data buffer size (%zu)\n",
-                    ux_app_module_data->len, sizeof(ux_app_module_data->module_data));
-        return;
-    }
-    memcpy(ux_app_module_data->module_data, &g_spatial_sound_switch, ux_app_module_data->len);
-
-    APP_LOG_DBG(0, "ux_app_module_handle_get_spatial_sound spatial_sound_mode:%d dolby_switch:%d \n", g_spatial_sound_switch.spatial_sound_mode, adapter_audio_dolby_get_switch());
-    APP_LOG_DUMP(ux_app_module_data->module_data, ux_app_module_data->len);
-}
-
-void ux_app_module_handle_set_spatial_sound(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
-{
-    if (ux_app_module_data->module_data == NULL)
-    {
-        APP_LOG_DBG(0, "ux_app_module_handle_set_spatial_sound module_data is NULL\n");
-        return;
-    }
-
-    ux_app_spatial_sound_switch_t *spatial_sound = (ux_app_spatial_sound_switch_t *)params;
-    memset(&g_spatial_sound_switch, 0, sizeof(ux_app_spatial_sound_switch_t));
-    APP_LOG_DBG(0, "ux_app_module_handle_set_spatial_sound need_set:%d cur_set:%d\n", spatial_sound->spatial_sound_mode, adapter_audio_dolby_get_switch());
-    if (spatial_sound->spatial_sound_mode == adapter_audio_dolby_get_switch())
-    {
-        g_spatial_sound_switch.is_switch_success = false;
-        APP_LOG_DBG(0, "ux_app_module_handle_set_spatial_sound spatial_sound_mode:%d is already set\n", spatial_sound->spatial_sound_mode);
-        return;
-    }
-
-    if (spatial_sound->spatial_sound_mode)
-    {
-        adapter_audio_dolby_switch(true);
-        g_spatial_sound_switch.spatial_sound_mode = true;
-        g_spatial_sound_switch.is_switch_success = true;
-    }
-    else
-    {
-        adapter_audio_dolby_switch(false);
-        g_spatial_sound_switch.spatial_sound_mode = false;
-        g_spatial_sound_switch.is_switch_success = true;
-    }
-    ux_app_module_data->len = sizeof(ux_app_spatial_sound_switch_t);
-    if (ux_app_module_data->len > sizeof(ux_app_module_data->module_data))
-    {
-        APP_LOG_DBG(0, "ux_app_module_handle_set_spatial_sound: Data length (%d) exceeds module_data buffer size (%zu)\n",
-                    ux_app_module_data->len, sizeof(ux_app_module_data->module_data));
-        return;
-    }
-    memcpy(ux_app_module_data->module_data, &g_spatial_sound_switch, ux_app_module_data->len);
-
-    APP_LOG_DUMP(ux_app_module_data->module_data, ux_app_module_data->len);
-}
-
-void ux_app_module_handle_get_wind_noise_switch(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
-{
-    if (ux_app_module_data->module_data == NULL)
-    {
-        APP_LOG_DBG(0, "ux_app_module_handle_get_wind_noise_switch module_data is NULL\n");
-        return;
-    }
-
-    // 获取当前抗风噪是否打开 todo
-    memset(&g_wind_noise, 0, sizeof(ux_app_wind_noise_switch_t));
-    g_wind_noise.is_wind_noise = false;
-
-    ux_app_module_data->len = sizeof(ux_app_wind_noise_switch_t);
-    if (ux_app_module_data->len > sizeof(ux_app_module_data->module_data))
-    {
-        APP_LOG_DBG(0, "ux_app_module_handle_get_wind_noise_switch: Data length (%d) exceeds module_data buffer size (%zu)\n",
-                    ux_app_module_data->len, sizeof(ux_app_module_data->module_data));
-        return;
-    }
-    memcpy(ux_app_module_data->module_data, &g_wind_noise, ux_app_module_data->len);
-
-    APP_LOG_DBG(0, "ux_app_module_handle_get_wind_noise_switch is_wind_noise:%d\n", g_wind_noise.is_wind_noise);
-    APP_LOG_DUMP(ux_app_module_data->module_data, ux_app_module_data->len);
-}
-
-void ux_app_module_handle_set_wind_noise_switch(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
-{
-    if (ux_app_module_data->module_data == NULL)
-    {
-        APP_LOG_DBG(0, "ux_app_module_handle_set_wind_noise_switch module_data is NULL\n");
-        return;
-    }
-
-    ux_app_wind_noise_switch_t *wind_noise = (ux_app_wind_noise_switch_t *)params;
-    memset(&g_wind_noise, 0, sizeof(ux_app_wind_noise_switch_t));
-
-    if (wind_noise->is_wind_noise)
-    {
-        // 打开抗风噪 todo
-        g_wind_noise.is_switch_success = true;
-    }
-    else
-    {
-        // 关闭抗风噪 todo
-        g_wind_noise.is_switch_success = true;
-    }
-
-    ux_app_module_data->len = sizeof(ux_app_wind_noise_switch_t);
-    if (ux_app_module_data->len > sizeof(ux_app_module_data->module_data))
-    {
-        APP_LOG_DBG(0, "ux_app_module_handle_set_wind_noise_switch: Data length (%d) exceeds module_data buffer size (%zu)\n",
-                    ux_app_module_data->len, sizeof(ux_app_module_data->module_data));
-        return;
-    }
-    memcpy(ux_app_module_data->module_data, &g_wind_noise, ux_app_module_data->len);
-
-    APP_LOG_DBG(0, "ux_app_module_handle_set_wind_noise_switch is_wind_noise:%d\n", wind_noise->is_wind_noise);
-    APP_LOG_DUMP(ux_app_module_data->module_data, ux_app_module_data->len);
-}
-
+// 获取睡眠模式开关状态
 void ux_app_module_handle_get_sleep_mode(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
 {
+    POSSIBLY_UNUSED ux_app_sleep_mode_t *sleep_mode = (ux_app_sleep_mode_t *)params;
+    // memset(&g_sleep_mode, 0, sizeof(ux_app_sleep_mode_t));
+
     if (ux_app_module_data->module_data == NULL)
     {
         APP_LOG_DBG(0, "ux_app_module_handle_get_sleep_mode module_data is NULL\n");
         return;
     }
-
-    // 获取当前睡眠模式 todo
-    memset(&g_sleep_mode, 0, sizeof(ux_app_sleep_mode_t));
-    g_sleep_mode.is_sleep_mode = false;
-    g_sleep_mode.music_index = 0x00;
 
     ux_app_module_data->len = sizeof(ux_app_sleep_mode_t);
     if (ux_app_module_data->len > sizeof(ux_app_module_data->module_data))
@@ -697,32 +1005,24 @@ void ux_app_module_handle_get_sleep_mode(bt_bdaddr_t remote, cmd_params *params,
                     ux_app_module_data->len, sizeof(ux_app_module_data->module_data));
         return;
     }
+
+    g_sleep_mode.music_index = 0x01; // 暂时写固定
     memcpy(ux_app_module_data->module_data, &g_sleep_mode, ux_app_module_data->len);
 
     APP_LOG_DBG(0, "ux_app_module_handle_get_sleep_mode is_sleep_mode:%d\n", g_sleep_mode.is_sleep_mode);
     APP_LOG_DUMP(ux_app_module_data->module_data, ux_app_module_data->len);
 }
 
+// 设置睡眠模式开关状态 倍思特定需求 app下发命令后耳机端切换到助模EQ
 void ux_app_module_handle_set_sleep_mode(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
 {
+    POSSIBLY_UNUSED ux_app_sleep_mode_t *sleep_mode = (ux_app_sleep_mode_t *)params;
+    // memset(&g_sleep_mode, 0, sizeof(ux_app_sleep_mode_t));
+
     if (ux_app_module_data->module_data == NULL)
     {
         APP_LOG_DBG(0, "ux_app_module_handle_set_sleep_mode module_data is NULL\n");
         return;
-    }
-
-    ux_app_sleep_mode_t *sleep_mode = (ux_app_sleep_mode_t *)params;
-    memset(&g_sleep_mode, 0, sizeof(ux_app_sleep_mode_t));
-
-    if (sleep_mode->is_sleep_mode)
-    {
-        // 打开睡眠模式 todo
-        g_sleep_mode.is_switch_success = true;
-    }
-    else
-    {
-        // 关闭睡眠模式 todo
-        g_sleep_mode.is_switch_success = true;
     }
 
     ux_app_module_data->len = sizeof(ux_app_sleep_mode_t);
@@ -732,26 +1032,382 @@ void ux_app_module_handle_set_sleep_mode(bt_bdaddr_t remote, cmd_params *params,
                     ux_app_module_data->len, sizeof(ux_app_module_data->module_data));
         return;
     }
+
+    if (ux_app_protocol_manager_is_in_call())
+    {
+        g_sleep_mode.is_switch_success = false;
+        memcpy(ux_app_module_data->module_data, &g_sleep_mode, ux_app_module_data->len);
+        APP_LOG_DBG(0, "ux_app_module_handle_set_sleep_mode in call, can't switch sleep mode\n");
+        return;
+    }
+
+    APP_LOG_DBG(0, "ux_app_module_handle_set_sleep_mode need_set:%d cur_set:%d\n", sleep_mode->is_sleep_mode, g_sleep_mode.is_sleep_mode);
+    if (sleep_mode->is_sleep_mode == g_sleep_mode.is_sleep_mode)
+    {
+        g_sleep_mode.is_switch_success = true;
+        memcpy(ux_app_module_data->module_data, &g_sleep_mode, ux_app_module_data->len);
+        APP_LOG_DBG(0, "ux_app_module_handle_set_sleep_mode is_sleep_mode:%d is already set\n", sleep_mode->is_sleep_mode);
+        return;
+    }
+
+    if (sleep_mode->is_sleep_mode)
+    {
+        // 打开睡眠模式 todo 加载助眠EQ
+        // app_user_nv_set_audio_cfg(APP_AUDIO_EQ, &eq_mode->eq_mode, 1);
+        // adapter_audio_update_eq_cfg();
+        // audio_set_eq_mode_change(true);
+
+        g_sleep_mode.is_sleep_mode = true;
+        g_sleep_mode.is_switch_success = true;
+    }
+    else
+    {
+        // 关闭睡眠模式  Todo 切换回正常EQ模式
+        g_sleep_mode.is_sleep_mode = false;
+        g_sleep_mode.is_switch_success = true;
+    }
+
     memcpy(ux_app_module_data->module_data, &g_sleep_mode, ux_app_module_data->len);
 
     APP_LOG_DBG(0, "ux_app_module_handle_set_sleep_mode is_sleep_mode:%d\n", sleep_mode->is_sleep_mode);
     APP_LOG_DUMP(ux_app_module_data->module_data, ux_app_module_data->len);
 }
 
-// 听力保护 todo
+// 查询耳机是否支持恢复出厂功能
+void ux_app_module_handle_get_factory_reset_support(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
+{
+    POSSIBLY_UNUSED ux_app_factory_reset_t *factory_reset = (ux_app_factory_reset_t *)params;
+    memset(&g_factory_reset, 0, sizeof(ux_app_factory_reset_t));
 
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_get_factory_reset_support module_data is NULL\n");
+        return;
+    }
+
+    ux_app_module_data->len = sizeof(ux_app_factory_reset_t);
+    if (ux_app_module_data->len > sizeof(ux_app_module_data->module_data))
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_get_factory_reset_support: Data length (%d) exceeds module_data buffer size (%zu)\n",
+                    ux_app_module_data->len, sizeof(ux_app_module_data->module_data));
+        return;
+    }
+
+    g_factory_reset.is_support = true;
+    memcpy(ux_app_module_data->module_data, &g_factory_reset, ux_app_module_data->len);
+
+    APP_LOG_DBG(0, "ux_app_module_handle_get_factory_reset_support is_support = %d \n", g_factory_reset.is_support);
+    APP_LOG_DUMP(ux_app_module_data->module_data, ux_app_module_data->len);
+}
+
+// 恢复出厂设置
+void ux_app_module_handle_set_factory_reset(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
+{
+    POSSIBLY_UNUSED ux_app_factory_reset_t *factory_reset = (ux_app_factory_reset_t *)params;
+    memset(&g_factory_reset, 0, sizeof(ux_app_factory_reset_t));
+
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_set_factory_reset module_data is NULL\n");
+        return;
+    }
+
+    ux_app_module_data->len = sizeof(ux_app_factory_reset_t);
+    if (ux_app_module_data->len > sizeof(ux_app_module_data->module_data))
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_set_factory_reset: Data length (%d) exceeds module_data buffer size (%zu)\n",
+                    ux_app_module_data->len, sizeof(ux_app_module_data->module_data));
+        return;
+    }
+
+    if (ux_app_protocol_manager_is_in_call())
+    {
+        g_factory_reset.is_reset_success = false;
+        memcpy(ux_app_module_data->module_data, &g_factory_reset, ux_app_module_data->len);
+        APP_LOG_DBG(0, "ux_app_module_handle_set_factory_reset is in call, can't factory reset \n");
+        return;
+    }
+
+    g_factory_reset.is_reset_success = true;
+    // user_bt_clear_reset();//zhc todo 需要蓝牙提供接口
+
+    memcpy(ux_app_module_data->module_data, &g_factory_reset, ux_app_module_data->len);
+
+    APP_LOG_DBG(0, "ux_app_module_handle_set_factory_reset is_reset_success = %d \n", g_factory_reset.is_reset_success);
+    APP_LOG_DUMP(ux_app_module_data->module_data, ux_app_module_data->len);
+}
+
+//------------------- OTA升级相关 -------------------
+// app下发固件 -> spp/gatt通道接收-> 协议解析 -> 调用BES ota升级流程
+// 发送固件大小和版本号
+void ux_app_module_handle_send_firmware_size_version(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
+{
+    POSSIBLY_UNUSED ux_app_ota_info_t *ota_info = (ux_app_ota_info_t *)params;
+
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_send_firmware_size_version module_data is NULL\n");
+        return;
+    }
+
+    // 是否处于通话或者音乐中
+    APP_LOG_DBG(0, "ux_app_module_handle_send_firmware_size_version in_call:%d music_play:%d\n", ux_app_protocol_manager_is_in_call(), adapter_audio_is_a2dp_mode());
+    if (ux_app_protocol_manager_is_in_call() || adapter_audio_is_a2dp_mode())
+    {
+        g_ota_info.is_success = false;
+        memcpy(ux_app_module_data->module_data, &g_ota_info, ux_app_module_data->len);
+        APP_LOG_DBG(0, "ux_app_module_handle_send_firmware_size_version is in call or music, can't start ota\n");
+        return;
+    }
+
+    user_timer_ctrl_stop((uint32_t)ux_app_protocol_manager_ota_timeout_handler);
+
+    // 开始升级初始化ota结构体
+    memset(&g_ota_info, 0, sizeof(ux_app_ota_info_t));
+
+    // 启动ota升级流程
+    if (ux_app_protocol_manager_ota_start(ota_info->file_total_size))
+    {
+        // ota_info->file_total_size 保存到全局变量
+        g_ota_info.file_total_size = ota_info->file_total_size;
+        g_ota_info.is_success = true;
+
+        // 初始化OTA包队列和相关变量
+        g_ota_info.last_processed_packet_h = 0;
+        g_ota_info.last_processed_packet_l = 0;
+        g_ota_info.is_ota_transfer = false;
+    }
+    else
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_send_firmware_size_version ota start error\n");
+        g_ota_info.is_success = false;
+    }
+
+    g_ota_info.is_left_side = ota_info->is_left_side;
+
+    // 计算不包含ota_buffer的结构体大小
+    size_t size_without_buffer = offsetof(ux_app_ota_info_t, ota_buffer);
+    ux_app_module_data->len = size_without_buffer;
+
+    if (ux_app_module_data->len > sizeof(ux_app_module_data->module_data))
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_send_firmware_size_version: Data length (%d) exceeds module_data buffer size (%zu)\n",
+                    ux_app_module_data->len, sizeof(ux_app_module_data->module_data));
+        return;
+    }
+
+    memcpy(ux_app_module_data->module_data, &g_ota_info, ux_app_module_data->len);
+
+    APP_LOG_DBG(0, "ux_app_module_handle_send_firmware_size_version is_left_side:%d is_success:%d\n", g_ota_info.is_left_side, g_ota_info.is_success);
+}
+
+// 分包传输ota数据包
+void ux_app_module_handle_firmware_transfer_progress(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
+{
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_firmware_transfer_progress module_data is NULL\n");
+        return;
+    }
+
+    POSSIBLY_UNUSED ux_app_ota_info_t *ota_info = (ux_app_ota_info_t *)params;
+    static uint32_t total_received_bytes = 0;
+    uint16_t current_packet_num = (ota_info->packet_num_h << 8) | ota_info->packet_num_l;
+    uint16_t last_processed_num = (g_ota_info.last_processed_packet_h << 8) | g_ota_info.last_processed_packet_l;
+
+    // 检查当前包序号是否正确 对第一包的特殊处理 首包时 current_packet_num 应该为 0
+    bool is_first_packet = (last_processed_num == 0 && !g_ota_info.is_ota_transfer);
+    bool is_next_expected_packet = is_first_packet ? (current_packet_num == 0) : (current_packet_num == last_processed_num + 1);
+
+    APP_LOG_DBG(0, "ux_app_module_handle_firmware_transfer_progress current=%d last_processed=%d ", current_packet_num, last_processed_num);
+    APP_LOG_DBG(0, "ux_app_module_handle_firmware_transfer_progress is_first=%d is_next_expected=%d", is_first_packet, is_next_expected_packet);
+
+    // 收到数据包时停止并重置OTA超时计时器
+    user_timer_ctrl_stop((uint32_t)ux_app_protocol_manager_ota_timeout_handler);
+
+    if (g_ota_info.is_need_resend) // 检查是否需要重传
+    {
+        // 使用最后一个成功处理的包号请求重传
+        g_ota_info.is_left_side = g_ota_info.last_is_left_side;
+        g_ota_info.packet_num_h = g_ota_info.last_processed_packet_h;
+        g_ota_info.packet_num_l = g_ota_info.last_processed_packet_l;
+
+        g_ota_info.is_ota_transfer = true; // 请求重传 此变量要求置true is_transfer_success根据重传还是超时设定不同值
+        g_ota_info.need_reply_app = true;
+    }
+    else if (!is_next_expected_packet) // 如果当前包不是期望的下一个包，也请求重传
+    {
+        if (is_first_packet)
+        {
+            APP_LOG_DBG(0, "ux_app_module_handle_firmware_transfer_progress out-of-order current=%d, expected=0 (first packet)",
+                        current_packet_num);
+        }
+        else
+        {
+            APP_LOG_DBG(0, "ux_app_module_handle_firmware_transfer_progress out-of-order current=%d, expected=%d", current_packet_num, last_processed_num + 1);
+        }
+
+        g_ota_info.is_left_side = g_ota_info.last_is_left_side;
+        g_ota_info.packet_num_h = g_ota_info.last_processed_packet_h;
+        g_ota_info.packet_num_l = g_ota_info.last_processed_packet_l;
+
+        g_ota_info.is_ota_transfer = true;
+        g_ota_info.is_transfer_success = true;
+        g_ota_info.need_reply_app = true;
+    }
+    else
+    {
+#if 0 // 调试使用
+        APP_LOG_DBG(0, "ux_app_module_handle_firmware_transfer_progress received data (%d bytes):", ota_info->ota_buffer.len);
+        for (uint32_t offset = 0; offset < ota_info->ota_buffer.len; offset += 16)
+        {
+            uint32_t line_size = ((offset + 16) <= ota_info->ota_buffer.len) ? 16 : (ota_info->ota_buffer.len - offset);
+            APP_LOG_DBG(0, "Data[%03d-%03d]:", offset, offset + line_size - 1);
+            APP_LOG_DUMP(&ota_info->ota_buffer.data[offset], line_size);
+        }
+#endif
+
+        if (ux_app_protocol_manager_ota_data(ota_info->ota_buffer.data, ota_info->ota_buffer.len))
+        {
+            // 保存最后一次成功的标识 更新最后处理的包序号
+            g_ota_info.last_is_left_side = ota_info->is_left_side;
+            g_ota_info.last_processed_packet_h = ota_info->packet_num_h;
+            g_ota_info.last_processed_packet_l = ota_info->packet_num_l;
+
+            // 更新其他信息
+            g_ota_info.is_left_side = ota_info->is_left_side;
+            g_ota_info.packet_num_h = ota_info->packet_num_h;
+            g_ota_info.packet_num_l = ota_info->packet_num_l;
+
+            g_ota_info.is_ota_transfer = true;
+            g_ota_info.is_transfer_success = true;
+            g_ota_info.need_reply_app = false; // 正常处理包不需要回复
+
+            // 更新已接收数据大小
+            total_received_bytes += ota_info->ota_buffer.len;
+            APP_LOG_DBG(0, "ux_app_module_handle_firmware_transfer_progress success packet:%d total received:%d/%d", current_packet_num, total_received_bytes, g_ota_info.file_total_size);
+
+            // 全部数据接收完成
+            if (total_received_bytes >= g_ota_info.file_total_size)
+            {
+                APP_LOG_DBG(0, "ux_app_module_handle_firmware_transfer_progress finish All received (%d bytes)", total_received_bytes);
+                g_ota_info.is_ota_transfer = false;
+                total_received_bytes = 0;
+            }
+        }
+        else
+        {
+            APP_LOG_DBG(0, "ux_app_module_handle_firmware_transfer_progress process failed for packet:%d", current_packet_num);
+
+            // ota处理失败 返回失败值 终止升级
+            g_ota_info.is_left_side = g_ota_info.last_is_left_side;
+            g_ota_info.packet_num_h = g_ota_info.last_processed_packet_h;
+            g_ota_info.packet_num_l = g_ota_info.last_processed_packet_l;
+
+            g_ota_info.is_ota_transfer = false;
+            g_ota_info.is_transfer_success = false; // 结束ota升级
+            g_ota_info.need_reply_app = true;
+        }
+    }
+
+    // 只有在OTA传输状态为true且尚未完成传输时，才启动超时定时器
+    if (g_ota_info.is_ota_transfer && total_received_bytes < g_ota_info.file_total_size)
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_firmware_transfer_progress Starting OTA timeout timer (%d ms)", OTA_TRANSMIT_TIMEOUT);
+        user_timer_ctrl_start((uint32_t)OTA_TRANSMIT_TIMEOUT, (uint32_t)ux_app_protocol_manager_ota_timeout_handler, 0, 0, 0);
+    }
+
+    // 计算不包含ota_buffer的结构体大小
+    size_t size_without_buffer = offsetof(ux_app_ota_info_t, ota_buffer);
+    ux_app_module_data->len = size_without_buffer;
+
+    if (ux_app_module_data->len > sizeof(ux_app_module_data->module_data))
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_firmware_transfer_progress Data length exceeds buffer size: %d > %zu", ux_app_module_data->len, sizeof(ux_app_module_data->module_data));
+        return;
+    }
+
+    memcpy(ux_app_module_data->module_data, &g_ota_info, ux_app_module_data->len);
+}
+
+// ota数据包传输完成
+void ux_app_module_handle_firmware_transfer_finish(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
+{
+    POSSIBLY_UNUSED ux_app_ota_info_t *ota_info = (ux_app_ota_info_t *)params;
+
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_firmware_transfer_finish module_data is NULL\n");
+        return;
+    }
+
+    user_timer_ctrl_stop((uint32_t)ux_app_protocol_manager_ota_timeout_handler);
+
+    // 校验CRC
+    if (ux_app_protocol_manager_ota_verify())
+    {
+        // 应用ota固件 准备重启
+        if (ux_app_protocol_manager_ota_apply())
+        {
+            APP_LOG_DBG(0, "ux_app_module_handle_firmware_transfer_finish: Successfully applied firmware\n");
+            g_ota_info.is_success = true;
+        }
+        else
+        {
+            APP_LOG_DBG(0, "ux_app_module_handle_firmware_transfer_finish: Failed to apply firmware\n");
+            g_ota_info.is_success = false;
+        }
+    }
+    else
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_firmware_transfer_finish: CRC verification failed\n");
+        g_ota_info.is_success = false;
+    }
+
+    // 计算不包含ota_buffer的结构体大小
+    size_t size_without_buffer = offsetof(ux_app_ota_info_t, ota_buffer);
+    ux_app_module_data->len = size_without_buffer;
+
+    if (ux_app_module_data->len > sizeof(ux_app_module_data->module_data))
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_firmware_transfer_finish: Data length (%d) exceeds module_data buffer size (%zu)\n",
+                    ux_app_module_data->len, sizeof(ux_app_module_data->module_data));
+        return;
+    }
+
+    memcpy(ux_app_module_data->module_data, &g_ota_info, ux_app_module_data->len);
+
+    APP_LOG_DBG(0, "ux_app_module_handle_firmware_transfer_finish is_success:%d\n", g_ota_info.is_success);
+}
+
+//------------------- 基础设备信息 -------------------
+// 获取当前协议版本
+void ux_app_module_handle_get_protocol_version(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
+{
+}
+
+// 获取耳机软件版本号
 void ux_app_module_handle_get_device_version(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
 {
+    POSSIBLY_UNUSED ux_app_device_version_t *device_version = (ux_app_device_version_t *)params;
+    memset(&g_device_version, 0, sizeof(ux_app_device_version_t));
+
     if (ux_app_module_data->module_data == NULL)
     {
         APP_LOG_DBG(0, "ux_app_module_handle_get_device_version module_data is NULL\n");
         return;
     }
 
-    memset(&g_device_version, 0, sizeof(ux_app_device_version_t));
+    ux_app_module_data->len = sizeof(ux_app_device_version_t);
+    if (ux_app_module_data->len > sizeof(ux_app_module_data->module_data))
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_get_device_version: Data length (%d) exceeds module_data buffer size (%zu)\n",
+                    ux_app_module_data->len, sizeof(ux_app_module_data->module_data));
+        return;
+    }
+
     uint8_t fw_rev_0, fw_rev_1, fw_rev_2, fw_rev_3;
     bt_get_system_info(&fw_rev_0, &fw_rev_1, &fw_rev_2, &fw_rev_3);
-
 
     g_device_version.version[0] = fw_rev_0;
     g_device_version.version[1] = fw_rev_1;
@@ -764,186 +1420,104 @@ void ux_app_module_handle_get_device_version(bt_bdaddr_t remote, cmd_params *par
     fw_rev_2 = fw_rev_2 + '0';
     fw_rev_3 = fw_rev_3 + '0';
 
-    ux_app_module_data->len = sizeof(ux_app_device_version_t);
-    if (ux_app_module_data->len > sizeof(ux_app_module_data->module_data))
-    {
-        APP_LOG_DBG(0, "ux_app_module_handle_get_device_version: Data length (%d) exceeds module_data buffer size (%zu)\n",
-                    ux_app_module_data->len, sizeof(ux_app_module_data->module_data));
-        return;
-    }
     memcpy(ux_app_module_data->module_data, &g_device_version, ux_app_module_data->len);
 
     APP_LOG_DBG(0, "ux_app_module_handle_get_device_version version:%c%c%c%c\n", fw_rev_0, fw_rev_1, fw_rev_2, fw_rev_3);
     APP_LOG_DUMP(ux_app_module_data->module_data, ux_app_module_data->len);
 }
 
-void ux_app_module_handle_send_firmware_size_version(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
+// 读取设备的配置信息
+void ux_app_module_handle_get_device_config(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
 {
-    if (ux_app_module_data->module_data == NULL)
-    {
-        APP_LOG_DBG(0, "ux_app_module_handle_send_firmware_size_version module_data is NULL\n");
-        return;
-    }
 }
 
-void ux_app_module_handle_send_firmware_data(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
+// 获取设备状态
+void ux_app_module_handle_get_device_status(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
 {
-    if (ux_app_module_data->module_data == NULL)
-    {
-        APP_LOG_DBG(0, "ux_app_module_handle_send_firmware_data module_data is NULL\n");
-        return;
-    }
 }
 
-void ux_app_module_handle_confirm_firmware_transfer(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
+// 获取设备名称
+void ux_app_module_handle_get_device_name(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
 {
-    if (ux_app_module_data->module_data == NULL)
-    {
-        APP_LOG_DBG(0, "ux_app_module_handle_confirm_firmware_transfer module_data is NULL\n");
-        return;
-    }
 }
 
-void ux_app_module_handle_get_ldac_switch(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
+// 获取蓝牙设备的Model id
+void ux_app_module_handle_get_device_model_id(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
+{
+}
+
+// 获取蓝牙设备的颜色id
+void ux_app_module_handle_get_device_color_id(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
+{
+}
+
+// 获取耳机mac地址
+void ux_app_module_handle_get_device_mac(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
 {
     if (ux_app_module_data->module_data == NULL)
     {
-        APP_LOG_DBG(0, "ux_app_module_handle_get_ldac_switch module_data is NULL\n");
+        APP_LOG_DBG(0, "ux_app_module_handle_get_device_mac module_data is NULL\n");
         return;
     }
 
-    uint8_t hires_codec_mode = app_user_nv_get_audio_cfg(APP_AUDIO_HIRSE, NULL, 0);
-    memset(&g_ldac_switch, 0, sizeof(ux_app_ldac_switch_t));
-
-    if (hires_codec_mode == HIRSE_CODE_LDAC) // 0 AAC 1 LHDC 2 LDAC
+    ux_app_module_data->len = sizeof(ux_app_device_mac_t);
+    if (ux_app_module_data->len > sizeof(ux_app_module_data->module_data))
     {
-        g_ldac_switch.is_ldac = true;
+        APP_LOG_DBG(0, "ux_app_module_handle_get_device_mac: Data length (%d) exceeds module_data buffer size (%zu)\n",
+                    ux_app_module_data->len, sizeof(ux_app_module_data->module_data));
+        return;
+    }
+
+    memset(&g_device_mac, 0, sizeof(ux_app_device_mac_t));
+    uint8_t local_ear_mac[6] = {0};
+    uint8_t peer_ear_mac[6] = {0};
+
+#ifndef USER_STEREO_CFG
+    uint8_t ear_side = ux_get_ear_side();
+    ux_bt_get_bt_mac_addr(local_ear_mac);
+    ux_bt_get_peer_mac_address(peer_ear_mac);
+
+    if (ear_side == UX_EAR_SIDE_LEFT)
+    {
+        memcpy(g_device_mac.left_ear_mac, local_ear_mac, sizeof(local_ear_mac));
+        memcpy(g_device_mac.right_ear_mac, peer_ear_mac, sizeof(peer_ear_mac));
+        g_device_mac.is_right_side = false;
+    }
+    else if (ear_side == UX_EAR_SIDE_RIGHT)
+    {
+        memcpy(g_device_mac.left_ear_mac, peer_ear_mac, sizeof(peer_ear_mac));
+        memcpy(g_device_mac.right_ear_mac, local_ear_mac, sizeof(local_ear_mac));
+        g_device_mac.is_right_side = true;
+    }
+#else
+    ux_bt_get_bt_mac_addr(local_ear_mac);
+    memcpy(g_device_mac.left_ear_mac, local_ear_mac, sizeof(local_ear_mac));
+    memcpy(g_device_mac.right_ear_mac, peer_ear_mac, sizeof(peer_ear_mac));
+    g_device_mac.is_right_side = false;
+#endif
+
+    if (bt_get_bt_connect_status())
+    {
+        g_device_mac.is_bt_connected = true;
     }
     else
     {
-        g_ldac_switch.is_ldac = false;
+        g_device_mac.is_bt_connected = false;
     }
 
-    ux_app_module_data->len = sizeof(ux_app_ldac_switch_t);
-    if (ux_app_module_data->len > sizeof(ux_app_module_data->module_data))
-    {
-        APP_LOG_DBG(0, "ux_app_module_handle_get_ldac_switch: Data length (%d) exceeds module_data buffer size (%zu)\n",
-                    ux_app_module_data->len, sizeof(ux_app_module_data->module_data));
-        return;
-    }
-    memcpy(ux_app_module_data->module_data, &g_ldac_switch, ux_app_module_data->len);
+    memcpy(ux_app_module_data->module_data, &g_device_mac, ux_app_module_data->len);
 
-    APP_LOG_DBG(0, "ux_app_module_handle_get_ldac_switch is_ldac:%d\n", g_ldac_switch.is_ldac);
+    APP_LOG_DBG(0, "ux_app_module_handle_get_device_mac L_mac:%02x:%02x:%02x:%02x:%02x:%02x R_mac:%02x:%02x:%02x:%02x:%02x:%02x\n",
+                g_device_mac.left_ear_mac[0], g_device_mac.left_ear_mac[1], g_device_mac.left_ear_mac[2],
+                g_device_mac.left_ear_mac[3], g_device_mac.left_ear_mac[4], g_device_mac.left_ear_mac[5],
+                g_device_mac.right_ear_mac[0], g_device_mac.right_ear_mac[1], g_device_mac.right_ear_mac[2],
+                g_device_mac.right_ear_mac[3], g_device_mac.right_ear_mac[4], g_device_mac.right_ear_mac[5]);
+    APP_LOG_DBG(0, "ux_app_module_handle_get_device_mac is_right_side:%d is_bt_connected:%d\n",
+                g_device_mac.is_right_side, g_device_mac.is_bt_connected);
     APP_LOG_DUMP(ux_app_module_data->module_data, ux_app_module_data->len);
 }
 
-void ux_app_module_handle_set_ldac_switch(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
-{
-    if (ux_app_module_data->module_data == NULL)
-    {
-        APP_LOG_DBG(0, "ux_app_module_handle_set_ldac_switch module_data is NULL\n");
-        return;
-    }
-
-    ux_app_ldac_switch_t *ldac_switch = (ux_app_ldac_switch_t *)params;
-    uint8_t hires_codec_mode = HIRSE_CODE_AAC;
-    memset(&g_ldac_switch, 0, sizeof(ux_app_ldac_switch_t));
-
-    if (ldac_switch->is_ldac)
-    {
-        hires_codec_mode = HIRSE_CODE_LDAC;
-        app_user_nv_set_audio_cfg(APP_AUDIO_HIRSE, &hires_codec_mode, 1);
-        g_ldac_switch.is_ldac_switch_success = true;
-    }
-    else
-    {
-        // 关闭ldac默认设置为AAC
-        hires_codec_mode = HIRSE_CODE_AAC;
-        app_user_nv_set_audio_cfg(APP_AUDIO_HIRSE, &hires_codec_mode, 1);
-        g_ldac_switch.is_ldac_switch_success = true;
-    }
-
-    ux_app_module_data->len = sizeof(ux_app_ldac_switch_t);
-    if (ux_app_module_data->len > sizeof(ux_app_module_data->module_data))
-    {
-        APP_LOG_DBG(0, "ux_app_module_handle_set_ldac_switch: Data length (%d) exceeds module_data buffer size (%zu)\n",
-                    ux_app_module_data->len, sizeof(ux_app_module_data->module_data));
-        return;
-    }
-    memcpy(ux_app_module_data->module_data, &g_ldac_switch, ux_app_module_data->len);
-
-    APP_LOG_DBG(0, "ux_app_module_handle_set_ldac_switch is_ldac = %d \n", ldac_switch->is_ldac);   
-    APP_LOG_DUMP(ux_app_module_data->module_data, ux_app_module_data->len); 
-}
-
-void ux_app_module_handle_get_bass_boost_switch(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
-{
-    if (ux_app_module_data->module_data == NULL)
-    {
-        APP_LOG_DBG(0, "ux_app_module_handle_get_bass_boost_switch module_data is NULL\n");
-        return;
-    }
-
-    memset(&g_bass_boost_switch, 0, sizeof(ux_app_bass_boost_switch_t));
-    g_bass_boost_switch.is_bass_boost = adapter_audio_bass_enhancer_get_switch();
-
-    ux_app_module_data->len = sizeof(ux_app_bass_boost_switch_t);
-    if (ux_app_module_data->len > sizeof(ux_app_module_data->module_data))
-    {
-        APP_LOG_DBG(0, "ux_app_module_handle_get_bass_boost_switch: Data length (%d) exceeds module_data buffer size (%zu)\n",
-                    ux_app_module_data->len, sizeof(ux_app_module_data->module_data));
-        return;
-    }
-    memcpy(ux_app_module_data->module_data, &g_bass_boost_switch, ux_app_module_data->len);
-
-    APP_LOG_DBG(0, "ux_app_module_handle_get_bass_boost_switch is_bass_boost:%d bass_get_switch:%d \n", g_bass_boost_switch.is_bass_boost,adapter_audio_bass_enhancer_get_switch());
-    APP_LOG_DUMP(ux_app_module_data->module_data, ux_app_module_data->len);
-}
-
-void ux_app_module_handle_set_bass_boost_switch(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
-{
-    if (ux_app_module_data->module_data == NULL)
-    {
-        APP_LOG_DBG(0, "ux_app_module_handle_set_bass_boost_switch module_data is NULL\n");
-        return;
-    }
-
-    ux_app_bass_boost_switch_t *bass_boost_switch = (ux_app_bass_boost_switch_t *)params;
-    memset(&g_bass_boost_switch, 0, sizeof(ux_app_bass_boost_switch_t));
-
-    APP_LOG_DBG(0, "ux_app_module_handle_set_bass_boost_switch need_set:%d cur_set:%d\n", bass_boost_switch->is_bass_boost, adapter_audio_bass_enhancer_get_switch());
-    if (bass_boost_switch->is_bass_boost == adapter_audio_bass_enhancer_get_switch())
-    {
-        g_bass_boost_switch.is_bass_boost_switch_success = false;
-        APP_LOG_DBG(0, "ux_app_module_handle_set_bass_boost_switch is_bass_boost:%d is already set\n", bass_boost_switch->is_bass_boost);
-        return;
-    }
-
-    if (bass_boost_switch->is_bass_boost)
-    {
-        adapter_audio_bass_enhancer_switch(true);
-        g_bass_boost_switch.is_bass_boost = true;
-        g_bass_boost_switch.is_bass_boost_switch_success = true;
-    }
-    else
-    {
-        adapter_audio_bass_enhancer_switch(false);
-        g_bass_boost_switch.is_bass_boost = false;
-        g_bass_boost_switch.is_bass_boost_switch_success = true;
-    }
-
-    ux_app_module_data->len = sizeof(ux_app_bass_boost_switch_t);
-    if (ux_app_module_data->len > sizeof(ux_app_module_data->module_data))
-    {
-        APP_LOG_DBG(0, "ux_app_module_handle_set_bass_boost_switch: Data length (%d) exceeds module_data buffer size (%zu)\n",
-                    ux_app_module_data->len, sizeof(ux_app_module_data->module_data));
-        return;
-    }
-    memcpy(ux_app_module_data->module_data, &g_bass_boost_switch, ux_app_module_data->len);
-
-    APP_LOG_DUMP(ux_app_module_data->module_data, ux_app_module_data->len);
-}
-
+// 获取耳机支持的所有功能
 void ux_app_module_handle_get_all_features(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
 {
     if (ux_app_module_data->module_data == NULL)
@@ -982,7 +1556,20 @@ void ux_app_module_handle_get_all_features(bt_bdaddr_t remote, cmd_params *param
         APP_LOG_DBG(0, "ux_app_module_handle_get_all_features: Get spatial sound data length error\n");
     }
 
-    // block 2 EQ模式
+    // block 2 听力保护
+    memset(&tempData, 0, sizeof(tempData));
+    ux_app_module_handle_get_hearing_protection(remote, NULL, &tempData);
+
+    if (tempData.len == sizeof(ux_app_hearing_protection_switch_t))
+    {
+        memcpy(&g_all_features.hearing_protection, tempData.module_data, sizeof(ux_app_hearing_protection_switch_t));
+    }
+    else
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_get_all_features: Get hearing protection data length error\n");
+    }
+
+    // block 3 EQ模式
     memset(&tempData, 0, sizeof(tempData));
     ux_app_module_handle_get_eq_mode(remote, NULL, &tempData);
 
@@ -995,8 +1582,7 @@ void ux_app_module_handle_get_all_features(bt_bdaddr_t remote, cmd_params *param
         APP_LOG_DBG(0, "ux_app_module_handle_get_all_features: Get EQ mode data length error\n");
     }
 
-#ifndef PRODUCT_PM136
-    // block 3 ANC
+    // block 4 ANC
     memset(&tempData, 0, sizeof(tempData));
     ux_app_module_handle_get_anc_mode(remote, NULL, &tempData);
 
@@ -1008,9 +1594,8 @@ void ux_app_module_handle_get_all_features(bt_bdaddr_t remote, cmd_params *param
     {
         APP_LOG_DBG(0, "ux_app_module_handle_get_all_features: Get ANC mode data length error\n");
     }
-#endif /*PRODUCT_PM136*/
 
-    // block 4 助眠模式
+    // block 5 助眠模式
     memset(&tempData, 0, sizeof(tempData));
     ux_app_module_handle_get_sleep_mode(remote, NULL, &tempData);
 
@@ -1023,7 +1608,7 @@ void ux_app_module_handle_get_all_features(bt_bdaddr_t remote, cmd_params *param
         APP_LOG_DBG(0, "ux_app_module_handle_get_all_features: Get sleep mode data length error\n");
     }
 
-    // block 5 低延时开关
+    // block 6 低延时开关
     memset(&tempData, 0, sizeof(tempData));
     ux_app_module_handle_get_low_latency_switch(remote, NULL, &tempData);
 
@@ -1036,7 +1621,7 @@ void ux_app_module_handle_get_all_features(bt_bdaddr_t remote, cmd_params *param
         APP_LOG_DBG(0, "ux_app_module_handle_get_all_features: Get low latency switch data length error\n");
     }
 
-    // block 6 低音增强
+    // block 7 低音增强
     memset(&tempData, 0, sizeof(tempData));
     ux_app_module_handle_get_bass_boost_switch(remote, NULL, &tempData);
 
@@ -1049,7 +1634,7 @@ void ux_app_module_handle_get_all_features(bt_bdaddr_t remote, cmd_params *param
         APP_LOG_DBG(0, "ux_app_module_handle_get_all_features: Get bass boost switch data length error\n");
     }
 
-    // block 7 耳机版本号
+    // block 8 耳机版本号
     memset(&tempData, 0, sizeof(tempData));
     ux_app_module_handle_get_device_version(remote, NULL, &tempData);
 
@@ -1062,7 +1647,7 @@ void ux_app_module_handle_get_all_features(bt_bdaddr_t remote, cmd_params *param
         APP_LOG_DBG(0, "ux_app_module_handle_get_all_features: Get device version data length error\n");
     }
 
-    // block 8 是否支持恢复出厂
+    // block 9 是否支持恢复出厂
     memset(&tempData, 0, sizeof(tempData));
     ux_app_module_handle_get_factory_reset_support(remote, NULL, &tempData);
 
@@ -1085,67 +1670,119 @@ void ux_app_module_handle_get_all_features(bt_bdaddr_t remote, cmd_params *param
     memcpy(ux_app_module_data->module_data, &g_all_features, ux_app_module_data->len);
 }
 
+#if defined(__BASEUS_APP_PROTOCOL_V2__)
 ux_app_module_func_handle_t ux_app_module_func_handle[] = {
-    // 支持的所有功能
-    {ux_app_module_handle_get_all_features, GET_ALL_FEATURES_EVENT}, // 查询耳机支持的所有功能
-
-    // 耳机地址
-    {ux_app_module_handle_get_device_mac, GET_DEVICE_MAC_EVENT}, // 获取耳机地址
-
-    // 连接状态
-    {ux_app_module_handle_get_bt_state, GET_BT_STATE_EVENT}, // 获取经典蓝牙状态
-
-    // 电量显示
+    //------------------- 电量相关 -------------------
     {ux_app_module_handle_get_battery_level, GET_BATTERY_LEVEL_EVENT}, // 获取设备电量
 
-    // EQ模式
-    {ux_app_module_handle_get_eq_mode, GET_EQ_MODE_EVENT}, // 获取EQ模式
+    //------------------- 音频功能相关 -------------------
+    // EQ设置
+    {ux_app_module_handle_get_eq_mode, GET_EQ_MODE_EVENT}, // 获取当前EQ模式
     {ux_app_module_handle_set_eq_mode, SET_EQ_MODE_EVENT}, // 设置EQ模式
 
-    // // 按键功能配置
-    {ux_app_module_handle_get_button, GET_BUTTON_EVENT}, // 获取按键事件
-    {ux_app_module_handle_set_button, SET_BUTTON_EVENT}, // 设置按键事件
-
-    // 恢复出厂设置
-    {ux_app_module_handle_get_factory_reset_support, GET_FACTORY_RESET_SUPPORT_EVENT}, // 查询耳机是否支持"恢复出厂设置"功能
-    {ux_app_module_handle_set_factory_reset, SET_FACTORY_RESET_EVENT},                 // 恢复出厂设置
-
-    // 低延时开关
-    {ux_app_module_handle_get_low_latency_switch, GET_LOW_LATENCY_SWITCH_EVENT}, // 获取低延时开关状态
-    {ux_app_module_handle_set_low_latency_switch, SET_LOW_LATENCY_SWITCH_EVENT}, // 设置低延时开关状态
-
-#ifndef PRODUCT_PM136
-    // ANC
-    {ux_app_module_handle_get_anc_mode, GET_ANC_MODE_EVENT}, // 获取ANC模式
-    {ux_app_module_handle_set_anc_mode, SET_ANC_MODE_EVENT}, // 设置ANC模式
-#endif /*PRODUCT_PM136*/
-
-    // 空间音效
-    {ux_app_module_handle_get_spatial_sound, GET_SPATIAL_SOUND_EVENT}, // 获取空间音效
-    {ux_app_module_handle_set_spatial_sound, SET_SPATIAL_SOUND_EVENT}, // 设置空间音效
-
-    // 抗风噪开关
-    {ux_app_module_handle_get_wind_noise_switch, GET_WIND_NOISE_SWITCH_EVENT}, // 获取抗风噪开关状态
-    {ux_app_module_handle_set_wind_noise_switch, SET_WIND_NOISE_SWITCH_EVENT}, // 设置抗风噪开关状态
-
-    // 助眠模式
-    {ux_app_module_handle_get_sleep_mode, GET_SLEEP_MODE_EVENT}, // 获取助眠模式
-    {ux_app_module_handle_set_sleep_mode, SET_SLEEP_MODE_EVENT}, // 设置助眠模式
-
-    // 听力保护
-
-    // OTA
-    {ux_app_module_handle_get_device_version, GET_DEVICE_VERSION_EVENT},                 // 获取耳机版本号
-    {ux_app_module_handle_send_firmware_size_version, SEND_FIRMWARE_SIZE_VERSION_EVENT}, // 发固件大小和版本号
-    {ux_app_module_handle_confirm_firmware_transfer, CONFIRM_FIRMWARE_TRANSFER_EVENT},   // 确认传输完成
-
-    // LDAC
+    // 音频编码
     {ux_app_module_handle_get_ldac_switch, GET_LDAC_SWITCH_EVENT}, // 获取LDAC开关状态
     {ux_app_module_handle_set_ldac_switch, SET_LDAC_SWITCH_EVENT}, // 设置LDAC开关状态
 
-    // 低音增强
+    // 音效增强
     {ux_app_module_handle_get_bass_boost_switch, GET_BASS_BOOST_SWITCH_EVENT}, // 获取低音增强开关状态
     {ux_app_module_handle_set_bass_boost_switch, SET_BASS_BOOST_SWITCH_EVENT}, // 设置低音增强开关状态
+    {ux_app_module_handle_get_spatial_sound, GET_SPATIAL_SOUND_EVENT},         // 获取空间音效
+    {ux_app_module_handle_set_spatial_sound, SET_SPATIAL_SOUND_EVENT},         // 设置空间音效
+
+    // 听力保护
+    {ux_app_module_handle_get_hearing_protection, GET_HEARING_PROTECTION_EVENT}, // 获取听力保护状态
+    {ux_app_module_handle_set_hearing_protection, SET_HEARING_PROTECTION_EVENT}, // 设置听力保护状态
+
+    //------------------- 降噪功能 -------------------
+    {ux_app_module_handle_get_anc_mode, GET_ANC_MODE_EVENT},                   // 获取ANC模式
+    {ux_app_module_handle_set_anc_mode, SET_ANC_MODE_EVENT},                   // 设置ANC模式
+    {ux_app_module_handle_get_wind_noise_switch, GET_WIND_NOISE_SWITCH_EVENT}, // 获取抗风噪开关状态
+    {ux_app_module_handle_set_wind_noise_switch, SET_WIND_NOISE_SWITCH_EVENT}, // 设置抗风噪开关状态
+
+    //------------------- 设备功能配置 -------------------
+    {ux_app_module_handle_get_button, GET_BUTTON_EVENT},                               // 获取按键事件
+    {ux_app_module_handle_set_button, SET_BUTTON_EVENT},                               // 设置按键事件
+    {ux_app_module_handle_get_factory_reset_support, GET_FACTORY_RESET_SUPPORT_EVENT}, // 查询耳机是否支持"恢复出厂设置"功能
+    {ux_app_module_handle_set_factory_reset, SET_FACTORY_RESET_EVENT},                 // 恢复出厂设置
+    {ux_app_module_handle_get_low_latency_switch, GET_LOW_LATENCY_SWITCH_EVENT},       // 获取低延时开关状态
+    {ux_app_module_handle_set_low_latency_switch, SET_LOW_LATENCY_SWITCH_EVENT},       // 设置低延时开关状态
+
+    //------------------- 助眠功能 -------------------
+    {ux_app_module_handle_get_sleep_mode, GET_SLEEP_MODE_EVENT}, // 获取助眠模式
+    {ux_app_module_handle_set_sleep_mode, SET_SLEEP_MODE_EVENT}, // 设置助眠模式
+
+    //------------------- OTA升级 -------------------
+    {ux_app_module_handle_send_firmware_size_version, SEND_FIRMWARE_SIZE_VERSION_EVENT}, // 发固件大小和版本号
+    {ux_app_module_handle_firmware_transfer_progress, FIRMWARE_TRANSFER_PROGRESS_EVENT}, // 固件数据传输
+    {ux_app_module_handle_firmware_transfer_finish, FIRMWARE_TRANSFER_FINISH_EVENT},     // 固件传输完成
+
+    //------------------- 基础设备信息 -------------------
+    {ux_app_module_handle_get_device_mac, GET_DEVICE_MAC_EVENT},         // 获取耳机地址
+    {ux_app_module_handle_get_device_version, GET_DEVICE_VERSION_EVENT}, // 获取耳机版本号
+    {ux_app_module_handle_get_bt_state, GET_BT_STATE_EVENT},             // 获取经典蓝牙状态
+    {ux_app_module_handle_get_all_features, GET_ALL_FEATURES_EVENT},     // 查询耳机支持的所有功能
 };
+#elif defined(__NOTHING_APP_PROTOCOL__)
+ux_app_module_func_handle_t ux_app_module_func_handle[] = {
+    //------------------- 电量相关 -------------------
+    {ux_app_module_handle_get_battery_level, GET_BATTERY_LEVEL_EVENT}, // 获取设备电量
+
+    //------------------- 音频功能相关 -------------------
+    // EQ设置
+    {ux_app_module_handle_get_eq_mode, GET_EQ_MODE_EVENT},                         // 获取当前EQ模式
+    {ux_app_module_handle_set_eq_mode, SET_EQ_MODE_EVENT},                         // 设置EQ模式
+    {ux_app_module_handle_get_dirac_opteo_eq_mode, GET_DIRAC_OPTEO_EQ_MODE_EVENT}, // 获取Dirac Opteo EQ模式
+    {ux_app_module_handle_set_dirac_opteo_eq_mode, SET_DIRAC_OPTEO_EQ_MODE_EVENT}, // 设置Dirac Opteo EQ模式
+
+    // 音频编码
+    {ux_app_module_handle_get_hires_codec, GET_HIRES_CODEC_EVENT}, // 获取高清音频编码格式
+    {ux_app_module_handle_set_hires_codec, SET_HIRES_CODEC_EVENT}, // 设置高清音频编码格式
+
+    // 音效增强
+    {ux_app_module_handle_get_bass_boost_switch, GET_BASS_BOOST_SWITCH_EVENT}, // 获取低音增强开关状态
+    {ux_app_module_handle_set_bass_boost_switch, SET_BASS_BOOST_SWITCH_EVENT}, // 设置低音增强开关状态
+    {ux_app_module_handle_get_spatial_sound, GET_SPATIAL_SOUND_EVENT},         // 获取空间音效
+    {ux_app_module_handle_set_spatial_sound, SET_SPATIAL_SOUND_EVENT},         // 设置空间音效
+
+    // AudioDo音效
+    {ux_app_module_handle_get_audiodo_sound_switch, GET_AUDIODO_SOUND_SWITCH_EVENT},       // 获取AudioDo音效开关状态
+    {ux_app_module_handle_set_audiodo_sound_switch, SET_AUDIODO_SOUND_SWITCH_EVENT},       // 设置AudioDo音效开关状态
+    {ux_app_module_handle_get_audiodo_sound_connected, GET_AUDIODO_SOUND_CONNECTED_EVENT}, // 获取AudioDo音效连接状态
+    {ux_app_module_handle_set_audiodo_sound_connected, SET_AUDIODO_SOUND_CONNECTED_EVENT}, // 设置AudioDo音效连接状态
+
+    //------------------- 降噪功能 -------------------
+    {ux_app_module_handle_get_anc_mode, GET_ANC_MODE_EVENT}, // 获取ANC模式
+    {ux_app_module_handle_set_anc_mode, SET_ANC_MODE_EVENT}, // 设置ANC模式
+
+    //------------------- 连接相关 -------------------
+    {ux_app_module_handle_get_paired_device_list, GET_PAIRED_DEVICE_LIST_EVENT}, // 获取耳机配对连接列表
+    {ux_app_module_handle_get_multipoint_switch, GET_MULTIPOINT_SWITCH_EVENT},   // 获取双连接开关状态
+    {ux_app_module_handle_set_multipoint_switch, SET_MULTIPOINT_SWITCH_EVENT},   // 设置双连接开关状态
+    {ux_app_module_handle_set_device_connect, SET_DEViCE_CONNECT_EVENT},         // 设置设备连接或断开
+
+    //------------------- 设备功能配置 -------------------
+    {ux_app_module_handle_get_extra_feature_status, GET_EXTRA_FEATURE_STATUS_EVENT}, // 获取耳机特殊功能状态
+    {ux_app_module_handle_set_extra_feature_status, SET_EXTRA_FEATURE_STATUS_EVENT}, // 设置耳机特殊功能状态
+    {ux_app_module_handle_get_button, GET_BUTTON_EVENT},                             // 获取按键事件
+    {ux_app_module_handle_set_button, SET_BUTTON_EVENT},                             // 设置按键事件
+    {ux_app_module_handle_get_low_latency_switch, GET_LOW_LATENCY_SWITCH_EVENT},     // 获取低延时开关状态
+    {ux_app_module_handle_set_low_latency_switch, SET_LOW_LATENCY_SWITCH_EVENT},     // 设置低延时开关状态
+
+    //------------------- 其他功能 -------------------
+    {ux_app_module_handle_set_find_earbuds, SET_FIND_EARBUDS_EVENT},       // 设置耳机查找功能
+    {ux_app_module_handle_set_ear_leak_detect, SET_EAR_LEAK_DETECT_EVENT}, // 设置耳道检测功能
+
+    //------------------- 基础设备信息 -------------------
+    {ux_app_module_handle_get_protocol_version, GET_PROTOCOL_VERSION_EVENT}, // 获取协议版本号
+    {ux_app_module_handle_get_device_version, GET_DEVICE_VERSION_EVENT},     // 获取耳机版本号
+    {ux_app_module_handle_get_device_config, GET_DEVICE_CONFIG_EVENT},       // 获取设备配置信息
+    {ux_app_module_handle_get_device_status, GET_DEVICE_STATUS_EVENT},       // 获取设备状态
+    {ux_app_module_handle_get_device_name, GET_DEVICE_NAME_EVENT},           // 获取耳机蓝牙名称
+    {ux_app_module_handle_get_device_model_id, GET_DEVICE_MODEL_ID_EVENT},   // 获取耳机型号
+    {ux_app_module_handle_get_device_color_id, GET_DEVICE_COLOR_ID_EVENT},   // 获取耳机颜色
+    {ux_app_module_handle_get_all_features, GET_ALL_FEATURES_EVENT},         // 查询耳机支持的所有功能
+};
+#endif
 
 const size_t ux_app_module_func_handle_size = sizeof(ux_app_module_func_handle) / sizeof(ux_app_module_func_handle_t);

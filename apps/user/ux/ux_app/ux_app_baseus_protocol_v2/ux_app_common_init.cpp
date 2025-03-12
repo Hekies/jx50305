@@ -154,7 +154,7 @@ bool ux_app_common_adv_init(void)
         ble_adv_config.manufacturer_data[index++] = local_bt_mac[i];
     }
 
-    ux_app_protocol_manager_reverse_addr(local_ble_mac);
+    // ux_app_protocol_manager_reverse_addr(local_ble_mac);
     for (int i = 0; i < 6; i++)
     {
         ble_adv_config.manufacturer_data[index++] = local_ble_mac[i];

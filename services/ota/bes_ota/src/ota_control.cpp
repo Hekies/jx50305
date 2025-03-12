@@ -3916,4 +3916,402 @@ uint32_t ota_bin_breakpoint_update(uint32_t breakpoint)
         return breakpoint;
     }
 }
+
+#ifdef SDK_WITH_USER_PROGRAM
+/*整个组合固件(best1502p.bin和arm_cmse.bin)的处理机制依靠blockid来区分和处理不同的固件部分。系统会根据header中的信息动态调整写入位置和处理方式，确保每个固件
+都被正确写入相应的flash区域，并进行适当的安全处理(如解密)。最后通过CRC校验确保所有固件的完整性，实现安全可靠的固件更新。*/
+
+#if 0//zhc todo 待ota patch合入
+
+static uint8_t header_buffer[256] = {0}; // 用于存储不完整的header
+static uint32_t header_buffer_len = 0;   // 当前header缓冲区中的数据长度
+#endif
+
+// 初始ota环境
+bool ota_process_start(uint32_t totalSize)
+{
+#if 0
+    // totalSize 是原始的固件大小，包含256字节的header
+    if (totalSize == 0 || totalSize > MAX_IMAGE_SIZE)
+    {
+        LOG_D("OTA_DBG ERROR: totalSize(%d) is 0 or too large(>%d)", totalSize, MAX_IMAGE_SIZE);
+        return false;
+    }
+
+    if (ota_is_in_progress())
+    {
+        LOG_D("OTA_DBG ERROR: ota is already in progress");
+        return false;
+    }
+
+    memset(header_buffer, 0, sizeof(header_buffer));
+    header_buffer_len = 0;
+
+    // OTA_CMD_SET_USER 初始化组合bin相关变量
+    ota_control_env.blockid = 0;              // 解析header后会更新为1
+    _update_user(BES_OTA_USER_COMBOFIRMWARE); // 设置当前用户为组合bin 组合bin表示best1502p.bin和arm_cmse.bin需要共同写入flash
+
+    // OTA_COMMAND_GET_VERSION 关闭flash保护
+    hal_norflash_disable_protection(HAL_FLASH_ID_0);
+
+    // OTA_COMMAND_RESUME_VERIFY
+    _init_flash_offset();  // 初始化flash偏移量
+    Bes_enter_ota_state(); // 进入OTA状态 设置主频等
+
+    if (!ota_control_env.dataBufferForBurning) // 确保缓冲区正确分配否则这一步会死机
+    {
+        ota_control_env.dataBufferForBurning = app_ota_get_common_databuf();
+        if (!ota_control_env.dataBufferForBurning)
+        {
+            LOG_D("OTA_DBG ERROR: Failed to allocate buffer");
+            return false;
+        }
+    }
+
+    // OTA_COMMAND_START
+    ota_control_reset_env(false);               // 重置OTA环境变量
+    _init_flash_offset();                       // 初始化flash偏移量
+    ota_status_change(true);                    // 设置ota标志位
+    ota_start();                                // 执行用户注册的开始回调
+    ota_control_env.totalImageSize = totalSize; // 设置组合固件大小 原始固件大小包含header
+
+    // 重置计数器和CRC值
+    ota_control_env.offsetInDataBufferForBurning = 0;
+    ota_control_env.offsetInFlashToProgram = 0;
+    ota_control_env.alreadyReceivedDataSizeOfImage = 0; // 已接收的固件大小已减去256字节的header
+    ota_control_env.offsetInFlashOfCurrentSegment = 0;
+    ota_control_env.offsetOfImageOfCurrentSegment = 0;
+    ota_control_env.crc32OfSegment = 0; // 段校验 BES原始的升级流程每4k校验一次 使用私有协议这一步可以省略
+    ota_control_env.crc32OfImage = 0;
+    ota_control_env.is_crossregion = false; // 在写入best1502p.bin与arm_cmse.bin交界部分时 需要判断是否跨区域 是则需要更换写入地址 重置offsetInFlashToProgram
+    ota_control_env.resume_at_breakpoint = false;
+
+    LOG_D("OTA_DBG INFO: ota start success, totalSize=%d", totalSize);
+    return true;
+#else
+    return true;//zhc todo 待ota patch合入
+#endif
+}
+
+// 参考_combo_bin_package_handler 处理每一包数据
+bool ota_process_data(uint8_t *data, uint32_t length)
+{
+#if 0
+    if (!data || length == 0 || !ota_control_env.dataBufferForBurning)
+    {
+        LOG_D("OTA_DBG ERROR: data is NULL or length is 0 or buffer not initialized");
+        ota_control_reset_env(true);
+        return false;
+    }
+
+    if (!ota_is_in_progress())
+    {
+        LOG_D("OTA_DBG ERROR: ota is not in progress");
+        return false;
+    }
+
+    LOG_D("OTA_DBG INFO: ota process data, length=%d", length);
+
+    uint8_t status = 1;
+    bool detech_cross_region = false;
+    POSSIBLY_UNUSED uint32_t offset = 0;
+    uint8_t *rawDataPtr = &data[0];
+    uint32_t rawDataSize = length;
+    uint32_t bytesToCopy = 0;
+    uint32_t leftDataSize = rawDataSize;
+    uint32_t offsetInReceivedRawData = 0;
+
+    // 打印原始接收到的一包数据  currentlengthlimit就是best1502p.bin的大小
+    LOG_D("OTA_DBG Received image data size %d %d %d header_buffer_len=%d", rawDataSize, ota_control_env.currentlengthlimit, ota_control_env.resume_at_breakpoint, header_buffer_len);
+
+    if (ota_control_env.resume_at_breakpoint)
+    {
+        LOG_D("OTA_DBG Resuming at breakpoint");
+        ota_control_env.resume_at_breakpoint = false;
+    }
+    else if (header_buffer_len > 0 || ota_control_env.alreadyReceivedDataSizeOfImage == 0)
+    {
+        LOG_D("OTA_DBG Processing header data");
+
+        // uint32_t header_size = nv_record_combo_bin_get_hearlen(); // 通常是256字节 nv_record_combo_bin_get_hearlen需要通过COMBIN_PARASE_HEADER_EVT获得否则会返回0
+        uint32_t header_size = 256; // 通常是256字节
+        LOG_D("OTA_DBG Header size: %d header_buffer_len: %d", header_size, header_buffer_len);
+
+        if (header_buffer_len < header_size)
+        {
+            uint32_t to_copy = MIN(header_size - header_buffer_len, rawDataSize);
+            memcpy(header_buffer + header_buffer_len, rawDataPtr, to_copy);
+            header_buffer_len += to_copy;
+
+            // 如果我们仍然没有收集完整的header
+            if (header_buffer_len < header_size)
+            {
+                LOG_D("OTA_DBG Collected partial header: %d/%d bytes", header_buffer_len, header_size);
+                return true;
+            }
+
+            LOG_D("OTA_DBG Complete header collected, parsing now");
+            status = _combo_bin_start_load(header_buffer, &header_size);
+            if (OTA_COMBO_PROCESS_SUCCESS == status)
+            {
+                offset = header_size;
+                if (to_copy < rawDataSize)
+                {
+                    rawDataPtr = &data[to_copy];
+                    rawDataSize -= to_copy;
+                    LOG_D("OTA_DBG Remaining data after header: %d bytes", rawDataSize);
+                }
+                else
+                {
+                    // 所有数据都用于header，没有剩余数据
+                    LOG_D("OTA_DBG All data used for header, no remaining data");
+                    return true;
+                }
+
+                status = 0;
+            }
+        }
+    }
+
+    leftDataSize = rawDataSize;
+    offsetInReceivedRawData = 0;
+
+    do
+    {
+        if ((ota_control_env.offsetInDataBufferForBurning + leftDataSize) > OTA_DATA_BUFFER_SIZE_FOR_BURNING)
+        {
+            bytesToCopy = OTA_DATA_BUFFER_SIZE_FOR_BURNING - ota_control_env.offsetInDataBufferForBurning;
+            LOG_D("OTA_DBG byte cpy 0 %d %d", bytesToCopy, ota_control_env.alreadyReceivedDataSizeOfImage);
+        }
+        else
+        {
+            bytesToCopy = leftDataSize;
+            LOG_D("OTA_DBG byte cpy 1 %d %d", bytesToCopy, ota_control_env.alreadyReceivedDataSizeOfImage);
+        }
+        LOG_D("OTA_DBG byte cpy 2 %d %d", bytesToCopy, ota_control_env.alreadyReceivedDataSizeOfImage);
+        LOG_D("OTA_DBG curret buffer offset %d %d", ota_control_env.offsetInDataBufferForBurning, ota_control_env.currentlengthlimit);
+
+        // 实时检测是否跨区 当前已接收+需要写入的数据大小大于当前block的大小 且不是最后一个block  nv_record_combo_bin_get_content_num输出的是block的数量
+        if ((ota_control_env.alreadyReceivedDataSizeOfImage + bytesToCopy >= ota_control_env.currentlengthlimit) && (ota_control_env.blockid != nv_record_combo_bin_get_content_num()))
+        {
+            bytesToCopy = ota_control_env.currentlengthlimit - ota_control_env.alreadyReceivedDataSizeOfImage;
+            detech_cross_region = true;
+            ota_control_env.is_crossregion = true; // 检测到跨区后设置标志位
+        }
+
+        leftDataSize -= bytesToCopy;
+        LOG_D("OTA_DBG byte cpy 3 %d,%d", bytesToCopy, offsetInReceivedRawData);
+
+        // 将接收到的数据写入缓冲区暂时存放直到大小达到OTA_DATA_BUFFER_SIZE_FOR_BURNING写入flash
+        memcpy(&ota_control_env.dataBufferForBurning[ota_control_env.offsetInDataBufferForBurning], &rawDataPtr[offsetInReceivedRawData], bytesToCopy);
+        offsetInReceivedRawData += bytesToCopy;
+        ota_control_env.offsetInDataBufferForBurning += bytesToCopy;
+        ota_control_env.alreadyReceivedDataSizeOfImage += bytesToCopy;
+
+        LOG_D("OTA_DBG offsetInDataBufferForBurning is %d %d", ota_control_env.offsetInDataBufferForBurning, offsetInReceivedRawData);
+
+        // 检测到跨区域
+        if (detech_cross_region)
+        {
+            // 检测到跨区 这一部分是将best1502p.bin剩余的数据写入flash
+            LOG_D("OTA_DBG detech cross region");
+            detech_cross_region = false;
+            ota_control_flush_data_to_flash(ota_control_env.dataBufferForBurning,
+                                            ota_control_env.offsetInDataBufferForBurning,
+                                            ota_control_env.offsetInFlashToProgram);
+            ota_control_env.offsetInFlashToProgram += ota_control_env.offsetInDataBufferForBurning;
+            ota_control_env.offsetInDataBufferForBurning = 0;
+
+            // 更新block id 为2对应cmse.bin
+            _combo_bin_update_data_block();
+
+#if defined(ARM_CMNS) && defined(OTA_TZ_ENABLE)
+            if (nv_record_combo_bin_get_fw_id(ota_control_env.blockid) == COMBO_TZ_SB)
+            {
+                // 申请cmse.bin的空间
+                app_cmse_initial_crc_set();
+            }
+#endif
+        }
+        else if (OTA_DATA_BUFFER_SIZE_FOR_BURNING <= ota_control_env.offsetInDataBufferForBurning) // 缓冲大小达到写入flash的大小
+        {
+            LOG_D("OTA_DBG Program the image to flash.");
+            LOG_D("OTA_DBG Program start address %x", ota_control_env.offsetInFlashToProgram);
+
+            ota_control_flush_data_to_flash(ota_control_env.dataBufferForBurning,
+                                            OTA_DATA_BUFFER_SIZE_FOR_BURNING,
+                                            ota_control_env.offsetInFlashToProgram);
+
+            ota_control_env.offsetInFlashToProgram += OTA_DATA_BUFFER_SIZE_FOR_BURNING;
+            ota_control_env.offsetInDataBufferForBurning = 0;
+
+            LOG_D("OTA_DBG offsetInReceivedRawData %d %d", offsetInReceivedRawData, rawDataSize);
+        }
+    } while (offsetInReceivedRawData < rawDataSize);
+
+    LOG_D("OTA_DBG Image already received %d", ota_control_env.alreadyReceivedDataSizeOfImage);
+
+#if 0 // 用于调试
+    // 读取best1502p.bin存在flash里面的最后16个字节
+    // 如果当前block id = 2
+    if (ota_control_env.blockid == 2)
+    {
+        // 获取当前OTA用户的flash模块ID
+        NORFLASH_API_MODULE_ID_T mod = _get_user_flash_module(ota_control_env.currentUser);
+
+        // 获取用户索引，用于计算实际flash地址
+        uint8_t index = _get_user_index(ota_control_env.currentUser);
+
+        // 获取前一个块的大小（即best1502p.bin的大小）
+        uint32_t previous_block_size = ota_control_env.currentlengthlimit;
+
+        // 获取前一个块的起始地址（即best1502p.bin的起始地址）
+        uint32_t previous_block_start_addr = 0;
+        uint8_t previous_blockid = ota_control_env.blockid - 1;
+        ota_control_env.userInfo[index].process(COMBIN_GET_START_ADDRESS,
+                                                (uint8_t *)&previous_blockid,
+                                                &previous_block_start_addr);
+
+        LOG_D("OTA_DBG FLASH_READ: Previous block (best1502p.bin) addr 0x%08x, size %d bytes",
+              previous_block_start_addr, previous_block_size);
+
+        // 计算要读取的offset - 位于前一个块的末尾前16字节处
+        // uint32_t offset = (previous_block_start_addr - (ota_control_env.userInfo[index].startAddr & 0xFFFFFF)) +
+        //                   (previous_block_size - 16);
+
+        uint32_t _offset = previous_block_start_addr + previous_block_size - 16;
+        uint32_t offset = 0X2F118;
+
+        LOG_D("OTA_DBG FLASH_READ: Reading best1502p.bin tail at offset 0x%x _offset 0x%x", offset, _offset);
+
+        // 用于存储读取的数据
+        uint8_t read_back_buffer[16];
+
+        // 读取flash中的数据
+        app_flash_read(mod, offset, read_back_buffer, 16);
+
+        // 打印读取的数据
+        LOG_D("OTA_DBG FLASH_READ: Last 16 bytes of best1502p.bin:");
+        DUMP8("%02x ", read_back_buffer, 16);
+
+        // 打印读取best1502p.bin存在flash里面的最前面16个字节
+        offset = 0;
+        LOG_D("OTA_DBG FLASH_READ: Reading best1502p.bin head at offset 0x%x", offset);
+
+        // 用于存储读取的数据
+        uint8_t read_back_buffer_head[16];
+
+        // 读取flash中的数据
+        app_flash_read(mod, offset, read_back_buffer_head, 16);
+
+        // 打印读取的数据
+        LOG_D("OTA_DBG FLASH_READ: First 16 bytes of best1502p.bin:");
+        DUMP8("%02x ", read_back_buffer_head, 16);
+    }
+#endif
+
+    // 增加 这里可能涉及到cmse set这个接口分配空间
+    ota_control_env.offsetInFlashOfCurrentSegment = ota_control_env.offsetInFlashToProgram;
+    ota_control_env.offsetOfImageOfCurrentSegment = ota_control_env.alreadyReceivedDataSizeOfImage;
+#endif //zhc todo 待ota patch合入
+
+    return true;
+}
+
+// 校验固件
+bool ota_process_verify(void)
+{
+#if 0
+    if (!ota_is_in_progress())
+    {
+        LOG_D("OTA_DBG ERROR: OTA is not in progress");
+        return false;
+    }
+
+    if (ota_control_env.alreadyReceivedDataSizeOfImage != ota_control_env.totalImageSize)
+    {
+        LOG_D("OTA_DBG ERROR: Received size (%d) doesn't match total size (%d)",
+              ota_control_env.alreadyReceivedDataSizeOfImage,
+              ota_control_env.totalImageSize);
+        return false;
+    }
+
+    LOG_D("OTA_DBG INFO: Verifying combo firmware images");
+
+    // OTA_COMMAND_GET_OTA_RESULT
+    // 校验前将剩余数据写入flash 避免影响校验
+    if (ota_control_env.offsetInDataBufferForBurning)
+    {
+        ota_control_flush_data_to_flash(ota_control_env.dataBufferForBurning,
+                                        ota_control_env.offsetInDataBufferForBurning,
+                                        ota_control_env.offsetInFlashToProgram);
+    }
+
+    // 使用combo bin处理执行验证 使用不同的crc校验接口先校验best1502p.bin再校验cmse.bin(需要先解密再校验)
+    ota_combo_bin_data_check_image_crc();
+
+    // 校验完成后isPendingForReboot会置true
+    bool verifyResult = ota_control_env.isPendingForReboot;
+
+    if (verifyResult)
+    {
+        ota.permissionToApply = true; // permissionToApply为true时 ota_check_and_reboot_to_use_new_image才会apply image
+        LOG_D("OTA_DBG INFO: All firmware components verification passed");
+    }
+    else
+    {
+        LOG_D("OTA_DBG ERROR: Firmware verification failed");
+        ota_control_reset_env(true);
+    }
+
+    return verifyResult;
+#else
+    return true;//zhc todo 待ota patch合入
+
+#endif
+}
+
+// 应用固件
+bool ota_process_apply(void)
+{
+#if 0
+    if (!ota_is_in_progress())
+    {
+        LOG_D("OTA_DBG ERROR: OTA is not in progress");
+        return false;
+    }
+
+    if (!ota_control_env.isPendingForReboot)
+    {
+        LOG_D("OTA_DBG ERROR: Firmware not verified or verification failed");
+        return false;
+    }
+
+    LOG_D("OTA_DBG INFO: Applying firmware updates");
+
+    ota_update_info();
+    nv_record_combo_bin_clear_info();
+    ota_check_and_reboot_to_use_new_image();
+#endif // zhc todo 待ota patch合入
+
+    return true;
+}
+
+bool ota_process_reset_env(void)
+{
+#if 0
+    if (!ota_is_in_progress())
+    {
+        LOG_D("OTA_DBG ERROR: OTA is not in progress");
+        return false;
+    }
+
+    LOG_D("OTA_DBG INFO: Resetting OTA environment");
+    ota_control_reset_env(false);
+#endif // zhc todo 待ota patch合入
+
+    return true;
+}
+#endif
+
 #endif

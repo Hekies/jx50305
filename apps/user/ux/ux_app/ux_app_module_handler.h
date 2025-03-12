@@ -24,7 +24,8 @@
 #include "bluetooth_bt_api.h"
 #include "app_user.h"
 
-#define MAX_DATA_SIZE (200)
+#define MAX_DATA_SIZE (280)
+#define OTA_BUFFER_SIZE_MAX 512 // ota包raw_data大小
 #define DYNAMIC_LEVEL_DEFAULT (0x06)
 
 typedef enum ux_app_noise_type
@@ -149,6 +150,14 @@ typedef struct
     bool is_switch_success;
 } ux_app_spatial_sound_switch_t;
 
+// 听力保护
+typedef struct
+{
+    bool is_hearing_protection;
+    uint8_t level_state; // db分贝值  50~100
+    bool is_switch_success;
+} ux_app_hearing_protection_switch_t;
+
 // 抗风噪
 typedef struct
 {
@@ -195,11 +204,39 @@ typedef struct
     bool is_switch_success;
 } ux_app_eq_mode_t;
 
+// ota buffer
+typedef struct
+{
+    uint8_t data[OTA_BUFFER_SIZE_MAX];
+    uint16_t len;
+} ux_app_ota_buffer_t;
+
+// ota信息
+typedef struct
+{
+    bool is_ota_transfer;     // 是否处于ota分包传输中
+    bool is_transfer_success; // ota单包是否传输成功
+    bool is_success;          // 用于回复app下发的ota相关命令如发送固件大小和版本号/固件传输完成
+    bool is_need_resend;      // 是否需要重传
+    bool is_left_side;        // 左右耳标识
+    bool need_reply_app;      // 是否需要回复给App
+    uint8_t version_h;
+    uint8_t version_l;
+    uint8_t packet_num_h;            // 用于正常的收包成功
+    uint8_t packet_num_l;            // 用于正常的收包成功
+    uint32_t file_total_size;        // 固件大小
+    uint8_t last_processed_packet_h; // 记录最后成功处理的包号 用于重传
+    uint8_t last_processed_packet_l; // 记录最后成功处理的包号 用于重传
+    bool last_is_left_side;          // 记录最后成功处理的包的左右耳标识 用于重传
+    ux_app_ota_buffer_t ota_buffer;  // ota原始数据 raw data
+} ux_app_ota_info_t;
+
 // 支持的功能 根据需要添加
 typedef struct
 {
     ux_app_module_battery_level_t battery_level;
     ux_app_spatial_sound_switch_t spatial_sound;
+    ux_app_hearing_protection_switch_t hearing_protection;
     ux_app_eq_mode_t eq_mode;
     ux_app_anc_mode_t anc_mode;
     ux_app_sleep_mode_t sleep_mode;
@@ -232,20 +269,41 @@ typedef union
     ux_app_sleep_mode_t sleep_mode;
     ux_app_custom_key_t custom_key;
     ux_app_eq_mode_t eq_mode;
+    ux_app_ota_info_t ota_info;
+    ux_app_hearing_protection_switch_t hearing_protection;
     ux_app_all_features_t all_features;
 } cmd_params;
 
 typedef void (*module_func_handle_t)(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data);
 
+#if defined(__BASEUS_APP_PROTOCOL_V2__)
 typedef struct
 {
     module_func_handle_t module_func_handle;
-    uint8_t event_id;
+    uint8_t event_id; // baseus协议event_id为8位
 } ux_app_module_func_handle_t;
+#elif defined(__NOTHING_APP_PROTOCOL__)
+typedef struct
+{
+    module_func_handle_t module_func_handle;
+    uint16_t event_id; // nothing协议event_id为16位
+} ux_app_module_func_handle_t;
+#else
+typedef struct
+{
+    module_func_handle_t module_func_handle;
+    uint8_t event_id; // 默认协议event_id为8位
+} ux_app_module_func_handle_t;
+#endif
 
+extern ux_app_ota_info_t g_ota_info;
 extern ux_app_module_func_handle_t ux_app_module_func_handle[];
 extern const size_t ux_app_module_func_handle_size;
 
 void ux_app_module_handle_get_battery_level(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data);
 void ux_app_module_handle_get_anc_mode(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data);
+void ux_app_module_handle_firmware_transfer_progress(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data);
+void ux_app_module_handle_get_spatial_sound(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data);
+void ux_app_module_handle_get_eq_mode(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data);
+void ux_app_module_handle_get_device_mac(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data);
 #endif //__UX_APP_MODULE_HANDLER_H__

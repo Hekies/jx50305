@@ -34,6 +34,7 @@
 #include "ux_sdk_adapt.h"
 #include "system.h"
 #include "ux_key.h"
+#include "ota_control.h"
 
 #include "ux_app_protocol_manager.h"
 #include "ux_app_spp_client.h"
@@ -68,6 +69,8 @@ void ux_app_protocol_manager_init()
     {
         current_protocol_interface.ble_adv_init();
     }
+    
+    ux_app_protocol_manager_start_timer_print_info();
 }
 
 bool ux_app_protocol_manager_send_data(bt_bdaddr_t remote, const uint8_t *ptrData, uint16_t length)
@@ -298,6 +301,16 @@ bool ux_app_protocol_manager_notify_anc_mode(void)
     return ux_app_common_notify_anc_mode();
 }
 
+bool ux_app_protocol_manager_notify_spatial_sound(void)
+{
+    return ux_app_common_notify_spatial_sound();
+}
+
+bool ux_app_protocol_manager_notify_eq_mode(void)
+{
+    return ux_app_common_notify_eq_mode();
+}
+
 // 是否在通话中
 bool ux_app_protocol_manager_is_in_call(void)
 {
@@ -330,6 +343,20 @@ void ux_app_protocol_manager_printf_user_key_info(void)
     }
 }
 
+void ux_app_protocol_manager_print_common_info(void)
+{
+    EQ_MODE_E eq_mode = (EQ_MODE_E)app_user_nv_get_audio_cfg(APP_AUDIO_EQ, NULL, 0);
+    APP_LOG_DBG(0, "APP_MNG ux_app_protocol_manager_print_common_info curretn_eq_mode:%d \n", eq_mode);
+    user_timer_ctrl_start((uint32_t)1000, (uint32_t)ux_app_protocol_manager_print_common_info, 0, 0, 0);
+}
+
+// 定时器打印常用信息
+void ux_app_protocol_manager_start_timer_print_info(void)
+{
+    APP_LOG_DBG(0, "APP_MNG ux_app_protocol_manager_start_timer_print_info \n");
+    //user_timer_ctrl_start((uint32_t)3000, (uint32_t)ux_app_protocol_manager_print_common_info, 0, 0, 0);
+}
+
 // 将指定地址反转大端->小端 或者 小端->大端
 void ux_app_protocol_manager_reverse_addr(uint8_t *addr)
 {
@@ -339,4 +366,34 @@ void ux_app_protocol_manager_reverse_addr(uint8_t *addr)
     {
         *(addr + i) = addr_reverse[BD_ADDR_LEN - i - 1];
     }
+}
+
+bool ux_app_protocol_manager_ota_start(uint32_t total_size)
+{
+    return ota_process_start(total_size);
+}
+
+bool ux_app_protocol_manager_ota_data(uint8_t *data, uint32_t length)
+{
+    return ota_process_data(data, length);
+}
+
+bool ux_app_protocol_manager_ota_verify(void)
+{
+    return ota_process_verify();
+}
+
+bool ux_app_protocol_manager_ota_apply(void)
+{
+    return ota_process_apply();
+}
+
+bool ux_app_protocol_manager_ota_reset_env(void)
+{
+    return ota_process_reset_env();
+}
+
+void ux_app_protocol_manager_ota_timeout_handler(void)
+{
+    ux_app_common_ota_timeout_handler();
 }

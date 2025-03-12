@@ -730,6 +730,14 @@ void ota_apply(void);
  */
 void ota_control_update_flash_offset(uint32_t addr);
 
+#ifdef SDK_WITH_USER_PROGRAM
+bool ota_process_start(uint32_t totalSize);
+bool ota_process_data(uint8_t *data, uint32_t length);
+bool ota_process_verify(void);
+bool ota_process_apply(void);
+bool ota_process_reset_env(void);
+#endif
+
 #ifdef __cplusplus
 }
 #endif

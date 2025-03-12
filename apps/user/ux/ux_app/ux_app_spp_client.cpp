@@ -88,6 +88,11 @@ bool ux_app_spp_client_init(const spp_client_config_t *config)
     spp_channels[0].connect_cb = config->connect_cb;
     spp_channels[0].disconnect_cb = config->disconnect_cb;
 
+    spp_channels[1].is_connected = false;
+    spp_channels[1].receive_cb = config->receive_cb;
+    spp_channels[1].connect_cb = config->connect_cb;
+    spp_channels[1].disconnect_cb = config->disconnect_cb;
+
     // recv data from tota:spp_tota_callback
     if (ux_app_spp_client_register_recv_callback(ux_app_spp_client_recv_callback) != 0)
     {
@@ -175,7 +180,14 @@ int ux_app_spp_client_recv_callback(const bt_bdaddr_t *remote, bt_spp_event_t ev
                         param->spp_chan->remote.address[0], param->spp_chan->remote.address[1], param->spp_chan->remote.address[2], param->spp_chan->remote.address[3], param->spp_chan->remote.address[4], param->spp_chan->remote.address[5],
                         param->spp_chan->connhdl, device_name, param->rx_data_len);
 
-            APP_LOG_DUMP(param->rx_data_ptr, param->rx_data_len);
+            // 按每16字节为一组dump接收到的数据
+            APP_LOG_DBG(0, "SPP_CLIENT received data (%d bytes):", param->rx_data_len);
+            for (uint32_t offset = 0; offset < param->rx_data_len; offset += 16)
+            {
+                uint32_t line_size = ((offset + 16) <= param->rx_data_len) ? 16 : (param->rx_data_len - offset);
+                APP_LOG_DBG(0, "Data[%03d-%03d]:", offset, offset + line_size - 1);
+                APP_LOG_DUMP(&param->rx_data_ptr[offset], line_size);
+            }
 
             if (spp_channels[curr_device->device_id].receive_cb)
             {

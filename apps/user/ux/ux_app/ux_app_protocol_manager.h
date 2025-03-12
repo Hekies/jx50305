@@ -50,6 +50,7 @@ void ux_app_protocol_manager_init(void);
 bool ux_app_protocol_manager_send_data(bt_bdaddr_t remote, const uint8_t *ptrData, uint16_t length);
 bool ux_app_protocol_manager_print_bt_addr(const bt_bdaddr_t *addr, char *buffer, size_t buffer_size);
 void ux_app_protocol_manager_print_all_device_info(void);
+void ux_app_protocol_manager_start_timer_print_info(void);
 void ux_app_protocol_manager_sync_connect_type(bool mode);
 
 bool ux_app_protocol_manager_is_spp_connected_by_addr(bt_bdaddr_t *addr);
@@ -61,9 +62,18 @@ bool ux_app_protocol_manager_is_app_connected(bt_bdaddr_t *addr);
 bool ux_app_protocol_manager_is_in_call(void);
 void ux_app_protocol_manager_printf_user_key_info(void);
 void ux_app_protocol_manager_reverse_addr(uint8_t *addr);
+void ux_app_protocol_manager_ota_timeout_handler(void);
 
 bool ux_app_protocol_manager_notify_battery_level(void);
 bool ux_app_protocol_manager_notify_anc_mode(void);
+bool ux_app_protocol_manager_notify_spatial_sound(void);
+bool ux_app_protocol_manager_notify_eq_mode(void);
+
+bool ux_app_protocol_manager_ota_start(uint32_t total_size);
+bool ux_app_protocol_manager_ota_data(uint8_t *data, uint32_t length);
+bool ux_app_protocol_manager_ota_verify(void);
+bool ux_app_protocol_manager_ota_apply(void);
+bool ux_app_protocol_manager_ota_reset_env(void);
 
 #ifdef __cplusplus
 }

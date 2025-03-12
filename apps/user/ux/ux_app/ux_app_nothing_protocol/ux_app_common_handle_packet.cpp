@@ -1,3 +1,23 @@
+/***************************************************************************
+ *
+ * Copyright 2023-2024
+ * All rights reserved. All unpublished rights reserved.
+ *
+ * No part of this work may be used or reproduced in any form or by any
+ * means, or stored in a database or retrieval system, without prior written
+ * permission of JINGXUN.
+ *
+ * Use of this work is governed by a license granted by JINGXUN.
+ * This work contains confidential and proprietary information of
+ * JINGXUN. which is protected by copyright, trade secret,
+ * trademark and other intellectual property rights.
+ *
+ ****************************************************************************/
+/*author: zhc*/
+/*date: 2023-2024*/
+/*file: ux_app_common_handle_packet.cpp*/
+/*brief: 业务层用于处理数据包 主动处理（电量主动上报）和被动处理（app下发命令）*/
+
 #include <string.h>
 #include "hal_trace.h"
 #include "bluetooth_bt_api.h"
@@ -10,18 +30,19 @@
 #include "tws_msg_sync.h"
 #include "app_bt.h"
 #include "bt.h"
+#include "ux_sdk_adapt.h"
+#include "system.h"
+#include "ux_key.h"
+#include "ux_bt.h"
 
 #include "ux_app_protocol_manager.h"
 #include "ux_app_spp_client.h"
 #include "ux_app_gatt_service.h"
+#include "ux_app_ble_adv.h"
 #include "ux_app_module_handler.h"
 
-const ux_app_common_event_func_handle_t ux_app_common_event_func_handle[] = {
-    {GET_CURRENT_NOISE_REDUCTION_IOT_CTRL_EVENT, handle_get_current_noise_reduction},
-    {SET_ONE_BRING_TWO_ENABLE_IOT_CTRL_EVENT, handle_set_one_bring_two_enable},
-    {GET_ONE_BRING_TWO_ENABLE_IOT_CTRL_EVENT, handle_get_one_bring_two_enable},
-    {GET_PAIRED_DEVICE_LIST_IOT_CTRL_EVENT, handle_get_paired_device_list},
-};
+#include "ux_app_common_init.h"
+#include "ux_app_common_public.h"
 
 static const uint16_t common_crc16_tab_ccmp[256] = {0X0000, 0XC0C1, 0XC181, 0X0140, 0XC301, 0X03C0, 0X0280, 0XC241,
                                                     0XC601, 0X06C0, 0X0780, 0XC741, 0X0500, 0XC5C1, 0XC481, 0X0440, 0XCC01, 0X0CC0, 0X0D80, 0XCD41, 0X0F00, 0XCFC1,
@@ -56,125 +77,135 @@ static uint16_t ux_app_common_calc_crc16(const uint8_t *buf, uint32_t len)
     return cksum;
 }
 
-bool ux_app_common_try_find_full_packet(bt_bdaddr_t remote, const uint8_t *ptrData, uint16_t length, uint8_t *out_buf, uint16_t *out_len)
+bool ux_app_common_try_find_full_packet(const uint8_t *ptrData, uint16_t length, uint8_t *out_buf, uint16_t *full_packet_len)
 {
-    APP_LOG_DBG(0, "ux_app_common_try_find_full_packet \n");
-    DUMP8("0x%02x ", ptrData, length);
-
-    // 基本参数检查
-    if (ptrData == NULL || out_buf == NULL || out_len == NULL)
+    if (!ptrData || !out_buf || !full_packet_len)
     {
-        APP_LOG_DBG(0, "ux_app_common_try_find_full_packet invalid parameters \n");
+        APP_LOG_DBG(0, "ux_app_common_try_find_full_packet invalid param\n");
         return false;
     }
 
-    // 协议中一包至少10字节（SOF(1) + Control(2) + Command(2) + Length(2) + FSN(1) + Checksum(2) = 10字节）
-    // 若数据长度小于10字节，不可能有一完整包
-    if (length < 10)
+    // 最小包长度检查
+    if (length < PACKET_MIN_SIZE)
     {
-        APP_LOG_DBG(0, "ux_app_common_try_find_full_packet length < 10, no full packet\n");
+        APP_LOG_DBG(0, "ux_app_common_try_find_full_packet packet too small\n");
         return false;
     }
 
-    // 最多尝试的起始位置不应超过 length - 10，因为最小包长是10
-    // 因此可以根据 length 与最小包长度进行限制
-    uint16_t max_start_index = (length > 10) ? (uint16_t)(length - 10) : 0;
-
-    for (uint16_t i = 0; i <= max_start_index; i++)
+    // 检查SOF
+    if (ptrData[0] != NOTHING_HEADER)
     {
-        // 找到0x55作为帧头
-        if (ptrData[i] == PACKET_SOF)
-        {
-            // 确保可以安全访问 i+5, i+6 这两个字节
-            if ((i + 6) >= length)
-            {
-                // 剩余数据不足以读取长度字段，不能确定完整包
-                continue;
-            }
-
-            // 读出Length字段（2字节小端）
-            uint16_t len = (uint16_t)((ptrData[i + 5]) | (ptrData[i + 6] << 8));
-
-            // 根据协议计算总包长度：头(1+2+2+2+1+2=10字节) + payload长度
-            uint16_t total_len = (uint16_t)(10 + len);
-
-            // 防止计算溢出及越界检查
-            // i + total_len 如果超过 length，就不是完整包
-            if ((uint32_t)i + (uint32_t)total_len > (uint32_t)length)
-            {
-                APP_LOG_DBG(0, "ux_app_common_try_find_full_packet length exceed \n");
-                continue; // 不返回false，可能后面还有机会匹配完整包
-            }
-
-            if (total_len > PAYLOAD_MAX_SIZE)
-            {
-                APP_LOG_DBG(0, "ux_app_common_try_find_full_packet packet too large (%d bytes)\n", total_len);
-                continue;
-            }
-
-            // 将数据拷贝到 out_buf
-            memcpy(out_buf, &ptrData[i], total_len);
-            *out_len = total_len;
-
-            APP_LOG_DBG(0, "ux_app_common_try_find_full_packet found full packet total_len:%d\n", total_len);
-            return true;
-        }
+        APP_LOG_DBG(0, "ux_app_common_try_find_full_packet no sof match\n");
+        return false;
     }
 
-    APP_LOG_DBG(0, "ux_app_common_try_find_full_packet not found full packet \n");
-    return false;
+    // 解析总长度（小端序）
+    uint16_t total_len = ptrData[5] | (ptrData[6] << 8);
+    total_len += PACKET_MIN_SIZE; // 加上头部长度
+
+    // 检查本次接收到的数据是否足够
+    if (length < total_len)
+    {
+        APP_LOG_DBG(0, "ux_app_common_try_find_full_packet not enough need %d, but have %d\n", total_len, length);
+        return false;
+    }
+
+    // 如果足够，拷贝整包数据
+    memcpy(out_buf, ptrData, total_len);
+    *full_packet_len = total_len;
+
+    return true;
 }
 
-bool ux_app_common_calc_checksum(bt_bdaddr_t remote, const uint8_t *ptrData, uint16_t length)
+bool ux_app_common_calc_checksum(const uint8_t *ptrData, uint16_t full_packet_len)
 {
-    uint16_t checksum = 0;
-    uint16_t crc16 = 0;
-
-    crc16 = ux_app_common_calc_crc16(ptrData, length - 2);
-    checksum = (ptrData[length - 1] << 8) | (ptrData[length - 2]);
-
-    if (crc16 == checksum)
+    if (!ptrData)
     {
-        APP_LOG_DBG(0, "ux_app_common_calc_checksum success \n");
-        return true;
+        APP_LOG_DBG(0, "ux_app_common_calc_checksum invalid param\n");
+        return false;
+    }
+
+    // CRC计算范围：从SOF到Payload结束
+    uint16_t data_len = full_packet_len - 2; // 减去CRC长度
+    uint16_t calCRC = ux_app_common_calc_crc16(ptrData, data_len);
+
+    // 获取包中的CRC（最后两个字节，小端序）
+    uint16_t pktCRC = ptrData[data_len] | (ptrData[data_len + 1] << 8);
+
+    if (calCRC != pktCRC)
+    {
+        APP_LOG_DBG(0, "ux_app_common_calc_checksum fail pktCRC=0x%04X calCRC=0x%04X\n", pktCRC, calCRC);
+        return false;
+    }
+
+    return true;
+}
+
+bool ux_app_common_parse_packet_fields(common_packet_format *pkt, const uint8_t *ptrData)
+{
+    if (!pkt || !ptrData)
+    {
+        APP_LOG_DBG(0, "ux_app_common_parse_packet_fields invalid param\n");
+        return false;
+    }
+
+    // 解析固定头部字段
+    pkt->sof = ptrData[0]; // SOF固定为0x55
+
+    // Control字段（2字节，小端序）
+    pkt->control = ptrData[1] | (ptrData[2] << 8);
+
+    // Command字段（2字节，小端序）
+    // [15:7] - 主命令9位
+    // [6:0] - 子命令7位
+    pkt->command = ptrData[3] | (ptrData[4] << 8);
+
+    // Length字段（2字节，小端序）
+    pkt->length = ptrData[5] | (ptrData[6] << 8);
+
+    // FSN字段（1字节）
+    pkt->fsn = ptrData[7];
+
+    // Payload指针设置
+    if (pkt->length > 0)
+    {
+        if (pkt->length > PAYLOAD_MAX_SIZE)
+        {
+            APP_LOG_DBG(0, "ux_app_common_parse_packet_fields payload too large %d\n", pkt->length);
+            return false;
+        }
+        memcpy(pkt->payload, &ptrData[8], pkt->length);
     }
     else
     {
-        APP_LOG_DBG(0, "ux_app_common_calc_checksum failed \n");
-        return false;
+        memset(pkt->payload, 0, PAYLOAD_MAX_SIZE);
     }
+
+    return true;
 }
 
-bool ux_app_common_handle_business(bt_bdaddr_t remote, uint8_t *ptrData)
+bool ux_app_common_handle_business(bt_bdaddr_t remote, common_packet_format *pkt)
 {
-    if (ptrData == NULL)
+    #if 0
+
+    if (!pkt)
     {
-        APP_LOG_DBG(0, "ux_app_common_handle_business invalid parameters\n");
+        APP_LOG_DBG(0, "ux_app_common_handle_business invalid param");
         return false;
     }
 
-    // 将数据还原为common_packet_format进行处理
-    common_packet_format pkt;
-    pkt.sof = ptrData[0];
-    pkt.control = (uint16_t)(ptrData[1] | (ptrData[2] << 8));
-    pkt.command = (uint16_t)(ptrData[3] | (ptrData[4] << 8));
-    pkt.length = (uint16_t)(ptrData[5] | (ptrData[6] << 8));
-    pkt.fsn = ptrData[7];
-
-    if (pkt.length > PAYLOAD_MAX_SIZE)
-    {
-        APP_LOG_DBG(0, "ux_app_common_handle_business payload too large\n");
-        return false;
-    }
-
-    memcpy(pkt.payload, &ptrData[8], pkt.length);
-
-    APP_LOG_DBG(0, "ux_app_common_handle_business cmd:0x%04x \n", pkt.command);
-
+    // 对pkt的每个块进行处理,根据每个块中的target和value进行处理
     bool handled = false;
-    for (size_t i = 0; i < sizeof(ux_app_common_event_func_handle) / sizeof(ux_app_common_event_func_handle_t); i++)
+    cmd_params params;
+    ux_app_module_data_t ux_app_module_data;
+
+    memset(&params, 0, sizeof(cmd_params));
+    memset(&ux_app_module_data, 0, sizeof(ux_app_module_data_t));
+
+    // 解析payload给到module handler
+    for (size_t i = 0; i < ux_app_parse_payload_func_handle_size; i++)
     {
-        if (pkt.command == ux_app_common_event_func_handle[i].event_id)
+        if (pkt.command == ux_app_parse_payload_func_handle[i].command)
         {
             ux_app_common_event_func_handle[i].event_func_handle(remote, &pkt);
             handled = true;
@@ -184,132 +215,254 @@ bool ux_app_common_handle_business(bt_bdaddr_t remote, uint8_t *ptrData)
 
     if (!handled)
     {
-        APP_LOG_DBG(0, "ux_app_common_handle_business no handler for cmd:0x%04x\n", pkt.command);
+        APP_LOG_DBG(0, "ux_app_common_handle_business parse payload no handler for target:0x%02x\n", pkt->blocks[i].target);
         return false;
     }
 
-    // 将处理后的pkt写回ptrData，不计算CRC，在build_rsp时计算
-    ptrData[0] = pkt.sof;
-    ptrData[1] = (uint8_t)(pkt.control & 0xFF);
-    ptrData[2] = (uint8_t)((pkt.control >> 8) & 0xFF);
-    ptrData[3] = (uint8_t)(pkt.command & 0xFF);
-    ptrData[4] = (uint8_t)((pkt.command >> 8) & 0xFF);
-    ptrData[5] = (uint8_t)(pkt.length & 0xFF);
-    ptrData[6] = (uint8_t)((pkt.length >> 8) & 0xFF);
-    ptrData[7] = pkt.fsn;
-    memcpy(&ptrData[8], pkt.payload, pkt.length);
+    // 将params传递给module handle设置或者获取数据
+    handled = false;
+    for (size_t j = 0; j < ux_app_module_func_handle_size; j++)
+    {
+        if (pkt->blocks[i].target == ux_app_module_func_handle[j].event_id)
+        {
+            ux_app_module_func_handle[j].module_func_handle(remote, &params, &ux_app_module_data);
+            handled = true;
+            break;
+        }
+    }
 
-    // CRC不在此处计算
+    if (!handled)
+    {
+        APP_LOG_DBG(0, "ux_app_common_handle_business get data no handler for target:0x%02x\n", pkt->blocks[i].target);
+        return false;
+    }
+
+    // 从module handler获取数据后，回到协议进行组包，这里可能存在多个块或者一个块
+    handled = false;
+    for (size_t j = 0; j < ux_app_common_build_func_handle_size; j++)
+    {
+        if (pkt->blocks[i].target == ux_app_common_build_func_handle[j].event_id)
+        {
+            ux_app_common_build_func_handle[j].build_func_handle(remote, pkt, &ux_app_module_data);
+            handled = true;
+            break;
+        }
+    }
+
+    if (!handled)
+    {
+        APP_LOG_DBG(0, "ux_app_common_handle_business build rsp no handler for target:0x%02x\n", pkt->blocks[i].target);
+        return false;
+    }
+
+    APP_LOG_DBG(0, "ux_app_common_handle_business no handler for command 0x%04X\n", pkt->command);
+    return false;
+
+#endif
     return true;
+    
 }
 
-bool ux_app_common_build_rsp(bt_bdaddr_t remote, uint8_t *ptrData)
+bool ux_app_common_build_rsp(common_packet_format *pkt, uint8_t *out_buf, uint16_t *response_len)
 {
-    if (ptrData == NULL)
+    if (!pkt || !out_buf || !response_len)
     {
-        APP_LOG_DBG(0, "ux_app_common_build_rsp invalid parameters\n");
+        APP_LOG_DBG(0, "ux_app_common_build_rsp invalid params\n");
         return false;
     }
 
-    // 解析数据包到pkt结构
-    common_packet_format pkt;
-    pkt.sof = ptrData[0];
-    pkt.control = (uint16_t)(ptrData[1] | (ptrData[2] << 8));
-    pkt.command = (uint16_t)(ptrData[3] | (ptrData[4] << 8));
-    pkt.length = (uint16_t)(ptrData[5] | (ptrData[6] << 8));
-    pkt.fsn = ptrData[7];
+    uint16_t offset = 0;
 
-    if (pkt.length > PAYLOAD_MAX_SIZE)
+    // 1. 设置协议头
+    out_buf[offset++] = NOTHING_HEADER;
+
+    // 2. 设置控制字段（小端序）
+    out_buf[offset++] = pkt->control & 0xFF;
+    out_buf[offset++] = (pkt->control >> 8) & 0xFF;
+
+    // 3. 设置命令字段（小端序）
+    // 清除高位作为响应标识
+    uint16_t rsp_cmd = pkt->command & ~(1 << 15);
+    out_buf[offset++] = rsp_cmd & 0xFF;
+    out_buf[offset++] = (rsp_cmd >> 8) & 0xFF;
+
+    // 4. 设置长度字段（小端序）
+    out_buf[offset++] = pkt->length & 0xFF;
+    out_buf[offset++] = (pkt->length >> 8) & 0xFF;
+
+    // 5. 设置FSN
+    out_buf[offset++] = pkt->fsn;
+
+    // 6. 拷贝Payload
+    if (pkt->length > 0 && pkt->payload)
     {
-        APP_LOG_DBG(0, "ux_app_common_build_rsp payload too large\n");
-        return false;
+        memcpy(&out_buf[offset], pkt->payload, pkt->length);
+        offset += pkt->length;
     }
 
-    memcpy(pkt.payload, &ptrData[8], pkt.length);
+    // 7. 计算并添加CRC（小端序）
+    uint16_t crc = ux_app_common_calc_crc16(out_buf, offset);
+    out_buf[offset++] = crc & 0xFF;
+    out_buf[offset++] = (crc >> 8) & 0xFF;
 
-    // 清除Command最高位（请求为1，响应为0）
-    pkt.command &= 0x7FFF;
-
-    // 根据协议重打包
-    // total_len = 10 + payload_len
-    uint16_t total_len = (uint16_t)(10 + pkt.length);
-    uint8_t tempBuf[10 + PAYLOAD_MAX_SIZE];
-
-    tempBuf[0] = pkt.sof;
-    tempBuf[1] = (uint8_t)(pkt.control & 0xFF);
-    tempBuf[2] = (uint8_t)((pkt.control >> 8) & 0xFF);
-    tempBuf[3] = (uint8_t)(pkt.command & 0xFF);
-    tempBuf[4] = (uint8_t)((pkt.command >> 8) & 0xFF);
-    tempBuf[5] = (uint8_t)(pkt.length & 0xFF);
-    tempBuf[6] = (uint8_t)((pkt.length >> 8) & 0xFF);
-    tempBuf[7] = pkt.fsn;
-
-    memcpy(&tempBuf[8], pkt.payload, pkt.length);
-
-    // 计算CRC16(从SOF开始到payload结束)
-    uint16_t crc = ux_app_common_calc_crc16(tempBuf, (uint32_t)(8 + pkt.length));
-    tempBuf[8 + pkt.length] = (uint8_t)(crc & 0xFF);
-    tempBuf[9 + pkt.length] = (uint8_t)((crc >> 8) & 0xFF);
-
-    // 拷贝回ptrData
-    memcpy(ptrData, tempBuf, total_len);
-
-    APP_LOG_DBG(0, "ux_app_common_build_rsp success, total_len=%d\n", total_len);
-    DUMP8("0x%02x ", ptrData, total_len);
-
+    *response_len = offset;
     return true;
 }
 
 void ux_app_common_parse_packet(bt_bdaddr_t remote, const uint8_t *ptrData, uint16_t length)
 {
     bool ret = false;
-    uint8_t full_packet[10 + PAYLOAD_MAX_SIZE + 2]; // 最大包长度（10字节头 + payload + 2字节CRC）
+    uint8_t full_packet[PAYLOAD_MAX_SIZE];
+    uint8_t response_packet[PAYLOAD_MAX_SIZE];
     uint16_t full_packet_len = 0;
+    uint16_t response_len = 0;
+    common_packet_format pkt;
 
-    // 1.尝试找到完整的一包
-    ret = ux_app_common_try_find_full_packet(remote, ptrData, length, full_packet, &full_packet_len);
+    // 1. 尝试找到完整的一包
+    ret = ux_app_common_try_find_full_packet(ptrData, length, full_packet, &full_packet_len);
     if (!ret)
     {
         APP_LOG_DBG(0, "ux_app_common_parse_packet not found full packet\n");
         return;
     }
 
-    // 2.检查checksum 传入length
-    ret = ux_app_common_calc_checksum(remote, full_packet, full_packet_len);
+    // 2. 检查checksum
+    ret = ux_app_common_calc_checksum(full_packet, full_packet_len);
     if (!ret)
     {
         APP_LOG_DBG(0, "ux_app_common_parse_packet checksum error\n");
         return;
     }
 
-    // 3.处理业务逻辑 不需要传入length因为这里是完整包
-    ret = ux_app_common_handle_business(remote, full_packet);
+    // 3. 解析包字段
+    ret = ux_app_common_parse_packet_fields(&pkt, full_packet);
+    if (!ret)
+    {
+        APP_LOG_DBG(0, "ux_app_common_parse_packet parse fields error\n");
+        return;
+    }
+
+    // 4. 处理业务逻辑
+    ret = ux_app_common_handle_business(remote, &pkt);
     if (!ret)
     {
         APP_LOG_DBG(0, "ux_app_common_parse_packet handle business error\n");
         return;
     }
 
-    // 4.构建响应包
-    ret = ux_app_common_build_rsp(remote, full_packet);
+    // 5. 构建响应包
+    ret = ux_app_common_build_rsp(&pkt, response_packet, &response_len);
     if (!ret)
     {
         APP_LOG_DBG(0, "ux_app_common_parse_packet build response error\n");
         return;
     }
 
-    // 5.重新计算数据包长度（包括 SOF + Header + Payload + Checksum）
-    uint16_t payload_len = (uint16_t)((full_packet[5]) | (full_packet[6] << 8)); // 从数据包中读取 Payload 长度
-    full_packet_len = 10 + payload_len;                                          // 头部 (8) + Payload 长度 + 校验字段 (2)
-
-    // 6.发送完整数据包
-    APP_LOG_DBG(0, "ux_app_common_parse_packet full_packet_len:%d\n", full_packet_len);
-    ret = ux_app_common_spp_send_data(remote, full_packet, full_packet_len);
+    // 6. 发送整包数据
+    ret = ux_app_protocol_manager_send_data(remote, response_packet, response_len);
     if (!ret)
     {
         APP_LOG_DBG(0, "ux_app_common_parse_packet send response error\n");
         return;
     }
+}
 
-    APP_LOG_DBG(0, "ux_app_common_parse_packet send response success\n");
+bool ux_app_common_notify_battery_level(void)
+{
+    APP_LOG_DBG(0, "ux_app_common_notify_battery_level \n");
+    bt_bdaddr_t remote;
+    uint16_t full_packet_len = 0;
+
+    if (ux_app_protocol_manager_is_app_connected(&remote))
+    {
+        common_packet_format pkt;
+        ux_app_module_data_t ux_app_module_data;
+
+        ux_app_module_handle_get_battery_level(remote, NULL, &ux_app_module_data);
+        ux_app_common_build_get_battery_level(remote, &pkt, &ux_app_module_data);
+
+        uint8_t response_packet[PAYLOAD_MAX_SIZE];
+        ux_app_common_build_rsp(&pkt, response_packet, &full_packet_len);
+
+        return ux_app_protocol_manager_send_data(remote, response_packet, full_packet_len);
+    }
+    else
+    {
+        return false;
+    }
+}
+
+bool ux_app_common_notify_anc_mode(void)
+{
+    APP_LOG_DBG(0, "ux_app_common_notify_anc_mode \n");
+    bt_bdaddr_t remote;
+    uint16_t full_packet_len = 0;
+
+    if (ux_app_protocol_manager_is_app_connected(&remote))
+    {
+        common_packet_format pkt;
+        ux_app_module_data_t ux_app_module_data;
+
+        ux_app_module_handle_get_anc_mode(remote, NULL, &ux_app_module_data);
+        ux_app_common_build_get_anc_mode(remote, &pkt, &ux_app_module_data);
+
+        uint8_t response_packet[PAYLOAD_MAX_SIZE];
+        ux_app_common_build_rsp(&pkt, response_packet, &full_packet_len);
+
+        return ux_app_protocol_manager_send_data(remote, response_packet, full_packet_len);
+    }
+    else
+    {
+        return false;
+    }
+}
+
+bool ux_app_common_notify_spatial_sound(void)
+{
+    APP_LOG_DBG(0, "ux_app_common_notify_spatial_sound \n");
+    bt_bdaddr_t remote;
+    uint16_t full_packet_len = 0;
+
+    if (ux_app_protocol_manager_is_app_connected(&remote))
+    {
+        common_packet_format pkt;
+        ux_app_module_data_t ux_app_module_data;
+
+        ux_app_module_handle_get_spatial_sound(remote, NULL, &ux_app_module_data);
+        ux_app_common_build_get_spatial_sound(remote, &pkt, &ux_app_module_data);
+
+        uint8_t response_packet[PAYLOAD_MAX_SIZE];
+        ux_app_common_build_rsp(&pkt, response_packet, &full_packet_len);
+
+        return ux_app_protocol_manager_send_data(remote, response_packet, full_packet_len);
+    }
+    else
+    {
+        return false;
+    }
+}
+
+bool ux_app_common_notify_eq_mode(void)
+{
+    APP_LOG_DBG(0, "ux_app_common_notify_eq_mode \n");
+    bt_bdaddr_t remote;
+    uint16_t full_packet_len = 0;
+
+    if (ux_app_protocol_manager_is_app_connected(&remote))
+    {
+        common_packet_format pkt;
+        ux_app_module_data_t ux_app_module_data;
+
+        ux_app_module_handle_get_eq_mode(remote, NULL, &ux_app_module_data);
+        ux_app_common_build_get_eq_mode(remote, &pkt, &ux_app_module_data);
+
+        uint8_t response_packet[PAYLOAD_MAX_SIZE];
+        ux_app_common_build_rsp(&pkt, response_packet, &full_packet_len);
+
+        return ux_app_protocol_manager_send_data(remote, response_packet, full_packet_len);
+    }
+    else
+    {
+        return false;
+    }
 }

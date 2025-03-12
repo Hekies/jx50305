@@ -26,9 +26,12 @@
 #include "ux_key.h"
 #include "user_audio.h"
 
-#define PAYLOAD_MAX_SIZE 128 * 3
+#define PAYLOAD_MAX_SIZE (OTA_BUFFER_SIZE_MAX + 11) // 最大的payload大小512+11包头crc等
+#define RECEIVE_QUEUE_SIZE 4096                     // 接收队列大小 足够容纳多个包
+#define TEST_RETRANSMIT 0                           // 用于测试重传 默认关闭
 #define BLOCK_LEN_MAX 128
-#define MAX_EQ_BANDS 14 // 倍思协议定义最多14个频点
+#define OTA_BUFFER_SIZE_MAX 512 // ota包raw_data大小
+#define MAX_EQ_BANDS 14         // 倍思协议定义最多14个频点
 #define MAX_BLOCK_COUNT 10
 
 #define BASEUS_HEADER_1 0x78
@@ -39,6 +42,16 @@
 #define FUNC_CODE_OTA 0x1B
 
 #define SLEEP_MODE_TIMER 60 * 1000
+#define OTA_TRANSMIT_TIMEOUT 6000   // ota传输超时时间
+#define OTA_RETRANSMIT_TIMEOUT 3000 // ota重传超时时间
+
+typedef struct
+{
+    uint8_t buffer[RECEIVE_QUEUE_SIZE]; // 环形队列缓冲区
+    uint16_t head;                      // 队列头索引
+    uint16_t tail;                      // 队列尾索引
+    uint16_t size;                      // 当前队列中的数据量
+} common_receive_queue_t;
 
 typedef struct
 {
@@ -50,99 +63,89 @@ typedef struct
 
 typedef struct
 {
-    uint8_t header[2];                      // 0x79, 0x8C
-    uint16_t total_len;                     // 大端，协议中的数据总长度
-    uint8_t feature;                        // 特征 第1个bit：0：数据块不加密，1：数据块加密  第2-5个bit：协议版本（当前版本定为1）
-    uint8_t func_code;                      // 功能码 app读或者耳机主动上报R:0x01 写数据W:0x03 ota升级W:0x1B
-    uint8_t block_count;                    // 实际块数量
-    common_block_t blocks[MAX_BLOCK_COUNT]; // 支持最多10个块
+    uint8_t header[2];                           // 0x79, 0x8C
+    uint16_t total_len;                          // 大端，协议中的数据总长度
+    uint8_t feature;                             // 特征 第1个bit：0：数据块不加密，1：数据块加密  第2-5个bit：协议版本（当前版本定为1）
+    uint8_t func_code;                           // 功能码 app读或者耳机主动上报R:0x01 写数据W:0x03 ota升级W:0x1B
+    uint8_t block_count;                         // 实际块数量
+    common_block_t blocks[MAX_BLOCK_COUNT];      // 支持最多10个块
+    uint8_t ota_buffer[OTA_BUFFER_SIZE_MAX + 3]; // ota数据包缓存 + 3字节 is_left_side  packet_num_h packet_num_l 此处大小设置错误会导致数据被覆盖 3字节在payload解析使用
+    uint16_t ota_buffer_len;                     // ota数据包缓存长度
 } common_packet_format;
 
+// 构建response packet
 typedef void (*build_func_handle_t)(bt_bdaddr_t remote, common_packet_format *receive_packet, ux_app_module_data_t *ux_app_module_data);
-
 typedef struct
 {
     build_func_handle_t build_func_handle;
     uint8_t event_id;
 } ux_app_common_build_func_handle_t;
-
 extern const ux_app_common_build_func_handle_t ux_app_common_build_func_handle[];
 extern const size_t ux_app_common_build_func_handle_size;
 
-// 定义解析函数类型
+// 解析packet payload
 typedef bool (*parse_payload_func_t)(uint8_t *payload, uint16_t payload_len, cmd_params *params);
-
-// 定义解析函数处理结构体
 typedef struct
 {
     parse_payload_func_t parse_payload_func;
     uint8_t command;
 } ux_app_parse_payload_func_handle_t;
-
-// 声明解析函数表和大小
 extern ux_app_parse_payload_func_handle_t ux_app_parse_payload_func_handle[];
 extern const size_t ux_app_parse_payload_func_handle_size;
 
+// 事件表
 typedef enum
 {
-    // 支持的所有功能
-    GET_ALL_FEATURES_EVENT = 0xFF, // 查询耳机支持的所有功能
+    //------------------- 电量相关 -------------------
+    GET_BATTERY_LEVEL_EVENT = 0X02, // 获取设备电量
 
-    // 耳机地址
-    GET_DEVICE_MAC_EVENT = 0x12, // 获取耳机地址
+    //------------------- 音频功能相关 -------------------
+    // EQ设置
+    GET_EQ_MODE_EVENT = 0X30, // 获取当前EQ模式
+    SET_EQ_MODE_EVENT = 0X31, // 设置EQ模式
 
-    // 连接状态
-    GET_BT_STATE_EVENT = 0x80, // 获取经典蓝牙状态
+    // 音频编码
+    GET_LDAC_SWITCH_EVENT = 0X74, // 获取LDAC开关状态
+    SET_LDAC_SWITCH_EVENT = 0X75, // 设置LDAC开关状态
 
-    // 电量显示
-    GET_BATTERY_LEVEL_EVENT = 0x02, // 获取设备电量
-
-    // EQ模式
-    GET_EQ_MODE_EVENT = 0x30, // 获取当前EQ模式
-    SET_EQ_MODE_EVENT = 0x31, // 设置EQ模式
-
-    // 按键功能配置
-    GET_BUTTON_EVENT = 0x21, // 获取按键事件
-    SET_BUTTON_EVENT = 0x22, // 设置按键事件
-
-    // 恢复出厂设置
-    GET_FACTORY_RESET_SUPPORT_EVENT = 0x36, // 查询耳机是否支持"恢复出厂设置"功能
-    SET_FACTORY_RESET_EVENT = 0x37,         // 恢复出厂设置
-
-    // 低延时开关
-    GET_LOW_LATENCY_SWITCH_EVENT = 0x23, // 获取低延时开关状态
-    SET_LOW_LATENCY_SWITCH_EVENT = 0x24, // 设置低延时开关状态
-
-    // ANC
-    GET_ANC_MODE_EVENT = 0x33, // 获取ANC模式
-    SET_ANC_MODE_EVENT = 0x34, // 设置ANC模式
-
-    // 空间音效
-    GET_SPATIAL_SOUND_EVENT = 0x42, // 获取空间音效
-    SET_SPATIAL_SOUND_EVENT = 0x43, // 设置空间音效
-
-    // 抗风噪开关
-    GET_WIND_NOISE_SWITCH_EVENT = 0x51, // 获取抗风噪开关状态
-    SET_WIND_NOISE_SWITCH_EVENT = 0x52, // 设置抗风噪开关状态
-
-    // 助眠模式
-    GET_SLEEP_MODE_EVENT = 0x78, // 获取助眠模式
-    SET_SLEEP_MODE_EVENT = 0x79, // 设置助眠模式
+    // 音效增强
+    GET_BASS_BOOST_SWITCH_EVENT = 0X53, // 获取低音增强开关状态
+    SET_BASS_BOOST_SWITCH_EVENT = 0X54, // 设置低音增强开关状态
+    GET_SPATIAL_SOUND_EVENT = 0X42,     // 获取空间音效
+    SET_SPATIAL_SOUND_EVENT = 0X43,     // 设置空间音效
 
     // 听力保护
+    GET_HEARING_PROTECTION_EVENT = 0X93, // 获取听力保护状态
+    SET_HEARING_PROTECTION_EVENT = 0X94, // 设置听力保护状态
 
-    // OTA
-    GET_DEVICE_VERSION_EVENT = 0x19,         // 获取耳机版本号
-    SEND_FIRMWARE_SIZE_VERSION_EVENT = 0x1A, // 发固件大小和版本号
-    CONFIRM_FIRMWARE_TRANSFER_EVENT = 0x1C,  // 确认传输完成
+    //------------------- 降噪功能 -------------------
+    GET_ANC_MODE_EVENT = 0X33,          // 获取ANC模式
+    SET_ANC_MODE_EVENT = 0X34,          // 设置ANC模式
+    GET_WIND_NOISE_SWITCH_EVENT = 0X51, // 获取抗风噪开关状态
+    SET_WIND_NOISE_SWITCH_EVENT = 0X52, // 设置抗风噪开关状态
 
-    // LDAC
-    GET_LDAC_SWITCH_EVENT = 0x74, // 获取LDAC开关状态
-    SET_LDAC_SWITCH_EVENT = 0x75, // 设置LDAC开关状态
+    //------------------- 设备功能配置 -------------------
+    GET_BUTTON_EVENT = 0X21,                // 获取按键事件
+    SET_BUTTON_EVENT = 0X22,                // 设置按键事件
+    GET_FACTORY_RESET_SUPPORT_EVENT = 0X36, // 查询耳机是否支持"恢复出厂设置"功能
+    SET_FACTORY_RESET_EVENT = 0X37,         // 恢复出厂设置
+    GET_LOW_LATENCY_SWITCH_EVENT = 0X23,    // 获取低延时开关状态
+    SET_LOW_LATENCY_SWITCH_EVENT = 0X24,    // 设置低延时开关状态
 
-    // 低音增强
-    GET_BASS_BOOST_SWITCH_EVENT = 0x53, // 获取低音增强开关状态
-    SET_BASS_BOOST_SWITCH_EVENT = 0x54, // 设置低音增强开关状态
+    //------------------- 助眠功能 -------------------
+    GET_SLEEP_MODE_EVENT = 0X78, // 获取助眠模式
+    SET_SLEEP_MODE_EVENT = 0X79, // 设置助眠模式
+
+    //------------------- OTA升级 -------------------
+    SEND_FIRMWARE_SIZE_VERSION_EVENT = 0X1A, // 发固件大小和版本号
+    FIRMWARE_TRANSFER_PROGRESS_EVENT = 0X1B, // 固件数据传输
+    FIRMWARE_TRANSFER_FINISH_EVENT = 0X1C,   // 固件传输完成
+
+    //------------------- 基础设备信息 -------------------
+    GET_DEVICE_MAC_EVENT = 0X12,     // 获取耳机地址
+    GET_DEVICE_VERSION_EVENT = 0X19, // 获取耳机版本号
+    GET_BT_STATE_EVENT = 0X80,       // 获取经典蓝牙状态
+    GET_ALL_FEATURES_EVENT = 0XFF,   // 查询耳机支持的所有功能
 } common_event_id_e;
 
 typedef enum
@@ -200,12 +203,35 @@ typedef struct
 extern common_eq_mode_map_entry_t common_eq_mode_map_entry[];
 extern const size_t ux_app_parse_payload_eq_mode_map_size;
 
+typedef enum
+{
+    COMMON_RET_CODE_NORMAL_FAIL = 0X00, // 普通失败
+    COMMON_RET_CODE_SUCCESS = 0X01,     // 成功
+    COMMON_RET_CODE_LHDC_FAIL = 0X0A,   // 因为LHDC导致失败
+    COMMON_RET_CODE_LDAC_FAIL = 0X0B,   // 因为LDAC导致失败
+    COMMON_RET_CODE_MONO_FAIL = 0X0C,   // 单耳连接导致失败
+    COMMON_RET_CODE_CALL_FAIL = 0X0D,   // 手机通话中导致失败
+} common_ret_code;
+
 void ux_app_common_parse_packet(bt_bdaddr_t remote, const uint8_t *ptrData, uint16_t length);
 
 void ux_app_common_build_get_battery_level(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data);
 void ux_app_common_build_get_anc_mode(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data);
+void ux_app_common_build_firmware_transfer_progress(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data);
+void ux_app_common_build_get_spatial_sound(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data);
+void ux_app_common_build_get_eq_mode(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data);
+
 bool ux_app_common_notify_battery_level(void);
 bool ux_app_common_notify_anc_mode(void);
+bool ux_app_common_notify_spatial_sound(void);
+bool ux_app_common_notify_eq_mode(void);
+
+void ux_app_common_ota_transfer_fail(void);
+void ux_app_common_ota_retransmit_timeout(void);
 void ux_app_common_stop_sleep_mode(void);
+void ux_app_common_ota_timeout_handler(void);
+
+const char *ux_app_parse_payload_convert_common_eq_mode_to_string(common_eq_mode_e eq_mode);
+const char *ux_app_parse_payload_convert_audio_eq_mode_to_string(EQ_MODE_E eq_mode);
 
 #endif //__UX_APP_COMMON_PUBLIC_H__
