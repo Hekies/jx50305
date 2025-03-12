@@ -205,12 +205,14 @@ void ux_bt_clear_reset_event(void)
 
 static uint32_t role_switch_check_cnt = 0;
 
-static uint8_t ux_get_tws_role_switch_condition(void)
+uint8_t ux_get_tws_role_switch_condition(void)
 {
     uint8_t cur_in_box_local, cur_in_box_peer;
     uint8_t cur_battery_local, cur_battery_peer;
     uint8_t cur_on_ear_local, cur_on_ear_peer;
+#ifndef PRODUCT_PM136
     HFCALL_MACHINE_ENUM hfcall_machine = ux_app_get_hfcall_machine();
+#endif
     cur_in_box_local = ux_get_ear_inbox_local_state();
     cur_in_box_peer = ux_get_ear_inbox_peer_state();
     cur_battery_local = ux_get_battery_level_local();
@@ -235,18 +237,32 @@ static uint8_t ux_get_tws_role_switch_condition(void)
     }
 
     if (cur_in_box_local == true && cur_in_box_peer == false) {
+#ifdef PRODUCT_PM136
+        return IN_OUT_BOX;
+#else
         return DONOT_NEED_SWITCH; // Not handled by the user, handled by the bes
+#endif
     } else if (cur_in_box_local == true && cur_in_box_peer == true) {
         return DONOT_NEED_SWITCH;
     } else if (cur_in_box_local == false && cur_in_box_peer == false) {
+#ifndef PRODUCT_PM136
         if(((hfcall_machine != HFCALL_MACHINE_CURRENT_IDLE && hfcall_machine != HFCALL_MACHINE_CURRENT_IDLE_ANOTHER_IDLE) || ux_btapp_hfp_is_call_active()))
+#endif
         {
             TRACE(0,"HFP SWITCH ROLE+++++");
     		if (cur_on_ear_local == false && cur_on_ear_peer == true) {
+#ifdef PRODUCT_PM136
+                return EAR_ON_SWITCH;
+#else
     			return DONOT_NEED_SWITCH; // Not handled by the user, handled by the bes
+#endif
     		}
             if (cur_on_ear_local != cur_on_ear_peer) {
+#ifdef PRODUCT_PM136
+                return EAR_ON_SWITCH;
+#else
                 return DONOT_NEED_SWITCH;
+#endif
             }
         }
         if (cur_battery_local < cur_battery_peer) {

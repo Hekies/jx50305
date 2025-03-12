@@ -105,6 +105,9 @@ void ux_wear_handle(bool type, uint8_t wear_state)
             UX_WEAR_TRACE(0, "ux_wear_handle local_wear %d", wear_state);
             ux_set_ear_wear_local_state(wear_state);
             ux_tone_wear_play(type);
+#ifdef PRODUCT_PM136
+            ux_tws_role_switch_check_handle();
+#endif
             if (ux_get_power_off_reason_local() == 0) {
                 audio_control_a2dp_status(type);
             }
