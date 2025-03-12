@@ -11,6 +11,7 @@
 #include "device_adapter.h"
 #include "i2c.h"
 #include "ux_main.h"
+#include "a2dp_decoder.h"
 
 #define GSENSOR_DEBUG_OPEN
 
@@ -146,6 +147,11 @@ static uint8_t gsensor_ear_side_config(void)
     GSENSOR_TRACE(0, "ear side config %d", ear_side);
     // ux_set_ear_side(ear_side);
     // bt_ibrt_middleware_set_side(ear_side);
+    if (ear_side == UX_EAR_SIDE_LEFT) {
+        a2dp_audio_set_channel_select(A2DP_AUDIO_CHANNEL_SELECT_LCHNL);
+    } else {
+        a2dp_audio_set_channel_select(A2DP_AUDIO_CHANNEL_SELECT_RCHNL);
+    }
     return 0;
 }
 

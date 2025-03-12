@@ -14,5 +14,6 @@ subdir-ccflags-y += -Iapps/user/external_chip/sensor/gsensor \
                     -Iapps/user/ux \
                     -Iapps/user/app_user \
                     -Iutils/cqueue \
-                    -Iplatform/drivers/bt
+                    -Iplatform/drivers/bt \
+                    -Iapps/audioplayers/a2dp_decoder
 
