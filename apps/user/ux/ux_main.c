@@ -293,7 +293,7 @@ void ux_ear_status_init(void)
 
 void ux_side_config(void)
 {
-#ifdef PRODUCT_PM136
+#if 0//def PRODUCT_PM136
     device_msg_send(GSR_EAR_SIDE_CFG, NULL, 0);
 #else
     if (get_side_with_gpio()) {

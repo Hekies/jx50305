@@ -144,8 +144,8 @@ static uint8_t gsensor_ear_side_config(void)
     ear_side = (g_xyz_data[GSENSOR_X_AXIS] < 0) ? UX_EAR_SIDE_LEFT : UX_EAR_SIDE_RIGHT;
 
     GSENSOR_TRACE(0, "ear side config %d", ear_side);
-    ux_set_ear_side(ear_side);
-    bt_ibrt_middleware_set_side(ear_side);
+    // ux_set_ear_side(ear_side);
+    // bt_ibrt_middleware_set_side(ear_side);
     return 0;
 }
 
