@@ -1412,7 +1412,7 @@ int app_ibrt_customif_ui_start(void)
 
     config.check_plugin_excute_closedbox_event            = true;
     config.ibrt_with_ai                                   = false;
-    config.giveup_reconn_when_peer_unpaired               = false;
+    config.giveup_reconn_when_peer_unpaired               = true;
 
     //if tws&mobile disc, reconnect tws first until tws connected then reconn mobile
     config.delay_reconn_mob_until_tws_connected           = false;
