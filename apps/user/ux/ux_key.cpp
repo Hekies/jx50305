@@ -72,8 +72,8 @@ const user_key_cfg g_user_key_default_cfg = {
 const user_key_cfg g_user_key_default_cfg = {
     //left val, rsp
     KEY_PLAY_PAUSE | KEY_ANSWER | KEY_HUNG_UP, 1, // click
-    KEY_NEXT_MUSIC , 1, // double click
-    KEY_LAST_MUSIC, 1, // triple click
+    KEY_NEXT_MUSIC | KEY_ANSWER, 1, // double click
+    KEY_LAST_MUSIC | KEY_RESIST_ANSWER, 1, // triple click
     0, 0, // ultra click
     0, 0, // five click
     KEY_VOLUME_DOWN, 1, // long press
@@ -82,8 +82,8 @@ const user_key_cfg g_user_key_default_cfg = {
 
     //right val, rsp
     KEY_PLAY_PAUSE | KEY_ANSWER | KEY_HUNG_UP, 1, // click
-    KEY_NEXT_MUSIC, 1, // double click
-    KEY_LAST_MUSIC, 1, // triple click
+    KEY_NEXT_MUSIC | KEY_ANSWER, 1, // double click
+    KEY_LAST_MUSIC | KEY_RESIST_ANSWER, 1, // triple click
     0, 0, // ultra click
     0, 0, // five click
     KEY_VOLUME_UP, 1, // long press
@@ -678,7 +678,11 @@ static void  user_key_func_call_proc(bool is_right_side, HFCALL_MACHINE_ENUM hfc
             if (key_func_info & KEY_RESIST_ANSWER) {
                 ux_hfp_handle_key(HFP_KEY_HANGUP_CALL);
             } else if (key_func_info & KEY_ANSWER) {
-                ux_hfp_handle_key(HFP_KEY_ANSWER_CALL);
+#ifdef PRODUCT_PM136
+                ux_hfp_handle_key(HFP_KEY_DUAL_HF_HANGUP_ANOTHER);
+#else
+				ux_hfp_handle_key(HFP_KEY_ANSWER_CALL);
+#endif
             } else if (key_func_info & KEY_VOLUME_UP || key_func_info & KEY_VOLUME_DOWN || key_func_info & KEY_ANC) {
                 user_key_play_call_common_func(is_right_side, play_func, hfcall_machine);
             }
