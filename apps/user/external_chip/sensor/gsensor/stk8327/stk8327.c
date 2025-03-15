@@ -93,6 +93,8 @@ static int32_t stk8327_init(void)
 {
     gsensor_i2c_init();
 
+    osDelay(100);
+
     if (skt8327_check_id()) {
         skt8327_Initialization();
         GSENSOR_TRACE(0, "stk8327 int success\n");
