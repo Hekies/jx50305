@@ -30,6 +30,7 @@
 #include "app_at.h"
 #include "app_battery.h"
 #include "capsensor.h"
+#include "ux_app_protocol_manager.h"
 
 #ifdef MASS_DATA_DOT_ENABLED
 #include "mass_data_dot.h"
@@ -435,12 +436,9 @@ static bool fac_cmd_handle(BOX_ANALYSIS_TYPE_T receive_cmd, uint8_t *data, uint8
         case FACTORY_UART_GET_RIGHT_LEFT_ADDR_AND_TWS_ADDR:
             *(data + BOX_ACK_DATA_POS) = receive_cmd.side;
             ux_bt_get_bt_mac_addr(data + BOX_ACK_DATA_POS+1);
-            ux_bt_get_peer_mac_address(data + BOX_ACK_DATA_POS+7);
-            if(receive_cmd.side == SIDE_RIGHT){
-                ux_bt_get_bt_mac_addr(data + BOX_ACK_DATA_POS+13);
-            } else {
-                ux_bt_get_peer_mac_address(data + BOX_ACK_DATA_POS+13);
-            }
+            memcpy(data + BOX_ACK_DATA_POS+7, nv_record_get_ibrt_peer_addr(), 6);
+            ux_app_protocol_manager_reverse_addr(data + BOX_ACK_DATA_POS+7);
+            ux_bt_get_peer_mac_address(data + BOX_ACK_DATA_POS+13);
             *len = 19;
             break;
 
