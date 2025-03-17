@@ -44,6 +44,7 @@
 #include "pmu.h"
 #include "ux_bt.h"
 #include "battery_algo.h"
+#include "tws_msg_sync.h"
 #endif
 #define BOX_DEBUG_OPEN
 
@@ -513,10 +514,12 @@ static bool fac_cmd_handle(BOX_ANALYSIS_TYPE_T receive_cmd, uint8_t *data, uint8
             if(receive_cmd.data[1]==0)
             {
                 touch_test_isRun = true;
+                ux_factory_touch_test_tws_send_handle((uint8_t*)&touch_test_isRun);
             }
             else if(receive_cmd.data[1]==1)
             {
                 touch_test_isRun = false;
+                ux_factory_touch_test_tws_send_handle((uint8_t*)&touch_test_isRun);
             }
             return false;
             break;

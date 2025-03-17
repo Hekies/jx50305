@@ -86,7 +86,12 @@ void user_tws_msg_send(uint8_t type, uint8_t len, uint8_t *data)
     }
 }
 
-
+#ifdef BOX_V3_BASEUS
+void ux_factory_touch_test_tws_send_handle(uint8_t* isRun)
+{
+    user_tws_msg_send(TWS_MSG_TOUCH_TEST, sizeof(uint8_t*), isRun);
+}
+#endif
 
 void ux_battery_tws_send_handle(void)
 {
@@ -281,6 +286,15 @@ void ux_gsensor_side_sync_rev_handle(uint8_t* p_buff, uint16_t length)
     gsensor_side_peer_set(*p_buff);
 }
 
+#ifdef BOX_V3_BASEUS
+extern bool touch_test_isRun;
+void ux_factory_touch_test_rev_handler(uint8_t* p_buff, uint16_t length)
+{
+    touch_test_isRun = *p_buff;
+    TRACE(0, "%s : %d",__func__,touch_test_isRun);
+}
+#endif
+
 const tws_receive_msg_type_t tws_receive_msg_process[] = {
     {TWS_MSG_BATTERY, ux_battery_tws_recv_handle, ux_battery_tws_send_handle, ux_battery_tws_init_handle},
     {TWS_MSG_EAR_STATUS, ux_ear_state_tws_recv_handle, ux_ear_state_tws_send_handle, ux_ear_state_tws_init_handle},
@@ -302,6 +316,9 @@ const tws_receive_msg_type_t tws_receive_msg_process[] = {
     {TWS_MSG_SYNC_VERSION, ux_userdata_sync_rev_version, ux_userdata_sync_tws_version, NULL},
     {TWS_POWEROFF_SYNC, ux_power_off_reason_rece_handle, ux_power_off_reason_send, NULL},
     {TWS_GSENSOR_SIDE_SYNC, ux_gsensor_side_sync_rev_handle, NULL, NULL},
+#ifdef BOX_V3_BASEUS
+    {TWS_MSG_TOUCH_TEST, ux_factory_touch_test_rev_handler, NULL, NULL},
+#endif
 };
 
 void user_tws_msg_receive_handle(uint8_t* p_buff, uint16_t length)

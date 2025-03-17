@@ -29,6 +29,9 @@ typedef enum{
 	TWS_MSG_SYNC_VERSION,
 	TWS_POWEROFF_SYNC,
 	TWS_GSENSOR_SIDE_SYNC,
+#ifdef BOX_V3_BASEUS
+    TWS_MSG_TOUCH_TEST,
+#endif
     TWS_MSG_MAX
 }tws_msg_type_t;
 
@@ -52,6 +55,10 @@ void ux_user_sync_tws_data(void);
 
 void user_tws_msg_sync_tws_connected(void);
 void user_tws_msg_sync_tws_disconnected(void);
+
+#ifdef BOX_V3_BASEUS
+void ux_factory_touch_test_tws_send_handle(uint8_t* isRun);
+#endif
 
 void ux_battery_tws_send_handle(void);
 void ux_bt_state_tws_send_handle(uint8_t *p_buff, uint8_t cmd);
