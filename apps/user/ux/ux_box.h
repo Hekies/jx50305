@@ -40,7 +40,9 @@ bool ux_get_lowbattery_openbox_status(void);
 void ux_set_record_peeraddr(bool enable);
 bool ux_get_record_peeraddr(void);
 #endif
-
+#ifdef BOX_V3_BASEUS
+void factory_touch_test(uint8_t key_event);
+#endif
 #ifdef __cplusplus
 }
 #endif

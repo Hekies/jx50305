@@ -92,6 +92,50 @@ bool ux_peer_addr_check_null(bt_bdaddr_t *addr)
     return false;
 }
 #endif
+
+#ifdef BOX_V3_BASEUS
+bool touch_test_isRun = false;
+void factory_touch_test(uint8_t key_event)
+{
+    TRACE(0, "factory_touch_test");
+    BOX_ANALYSIS_TYPE_T send_box;
+    uint8_t buf[10];
+    uint8_t pdata[10];
+    uint8_t len = 0;
+
+    send_box.id = ID_BASEUS_BOX;
+    send_box.cmd = FACTORY_UART_TOUCH_FUNC_ENABLE;
+    send_box.side = (ux_get_ear_side() == UX_EAR_SIDE_LEFT) ? SIDE_LEFT : SIDE_RIGHT;
+    send_box.len = 0;
+    send_box.data = pdata;
+
+    *(send_box.data + BOX_ACK_DATA_POS) = send_box.side;
+    switch(key_event)
+    {
+        case APP_KEY_EVENT_CLICK:
+            *(send_box.data + BOX_ACK_DATA_POS+1) = 1;
+            break;
+        case APP_KEY_EVENT_DOUBLECLICK:
+            *(send_box.data + BOX_ACK_DATA_POS+1) = 2;
+            break;
+        case APP_KEY_EVENT_TRIPLECLICK:
+            *(send_box.data + BOX_ACK_DATA_POS+1) = 3;
+            break;
+        case APP_KEY_EVENT_ULTRACLICK:
+            *(send_box.data + BOX_ACK_DATA_POS+1) = 4;
+            break;
+        case APP_KEY_EVENT_LONGPRESS:
+            *(send_box.data + BOX_ACK_DATA_POS+1) = 5;
+        default:
+            return;
+            break;
+    }
+    send_box.len = 2;
+    ux_box_data_code_handle(buf, &len, send_box);
+    ux_send_to_box(buf, len);
+}
+#endif
+
 static bool box_cmd_handle(BOX_ANALYSIS_TYPE_T receive_cmd, uint8_t *data, uint8_t *len)
 {
     uint8_t state = 0;
@@ -466,9 +510,15 @@ static bool fac_cmd_handle(BOX_ANALYSIS_TYPE_T receive_cmd, uint8_t *data, uint8
             break;
 
         case FACTORY_UART_TOUCH_FUNC_ENABLE:
-            *(data + BOX_ACK_DATA_POS) = receive_cmd.side;
-            *(data + BOX_ACK_DATA_POS + 1 )= 1;
-            *len = 2;
+            if(receive_cmd.data[1]==0)
+            {
+                touch_test_isRun = true;
+            }
+            else if(receive_cmd.data[1]==1)
+            {
+                touch_test_isRun = false;
+            }
+            return false;
             break;
 
         case FACTORY_UART_DOLBY_MODE_SWITCH:

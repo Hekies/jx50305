@@ -32,6 +32,14 @@
 #include "system.h"
 #include "ux_tone.h"
 #endif
+#ifdef BOX_V3_BASEUS
+#include "ux_box.h"
+#endif
+
+#ifdef BOX_V3_BASEUS
+extern bool touch_test_isRun;
+#endif
+
 uint16_t keyval_first_outbox_giveup = 0; // 防止误触，屏蔽掉耳机出盒5s内的第一次按键消息
 uint8_t over_distance_segment_connection = false; // 跟手机超距断连标志
 
@@ -1028,6 +1036,14 @@ void user_key_ibrt_normal_ui_handle(APP_KEY_STATUS *status, void *param)
     struct BT_DEVICE_T *curr_device = ux_bt_get_device(device_id);
     TRACE(0,"%s %d,%d,%d",__func__, status->code, status->event,ux_tws_get_ibrt_role(&curr_device->remote));
     status->param = (ux_get_ear_side() == UX_EAR_SIDE_RIGHT) ? true : false;
+    
+#ifdef BOX_V3_BASEUS
+    if(touch_test_isRun)
+    {
+        factory_touch_test(status->event);
+    }
+#endif
+
 #ifndef PRODUCT_PM136
     if (!(status->event == APP_KEY_EVENT_INITLONGLONGPRESS
         || status->event == APP_KEY_EVENT_LONGLONGPRESS)) {
