@@ -45,6 +45,7 @@
 #include "ux_bt.h"
 #include "battery_algo.h"
 #include "tws_msg_sync.h"
+#include "app_at_flash.h"
 #endif
 #define BOX_DEBUG_OPEN
 
@@ -495,6 +496,10 @@ static bool fac_cmd_handle(BOX_ANALYSIS_TYPE_T receive_cmd, uint8_t *data, uint8
 
         case FACTORY_UART_TEST_MIC:
             mic = receive_cmd.data[1]+1;
+            if(mic!=MIC_TEST_TALK&&mic!=MIC_TEST_FF)
+            {
+                return false;
+            }
             SetMicResponse(mic);
             ux_factory_mic_test_tws_send_handle(&mic);
             *(data + BOX_ACK_DATA_POS) = receive_cmd.side;
@@ -525,6 +530,26 @@ static bool fac_cmd_handle(BOX_ANALYSIS_TYPE_T receive_cmd, uint8_t *data, uint8
                 ux_factory_touch_test_tws_send_handle((uint8_t*)&touch_test_isRun);
             }
             return false;
+            break;
+
+        case FACTORY_UART_RW_EARCOLOR:
+            if(receive_cmd.data[1]==0)
+            {
+                *(data + BOX_ACK_DATA_POS) = receive_cmd.side;
+                *(data + BOX_ACK_DATA_POS+1) = at_ear_color_read_to_flash();
+                *len = 2;
+            }
+            else if(receive_cmd.data[1]==1)
+            {
+                *(data + BOX_ACK_DATA_POS) = receive_cmd.side;
+                at_ear_color_write_to_flash(receive_cmd.data[2]);
+                *(data + BOX_ACK_DATA_POS+1) = receive_cmd.data[2];
+                *len = 2;
+            }
+            else
+            {
+                return false;
+            }
             break;
 
         case FACTORY_UART_DOLBY_MODE_SWITCH:
