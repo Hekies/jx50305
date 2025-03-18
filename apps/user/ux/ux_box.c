@@ -476,6 +476,7 @@ static bool fac_cmd_handle(BOX_ANALYSIS_TYPE_T receive_cmd, uint8_t *data, uint8
     TRACE(0, "cmd: %02X \r\nreceive_data:",receive_cmd.cmd);
     DUMP8("%02x ", receive_cmd.data, receive_cmd.len);
     static uint8_t CALIB_WEAR_STATUS = 0;
+    uint8_t mic = 0;
     switch(receive_cmd.cmd) {
 #ifdef BOX_V3_BASEUS
         case FACTORY_UART_GET_RIGHT_LEFT_ADDR_AND_TWS_ADDR:
@@ -493,7 +494,9 @@ static bool fac_cmd_handle(BOX_ANALYSIS_TYPE_T receive_cmd, uint8_t *data, uint8
             break;
 
         case FACTORY_UART_TEST_MIC:
-            SetMicResponse(receive_cmd.data[1]+1);
+            mic = receive_cmd.data[1]+1;
+            SetMicResponse(mic);
+            ux_factory_mic_test_tws_send_handle(&mic);
             *(data + BOX_ACK_DATA_POS) = receive_cmd.side;
             *len = 1;
             break;

@@ -91,6 +91,11 @@ void ux_factory_touch_test_tws_send_handle(uint8_t* isRun)
 {
     user_tws_msg_send(TWS_MSG_TOUCH_TEST, sizeof(uint8_t*), isRun);
 }
+
+void ux_factory_mic_test_tws_send_handle(uint8_t* mic)
+{
+    user_tws_msg_send(TWS_MSG_MIC_TEST, sizeof(uint8_t*), mic);
+}
 #endif
 
 void ux_battery_tws_send_handle(void)
@@ -291,7 +296,13 @@ extern bool touch_test_isRun;
 void ux_factory_touch_test_rev_handler(uint8_t* p_buff, uint16_t length)
 {
     touch_test_isRun = *p_buff;
-    TRACE(0, "%s : %d",__func__,touch_test_isRun);
+    TRACE(0, "%s : %d",__func__,* p_buff);
+}
+
+void ux_factory_mic_test_rev_handler(uint8_t* p_buff, uint16_t length)
+{
+    SetMicResponse(* p_buff);
+    TRACE(0, "%s : %d",__func__,* p_buff);
 }
 #endif
 
@@ -318,6 +329,7 @@ const tws_receive_msg_type_t tws_receive_msg_process[] = {
     {TWS_GSENSOR_SIDE_SYNC, ux_gsensor_side_sync_rev_handle, NULL, NULL},
 #ifdef BOX_V3_BASEUS
     {TWS_MSG_TOUCH_TEST, ux_factory_touch_test_rev_handler, NULL, NULL},
+    {TWS_MSG_MIC_TEST, ux_factory_mic_test_rev_handler, NULL, NULL},
 #endif
 };
 

@@ -31,6 +31,7 @@ typedef enum{
 	TWS_GSENSOR_SIDE_SYNC,
 #ifdef BOX_V3_BASEUS
     TWS_MSG_TOUCH_TEST,
+    TWS_MSG_MIC_TEST,
 #endif
     TWS_MSG_MAX
 }tws_msg_type_t;
@@ -58,6 +59,7 @@ void user_tws_msg_sync_tws_disconnected(void);
 
 #ifdef BOX_V3_BASEUS
 void ux_factory_touch_test_tws_send_handle(uint8_t* isRun);
+void ux_factory_mic_test_tws_send_handle(uint8_t* mic);
 #endif
 
 void ux_battery_tws_send_handle(void);
