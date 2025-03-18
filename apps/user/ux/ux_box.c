@@ -552,6 +552,12 @@ static bool fac_cmd_handle(BOX_ANALYSIS_TYPE_T receive_cmd, uint8_t *data, uint8
             }
             break;
 
+            case FACTORY_UART_GET_CHIP_VERSION:
+            *(data + BOX_ACK_DATA_POS) = receive_cmd.side;
+            memcpy(data + BOX_ACK_DATA_POS + 1, "BES2710IHC_6Z",  13);
+            *len = 14;
+            break;
+
         case FACTORY_UART_DOLBY_MODE_SWITCH:
             *(data + BOX_ACK_DATA_POS) = receive_cmd.side;
             *len = 1;
