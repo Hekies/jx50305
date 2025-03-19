@@ -592,7 +592,7 @@ static bool fac_cmd_handle(BOX_ANALYSIS_TYPE_T receive_cmd, uint8_t *data, uint8
 
         case FACTORY_UART_GET_SW_VERSION:
             *(data + BOX_ACK_DATA_POS) = receive_cmd.side;
-
+            factory_system_sw_version_get(data + BOX_ACK_DATA_POS+1);
             *len = 7;
             break;
 

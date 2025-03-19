@@ -14,6 +14,9 @@ void app_dut_mode_enter(void);
 #ifndef USER_STEREO_CFG
 void app_freeman_mode_enter(void);
 #endif
+#ifdef BOX_V3_BASEUS
+void factory_system_sw_version_get(uint8_t *data);
+#endif
 void system_sw_version_get(uint8_t *sw_version);
 void system_hw_version_get(char *buff);
 void app_user_delay(uint32_t ms);

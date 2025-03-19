@@ -88,6 +88,17 @@ void app_freeman_mode_enter(void)
 extern "C" void system_get_info(uint8_t *fw_rev_0, uint8_t *fw_rev_1, uint8_t *fw_rev_2, uint8_t *fw_rev_3);
 #endif
 
+#ifdef BOX_V3_BASEUS
+void factory_system_sw_version_get(uint8_t *data)
+{
+    uint8_t version[4]={0};
+    system_sw_version_get(version);
+    sprintf((char*)data, "%d.%d.%d%d", 
+             version[0],version[1], version[2], version[3]);
+
+}
+#endif
+
 void system_sw_version_get(uint8_t *sw_version)
 {
     system_get_info(&sw_version[0], &sw_version[1], &sw_version[2], &sw_version[3]);
