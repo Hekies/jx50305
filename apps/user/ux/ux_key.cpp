@@ -80,7 +80,7 @@ const user_key_cfg g_user_key_default_cfg = {
 const user_key_cfg g_user_key_default_cfg = {
     //left val, rsp
     KEY_PLAY_PAUSE | KEY_ANSWER | KEY_HUNG_UP, 1, // click
-    KEY_NEXT_MUSIC | KEY_ANSWER, 1, // double click
+    KEY_NEXT_MUSIC | KEY_DIAL_HUNG_UP | KEY_ANSWER, 1, // double click
     KEY_LAST_MUSIC | KEY_RESIST_ANSWER, 1, // triple click
     0, 0, // ultra click
     0, 0, // five click
@@ -90,7 +90,7 @@ const user_key_cfg g_user_key_default_cfg = {
 
     //right val, rsp
     KEY_PLAY_PAUSE | KEY_ANSWER | KEY_HUNG_UP, 1, // click
-    KEY_NEXT_MUSIC | KEY_ANSWER, 1, // double click
+    KEY_NEXT_MUSIC | KEY_DIAL_HUNG_UP | KEY_ANSWER, 1, // double click
     KEY_LAST_MUSIC | KEY_RESIST_ANSWER, 1, // triple click
     0, 0, // ultra click
     0, 0, // five click
@@ -1194,7 +1194,7 @@ void user_key_set_special_mode(user_key_ear_type role, key_event key, uint8_t ap
 	g_user_key_cfg.ear_role[role].key_attr[key].key_val |= user_key_userdata_val_to_key_val(app_key_val);
     nv_userdata_set_key_val(role, key, app_key_val);
 }
-
+#ifndef PRODUCT_PM136
 static void user_key_honor_params_load(void)
 {
 	key_fun_value key_val = KEY_FUNC_INVALID;
@@ -1313,7 +1313,7 @@ static void user_key_honor_params_load(void)
     }
 #endif
 }
-
+#endif
 static void user_key_default_func_load(void)
 {
     osMutexWait((osMutexId)user_key_cfg_mutex, osWaitForever);
@@ -1326,7 +1326,9 @@ static void user_key_default_func_load(void)
 static void user_key_function_load_init(void)
 {
     user_key_default_func_load();
+#ifndef PRODUCT_PM136
     user_key_honor_params_load();
+#endif
 }
 
 void user_key_function_init(void)
