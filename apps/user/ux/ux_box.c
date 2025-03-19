@@ -604,9 +604,9 @@ static bool fac_cmd_handle(BOX_ANALYSIS_TYPE_T receive_cmd, uint8_t *data, uint8
 
         case FACTORY_UART_GET_EAR_BATTERY_VALUE:
             *(data + BOX_ACK_DATA_POS) = receive_cmd.side;
-            *(data + BOX_ACK_DATA_POS+1)=90;
-            *(data + BOX_ACK_DATA_POS+2)=10;
-            *(data + BOX_ACK_DATA_POS+3)=36;
+            *(data + BOX_ACK_DATA_POS+1) = (uint8_t)power_get_data(POWER_DSOC);
+            *(data + BOX_ACK_DATA_POS+2) = power_get_data(POWER_BATTERY_VOLTAGE)>>8;
+            *(data + BOX_ACK_DATA_POS+3) = power_get_data(POWER_BATTERY_VOLTAGE);
             *len = 4;
             break;
 
