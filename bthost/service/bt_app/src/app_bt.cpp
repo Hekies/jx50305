@@ -2311,7 +2311,7 @@ int app_bt_state_checker(void)
     POSSIBLY_UNUSED ibrt_ctrl_t *p_ibrt_ctrl = app_tws_ibrt_get_bt_ctrl_ctx();
     DEBUG_INFO(3,"checker: TWS_PARAMS slot:%d, interval:0x%x, interval in sco:0x%x",p_ibrt_ctrl->acl_slot_num, p_ibrt_ctrl->acl_interval, p_ibrt_ctrl->acl_interval_in_sco);
     DEBUG_INFO(1,"checker: IBRT_MULTIPOINT FREQ=%d activeCons:%d profile_exchanged:%s",hal_sysfreq_get(),active_cons, app_bt_get_profile_exchanged_state());
-    DEBUG_INFO(2,"[DOLBY]%s, dlb_setup_succeeded = %d", __func__, user_best_ibrt_struct.dolby_dec);
+    // DEBUG_INFO(2,"[DOLBY]%s, dlb_setup_succeeded = %d", __func__, user_best_ibrt_struct.dolby_dec);
 
     hal_sysfreq_print_user_freq();
     

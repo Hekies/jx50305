@@ -4,14 +4,7 @@ src_obj := $(patsubst $(cur_dir)%,%,$(wildcard $(cur_dir)*.c $(cur_dir)*.S))
 src_obj := $(src_obj:.c=.o)
 src_obj := $(src_obj:.S=.o)
 
-
-
 obj-y += example.o
-
-#LIB_BIN_DIR := thirdparty/dolby_lib/lib
-
-#obj-y := liblwh_cortex-m33_gf32_advanced_sec.a 
-
 
 subdir-ccflags-y +=  \
     -Ithirdparty/userapi/spa_dummy_app/inc\
@@ -19,8 +12,8 @@ subdir-ccflags-y +=  \
     -Iplatform/qc_application/qc_drivers/inc \
     -Ibthost/service/bt_app/inc \
     -Ibthost/adapter/inc/bt\
- 	-Ibthost/adapter/inc/bt/common\
- 	-Ibthost/adapter/inc/adapter_service \
+    -Ibthost/adapter/inc/bt/common\
+    -Ibthost/adapter/inc/adapter_service \
     -Ibthost/stack/bt_if/inc \
     -Ibthost/stack/bt_profiles/inc \
     -Iapps/key \
@@ -42,4 +35,3 @@ subdir-ccflags-y +=  \
     -Iservices/multimedia/audio/process/common/include 
 
 subdir-ccflags-y += -Ithirdparty/dolby_lib/inc
-#ccflags-y += -Ithirdparty/dolby_lib/lib  

@@ -5,22 +5,11 @@ obj-y := $(obj-y:.c=.o)
 obj-y := $(obj-y:.S=.o)
 obj-y := $(obj-y:.cpp=.o)
 
-
 LIB_BIN_DIR := thirdparty/dolby_lib/lib
 
-
-#obj-y += $(cur_dir)/dlb_sec_boot.a
-#obj-y += $(cur_dir)/liblwh_cortex-m33_gf32_advanced_sec.a
-#obj-y += $(cur_dir)/liblwh_cortex-m33_gf32_sec_basic.a
 #obj-y := dlb_sec_boot.a $(src_obj)
-obj-y := liblwh_cortex-m33_gf32_advanced_sec.a $(src_obj)
-#obj-y := liblwh_cortex-m33_gf32_sec_basic.a $(src_obj)
-#obj-y := liblwh_cortex-m33_gf32_sec_basic.a $(src_obj)
-
-
-
-
-
+#obj-y := liblwh_cortex-m33_gf32_advanced_sec.a $(src_obj)
+obj-y := liblwh_cortex-m33_gf32_sec_basic.a $(src_obj)
 
 ccflags-y := \
     -Ithirdparty/userapi/spa_dummy_app/inc\

@@ -2844,8 +2844,7 @@ exit:
 #ifdef SDK_WITH_USER_PROGRAM
     bt_init_state_set();
 #endif
-#if 1
-	// int dolby_dec = 0;
+#ifdef DOLBY_AUDIO_ENABLE
 	lwh_static_init();
     user_best_ibrt_struct.dolby_dec = dlb_setup_succeeded();
     TRACE(2,"[DOLBY]%s, dlb_setup_succeeded = %d", __func__, user_best_ibrt_struct.dolby_dec);
