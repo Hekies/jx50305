@@ -598,7 +598,7 @@ static bool fac_cmd_handle(BOX_ANALYSIS_TYPE_T receive_cmd, uint8_t *data, uint8
 
         case FACTORY_UART_GET_NTC_VALUE:
             *(data + BOX_ACK_DATA_POS) = receive_cmd.side;
-            *(data + BOX_ACK_DATA_POS+1)=25;
+            *(data + BOX_ACK_DATA_POS+1) = (uint8_t)power_get_data(POWER_BATTERY_TEMPERATURE);;
             *len = 2;
             break;
 
