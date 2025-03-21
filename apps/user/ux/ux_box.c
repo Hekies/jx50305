@@ -630,12 +630,13 @@ static bool fac_cmd_handle(BOX_ANALYSIS_TYPE_T receive_cmd, uint8_t *data, uint8
 
         case FACTORY_UART_CLEAR_TWS_RECORD:
             *(data + BOX_ACK_DATA_POS) = receive_cmd.side;
+            bt_clear_all_device_record(TWS_AND_BT_CLEAR_RECORD);
             *len = 1;
             break;
 
         case FACTORY_UART_GET_TWS_RECORD:
             *(data + BOX_ACK_DATA_POS) = receive_cmd.side;
-
+            ux_bt_get_peer_mac_address(data + BOX_ACK_DATA_POS + 1);
             *len = 7;
             break;
 
