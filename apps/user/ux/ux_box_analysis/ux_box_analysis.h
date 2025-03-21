@@ -83,6 +83,7 @@ typedef enum {
     FACTORY_UART_DRC_ENABLE = 0xBD,//开关DRC
     FACTORY_UART_EQ_ENABLE = 0xBE,//开关EQ
     FACTORY_UART_DLD_CMD = 0xBF,//进入/退出单线升级模式
+    FACTORY_UART_GET_BT_NAME = 0xC9,//获取蓝牙配对名
     FACTORY_UART_CALIB_WEAR_DETECT_CMD = 0xCA,//校准 入耳检测
     FACTORY_UART_CMD_END = 0xCB,
     BOX_UART_VHOUSE_CMD_SYS_RST = 0xFF,//充电仓给耳机发复位

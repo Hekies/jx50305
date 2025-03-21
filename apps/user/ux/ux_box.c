@@ -682,6 +682,12 @@ static bool fac_cmd_handle(BOX_ANALYSIS_TYPE_T receive_cmd, uint8_t *data, uint8
             *(data + BOX_ACK_DATA_POS) = receive_cmd.side;
             *len = 1;
             break;
+        
+        case FACTORY_UART_GET_BT_NAME:
+            *(data + BOX_ACK_DATA_POS) = receive_cmd.side;
+            memcpy((data + BOX_ACK_DATA_POS+1) , ux_bt_get_bt_name(), strlen((char const*)ux_bt_get_bt_name()));
+            *len = 1+strlen((char const*)ux_bt_get_bt_name());
+            break;
 
         case FACTORY_UART_CALIB_WEAR_DETECT_CMD:
             if(receive_cmd.data[1]==1)
