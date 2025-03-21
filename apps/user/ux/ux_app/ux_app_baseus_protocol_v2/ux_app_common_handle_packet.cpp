@@ -45,6 +45,7 @@
 #include "ux_app_common_public.h"
 
 static common_receive_queue_t common_receive_queue = {0};
+static uint8_t g_response_temp_buf[PAYLOAD_MAX_SIZE];
 static const uint16_t common_crc16_tab_ccmp[256] = {0X0000, 0XC0C1, 0XC181, 0X0140, 0XC301, 0X03C0, 0X0280, 0XC241,
                                                     0XC601, 0X06C0, 0X0780, 0XC741, 0X0500, 0XC5C1, 0XC481, 0X0440, 0XCC01, 0X0CC0, 0X0D80, 0XCD41, 0X0F00, 0XCFC1,
                                                     0XCE81, 0X0E40, 0X0A00, 0XCAC1, 0XCB81, 0X0B40, 0XC901, 0X09C0, 0X0880, 0XC841, 0XD801, 0X18C0, 0X1980, 0XD941,
@@ -593,8 +594,28 @@ bool ux_app_common_build_rsp(common_packet_format *pkt, uint8_t *out_buf, uint16
         return false;
     }
 
+    if (pkt->block_count > MAX_BLOCK_COUNT)
+    {
+        APP_LOG_DBG(0, "ux_app_common_build_rsp: Too many blocks: %d", pkt->block_count);
+        return false;
+    }
+
+    uint16_t estimated_size = 6;
+    for (uint8_t i = 0; i < pkt->block_count; i++)
+    {
+        estimated_size += 2 + pkt->blocks[i].value_len;
+    }
+    estimated_size += 2;
+
+    if (estimated_size > PAYLOAD_MAX_SIZE)
+    {
+        APP_LOG_DBG(0, "ux_app_common_build_rsp: Estimated size too large: %d", estimated_size);
+        return false;
+    }
+
     // 构建响应包
-    uint8_t tempBuf[PAYLOAD_MAX_SIZE] = {0};
+    // uint8_t tempBuf[PAYLOAD_MAX_SIZE] = {0};
+    uint8_t *tempBuf = g_response_temp_buf;//使用全局变量，减少内存占用
     uint16_t total_len = 0;
 
     // 1. 设置协议头
