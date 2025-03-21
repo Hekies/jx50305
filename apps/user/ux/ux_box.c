@@ -46,6 +46,7 @@
 #include "battery_algo.h"
 #include "tws_msg_sync.h"
 #include "app_at_flash.h"
+#include "app_user.h"
 #endif
 #define BOX_DEBUG_OPEN
 
@@ -642,6 +643,19 @@ static bool fac_cmd_handle(BOX_ANALYSIS_TYPE_T receive_cmd, uint8_t *data, uint8
 
         case FACTORY_UART_FACTORY_RESET:
             *(data + BOX_ACK_DATA_POS) = receive_cmd.side;
+            bt_clear_all_device_record(TWS_AND_BT_CLEAR_RECORD);
+            app_user_clear_all_data();
+            if(receive_cmd.data[1] == 0)
+            {
+            }
+            else if(receive_cmd.data[1] == 1)
+            {
+                power_cmd_tmode(POWER_ENTER_SHIPMODE);
+            }
+            else
+            {
+                return false;
+            }
             *len = 1;
             break;
 
