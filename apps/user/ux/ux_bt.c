@@ -791,6 +791,17 @@ void ux_bt_get_bt_mac_addr(uint8_t *btAddr)
     return;
 }
 
+void ux_bt_set_bt_mac_addr(uint8_t* btAddr)
+{
+    TRACE(1,"%s ",__func__);
+    uint8_t localbtAddr[6];
+    for (uint8_t i = 0; i < 6; i++) 
+    {
+        localbtAddr[i] = btAddr[5 - i];
+    }
+    factory_section_set_bt_address(localbtAddr);
+}
+
 uint8_t* ux_bt_get_bt_name(void)
 {
     if(ux_bt_get_at_set_bt_name_flag() == false)

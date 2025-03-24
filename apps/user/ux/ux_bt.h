@@ -92,6 +92,7 @@ uint8_t ux_bt_get_tx_power_calib_flag(void);
 void ux_bt_set_tx_power_handle(uint8_t grade);
 uint8_t ux_bt_get_tx_power_flag_handle(void);
 void ux_bt_get_bt_mac_addr(uint8_t *btAddr);
+void ux_bt_set_bt_mac_addr(uint8_t* btAddr);
 void ux_bt_set_bt_name(const char *name, int len);
 bool ux_bt_get_at_set_bt_name_flag(void);
 uint8_t* ux_bt_get_bt_name(void);

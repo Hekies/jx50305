@@ -702,6 +702,12 @@ static bool fac_cmd_handle(BOX_ANALYSIS_TYPE_T receive_cmd, uint8_t *data, uint8
             *len = 17;
             break;
 
+        case FACTORY_UART_W_BT_ADDR:
+            *(data + BOX_ACK_DATA_POS) = receive_cmd.side;
+            ux_bt_set_bt_mac_addr(receive_cmd.data+1);
+            memcpy((data + BOX_ACK_DATA_POS+1) , receive_cmd.data+1, 6);
+            *len = 7;
+            break;
 
         case FACTORY_UART_CALIB_WEAR_DETECT_CMD:
             if(receive_cmd.data[1]==1)

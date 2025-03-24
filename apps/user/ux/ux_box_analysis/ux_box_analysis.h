@@ -85,6 +85,7 @@ typedef enum {
     FACTORY_UART_DLD_CMD = 0xBF,//进入/退出单线升级模式
     FACTORY_UART_R_SN = 0xC0,//读取SN码
     FACTORY_UART_W_SN = 0xC1,//写入SN码
+    FACTORY_UART_W_BT_ADDR = 0xC4,//写入蓝牙地址
     FACTORY_UART_GET_BT_NAME = 0xC9,//获取蓝牙配对名
     FACTORY_UART_CALIB_WEAR_DETECT_CMD = 0xCA,//校准 入耳检测
     FACTORY_UART_CMD_END = 0xCB,
