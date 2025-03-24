@@ -7,7 +7,7 @@ obj-y := $(obj-y:.cpp=.o)
 
 LIB_BIN_DIR := thirdparty/dolby_lib/lib
 
-#obj-y := dlb_sec_boot.a $(src_obj)
+obj-y := dlb_sec_boot.a $(src_obj)
 #obj-y := liblwh_cortex-m33_gf32_advanced_sec.a $(src_obj)
 obj-y := liblwh_cortex-m33_gf32_sec_basic.a $(src_obj)
 
