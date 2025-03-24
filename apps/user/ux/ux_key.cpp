@@ -595,9 +595,12 @@ static void  user_key_func_call_proc(bool is_right_side, HFCALL_MACHINE_ENUM hfc
     switch(hfcall_machine)
     {
         case HFCALL_MACHINE_CURRENT_INCOMMING:
+#ifndef PRODUCT_PM136
             if (key_func_info & KEY_RESIST_ANSWER) {
                 ux_hfp_handle_key(HFP_KEY_HANGUP_CALL);
-            } else if (key_func_info & KEY_ANSWER) {
+            } else 
+#endif
+            if (key_func_info & KEY_ANSWER) {
                 ux_hfp_handle_key(HFP_KEY_ANSWER_CALL);
             } else if (key_func_info & KEY_VOLUME_UP || key_func_info & KEY_VOLUME_DOWN || key_func_info & KEY_ANC) {
                 user_key_play_call_common_func(is_right_side, play_func, hfcall_machine);
@@ -607,9 +610,13 @@ static void  user_key_func_call_proc(bool is_right_side, HFCALL_MACHINE_ENUM hfc
 		case HFCALL_MACHINE_CURRENT_INCOMMING_ANOTHER_INCOMMING:
             if (key_func_info & KEY_ANSWER) {
                 ux_hfp_handle_key(HFP_KEY_ANSWER_CALL);
-            } else if (key_func_info & KEY_RESIST_ANSWER) {
+            } 
+#ifndef PRODUCT_PM136
+			else if (key_func_info & KEY_RESIST_ANSWER) {
                 ux_hfp_handle_key(HFP_KEY_HANGUP_CALL);
-            } else if (key_func_info & KEY_VOLUME_UP || key_func_info & KEY_VOLUME_DOWN || key_func_info & KEY_ANC) {
+            }
+#endif
+			else if (key_func_info & KEY_VOLUME_UP || key_func_info & KEY_VOLUME_DOWN || key_func_info & KEY_ANC) {
                 user_key_play_call_common_func(is_right_side, play_func, hfcall_machine);
             }
             break;
