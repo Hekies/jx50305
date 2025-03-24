@@ -71,7 +71,7 @@ static BOX_ANALYSIS_TYPE_T user_box_uart_data_handle(uint8_t valid_head, uint8_t
     DUMP8("%02x ", data, (len - 6));
     TRACE(0, "data_len:%d", (len - 6));
 
-    if (len > 20) {
+    if (len > 23) {
         TRACE(0, "user_box_uart_data_handle len error");
         return g_box_data;
     }
