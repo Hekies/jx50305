@@ -3862,7 +3862,9 @@ static int bt_sbc_player(enum PLAYER_OPER_T on, enum APP_SYSFREQ_FREQ_T freq)
 
 #if defined(__AUDIO_REVERB__) || defined(SPA_AUDIO_ENABLE)|| defined(__AUDIO_DYNAMIC_BOOST__)
             // force stereo
+ #ifndef SDK_WITH_USER_PROGRAM
             a2dp_audio_channel_sel = A2DP_AUDIO_CHANNEL_SELECT_STEREO;
+#endif
 #endif
 #if defined(FREEMAN_ENABLED_STERO)
             a2dp_audio_channel_sel = A2DP_AUDIO_CHANNEL_SELECT_STEREO;
