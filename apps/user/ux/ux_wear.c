@@ -137,7 +137,9 @@ void ux_wear_handle(bool type, uint8_t wear_state)
         if (wear_state != ux_get_ear_wear_peer_state()) {
             UX_WEAR_TRACE(0, "ux_wear_handle peer_wear %d", wear_state);
             ux_set_ear_wear_peer_state(wear_state);
+#ifndef PRODUCT_PM136
             ux_tone_wear_play(type);
+#endif
             if (ux_get_power_off_reason_peer() == 0) {
                 audio_control_a2dp_status(type);
             }
@@ -148,7 +150,9 @@ void ux_wear_handle(bool type, uint8_t wear_state)
         if (wear_state != ux_get_ear_wear_local_state()) {
             UX_WEAR_TRACE(0, "ux_wear_handle local_wear %d", wear_state);
             ux_set_ear_wear_local_state(wear_state);
+#ifndef PRODUCT_PM136
             ux_tone_wear_play(type);
+#endif
 #ifdef PRODUCT_PM136
             ux_tws_role_switch_check_handle();
 #endif
