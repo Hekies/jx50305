@@ -489,7 +489,7 @@ void ux_inout_handle(bool type, uint8_t inout_state)
                     mass_data_dot_add_event_info(EVENT_ID_POWER_BOX,EVENT_INFO1_BOX,EVENT_INFO2_EAR_CLOSE_OUT,0);
                 }
 #endif
-			    device_msg_send(CAP_SET_BOX_STATE, &inout_state, 1);
+                device_msg_send(CAP_SET_BOX_STATE, &inout_state, 1);
 			}
 #ifndef USER_STEREO_CFG
             if (inout_state == 0) {
@@ -507,6 +507,12 @@ void ux_inout_handle(bool type, uint8_t inout_state)
     if (true == ux_get_ear_inbox_local_state() && true == ux_get_ear_inbox_peer_state()) {
         audio_control_a2dp_status(type);
     }
+#ifdef PRODUCT_PM136
+    if (ux_get_ear_inbox_local_state() == true && ux_get_ear_inbox_peer_state() == false \
+        && bt_get_ibrt_tws_link_connected() == true && TWS_SLAVE_ROLE == bt_get_tws_role()) {
+            audio_control_a2dp_status(type);
+    }
+#endif
 }
 
 void ux_tws_role_switch_check_handle(void)

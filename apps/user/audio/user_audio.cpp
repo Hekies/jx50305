@@ -542,7 +542,7 @@ void audio_control_a2dp_resume_init(void)
 void audio_control_a2dp_status(uint8_t type)
 {
     if (false == bt_get_bt_connect_status()) {
-       USER_TRACE(1, "[%s] is not connected", __func__);
+        USER_TRACE(1, "[%s] is not connected", __func__);
         return; 
     }
     if (false == audio_get_app_wear_check()) {
@@ -567,6 +567,15 @@ void audio_control_a2dp_status(uint8_t type)
                 user_timer_ctrl_start(AUTO_PLAY_DELAY_TIME, (uint32_t)audio_control_a2dp_process, type, 0, 0);
             }
         }
+#ifdef PRODUCT_PM136
+        if (TWS_SLAVE_ROLE == bt_get_tws_role()) {
+            if (bt_get_ibrt_tws_link_connected() && !ux_tone_wear_status_is_played()) {
+                user_timer_ctrl_start(AUTO_PLAY_DELAY_TIME_TWS, (uint32_t)audio_control_a2dp_process, type, 0, 0);   
+            } else {
+                user_timer_ctrl_start(AUTO_PLAY_DELAY_TIME, (uint32_t)audio_control_a2dp_process, type, 0, 0);
+            }
+        }
+#endif
     }  
 }
 
