@@ -80,22 +80,22 @@ const user_key_cfg g_user_key_default_cfg = {
 const user_key_cfg g_user_key_default_cfg = {
     //left val, rsp
     KEY_PLAY_PAUSE | KEY_ANSWER | KEY_HUNG_UP, 1, // click
-    KEY_NEXT_MUSIC | KEY_DIAL_HUNG_UP | KEY_ANSWER, 1, // double click
+    KEY_NEXT_MUSIC | KEY_ANSWER, 1, // double click
     KEY_LAST_MUSIC | KEY_RESIST_ANSWER, 1, // triple click
     0, 0, // ultra click
     0, 0, // five click
     KEY_VOLUME_DOWN, 1, // long press
-    KEY_RESIST_ANSWER, 1, // long long press
+    0, 1, // long long press
     0, 1, // repeat press
 
     //right val, rsp
     KEY_PLAY_PAUSE | KEY_ANSWER | KEY_HUNG_UP, 1, // click
-    KEY_NEXT_MUSIC | KEY_DIAL_HUNG_UP | KEY_ANSWER, 1, // double click
+    KEY_NEXT_MUSIC | KEY_ANSWER, 1, // double click
     KEY_LAST_MUSIC | KEY_RESIST_ANSWER, 1, // triple click
     0, 0, // ultra click
     0, 0, // five click
     KEY_VOLUME_UP, 1, // long press
-    KEY_VOICE_ASSIST, 1, // long long press
+    0, 1, // long long press
     0, 1, // repeat press
 };
 #endif
