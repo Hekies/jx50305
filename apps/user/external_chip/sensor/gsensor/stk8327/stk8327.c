@@ -22,10 +22,10 @@ static int32_t skt8327_i2c_read(uint8_t reg_addr, uint8_t *data, uint8_t len)
 {
     int32_t ret = 0;
     ret = i2c_read_data(STK8327_SLAVE_ADDR, reg_addr, data, len);
-    // if (ret != 0) {
-    //     GSENSOR_TRACE(0, "stk8327_i2c_read fail ret:%d addr:0x%x\n", ret, reg_addr);
-    // }
-    GSENSOR_TRACE(0, "stk8327_i2c_read ret:%d addr:0x%x data:0x%x \n", ret, reg_addr, data[0]);
+    if (ret != 0) {
+        GSENSOR_TRACE(0, "stk8327_i2c_read fail ret:%d addr:0x%x\n", ret, reg_addr);
+    }
+    // GSENSOR_TRACE(0, "stk8327_i2c_read ret:%d addr:0x%x data:0x%x \n", ret, reg_addr, data[0]);
     return ret;
 }
 
@@ -33,10 +33,10 @@ static int32_t skt8327_i2c_write(uint8_t reg_addr, uint8_t data)
 {
     int32_t ret = 0;
     ret = i2c_write_data(STK8327_SLAVE_ADDR, reg_addr, &data, 1);
-    // if (ret != 0) {
-    //     GSENSOR_TRACE(0, "stk8327_i2c_write fail ret:%d addr:0x%x\n", ret, reg_addr);
-    // }
-    GSENSOR_TRACE(0, "stk8327_i2c_write ret:%d addr:0x%x data:0x%x\n", ret, reg_addr, data);
+    if (ret != 0) {
+        GSENSOR_TRACE(0, "stk8327_i2c_write fail ret:%d addr:0x%x\n", ret, reg_addr);
+    }
+    // GSENSOR_TRACE(0, "stk8327_i2c_write ret:%d addr:0x%x data:0x%x\n", ret, reg_addr, data);
     return ret;
 }
 
