@@ -6,7 +6,7 @@
 #include "beco.h"
 #endif
 
-#define  MED_HEAP_DEBUG
+#define  MED_HEAP_DEBUG 0
 
 // TODO: multi heap and block
 #define MED_HEAP_BLOCK_MAX_NUM  (3)
@@ -45,7 +45,7 @@ static int med_help_get_index(void *ptr)
         heap_get_info(g_med_heap[index], &info);
         diff_addr = (char *)ptr - (char *)g_med_heap[index];
 
-#ifdef MED_HEAP_DEBUG
+#if MED_HEAP_DEBUG
         TRACE(0, "[%s] index=%d diff_addr=%d", __func__, index, diff_addr);
 #endif
 
@@ -131,7 +131,7 @@ void *med_malloc(size_t size)
         }
     }
 
-#ifdef MED_HEAP_DEBUG
+#if MED_HEAP_DEBUG
     TRACE(0, "[%s] index=%d size=%d user=%p", __func__, index, size, __builtin_return_address(0));
 #endif
 
@@ -204,7 +204,7 @@ void med_memory_info(size_t *total,
         *used += _used;
         *max_used += _max_used;
 
-#ifdef MED_HEAP_DEBUG
+#if MED_HEAP_DEBUG
         TRACE(0, "[%s] %d: g_med_heap=%p size=%d", __func__, i, g_med_heap[i], _total);
 #endif
     }
@@ -255,7 +255,7 @@ void *heap_malloc_align(multi_heap_handle_t heap, size_t size, size_t align)
             // Calculate the offset and store it behind our aligned pointer
             *((offset_t*)ptr - 1) = (offset_t)((uintptr_t)ptr - (uintptr_t)p);
 
-#ifdef MED_HEAP_DEBUG
+#if MED_HEAP_DEBUG
             TRACE(0, "%s origin %p(aligned to %d) real %p", __func__, p, align, ptr);
 #endif
         }
@@ -274,7 +274,7 @@ void heap_free_align(multi_heap_handle_t heap, void *ptr)
      * Once we have the offset, we can get our original pointer and call free
      */
     void* p = (void*)((uint8_t*)ptr - offset);
-#ifdef MED_HEAP_DEBUG
+#if MED_HEAP_DEBUG
     TRACE(0, "%s %p real %p", __func__, ptr, p);
 #endif
     heap_free(heap, p);

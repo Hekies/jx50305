@@ -40,6 +40,8 @@
 #define OUTPUT_1CHANNELS   (1u)
 #define OUTPUT_2CHANNELS    (2u)
 
+#define DOLBY_CUSTOMER_DEBUG 0
+
 static lwh_init_info init_info;
 static lwh_state *lwh;
 static uint8_t *scratch_memory = NULL;
@@ -104,12 +106,16 @@ void dolby_audio_process(uint8_t *pcm_in, uint8_t *pcm_out, uint32_t pcm_in_leng
 	if(1)//(dolby_role == 0)
 	{
 		lwh_process(lwh,BLOCK_NUM, &input, &output, LWH_OUTPUT_FORMAT_LEFT,scratch_memory);
+#if DOLBY_CUSTOMER_DEBUG
 		TRACE(0,"[LWH_process] slave ");
+#endif
 	}
 	else
 	{
 		lwh_process(lwh,BLOCK_NUM,&input,&output,LWH_OUTPUT_FORMAT_LEFT, scratch_memory);
+#if DOLBY_CUSTOMER_DEBUG
 		TRACE(0,"[LWH_process] master ");
+#endif
 	}
 #endif
 
