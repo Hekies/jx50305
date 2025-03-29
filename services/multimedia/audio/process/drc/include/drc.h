@@ -3,7 +3,7 @@
 
 #include <stdint.h>
 
-#define MAX_SAMPLE_RATE (48000)
+#define MAX_SAMPLE_RATE (96000)
 
 #define MAX_DRC_FILTER_CNT_SUPPORT 2
 

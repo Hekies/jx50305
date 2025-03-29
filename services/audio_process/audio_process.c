@@ -72,10 +72,9 @@ Audio Flow:
 #include "a2dp_decoder.h"
 #include "dynamic_eq.h"
 #include "app_bt_stream.h"
+#include "user_audio.h"
 
-
-
-#ifdef DOLBY_AUDIO_DAW_ENABLE//DOLBY_AUDIO_ENABLE
+#ifdef DOLBY_AUDIO_DAW_ENABLE
 #include "example.h"
 #include "lwh.h"
 #include "app_audio.h"
@@ -244,6 +243,9 @@ extern FIR_CFG_T audio_eq_hw_fir_adaptive_eq_cfg;
 
 #ifdef __AUDIO_DRC__
 extern const DrcConfig audio_drc_cfg;
+#ifdef SDK_WITH_USER_PROGRAM
+extern const DrcConfig audio_drc_cfg_bypass;
+#endif /*SDK_WITH_USER_PROGRAM*/
 #endif
 
 #ifdef __AUDIO_DYNAMIC_BOOST__
@@ -343,7 +345,10 @@ extern const BassEnhancerConfig audio_bass_enhancer_cfg;
 StereoSurroundState * stereo_surround_st = NULL;
 #endif
 
-#define  AUDIO_MEMORY_SIZE (AUDIO_DRC_NEEDED_SIZE + AUDIO_LIMITER_NEEDED_SIZE + AUDIO_REVERB_NEEDED_SIZE + AUDIO_STEREO_SORROUNDING_NEEDED_SIZE + AUDIO_BASS_ENHANCER_NEEDED_SIZE + + AUDIO_DYNAMIC_BOOST_NEEDED_SIZE + AUDIO_DYNAMIC_EQ_NEEDED_SIZE + AUDIO_DOBLEY_NEEDED_SIZE)
+#define AUDIO_MEMORY_CUSTOMER_SIZE (1024*15)
+#define AUDIO_MEMORY_SIZE (AUDIO_DRC_NEEDED_SIZE + AUDIO_LIMITER_NEEDED_SIZE + AUDIO_REVERB_NEEDED_SIZE + \
+                            AUDIO_STEREO_SORROUNDING_NEEDED_SIZE + AUDIO_BASS_ENHANCER_NEEDED_SIZE + \
+                            AUDIO_DYNAMIC_BOOST_NEEDED_SIZE + AUDIO_DYNAMIC_EQ_NEEDED_SIZE + AUDIO_DOBLEY_NEEDED_SIZE + AUDIO_MEMORY_CUSTOMER_SIZE)
 #ifdef DIRAC_AUDIO_ENABLE
 #define DIRAC_SIZE (1024*48)
 #undef AUDIO_MEMORY_SIZE
@@ -1345,9 +1350,26 @@ int SRAM_TEXT_LOC audio_process_run(uint8_t *buf, uint32_t len)
         audio_process.drc_update =false;
 	}
 #endif
-
+#ifdef SDK_WITH_USER_PROGRAM
+    if (audio_drc_run_flag_get() == 1) {
+        if (audio_process_get_drc_bypass() == 0) {
+            drc_set_config(audio_process.drc_st, &audio_drc_cfg);
+            TRACE(TR_LEVEL_DEBUG, "drc open drc_bypass = %d drc_flag = %d", audio_process_get_drc_bypass(), audio_drc_run_flag_get());
+            audio_process_set_drc_bypass(1);
+        }
+        drc_process(audio_process.drc_st, buf, pcm_len);
+    } else {
+        if(audio_process_get_drc_bypass() == 1) {
+            drc_set_config(audio_process.drc_st, &audio_drc_cfg_bypass);
+            TRACE(TR_LEVEL_DEBUG, "drc close drc_bypass = %d drc_flag = %d", audio_process_get_drc_bypass(), audio_drc_run_flag_get());
+            audio_process_set_drc_bypass(0);
+        }
+        drc_process(audio_process.drc_st, buf, pcm_len);
+    }
+#else
 	drc_process(audio_process.drc_st, buf, pcm_len);
 #endif
+#endif /*SDK_WITH_USER_PROGRAM*/
 
     // int32_t m_time = hal_fast_sys_timer_get();
 #ifdef __AUDIO_LIMITER__

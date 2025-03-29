@@ -27,6 +27,7 @@ typedef enum {
     APP_AUDIO_FIR,
     APP_AUDIO_FIR_COEF,
 #endif
+    APP_AUDIO_DOLBY,
     APP_AUDIO_MAX,
 }APP_AUDIO_CFG_E;
 

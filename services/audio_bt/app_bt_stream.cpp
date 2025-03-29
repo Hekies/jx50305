@@ -2655,8 +2655,8 @@ static enum APP_SYSFREQ_FREQ_T sbc_player_reselect_freq(
 #if defined(A2DP_LDAC_ON)
     if ((codec_type == BT_A2DP_CODEC_TYPE_NON_A2DP)
         && (nonType == BT_A2DP_CODEC_NONE_TYPE_LDAC)){
-        if (freq < APP_SYSFREQ_104M) {
-            freq = APP_SYSFREQ_104M;
+        if (freq < APP_SYSFREQ_208M) {
+            freq = APP_SYSFREQ_208M;
         }
 #if defined(__VIRTUAL_SURROUND__) || defined(__VIRTUAL_SURROUND_CP__) || defined(__VIRTUAL_SURROUND_HWFIR__) || defined(__VIRTUAL_SURROUND_STEREO__)
         stereo_surround_ldac = 1;
@@ -2708,7 +2708,7 @@ static enum APP_SYSFREQ_FREQ_T sbc_player_reselect_freq(
 #ifdef DIRAC_AUDIO_ENABLE 
     freq = APP_SYSFREQ_208M;
 #endif
-
+    TRACE(0, "[444] %d", freq);
     return freq;
 }
 

@@ -45,6 +45,7 @@ ccflags-y := \
 	-Iservices/audio_bt/ \
 	-Ibthost/service/ble_app_new/inc \
 	-Imultimedia/inc/audio/process/psap/include \
+	-Iapps/user/audio\
 	-Iservices/multimedia/audio/process/dynamic_boost/include
 	
 ifeq ($(DIRAC_AUDIO_ENABLE),1)

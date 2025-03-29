@@ -80,6 +80,12 @@ static uint8_t aps_enable = 0;
 static uint8_t sco_to_a2dp_mute_flag = 0;
 static uint8_t mute_cnt = 0;
 static uint8_t data_cnt = 0;
+
+static uint8_t delay_open_dolby_flag = 0;
+static int32_t drc_run_flag = 1; //drc run flag
+static uint8_t drc_bypass_flag = 0;
+static uint8_t is_switch_dobly_mute_flag = 0; //switch dolby mute music
+
 #define AUDIO_SCO_TO_A2DP_MUTE_TIME_MS 2500
 void audio_set_sco_to_a2dp_mute_flag(uint8_t flag)
 {
@@ -650,7 +656,6 @@ uint8_t audio_get_spatial_audio_is_match(uint8_t id)
     }
 }
 
-
 void audio_virtual_surround_set_process(uint8_t onoff)
 {
 #ifdef PROVISIONAL_SYSFREQ_BOOST
@@ -672,10 +677,34 @@ void audio_virtual_surround_set_process(uint8_t onoff)
     app_user_nv_set_audio_cfg(APP_AUDIO_VIRTUAL, &onoff, 1);
 }
 
+void audio_drc_run_flag_set(int32_t flag)
+{
+    drc_run_flag = flag;
+}
+
+int32_t audio_drc_run_flag_get(void)
+{
+    return drc_run_flag;
+}
+
 void audio_sound_algorithms_init(void)
 {
     uint8_t virtual_onoff = app_user_nv_get_audio_cfg(APP_AUDIO_VIRTUAL, NULL, 0);
     uint8_t dynamic_onoff = app_user_nv_get_audio_cfg(APP_AUDIO_DYNAMIC_ONOFF, NULL, 0);
+#ifdef PRODUCT_PM136
+    uint8_t dolby_state = app_user_nv_get_audio_cfg(APP_AUDIO_DOLBY, NULL, 0);
+    if (dolby_state == 0x01) {
+        audio_process_set_drc_bypass(1);
+        audio_drc_run_flag_set(0);
+        audio_set_delay_open_dolby_flag(1);
+        USER_TRACE(TR_LEVEL_DEBUG, "[%s] dolby is open ,drc bypass!", __func__);
+    } else {
+        audio_process_set_drc_bypass(0);
+        audio_drc_run_flag_set(1);
+        audio_set_delay_open_dolby_flag(0);
+        USER_TRACE(TR_LEVEL_DEBUG, "[%s] dolby is close ,drc no bypass!", __func__);
+    }
+#endif
 #ifdef PRODUCT_NT24232
     if (0 == audio_get_nv_eq_mode() || 6 == audio_get_nv_eq_mode()) {
         audio_dirac_set_enable(1);
@@ -693,6 +722,9 @@ void audio_sound_algorithms_init(void)
 
     adapter_audio_update_eq_cfg();
     adapter_audio_dynamic_boost_switch(dynamic_onoff);
+#ifdef PRODUCT_PM136
+    adapter_audio_dolby_switch(dolby_state);
+#endif
     if (0x01 == dynamic_onoff) {
         adapter_audio_dynamic_boost_set_level(audio_get_nv_dynamic_level());
     } else {
@@ -950,9 +982,80 @@ uint8_t audio_set_a2dp_volume_default(uint8_t cur_volume, uint8_t device_id)
         user_tws_msg_send(TWS_MSG_RESTORE_FACTORY, 0, NULL);
 #endif
 		cur_volume = ABS_VOLUME_DEFAULT;
-	    TRACE(0,"---abs vol to %d---", ABS_VOLUME_DEFAULT);
+        TRACE(0,"---abs vol to %d---", ABS_VOLUME_DEFAULT);
         user_timer_ctrl_stop((uint32_t)adapter_audio_set_a2dp_current_abs_volume);
         user_timer_ctrl_start(500, (uint32_t)adapter_audio_set_a2dp_current_abs_volume, device_id, ABS_VOLUME_DEFAULT, 0);   
     }
     return cur_volume;
+}
+
+void audio_set_delay_open_dolby_flag(uint8_t flag)
+{
+    delay_open_dolby_flag = flag;
+}
+
+uint8_t audio_get_delay_open_dolby_flag(void)
+{
+    return delay_open_dolby_flag;
+}
+
+static void app_dolby_process_handle(void)
+{
+    audio_set_delay_open_dolby_flag(1);
+}
+
+void audio_process_set_drc_bypass(uint8_t bypass)
+{
+    drc_bypass_flag = bypass;
+}        
+
+uint8_t audio_process_get_drc_bypass(void)
+{
+    return drc_bypass_flag;
+}
+
+static void app_drc_process_handle(uint8_t onoff)
+{
+    if (onoff == 1) {
+        audio_drc_run_flag_set(0);
+    } else {
+        audio_drc_run_flag_set(1);
+    }
+}
+
+void audio_set_switch_dobly_mute_flag(uint8_t flag)
+{
+    is_switch_dobly_mute_flag = flag;
+}
+
+uint8_t audio_get_switch_dobly_mute_flag(void)
+{
+    return is_switch_dobly_mute_flag;
+}
+
+void audio_dolby_set_process(uint8_t onoff)
+{
+#if 1
+    TRACE(TR_LEVEL_INFO, "[%s] onoff:0x%x", __func__, onoff);
+    app_user_nv_set_audio_cfg(APP_AUDIO_DOLBY, &onoff, 1);
+    if (onoff == 0x01) {
+        // audio_set_switch_dobly_mute_flag(1); //开关杜比时静音音乐
+        // ux_tone_enable_dolby_lwh_process();
+        adapter_audio_dolby_switch(0x01);//杜比算法标志位
+        adapter_audio_update_eq_cfg();
+        //先屏蔽关闭drc之前的几包数据在去开drc 为了开杜比时有一声杂音
+        user_timer_ctrl_stop((uint32_t)app_drc_process_handle);
+        user_timer_ctrl_start(300, (uint32_t)app_drc_process_handle, onoff, 0, 0);
+        //延时跑杜比算法的标志，在drc关闭之后开 为了app设置杜比手势杜比状态设置不及时新加一个标志位
+        user_timer_ctrl_stop((uint32_t)app_dolby_process_handle);
+        user_timer_ctrl_start(1300, (uint32_t)app_dolby_process_handle, 0, 0, 0);
+    } else {
+        // audio_set_switch_dobly_mute_flag(1); //开关杜比时静音音乐
+        // ux_tone_disable_dolby_lwh_process();
+        adapter_audio_dolby_switch(0x00);
+        adapter_audio_update_eq_cfg();
+        audio_set_delay_open_dolby_flag(0);
+        audio_drc_run_flag_set(1);
+    }
+#endif
 }

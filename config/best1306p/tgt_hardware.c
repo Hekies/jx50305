@@ -1664,16 +1664,26 @@ const IIR_CFG_T * const POSSIBLY_UNUSED audio_eq_hw_iir_cfg_list[EQ_HW_IIR_LIST_
     &audio_eq_hw_iir_cfg,
 };
 
+#ifdef SDK_WITH_USER_PROGRAM
+const DrcConfig audio_drc_cfg_bypass = {
+    .knee = 0,
+    .filter_type = {-1, -1},
+    .band_num = 0,
+    .look_ahead_time = 10,
+    .band_settings = {}
+};
+#endif
+
 const DrcConfig audio_drc_cfg = {
-     .knee = 3,
-     .filter_type = {14, -1},
-     .band_num = 2,
-     .look_ahead_time = 10,
-     .band_settings = {
-         {-20, 0, 2, 3, 3000, 1},
-         {-20, 0, 2, 3, 3000, 1},
-     }
- };
+    .knee = 0,
+    .filter_type = {9, -1},
+    .band_num = 2,
+    .look_ahead_time = 10,
+    .band_settings = {
+        {-12, 0, 100, 3, 1000, 0.125},
+        {-5, 0, 100, 3, 1000, 0.125},
+    }
+};
 
 const LimiterConfig audio_limiter_cfg = {
     .knee = 2,

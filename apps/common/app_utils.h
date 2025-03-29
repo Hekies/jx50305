@@ -50,6 +50,9 @@ extern "C" {
 #define APP_SYSFREQ_USER_SMP_PAIRING        APP_SYSFREQ_USER_APP_24
 #define APP_SYSFREQ_USER_ADA_IIR            APP_SYSFREQ_USER_APP_25
 #define APP_SYSFREQ_USER_CAPSENSOR          APP_SYSFREQ_USER_APP_26
+#ifdef SDK_WITH_USER_PROGRAM
+#define APP_SYSFREQ_USER_DOLBY              APP_SYSFREQ_USER_CAPSENSOR              //CAPSENSOR UNUSE
+#endif
 
 /*
  * Pseudo user, if one of user is belong to qos(quality of service) user,

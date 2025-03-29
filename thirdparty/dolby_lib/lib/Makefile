@@ -35,6 +35,7 @@ subdir-ccflags-y +=  \
     -Iapps/audioplayers/a2dp_decoder\
     -Iutils/cqueue\
     -Iapps/user/adapter/audio\
+    -Iapps/user/audio\
     -Iservices/multimedia/audio/process/common/include 
 
 subdir-ccflags-y += -Ithirdparty/dolby_lib/inc

@@ -11,6 +11,7 @@
 #include "dlb_buffer.h"
 #include "a2dp_decoder.h"
 #include "adapter_audio.h"
+#include "user_audio.h"
 
 #ifdef BOATUI_TWS_EN
 #include "twsui_comm.h"
@@ -147,8 +148,17 @@ static void inline spatial_audio_convert_32bit_to_24bit(int32_t* dst, const int3
 	}
 }
 
+static void app_dolby_sysfreq_set(enum APP_SYSFREQ_FREQ_T freq)
+{
+    app_sysfreq_req(APP_SYSFREQ_USER_DOLBY, freq);
+}
+
 void dolby_audio_alog_process(uint8_t* buf, uint32_t len)
 {
+    if (!audio_get_delay_open_dolby_flag()) {
+        app_dolby_sysfreq_set(HAL_CMU_FREQ_32K);
+        return;
+    }
 #ifdef A2DP_LDAC_ON
 	if (adapter_audio_get_codec_type() == A2DP_AUDIO_CODEC_TYPE_LDAC) {
 #if DOLBY_CUSTOMER_DEBUG
@@ -166,7 +176,7 @@ void dolby_audio_alog_process(uint8_t* buf, uint32_t len)
 
 void dolby_audio_init(uint32_t sample_rate)
 {
-#ifdef A2DP_LDAC_ON
+#if 0//def A2DP_LDAC_ON
 	if (adapter_audio_get_codec_type() == A2DP_AUDIO_CODEC_TYPE_LDAC) {
 #if DOLBY_CUSTOMER_DEBUG
 		TRACE(0, "LDAC codec type, no dolby audio process");
@@ -181,8 +191,6 @@ void dolby_audio_init(uint32_t sample_rate)
 	app_sysfreq_req(APP_SYSFREQ_USER_APP_0, APP_SYSFREQ_208M);
 
 	app_audio_set_eq(7);
-
-	 //apps_boat_audio_set_channel(true);
 
 	if (persistent_memory == NULL) {
 		init_info.sample_rate = sample_rate;
@@ -209,9 +217,9 @@ void dolby_audio_init(uint32_t sample_rate)
 	}
 
 	dolby_init_flag = 1;
+	app_sysfreq_req(APP_SYSFREQ_USER_APP_0, APP_SYSFREQ_32K);
 }
 
-        
 void dolby_mode_set(uint8_t mode)
 {
 	TRACE(1,"[DOLBY]dolby_mode_set22, mode = %d",  mode);
@@ -285,31 +293,3 @@ void dolby_audio_deinit(void)
 
 #endif
 
-void audio_dolby_set_process(uint8_t onoff)
-{
-#if 0
-#if DOLBY_CUSTOMER_DEBUG
-    TRACE(3,"[%s] onoff:0x%x", __func__, onoff);
-#endif
-    app_user_nv_set_audio_cfg(APP_AUDIO_DOLBY, &onoff, 1);
-    if (onoff == 0x01) {
-        audio_set_switch_dobly_mute_flag(1); //开关杜比时静音音乐
-        ux_tone_enable_dolby_lwh_process();  //杜比算法标志位
-        adapter_audio_dolby_switch(0x01);
-        adapter_audio_update_eq_cfg();
-        //先屏蔽关闭drc之前的几包数据在去开drc 为了开杜比时有一声杂音
-        user_timer_ctrl_stop((uint32_t)app_drc_process_handle);
-        user_timer_ctrl_start(300, (uint32_t)app_drc_process_handle, onoff, 0, 0);
-        //延时跑杜比算法的标志，在drc关闭之后开 为了app设置杜比手势杜比状态设置不及时新加一个标志位
-        user_timer_ctrl_stop((uint32_t)app_dolby_process_handle);
-        user_timer_ctrl_start(1300, (uint32_t)app_dolby_process_handle, 0, 0, 0);
-    } else {
-        audio_set_switch_dobly_mute_flag(1); //开关杜比时静音音乐
-        ux_tone_disable_dolby_lwh_process();
-        adapter_audio_dolby_switch(0x00);
-        adapter_audio_update_eq_cfg();
-        audio_set_delay_open_dolby_flag(0);
-        audio_drc_run_flag_set(1);
-    }
-#endif
-}
