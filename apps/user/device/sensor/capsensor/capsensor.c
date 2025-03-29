@@ -205,7 +205,6 @@ void cap_get_wear_diff_data(CAPSENSOR_WEAR_DIFF_DATA_T *buff)
 void factory_cap_get_wear_clearance_data(uint8_t *data, uint8_t *len)
 {
     CAPSENSOR_WEAR_CLEARANCE_DATA_T wear_data_buf = {0};
-    char str[35]={0};
     cap_wear_clearance_test();
     TRACE(0, "%s timer_start",__func__);
     while(user_cal_id_product_mode_get_val() != CAL_ID_PRODUCT_TEST_MODE_FINISH)
@@ -215,17 +214,17 @@ void factory_cap_get_wear_clearance_data(uint8_t *data, uint8_t *len)
     }
     TRACE(0, "%s timer_over",__func__);
     cap_get_wear_clearance_data(&wear_data_buf);
-    sprintf(str, "DETECT0:%d_REFERENCE0:%d", 
-    wear_data_buf.wear_clearance_data[1], wear_data_buf.wear_clearance_data[0]);
-    memcpy(data+2, str, strlen(str)); 
-    *len = strlen(str)+2;
+    memcpy(data+2, &wear_data_buf.wear_clearance_data[1],  4);
+    memcpy(data+6, &wear_data_buf.wear_clearance_data[0],  4);
+    memcpy(data+10, &wear_data_buf.wear_clearance_data[3], 4);
+    memcpy(data+14, &wear_data_buf.wear_clearance_data[2], 4);
+    *len = 18;   
     return;
 }
 
 void factory_cap_get_wear_diff_data(uint8_t *data, uint8_t *len)
 {
     CAPSENSOR_WEAR_DIFF_DATA_T diff_buff = {0};
-    char str[150]={0};
     cap_wear_diff_test();
     TRACE(0, "%s timer_start",__func__);
     while(user_cal_id_product_mode_get_val() != CAL_ID_PRODUCT_TEST_MODE_FINISH)
@@ -235,14 +234,33 @@ void factory_cap_get_wear_diff_data(uint8_t *data, uint8_t *len)
     }
     TRACE(0, "%s timer_over",__func__);
     cap_get_wear_diff_data(&diff_buff);
-    sprintf(str, "OFFSET0:%d_NOISE0:%d_DIFF0:%d_SNR0:%d_DETECT0:%d_REFERENCE0:%d_BASELINE_P:%d,%d,%d,%d,%d,%d,%d,%d_BASELINE_N:%d,%d,%d,%d", 
-            diff_buff.wear_diff_data.wear_offset0,diff_buff.wear_diff_data.wear_noise0, diff_buff.wear_diff_data.wear_diff0,
-            diff_buff.wear_diff_data.wear_snr0,diff_buff.cap_wear_fac_data[1], diff_buff.cap_wear_fac_data[0],
-            diff_buff.baseline_value_p[0],diff_buff.baseline_value_p[1], diff_buff.baseline_value_p[2], diff_buff.baseline_value_p[3],
-            diff_buff.baseline_value_p[4],diff_buff.baseline_value_p[5], diff_buff.baseline_value_p[6], diff_buff.baseline_value_p[7],
-            diff_buff.baseline_value_n[0],diff_buff.baseline_value_n[1], diff_buff.baseline_value_n[2], diff_buff.baseline_value_n[3]); 
-    memcpy(data+2, str, strlen(str));    
-    *len =  strlen(str)+2;
+    memcpy(data+2, &diff_buff.wear_diff_data.wear_offset0,  4);
+    memcpy(data+6, &diff_buff.wear_diff_data.wear_offset1,  4);
+    memcpy(data+10, &diff_buff.wear_diff_data.wear_noise0,  4);
+    memcpy(data+14, &diff_buff.wear_diff_data.wear_noise1,  4);
+    memcpy(data+18, &diff_buff.wear_diff_data.wear_diff0,  4);
+    memcpy(data+22, &diff_buff.wear_diff_data.wear_diff1,  4);
+    memcpy(data+18, &diff_buff.wear_diff_data.wear_snr0,  4);
+    memcpy(data+22, &diff_buff.wear_diff_data.wear_snr1,  4);
+    memcpy(data+26, &diff_buff.cap_wear_fac_data[1],  4);
+    memcpy(data+30, &diff_buff.cap_wear_fac_data[3],  4);
+    memcpy(data+34, &diff_buff.cap_wear_fac_data[0],  4);
+    memcpy(data+38, &diff_buff.cap_wear_fac_data[2],  4);
+    memcpy(data+42, &diff_buff.wear_diff_data.wear_snr_result,  1);
+    memcpy(data+43, &diff_buff.wear_diff_data.wear_diff_result,  1);
+    memcpy(data+44, &diff_buff.baseline_value_p[0],  4);
+    memcpy(data+48, &diff_buff.baseline_value_p[1],  4);
+    memcpy(data+52, &diff_buff.baseline_value_p[2],  4);
+    memcpy(data+56, &diff_buff.baseline_value_p[3],  4);
+    memcpy(data+60, &diff_buff.baseline_value_p[4],  4);
+    memcpy(data+64, &diff_buff.baseline_value_p[5],  4);
+    memcpy(data+68, &diff_buff.baseline_value_p[6],  4);
+    memcpy(data+72, &diff_buff.baseline_value_p[7],  4);
+    memcpy(data+76, &diff_buff.baseline_value_n[0],  4);
+    memcpy(data+80, &diff_buff.baseline_value_n[1],  4);
+    memcpy(data+84, &diff_buff.baseline_value_n[2],  4);
+    memcpy(data+88, &diff_buff.baseline_value_n[3],  4);
+    *len = 92;
     return;
 }
 #endif
@@ -360,18 +378,11 @@ uint32_t cap_msg_handle(uint8_t type, uint8_t *value, uint8_t len)
 #endif
         case CAP_WEAR_CLEARANCE_RSP:
             {
-                capsensor_wear_cal_data cap_wear_cal_data;
                 int cal_wear_data_buf[4];
-                uint32_t baseline_value_p[8] = {0}, baseline_value_n[4] = {0};
-                capsensor_get_wear_cal_data(&cap_wear_cal_data);
                 capsensor_get_wear_clearance_cal_data(cal_wear_data_buf);
-                capsensor_driver_baseline_reg_read(baseline_value_p, baseline_value_n);
                 CAP_TRACE(0, "CAP_WEAR_CLEARANCE_RSP: %d  %d  %d  %d", cal_wear_data_buf[0], cal_wear_data_buf[1], \
                             cal_wear_data_buf[2], cal_wear_data_buf[3]);
                 user_cal_id_product_mode_set_val(CAL_ID_PRODUCT_TEST_MODE_FINISH);
-                app_odm_factory_set_offset(cap_wear_cal_data.wear_offset0, cap_wear_cal_data.wear_offset1);
-                app_user_data_offset_save(cap_wear_cal_data.wear_offset0, cap_wear_cal_data.wear_offset1);
-                app_odm_factory_baseline_value_write_to_flash(baseline_value_p, baseline_value_n);
             }
             break;
         case CAP_TOUCH_PRODUCT:

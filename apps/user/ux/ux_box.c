@@ -812,8 +812,8 @@ void ux_receive_from_box(uint8_t *data, uint8_t lenth)
     BOX_ERROE_CODE_T ret = ux_box_data_decode_handle(data, lenth, &receive_box);
     if (ret == BOX_CMD_OK) {
         BOX_ANALYSIS_TYPE_T send_box;
-        uint8_t buf[150];
-        uint8_t pdata[150];
+        uint8_t buf[100];
+        uint8_t pdata[100];
         uint8_t len = 0;
         bool result = false;
 
