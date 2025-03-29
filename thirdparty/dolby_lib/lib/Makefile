@@ -32,6 +32,9 @@ subdir-ccflags-y +=  \
     -Ibthost/adapter/inc/bt/hid \
     -Ibthost/adapter/inc/bt \
     -Iplatform/hal \
+    -Iapps/audioplayers/a2dp_decoder\
+    -Iutils/cqueue\
+    -Iapps/user/adapter/audio\
     -Iservices/multimedia/audio/process/common/include 
 
 subdir-ccflags-y += -Ithirdparty/dolby_lib/inc

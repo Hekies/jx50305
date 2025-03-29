@@ -323,6 +323,11 @@ typedef bool (*app_bt_sco_switch_trigger_t)(void);
 void app_bt_sco_switch_trigger_init(app_bt_sco_switch_trigger_t sco_switch_trigger);
 
 void app_bt_sco_switch_trigger_deinit(void);
+
+#ifdef SDK_WITH_USER_PROGRAM
+uint32_t a2dp_get_codec_type(void);
+#endif
+
 #ifdef __cplusplus
 }
 #endif

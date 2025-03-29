@@ -164,6 +164,8 @@ ccflags-y += \
     -Iservices/ble_audio_core/inc \
     -Iservices/nv_section/userdata_section \
     -Ibthost/porting \
+    -Ibthost/stack/bt_if/inc \
+    -Iutils/cqueue\
     -Ibthost/stack/common/patch
 
 CFLAGS_bt_if.o += -DBESLIB_INFO=$(BESLIB_INFO)

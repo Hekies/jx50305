@@ -35,7 +35,3 @@ endif
 ifeq ($(MASS_DATA_DOT_ENABLED),1)
 ccflags-y += -Iapps/user/ux/ux_mass_data_dot
 endif
-
-ifeq ($(USER_DOLBY_CFG), 1)
-obj-y += dolby/
-endif

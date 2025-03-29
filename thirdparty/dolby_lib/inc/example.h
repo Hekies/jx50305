@@ -17,6 +17,11 @@ enum{
     DOLBY_MODE_MAX
 };
 
+typedef enum
+{
+    DOLBY_DISABLE = 0,
+    DOLBY_ENABLE,
+} DOLBY_STATE_t;
 
 void dolby_audio_init(uint32_t sample_rate);
 void dolby_lwh_onoff(uint8_t sta);
@@ -25,6 +30,10 @@ void dolby_mode_set(uint8_t mode);
 void dolby_audio_free(void);
 void dolby_lwh_init(void);
 void dolby_audio_deinit(void);
+
+void app_set_dolby_lwh_state(DOLBY_STATE_t state);
+DOLBY_STATE_t app_get_dolby_lwh_state(void);
+
 #endif
 
 #ifdef __cplusplus

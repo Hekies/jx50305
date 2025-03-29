@@ -1418,7 +1418,7 @@ int SRAM_TEXT_LOC audio_process_run(uint8_t *buf, uint32_t len)
         ASSERT(0, "[%s] sw_ch_num(%d) or hw_ch_num(%d) is invalid", __FUNCTION__, audio_process.sw_ch_num, audio_process.hw_ch_num);
     }
 
-#ifdef DOLBY_AUDIO_DAW_ENABLE//DOLBY_AUDIO_ENABLE
+#ifdef DOLBY_AUDIO_DAW_ENABLE
 	dolby_audio_alog_process(buf,pcm_len);
 #endif
 
@@ -1660,14 +1660,8 @@ int audio_process_open(enum AUD_SAMPRATE_T sample_rate, enum AUD_BITS_T sample_b
 #endif
 #endif
 
-#ifdef DOLBY_AUDIO_DAW_ENABLE//DOLBY_AUDIO_ENABLE
-	//if(uictl.dolby_onoff_sta)
-	{
-		#if 1
-		dolby_audio_init(sample_rate);
-		#endif
-		//dolby_mode_set(uictl.dolby_mode);
-	}
+#ifdef DOLBY_AUDIO_DAW_ENABLE
+    dolby_audio_init(sample_rate);
 #endif
 
 #ifdef __AUDIO_DRC__

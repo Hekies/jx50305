@@ -32,6 +32,9 @@
 #if defined (VOICE_ASSIST_CUSTOM_LEAK_DETECT)
 #include "app_voice_assist_custom_leak_detect.h"
 #endif
+#ifdef DOLBY_AUDIO_ENABLE
+#include "example.h"
+#endif
 #if defined(__VIRTUAL_SURROUND__) || defined(__VIRTUAL_SURROUND_CP__) || defined(__VIRTUAL_SURROUND_HWFIR__) || defined(__VIRTUAL_SURROUND_STEREO__)
 extern "C" int32_t stereo_surround_status;
 extern "C" int32_t audio_process_stereo_surround_onoff(int32_t onoff);
@@ -85,17 +88,15 @@ int adapter_audio_bass_enhancer_get_switch(void)
 int adapter_audio_dolby_get_switch(void)
 {
 #ifdef DOLBY_AUDIO_ENABLE
-    return false;
-    // return app_get_dolby_lwh_state();
-#else
-    return false;
+    return app_get_dolby_lwh_state();
 #endif
+
 }
 
 void adapter_audio_dolby_switch(bool onoff)
 {
 #ifdef DOLBY_AUDIO_ENABLE
-    // app_set_dolby_lwh_state((DOLBY_STATE_t)onoff);
+    app_set_dolby_lwh_state((DOLBY_STATE_t)onoff);
 #endif
 }
 
@@ -152,13 +153,13 @@ void adapter_audio_freq_change_process(uint32_t freq)
 #endif
 }
 
+/**
+ * @brief 获取音频编解码器类型
+ * @return 返回表示音频编解码器类型的uint32_t值
+ */
 uint32_t adapter_audio_get_codec_type(void)
 {
-#ifdef PRODUCT_PM136
-    return 1;
-#else
     return a2dp_get_codec_type();
-#endif
 }
 
 uint32_t adapter_audio_get_sample_rate(void)

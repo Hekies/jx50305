@@ -9064,3 +9064,53 @@ void app_bt_sco_switch_trigger_deinit()
     sco_switch_trigger_check = NULL;
 }
 
+#ifdef SDK_WITH_USER_PROGRAM
+uint32_t a2dp_get_codec_type(void)
+{
+    uint32_t a2dp_audio_codec_type = A2DP_AUDIO_CODEC_TYPE_SBC;
+    uint32_t codec_type = 0;
+    POSSIBLY_UNUSED uint32_t nonType = 0;
+    uint8_t current_device_id = app_bt_audio_get_curr_a2dp_device();
+
+    codec_type = bta_get_curr_a2dp_codec_type();
+    if (app_stream_get_a2dp_non_type_callback) {
+        nonType = app_stream_get_a2dp_non_type_callback(current_device_id);
+    }
+    switch (codec_type)
+    {
+        case BT_A2DP_CODEC_TYPE_SBC:
+            a2dp_audio_codec_type = A2DP_AUDIO_CODEC_TYPE_SBC;
+            break;
+        case BT_A2DP_CODEC_TYPE_MPEG2_4_AAC:
+            a2dp_audio_codec_type = A2DP_AUDIO_CODEC_TYPE_MPEG2_4_AAC;
+            break;
+        case BT_A2DP_CODEC_TYPE_NON_A2DP:
+#ifdef A2DP_SCALABLE_ON
+            a2dp_audio_codec_type = A2DP_AUDIO_CODEC_TYPE_SCALABL;
+#endif
+#ifdef A2DP_LC3_ON
+            a2dp_audio_codec_type = A2DP_AUDIO_CODEC_TYPE_LC3;
+#endif
+#ifdef A2DP_LHDC_ON
+            if (nonType == BT_A2DP_CODEC_NONE_TYPE_LHDC) {
+                a2dp_audio_codec_type = A2DP_AUDIO_CODEC_TYPE_LHDC;
+            } else
+#endif
+#ifdef A2DP_LHDCV5_ON
+            if (nonType == BT_A2DP_CODEC_NONE_TYPE_LHDCV5) {
+                a2dp_audio_codec_type = A2DP_AUDIO_CODEC_TYPE_LHDCV5;
+            } else
+#endif
+#ifdef A2DP_LDAC_ON
+            if (nonType == BT_A2DP_CODEC_NONE_TYPE_LDAC) {
+                a2dp_audio_codec_type = A2DP_AUDIO_CODEC_TYPE_LDAC;
+            }
+#endif
+            break;
+        default:
+            break;
+    }
+    TRACE(0, "a2dp_audio_codec_type = %d", a2dp_audio_codec_type);
+    return a2dp_audio_codec_type;
+}
+#endif

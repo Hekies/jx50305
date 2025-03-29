@@ -28,3 +28,8 @@ ifeq ($(PRODUCT_PM136), 1)
 subdir-ccflags-y += \
 	-Iservices/audio_manager/audio_policy/bredr_policy/inc
 endif
+
+ifeq ($(DOLBY_AUDIO_ENABLE), 1)
+subdir-ccflags-y += \
+	-Ithirdparty/dolby_lib/inc
+endif
