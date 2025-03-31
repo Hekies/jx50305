@@ -195,7 +195,7 @@ void ntc_sample_update(uint16_t value)
 
     if (temperature != g_bat_ntc_temperature) {
         g_bat_ntc_temperature = temperature;
-        device_msg_send(CHG_GET_POWER_STATUS, NULL, 0);
+        device_msg_send(POWER_EVENT_HEART, NULL, 0);
     }
 }
 
