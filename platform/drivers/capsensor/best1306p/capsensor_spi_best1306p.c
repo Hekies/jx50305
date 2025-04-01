@@ -371,9 +371,9 @@ void capsensor_setup_cfg(struct CAPSENSOR_CFG_T * cap_cfg)
     value |= (1 << 1 | 1<<3);
     capsensorif_reg_write(CAP_REG_8C, value);
 
-    // capsensorif_reg_read(CAP_REG_8B, &value);
-    // value = SET_BITFIELD(value, CDC_PD_IDLE_CHAN, 0xFF);
-    // capsensorif_reg_write(CAP_REG_8B, value);
+    capsensorif_reg_read(CAP_REG_8B, &value);
+    value = SET_BITFIELD(value, CDC_PD_IDLE_CHAN, 0xC);
+    capsensorif_reg_write(CAP_REG_8B, value);
 
     capsensorif_reg_read(CAP_REG_92, &value);
     value |= 1 << 4;

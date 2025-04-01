@@ -58,11 +58,11 @@ extern "C" {
 // end touch key
 
 // wear detect
-#define CAP_WEAR_THRESHOLD_HIGH1            70000
+#define CAP_WEAR_THRESHOLD_HIGH1            19500
 #define CAP_WEAR_THRESHOLD_HIGH2            8000
-#define CAP_WEAR_THRESHOLD_LOW1             50000
+#define CAP_WEAR_THRESHOLD_LOW1             10000
 #define CAP_WEAR_THRESHOLD_LOW2             6000
-#define CAP_WEAR_TWOPAD_THRESHOLD1          50000
+#define CAP_WEAR_TWOPAD_THRESHOLD1          10000
 #define CAP_WEAR_TWOPAD_STATE_WIN1          12
 #define CAP_WEAR_EAR_ON_STATE_WIN           15
 #define CAP_WEAR_EAR_OFF_STATE_WIN          12
