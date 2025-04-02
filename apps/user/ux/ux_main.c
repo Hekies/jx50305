@@ -475,9 +475,6 @@ void ux_inout_handle(bool type, uint8_t inout_state)
             power_mass_data_dot_inbox_bat(inout_state);
 #endif
             UX_TRACE(0, "ux_inout_handle local %d", inout_state);
-#ifdef PRODUCT_PM136
-            ux_tws_role_switch_check_handle();
-#endif
 #ifdef ANC_ENABLE
             audio_anc_wear_box(false);
 #endif
@@ -504,6 +501,9 @@ void ux_inout_handle(bool type, uint8_t inout_state)
             return;
         }
     }
+#ifdef PRODUCT_PM136
+    ux_tws_role_switch_check_handle();
+#endif
     if (true == ux_get_ear_inbox_local_state() && true == ux_get_ear_inbox_peer_state()) {
         audio_control_a2dp_status(type);
     }

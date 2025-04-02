@@ -153,9 +153,6 @@ void ux_wear_handle(bool type, uint8_t wear_state)
 #ifndef PRODUCT_PM136
             ux_tone_wear_play(type);
 #endif
-#ifdef PRODUCT_PM136
-            ux_tws_role_switch_check_handle();
-#endif
             if (ux_get_power_off_reason_local() == 0) {
                 audio_control_a2dp_status(type);
             }
@@ -174,7 +171,9 @@ void ux_wear_handle(bool type, uint8_t wear_state)
             return;
         }
     }
-
+#ifdef PRODUCT_PM136
+    ux_tws_role_switch_check_handle();
+#endif
     if ((wear_state != ux_get_ear_wear_peer_state() && type) || (wear_state != ux_get_ear_wear_local_state() && !type)) {
         if (ux_get_ear_wear_local_state() && ux_get_ear_wear_peer_state()) {  //both wear
             device_msg_send(GSR_STATUS_DETECT_START, NULL, 0);
