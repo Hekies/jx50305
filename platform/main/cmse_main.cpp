@@ -32,7 +32,10 @@
 #include "norflash_cfg.h"
 #include <arm_cmse.h>
 #include "cmse/tz_trace_s.h"
-#include "cmse/tz_flash.h"
+
+#ifdef OTA_TZ_ENABLE
+#include "tz_flash.h"
+#endif
 
 #include "partition_ARMCM33.h"
 #include "mpc.h"
@@ -111,6 +114,10 @@ int MAIN_ENTRY(void)
 #endif
 #endif
     hal_trace_open(transport);
+#endif
+
+#ifdef OTA_TZ_ENABLE
+    sec_flash_init(HAL_FLASH_ID_0);
 #endif
 
 #ifdef RTOS

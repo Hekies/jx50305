@@ -181,8 +181,8 @@ extern "C" {
 #if defined(ARM_CMSE) || defined(ARM_CMNS)
 /*MPC: SRAM block size: 0x8000, FLASH block size 0x40000*/
 #ifdef LARGE_SE_RAM
-#define RAM_S_SIZE                              0x00037000
-#define RAM_NSC_SIZE                            0x08000
+#define RAM_S_SIZE                              0x2f000//0x00038000
+#define RAM_NSC_SIZE                            0x1000//0x08000
 #else
 #define RAM_S_SIZE                              0x27000//0x0001f000//0x0002f000//0x0001f000//0x0002f000//0x0003f000//0x0001f000
 #define RAM_NSC_SIZE                            0x01000
@@ -205,7 +205,11 @@ extern "C" {
 #define RAMCPX_BASE                             (RAMX0_BASE + RAM_S_SIZE + RAM_NSC_SIZE)
 #define RAMCPX_SIZE                            0x8C00// 0xC800//0xD000//0x10000
 #define RAMCP_BASE                              (RAM0_BASE + RAM_S_SIZE + RAM_NSC_SIZE + RAMCPX_SIZE)
+#ifdef LARGE_SE_RAM
+#define RAMCP_SIZE                              0x33c00//0x35800//0x2A800//0x25800//0x28000//0x40000
+#else
 #define RAMCP_SIZE                              0x36C00//0x35800//0x2A800//0x25800//0x28000//0x40000
+#endif
 #define RAM_NS_BASE                             (RAMCP_BASE + RAMCP_SIZE)
 #define RAMX_NS_BASE                            (RAMCPX_BASE + RAMCPX_SIZE + RAMCP_SIZE)
 #define RAM_NS_SIZE                             (RAM7_BASE + RAM7_SIZE - RAM_NORM_BASE)

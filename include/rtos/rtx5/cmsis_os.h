@@ -474,12 +474,13 @@ extern const osThreadDef_t os_thread_def_##name
 const osThreadDef_t os_thread_def_##name = \
 { (name), (priority), (instances), (stacksz) }
 #else
-#define osThreadDef(name, priority, instances, stacksz, task_name) \
+#define osThreadExDef(name, priority, instances, stacksz, task_name, tz_module) \
 uint64_t os_thread_def_stack_##name [(8*((stacksz+7)/8)) / sizeof(uint64_t)]; \
 const osThreadDef_t os_thread_def_##name = \
 { (name), \
-  { task_name, osThreadDetached, NULL, 0U, os_thread_def_stack_##name, 8*((stacksz+7)/8), (priority), 1U, 0U } }
-  // { task_name, osThreadDetached, NULL, 0U, os_thread_def_stack_##name, 8*((stacksz+7)/8), (priority), 0U, 0U } }
+  { task_name, osThreadDetached, NULL, 0U, os_thread_def_stack_##name, 8*((stacksz+7)/8), (priority), tz_module, 0U } }
+#define osThreadDef(name, priority, instances, stacksz, task_name) \
+osThreadExDef(name, priority, instances, stacksz, task_name, 1U)
 #endif
 #endif
 

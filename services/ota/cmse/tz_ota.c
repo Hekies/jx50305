@@ -26,6 +26,8 @@
 #include "tz_ota_sec_aes_crypt.h"
 #include "tz_ota_sec_mem.h"
 
+#ifdef OTA_TZ_ENABLE
+
 #define NORMAL_BOOT		0xBE57EC1C
 #define COPY_NEW_IMAGE	0x5a5a5a5a
 #define BOOT_WORD_A     0xAAAAAAAA
@@ -632,3 +634,4 @@ CMSE_API uint32_t cmse_ota_decypt_handler_test(void)
     return 0;
 }
 
+#endif

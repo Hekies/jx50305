@@ -350,7 +350,6 @@ bool ota_copy_compressed_image(uint32_t srcFlashOffset, uint32_t dstFlashOffset,
         pmu_flash_read_config();
         int_unlock(lock);
 
-        update_magic_number(NORMAL_BOOT);
         return true;
 
     }

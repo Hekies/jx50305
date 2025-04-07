@@ -227,21 +227,6 @@ void bes_ota_send_role_switch_req(void)
 #endif
 }
 
-
-#ifndef __IAG_BLE_INCLUDE__
-#define VOICEPATH_COMMON_OTA_BUFF_SIZE 4096
-
-uint8_t* app_voicepath_get_common_ota_databuf(void)
-{
-#ifndef AI_OTA
-    static uint8_t voicepath_common_ota_buf[VOICEPATH_COMMON_OTA_BUFF_SIZE];
-    return voicepath_common_ota_buf;
-#else
-    return ota_common_get_buff_cache();
-#endif
-}
-#endif
-
 /**
  * @brief Update the user of OTA progress.
  *
@@ -537,9 +522,9 @@ void ota_control_reset_env(bool resetUser)
         ota_control_env.i_log = -1;
     }
 
-#ifndef __IAG_BLE_INCLUDE__
-    ota_control_env.dataBufferForBurning = app_voicepath_get_common_ota_databuf();
-#endif
+    ota_control_env.dataBufferForBurning = app_ota_get_common_databuf();
+
+    memset(&receivedResultAlreadyProcessedBySlave, 0xFF, sizeof(receivedResultAlreadyProcessedBySlave));
 
     if (resetUser)
     {
@@ -1256,7 +1241,7 @@ void ibrt_ota_send_ota_version_rsp(uint8_t *buf, uint16_t len)
 static void ota_control_flush_data_to_flash(uint8_t* ptrSource, uint32_t lengthToBurn, uint32_t offsetInFlashToProgram)
 {
     LOG_D("flush %d bytes to flash offset 0x%x", lengthToBurn, offsetInFlashToProgram);
-    #ifdef ARM_CMNS
+    #if defined(ARM_CMNS) && defined(OTA_TZ_ENABLE)
     if(BES_OTA_USER_COMBOFIRMWARE == ota_control_env.currentUser &&
         nv_record_combo_bin_get_fw_id(ota_control_env.blockid) == COMBO_TZ_SB)
     {
@@ -1498,7 +1483,7 @@ static bool ota_control_check_image_crc(void)
 
 void ota_update_info(void)
 {
-#ifdef ARM_CMNS
+#if defined(ARM_CMNS) && defined(OTA_TZ_ENABLE)
 #ifdef FLASH_REMAP
     app_flash_tz_ota_apply(OTA_CODE_OFFSET, OTA_REMAP_OFFSET, ota_control_env.crc32OfImage);
 #else
@@ -1578,7 +1563,7 @@ static uint8_t asciiToHex(uint8_t asciiCode)
     }
 }
 
-static bool ota_check_image_data_sanity_crc(void)
+POSSIBLY_UNUSED static bool ota_check_image_data_sanity_crc(void)
 {
     // TODO: obsolete when the known apk issue is fixed
 
@@ -1747,7 +1732,7 @@ void ota_upgradeSize_log(void)
     LOG_D("[%s] totalImageSize = 0x%x, crc32OfImage = 0x%x",
           __func__, ota_control_env.totalImageSize, ota_control_env.crc32OfImage);
 
-    #ifdef ARM_CMNS
+    #if defined(ARM_CMNS) && defined(OTA_TZ_ENABLE)
     if(BES_OTA_USER_COMBOFIRMWARE == ota_control_env.currentUser &&
         nv_record_combo_bin_get_fw_id(ota_control_env.blockid) == COMBO_TZ_SB)
     {
@@ -2192,7 +2177,7 @@ void breakPoint_confirm(uint32_t breakPoint, uint8_t randomCode[])
         twsBreakPoint = breakPoint;
         if(receivedResultAlreadyProcessedBySlave.typeCode == OTA_RSP_RESUME_VERIFY)
         {
-            app_ibrt_ota_segment_crc_cmd_send_handler(receivedResultAlreadyProcessedBySlave.rsp_seq,
+            app_ibrt_ota_bp_check_cmd_send_handler(receivedResultAlreadyProcessedBySlave.rsp_seq,
                                                 receivedResultAlreadyProcessedBySlave.p_buff,
                                                 receivedResultAlreadyProcessedBySlave.length);
         }
@@ -2299,6 +2284,12 @@ static void _handle_received_data(uint8_t *otaBuf, bool isViaBle,uint16_t dataLe
     LOG_D("[%s],case = 0x%x%s", __func__,
           packet->packetType,
           typeCode2Str(packet->packetType));
+
+    if (ota_control_env.isPendingForReboot && OTA_COMMAND_IMAGE_APPLY != packet->packetType)
+    {
+        TRACE(0,"WARMING: ota is pending for reboot and can not handle 0x%x now.",packet->packetType);
+        return;
+    }
 
     switch (packet->packetType)
     {
@@ -3123,7 +3114,7 @@ void ota_data_reception_done(void)
 
     if (BES_OTA_USER_FIRMWARE == ota_control_env.currentUser)
     {
-        bool Ret = ota_check_image_data_sanity_crc();
+        bool Ret = 1; //ota_check_image_data_sanity_crc();
         if (Ret)
         {
             // update the magic code of the application image
@@ -3476,7 +3467,7 @@ static uint32_t _combo_bin_common_crc32(uint32_t start_addr, uint32_t need_check
     return crc;
 }
 
-#ifdef ARM_CMNS
+#if defined(ARM_CMNS) && defined(OTA_TZ_ENABLE)
 static void app_cmse_initial_crc_set(void)
 {
     uint8_t index  = 0;
@@ -3537,7 +3528,7 @@ void _combo_bin_calc_crc32(void)
         // get current region data crc
         need_check_len = ota_control_env.alreadyReceivedDataSizeOfImage - total_len;
         startFlashAddr = ota_control_env.dstFlashOffsetForNewImage - (ota_control_env.userInfo[i].startAddr&0xFFFFFF);
-        #ifdef ARM_CMNS
+        #if defined(ARM_CMNS) && defined(OTA_TZ_ENABLE)
         if(nv_record_combo_bin_get_fw_id(ota_control_env.blockid) == COMBO_TZ_SB)
         {
             ota_control_env.crc32OfSegment = app_flash_tz_ota_get_segment_crc();
@@ -3565,7 +3556,7 @@ void _combo_bin_calc_crc32(void)
             ota_control_env.crc32OfSegment = ota_control_env.crc32OfHeader;
         }
 
-        #ifdef ARM_CMNS
+        #if defined(ARM_CMNS) && defined(OTA_TZ_ENABLE)
         if(nv_record_combo_bin_get_fw_id(ota_control_env.blockid) == COMBO_TZ_SB)
         {
             ota_control_env.crc32OfSegment = app_flash_tz_ota_get_segment_crc();
@@ -3581,10 +3572,6 @@ void _combo_bin_calc_crc32(void)
 void _combo_bin_erase_segment(uint32_t addr, uint32_t length)
 {
     LOG_D("%s addr 0x%x length 0x%x", __func__, addr, length);
-    if(ota_control_env.offsetOfImageOfCurrentSegment == 0)
-    {
-        length -= nv_record_combo_bin_get_hearlen();
-    }
 
     if(ota_control_env.offsetInFlashToProgram >= length)
     {
@@ -3592,6 +3579,11 @@ void _combo_bin_erase_segment(uint32_t addr, uint32_t length)
     }
     else
     {
+        if (1 == ota_control_env.blockid)
+        {
+            return;
+        }
+
         uint32_t total_len = 0;
         LOG_D("erase start - region calcuate");
         for(uint8_t index = 1; index <= ota_control_env.blockid-1; index++)
@@ -3787,7 +3779,7 @@ void _combo_bin_package_handler(uint8_t *buf, bool isViaBle,uint16_t length)
             ota_control_env.offsetInFlashToProgram += ota_control_env.offsetInDataBufferForBurning;
             ota_control_env.offsetInDataBufferForBurning = 0;
             _combo_bin_update_data_block();
-            #ifdef ARM_CMNS
+            #if defined(ARM_CMNS) && defined(OTA_TZ_ENABLE)
             if(nv_record_combo_bin_get_fw_id(ota_control_env.blockid) == COMBO_TZ_SB)
             {
                 app_cmse_initial_crc_set();
@@ -3872,7 +3864,7 @@ void  ota_combo_bin_data_check_image_crc(void)
         for(i = 1; i <= num; i++)
         {
             ota_control_env.userInfo[index].process(COMBIN_GET_START_ADDRESS,&i,&startaddr);
-            #ifdef ARM_CMNS
+            #if defined(ARM_CMNS) && defined(OTA_TZ_ENABLE)
             if (nv_record_combo_bin_get_fw_id(i) == COMBO_TZ_SB)
             {
                 crc32 = app_flash_tz_ota_get_whole_crc();
@@ -3880,12 +3872,17 @@ void  ota_combo_bin_data_check_image_crc(void)
             else
             #endif
             {
+                if (nv_record_combo_bin_get_fw_id(i) == COMBO_SOC_FW || nv_record_combo_bin_get_fw_id(i) == COMBO_TZ_NSB)
+                {
+                    ota_control_env.dstFlashOffsetForNewImage = startaddr&0xFFFFFF;
+                    app_update_magic_number_of_app_image(WHOLE_CRC_DEFAULT_INITIAL_VALUE);
+                }
                 crc32 = _combo_bin_common_crc32((startaddr-ota_control_env.userInfo[index].startAddr)&0xFFFFFF,\
                                                 nv_record_combo_bin_get_datalen(i),0);
             }
 
-            // TRACE(0,"[%s] %x == %x? len:%x offset:%x",__func__, crc32, nv_record_combo_bin_get_id_crc32(i),
-            //         nv_record_combo_bin_get_datalen(i), (startaddr-ota_control_env.userInfo[index].startAddr)&0xFFFFFF);
+            TRACE(0,"[%s] %x == %x? len:%x offset:%x",__func__, crc32, nv_record_combo_bin_get_id_crc32(i),
+                    nv_record_combo_bin_get_datalen(i), (startaddr-ota_control_env.userInfo[index].startAddr)&0xFFFFFF);
             ret = (crc32==nv_record_combo_bin_get_id_crc32(i)) ? true : false;
             if (!ret)
             {

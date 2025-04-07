@@ -18,6 +18,8 @@
 #include <stdlib.h>
 #include <string.h>
 #include "hal_trace.h"
+
+#include "tz_flash.h"
 #include "hal_timer.h"
 #include "string.h"
 

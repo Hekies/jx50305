@@ -927,8 +927,9 @@ ccflags-y +=  \
 	-Iapps/audioplayers  \
 	$(BLUETOOTH_ADAPTER_INCLUDES) \
 	-Iapps/common  \
-        -Iservices/audio_bt \
+	-Iservices/audio_bt \
 	-Iservices/norflash_api  \
+	-Iservices/norflash_api/cmse  \
 	-Iservices/nv_section/log_section \
 	-Iinclude/ \
 	-Iplatform/main/cmse

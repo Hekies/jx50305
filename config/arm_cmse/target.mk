@@ -107,6 +107,8 @@ core-y += thirdparty/userapi/spa_dummy_app/sec/
 endif
 
 ifeq ($(OTA_TZ_ENABLE),1)
+core-y += services/norflash_api/cmse/
+core-y += services/ota/cmse/
 KBUILD_CPPFLAGS += -DOTA_TZ_ENABLE
 endif
 endif

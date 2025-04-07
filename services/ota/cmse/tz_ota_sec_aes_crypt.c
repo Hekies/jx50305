@@ -443,7 +443,7 @@ static int bin_aes_crypt_key_iv_input(const char * key, unsigned int key_len , c
     if(key){
         if( key_len > (int) sizeof( aes_cbc_key) )
             key_len = (int) sizeof( aes_cbc_key );
-        
+
         _memcpy( aes_cbc_key, key, key_len );
         aes_cbc_key_len = key_len;
     }
@@ -452,7 +452,7 @@ static int bin_aes_crypt_key_iv_input(const char * key, unsigned int key_len , c
     if(iv){
         if( iv_len > (int) sizeof( aes_cbc_iv) )
             iv_len = (int) sizeof( aes_cbc_iv );
-        
+
         _memcpy( aes_cbc_iv, iv, iv_len );
         aes_cbc_iv_len = iv_len;
     }

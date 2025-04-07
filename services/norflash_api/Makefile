@@ -82,5 +82,5 @@ endif
 
 
 ifeq ($(ARM_CMNS),1)
-ccflags-y += -Iplatform/main/cmse
+ccflags-y += -Iservices/ota/cmse
 endif

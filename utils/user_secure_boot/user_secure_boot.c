@@ -244,6 +244,7 @@ static int security_boot_jump_entry_check(void)
 #endif
         time[0] = hal_sys_timer_get();
 
+        //USER_SECURE_TRACE(0,"type %d len %d",security_value.root.sig_type, flash_code_sig->code_size);
 #if (SECURE_BOOT_VER == 1) || (SECURE_BOOT_VER == 2)
         ret = ((__VERIFY_SIGNATURE_V1)__export_fn_rom.verify_signature)((uint8_t *)&vendor_key[0], &flash_code_sig->sig[0], (const uint8_t *)(flash_code_sig + 1), flash_code_sig->code_size);
 #else
@@ -255,7 +256,7 @@ static int security_boot_jump_entry_check(void)
 #endif
 
         if (ret) {
-           // USER_SECURE_ASSERT(0,"%s error ret = %d line %d",__func__,ret,__LINE__);
+            // USER_SECURE_ASSERT(0,"%s error ret = %d line %d",__func__,ret,__LINE__);
             return -1;
         }
 

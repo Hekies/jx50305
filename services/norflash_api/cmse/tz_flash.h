@@ -1,6 +1,6 @@
 /***************************************************************************
  *
- * Copyright 2015-2024 BES.
+ * Copyright 2015-2025 BES.
  * All rights reserved. All unpublished rights reserved.
  *
  * No part of this work may be used or reproduced in any form or by any
@@ -19,7 +19,8 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-
+#include "hal_cmu.h"
+#include "hal_norflash.h"
 #define FLASH_BP_MAP_LEN_MAX   64
 
 typedef struct{
@@ -27,7 +28,6 @@ typedef struct{
     uint32_t start_addr;
     uint32_t end_addr;
 }FLASH_BP_MAP_T;
-
 
 int sec_flash_init(enum HAL_FLASH_ID_T id);
 int sec_flash_erase(enum HAL_FLASH_ID_T id, uint32_t addr, uint32_t len, uint32_t suspend);
