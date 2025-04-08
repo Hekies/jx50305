@@ -7,6 +7,13 @@ extern "C" {
 
 typedef enum
 {
+    AT_ATETESTMODE_NULL = -1,
+    AT_ATETESTMODE_OFF = 0,
+    AT_ATETESTMODE_ON = 1,
+} AT_ATETESTMODE_T;
+
+typedef enum
+{
     AT_TBTENABLE_NULL = -1,
     AT_TBTENABLE_REBOOT = 0,
     AT_TBTENABLE_DUT = 1,

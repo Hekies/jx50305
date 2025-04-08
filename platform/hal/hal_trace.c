@@ -1095,8 +1095,14 @@ int hal_trace_output(const unsigned char *buf, unsigned int buf_len)
     return hal_trace_output_internal(buf,buf_len);
 }
 
+bool trace_output = false;
+
 int hal_trace_output_internal(const unsigned char *buf, unsigned int buf_len)
 {
+    if(trace_output)
+    {
+        return 0;
+    }
     int ret;
     uint32_t lock;
     POSSIBLY_UNUSED uint32_t app_wptr = 0;

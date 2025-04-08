@@ -23,7 +23,13 @@
 #include "ux_main.h"
 #include "ux_key.h"
 #include "system.h"
+#include "hal_trace.h"
+#include "me_common_define.h"
+#include "app_ble.h"
 
+extern bool trace_output;
+
+static void app_at_cmd_atetestmode(uint8_t *buf, uint8_t len);
 static void app_at_cmd_tbtenable(uint8_t *buf, uint8_t len);
 static void app_at_cmd_phynum(uint8_t *buf, uint8_t len);
 static void app_at_cmd_btname(uint8_t *buf, uint8_t len);
@@ -45,6 +51,7 @@ static void app_at_cmd_mobileinfo(uint8_t *buf, uint8_t len);
 
 const factory_at_handle_t_p factory_at_bt_cmd_handle_p[]=
 {
+    {"ATETESTMODE",                 app_at_cmd_atetestmode},
     {"TBTENABLE",                   app_at_cmd_tbtenable},
     {"PHYNUM",                      app_at_cmd_phynum},
     {"BTNAME",                      app_at_cmd_btname},
@@ -76,6 +83,52 @@ factory_at_function_handle_with_param at_bt_cmd_handle_check(const uint8_t *buf)
         }
     }
     return NULL;
+}
+
+/*
+AT指令：NT^ATETESTMODE
+*/
+static void app_at_cmd_atetestmode(uint8_t *buf, uint8_t len)
+{
+    int atetestmode = AT_ATETESTMODE_NULL;
+    
+    if(app_at_cmd_get_write_read() == AT_CMD_READ)
+    {
+        app_at_write_cmd_reply(AT_CMD_REPLY_ERROR);
+    }
+    else if(app_at_cmd_get_write_read() == AT_CMD_WRITE)
+    {
+        AT_TRACE(1, "rx buff:%s", buf);
+
+        atetestmode = app_at_atoi((char *)buf);
+        switch(atetestmode) {
+            case AT_ATETESTMODE_OFF:
+                trace_output = false;
+                factory_app_bt_set_access_mode(BTIF_BAM_GENERAL_ACCESSIBLE);
+                system_event_send(UX_BT_PAIRING_EVENT);
+                app_ble_start_adv_generic();
+                break;
+            case AT_ATETESTMODE_ON:
+                trace_output = true;
+                ux_bt_disconnect_device();
+                factory_app_bt_set_access_mode(BTIF_BAM_DISCOVERABLE_ONLY);
+#ifdef PRODUCT_PM136
+                user_open_box_reconnect_timer_stop();
+#endif
+                app_ble_stop_adv_generic();
+                break;
+            default:
+                app_at_write_cmd_reply(AT_CMD_REPLY_ERROR);
+                return;
+                break;
+        }
+        app_at_write_cmd_reply(AT_CMD_REPLY_OK);
+    }
+    else
+    {
+        app_at_write_cmd_reply(AT_CMD_REPLY_ERROR);
+        AT_TRACE(0, "%s error", __func__);
+    }
 }
 
 /*

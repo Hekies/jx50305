@@ -394,6 +394,11 @@ void ux_bt_auto_poweroff_check_event(void)
     }
 }
 
+void factory_app_bt_set_access_mode(uint8_t mode)
+{
+    app_bt_set_access_mode(mode);
+}
+
 typedef void (*bt_event_callback)(void);
 #define BT_EVENT_NUM 6
 static bt_event_callback bt_event_callback_tab[BT_EVENT_NUM];

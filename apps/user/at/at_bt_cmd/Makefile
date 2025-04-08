@@ -6,4 +6,7 @@ obj-y := $(obj-y:.cpp=.o)
 obj-y := $(obj-y:.S=.o)
 
 subdir-ccflags-y += -Iapps/user/adapter/system \
-					-Iapps/user/ux
+					-Iapps/user/ux \
+					-Iservices/app_ai/inc \
+					-Ibthost/service/bt_app/inc \
+					-Iservices/app_ai/inc
