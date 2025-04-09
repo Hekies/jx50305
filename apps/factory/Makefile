@@ -23,7 +23,8 @@ ccflags-y +=  \
     -Iutils/cqueue \
     -Iservices/nv_section/factory_section \
     -Iinclude/ \
-    -Iservices/app_ai/inc
+    -Iservices/app_ai/inc \
+    -Iapps/user/app_user
 
 ifeq ($(BLE_AUDIO_ENABLED),1)
 ccflags-y += \

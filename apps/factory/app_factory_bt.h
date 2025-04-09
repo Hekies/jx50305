@@ -43,6 +43,8 @@ int app_factorymode_bt_xtalcalib_proc(void);
 
 void app_factorymode_bt_xtalrangetest(APP_KEY_STATUS *status, void *param);
 
+void app_factorymode_bt_xtal_fcap(void);
+
 void app_factorymode_bt_signalingtest(APP_KEY_STATUS *status, void *param);
 
 void app_factorymode_bt_nosignalingtest(APP_KEY_STATUS *status, void *param);

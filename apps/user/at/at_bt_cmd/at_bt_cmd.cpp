@@ -26,11 +26,17 @@
 #include "hal_trace.h"
 #include "me_common_define.h"
 #include "app_ble.h"
+#include "app_user.h"
+#include "apps.h"
+#include "nvrecord_dev.h"
+#include "bt_drv_interface.h"
 
+extern userdata_record_type_t user_data;
 extern bool trace_output;
 
 static void app_at_cmd_atetestmode(uint8_t *buf, uint8_t len);
 static void app_at_cmd_tbtenable(uint8_t *buf, uint8_t len);
+static void app_at_cmd_freoffsetcalib(uint8_t *buf, uint8_t len);
 static void app_at_cmd_phynum(uint8_t *buf, uint8_t len);
 static void app_at_cmd_btaddr(uint8_t *buf, uint8_t len);
 static void app_at_cmd_bleaddr(uint8_t *buf, uint8_t len);
@@ -56,6 +62,7 @@ const factory_at_handle_t_p factory_at_bt_cmd_handle_p[]=
 {
     {"ATETESTMODE",                 app_at_cmd_atetestmode},
     {"TBTENABLE",                   app_at_cmd_tbtenable},
+    {"FREOFFSETCALIB",              app_at_cmd_freoffsetcalib},
     {"PHYNUM",                      app_at_cmd_phynum},
     {"BTADDR",                      app_at_cmd_btaddr},
     {"BLEADDR",                     app_at_cmd_bleaddr},
@@ -161,6 +168,14 @@ static void app_at_cmd_tbtenable(uint8_t *buf, uint8_t len)
                 app_at_answer_cmd();
                 ux_power_dut();
                 break;
+            case AT_TBTENABLE_NO_DUT_TX:
+                app_at_write_cmd_reply(AT_CMD_REPLY_OK);
+                app_at_cmd_set_reply_status(true);
+                app_at_answer_cmd();
+                user_data.factory_xtal_fcap_flag =true;
+                app_user_flash_refresh();
+                app_enter_non_signalingtest_mode();
+                break;
             case AT_TBTENABLE_FREEMAN:
 
                 break;
@@ -169,6 +184,50 @@ static void app_at_cmd_tbtenable(uint8_t *buf, uint8_t len)
                 return;
                 break;
         }
+    }
+    else
+    {
+        app_at_write_cmd_reply(AT_CMD_REPLY_ERROR);
+        AT_TRACE(0, "%s error", __func__);
+    }
+}
+
+/*
+AT指令：NT^FREOFFSETCALIB
+*/
+static void app_at_cmd_freoffsetcalib(uint8_t *buf, uint8_t len)
+{
+    int mode = -1;
+    unsigned int calib_value = 0;
+    uint32_t index = 0;
+
+    AT_TRACE(1, "%s enter", __func__);
+
+    if(app_at_cmd_get_write_read() == AT_CMD_READ)
+    {
+        nvrec_dev_get_xtal_fcap(&calib_value);
+        sprintf(app_at_get_tx_reply_data(), "^CALIB_VALUE:%u\r\n%s",calib_value,AT_REPLY_OK);
+    }
+    else if(app_at_cmd_get_write_read() == AT_CMD_WRITE)
+    {
+        mode=app_at_atoi(app_at_atoi_special_char((char *)buf, ',', &index));
+        calib_value = app_at_atoi((char *)buf + index);
+        AT_TRACE(1, "rx mode:%d", mode);
+        AT_TRACE(1, "calib_value:%d", calib_value);
+    
+        switch(mode) {
+            case AT_SET_CALIB:
+                btdrv_rf_init_xtal_fcap(calib_value);
+                break;
+            case AT_SAVE_CALIB:
+                nvrec_dev_set_xtal_fcap(calib_value);
+                break;
+            default:
+                app_at_write_cmd_reply(AT_CMD_REPLY_ERROR);
+                return;
+                break;
+        }
+        app_at_write_cmd_reply(AT_CMD_REPLY_OK);
     }
     else
     {

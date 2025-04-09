@@ -144,6 +144,8 @@ typedef struct
     uint8_t log_dump_module;	// nothing app用来表示要对设备端哪个模块进行 log 等级的操作0:all (default set) 1:driver 2: hal 3:framework 4:app 5:sdk
 
     uint8_t box_level;			//box电量
+
+    bool factory_xtal_fcap_flag; //设置是否进行频偏校准
 }userdata_record_type_t;
 
 //同步结构体,仅保留需要的参数

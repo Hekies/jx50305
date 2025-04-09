@@ -40,7 +40,9 @@
 #include "audio_codec_api.h"
 #include "app_trace_rx.h"
 #include "besbt.h"
+#include "app_user.h"
 
+extern userdata_record_type_t user_data;
 #define APP_FACT_CPU_WAKE_LOCK              HAL_CPU_WAKE_LOCK_USER_3
 
 typedef struct
@@ -224,6 +226,42 @@ void app_factorymode_bt_xtalrangetest(APP_KEY_STATUS *status, void *param)
         TRACE(2,"xtal tune:%d", fcap%XTAL_FCAP_RANGE);
         fcap++;
     }
+}
+
+void app_factorymode_bt_xtal_fcap(void)
+{
+    user_data.factory_xtal_fcap_flag=false;
+    app_user_flash_refresh();
+    dev_addr_name devinfo;
+    APP_FACTORY_TRACE(1,"%s",__func__);
+    app_wdt_close();
+    hal_cpu_wake_lock(APP_FACT_CPU_WAKE_LOCK);
+    app_stop_10_second_timer(APP_PAIR_TIMER_ID);
+    app_stop_10_second_timer(APP_POWEROFF_TIMER_ID);
+    if (!bt_error_check_timer_id){
+        bt_error_check_timer_id = osTimerCreate(osTimer(bt_error_check_timer), osTimerPeriodic, NULL);
+    }
+    if (bt_error_check_timer_id != NULL) {
+        osTimerStart(bt_error_check_timer_id, 1000);
+    }
+    test_mode_type = 1;
+    app_status_indication_set(APP_STATUS_INDICATION_TESTMODE);
+    pmu_sleep_en(0);
+
+    BESHCI_Close();
+    btdrv_hciopen();
+    btdrv_hci_reset();
+
+    btdrv_sleep_config(0);
+    osDelay(2000);
+    btdrv_ins_patch_test_init();
+    btdrv_feature_default();
+    devinfo.btd_addr = bt_get_local_address();
+    devinfo.ble_addr = bt_get_ble_local_address();
+    devinfo.localname = bt_get_local_name();
+    nvrec_dev_localname_addr_init(&devinfo);
+    btdrv_write_localinfo((char *)devinfo.localname, strlen(devinfo.localname) + 1, devinfo.btd_addr);
+    btdrv_vco_test_start(39);
 }
 
 void app_factorymode_bt_signalingtest(APP_KEY_STATUS *status, void *param)
@@ -594,6 +632,12 @@ void app_factory_tota_nonsignalingtest_handler(void)
 int app_battery_stop(void);
 void app_factorymode_bt_nosignalingtest(APP_KEY_STATUS *status, void *param)
 {
+    if(user_data.factory_xtal_fcap_flag)
+    {
+        app_factorymode_bt_xtal_fcap();
+        return;
+    }
+    
     dev_addr_name devinfo;
     APP_FACTORY_TRACE(1,"%s",__func__);
     app_wdt_close();

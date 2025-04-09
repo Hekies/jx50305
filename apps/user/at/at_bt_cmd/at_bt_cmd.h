@@ -17,8 +17,16 @@ typedef enum
     AT_TBTENABLE_NULL = -1,
     AT_TBTENABLE_REBOOT = 0,
     AT_TBTENABLE_DUT = 1,
+    AT_TBTENABLE_NO_DUT_TX = 2,
     AT_TBTENABLE_FREEMAN = 3,
 } AT_TBTENABLE_MODE_T;
+
+typedef enum
+{
+    AT_CALIB_NULL = -1,
+    AT_SET_CALIB = 0,
+    AT_SAVE_CALIB = 1,
+} AT_CALIB_T;
 
 typedef enum
 {

@@ -9,4 +9,7 @@ subdir-ccflags-y += -Iapps/user/adapter/system \
 					-Iapps/user/ux \
 					-Iservices/app_ai/inc \
 					-Ibthost/service/bt_app/inc \
-					-Iservices/app_ai/inc
+					-Iservices/app_ai/inc \
+					-Iapps/user/app_user \
+					-Iapps/main \
+					-Iplatform/drivers/bt
