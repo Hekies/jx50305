@@ -227,6 +227,11 @@ static void power_charging_enter(POWER_FSM_T *fsm, CHARGE_PARAMS_T *last_charge_
 
     power_charge_strategy(g_power_measure.bat_data.temperature, g_power_measure.bat_data.voltage, &charge_params);
 
+    if (g_power_measure.cmd_charge_current) {
+        charge_params.enable = true;
+        charge_params.current = g_power_measure.cmd_charge_current == 1 ? 25 : 100;
+    }
+
     charger_set_charge_params(&charge_params);
     *last_charge_params = charge_params;
 
@@ -267,6 +272,11 @@ static void power_charging_heart(POWER_FSM_T *fsm, CHARGE_PARAMS_T *last_charge_
     charge_change->last_status = g_power_measure.charger_status.charge_status;
 
     power_charge_strategy(g_power_measure.bat_data.temperature, g_power_measure.bat_data.voltage, &charge_params);
+
+    if (g_power_measure.cmd_charge_current) {
+        charge_params.enable = true;
+        charge_params.current = g_power_measure.cmd_charge_current == 1 ? 25 : 100;
+    }
 
     if (memcmp(&charge_params, last_charge_params, sizeof(CHARGE_PARAMS_T))) {
         charger_set_charge_params(&charge_params);

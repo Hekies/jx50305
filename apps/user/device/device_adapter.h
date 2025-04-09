@@ -90,6 +90,8 @@ void power_cmd_tmode(POWER_CMD_TMODE_T mode);
 
 void power_cmd_charge_ctrl(uint8_t enable);
 
+void power_cmd_charge_current_ctrl(uint8_t current);
+
 void power_cmd_soc_ctrl(uint8_t enable, uint8_t soc);
 
 uint8_t power_cmd_get_soc_status();

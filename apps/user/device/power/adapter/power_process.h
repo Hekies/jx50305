@@ -39,6 +39,7 @@ struct POWER_MEASURE_T {
     BATTERY_MEASURE_DATA_T bat_data;
     POWER_PROTECT_T protect;
     uint8_t cmd_charge_disable;
+    uint8_t cmd_charge_current;
     POWER_SIMULATE_T cmd_simulate;
 };
 
