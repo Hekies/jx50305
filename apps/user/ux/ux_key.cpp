@@ -80,23 +80,23 @@ const user_key_cfg g_user_key_default_cfg = {
 const user_key_cfg g_user_key_default_cfg = {
     //left val, rsp
     KEY_PLAY_PAUSE | KEY_ANSWER | KEY_HUNG_UP, 1, // click
-    KEY_NEXT_MUSIC | KEY_ANSWER, 1, // double click
+    KEY_NEXT_MUSIC, 1, // double click
     KEY_LAST_MUSIC | KEY_RESIST_ANSWER, 1, // triple click
     0, 0, // ultra click
     0, 0, // five click
     KEY_VOLUME_DOWN, 1, // long press
     0, 1, // long long press
-    0, 1, // repeat press
+    0, 0, // repeat press
 
     //right val, rsp
     KEY_PLAY_PAUSE | KEY_ANSWER | KEY_HUNG_UP, 1, // click
-    KEY_NEXT_MUSIC | KEY_ANSWER, 1, // double click
+    KEY_NEXT_MUSIC, 1, // double click
     KEY_LAST_MUSIC | KEY_RESIST_ANSWER, 1, // triple click
     0, 0, // ultra click
     0, 0, // five click
     KEY_VOLUME_UP, 1, // long press
     0, 1, // long long press
-    0, 1, // repeat press
+    0, 0, // repeat press
 };
 #endif
 
@@ -124,7 +124,9 @@ const APP_KEY_HANDLE user_app_ibrt_key_handle_cfg[] = {
     {{APP_KEY_CODE_FN1,APP_KEY_EVENT_LONGPRESS},"user_app_ibrt_ui_test_key",user_key_ibrt_normal_ui_handle, NULL},
     {{APP_KEY_CODE_FN1,APP_KEY_EVENT_LONGLONGPRESS},"user_app_ibrt_ui_test_key",user_key_ibrt_normal_ui_handle, NULL},
     {{APP_KEY_CODE_FN1,APP_KEY_EVENT_INITLONGLONGPRESS},"user_app_ibrt_ui_test_key",user_key_ibrt_normal_ui_handle, NULL},
+#ifndef PRODUCT_PM136
     {{APP_KEY_CODE_FN1,APP_KEY_EVENT_REPEAT},"user_app_ibrt_ui_test_key",user_key_ibrt_normal_ui_handle, NULL},
+#endif
 };
 #else
 const APP_KEY_HANDLE user_app_key_handle_cfg[] = { //todo
