@@ -353,7 +353,7 @@ static bool power_in_out_handle(uint8_t plug, uint8_t vbus)
             last_vbus = vbus;
             if (vbus == CHARGER_POWER_GOOD) {
                 system_event_send(UX_CLOSE_BOX_EVENT);
-            } else if (vbus == CHARGER_POWER_FAIL && system_time_ms_get() < 3000) {
+            } else if (vbus == CHARGER_POWER_FAIL && system_time_ms_get() < 6000) {
                 system_event_send(UX_OPEN_BOX_EVENT);
             }
             
