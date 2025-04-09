@@ -480,3 +480,20 @@ void factory_section_original_btaddr_get(uint8_t *btAddr)
     }
 }
 
+void factory_section_original_bleaddr_get(uint8_t *bleAddr)
+{
+    if(factory_section_p){
+        TRACE(0,"get factory_section_p");
+        if (1 == nv_record_dev_rev)
+        {
+            memcpy(bleAddr, factory_section_p->data.ble_address, 6);
+        }
+        else
+        {
+            memcpy(bleAddr, factory_section_p->data.rev2_ble_addr, 6);
+        }
+    }else{
+        TRACE(0,"get ble_addr");
+        memcpy(bleAddr, ble_global_addr, 6);
+    }
+}

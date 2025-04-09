@@ -71,6 +71,7 @@ extern "C" {
 void factory_section_init(void);
 int factory_section_open(void);
 void factory_section_original_btaddr_get(uint8_t *btAddr);
+void factory_section_original_bleaddr_get(uint8_t *bleAddr);
 int factory_section_set_bt_name(const char *name,int len);
 int factory_section_xtal_fcap_get(unsigned int *xtal_fcap);
 int factory_section_xtal_fcap_set(unsigned int xtal_fcap);

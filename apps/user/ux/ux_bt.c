@@ -807,6 +807,31 @@ void ux_bt_set_bt_mac_addr(uint8_t* btAddr)
     factory_section_set_bt_address(localbtAddr);
 }
 
+void ux_bt_get_ble_mac_addr(uint8_t *bleAddr)
+{
+   	TRACE(1,"%s ",__func__);
+    uint8_t localbleAddr[6];
+    factory_section_original_bleaddr_get(localbleAddr);
+    bleAddr[0] = *(localbleAddr + 5);
+    bleAddr[1] = *(localbleAddr + 4);
+    bleAddr[2] = *(localbleAddr + 3);
+    bleAddr[3] = *(localbleAddr + 2);
+    bleAddr[4] = *(localbleAddr + 1);
+    bleAddr[5] = *(localbleAddr);
+    return;
+}
+
+void ux_bt_set_ble_mac_addr(uint8_t* bleAddr)
+{
+    TRACE(1,"%s ",__func__);
+    uint8_t localbleAddr[6];
+    for (uint8_t i = 0; i < 6; i++) 
+    {
+        localbleAddr[i] = bleAddr[5 - i];
+    }
+    factory_section_set_ble_address(localbleAddr);
+}
+
 uint8_t* ux_bt_get_bt_name(void)
 {
     if(ux_bt_get_at_set_bt_name_flag() == false)
@@ -814,6 +839,15 @@ uint8_t* ux_bt_get_bt_name(void)
         return (uint8_t *)BT_USER_NAME;
     }
     return factory_section_get_bt_name();
+}
+
+uint8_t* ux_bt_get_ble_name(void)
+{
+    if(ux_bt_get_at_set_bt_name_flag() == false)
+    {
+        return (uint8_t *)BLE_USER_NAME;
+    }
+    return factory_section_get_ble_name();
 }
 
 void ux_bt_set_bt_name(const char *name, int len)

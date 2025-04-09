@@ -32,6 +32,9 @@ extern bool trace_output;
 static void app_at_cmd_atetestmode(uint8_t *buf, uint8_t len);
 static void app_at_cmd_tbtenable(uint8_t *buf, uint8_t len);
 static void app_at_cmd_phynum(uint8_t *buf, uint8_t len);
+static void app_at_cmd_btaddr(uint8_t *buf, uint8_t len);
+static void app_at_cmd_bleaddr(uint8_t *buf, uint8_t len);
+static void app_at_cmd_btblename(uint8_t *buf, uint8_t len);
 static void app_at_cmd_btname(uint8_t *buf, uint8_t len);
 static void app_at_cmd_btconnectactive(uint8_t *buf, uint8_t len);
 static void app_at_cmd_rfpower(uint8_t *buf, uint8_t len);
@@ -54,6 +57,9 @@ const factory_at_handle_t_p factory_at_bt_cmd_handle_p[]=
     {"ATETESTMODE",                 app_at_cmd_atetestmode},
     {"TBTENABLE",                   app_at_cmd_tbtenable},
     {"PHYNUM",                      app_at_cmd_phynum},
+    {"BTADDR",                      app_at_cmd_btaddr},
+    {"BLEADDR",                     app_at_cmd_bleaddr},
+    {"BTBLENAME",                   app_at_cmd_btblename},
     {"BTNAME",                      app_at_cmd_btname},
     {"BTCONNECTACTIVE",             app_at_cmd_btconnectactive},    
     {"RFPOWER",                     app_at_cmd_rfpower},  
@@ -176,8 +182,9 @@ AT指令：NT^PHYNUM
 */
 static void app_at_cmd_phynum(uint8_t *buf, uint8_t len)
 {
-    uint8_t phynum_buff[6] = {0x00};
-    uint8_t rev_phynum_buff[6] = {0x00};
+    uint8_t phynum_buff_bt[6] = {0x00};
+    uint8_t phynum_buff_ble[6] = {0x00};
+    uint8_t rev_phynum_buff_bt[6] = {0x00};
     uint32_t index = 0;
     char *temp_buf;
 
@@ -185,24 +192,27 @@ static void app_at_cmd_phynum(uint8_t *buf, uint8_t len)
 
     if(app_at_cmd_get_write_read() == AT_CMD_READ)
     {
-        ux_bt_get_bt_mac_addr(phynum_buff);
-        sprintf(app_at_get_tx_reply_data(), "^PHYNUM:MACBT, %02X%02X%02X%02X%02X%02X\r\n%s", phynum_buff[0], phynum_buff[1], 
-        phynum_buff[2], phynum_buff[3], phynum_buff[4], phynum_buff[5], AT_REPLY_OK);
+        ux_bt_get_bt_mac_addr(phynum_buff_bt);
+        ux_bt_get_ble_mac_addr(phynum_buff_ble);
+        sprintf(app_at_get_tx_reply_data(), "^PHYNUM:MACBT, %02X%02X%02X%02X%02X%02X\r\n^PHYNUM:MACBLE, %02X%02X%02X%02X%02X%02X\r\n%s",
+        phynum_buff_bt[0], phynum_buff_bt[1], phynum_buff_bt[2], phynum_buff_bt[3], phynum_buff_bt[4], phynum_buff_bt[5],
+        phynum_buff_ble[0], phynum_buff_ble[1], phynum_buff_ble[2], phynum_buff_ble[3], phynum_buff_ble[4], phynum_buff_ble[5],
+        AT_REPLY_OK);
     }
     else if(app_at_cmd_get_write_read() == AT_CMD_WRITE)
     {
         app_at_atoi_special_char((char *)buf, ',', &index);
         AT_TRACE(1, "rx buff:%s", buf);
         temp_buf = (char *)(buf + index);    
-        ux_bt_get_bt_mac_addr(phynum_buff);
+        ux_bt_get_bt_mac_addr(phynum_buff_bt);
 
-		at_string_to_number(temp_buf, rev_phynum_buff);         
+		at_string_to_number(temp_buf, rev_phynum_buff_bt);         
         AT_TRACE(1, "rx buff:%s", temp_buf);
-        DUMP8("%02x ",rev_phynum_buff, 6);
-        DUMP8("%02x ",phynum_buff, 6);
+        DUMP8("%02x ",rev_phynum_buff_bt, 6);
+        DUMP8("%02x ",phynum_buff_bt, 6);
         if(ux_bt_get_ibrt_tws_link_connected())
         {
-			if(!(memcmp(rev_phynum_buff, phynum_buff, 6)))                      
+			if(!(memcmp(rev_phynum_buff_bt, phynum_buff_bt, 6)))                    
 			{                                                                                                      
 				app_at_write_cmd_reply(AT_CMD_REPLY_OK);                                                  
 			}                                                                                                      
@@ -215,6 +225,117 @@ static void app_at_cmd_phynum(uint8_t *buf, uint8_t len)
         {
             app_at_write_cmd_reply(AT_CMD_REPLY_ERROR);
         }
+    }
+    else
+    {
+        app_at_write_cmd_reply(AT_CMD_REPLY_ERROR);
+        AT_TRACE(0, "%s error", __func__);
+    }
+}
+
+/*
+AT指令：NT^BTADDR
+*/
+static void app_at_cmd_btaddr(uint8_t *buf, uint8_t len)
+{
+    AT_TRACE(1, "%s enter", __func__);
+    uint8_t phynum_buff_bt[6] = {0x00};
+    uint8_t rev_phynum_buff_bt[6] = {0x00};
+
+    if(app_at_cmd_get_write_read() == AT_CMD_READ)
+    {
+        app_at_write_cmd_reply(AT_CMD_REPLY_ERROR);
+    }
+    else if(app_at_cmd_get_write_read() == AT_CMD_WRITE)
+    {
+        AT_TRACE(1, "rx buff:%s", buf);
+        if(12!=len)
+        {
+            sprintf(app_at_get_tx_reply_data(), "Incorrect length of the address\r\n");
+            return;
+        }
+        at_string_to_number((const char *)buf, phynum_buff_bt);
+        ux_bt_set_bt_mac_addr(phynum_buff_bt);
+        ux_bt_get_bt_mac_addr(rev_phynum_buff_bt); 
+        
+        if(!(memcmp(phynum_buff_bt, rev_phynum_buff_bt, 6)))                    
+		{                                                                                                
+			app_at_write_cmd_reply(AT_CMD_REPLY_OK);                                                  
+		}                                                                                                      
+		else                                                                                                   
+		{                                                                                                      
+			app_at_write_cmd_reply(AT_CMD_REPLY_ERROR);                                                
+		}   
+    }
+    else
+    {
+        app_at_write_cmd_reply(AT_CMD_REPLY_ERROR);
+        AT_TRACE(0, "%s error", __func__);
+    }
+}
+
+/*
+AT指令：NT^BLEADDR
+*/
+static void app_at_cmd_bleaddr(uint8_t *buf, uint8_t len)
+{
+    AT_TRACE(1, "%s enter", __func__);
+    uint8_t phynum_buff_ble[6] = {0x00};
+    uint8_t rev_phynum_buff_ble[6] = {0x00};
+
+    if(app_at_cmd_get_write_read() == AT_CMD_READ)
+    {
+        app_at_write_cmd_reply(AT_CMD_REPLY_ERROR);
+    }
+    else if(app_at_cmd_get_write_read() == AT_CMD_WRITE)
+    {
+        AT_TRACE(1, "rx buff:%s", buf);
+        if(12!=len)
+        {
+            sprintf(app_at_get_tx_reply_data(), "Incorrect length of the address\r\n");
+            return;
+        }
+        at_string_to_number((const char *)buf, phynum_buff_ble);
+        ux_bt_set_ble_mac_addr(phynum_buff_ble);
+        ux_bt_get_ble_mac_addr(rev_phynum_buff_ble); 
+        
+        if(!(memcmp(phynum_buff_ble, rev_phynum_buff_ble, 6)))                    
+		{                                                                                                
+			app_at_write_cmd_reply(AT_CMD_REPLY_OK);                                                  
+		}                                                                                                      
+		else                                                                                                   
+		{                                                                                                      
+			app_at_write_cmd_reply(AT_CMD_REPLY_ERROR);                                                
+		}   
+    }
+    else
+    {
+        app_at_write_cmd_reply(AT_CMD_REPLY_ERROR);
+        AT_TRACE(0, "%s error", __func__);
+    }
+}
+
+/*
+AT指令：NT^BTBLENAME
+*/
+static void app_at_cmd_btblename(uint8_t *buf, uint8_t len)
+{
+    uint8_t name_buff_bt[100] = {0x00};
+    uint8_t name_buff_ble[100] = {0x00};
+    uint8_t *bt_name = ux_bt_get_bt_name();
+    uint8_t *ble_name = ux_bt_get_ble_name();
+    AT_TRACE(1, "%s enter", __func__);
+
+    if(app_at_cmd_get_write_read() == AT_CMD_READ)
+    {
+        memcpy(name_buff_bt, bt_name, strlen((char const*)bt_name)); //9+\0
+        memcpy(name_buff_ble, ble_name, strlen((char const*)ble_name));
+        sprintf(app_at_get_tx_reply_data(), "^BTNAME:%s\r\n\r\n^BLENAME:%s\r\n%s",name_buff_bt,name_buff_ble,AT_REPLY_OK);
+    }
+    else if(app_at_cmd_get_write_read() == AT_CMD_WRITE)
+    {
+        AT_TRACE(1, "rx buff:%s", buf);
+        app_at_write_cmd_reply(AT_CMD_REPLY_ERROR);
     }
     else
     {
