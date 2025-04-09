@@ -1417,3 +1417,14 @@ extern const A2DP_AUDIO_DECODER_T a2dp_audio_ldac_decoder_config =
     a2dp_audio_ldac_free,
 };
 
+#ifdef SDK_WITH_USER_PROGRAM
+bt_status_t a2dp_codec_ldac_deinit(int index)
+{
+    TRACE(1,"[%s]", __func__);
+    struct BT_DEVICE_T *bt_dev = app_bt_get_device(index);
+
+    memset((void *)&a2dp_ldac_avdtpcodec, 0, sizeof(a2dp_ldac_avdtpcodec));
+
+    return btif_a2dp_register(bt_dev->btif_a2dp_stream, BTIF_A2DP_STREAM_TYPE_SINK, &a2dp_ldac_avdtpcodec, NULL, 0, a2dp_callback);
+}
+#endif/*SDK_WITH_USER_PROGRAM*/

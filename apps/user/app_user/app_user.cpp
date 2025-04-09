@@ -624,7 +624,6 @@ void app_user_10s_handle(void)
     user_audio_mode_print_log();
 }
 
-#ifndef PRODUCT_PM136
 #ifdef A2DP_LDAC_ON
 void nv_userdata_check_ladc_mode(void)
 {
@@ -653,7 +652,6 @@ void nv_userdata_check_ladc_mode(void)
 		TRACE(1,"*sync nv_userdata_check_ladc_mode, same\n");
 	}
 }
-#endif
 #endif
 
 void nv_userdata_sync_key_param(void)
@@ -765,10 +763,8 @@ void copy_sync_to_local(void)
 	user_data.dynamic_level = userdata_sync_p.dynamic_level;	
 	user_data.custom_eq = userdata_sync_p.custom_eq;
 	nv_userdata_check_multipoint_mode();
-#ifndef PRODUCT_PM136
 #ifdef A2DP_LDAC_ON
 	nv_userdata_check_ladc_mode();
-#endif
 #endif
 }
 

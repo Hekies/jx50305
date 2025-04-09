@@ -1035,7 +1035,6 @@ uint8_t audio_get_switch_dobly_mute_flag(void)
 
 void audio_dolby_set_process(uint8_t onoff)
 {
-#if 1
     TRACE(TR_LEVEL_INFO, "[%s] onoff:0x%x", __func__, onoff);
     app_user_nv_set_audio_cfg(APP_AUDIO_DOLBY, &onoff, 1);
     if (onoff == 0x01) {
@@ -1057,5 +1056,4 @@ void audio_dolby_set_process(uint8_t onoff)
         audio_set_delay_open_dolby_flag(0);
         audio_drc_run_flag_set(1);
     }
-#endif
 }

@@ -41,6 +41,7 @@
 #include "app_a2dp.h"
 #include "app_trace_rx.h"
 #include "ecc_p192.h"
+#include "user_audio.h"
 
 #if defined(A2DP_LHDC_ON) || defined(A2DP_LHDCV5_ON)
 #include "lhdcUtil.h"
@@ -386,7 +387,9 @@ void a2dp_init(void)
             a2dp_codec_aac_init(i);
 #endif
 #if defined(A2DP_LDAC_ON)
-            a2dp_codec_ldac_init(i);
+            if (true == audio_a2dp_get_is_ldac_mode()) {
+                a2dp_codec_ldac_init(i);
+            }
 #endif
 #if defined(A2DP_LHDC_ON)
             a2dp_codec_lhdc_init(i);

@@ -42,6 +42,9 @@ extern btif_avdtp_codec_t a2dp_ldac_avdtpcodec;
 extern const unsigned char a2dp_codec_ldac_elements[A2DP_LDAC_OCTET_NUMBER];
 bt_status_t a2dp_codec_ldac_init(int index);
 void a2dp_codec_ldac_common_init(void);
+#ifdef SDK_WITH_USER_PROGRAM
+bt_status_t a2dp_codec_ldac_deinit(int index);
+#endif
 #endif /* A2DP_LDAC_ON */
 
 #if defined(__cplusplus)
