@@ -389,6 +389,11 @@ void power_cmd_charge_current_ctrl(uint8_t current)
     device_msg_send(POWER_EVENT_HEART, NULL, 0);
 }
 
+uint8_t power_cmd_charge_current_get(void)
+{
+    return g_power_measure.cmd_charge_current;
+}
+
 uint8_t simulate_enable = 0;
 static void power_cmd_set_enable_status(uint8_t enable);
 void power_cmd_set_enable_status(uint8_t enable)

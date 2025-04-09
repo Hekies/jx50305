@@ -27,6 +27,14 @@ typedef enum
     AT_POWER_POWERSIMULATE_OPEN = 1,
 } AT_POWER_POWERSIMULATE_MODE_T;
 
+typedef enum
+{
+    AT_CURRENT_NULL = -1,
+    AT_CURRENT_AUTO = 0,
+    AT_CURRENT_LOW = 1,
+    AT_CURRENT_HIGH = 2,
+} AT_CURRENT_MODE_T;
+
 #ifdef __cplusplus
 }
 #endif

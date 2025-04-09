@@ -174,6 +174,12 @@ int16_t ntc_battery_temperature()
 
 /***********************************adapte to sdk*****************************************/
 int16_t g_bat_ntc_temperature = NTC_TEMPERATURE_DEFAULT;
+uint16_t g_ntc_adc_volt = 0;
+
+uint16_t ntc_get_adc_volt()
+{
+    return g_ntc_adc_volt;
+}
 
 int16_t ntc_get_battery_temperature()
 {
@@ -189,6 +195,7 @@ void ntc_sample_update(uint16_t value)
         return;
     }
     ntc_volt = value;
+    g_ntc_adc_volt = value;
     ntc_r = ntc_volt * NTC_SERIES_RESISTANCE_R1 / (NTC_VDD - ntc_volt);
     temperature = ntc_search_temperature(ntc_r);
     TRACE(3,"%s ad:%d temperature:%d",__func__, value, temperature);

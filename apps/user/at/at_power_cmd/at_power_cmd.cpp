@@ -18,7 +18,10 @@
 #include "app_at.h"
 #include "at_power_cmd.h"
 #include "device_adapter.h"
+#include "ntc.h"
 
+static void app_at_cmd_ntcvalue(uint8_t *buf, uint8_t len);
+static void app_at_cmd_chargecurrent(uint8_t *buf, uint8_t len);
 static void app_at_cmd_powerinfo(uint8_t *buf, uint8_t len);
 static void app_at_cmd_power(uint8_t *buf, uint8_t len);
 static void app_at_cmd_tchrenable(uint8_t *buf, uint8_t len);
@@ -27,6 +30,8 @@ static void app_at_cmd_tbatlvl(uint8_t *buf, uint8_t len);
 
 const factory_at_handle_t_p factory_at_power_cmd_handle_p[]=
 {
+    {"NTCVALUE",                    app_at_cmd_ntcvalue},
+    {"CHARGECURRENT",               app_at_cmd_chargecurrent},
     {"POWERINFO",                   app_at_cmd_powerinfo}, 
     {"POWER",                       app_at_cmd_power},
     {"TCHRENABLE",                  app_at_cmd_tchrenable},
@@ -45,6 +50,70 @@ factory_at_function_handle_with_param at_power_cmd_handle_check(const uint8_t *b
         }
     }
     return NULL;
+}
+
+/*
+AT指令：NT^NTCVALUE
+*/
+static void app_at_cmd_ntcvalue(uint8_t *buf, uint8_t len)
+{
+    AT_TRACE(1, "%s enter", __func__);
+
+    if(app_at_cmd_get_write_read() == AT_CMD_READ)
+    {
+        app_at_read_cmd_int_reply("^NTC_ADC", ntc_get_adc_volt(), AT_CMD_REPLY_OK); 
+    }
+    else if(app_at_cmd_get_write_read() == AT_CMD_WRITE)
+    {
+        AT_TRACE(1, "rx buff:%s", buf);
+        app_at_write_cmd_reply(AT_CMD_REPLY_ERROR);
+    }
+    else
+    {
+        app_at_write_cmd_reply(AT_CMD_REPLY_ERROR);
+        AT_TRACE(0, "%s error", __func__);
+    }
+}
+
+/*
+AT指令：NT^CHARGECURRENT
+*/
+static void app_at_cmd_chargecurrent(uint8_t *buf, uint8_t len)
+{
+    int mode = -1;
+    AT_TRACE(1, "%s enter", __func__);
+
+    if(app_at_cmd_get_write_read() == AT_CMD_READ)
+    {
+        app_at_read_cmd_int_reply("^CHARGRMODE", power_cmd_charge_current_get(), AT_CMD_REPLY_OK); 
+    }
+    else if(app_at_cmd_get_write_read() == AT_CMD_WRITE)
+    {
+        AT_TRACE(1, "rx buff:%s", buf);
+
+        mode = app_at_atoi((char *)buf);
+        switch(mode) {
+            case AT_CURRENT_AUTO:
+                power_cmd_charge_current_ctrl(AT_CURRENT_AUTO);
+                break;
+            case AT_CURRENT_LOW:
+                power_cmd_charge_current_ctrl(AT_CURRENT_LOW);
+                break;
+            case AT_CURRENT_HIGH:
+                power_cmd_charge_current_ctrl(AT_CURRENT_HIGH);
+                break;
+            default:
+                app_at_write_cmd_reply(AT_CMD_REPLY_ERROR);
+                return;
+                break;
+        }
+        app_at_write_cmd_reply(AT_CMD_REPLY_OK);
+    }
+    else
+    {
+        app_at_write_cmd_reply(AT_CMD_REPLY_ERROR);
+        AT_TRACE(0, "%s error", __func__);
+    }
 }
 
 /*

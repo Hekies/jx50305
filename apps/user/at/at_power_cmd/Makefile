@@ -5,4 +5,5 @@ obj-y := $(obj-y:.c=.o)
 obj-y := $(obj-y:.cpp=.o)
 obj-y := $(obj-y:.S=.o)
 
-subdir-ccflags-y += -Iapps/user/device
+subdir-ccflags-y += -Iapps/user/device \
+	                -Iapps/user/device/power/adc_ntc

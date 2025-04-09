@@ -66,6 +66,8 @@ int16_t ntc_get_battery_temperature();
 
 void ntc_sample_update(uint16_t value);
 
+uint16_t ntc_get_adc_volt(void);
+
 #ifdef __cplusplus
 }
 #endif
