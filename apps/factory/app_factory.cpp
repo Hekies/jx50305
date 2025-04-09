@@ -204,6 +204,14 @@ static void app_factorymode_audioloopswitch(APP_KEY_STATUS *status, void *param)
         app_audio_sendrequest(APP_FACTORYMODE_AUDIO_LOOP, (uint8_t)APP_BT_SETTING_CLOSE, 0);
 }
 
+void factory_audioloopswitch(bool loopswitch)
+{
+    if (loopswitch)
+        app_audio_sendrequest(APP_FACTORYMODE_AUDIO_LOOP, (uint8_t)APP_BT_SETTING_OPEN, 0);
+    else
+        app_audio_sendrequest(APP_FACTORYMODE_AUDIO_LOOP, (uint8_t)APP_BT_SETTING_CLOSE, 0);
+}
+
 void app_factorymode_test_key_init(void)
 {
     const APP_KEY_HANDLE  app_factorymode_handle_cfg[] = {

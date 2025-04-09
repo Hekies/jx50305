@@ -24,6 +24,7 @@
 #include "adapter_audio.h"
 #include "codec_calib.h"
 #include "system.h"
+#include "app_factory.h"
 
 static void app_at_cmd_tmic(uint8_t *buf, uint8_t len);
 static void app_at_cmd_anc(uint8_t *buf, uint8_t len);
@@ -587,8 +588,7 @@ AT指令：NT^AUDIOLOOP
 */
 static void app_at_cmd_audioloop(uint8_t *buf, uint8_t len)
 {
-    int mode1 = -1;
-    int mode2 = -1;
+    int mode = -1;
     AT_TRACE(1, "%s enter", __func__);
 
     if(app_at_cmd_get_write_read() == AT_CMD_READ)
@@ -598,10 +598,19 @@ static void app_at_cmd_audioloop(uint8_t *buf, uint8_t len)
     else if(app_at_cmd_get_write_read() == AT_CMD_WRITE)
     {
         AT_TRACE(1, "rx buff:%s", buf);
-        mode1 = app_at_atoi((char *)buf);
-        mode2 = app_at_atoi((char *)(buf + 2));
-        AT_TRACE(1, "mode1:%d, mode2:%d", mode1, mode2);
-
+        mode = app_at_atoi((char *)buf);
+        switch(mode) {
+            case AT_LOOP_OFF:
+                factory_audioloopswitch(false);
+                break;
+            case AT_LOOP_ON:
+                factory_audioloopswitch(true);
+                break;
+            default:
+                app_at_write_cmd_reply(AT_CMD_REPLY_ERROR);
+                return;
+                break;
+        }
         app_at_write_cmd_reply(AT_CMD_REPLY_OK);
     }
     else

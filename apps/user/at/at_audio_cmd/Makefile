@@ -8,4 +8,5 @@ obj-y := $(obj-y:.S=.o)
 subdir-ccflags-y += -Iapps/user/audio \
 					-Iutils/codec_calib \
 					-Iapps/user/adapter/system \
-					-Iapps/user/adapter/audio
+					-Iapps/user/adapter/audio \
+					-Iapps/factory

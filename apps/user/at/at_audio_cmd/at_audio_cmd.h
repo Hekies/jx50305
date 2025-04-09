@@ -65,6 +65,13 @@ typedef enum
     AT_EQ_CFG_CLEAR = 12,
 } AT_EQ_MODE_T;
 
+typedef enum
+{
+    AT_LOOP_NULL = -1,
+    AT_LOOP_OFF = 0,
+    AT_LOOP_ON = 1,
+} AT_LOOP_MODE_T;
+
 factory_at_function_handle_with_param at_audio_cmd_handle_check(const uint8_t *buf);
 
 #ifdef __cplusplus

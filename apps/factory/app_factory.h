@@ -45,6 +45,7 @@ int app_factorymode_cdc_comm(void);
 bool app_factorymode_get(void);
 
 void app_factorymode_set(bool set);
+void factory_audioloopswitch(bool loopswitch);
 
 #ifdef __cplusplus
 }
