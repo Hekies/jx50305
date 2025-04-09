@@ -24,6 +24,7 @@
 #include "ux_main.h"
 #include "device_adapter.h"
 
+static void app_at_cmd_keystatus(uint8_t *buf, uint8_t len);
 static void app_at_cmd_fiyreset(uint8_t *buf, uint8_t len);
 #ifdef USER_CAPSENSOR_CFG
 static void app_at_cmd_clearance(uint8_t *buf, uint8_t len);
@@ -35,6 +36,7 @@ static void app_at_cmd_uxtest(uint8_t *buf, uint8_t len);
 const factory_at_handle_t_p factory_at_ux_cmd_handle_p[]=
 {
     //产测指令
+    {"KEYSTATUS",                   app_at_cmd_keystatus},
     {"FTYRESET",                    app_at_cmd_fiyreset},
 #ifdef USER_CAPSENSOR_CFG
     {"CLEARANCE",                   app_at_cmd_clearance},
@@ -55,6 +57,33 @@ factory_at_function_handle_with_param at_ux_cmd_handle_check(const uint8_t *buf)
         }
     }
     return NULL;
+}
+
+/*
+AT指令：NT^KEYSTATUS
+*/
+static void app_at_cmd_keystatus(uint8_t *buf, uint8_t len)
+{
+    uint8_t key = 0;
+    AT_TRACE(1, "%s enter", __func__);
+  
+    if(app_at_cmd_get_write_read() == AT_CMD_READ)
+    {
+        if(hal_key_read_status(HAL_KEY_CODE_FN1)==HAL_KEY_EVENT_DOWN)
+        {
+            key = 1;
+        }
+        sprintf(app_at_get_tx_reply_data(), "^KEY:%d\r\n%s",key,AT_REPLY_OK);   
+    }
+    else if(app_at_cmd_get_write_read() == AT_CMD_WRITE)
+    {
+        app_at_write_cmd_reply(AT_CMD_REPLY_ERROR);  
+    }
+    else
+    {
+        app_at_write_cmd_reply(AT_CMD_REPLY_ERROR);
+        AT_TRACE(0, "%s error", __func__);
+    }
 }
 
 /*
