@@ -27,7 +27,7 @@
 #include "user_audio.h"
 
 #define PAYLOAD_MAX_SIZE (OTA_BUFFER_SIZE_MAX + 11) // 最大的payload大小512+11包头crc等
-#define RECEIVE_QUEUE_SIZE 4096                     // 接收队列大小 足够容纳多个包
+#define RECEIVE_QUEUE_SIZE 2048                     // 接收队列大小 足够容纳多个包
 #define TEST_RETRANSMIT 0                           // 用于测试重传 默认关闭
 #define BLOCK_LEN_MAX 128
 #define OTA_BUFFER_SIZE_MAX 512 // ota包raw_data大小
