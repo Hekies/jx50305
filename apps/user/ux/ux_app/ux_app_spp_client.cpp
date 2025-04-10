@@ -87,12 +87,12 @@ bool ux_app_spp_client_init(const spp_client_config_t *config)
     spp_channels[0].receive_cb = config->receive_cb;
     spp_channels[0].connect_cb = config->connect_cb;
     spp_channels[0].disconnect_cb = config->disconnect_cb;
-
+#if (SPP_CLIENT_MAX_CHANNELS > 1)
     spp_channels[1].is_connected = false;
     spp_channels[1].receive_cb = config->receive_cb;
     spp_channels[1].connect_cb = config->connect_cb;
     spp_channels[1].disconnect_cb = config->disconnect_cb;
-
+#endif
     // recv data from tota:spp_tota_callback
     if (ux_app_spp_client_register_recv_callback(ux_app_spp_client_recv_callback) != 0)
     {
@@ -112,13 +112,14 @@ bool ux_app_spp_client_init(const spp_client_config_t *config)
 #endif
 
 #if SUPPORT_TWO_APP
+#if (SPP_CLIENT_MAX_CHANNELS > 1)
     spp_channels[1].is_connected = false;
     spp_channels[1].channel = bt_spp_create_channel(BT_DEVICE_ID_2, config->rfcomm_channel[1]);
     spp_channels[1].receive_cb = config->receive_cb; // RFCOMM_CHANNEL_RED and RFCOMM_CHANNEL_GREEN使用同一个receive_cb
     spp_channels[1].connect_cb = config->connect_cb;
     spp_channels[1].disconnect_cb = config->disconnect_cb;
 #endif
-
+#endif
     APP_LOG_DBG(0, "SPP_CLIENT ux_app_spp_client_init success \n");
     return true;
 }
