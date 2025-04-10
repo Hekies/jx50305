@@ -418,6 +418,7 @@ void app_user_nv_set_audio_cfg(APP_AUDIO_CFG_E cfg, uint8_t *data, uint16_t leng
         case APP_AUDIO_HIRSE:
             user_data.hires_codec_mode = (uint8_t)*data;
             break;
+#ifndef DELETE_NOUSE_FUNCDATA
         case APP_AUDIO_ANC_MODE_SINGLE:
             user_data.anc_mode_single = (uint8_t)*data;
             break;
@@ -430,6 +431,7 @@ void app_user_nv_set_audio_cfg(APP_AUDIO_CFG_E cfg, uint8_t *data, uint16_t leng
         case APP_AUDIO_ANC_LIST:
             user_data.anc_mode_list = (uint8_t)*data;
             break;
+#endif
         case APP_AUDIO_CUSTOM_EQ:
             memcpy(&user_data.custom_eq.num, data, sizeof(APP_IIR_CFG_CUSTOM_T));
 #ifdef CUSTOM_EQ_DEBUG_LOG
@@ -443,6 +445,7 @@ void app_user_nv_set_audio_cfg(APP_AUDIO_CFG_E cfg, uint8_t *data, uint16_t leng
             }
 #endif
             break;
+#ifndef DELETE_NOUSE_FUNCDATA
 #ifdef VOICE_ASSIST_FF_FIR_LMS
 	    case APP_AUDIO_FIR:
             user_data.fir_cfg_exit = (uint8_t)*data;
@@ -450,6 +453,7 @@ void app_user_nv_set_audio_cfg(APP_AUDIO_CFG_E cfg, uint8_t *data, uint16_t leng
 	    case APP_AUDIO_FIR_COEF:
             memcpy(&user_data.fir_coef, data, length);
             break;
+#endif
 #endif
         default:
             break;
@@ -465,10 +469,12 @@ uint8_t app_user_nv_get_audio_cfg(APP_AUDIO_CFG_E cfg, uint8_t *data, uint16_t l
         case APP_AUDIO_DYNAMIC_LEVEL:       return user_data.dynamic_level;
         case APP_AUDIO_VIRTUAL:             return user_data.surrond_switch;
         case APP_AUDIO_HIRSE:               return user_data.hires_codec_mode;
+#ifndef DELETE_NOUSE_FUNCDATA
         case APP_AUDIO_ANC_MODE_SINGLE:     return user_data.anc_mode_single;
         case APP_AUDIO_ANC_MODE_DOUBLE:     return user_data.anc_mode_double;
         case APP_AUDIO_ANC_ON_LEVEL:        return user_data.anc_on_mode_level;
         case APP_AUDIO_ANC_LIST:            return user_data.anc_mode_list;
+#endif
         case APP_AUDIO_CUSTOM_EQ:
             memcpy(data, &user_data.custom_eq, length);
 #ifdef CUSTOM_EQ_DEBUG_LOG
@@ -482,11 +488,13 @@ uint8_t app_user_nv_get_audio_cfg(APP_AUDIO_CFG_E cfg, uint8_t *data, uint16_t l
             }
 #endif
             break;
+#ifndef DELETE_NOUSE_FUNCDATA
 #ifdef VOICE_ASSIST_FF_FIR_LMS
 	    case APP_AUDIO_FIR:                 return user_data.fir_cfg_exit;
 	    case APP_AUDIO_FIR_COEF:
             memcpy(data, &user_data.fir_coef, length);
             break;
+#endif
 #endif
         default:
             break;
@@ -496,10 +504,12 @@ uint8_t app_user_nv_get_audio_cfg(APP_AUDIO_CFG_E cfg, uint8_t *data, uint16_t l
 }
 
 #ifdef APS_ENABLE
+#ifndef DELETE_NOUSE_FUNCDATA
 NV_APS_CONFIG_T *app_user_nv_get_aps_config(void)
 {
     return &user_data.aps_config;
 }
+#endif
 #endif
 
 void app_user_audio_default_cfg(void)
@@ -518,6 +528,7 @@ void app_user_audio_default_cfg(void)
         memcpy(&user_data.custom_eq, &audio_eq_hw_dac_iir_cfg_custom, sizeof(APP_IIR_CFG_CUSTOM_T));
     }
 
+#ifndef DELETE_NOUSE_FUNCDATA
 #ifndef PRODUCT_LAVA 
     user_data.anc_mode_single = (0xFF == user_data.anc_mode_single) ? USER_ANC_MODE_THROUGH : user_data.anc_mode_single;
     user_data.anc_mode_double = (0xFF == user_data.anc_mode_double) ? USER_ANC_MODE_STRONG : user_data.anc_mode_double;
@@ -540,6 +551,7 @@ void app_user_audio_default_cfg(void)
      && (0xFF == user_data.aps_config.aps_data_blob[200]) && (0xFF == user_data.aps_config.aps_data_blob[300])) {
         memset(&user_data.aps_config, 0, sizeof(NV_APS_CONFIG_T));
     }
+#endif
 #endif
 }
 
@@ -742,20 +754,23 @@ void copy_sync_to_peer(void)
 	userdata_sync_p.surrond_switch = user_data.surrond_switch;
 	userdata_sync_p.hires_codec_mode = user_data.hires_codec_mode;
 	userdata_sync_p.custom_eq = user_data.custom_eq;
-
+#ifndef DELETE_NOUSE_FUNCDATA
 	userdata_sync_p.anc_mode_single = user_data.anc_mode_single;
 	userdata_sync_p.anc_mode_double = user_data.anc_mode_double;
 	userdata_sync_p.anc_on_mode_level = user_data.anc_on_mode_level;
 	userdata_sync_p.anc_mode_list = user_data.anc_mode_list;
+#endif
 }
 
 //同步数据到Local
 void copy_sync_to_local(void)
 {
+#ifndef DELETE_NOUSE_FUNCDATA
 	user_data.anc_mode_single = userdata_sync_p.anc_mode_single;
 	user_data.anc_mode_double = userdata_sync_p.anc_mode_double;
 	user_data.anc_on_mode_level = userdata_sync_p.anc_on_mode_level;
 	user_data.anc_mode_list = userdata_sync_p.anc_mode_list;
+#endif
 	user_data.check_in_out_flag = userdata_sync_p.check_in_out_flag;
 	user_data.surrond_switch = userdata_sync_p.surrond_switch;
 	user_data.eq_mode = userdata_sync_p.eq_mode;

@@ -713,7 +713,7 @@ bool ux_app_parse_payload_set_bass_boost_switch(uint8_t *payload, uint16_t paylo
     return true;
 }
 
-ux_app_parse_payload_func_handle_t ux_app_parse_payload_func_handle[] = {
+const ux_app_parse_payload_func_handle_t ux_app_parse_payload_func_handle[] = {
     // 电量显示
     {ux_app_parse_payload_get_battery_level, GET_BATTERY_LEVEL_EVENT}, // 获取设备电量
 

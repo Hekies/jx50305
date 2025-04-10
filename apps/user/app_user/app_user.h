@@ -69,16 +69,20 @@ typedef struct
     int capsensor_offset1; 
 }CAPSENSOR_OFFSET_DATA_T;
 
+#define DELETE_NOUSE_FUNCDATA
 typedef struct
 {
+#ifndef DELETE_NOUSE_FUNCDATA
     uint8_t DateValid;
     uint8_t tws_random_num;  //工厂保存TWS组队随机数
 
     uint8_t charging_first_run;  //nouse, but cannot delete
+#endif
 
     CAPSENSOR_OFFSET_DATA_T capsensor_offset;
+#ifndef DELETE_NOUSE_FUNCDATA
     uint8_t left_bt_addr[6];
-
+#endif
     /*********保存荣耀app的设置********************/
     uint8_t case_rotary;
     uint8_t case_click;
@@ -101,10 +105,11 @@ typedef struct
     /**********************************************/
     // Huangjh 
     // unsigned int last_mode;
+#ifndef DELETE_NOUSE_FUNCDATA
     uint8_t peer_addr[6];
     uint8_t battery_control_flag;
     uint8_t get_peer_addr_flag; //true: peer by box     false: peer not by box
-
+#endif
     uint8_t	connect_type;		//连接模式,0单连接,1双连接
 
     uint8_t case_call_double;	//充电盒旋钮通话双击
@@ -118,7 +123,7 @@ typedef struct
     uint8_t surrond_switch;			//空间音频开关	
     uint8_t hires_codec_mode; 		//hires 编码格式。0 AAC 1 LHDC 2 LDAC
     APP_IIR_CFG_CUSTOM_T custom_eq;	//自定义EQ
-
+#ifndef DELETE_NOUSE_FUNCDATA
     uint8_t anc_mode_single;		//单耳记忆模式
     uint8_t anc_mode_double;		//双耳记忆模式
     uint8_t anc_on_mode_level;		//ANC ON模式等级
@@ -126,7 +131,7 @@ typedef struct
     uint8_t fir_cfg_exit;			//fir参数是否存在
     int32_t fir_coef[500];
     NV_APS_CONFIG_T aps_config;		//audiodo数据
-
+#endif
     uint8_t factory_log;
     uint8_t resever0;
     uint8_t resever1;
