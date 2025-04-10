@@ -161,7 +161,7 @@ static void app_at_cmd_version(uint8_t *buf, uint8_t len)
     {
         system_sw_version_get(sw_version);
         system_hw_version_get(hw_version);
-        sprintf(app_at_get_tx_reply_data(), "\r\n^VERSION:INTS:%d.%d.%d.%d\r\n \
+        sprintf(app_at_get_tx_reply_data(), "\r\n^VERSION:INTS:%d.%d.%d%d\r\n \
         \r\n^VERSION:INTH:%s\r\n%s", sw_version[0], sw_version[1], sw_version[2], sw_version[3],hw_version, AT_REPLY_OK);
     }
     else if(app_at_cmd_get_write_read() == AT_CMD_WRITE)
