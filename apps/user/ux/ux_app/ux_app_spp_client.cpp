@@ -41,7 +41,7 @@
 #include "ux_app_common_init.h"
 #include "ux_app_common_public.h"
 
-#define USE_RFCOMM_CHANNEL_TOTA 1 // 使用RFCOMM_CHANNEL_TOTA意味着使用标准的SPP UUID 0x1101,app_spp_tota.cpp已经初始化该UUID所以这里不需要再初始化
+#define USE_RFCOMM_CHANNEL_TOTA 0 // 使用RFCOMM_CHANNEL_TOTA意味着使用标准的SPP UUID 0x1101,app_spp_tota.cpp已经初始化该UUID所以这里不需要再初始化
 
 spp_channel_info_t spp_channels[SPP_CLIENT_MAX_CHANNELS] = {0};
 
@@ -58,8 +58,13 @@ bool ux_app_spp_client_init(const spp_client_config_t *config)
     }
 
     static const U8 service_class_id_list[] = {
+#ifdef TOTA_v2
         SDP_ATTRIB_HEADER_8BIT(17),
         SDP_UUID_128BIT(config->uuid),
+#else
+        SDP_ATTRIB_HEADER_8BIT(3),
+        SDP_UUID_16BIT(SC_SERIAL_PORT),
+#endif
     };
 
     static const U8 protocol_desc_list[] = {

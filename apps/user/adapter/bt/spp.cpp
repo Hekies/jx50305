@@ -28,12 +28,16 @@ SPP_OPERATE_T spp_opt = {
 
 void send_msg_to_spp(uint8_t *buf, uint16_t len)
 {
+#ifdef TOTA_v2
     app_spp_tota_send_data(buf, len);
+#endif
 }
 
 void spp_init(SPP_OPERATE_T spp_operat)
 {
     spp_operat.tx = spp_opt.tx;
     spp_opt = spp_operat;
+#ifdef TOTA_v2
     spp_receive_register_callback(spp_operat.rx);
+#endif
 }
