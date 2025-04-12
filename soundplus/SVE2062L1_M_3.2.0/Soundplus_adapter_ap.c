@@ -4,6 +4,8 @@
 #include "sndp_lib.h"
 #include <assert.h>
 
+#include "norflash_api.h"
+
 #if defined _MSC_VER || defined __ICCARM_ || defined __linux__
 #include <stdio.h>
 #include <stdlib.h>
@@ -36,6 +38,11 @@ static bool soundplus_keyReadFlag = false;
 static bool soundplus_inited      = false;
 
 static AecBuffer_st *pBuff_Aec = NULL;
+
+extern uint32_t __license_start[];
+extern uint32_t __license_end[];
+
+#define LICENSE_SECTION_SIZE 0x1000
 
 #if SP_RX_SUPPORT
 void soundplus_ancRxEq_handle(void **pEQ_Tab, int ancFlag, int nrwFlag)
@@ -308,4 +315,97 @@ int soundplus_deinit_ap(void)
     soundplus_inited = false;
 
     return 0;
+}
+
+int soundplus_sndp_license_get(uint8_t *key, int Key_len)
+{
+	int ret = 0;
+	ret = sndp_license_auth(key, Key_len);
+	return ret;
+}
+
+void nv_license_init(void)
+{
+	enum NORFLASH_API_RET_T result;
+    uint32_t sector_size = 0;
+    uint32_t block_size = 0;
+    uint32_t page_size = 0;
+	uint8_t key[16];
+	int ret;
+	uint32_t lock;
+    enum NORFLASH_API_RET_T res;
+
+    hal_norflash_get_size(HAL_FLASH_ID_0,
+                    NULL,
+                    &block_size,
+                    &sector_size,
+                    &page_size);
+    result = norflash_api_register(NORFLASH_API_MODULE_ID_LICENSE,
+                    HAL_FLASH_ID_0,
+                    ((uint32_t)__license_start),
+                    (uint32_t)__license_end - (uint32_t)__license_start,
+                    block_size,
+                    sector_size,
+                    page_size,
+                    LICENSE_SECTION_SIZE,
+                    NULL
+                    );
+    ASSERT(result == NORFLASH_API_OK,"nv_license_init: module register failed! result = %d.",result);
+
+	lock = int_lock_global();
+
+    res = norflash_api_read(NORFLASH_API_MODULE_ID_LICENSE,(uint32_t)__license_start,(uint8_t *)key,sizeof(key));
+	TRACE(1,"%s res=%d", __func__,res);
+    int_unlock_global(lock);
+
+	ret = soundplus_auth(key,16);
+	TRACE(1,"%s ret=%d", __func__, ret);
+	ret = soundplus_auth_status();
+	TRACE(1,"%s ret=%d", __func__, ret);
+}
+
+bool nv_license_calib(void)
+{
+	enum NORFLASH_API_RET_T result;
+    uint32_t sector_size = 0;
+    uint32_t block_size = 0;
+    uint32_t page_size = 0;
+	uint8_t key[16];
+	int ret;
+	int ret1;
+	uint32_t lock;
+    enum NORFLASH_API_RET_T res;
+
+    hal_norflash_get_size(HAL_FLASH_ID_0,
+                        NULL,
+                        &block_size,
+                        &sector_size,
+                        &page_size);
+    result = norflash_api_register(NORFLASH_API_MODULE_ID_LICENSE,
+                    HAL_FLASH_ID_0,
+                    ((uint32_t)__license_start),
+                    (uint32_t)__license_end - (uint32_t)__license_start,
+                    block_size,
+                    sector_size,
+                    page_size,
+                    LICENSE_SECTION_SIZE,
+                    NULL
+                    );
+    ASSERT(result == NORFLASH_API_OK,"nv_license_init: module register failed! result = %d.",result);
+
+	lock = int_lock_global();
+
+    res = norflash_api_read(NORFLASH_API_MODULE_ID_LICENSE,(uint32_t)__license_start,(uint8_t *)key,sizeof(key));
+	TRACE(1,"%s res=%d", __func__, res);
+    int_unlock_global(lock);
+
+	ret = soundplus_sndp_license_get(key,16);
+	TRACE(1,"%s ret=%d", __func__, ret);
+	ret1 = soundplus_auth_status();
+	TRACE(1,"%s ret=%d", __func__,ret1);
+	if (ret == 1 && ret1 == 1) {
+		return true;
+	} else {
+		return false;
+	}
 }

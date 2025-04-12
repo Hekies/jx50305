@@ -16,8 +16,8 @@ ccflags-y := \
 	-Iservices/bt_app \
 	-Iutils/list \
 	-Iutils/heap \
-	-Iservices/bt_profiles/inc
-
+	-Iservices/bt_profiles/inc \
+	-Iservices/norflash_api 
 
 ifeq ($(WIN_SHELL),y)
 sndp_lib_md5 := $(shell setlocal enabledelayedexpansion && cd /d $(cur_dir)/lib/ && for /f "tokens=1" %%i in ('certutil -hashfile $(sndp_lib) MD5') do ( set /a n+=1 && if !n!==2 ( echo %%i)))

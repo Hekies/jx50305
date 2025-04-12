@@ -57,10 +57,11 @@
 #include "earbud_ux_api.h"
 #include "bt_app_api.h"
 
-
 #include "lwh.h"
 
-
+#if defined(SPEECH_TX_THIRDPARTY_SNDP)
+#include "Soundplus_adapter.h"
+#endif
 
 #ifdef SUPPORT_SINGLE_WIRE_COM
 #include "communication_svr.h"
@@ -2035,6 +2036,9 @@ extern uint32_t __factory_start[];
 extern uint32_t __hotword_model_start[];
 extern uint32_t __ota_app_boot_info_start[];
 extern uint32_t __prompt_start[];
+#if defined(SPEECH_TX_THIRDPARTY_SNDP)
+extern uint32_t __license_start[];
+#endif
 
 extern     uint16_t pmu_ntc_temperature_reference_get(void);
 extern void app_secure_nse_init(void);
@@ -2127,11 +2131,18 @@ osPriority formerPriority = osThreadGetPriority(app_thread_id);
     TRACE(2,"__aud_start: %p length: 0x%x", __aud_start, AUD_SECTION_SIZE);
     TRACE(2,"__anc_start: %p length: 0x%x", __anc_start, ANC_SECTION_SIZE);
     TRACE(2,"__factory_start: %p length: 0x%x", __factory_start, FACTORY_SECTION_SIZE);
+#if defined(SPEECH_TX_THIRDPARTY_SNDP)
+    TRACE(2,"__license_start: %p length: 0x%x", __license_start, LICENSE_SECTION_SIZE);
+#endif/*SPEECH_TX_THIRDPARTY_SNDP*/
 #endif
 #if defined(CHIP_BEST1501P)
     TRACE(0,"app_init 0x%02x \n",pmu_ntc_temperature_reference_get());
 #else
     TRACE(0,"app_init\n");
+#endif
+
+#if defined(SPEECH_TX_THIRDPARTY_SNDP)
+    nv_license_init();
 #endif
 
 #ifdef USE_TRACE_ID

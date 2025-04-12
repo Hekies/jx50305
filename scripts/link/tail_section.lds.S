@@ -98,6 +98,9 @@
 							SECTION_SIZE_LOC(0, COMBO) -
 							SECTION_SIZE_LOC(0, AUD) -
 							SECTION_SIZE_LOC(0, OTA_APP_BOOT_INFO) -
+#if defined(SPEECH_TX_THIRDPARTY_SNDP)
+							SECTION_SIZE_LOC(0, LICENSE) - 
+#endif	
 #if defined(SDK_WITH_USER_PROGRAM)
 							SECTION_SIZE_LOC(0, USER_DATA) -
 							SECTION_SIZE_LOC(0, USER_BATTERY) -
@@ -137,6 +140,9 @@
 							SECTION_SIZE_LOC(1, COMBO) -
 							SECTION_SIZE_LOC(1, AUD) -
 							SECTION_SIZE_LOC(1, OTA_APP_BOOT_INFO) -
+#if defined(SPEECH_TX_THIRDPARTY_SNDP)
+							SECTION_SIZE_LOC(1, LICENSE) - 
+#endif
 #if defined(SDK_WITH_USER_PROGRAM)
 							SECTION_SIZE_LOC(1, USER_DATA) -
 							SECTION_SIZE_LOC(1, USER_BATTERY) -
@@ -191,6 +197,15 @@
 		. = SECTION_SIZE(ODM_FACTORY);
 		__odm_factory_end = .;
 	} > FLASH_LOC(ODM_FACTORY)
+#endif
+
+#if defined(SPEECH_TX_THIRDPARTY_SNDP)
+	.license (NOLOAD) :
+	{
+		__license_start = .;
+		. = SECTION_SIZE(LICENSE);
+		__license_end = .;
+	} > FLASH_LOC(LICENSE)
 #endif
 
 	.audio (NOLOAD) :

@@ -265,12 +265,11 @@ ccflags-y += \
         -Ithirdparty/userapi/spa_dummy_app/sec
 endif
 
-
-
-
-#ccflags-y += -Ithirdparty/dolby_lib/inc
-#ccflags-y += -Ithirdparty/dolby_lib
 ccflags-y += -Ithirdparty/dolby_lib/inc
 ccflags-y += -Ithirdparty/dolby_lib/lib
 ccflags-y += -Ithirdparty/dolby_lib
 
+ifeq ($(SPEECH_TX_THIRDPARTY_SNDP), 1)
+ccflags-y += \
+		-Iapps/soundplus
+endif

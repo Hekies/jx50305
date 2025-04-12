@@ -24,6 +24,9 @@
 #include "hal_norflash.h"
 #include "norflash_api.h"
 #include "heap_api.h"
+#if defined(SPEECH_TX_THIRDPARTY_SNDP)
+#include "Soundplus_adapter.h"
+#endif
 
 extern uint32_t __factory_start[];
 extern uint32_t __factory_end[];
@@ -111,6 +114,9 @@ int factory_section_open(void)
         memcpy(bt_global_addr, factory_section_p->data.bt_address, 6);
         memcpy(ble_global_addr, factory_section_p->data.ble_address, 6);
         TRACE(2,"%s sucess btname:%s", __func__, factory_section_p->data.device_name);
+#if defined(SPEECH_TX_THIRDPARTY_SNDP)
+        sndp_auth_get_bt_address(nv_record_dev_rev);
+#endif
     }
     else
     {
@@ -134,6 +140,9 @@ int factory_section_open(void)
         memcpy(bt_global_addr, factory_section_p->data.rev2_bt_addr, 6);
         memcpy(ble_global_addr, factory_section_p->data.rev2_ble_addr, 6);
         TRACE(2,"%s sucess btname:%s", __func__, (char *)factory_section_p->data.rev2_bt_name);
+#if defined(SPEECH_TX_THIRDPARTY_SNDP)
+        sndp_auth_get_bt_address(nv_record_dev_rev);
+#endif
     }
 #endif
     DUMP8("%02x ", bt_global_addr, BT_ADDR_OUTPUT_PRINT_NUM);

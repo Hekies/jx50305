@@ -129,7 +129,8 @@ int soundplus_init_cp(int NrwFlag);
 ****************************************************************/
 int soundplus_deinit_ap(void);
 int soundplus_deinit_cp(void);
-
+void nv_license_init(void);
+bool nv_license_calib(void);
 
 #ifdef __cplusplus
 }

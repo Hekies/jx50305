@@ -247,6 +247,24 @@ extern "C" {
 
 #endif
 
+#if defined(SPEECH_TX_THIRDPARTY_SNDP)
+#define __license_start                 	Image$$license$$Base
+#define __license_end                   	Image$$license$$ZI$$Limit
+#endif
+
+#if defined(SDK_WITH_USER_PROGRAM)
+#define __user_data_start                 	Image$$user_data$$Base
+#define __user_data_end                   	Image$$user_data$$ZI$$Limit
+#define __user_battery_start                Image$$user_battery$$Base
+#define __user_battery_end                  Image$$user_battery$$ZI$$Limit
+#define __mass_data_start                 	Image$$mass_data$$Base
+#define __mass_data_end                   	Image$$mass_data$$ZI$$Limit
+#define __pcba_factory_start                Image$$pcba_factory$$Base
+#define __pcba_factory_end                  Image$$pcba_factory$$ZI$$Limit
+#define __odm_factory_start                 Image$$odm_factory$$Base
+#define __odm_factory_end                   Image$$odm_factory$$ZI$$Limit
+#endif
+
 #ifdef __cplusplus
 }
 #endif
