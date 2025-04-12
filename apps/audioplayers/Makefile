@@ -114,7 +114,7 @@ ccflags-y := \
 	-Ithirdparty/tflite/tensorflow/lite/micro/src/dtln_denoise/ \
 	-Iservices/audio_manager \
 	-Iservices/audio_manager/audio_policy/bredr_policy/inc \
-	-Isoundplus/SVE2072L1_M_3.2.0 \
+	-Isoundplus/SVE2062L1_M_3.2.0 \
 	-Iservices/nv_section/factory_section\
 	-Iapps/sensorhub
 

@@ -141,9 +141,9 @@ subdir-ccflags-y += -Iservices/head_track
 endif
 
 ifeq ($(SNDP_TX_AI_ENABLE),1)
-obj-y +=../soundplus/SVE2072L1_M_3.2.0/
+obj-y +=../soundplus/SVE2062L1_M_3.2.0/
 endif
 
 ifeq ($(SNDP_TX_AI_ENABLE),1)
-subdir-ccflags-y += -Isoundplus/SVE2072L1_M_3.2.0
+subdir-ccflags-y += -Isoundplus/SVE2062L1_M_3.2.0
 endif

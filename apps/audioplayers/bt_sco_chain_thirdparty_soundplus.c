@@ -299,7 +299,7 @@ int speech_init(int tx_sample_rate, int rx_sample_rate,
 #else
         ret = soundplus_init_ap(0,0);
         TRACE(1,"soundplus_init_ap ret = ,%d",ret);
-        ret = soundplus_init_cp(0, 0);
+        ret = soundplus_init_cp(0);
         TRACE(1,"soundplus_init_cp ret = ,%d",ret);
 #endif
     } else {
@@ -308,7 +308,7 @@ int speech_init(int tx_sample_rate, int rx_sample_rate,
 
 #else
 		soundplus_init_ap(1,1);
-        soundplus_init_cp(1,1);
+        soundplus_init_cp(1);
 #endif
     }
 #endif
