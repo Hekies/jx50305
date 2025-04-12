@@ -51,7 +51,7 @@
 #define DEFAULT_ANC_FF_ADC_GAIN_DB          9
 #define DEFAULT_ANC_FB_ADC_GAIN_DB          9
 #define DEFAULT_ANC_TT_ADC_GAIN_DB          9
-#define DEFAULT_VOICE_ADC_GAIN_DB           12
+#define DEFAULT_VOICE_ADC_GAIN_DB           9
 
 #ifndef ANALOG_ADC_A_GAIN_DB
 #if defined(ANC_APP) && defined(ANC_FF_ENABLED) && ((ANC_FF_MIC_CH_L == AUD_CHANNEL_MAP_CH0) || (ANC_FF_MIC_CH_R == AUD_CHANNEL_MAP_CH0))

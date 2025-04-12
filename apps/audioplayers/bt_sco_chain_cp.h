@@ -27,7 +27,11 @@ int sco_cp_init(int frame_len, int channel_num);
 
 int sco_cp_deinit(void);
 
+#if defined(SNDP_TX_AI_ENABLE)
+int sco_cp_process(short *pcm_buf, float *in_buf, float *ref_buf, int *_pcm_len);
+#else
 int sco_cp_process(short *pcm_buf, short *ref_buf, short *fb_buf, int *_pcm_len, sco_status_t *status);
+#endif
 
 int sco_cp_algo(short *pcm_buf, short *ref_buf, short *fb_buf, int *_pcm_len, sco_status_t *status);
 

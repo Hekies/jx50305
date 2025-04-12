@@ -35,6 +35,25 @@ KBUILD_CPPFLAGS += -DSDK_WITH_USER_PROGRAM
 include apps/user/target.mk
 endif
 
+#soundplus++
+export SPEECH_TX_THIRDPARTY_SNDP ?= 1 #打开声加算法
+ifeq ($(SPEECH_TX_THIRDPARTY_SNDP), 1)
+export SNDP_TX_AI_ENABLE ?=1 #使能声加 TX 算法
+#export SNDP_RX_AL_ENABLE := 1 #使能声加 RX 算法
+KBUILD_CPPFLAGS += -DSNDP_TX_AI_ENABLE
+#KBUILD_CPPFLAGS += -DSNDP_RX_AI_ENABLE
+#KBUILD_CPPFLAGS += -DSNDP_TX_DUMP_ENABLE #使能 TX dump 录音功能（注意，TX 与 RX 的 dump 只能实时打开一路，不能同时打开
+#KBUILD_CPPFLAGS += -DSNDP_RX_DUMP_ENABLE #使能 RX dump 录音功能
+KBUILD_CPPFLAGS += -DSNDP_TX_TIME_ENABLE #使能声加 TX 算法处理时间打印功能
+#KBUILD_CPPFLAGS += -DSNDP_RX_TIME_ENABLE #使能声加 RX 算法处理时间打印功能
+#KBUILD_CPPFLAGS += -DSNDP_TX_BYPASS_ENABLE #使能 TX BYPASS (原始数据直通）功能
+export SPEECH_CODEC_CAPTURE_CHANNEL_NUM = 2 #配置 MIC 通道数
+export AUDIO_CODEC_PLAYBACK_CHANNEL_NUM = 2 #配置 SPK 通道数
+export SPEECH_PROCESS_FRAME_MS = 15 #设置每帧处理多长时间的音频数据，默认 15ms
+KBUILD_CPPFLAGS += -DHRFP_DISABLE_NREC #关闭 NREC（手机自带算法）
+KBUILD_CPPFLAGS += -DSCO_OPTIMIZE_FOR_RAM #将 overlay_text0 剩余空间首地址会赋值到 sco_overlay_ram_buf
+endif
+
 export INTERSYS_DEBUG ?= 1
 
 export FORCE_SIGNALINGMODE ?= 0
