@@ -2141,10 +2141,6 @@ osPriority formerPriority = osThreadGetPriority(app_thread_id);
     TRACE(0,"app_init\n");
 #endif
 
-#if defined(SPEECH_TX_THIRDPARTY_SNDP)
-    nv_license_init();
-#endif
-
 #ifdef USE_TRACE_ID
     hal_trace_global_tag_register(app_sn_global_tag_handler);
 #endif
