@@ -41,7 +41,7 @@ const cwm_headset_mode_t headset_mode = CWM_PAIRS_MODE;             /*单耳配�
 static void utoa_simple(unsigned int val, char *buf);
 static void itoa_simple(int val, char *buf);
 
-
+uint32_t lock;
 
 /*****************************客户需要实现这个打印接口，方便相关模块可以进行标准格式打印********************************/
 /* 新增轻量级格式化函数 */
@@ -221,17 +221,14 @@ os_api customio_os_api = {
 */
 void customio_taskENTER_CRITICAL(void)
 {
-    int_lock_global();
+    lock = int_lock_global();
 }
 /*退出临界区
 客户需要依据自己的平台实现中断保护的退出
 */
 void customio_taskEXIT_CRITICAL(void)
 {
-#if defined(SIM_CUSTOMIO_FOR_TEST) && (SIM_CUSTOMIO_FOR_TEST)
-    // int_unlock_global(lock);
-    // taskEXIT_CRITICAL();
-#endif
+    int_unlock_global(lock);
 }
 
 /*写入算法密钥
