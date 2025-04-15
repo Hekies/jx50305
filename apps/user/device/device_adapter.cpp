@@ -6,6 +6,9 @@
 #include "gsensor.h"
 #include "charge.h"
 #include "ux_bt.h"
+#ifdef CYWEE_ALGO
+#include "cwm_port.h"
+#endif
 
 #define DEVICE_DEBUG_OPEN
 
@@ -50,6 +53,9 @@ int device_init(void)
 {
     device_msg_send(GSR_INIT, NULL, 0);
     device_msg_send(POWER_INIT, NULL, 0);
+#ifdef CYWEE_ALGO
+    cwm_algo_init();
+#endif
     return 0;
 }
 

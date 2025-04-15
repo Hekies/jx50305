@@ -25,3 +25,7 @@ subdir-ccflags-y += -Iapps/user/adapter/debug \
                     -Iapps/user/device/sensor/gsensor \
                     -Iapps/user/ux
 
+ifeq ($(CYWEE_ALGO), 1)
+subdir-ccflags-y += \
+    -Ithirdparty/cywee/inc
+endif

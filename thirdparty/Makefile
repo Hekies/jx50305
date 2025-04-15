@@ -4,6 +4,11 @@ else
 obj-y := userapi/
 endif
 
+ifeq ($(CYWEE_ALGO),1)
+obj-y += cywee/
+obj-y += cywee/lib/
+endif
+
 ifeq ($(TILE_DATAPATH_ENABLED), 1)
 obj-y += tile
 endif

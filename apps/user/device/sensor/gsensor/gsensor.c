@@ -13,7 +13,9 @@
 #include "ux_main.h"
 #include "a2dp_decoder.h"
 #include "tws_msg_sync.h"
-
+#ifdef CYWEE_ALGO
+#include "cwm_port.h"
+#endif
 
 #define GSENSOR_DEBUG_OPEN
 
@@ -73,6 +75,9 @@ static void gsensor_timer_handler(void const *param)
 
 static void gsensor_status_get_timer(void)
 {
+#ifdef CYWEE_ALGO
+    cwm_algo_runing();
+#endif
     static uint8_t flag = 0;
     if (flag) {
         flag = 0;

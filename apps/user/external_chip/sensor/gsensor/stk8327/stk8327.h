@@ -5,6 +5,8 @@
 extern "C" {
 #endif
 
+#include <stdint.h>
+
 #define STK8327_CHIPID    0x26
 
 #define STK8327_SLAVE_ADDR    0x1FU    // 
@@ -50,6 +52,9 @@ extern "C" {
 #ifdef OWS_ATE_TEST
 void cli_get_stk8327_getregister_data(uint8_t *buffer, uint32_t bufferlen);
 #endif
+
+int32_t skt8327_i2c_read(uint8_t reg_addr, uint8_t *data, uint8_t len);
+int32_t skt8327_i2c_write(uint8_t reg_addr, uint8_t data);
 
 #ifdef __cplusplus
 }

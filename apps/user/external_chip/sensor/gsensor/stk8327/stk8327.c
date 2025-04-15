@@ -18,7 +18,7 @@
 // static int16_t g_xyz_data[3] = {0};
 // static int16_t g_fifo_data[FIFO_LEVEL] = {0};
 
-static int32_t skt8327_i2c_read(uint8_t reg_addr, uint8_t *data, uint8_t len)
+int32_t skt8327_i2c_read(uint8_t reg_addr, uint8_t *data, uint8_t len)
 {
     int32_t ret = 0;
     ret = i2c_read_data(STK8327_SLAVE_ADDR, reg_addr, data, len);
@@ -29,7 +29,7 @@ static int32_t skt8327_i2c_read(uint8_t reg_addr, uint8_t *data, uint8_t len)
     return ret;
 }
 
-static int32_t skt8327_i2c_write(uint8_t reg_addr, uint8_t data)
+int32_t skt8327_i2c_write(uint8_t reg_addr, uint8_t data)
 {
     int32_t ret = 0;
     ret = i2c_write_data(STK8327_SLAVE_ADDR, reg_addr, &data, 1);
