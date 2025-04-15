@@ -2212,6 +2212,10 @@ osPriority formerPriority = osThreadGetPriority(app_thread_id);
     app_user_init();
 #endif /* SDK_WITH_USER_PROGRAM */
 
+#if defined(SPEECH_TX_THIRDPARTY_SNDP)
+    nv_license_init();
+#endif
+
     app_status_indication_init();
 
 #ifdef FORCE_SIGNALINGMODE

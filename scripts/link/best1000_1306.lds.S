@@ -402,6 +402,7 @@ SECTIONS
 		*:lib_a-memcpy*.o(.text*)
 #ifdef SNDP_TX_AI_ENABLE
 		*:sndp_license_Api.o(.text*)
+		*:sm4.o(.text*)
 #endif
 #ifndef MTEST_IN_FLASH
 		*:libc_rom.o(.text*)
@@ -598,6 +599,7 @@ SECTIONS
 		__boot_data_sram_start__ = .;
 #ifdef SNDP_TX_AI_ENABLE
 		*:sndp_license_Api.o(.data* .rodata*)
+		*:sm4.o(.data* .rodata*)
 #endif
 #if defined(AAC_BECO_FFT)
 		*:hal_cmu_best1306.o(.data* .rodata*)
@@ -1611,7 +1613,6 @@ SECTIONS
 			*:Sndp_DNNModel_GCCRN_New.o(.text*)
 			*:Sndp_FdPostProc.o(.text*)
 			*:Sndp_FdStatNoiseEst.o(.text*)
-			*:sm4.o(.text*)
 			*:Sndp_TdAec_R1MMic.o(.text*)
 			*:Sndp_TdAECVad.o(.text*)
 			*:Sndp_TdDrc_ap.o(.text*)
@@ -2451,7 +2452,6 @@ SECTIONS
 			*:Sndp_DNNModel_GCCRN_New.o(.data* .rodata*)
 			*:Sndp_FdPostProc.o(.data* .rodata*)
 			*:Sndp_FdStatNoiseEst.o(.data* .rodata*)
-			*:sm4.o(.data* .rodata*)
 			*:Sndp_TdAec_R1MMic.o(.data* .rodata*)
 			*:Sndp_TdAECVad.o(.data* .rodata*)
 			*:Sndp_TdDrc_ap.o(.data* .rodata*)
