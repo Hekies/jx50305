@@ -13,7 +13,8 @@ ccflags-y := \
 	-Iutils/heap \
 	-Iutils/crc32 \
 	-Iservices/norflash_api \
-	-Iapps/soundplus
+	-Iapps/soundplus \
+	-Isoundplus/SVE2062L1_M_3.2.0
 
 ifeq ($(BT_ADDR_PRINT_CONFIG),1)
 CFLAGS_factory_section.o += -DBT_ADDR_OUTPUT_PRINT_NUM=2

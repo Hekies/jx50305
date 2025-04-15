@@ -5,7 +5,7 @@ obj-y := $(obj-y:.c=.o)
 obj-y := $(obj-y:.S=.o)
 obj-y := $(obj-y:.cpp=.o)
 
-sndp_lib := libv3.0alpha_31ebf551_bes2600_debug.a
+sndp_lib := libv3.0alpha_31ebf551_bes2600_release.a
 obj-y += $(sndp_lib)
 gccrn_lib := libgccrn_net_57k_bcbc2f09_bes2600.a
 obj-y += $(gccrn_lib)
