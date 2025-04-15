@@ -2039,6 +2039,9 @@ extern uint32_t __prompt_start[];
 #if defined(SPEECH_TX_THIRDPARTY_SNDP)
 extern uint32_t __license_start[];
 #endif
+#if defined(CYWEE_ALGO)
+extern uint32_t __cywee_license_start[];
+#endif
 
 extern     uint16_t pmu_ntc_temperature_reference_get(void);
 extern void app_secure_nse_init(void);
@@ -2134,6 +2137,9 @@ osPriority formerPriority = osThreadGetPriority(app_thread_id);
 #if defined(SPEECH_TX_THIRDPARTY_SNDP)
     TRACE(2,"__license_start: %p length: 0x%x", __license_start, LICENSE_SECTION_SIZE);
 #endif/*SPEECH_TX_THIRDPARTY_SNDP*/
+#if defined(CYWEE_ALGO)
+    TRACE(2,"__cywee_license_start: %p length: 0x%x", __cywee_license_start, CYWEE_LICENSE_SECTION_SIZE);
+#endif
 #endif
 #if defined(CHIP_BEST1501P)
     TRACE(0,"app_init 0x%02x \n",pmu_ntc_temperature_reference_get());

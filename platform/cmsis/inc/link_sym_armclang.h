@@ -247,6 +247,11 @@ extern "C" {
 
 #endif
 
+#if defined(CYWEE_ALGO)
+#define __cywee_license_start               Image$$license$$Base
+#define __cywee_license_end                 Image$$license$$ZI$$Limit
+#endif
+
 #if defined(SPEECH_TX_THIRDPARTY_SNDP)
 #define __license_start                 	Image$$license$$Base
 #define __license_end                   	Image$$license$$ZI$$Limit

@@ -10,6 +10,8 @@
 #include "hal_timer.h"
 #include "stk8327.h"
 
+#define CYWEE_LICENSE_SECTION_SIZE 0x1000
+
 /*****************************以下参数需要结合客户选用的方案进行配置***************************************************/
 #define CWM_DEFAUL_ODR     52
 const uint16_t defautl_odr = CWM_DEFAUL_ODR;
