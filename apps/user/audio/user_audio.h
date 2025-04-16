@@ -37,6 +37,12 @@ typedef enum {
 } factory_mic_code_e;
 
 typedef enum {
+    LOOP_TEST_OFF,
+    LOOP_TEST_TALK,
+    LOOP_TEST_FF,
+} factory_loop_code_e;
+    
+typedef enum {
 #ifdef PRODUCT_NT24241
     SNDP_ANC_MODE_OFF = 0,
     SNDP_ANC_MODE_STRONG,

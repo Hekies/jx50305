@@ -69,7 +69,8 @@ typedef enum
 {
     AT_LOOP_NULL = -1,
     AT_LOOP_OFF = 0,
-    AT_LOOP_ON = 1,
+    AT_LOOP_TALK = 1,
+    AT_LOOP_FF = 2,
 } AT_LOOP_MODE_T;
 
 factory_at_function_handle_with_param at_audio_cmd_handle_check(const uint8_t *buf);

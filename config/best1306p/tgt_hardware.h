@@ -126,7 +126,7 @@ extern const struct HAL_KEY_GPIOKEY_CFG_T cfg_hw_gpio_key_cfg[CFG_HW_GPIOKEY_NUM
 #define ANC_VMIC_CFG                        (AUD_VMIC_MAP_VMIC2)
 
 // audio codec
-#define CFG_HW_AUD_INPUT_PATH_NUM           (6)
+#define CFG_HW_AUD_INPUT_PATH_NUM           (8)
 extern const struct AUD_IO_PATH_CFG_T cfg_audio_input_path_cfg[CFG_HW_AUD_INPUT_PATH_NUM];
 
 //tws&stereo select : tws use ch0 , stereo use ch0|ch1

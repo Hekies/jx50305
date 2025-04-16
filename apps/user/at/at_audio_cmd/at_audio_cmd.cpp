@@ -26,6 +26,7 @@
 #include "system.h"
 #include "app_factory.h"
 #include "Soundplus_adapter.h"
+#include "app_factory_audio.h"
 
 #ifdef SPEECH_TX_THIRDPARTY_SNDP
 static void app_at_cmd_soundplus(uint8_t *buf, uint8_t len);
@@ -81,7 +82,7 @@ factory_at_function_handle_with_param at_audio_cmd_handle_check(const uint8_t *b
 
 #ifdef SPEECH_TX_THIRDPARTY_SNDP
 /*
-AT指令：NT^SOUNDPLUS
+AT指令：NT^TMIC
 */
 static void app_at_cmd_soundplus(uint8_t *buf, uint8_t len)
 {
@@ -664,10 +665,15 @@ static void app_at_cmd_audioloop(uint8_t *buf, uint8_t len)
         mode = app_at_atoi((char *)buf);
         switch(mode) {
             case AT_LOOP_OFF:
-                factory_audioloopswitch(false);
+                set_audioloop(false,APP_SYSFREQ_52M,0);
                 break;
-            case AT_LOOP_ON:
-                factory_audioloopswitch(true);
+            case AT_LOOP_TALK:
+                set_audioloop(false,APP_SYSFREQ_52M,0); 
+                set_audioloop(true,APP_SYSFREQ_52M,1);                
+                break;
+            case AT_LOOP_FF:
+                set_audioloop(false,APP_SYSFREQ_52M,0); 
+                set_audioloop(true,APP_SYSFREQ_52M,2);                 
                 break;
             default:
                 app_at_write_cmd_reply(AT_CMD_REPLY_ERROR);

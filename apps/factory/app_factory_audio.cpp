@@ -130,6 +130,86 @@ int app_factorymode_audioloop(bool on, enum APP_SYSFREQ_FREQ_T freq)
     return 0;
 }
 
+int set_audioloop(bool on, enum APP_SYSFREQ_FREQ_T freq,uint8_t loop)
+{
+    uint8_t *buff_play = NULL;
+    uint8_t *buff_capture = NULL;
+    uint8_t *buff_loop = NULL;
+    struct AF_STREAM_CONFIG_T stream_cfg;
+    static bool isRun =  false;
+    APP_FACTORY_TRACE(3,"%s work:%d op:%d freq:%d", __func__,isRun, on, freq);
+    
+    if (isRun==on)
+        return 0;
+
+    if (on){
+        if (freq < APP_SYSFREQ_52M) {
+            freq = APP_SYSFREQ_52M;
+        }
+
+        app_sysfreq_req(APP_SYSFREQ_USER_APP_0, freq);
+        a2dp_cache_status = APP_AUDIO_CACHE_QTY;
+        app_audio_mempool_init();
+        app_audio_mempool_get_buff(&buff_capture, BT_AUDIO_FACTORMODE_BUFF_SIZE);
+        app_audio_mempool_get_buff(&buff_play, BT_AUDIO_FACTORMODE_BUFF_SIZE*2);
+        app_audio_mempool_get_buff((uint8_t **)&app_audioloop_play_cache, BT_AUDIO_FACTORMODE_BUFF_SIZE*2/2/2);
+        app_audio_mempool_get_buff(&buff_loop, BT_AUDIO_FACTORMODE_BUFF_SIZE<<2);
+        app_audio_pcmbuff_init(buff_loop, BT_AUDIO_FACTORMODE_BUFF_SIZE<<2);
+        memset(&stream_cfg, 0, sizeof(stream_cfg));
+        stream_cfg.bits = AUD_BITS_16;
+        stream_cfg.channel_num = AUD_CHANNEL_NUM_1;
+
+#if defined(__AUDIO_RESAMPLE__) && defined(SW_CAPTURE_RESAMPLE)
+        stream_cfg.sample_rate = AUD_SAMPRATE_8463;
+#else
+        stream_cfg.sample_rate = AUD_SAMPRATE_8000;
+#endif
+
+#if FPGA==0
+        stream_cfg.device = AUD_STREAM_USE_INT_CODEC;
+#else
+        stream_cfg.device = AUD_STREAM_USE_EXT_CODEC;
+#endif
+        stream_cfg.vol = TGT_VOLUME_LEVEL_15;
+        if(loop==1)
+        {
+            stream_cfg.io_path = AUD_INPUT_PATH_AUDIOLOOP_TALK;
+            TRACE(0,"AUD_INPUT_PATH_AUDIOLOOP_TALK");
+        }
+        else if(loop==2)
+        {
+            stream_cfg.io_path = AUD_INPUT_PATH_AUDIOLOOP_FF;
+            TRACE(0,"AUD_INPUT_PATH_AUDIOLOOP_FF");
+        }
+
+        stream_cfg.handler = app_factorymode_data_come;
+        stream_cfg.data_ptr = BT_AUDIO_CACHE_2_UNCACHE(buff_capture);
+        stream_cfg.data_size = BT_AUDIO_FACTORMODE_BUFF_SIZE;
+        af_stream_open(AUD_STREAM_ID_0, AUD_STREAM_CAPTURE, &stream_cfg);
+        stream_cfg.channel_num = AUD_CHANNEL_NUM_2;
+        stream_cfg.io_path = AUD_OUTPUT_PATH_SPEAKER;
+        stream_cfg.handler = app_factorymode_more_data;
+        stream_cfg.data_ptr = BT_AUDIO_CACHE_2_UNCACHE(buff_play);
+        stream_cfg.data_size = BT_AUDIO_FACTORMODE_BUFF_SIZE*2;
+        
+        af_stream_open(AUD_STREAM_ID_0, AUD_STREAM_PLAYBACK, &stream_cfg);
+        af_stream_start(AUD_STREAM_ID_0, AUD_STREAM_PLAYBACK);
+        af_stream_start(AUD_STREAM_ID_0, AUD_STREAM_CAPTURE);
+        APP_FACTORY_TRACE(0,"audioloop on");
+    } else {
+        af_stream_stop(AUD_STREAM_ID_0, AUD_STREAM_CAPTURE);
+        af_stream_stop(AUD_STREAM_ID_0, AUD_STREAM_PLAYBACK);
+        af_stream_close(AUD_STREAM_ID_0, AUD_STREAM_CAPTURE);
+        af_stream_close(AUD_STREAM_ID_0, AUD_STREAM_PLAYBACK);
+        APP_FACTORY_TRACE(0,"audioloop off");
+
+        app_sysfreq_req(APP_SYSFREQ_USER_APP_0, APP_SYSFREQ_32K);
+    }
+
+    isRun=on;
+    return 0;
+}
+
 int app_factorymode_output_pcmpatten(audio_test_pcmpatten_t *pcmpatten, uint8_t *buf, uint32_t len)
 {
     uint32_t remain_size = len;
