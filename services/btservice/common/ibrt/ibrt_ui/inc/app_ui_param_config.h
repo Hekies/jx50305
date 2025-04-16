@@ -38,7 +38,11 @@
 #define  IBRT_UI_RECONNECT_TWS_MAX_TIMES                    (0xFFFF)
 #else
 #define  IBRT_UI_OPEN_RECONNECT_TWS_MAX_TIMES               (6)
+#ifdef PRODUCT_PM136
+#define  IBRT_UI_RECONNECT_TWS_MAX_TIMES                    (200)
+#else
 #define  IBRT_UI_RECONNECT_TWS_MAX_TIMES                    (20)
+#endif
 #endif
 
 #define  IBRT_UI_RX_SEQ_ERROR_TIMEOUT                     (10000)
