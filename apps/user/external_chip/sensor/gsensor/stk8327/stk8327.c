@@ -15,9 +15,6 @@
 
 #define skt8327_abs(x) (((x) > 0) ? (x) : (-(x)))
 
-// static int16_t g_xyz_data[3] = {0};
-// static int16_t g_fifo_data[FIFO_LEVEL] = {0};
-
 int32_t skt8327_i2c_read(uint8_t reg_addr, uint8_t *data, uint8_t len)
 {
     int32_t ret = 0;
@@ -25,7 +22,6 @@ int32_t skt8327_i2c_read(uint8_t reg_addr, uint8_t *data, uint8_t len)
     if (ret != 0) {
         GSENSOR_TRACE(0, "stk8327_i2c_read fail ret:%d addr:0x%x\n", ret, reg_addr);
     }
-    // GSENSOR_TRACE(0, "stk8327_i2c_read ret:%d addr:0x%x data:0x%x \n", ret, reg_addr, data[0]);
     return ret;
 }
 
@@ -36,7 +32,6 @@ int32_t skt8327_i2c_write(uint8_t reg_addr, uint8_t data)
     if (ret != 0) {
         GSENSOR_TRACE(0, "stk8327_i2c_write fail ret:%d addr:0x%x\n", ret, reg_addr);
     }
-    // GSENSOR_TRACE(0, "stk8327_i2c_write ret:%d addr:0x%x data:0x%x\n", ret, reg_addr, data);
     return ret;
 }
 
@@ -57,38 +52,6 @@ static bool skt8327_check_id(void)
     return false;
 }
 
-static void skt8327_Initialization(void)
-{
-    /* active mode*/
-    skt8327_i2c_write(STK8327_REG_SWRST, 0xB6); //software reset
-    osDelay(30);
-
-    /* mode settings */
-    skt8327_i2c_write(STK8327_REG_INTFCFG, 0x04); //Enable I2C WatchDog
-    skt8327_i2c_write(STK8327_REG_POWMODE, 0x00); //active mode
-    skt8327_i2c_write(STK8327_REG_RANGESEL, 0x03); //range = +-8g ->2g
-    skt8327_i2c_write(STK8327_REG_BWSEL, 0x0E); //BW = 500Hz or ODR = 1kHz
-
-    /* INT mode */
-    skt8327_i2c_write(STK8327_REG_INTCFG1, 0x05); //INT1 and INT2 active high
-    skt8327_i2c_write(STK8327_REG_INTCFG2, 0x0F); //interrupt latched
-
-    /* slope settings */
-    skt8327_i2c_write(STK8327_REG_INTEN1, 0x07); // enable slope on XYZ-axis
-    skt8327_i2c_write(STK8327_REG_INTMAP1, 0x20); // map any_motion(slop) to INT2 (INT2 pin is floating)
-    skt8327_i2c_write(STK8327_REG_SLOPEDLY, 0x01); // The actual number of samples SLP_DUR[1:0]+1
-    skt8327_i2c_write(STK8327_REG_SLOPETHD, 0x4f); // SLP_THD[7:0]*15.6_mg-> 30*3.91mg//4f
-    //skt8327_i2c_write(0x29, 0x05); 
-    skt8327_i2c_write(STK8327_REG_SIGMOT2, 0x04); // Enable significant and any_motion interrupt 
-    //skt8327_i2c_write(0x2B, 0x0A);
-
-    /* fifo settings */
-    skt8327_i2c_write(STK8327_REG_INTEN2, 0x40); // enable fifo WM INT
-    skt8327_i2c_write(STK8327_REG_INTMAP2, 0x02); // fifo WM to INT1
-    skt8327_i2c_write(STK8327_REG_FIFOCFG1, 0x40); // fifo WM 0x40 frames
-    skt8327_i2c_write(STK8327_REG_FIFOCFG2, 0x81); // bypass to stream mode and x-axis data only//前两位XYZ数据采集选择
-}
-
 static int32_t stk8327_init(void)
 {
     gsensor_i2c_init();
@@ -96,13 +59,13 @@ static int32_t stk8327_init(void)
     osDelay(100);
 
     if (skt8327_check_id()) {
-        skt8327_Initialization();
         GSENSOR_TRACE(0, "stk8327 int success\n");
     }
 
     return 0;
 }
 
+#if 0
 static int32_t stk8327_open(void)
 {
     uint8_t reg_val = 0;
@@ -138,40 +101,15 @@ static int32_t stk8327_get_data(int16_t *xyz_data, int16_t len)
 
     GSENSOR_TRACE(0,"stk8327 x=%d y=%d z=%d", xyz_data[0], xyz_data[1], xyz_data[2]);
     return 0;
-#if 0//FACTORY_UART_SPP_MODE == 1
-    if((sensor_get_spp_send_state()==2)&&app_wws_is_master())
-    {
-    	uint8_t spp_data_num[8]={0};
-		
-		for (uint8_t i = 0; i < 3; i++){
-			if(xyz_data_xxx[i]>=1000){
-				spp_data_num[i*2+1] = (uint8_t)(xyz_data_xxx[i]%10);
-				spp_data_num[i*2+1] = ((((uint8_t)((xyz_data_xxx[i]/10)%10))<<4)|spp_data_num[i*2+1]);
-				spp_data_num[i*2] = (uint8_t)((xyz_data_xxx[i]/100)%10);
-				spp_data_num[i*2] = ((((uint8_t)(xyz_data_xxx[i]/1000))<<4)|spp_data_num[i*2]);
-			}else if(xyz_data_xxx[i]>=100){
-				spp_data_num[i*2+1] = (uint8_t)(xyz_data_xxx[i]%10);
-				spp_data_num[i*2+1] = ((((uint8_t)((xyz_data_xxx[i]/10)%10))<<4)|spp_data_num[i*2+1]);
-				spp_data_num[i*2] = (uint8_t)(xyz_data_xxx[i]/100);
-			}else if(xyz_data_xxx[i]>=10){
-				spp_data_num[i*2+1] = (uint8_t)(xyz_data_xxx[i]%10);
-				spp_data_num[i*2+1] = ((((uint8_t)(xyz_data_xxx[i]/10))<<4)|spp_data_num[i*2+1]);
-			}else{
-				spp_data_num[i*2+1] = xyz_data_xxx[i];
-			}
-		}
-		spp_data_num[6] =quiet_cnt;
-		spp_data_num[7] =stk8327_is_quiet;
-        app_standard_spp_send_data(spp_data_num,8);
-    }
-#endif
 }
+#endif
 
 static int32_t stk8327_reset_interrupt(void)
 {
     return skt8327_i2c_write(STK8327_REG_INTCFG2, 0x8F); //reset & set latched again
 }
 
+#if 0
 #define FIFO_LEVEL    48
 #define FRONT_BACK_BOUNDARY    (FIFO_LEVEL / 2)
 static int32_t skt8327_get_tap_ratio(void)
@@ -214,59 +152,14 @@ static int32_t skt8327_get_tap_ratio(void)
 
     return ratio;
 }
+#endif
 
 GSENSOR_OPERATE_T gsensor_opt = {
     .init = stk8327_init,
-    .open = stk8327_open,
-    .close = stk8327_close,
-    .get_data = stk8327_get_data,
+    .open = NULL,
+    .close = NULL,
+    .get_data = NULL,
     .get_state = NULL,
     .reset_interrupt = stk8327_reset_interrupt,
-    .get_tap_ratio = skt8327_get_tap_ratio,
+    .get_tap_ratio = NULL,
 };
-
-#ifdef OWS_ATE_TEST
-#include "app_cli.h"
-#include "cli.h"
-void cli_get_stk8327_getregister_data(uint8_t *buffer, uint32_t bufferlen)
-{
-    UNUSED(buffer);
-    UNUSED(bufferlen);
-
-    uint8_t reg_val[8]={0};
-	int16_t xyz_data[3];
-
-	reg_val[0] = STK8327_CHIPID;
-	reg_val[1] = stk8327_init_is_success;
-
-	skt8327_i2c_read(0x02, &reg_val[2],1);
-	skt8327_i2c_read(0x03, &reg_val[3],1);
-	xyz_data[0] = (int16_t)(reg_val[3] << 8 | reg_val[2]); 
-
-	skt8327_i2c_read(0x04, &reg_val[4],1);
-	skt8327_i2c_read(0x05, &reg_val[5],1);
-	xyz_data[1] = (int16_t)(reg_val[5] << 8 | reg_val[4]); 
-
-	skt8327_i2c_read(0x06, &reg_val[6],1);
-	skt8327_i2c_read(0x07, &reg_val[7],1);
-	xyz_data[2] = (int16_t)(reg_val[7] << 8 | reg_val[6]); 
-	
-	xyz_data[0] >>= 4;   //resolution = 12 bit
-	xyz_data[1] >>= 4;
-	xyz_data[2] >>= 4;
-
-	DBGLOG_KEY_SENSOR_INFO("stk8327 2CHIP_ID=0X%x init=%d X=%d Y=%d Z=%d",reg_val[0],reg_val[1],xyz_data[0],xyz_data[1],xyz_data[2]);
-
-	reg_val[2] = (uint8_t)((xyz_data[0]>>8)&0xff);
-	reg_val[3] = (uint8_t)(xyz_data[0]&0xff);
-
-	reg_val[4] = (uint8_t)((xyz_data[1]>>8)&0xff);
-	reg_val[5] = (uint8_t)(xyz_data[1]&0xff);
-
-	reg_val[6] = (uint8_t)((xyz_data[2]>>8)&0xff);
-	reg_val[7] = (uint8_t)(xyz_data[2]&0xff);
-
-	cli_interface_msg_response(CLI_MODULEID_APPLICATION, APP_CLI_MSGID_USER_GSENSOR_INIT_STATU,reg_val, sizeof(reg_val), 0, RET_OK);
-}
-#endif
-

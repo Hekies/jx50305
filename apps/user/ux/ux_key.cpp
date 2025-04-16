@@ -36,6 +36,10 @@
 #include "ux_box.h"
 #endif
 
+#include "system.h"
+#include "cwm_port.h"
+// #include "gsensor.h"
+
 #ifdef BOX_V3_BASEUS
 extern bool touch_test_isRun;
 #endif
@@ -961,11 +965,19 @@ int user_key_common_handle(APP_KEY_STATUS *status, void *param)
     int ret = 0;
 
 	TRACE(2, "%s %d",__func__,status->event);
-    if (status->event == APP_KEY_EVENT_CLICK
-    || status->event == APP_KEY_EVENT_DOUBLECLICK
-    || status->event == APP_KEY_EVENT_LONGPRESS) {
-
+#ifdef CYWEE_KEY_TEST
+    if (status->event == APP_KEY_EVENT_CLICK) {
+        TRACE(0, "[user_key_common_handle]DEVICE_TIMER_GSENSOR STOP");
+        device_timer_stop(DEVICE_TIMER_GSENSOR);
     }
+    if (status->event == APP_KEY_EVENT_DOUBLECLICK) {
+        TRACE(0, "[user_key_common_handle]DEVICE_TIMER_GSENSOR START");
+        cwm_send_wear_state(1);
+        cwm_algo_open(E_ALGO_IDX_EARSIDE_SYNC);
+        cwm_dml_disable(IDX_ACCEL);
+        device_timer_start(DEVICE_TIMER_GSENSOR, 30, cwm_algo_runing);
+    }
+#endif
 #ifdef PRODUCT_LAVA
     if (status->event == APP_KEY_EVENT_LONGLONGPRESS)
     {

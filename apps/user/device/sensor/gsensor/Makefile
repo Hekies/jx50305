@@ -18,3 +18,6 @@ subdir-ccflags-y += -Iapps/user/external_chip/sensor/gsensor \
                     -Iapps/audioplayers/a2dp_decoder \
 					-Iapps/user/bt
 
+ccflags-y += -Ithirdparty/cywee/inc
+ccflags-y += -Ithirdparty/cywee/lib
+ccflags-y += -Ithirdparty/cywee

@@ -157,7 +157,7 @@ void dolby_audio_alog_process(uint8_t* buf, uint32_t len)
 {
     if (!audio_get_delay_open_dolby_flag()) {
         app_dolby_sysfreq_set(HAL_CMU_FREQ_32K);
-		TRACE(0, "[dolby_audio_alog_process] drc_open, no dolby audio process");
+		// TRACE(0, "[dolby_audio_alog_process] drc_open, no dolby audio process");
         return;
     }
 #ifdef A2DP_LDAC_ON

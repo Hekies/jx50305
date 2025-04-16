@@ -117,9 +117,11 @@ extern EAR_STATUS_T ear_status;
 void ux_audio_channel_select(void)
 {
     if (ux_get_ear_wear_local_state() && ux_get_ear_wear_peer_state()) { //根据检测状态设置声道
-        if (ear_status.local.gs_side == ear_status.peer.gs_side) {
+        TRACE(0, "[ux_audio_channel_select]local:%d", ear_status.local.gs_side);
+        TRACE(0, "[ux_audio_channel_select]peer:%d", ear_status.peer.gs_side);
+        if (ear_status.local.gs_side == ear_status.peer.gs_side) { //local 和 peer 都相同，声道设置根据物理左右分配声道
             ux_channel_set(0);
-        } else if (ear_status.local.gs_side && ux_get_ear_side() == UX_EAR_SIDE_LEFT) {
+        } else if (ear_status.local.gs_side == CYWEE_SIDE_LEFT && ux_get_ear_side() == UX_EAR_SIDE_LEFT) {
             ux_channel_set(1);
         } else {
             ux_channel_set(0);
@@ -156,17 +158,12 @@ void ux_wear_handle(bool type, uint8_t wear_state)
             if (ux_get_power_off_reason_local() == 0) {
                 audio_control_a2dp_status(type);
             }
-            #ifndef PRODUCT_PM136
+#ifndef PRODUCT_PM136
             ux_tone_lowbat_wear_delay_10s_play(wear_state);
-            #endif
+#endif
 #ifdef ANC_ENABLE
             audio_anc_wear_box(true);
 #endif
-            if (ux_get_ear_wear_local_state()) {
-                device_msg_send(GSR_STATUS_DETECT_START, NULL, 0);
-            } else {
-                device_msg_send(GSR_STATUS_DETECT_STOP, NULL, 0);
-            }
         } else {
             return;
         }
@@ -174,13 +171,13 @@ void ux_wear_handle(bool type, uint8_t wear_state)
 #ifdef PRODUCT_PM136
     ux_tws_role_switch_check_handle();
 #endif
-    if ((wear_state != ux_get_ear_wear_peer_state() && type) || (wear_state != ux_get_ear_wear_local_state() && !type)) {
+
+    if ((wear_state == ux_get_ear_wear_peer_state() && type) || (wear_state == ux_get_ear_wear_local_state() && !type)) {
         if (ux_get_ear_wear_local_state() && ux_get_ear_wear_peer_state()) {  //both wear
             device_msg_send(GSR_STATUS_DETECT_START, NULL, 0);
         } else {
             device_msg_send(GSR_STATUS_DETECT_STOP, NULL, 0);
         }
-        user_timer_ctrl_start(500, (uint32_t)ux_audio_channel_select, 0, 0, 0);
     }
 }
 

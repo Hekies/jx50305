@@ -48,6 +48,8 @@ subdir-ccflags-y += -Iapps/user/ux \
                     -Iapps/battery \
 					-Iapps/user/device/power/battery \
 					-Iapps/user/device/sensor/capsensor \
+					-Iapps/user/device/sensor\
+					-Ithirdparty/cywee/inc\
 					-Iapps/audioplayers/a2dp_decoder
 
 ifeq ($(PRODUCT_PM136), 1)

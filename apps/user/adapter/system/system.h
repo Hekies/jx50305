@@ -47,6 +47,16 @@ int app_tws_msg_mailbox_get(uint8_t *buf, uint8_t *len);
 
 uint32_t system_time_ms_get(void);
 
+#ifdef CYWEE_ALGO
+typedef enum {
+    CYWEE_SIDE_FAIL = -2,
+    CYWEE_SIDE_UNKNOWN = -1,
+    CYWEE_SIDE_NOT_DETECT = 0,
+    CYWEE_SIDE_LEFT = 1,
+    CYWEE_SIDE_RIGHT = 2,
+}CYWEE_SIDE_INFO;
+#endif
+
 typedef enum {
     DEVICE_TIMER_CHARGER,
     DEVICE_TIMER_WEAR,

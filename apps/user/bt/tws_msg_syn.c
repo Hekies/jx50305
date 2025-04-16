@@ -27,6 +27,7 @@
 #include "ux_tone.h"
 #include "app_user.h"
 #include "system.h"
+#include "cwm_port.h"
 
 #ifndef USER_STEREO_CFG
 
@@ -317,6 +318,15 @@ void ux_factory_mic_test_rev_handler(uint8_t* p_buff, uint16_t length)
 }
 #endif
 
+void ux_cywee_msg_sync_rev_handler(uint8_t* p_buff, uint16_t length)
+{
+    if (length == 0 || p_buff == NULL) {
+        return;
+    }
+    TRACE(0, "[ux_cywee_msg_sync_rev_handler]");
+    cwm_set_earside_sync_val(p_buff, length);
+}
+
 const tws_receive_msg_type_t tws_receive_msg_process[] = {
     {TWS_MSG_BATTERY, ux_battery_tws_recv_handle, ux_battery_tws_send_handle, ux_battery_tws_init_handle},
     {TWS_MSG_EAR_STATUS, ux_ear_state_tws_recv_handle, ux_ear_state_tws_send_handle, ux_ear_state_tws_init_handle},
@@ -342,6 +352,7 @@ const tws_receive_msg_type_t tws_receive_msg_process[] = {
     {TWS_MSG_TOUCH_TEST, ux_factory_touch_test_rev_handler, NULL, NULL},
     {TWS_MSG_MIC_TEST, ux_factory_mic_test_rev_handler, NULL, NULL},
 #endif
+    {TWS_CYWEE_MSG_SYNC, ux_cywee_msg_sync_rev_handler, NULL, NULL},
 };
 
 void user_tws_msg_receive_handle(uint8_t* p_buff, uint16_t length)

@@ -25,7 +25,9 @@
 #include "codec_calib.h"
 #include "system.h"
 #include "app_factory.h"
+#ifdef SPEECH_TX_THIRDPARTY_SNDP
 #include "Soundplus_adapter.h"
+#endif
 #include "app_factory_audio.h"
 #include "tws_msg_sync.h"
 #include "app_bt_stream.h"

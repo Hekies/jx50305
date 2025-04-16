@@ -33,6 +33,10 @@ typedef struct {
 
 uint32_t gsensor_msg_handle(uint8_t type, uint8_t *value, uint8_t len);
 
+void gsensor_status_get_timer(void);
+void gsensor_side_local_set(uint8_t side);
+
+
 #ifdef __cplusplus
 }
 #endif

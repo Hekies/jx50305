@@ -15,4 +15,5 @@ subdir-ccflags-y += -Iapps/user/adapter/bt \
 					-Iservices/ux/common/ibrt/ibrt_core/inc \
 					-Iutils/cqueue \
 					-Iplatform/drivers/bt \
+					-Ithirdparty/cywee/inc\
 					-Iapps/user/adapter/system

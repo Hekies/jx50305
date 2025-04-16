@@ -149,11 +149,11 @@ void cwm_algo_init(void)
 {
     algo_message_init();
     algo_init();
-    cwm_send_wear_state(0);
 }
 
 void cwm_algo_runing(void)
 {
+    TRACE(0, "[cwm_algo_runing]");
     struct algo_msg_t msg;
     while (!get_msg((uint8_t*)&msg)) {
         algo_message_handle(msg.id,&msg.data[0]);
@@ -184,7 +184,7 @@ ctr: 设置参数，参考 E_ALGO_IDX 值
         E_ALGO_IDX_REL,
         E_ALGO_IDX_EARSIDE,
         E_ALGO_IDX_TAP,
-    E_ALGO_IDX_EARSIDE_SYNC
+        E_ALGO_IDX_EARSIDE_SYNC
         E_ALGO_IDX_MAX,
         //最大 32 个算法
     }E_ALGO_IDX;
@@ -205,7 +205,7 @@ ctr: 设置参数，参考 E_ALGO_IDX 值
         E_ALGO_IDX_REL,
         E_ALGO_IDX_EARSIDE,
         E_ALGO_IDX_TAP,
-    E_ALGO_IDX_EARSIDE_SYNC,
+        E_ALGO_IDX_EARSIDE_SYNC,
         E_ALGO_IDX_MAX,
         //最大 32 个算法
     }E_ALGO_IDX;
@@ -353,6 +353,7 @@ void cwm_send_wear_state(uint32_t state)
 {
     message_to_algo(E_ALGO_MSG_SEND_WEAR_STATE,state);
 }
+
 /*主/从耳接收 另一只耳机发送的 左右耳识别同步信息 
 unsigned char earside_buffer[50];
 */
@@ -369,10 +370,12 @@ void cwm_dml_enable(uint32_t id)
 {
     message_to_algo(E_DML_ENABLE,id);
 }
+
 void cwm_dml_disable(uint32_t id)
 {
     message_to_algo(E_DML_DISABLE,id);
 }
+
 void cwm_dml_seting_control(uint32_t id, SettingControl_t* scl)
 {
     uint8_t tmp_data[4+4*16];
