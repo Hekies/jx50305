@@ -238,7 +238,15 @@ bool ux_app_spp_client_send_data(bt_bdaddr_t remote, const uint8_t *ptrData, uin
                     remote.address[0], remote.address[1], remote.address[2], remote.address[3], remote.address[4], remote.address[5],
                     spp_channels[curr_device->device_id].channel->connhdl, device_name);
 
-        APP_LOG_DUMP(ptrData, length);
+        // 按每16字节为一组dump发出去的数据
+        APP_LOG_DBG(0, "SPP_CLIENT send data (%d bytes):", length);
+        for (uint32_t offset = 0; offset < length; offset += 16)
+        {
+            uint32_t line_size = ((offset + 16) <= length) ? 16 : (length - offset);
+            APP_LOG_DBG(0, "Data[%03d-%03d]:", offset, offset + line_size - 1);
+            APP_LOG_DUMP(&ptrData[offset], line_size);
+        }
+
         ret = bt_spp_write(rfcomm_handle, ptrData, length);
     }
 

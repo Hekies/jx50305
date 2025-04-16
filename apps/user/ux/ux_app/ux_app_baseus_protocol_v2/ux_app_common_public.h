@@ -97,7 +97,8 @@ extern const size_t ux_app_parse_payload_func_handle_size;
 typedef enum
 {
     //------------------- 电量相关 -------------------
-    GET_BATTERY_LEVEL_EVENT = 0X02, // 获取设备电量
+    GET_BATTERY_LEVEL_EVENT = 0X02,     // 获取设备电量
+    GET_BOX_BATTERY_LEVEL_EVENT = 0X27, // 获取充电盒电量
 
     //------------------- 音频功能相关 -------------------
     // EQ设置

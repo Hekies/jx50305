@@ -422,7 +422,15 @@ bool ux_app_gatt_service_send_data(bt_bdaddr_t remote, const uint8_t *ptrData, u
     APP_LOG_DBG(0, "GATT_SERVICE send to len:%d condix:%02x %02x:%02x:%02x:%02x:%02x:%02x %s \n", length, conidx,
                 remote.address[0], remote.address[1], remote.address[2], remote.address[3], remote.address[4], remote.address[5], device_name);
 
-    APP_LOG_DUMP(ptrData, length);
+    // 按每16字节为一组dump发出去的数据
+    APP_LOG_DBG(0, "GATT_SERVER send data (%d bytes):", length);
+    for (uint32_t offset = 0; offset < length; offset += 16)
+    {
+        uint32_t line_size = ((offset + 16) <= length) ? 16 : (length - offset);
+        APP_LOG_DBG(0, "Data[%03d-%03d]:", offset, offset + line_size - 1);
+        APP_LOG_DUMP(&ptrData[offset], line_size);
+    }
+
     ret = gatts_send_value_notification(gap_conn_bf(conidx), &char_notify, ptrData, (uint16_t)length);
 
     if ((BT_STS_SUCCESS != ret) && (BT_STS_PENDING != ret))

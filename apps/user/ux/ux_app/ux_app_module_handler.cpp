@@ -144,6 +144,39 @@ void ux_app_module_handle_get_battery_level(bt_bdaddr_t remote, cmd_params *para
     APP_LOG_DUMP(ux_app_module_data->module_data, ux_app_module_data->len);
 }
 
+void ux_app_module_handle_get_box_battery_level(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
+{
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_get_box_battery_level module_data is NULL\n");
+        return;
+    }
+
+    ux_app_module_data->len = sizeof(ux_app_module_battery_level_t);
+    if (ux_app_module_data->len > sizeof(ux_app_module_data->module_data))
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_get_box_battery_level: Data length (%d) exceeds module_data buffer size (%zu)\n",
+                    ux_app_module_data->len, sizeof(ux_app_module_data->module_data));
+        return;
+    }
+
+    memset(&g_battery_level, 0, sizeof(ux_app_module_battery_level_t));
+    uint8_t box_battery = 0xff;
+    bool box_charging = false;
+
+    box_battery = ux_get_battery_level_box();
+    // TODO 需要机盒通讯返回充电盒是否在充电状态 目前暂时写固定
+    box_charging = false;
+
+    g_battery_level.box_battery = box_battery;
+    g_battery_level.box_charging = box_charging;
+
+    memcpy(ux_app_module_data->module_data, &g_battery_level, ux_app_module_data->len);
+
+    APP_LOG_DBG(0, "ux_app_module_handle_get_box_battery_level box_battery:%d box_charging:%d\n", g_battery_level.box_battery, g_battery_level.box_charging);
+    APP_LOG_DUMP(ux_app_module_data->module_data, ux_app_module_data->len);
+}
+
 //------------------- 音频功能相关 -------------------
 // app获取当前eq模式 流行/DJ/古典/自定义等
 void ux_app_module_handle_get_eq_mode(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
@@ -1673,7 +1706,8 @@ void ux_app_module_handle_get_all_features(bt_bdaddr_t remote, cmd_params *param
 #if defined(__BASEUS_APP_PROTOCOL_V2__)
 ux_app_module_func_handle_t ux_app_module_func_handle[] = {
     //------------------- 电量相关 -------------------
-    {ux_app_module_handle_get_battery_level, GET_BATTERY_LEVEL_EVENT}, // 获取设备电量
+    {ux_app_module_handle_get_battery_level, GET_BATTERY_LEVEL_EVENT},         // 获取设备电量
+    {ux_app_module_handle_get_box_battery_level, GET_BOX_BATTERY_LEVEL_EVENT}, // 获取充电盒电量
 
     //------------------- 音频功能相关 -------------------
     // EQ设置

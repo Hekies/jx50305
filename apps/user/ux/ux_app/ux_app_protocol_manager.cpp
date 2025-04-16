@@ -78,6 +78,12 @@ bool ux_app_protocol_manager_send_data(bt_bdaddr_t remote, const uint8_t *ptrDat
     bool is_sent = false;
     bool ret = false;
 
+    if (bt_get_tws_role() == TWS_SLAVE_ROLE)
+    {
+        APP_LOG_DBG(0, "APP_MNG ux_app_protocol_manager_send_data: slave can't send data\n");
+        return false;
+    }
+
     // 1. 尝试通过 GATT 发送数据
     for (size_t i = 0; i < GATT_SERVICE_MAX_CONDIXS; i++)
     {

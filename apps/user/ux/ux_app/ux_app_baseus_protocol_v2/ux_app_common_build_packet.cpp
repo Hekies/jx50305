@@ -87,7 +87,7 @@ void ux_app_common_build_get_battery_level(bt_bdaddr_t remote, common_packet_for
 
             pkt->blocks[i].value[index++] = battery_level->left_ear_battery;
             pkt->blocks[i].value[index++] = 0x00;
-            pkt->blocks[i].value[index++] = battery_level->left_ear_battery; // stereo左右耳返回电量一致
+            pkt->blocks[i].value[index++] = battery_level->right_ear_battery;
             pkt->blocks[i].value[index++] = 0x01;
             pkt->blocks[i].value_len = index;
             pkt->blocks[i].block_len = index + 1;
@@ -105,7 +105,7 @@ void ux_app_common_build_get_battery_level(bt_bdaddr_t remote, common_packet_for
         pkt->blocks[0].target = GET_BATTERY_LEVEL_EVENT;
         pkt->blocks[0].value[index++] = battery_level->left_ear_battery;
         pkt->blocks[0].value[index++] = 0x00;
-        pkt->blocks[0].value[index++] = battery_level->left_ear_battery; // stereo左右耳返回电量一致
+        pkt->blocks[0].value[index++] = battery_level->right_ear_battery;
         pkt->blocks[0].value[index++] = 0x01;
         pkt->blocks[0].value_len = index;
         pkt->blocks[0].block_len = index + 1;
@@ -116,6 +116,54 @@ void ux_app_common_build_get_battery_level(bt_bdaddr_t remote, common_packet_for
 
         APP_LOG_DBG(0, "ux_app_common_build_get_battery_level \n");
         // 完整块数据 = 1字节block_len + 1字节value_len + block_len字节(value + target)
+        APP_LOG_DUMP((uint8_t *)&pkt->blocks[0], pkt->blocks[0].block_len + 1);
+    }
+}
+
+void ux_app_common_build_get_box_battery_level(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data)
+{
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_common_build_get_box_battery_level module_data is NULL\n");
+        return;
+    }
+
+    ux_app_module_battery_level_t *battery_level = (ux_app_module_battery_level_t *)ux_app_module_data->module_data;
+    bool is_in_blocks = false; // app下发查询则包含在blocks中，否则需要自己组包
+
+    for (uint8_t i = 0; i < pkt->block_count; i++)
+    {
+        if (pkt->blocks[i].target == GET_BOX_BATTERY_LEVEL_EVENT)
+        {
+            is_in_blocks = true;
+            int index = 0;
+
+            pkt->blocks[i].value[index++] = battery_level->box_battery;
+            pkt->blocks[i].value[index++] = battery_level->box_charging;
+            pkt->blocks[i].value_len = index;
+            pkt->blocks[i].block_len = index + 1;
+
+            APP_LOG_DBG(0, "ux_app_common_build_get_box_battery_level block_len:%d value_len:%d \n", pkt->blocks[i].block_len, pkt->blocks[i].value_len);
+            // 完整块数据 = 1字节block_len + 1字节value_len + block_len字节(value + target)
+            APP_LOG_DUMP((uint8_t *)&pkt->blocks[i], pkt->blocks[i].block_len + 1);
+            break;
+        }
+    }
+
+    if (!is_in_blocks)
+    {
+        int index = 0;
+        pkt->blocks[0].target = GET_BOX_BATTERY_LEVEL_EVENT;
+        pkt->blocks[0].value[index++] = battery_level->box_battery;
+        pkt->blocks[0].value[index++] = battery_level->box_charging;
+        pkt->blocks[0].value_len = index;
+        pkt->blocks[0].block_len = index + 1;
+
+        pkt->feature = FEATURE_VALUE;
+        pkt->func_code = FUNC_CODE_GET;
+        pkt->block_count = 1;
+
+        APP_LOG_DBG(0, "ux_app_common_build_get_box_battery_level \n");
         APP_LOG_DUMP((uint8_t *)&pkt->blocks[0], pkt->blocks[0].block_len + 1);
     }
 }
@@ -1257,7 +1305,7 @@ void ux_app_common_build_get_all_features(bt_bdaddr_t remote, common_packet_form
         int index = 0;
         pkt->blocks[block_index].value[index++] = all_features->battery_level.left_ear_battery;
         pkt->blocks[block_index].value[index++] = 0x00;
-        pkt->blocks[block_index].value[index++] = all_features->battery_level.left_ear_battery;
+        pkt->blocks[block_index].value[index++] = all_features->battery_level.right_ear_battery;
         pkt->blocks[block_index].value[index++] = 0x01;
         pkt->blocks[block_index].value_len = index;
         pkt->blocks[block_index].block_len = index + 1;
@@ -1444,7 +1492,8 @@ void ux_app_common_build_get_all_features(bt_bdaddr_t remote, common_packet_form
 
 const ux_app_common_build_func_handle_t ux_app_common_build_func_handle[] = {
     //------------------- 电量相关 -------------------
-    {ux_app_common_build_get_battery_level, GET_BATTERY_LEVEL_EVENT}, // 获取设备电量
+    {ux_app_common_build_get_battery_level, GET_BATTERY_LEVEL_EVENT},         // 获取设备电量
+    {ux_app_common_build_get_box_battery_level, GET_BOX_BATTERY_LEVEL_EVENT}, // 获取充电盒电量
 
     //------------------- 音频功能相关 -------------------
     // EQ设置

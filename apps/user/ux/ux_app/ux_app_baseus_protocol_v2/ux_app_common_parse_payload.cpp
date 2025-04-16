@@ -149,6 +149,22 @@ bool ux_app_parse_payload_get_battery_level(uint8_t *payload, uint16_t payload_l
     return true;
 }
 
+bool ux_app_parse_payload_get_box_battery_level(uint8_t *payload, uint16_t payload_len, cmd_params *params)
+{
+    if (payload == NULL || params == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_parse_payload_get_box_battery_level invalid parameters \n");
+        return false;
+    }
+
+    if (payload_len < 1)
+    {
+        APP_LOG_DBG(0, "ux_app_parse_payload_get_box_battery_level no need to parse payload \n");
+    }
+
+    return true;
+}
+
 bool ux_app_parse_payload_get_eq_mode(uint8_t *payload, uint16_t payload_len, cmd_params *params)
 {
     if (payload == NULL || params == NULL)
@@ -860,7 +876,8 @@ bool ux_app_parse_payload_get_all_features(uint8_t *payload, uint16_t payload_le
 
 ux_app_parse_payload_func_handle_t ux_app_parse_payload_func_handle[] = {
     //------------------- 电量相关 -------------------
-    {ux_app_parse_payload_get_battery_level, GET_BATTERY_LEVEL_EVENT}, // 获取设备电量
+    {ux_app_parse_payload_get_battery_level, GET_BATTERY_LEVEL_EVENT},         // 获取设备电量
+    {ux_app_parse_payload_get_box_battery_level, GET_BOX_BATTERY_LEVEL_EVENT}, // 获取充电盒电量
 
     //------------------- 音频功能相关 -------------------
     // EQ设置
