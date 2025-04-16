@@ -453,7 +453,7 @@ void user_open_box_reconnect_timer_start(void)
 
     if (user_open_box_timer != NULL) {
         osTimerStop(user_open_box_timer);
-        osTimerStart(user_open_box_timer, 5000);
+        osTimerStart(user_open_box_timer, 10000);
     }
 }
 
