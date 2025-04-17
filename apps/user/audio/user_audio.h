@@ -137,7 +137,7 @@ extern "C" {
 factory_mic_code_e audio_sco_get_factory_select_mic(void);
 void audio_sco_set_factory_select_mic(factory_mic_code_e mic);
 #ifdef SDK_WITH_USER_PROGRAM
-void SetMicResponse(factory_mic_code_e mic);
+void SetMicResponse(uint8_t mic);
 #endif
 void audio_sco_slave_txproc_pass(void);
 bool audio_sco_get_slave_pass(void);

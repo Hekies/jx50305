@@ -27,14 +27,16 @@
 #include "app_factory.h"
 #include "Soundplus_adapter.h"
 #include "app_factory_audio.h"
+#include "tws_msg_sync.h"
+#include "app_bt_stream.h"
 
 #ifdef SPEECH_TX_THIRDPARTY_SNDP
 static void app_at_cmd_soundplus(uint8_t *buf, uint8_t len);
 #endif
 
 // static void app_at_cmd_cywee(uint8_t *buf, uint8_t len);
-
-static void app_at_cmd_tmic(uint8_t *buf, uint8_t len);
+static void app_at_cmd_set_volume(uint8_t *buf, uint8_t len);
+static void app_at_cmd_set_tmic(uint8_t *buf, uint8_t len);
 static void app_at_cmd_anc(uint8_t *buf, uint8_t len);
 static void app_at_cmd_audiomode(uint8_t *buf, uint8_t len);
 static void app_at_cmd_fir(uint8_t *buf, uint8_t len);
@@ -49,11 +51,12 @@ static void app_at_cmd_dac_calibration(uint8_t *buf, uint8_t len);
 
 const factory_at_handle_t_p factory_at_audio_cmd_handle_p[]=
 {
+    {"SET_VOLUME",                  app_at_cmd_set_volume},
+    {"SET_TMIC",                    app_at_cmd_set_tmic},
 #ifdef SPEECH_TX_THIRDPARTY_SNDP
     {"SOUNDPLUS",                   app_at_cmd_soundplus},
 #endif
 //     {"CYWEE",                       app_at_cmd_cywee},
-    {"TMIC",                        app_at_cmd_tmic},
     {"ANC",                         app_at_cmd_anc},
     {"AUDIOMODE",                   app_at_cmd_audiomode},    
     {"FIR",                         app_at_cmd_fir},    
@@ -133,33 +136,51 @@ static void app_at_cmd_soundplus(uint8_t *buf, uint8_t len)
 // }
 
 /*
-AT指令：NT^TMIC
+AT指令：NT^SET_VOLUME
 */
-static void app_at_cmd_tmic(uint8_t *buf, uint8_t len)
+static void app_at_cmd_set_volume(uint8_t *buf, uint8_t len)
 {
-    int mode = -1;
+    uint8_t mode = -1;
+    AT_TRACE(1, "%s enter", __func__);
+
+    if(app_at_cmd_get_write_read() == AT_CMD_READ)
+    {
+        app_at_write_cmd_reply(AT_CMD_REPLY_ERROR);   
+    }
+    else if(app_at_cmd_get_write_read() == AT_CMD_WRITE)
+    {
+        AT_TRACE(1, "rx buff:%s", buf);
+
+        mode = app_at_atoi((char *)buf);
+        if(mode <= 16 && mode >= 0) 
+        {
+            app_bt_stream_volumeset(mode);
+        }
+        else
+        {
+            app_at_write_cmd_reply(AT_CMD_REPLY_ERROR);
+            return;
+        }
+        app_at_write_cmd_reply(AT_CMD_REPLY_OK);
+    }
+    else
+    {
+        app_at_write_cmd_reply(AT_CMD_REPLY_ERROR);
+        AT_TRACE(0, "%s error", __func__);
+    }
+}
+
+/*
+AT指令：NT^SET_TMIC
+*/
+static void app_at_cmd_set_tmic(uint8_t *buf, uint8_t len)
+{
+    uint8_t mode = -1;
     AT_TRACE(1, "%s enter", __func__);
 
     if(app_at_cmd_get_write_read() == AT_CMD_READ)
     {
         mode = audio_sco_get_factory_select_mic();
-        switch(mode) {
-            case MIC_TEST_TALK:
-                mode = AT_MIC_TALK;
-                break;
-            case MIC_TEST_FF:
-                mode = AT_MIC_FF;
-                break;
-            case MIC_TEST_FB:
-                mode = AT_MIC_FB;
-                break;
-            case MIC_TEST_NORMAl:
-                mode = AT_MIC_NORMAL;
-                break;
-            default:
-                return;
-                break;
-        }  
         app_at_read_cmd_int_reply("^TMIC", mode, AT_CMD_REPLY_OK);      
     }
     else if(app_at_cmd_get_write_read() == AT_CMD_WRITE)
@@ -168,17 +189,17 @@ static void app_at_cmd_tmic(uint8_t *buf, uint8_t len)
 
         mode = app_at_atoi((char *)buf);
         switch(mode) {
-            case AT_MIC_TALK:
-                audio_sco_set_factory_select_mic(MIC_TEST_TALK);
+            case MIC_TEST_NORMAl:
+                SetMicResponse(mode);
+                ux_factory_mic_test_tws_send_handle(&mode);
                 break;
-            case AT_MIC_FF:
-                audio_sco_set_factory_select_mic(MIC_TEST_FF);
+            case MIC_TEST_TALK:
+                SetMicResponse(mode);
+                ux_factory_mic_test_tws_send_handle(&mode);
                 break;
-            case AT_MIC_FB:
-                audio_sco_set_factory_select_mic(MIC_TEST_FB);
-                break;
-            case AT_MIC_NORMAL:
-                audio_sco_set_factory_select_mic(MIC_TEST_NORMAl);
+            case MIC_TEST_FF:
+                SetMicResponse(mode);
+                ux_factory_mic_test_tws_send_handle(&mode);
                 break;
             default:
                 app_at_write_cmd_reply(AT_CMD_REPLY_ERROR);

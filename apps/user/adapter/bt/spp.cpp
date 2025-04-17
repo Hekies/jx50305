@@ -21,6 +21,7 @@
 #include "spp.h"
 #include "app_spp_tota.h"
 #include "ux_app_spp_client.h"
+#include "ux_app_protocol_manager.h"
 
 SPP_OPERATE_T spp_opt = {
     .tx = NULL,
@@ -31,6 +32,12 @@ void send_msg_to_spp(uint8_t *buf, uint16_t len)
 {
 #ifdef TOTA_v2
     app_spp_tota_send_data(buf, len);
+#else
+   bt_bdaddr_t remote;
+    if (ux_app_protocol_manager_is_app_connected(&remote))
+    {
+        ux_app_protocol_manager_send_data(remote, buf, len);
+    }
 #endif
 }
 

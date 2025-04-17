@@ -9,4 +9,6 @@ subdir-ccflags-y += -Iapps/user/audio \
 					-Iutils/codec_calib \
 					-Iapps/user/adapter/system \
 					-Iapps/user/adapter/audio \
-					-Iapps/factory
+					-Iapps/factory \
+					-Iapps/user/bt \
+					-Iservices/audio_bt

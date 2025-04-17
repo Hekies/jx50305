@@ -198,11 +198,16 @@ static void audio_control_a2dp_process(uint8_t type)
 
 #ifdef SDK_WITH_USER_PROGRAM
 extern "C" int32_t bt_sco_chain_bypass_tx_algo(uint32_t sel_ch);
-void SetMicResponse(factory_mic_code_e mic)
+void SetMicResponse(uint8_t mic)
 {
     TRACE(0, "SetMicResponse mic:%d", mic);
     switch(mic)
     {
+        case MIC_TEST_NORMAl://单测TALK MIC
+            {
+                bt_sco_chain_bypass_tx_algo(0xFF);
+            }
+            break;
         case MIC_TEST_TALK://单测TALK MIC
             {
                 bt_sco_chain_bypass_tx_algo(0x0);
