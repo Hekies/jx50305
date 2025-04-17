@@ -317,6 +317,11 @@ bool ux_app_protocol_manager_notify_eq_mode(void)
     return ux_app_common_notify_eq_mode();
 }
 
+bool ux_app_protocol_manager_notify_dynamic_sound(void)
+{
+    return ux_app_common_notify_dynamic_sound();
+}
+
 // 是否在通话中
 bool ux_app_protocol_manager_is_in_call(void)
 {

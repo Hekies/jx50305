@@ -352,8 +352,6 @@ bool ux_app_parse_payload_get_spatial_sound(uint8_t *payload, uint16_t payload_l
 
 bool ux_app_parse_payload_set_spatial_sound(uint8_t *payload, uint16_t payload_len, cmd_params *params)
 {
-    APP_LOG_DBG(0, "ux_app_parse_payload_set_spatial_sound \n");
-
     if (payload == NULL || params == NULL)
     {
         APP_LOG_DBG(0, "ux_app_parse_payload_set_spatial_sound invalid parameters \n");
@@ -377,6 +375,62 @@ bool ux_app_parse_payload_set_spatial_sound(uint8_t *payload, uint16_t payload_l
         spatial_sound->spatial_sound_mode = 0x00;
     }
 
+    APP_LOG_DBG(0, "ux_app_parse_payload_set_spatial_sound \n");
+    return true;
+}
+
+bool ux_app_parse_payload_get_dynamic_sound(uint8_t *payload, uint16_t payload_len, cmd_params *params)
+{
+    if (payload == NULL || params == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_parse_payload_get_dynamic_sound invalid parameters \n");
+        return false;
+    }
+
+    if (payload_len < 1)
+    {
+        APP_LOG_DBG(0, "ux_app_parse_payload_get_dynamic_sound no need to parse payload \n");
+    }
+
+    return true;
+}
+
+bool ux_app_parse_payload_set_dynamic_sound(uint8_t *payload, uint16_t payload_len, cmd_params *params)
+{
+    if (payload == NULL || params == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_parse_payload_set_dynamic_sound invalid parameters \n");
+        return false;
+    }
+
+    if (payload_len < 1)
+    {
+        APP_LOG_DBG(0, "ux_app_parse_payload_set_dynamic_sound payload_len < 1 \n");
+        return false;
+    }
+
+    ux_app_dynamic_sound_switch_t *dynamic_sound = (ux_app_dynamic_sound_switch_t *)params;
+
+    if (payload[0] == 0x00)
+    {
+        dynamic_sound->dynamic_sound_mode = COMMON_DYNAMIC_SOUND_NORMAL;
+    }
+    else if (payload[0] == 0x01)
+    {
+        dynamic_sound->dynamic_sound_mode = COMMON_DYNAMIC_SOUND_BASS_BOOST;
+    }
+    else if (payload[0] == 0x02)
+    {
+        dynamic_sound->dynamic_sound_mode = COMMON_DYNAMIC_SOUND_DYNAMICEQ;
+    }
+    else
+    {
+        APP_LOG_DBG(0, "ux_app_parse_payload_set_dynamic_sound invalid payload[0] \n");
+        return false;
+    }
+
+    APP_LOG_DBG(0, "ux_app_parse_payload_set_dynamic_sound \n");
+    APP_LOG_DUMP((uint8_t *)dynamic_sound, sizeof(ux_app_dynamic_sound_switch_t));
     return true;
 }
 
@@ -893,6 +947,8 @@ ux_app_parse_payload_func_handle_t ux_app_parse_payload_func_handle[] = {
     {ux_app_parse_payload_set_bass_boost_switch, SET_BASS_BOOST_SWITCH_EVENT}, // 设置低音增强开关状态
     {ux_app_parse_payload_get_spatial_sound, GET_SPATIAL_SOUND_EVENT},         // 获取空间音效
     {ux_app_parse_payload_set_spatial_sound, SET_SPATIAL_SOUND_EVENT},         // 设置空间音效
+    {ux_app_parse_payload_get_dynamic_sound, GET_DYNAMIC_SOUND_EVENT},         // 获取动态音效状态
+    {ux_app_parse_payload_set_dynamic_sound, SET_DYNAMIC_SOUND_EVENT},         // 设置动态音效状态
 
     // 听力保护
     {ux_app_parse_payload_get_hearing_protection, GET_HEARING_PROTECTION_EVENT}, // 获取听力保护开关

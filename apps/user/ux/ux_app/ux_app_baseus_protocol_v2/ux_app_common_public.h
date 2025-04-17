@@ -114,6 +114,8 @@ typedef enum
     SET_BASS_BOOST_SWITCH_EVENT = 0X54, // 设置低音增强开关状态
     GET_SPATIAL_SOUND_EVENT = 0X42,     // 获取空间音效
     SET_SPATIAL_SOUND_EVENT = 0X43,     // 设置空间音效
+    GET_DYNAMIC_SOUND_EVENT = 0X91,     // 获取动态音效状态
+    SET_DYNAMIC_SOUND_EVENT = 0X92,     // 设置动态音效状态
 
     // 听力保护
     GET_HEARING_PROTECTION_EVENT = 0X93, // 获取听力保护状态
@@ -214,6 +216,13 @@ typedef enum
     COMMON_RET_CODE_CALL_FAIL = 0X0D,   // 手机通话中导致失败
 } common_ret_code;
 
+typedef enum
+{
+    COMMON_DYNAMIC_SOUND_NORMAL = 0x00,     // 正常模式
+    COMMON_DYNAMIC_SOUND_BASS_BOOST = 0x01, // 低音增强
+    COMMON_DYNAMIC_SOUND_DYNAMICEQ = 0x02,  // 动态均衡
+} ux_app_dynamic_sound_mode_e;
+
 void ux_app_common_parse_packet(bt_bdaddr_t remote, const uint8_t *ptrData, uint16_t length);
 
 void ux_app_common_build_get_battery_level(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data);
@@ -221,11 +230,13 @@ void ux_app_common_build_get_anc_mode(bt_bdaddr_t remote, common_packet_format *
 void ux_app_common_build_firmware_transfer_progress(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data);
 void ux_app_common_build_get_spatial_sound(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data);
 void ux_app_common_build_get_eq_mode(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data);
+void ux_app_common_build_get_dynamic_sound(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data);
 
 bool ux_app_common_notify_battery_level(void);
 bool ux_app_common_notify_anc_mode(void);
 bool ux_app_common_notify_spatial_sound(void);
 bool ux_app_common_notify_eq_mode(void);
+bool ux_app_common_notify_dynamic_sound(void);
 
 void ux_app_common_ota_transfer_fail(void);
 void ux_app_common_ota_retransmit_timeout(void);

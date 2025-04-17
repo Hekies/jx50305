@@ -863,6 +863,33 @@ bool ux_app_common_notify_eq_mode(void)
     }
 }
 
+bool ux_app_common_notify_dynamic_sound(void)
+{
+    APP_LOG_DBG(0, "ux_app_common_notify_dynamic_sound \n");
+    bt_bdaddr_t remote;
+    uint16_t full_packet_len = 0;
+
+    if (ux_app_protocol_manager_is_app_connected(&remote))
+    {
+        common_packet_format pkt;
+        ux_app_module_data_t ux_app_module_data;
+
+        pkt.block_count = 1;
+
+        ux_app_module_handle_get_dynamic_sound(remote, NULL, &ux_app_module_data);
+        ux_app_common_build_get_dynamic_sound(remote, &pkt, &ux_app_module_data);
+
+        uint8_t response_packet[PAYLOAD_MAX_SIZE];
+        ux_app_common_build_rsp(&pkt, response_packet, &full_packet_len);
+
+        return ux_app_protocol_manager_send_data(remote, response_packet, full_packet_len);
+    }
+    else
+    {
+        return false;
+    }
+}
+
 // OTA传输失败组包
 void ux_app_common_ota_transfer_fail(void)
 {

@@ -150,6 +150,13 @@ typedef struct
     bool is_switch_success;
 } ux_app_spatial_sound_switch_t;
 
+// 动态音效
+typedef struct
+{
+    uint8_t dynamic_sound_mode;
+    bool is_switch_success;
+} ux_app_dynamic_sound_switch_t;
+
 // 听力保护
 typedef struct
 {
@@ -241,6 +248,7 @@ typedef struct
     ux_app_device_version_t device_version;
     ux_app_factory_reset_t factory_reset;
     ux_app_ldac_switch_t ldac_switch;
+    ux_app_dynamic_sound_switch_t dynamic_sound;    
 } ux_app_all_features_t;
 
 // 模块数据用于功能层与业务层传输
@@ -302,5 +310,6 @@ void ux_app_module_handle_get_anc_mode(bt_bdaddr_t remote, cmd_params *params, u
 void ux_app_module_handle_firmware_transfer_progress(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data);
 void ux_app_module_handle_get_spatial_sound(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data);
 void ux_app_module_handle_get_eq_mode(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data);
+void ux_app_module_handle_get_dynamic_sound(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data);
 void ux_app_module_handle_get_device_mac(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data);
 #endif //__UX_APP_MODULE_HANDLER_H__

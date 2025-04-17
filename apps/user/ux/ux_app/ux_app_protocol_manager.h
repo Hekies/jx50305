@@ -68,6 +68,7 @@ bool ux_app_protocol_manager_notify_battery_level(void);
 bool ux_app_protocol_manager_notify_anc_mode(void);
 bool ux_app_protocol_manager_notify_spatial_sound(void);
 bool ux_app_protocol_manager_notify_eq_mode(void);
+bool ux_app_protocol_manager_notify_dynamic_sound(void);
 
 bool ux_app_protocol_manager_ota_start(uint32_t total_size);
 bool ux_app_protocol_manager_ota_data(uint8_t *data, uint32_t length);

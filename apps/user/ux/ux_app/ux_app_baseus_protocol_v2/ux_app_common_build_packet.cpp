@@ -478,6 +478,117 @@ void ux_app_common_build_set_spatial_sound(bt_bdaddr_t remote, common_packet_for
     ux_app_protocol_manager_notify_spatial_sound();
 }
 
+void ux_app_common_build_get_dynamic_sound(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data)
+{
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_common_build_get_dynamic_sound module_data is NULL\n");
+        return;
+    }
+
+    ux_app_dynamic_sound_switch_t *dynamic_sound = (ux_app_dynamic_sound_switch_t *)ux_app_module_data->module_data;
+    bool is_in_blocks = false; // app下发查询则包含在blocks中，否则需要自己组包
+
+    for (uint8_t i = 0; i < pkt->block_count; i++)
+    {
+        if (pkt->blocks[i].target == GET_DYNAMIC_SOUND_EVENT)
+        {
+            is_in_blocks = true;
+            int index = 0;
+
+            if (dynamic_sound->dynamic_sound_mode == 0x00)
+            {
+                pkt->blocks[i].value[index++] = COMMON_DYNAMIC_SOUND_NORMAL; // 正常模式
+            }
+            else if (dynamic_sound->dynamic_sound_mode == 0x01)
+            {
+                pkt->blocks[i].value[index++] = COMMON_DYNAMIC_SOUND_BASS_BOOST; // 低音增强
+            }
+            else if (dynamic_sound->dynamic_sound_mode == 0x02)
+            {
+                pkt->blocks[i].value[index++] = COMMON_DYNAMIC_SOUND_DYNAMICEQ; // 动态均衡
+            }
+
+            pkt->blocks[i].value_len = index;
+            pkt->blocks[i].block_len = index + 1;
+
+            APP_LOG_DBG(0, "ux_app_common_build_get_dynamic_sound block_len:%d value_len:%d \n", pkt->blocks[i].block_len, pkt->blocks[i].value_len);
+            APP_LOG_DUMP((uint8_t *)&pkt->blocks[i], pkt->blocks[i].block_len + 1);
+            break;
+        }
+    }
+
+    if (!is_in_blocks)
+    {
+        int index = 0;
+        pkt->blocks[0].target = GET_DYNAMIC_SOUND_EVENT;
+
+        if (dynamic_sound->dynamic_sound_mode == 0x00)
+        {
+            pkt->blocks[0].value[index++] = COMMON_DYNAMIC_SOUND_NORMAL; // 正常模式
+        }
+        else if (dynamic_sound->dynamic_sound_mode == 0x01)
+        {
+            pkt->blocks[0].value[index++] = COMMON_DYNAMIC_SOUND_BASS_BOOST; // 低音增强
+        }
+        else if (dynamic_sound->dynamic_sound_mode == 0x02)
+        {
+            pkt->blocks[0].value[index++] = COMMON_DYNAMIC_SOUND_DYNAMICEQ; // 动态均衡
+        }
+
+        pkt->blocks[0].value_len = index;
+        pkt->blocks[0].block_len = index + 1;
+
+        pkt->feature = FEATURE_VALUE;
+        pkt->func_code = FUNC_CODE_GET;
+        pkt->block_count = 1;
+
+        APP_LOG_DBG(0, "ux_app_common_build_get_dynamic_sound \n");
+        APP_LOG_DUMP((uint8_t *)&pkt->blocks[0], pkt->blocks[0].block_len + 1);
+    }
+}
+
+void ux_app_common_build_set_dynamic_sound(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data)
+{
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_common_build_set_dynamic_sound module_data is NULL\n");
+        return;
+    }
+
+    ux_app_dynamic_sound_switch_t *dynamic_sound = (ux_app_dynamic_sound_switch_t *)ux_app_module_data->module_data;
+
+    for (uint8_t i = 0; i < pkt->block_count; i++)
+    {
+        if (pkt->blocks[i].target == SET_DYNAMIC_SOUND_EVENT)
+        {
+            int index = 0;
+
+            if (ux_app_protocol_manager_is_in_call() && !dynamic_sound->is_switch_success)
+            {
+                pkt->blocks[i].value[index++] = COMMON_RET_CODE_CALL_FAIL;
+            }
+            else if (dynamic_sound->is_switch_success)
+            {
+                pkt->blocks[i].value[index++] = COMMON_RET_CODE_SUCCESS;
+            }
+            else
+            {
+                pkt->blocks[i].value[index++] = COMMON_RET_CODE_NORMAL_FAIL;
+            }
+
+            pkt->blocks[i].value_len = index;
+            pkt->blocks[i].block_len = index + 1;
+
+            APP_LOG_DBG(0, "ux_app_common_build_set_dynamic_sound block_len:%d value_len:%d \n", pkt->blocks[i].block_len, pkt->blocks[i].value_len);
+            APP_LOG_DUMP((uint8_t *)&pkt->blocks[i], pkt->blocks[i].block_len + 1);
+            break;
+        }
+    }
+
+    ux_app_protocol_manager_notify_dynamic_sound();
+}
+
 void ux_app_common_build_get_hearing_protection(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data)
 {
     if (ux_app_module_data->module_data == NULL)
@@ -1401,6 +1512,17 @@ void ux_app_common_build_get_all_features(bt_bdaddr_t remote, common_packet_form
         pkt->blocks[block_index].block_len = index + 1;
     }
 
+    // block 7 动态音效状态
+    {
+        uint8_t block_index = pkt->block_count++;
+        pkt->blocks[block_index].target = GET_DYNAMIC_SOUND_EVENT;
+
+        int index = 0;
+        pkt->blocks[block_index].value[index++] = all_features->dynamic_sound.dynamic_sound_mode;
+        pkt->blocks[block_index].value_len = index;
+        pkt->blocks[block_index].block_len = index + 1;
+    }
+
     if (pkt->block_count > MAX_BLOCK_COUNT)
     {
         APP_LOG_DBG(0, "ux_app_common_build_get_all_features block_count:%d > MAX_BLOCK_COUNT:%d \n", pkt->block_count, MAX_BLOCK_COUNT);
@@ -1428,6 +1550,8 @@ const ux_app_common_build_func_handle_t ux_app_common_build_func_handle[] = {
     {ux_app_common_build_set_bass_boost_switch, SET_BASS_BOOST_SWITCH_EVENT}, // 设置低音增强开关状态
     {ux_app_common_build_get_spatial_sound, GET_SPATIAL_SOUND_EVENT},         // 获取空间音效
     {ux_app_common_build_set_spatial_sound, SET_SPATIAL_SOUND_EVENT},         // 设置空间音效
+    {ux_app_common_build_get_dynamic_sound, GET_DYNAMIC_SOUND_EVENT},         // 获取动态音效状态
+    {ux_app_common_build_set_dynamic_sound, SET_DYNAMIC_SOUND_EVENT},         // 设置动态音效状态
 
     // 听力保护
     {ux_app_common_build_get_hearing_protection, GET_HEARING_PROTECTION_EVENT}, // 获取听力保护开关

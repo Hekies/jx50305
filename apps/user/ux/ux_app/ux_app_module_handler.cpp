@@ -63,6 +63,7 @@ static ux_app_custom_key_t g_custom_key = {0};
 static ux_app_eq_mode_t g_eq_mode = {0};
 static ux_app_all_features_t g_all_features = {0};
 static ux_app_hearing_protection_switch_t g_hearing_protection = {0};
+static ux_app_dynamic_sound_switch_t g_dynamic_sound_switch = {0};
 ux_app_ota_info_t g_ota_info = {0};
 
 //------------------- 电量相关 ------------------
@@ -528,6 +529,95 @@ void ux_app_module_handle_set_spatial_sound(bt_bdaddr_t remote, cmd_params *para
 
     memcpy(ux_app_module_data->module_data, &g_spatial_sound_switch, ux_app_module_data->len);
 
+    APP_LOG_DUMP(ux_app_module_data->module_data, ux_app_module_data->len);
+}
+
+// 获取动态音效状态
+void ux_app_module_handle_get_dynamic_sound(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
+{
+    POSSIBLY_UNUSED ux_app_dynamic_sound_switch_t *dynamic_sound = (ux_app_dynamic_sound_switch_t *)params;
+
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_get_dynamic_sound module_data is NULL\n");
+        return;
+    }
+
+    ux_app_module_data->len = sizeof(ux_app_dynamic_sound_switch_t);
+    if (ux_app_module_data->len > sizeof(ux_app_module_data->module_data))
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_get_dynamic_sound: Data length (%d) exceeds module_data buffer size (%zu)\n",
+                    ux_app_module_data->len, sizeof(ux_app_module_data->module_data));
+        return;
+    }
+
+    // TODO 需要audio提供动态音效接口
+    //  g_dynamic_sound_switch.is_dynamic_sound = audio_get_dynamic_sound_switch();
+    memcpy(ux_app_module_data->module_data, &g_dynamic_sound_switch, ux_app_module_data->len);
+
+    APP_LOG_DBG(0, "ux_app_module_handle_get_dynamic_sound dynamic_sound_mode:%d\n", g_dynamic_sound_switch.dynamic_sound_mode);
+    APP_LOG_DUMP(ux_app_module_data->module_data, ux_app_module_data->len);
+}
+
+// 设置动态音效状态
+void ux_app_module_handle_set_dynamic_sound(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
+{
+    POSSIBLY_UNUSED ux_app_dynamic_sound_switch_t *dynamic_sound = (ux_app_dynamic_sound_switch_t *)params;
+
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_set_dynamic_sound module_data is NULL\n");
+        return;
+    }
+
+    ux_app_module_data->len = sizeof(ux_app_dynamic_sound_switch_t);
+    if (ux_app_module_data->len > sizeof(ux_app_module_data->module_data))
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_set_dynamic_sound: Data length (%d) exceeds module_data buffer size (%zu)\n",
+                    ux_app_module_data->len, sizeof(ux_app_module_data->module_data));
+        return;
+    }
+
+    if (ux_app_protocol_manager_is_in_call())
+    {
+        g_dynamic_sound_switch.is_switch_success = false;
+        memcpy(ux_app_module_data->module_data, &g_dynamic_sound_switch, ux_app_module_data->len);
+        APP_LOG_DBG(0, "ux_app_module_handle_set_dynamic_sound is in call, can't set dynamic sound\n");
+        return;
+    }
+
+#if 0
+    APP_LOG_DBG(0, "ux_app_module_handle_set_dynamic_sound need_set:%d cur_set:%d\n", dynamic_sound->is_dynamic_sound, adapter_audio_dolby_get_switch());
+    // if (dynamic_sound->is_dynamic_sound == audio_get_dynamic_sound_switch())//TODO 需要audio提供切换接口
+    {
+        g_dynamic_sound_switch.is_switch_success = true;
+        memcpy(ux_app_module_data->module_data, &g_dynamic_sound_switch, ux_app_module_data->len);
+        APP_LOG_DBG(0, "ux_app_module_handle_set_dynamic_sound is already set\n");
+        return;
+    }
+#endif
+
+    if (dynamic_sound->dynamic_sound_mode == 0x00)
+    {
+        // audio_set_ear_protection_switch(true);//TODO 需要audio提供切换接口
+        g_dynamic_sound_switch.dynamic_sound_mode = dynamic_sound->dynamic_sound_mode;
+        g_dynamic_sound_switch.is_switch_success = true;
+    }
+    else if (dynamic_sound->dynamic_sound_mode == 0x01)
+    {
+        // audio_set_ear_protection_switch(true);//TODO 需要audio提供切换接口
+        g_dynamic_sound_switch.dynamic_sound_mode = dynamic_sound->dynamic_sound_mode;
+        g_dynamic_sound_switch.is_switch_success = true;
+    }
+    else if (dynamic_sound->dynamic_sound_mode == 0x02)
+    {
+        // audio_set_ear_protection_switch(true);//TODO 需要audio提供切换接口
+        g_dynamic_sound_switch.dynamic_sound_mode = dynamic_sound->dynamic_sound_mode;
+        g_dynamic_sound_switch.is_switch_success = true;
+    }
+
+    memcpy(ux_app_module_data->module_data, &g_dynamic_sound_switch, ux_app_module_data->len);
+    APP_LOG_DBG(0, "ux_app_module_handle_set_dynamic_sound dynamic_sound_mode:%d\n", dynamic_sound->dynamic_sound_mode);
     APP_LOG_DUMP(ux_app_module_data->module_data, ux_app_module_data->len);
 }
 
@@ -1656,6 +1746,19 @@ void ux_app_module_handle_get_all_features(bt_bdaddr_t remote, cmd_params *param
         APP_LOG_DBG(0, "ux_app_module_handle_get_all_features: Get LDAC switch data length error\n");
     }
 
+    // block 7 动态音效状态
+    memset(&tempData, 0, sizeof(tempData));
+    ux_app_module_handle_get_dynamic_sound(remote, NULL, &tempData);
+
+    if (tempData.len == sizeof(ux_app_dynamic_sound_switch_t))
+    {
+        memcpy(&g_all_features.dynamic_sound, tempData.module_data, sizeof(ux_app_dynamic_sound_switch_t));
+    }
+    else
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_get_all_features: Get dynamic sound data length error\n");
+    }
+
     ux_app_module_data->len = sizeof(g_all_features);
     if (ux_app_module_data->len > sizeof(ux_app_module_data->module_data))
     {
@@ -1686,6 +1789,8 @@ ux_app_module_func_handle_t ux_app_module_func_handle[] = {
     {ux_app_module_handle_set_bass_boost_switch, SET_BASS_BOOST_SWITCH_EVENT}, // 设置低音增强开关状态
     {ux_app_module_handle_get_spatial_sound, GET_SPATIAL_SOUND_EVENT},         // 获取空间音效
     {ux_app_module_handle_set_spatial_sound, SET_SPATIAL_SOUND_EVENT},         // 设置空间音效
+    {ux_app_module_handle_get_dynamic_sound, GET_DYNAMIC_SOUND_EVENT},         // 获取动态音效状态
+    {ux_app_module_handle_set_dynamic_sound, SET_DYNAMIC_SOUND_EVENT},         // 设置动态音效状态
 
     // 听力保护
     {ux_app_module_handle_get_hearing_protection, GET_HEARING_PROTECTION_EVENT}, // 获取听力保护状态
