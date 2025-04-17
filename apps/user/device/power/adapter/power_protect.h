@@ -25,39 +25,39 @@ extern "C" {
 
 // 正常值区间是闭区间[]
 // over volt protect
-#define POWER_OVP_TRIGGER             (6000) // mv
+#define POWER_OVP_TRIGGER             (4500) // mv
 #define POWER_OVP_TRIGGER_TIMEOUT     (15000) // ms
 #define POWER_OVP_RECOVER             (4400) // mv
 #define POWER_OVP_RECOVER_DURATION    (25000) // ms
 
 // low volt protect
-#define POWER_UVP_TRIGGER             (3200) // mv
-#define POWER_UVP_TRIGGER_TIMEOUT     (5000) // ms
-#define POWER_UVP_RECOVER             (3300) // mv
+#define POWER_UVP_TRIGGER             (3100) // mv
+#define POWER_UVP_TRIGGER_TIMEOUT     (10000) // ms
+#define POWER_UVP_RECOVER             (3200) // mv
 #define POWER_UVP_RECOVER_DURATION    (25000) // ms
 
 // over temperature charge threshold
-#define POWER_OTC_TRIGGER             (55) // ℃
-#define POWER_OTC_TRIGGER_TIMEOUT     (0) // ms
-#define POWER_OTC_RECOVER             (53) // mv
-#define POWER_OTC_RECOVER_DURATION    (0) // ms
+#define POWER_OTC_TRIGGER             (46) // ℃
+#define POWER_OTC_TRIGGER_TIMEOUT     (5000) // ms
+#define POWER_OTC_RECOVER             (43) // mv
+#define POWER_OTC_RECOVER_DURATION    (10000) // ms
 
 // low temperature charge threshold
-#define POWER_UTC_TRIGGER             (-10) // ℃
-#define POWER_UTC_TRIGGER_TIMEOUT     (0) // ms
-#define POWER_UTC_RECOVER             (-8) // ℃
-#define POWER_UTC_RECOVER_DURATION    (0) // ms
+#define POWER_UTC_TRIGGER             (-2) // ℃
+#define POWER_UTC_TRIGGER_TIMEOUT     (5000) // ms
+#define POWER_UTC_RECOVER             (0) // ℃
+#define POWER_UTC_RECOVER_DURATION    (10000) // ms
 
 // over temperature protect
 #define POWER_OTP_TRIGGER             (60) // ℃
-#define POWER_OTP_TRIGGER_TIMEOUT     (45000) // ms
-#define POWER_OTP_RECOVER             (59) // ℃
+#define POWER_OTP_TRIGGER_TIMEOUT     (5000) // ms
+#define POWER_OTP_RECOVER             (58) // ℃
 #define POWER_OTP_RECOVER_DURATION    (30000) // ms
 
 // low temperature protect
-#define POWER_UTP_TRIGGER             (-19) // ℃
-#define POWER_UTP_TRIGGER_TIMEOUT     (45000) // ms
-#define POWER_UTP_RECOVER             (-18) // ℃
+#define POWER_UTP_TRIGGER             (-2) // ℃
+#define POWER_UTP_TRIGGER_TIMEOUT     (10000) // ms
+#define POWER_UTP_RECOVER             (0) // ℃
 #define POWER_UTP_RECOVER_DURATION    (30000) // ms
 
 typedef enum {

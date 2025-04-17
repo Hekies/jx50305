@@ -106,8 +106,8 @@ POWER_PROTECT_ACTIVE_T power_protect_detct(POWER_PROTECT_TYPE_T type, int32_t va
 void power_protect_charging_init(void)
 {
     g_power_protect_detect[POWER_OVP].status = POWER_PROTECT_NORMOL;
-    // g_power_protect_detect[POWER_OTC].status = POWER_PROTECT_NORMOL;
-    // g_power_protect_detect[POWER_UTC].status = POWER_PROTECT_NORMOL;
+    g_power_protect_detect[POWER_OTC].status = POWER_PROTECT_NORMOL;
+    g_power_protect_detect[POWER_UTC].status = POWER_PROTECT_NORMOL;
 }
 
 void power_protect_discharge_init(void)

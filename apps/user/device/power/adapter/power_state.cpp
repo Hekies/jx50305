@@ -213,6 +213,8 @@ static void power_charging_enter(POWER_FSM_T *fsm, CHARGE_PARAMS_T *last_charge_
 {
     CHARGE_PARAMS_T charge_params = {false, 0, 0, 0};
 
+    power_protect_charging_init();
+
     if (g_power_measure.cmd_charge_disable) {
         last_charge_params->enable = false;
         charger_set_charge_params(&charge_params);
@@ -245,8 +247,8 @@ static void power_charging_heart(POWER_FSM_T *fsm, CHARGE_PARAMS_T *last_charge_
     uint32_t curr_tick = system_time_ms_get();
 
     g_power_measure.protect.ovp = power_protect_detct(POWER_OVP, g_power_measure.bat_data.voltage);
-    // g_power_measure.protect.otc = power_protect_detct(POWER_OTC, g_power_measure.bat_data.temperature);
-    // g_power_measure.protect.utc = power_protect_detct(POWER_UTC, g_power_measure.bat_data.temperature);
+    g_power_measure.protect.otc = power_protect_detct(POWER_OTC, g_power_measure.bat_data.temperature);
+    g_power_measure.protect.utc = power_protect_detct(POWER_UTC, g_power_measure.bat_data.temperature);
 
     if (g_power_measure.need_charge == false || g_power_measure.protect.all != 0 ||
         g_power_measure.cmd_charge_disable) {
@@ -294,7 +296,6 @@ void power_state_process_charging(POWER_FSM_T *fsm, uint32_t event)
         case POWER_EVENT_STATE_ENTER:
             power_charging_enter(fsm, &last_charge_params, &charge_change);
             g_power_measure.state = POWER_STATE_CHARGING;
-            power_protect_charging_init();
             break;
 
         case POWER_EVENT_STATE_EXIT:
