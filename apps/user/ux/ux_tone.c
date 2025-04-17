@@ -31,7 +31,7 @@
 #include "mass_data_dot.h"
 #endif
 #define UX_TONE_DEBUG_OPEN
-#define UX_TONE_LOW_BAT_WEAR_MS             (10000)
+#define UX_TONE_LOW_BAT_WEAR_MS             (3000)
 #define UX_TONE_WEAR_DELAY_MS               (200)
 #define UX_TONE_WEAR_DELAY_MS_TWS           (500)
 #define UX_TONE_BEYOND_DISTANCE_PROMPT_MS   (2000)
@@ -636,6 +636,12 @@ void ux_tone_connect_play(void)
 {
     TRACE(1,"%s",__func__);
     adapter_audio_tone_play(USER_AUD_ID_BT_CONNECTED_DU, 0);
+
+    if (ux_get_battery_low_local()){
+        user_timer_ctrl_stop((uint32_t)ux_tone_lowbat_play);
+        user_timer_ctrl_start(UX_TONE_LOW_BAT_WEAR_MS, (uint32_t)ux_tone_lowbat_play, 0, 0, 0);
+    }    
+    
 }
 
 //播放断连提示音
@@ -669,16 +675,7 @@ void ux_tone_bass_enhancer_play(void)
 //播放低电量提示音
 void ux_tone_lowbat_play(void)
 {
-    static uint8_t count = 0;
-    if(count == 3) 
-    {
-        return ;
-    }
-    TRACE(1,"%s : %d",__func__,count);
-    count++;
     adapter_audio_tone_play(USER_AUD_ID_BAT_LOW_DI, 0);
-    user_timer_ctrl_stop((uint32_t)ux_tone_lowbat_play);
-    user_timer_ctrl_start(UX_TONE_LOWBAT_DELAY_MS, (uint32_t)ux_tone_lowbat_play, 0, 0, 0);
 }
 #endif
 
