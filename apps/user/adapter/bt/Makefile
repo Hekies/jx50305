@@ -24,7 +24,8 @@ ccflags-y +=  \
 	-Ibthost/adapter/inc/ble/gap \
 	-Iapps/user/ux \
 	-Iapps/user/adapter/system \
-	-Iapps/audioplayers/audio_trigger/version1
+	-Iapps/audioplayers/audio_trigger/version1 \
+	-Iapps/user/ux/ux_app
 
 ifeq ($(PRODUCT_PM136), 1)
 subdir-ccflags-y += \

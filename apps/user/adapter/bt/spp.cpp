@@ -20,6 +20,7 @@
 #include "cmsis_os.h"
 #include "spp.h"
 #include "app_spp_tota.h"
+#include "ux_app_spp_client.h"
 
 SPP_OPERATE_T spp_opt = {
     .tx = NULL,
@@ -39,5 +40,7 @@ void spp_init(SPP_OPERATE_T spp_operat)
     spp_opt = spp_operat;
 #ifdef TOTA_v2
     spp_receive_register_callback(spp_operat.rx);
+#else
+    ux_app_spp_client_register_factory_callback(spp_operat.rx);
 #endif
 }

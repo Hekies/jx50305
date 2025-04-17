@@ -27,7 +27,7 @@
 #define MAX_SERVICE_NAME_LEN 31
 
 typedef void (*spp_client_callback_t)(bt_bdaddr_t remote, const uint8_t *ptrData, uint16_t length);
-
+typedef void (*spp_client_factory_callback_t)(uint8_t *buf, uint8_t len);
 typedef struct
 {
     bool is_connected;
@@ -50,6 +50,7 @@ typedef struct
 
 extern spp_channel_info_t spp_channels[SPP_CLIENT_MAX_CHANNELS];
 
+int ux_app_spp_client_register_factory_callback(spp_client_factory_callback_t callback);
 bool ux_app_spp_client_init(const spp_client_config_t *config);
 int ux_app_spp_client_recv_callback(const bt_bdaddr_t *remote, bt_spp_event_t event, bt_spp_callback_param_t *param);
 bool ux_app_spp_client_send_data(bt_bdaddr_t remote, const uint8_t *ptrData, uint16_t length);

@@ -44,10 +44,23 @@
 #define USE_RFCOMM_CHANNEL_TOTA 0 // 使用RFCOMM_CHANNEL_TOTA意味着使用标准的SPP UUID 0x1101,app_spp_tota.cpp已经初始化该UUID所以这里不需要再初始化
 
 spp_channel_info_t spp_channels[SPP_CLIENT_MAX_CHANNELS] = {0};
+spp_client_factory_callback_t spp_client_factory_callback = NULL;
 
 static const U8 service_name[] = {
     SDP_TEXT_8BIT(8),
     'A', 'P', 'P', 'T', 'E', 'S', 'T', '\0'};
+
+int ux_app_spp_client_register_factory_callback(spp_client_factory_callback_t callback)
+{
+    if (callback == NULL)
+    {
+        return -1;
+    }
+
+    spp_client_factory_callback = callback;
+    APP_LOG_DBG(0, "SPP_CLIENT register factory callback %p \n", callback);
+    return 0;
+}
 
 bool ux_app_spp_client_init(const spp_client_config_t *config)
 {
@@ -193,6 +206,11 @@ int ux_app_spp_client_recv_callback(const bt_bdaddr_t *remote, bt_spp_event_t ev
                 uint32_t line_size = ((offset + 16) <= param->rx_data_len) ? 16 : (param->rx_data_len - offset);
                 APP_LOG_DBG(0, "Data[%03d-%03d]:", offset, offset + line_size - 1);
                 APP_LOG_DUMP(&param->rx_data_ptr[offset], line_size);
+            }
+
+            if (spp_client_factory_callback != NULL)
+            {
+                (*spp_client_factory_callback)((uint8_t *)param->rx_data_ptr, param->rx_data_len);
             }
 
             if (spp_channels[curr_device->device_id].receive_cb)
