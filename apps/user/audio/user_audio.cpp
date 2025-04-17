@@ -34,6 +34,10 @@
 #include "audio_anc.h"
 #endif
 
+#ifdef A2DP_LDAC_ON
+#include "tws_msg_sync.h"
+#endif
+
 #define USER_AUDIO_BUFF_SBC_44P1K_SIZE_NORMAL       (128*5*2*2*2)
 #define USER_AUDIO_BUFF_SBC_48K_SIZE_NORMAL         (128*6*2*2*2)
 #define USER_AUDIO_BUFF_SBC_SIZE_GAME               (128*2*2*2*2)
@@ -82,7 +86,7 @@ static uint8_t mute_cnt = 0;
 static uint8_t data_cnt = 0;
 
 static uint8_t delay_open_dolby_flag = 0;
-static int32_t drc_run_flag = 1; //drc run flag
+static AUDIO_CODE_MODE_T drc_run_flag = AUDIO_CODE_MODE_DRC; //drc run flag
 static uint8_t drc_bypass_flag = 0;
 static uint8_t is_switch_dobly_mute_flag = 0; //switch dolby mute music
 
@@ -677,12 +681,12 @@ void audio_virtual_surround_set_process(uint8_t onoff)
     app_user_nv_set_audio_cfg(APP_AUDIO_VIRTUAL, &onoff, 1);
 }
 
-void audio_drc_run_flag_set(int32_t flag)
+void audio_drc_run_flag_set(AUDIO_CODE_MODE_T flag)
 {
     drc_run_flag = flag;
 }
 
-int32_t audio_drc_run_flag_get(void)
+AUDIO_CODE_MODE_T audio_drc_run_flag_get(void)
 {
     return drc_run_flag;
 }
@@ -693,16 +697,22 @@ void audio_sound_algorithms_init(void)
     uint8_t dynamic_onoff = app_user_nv_get_audio_cfg(APP_AUDIO_DYNAMIC_ONOFF, NULL, 0);
 #ifdef PRODUCT_PM136
     uint8_t dolby_state = app_user_nv_get_audio_cfg(APP_AUDIO_DOLBY, NULL, 0);
+    bool ldac_state = audio_a2dp_get_is_ldac_mode();
     if (dolby_state == 0x01) {
         audio_process_set_drc_bypass(1);
-        audio_drc_run_flag_set(0);
+        audio_drc_run_flag_set(AUDIO_CODE_MODE_DOLBY);
         audio_set_delay_open_dolby_flag(1);
         USER_TRACE(TR_LEVEL_DEBUG, "[%s] dolby is open ,drc bypass!", __func__);
+    } else if (ldac_state)  {
+        audio_process_set_drc_bypass(1);
+        audio_drc_run_flag_set(AUDIO_CODE_MODE_LDAC);
+        audio_set_delay_open_dolby_flag(0);
+        USER_TRACE(TR_LEVEL_DEBUG, "[%s] ldac is open ,drc bypass!", __func__);
     } else {
         audio_process_set_drc_bypass(0);
-        audio_drc_run_flag_set(1);
+        audio_drc_run_flag_set(AUDIO_CODE_MODE_DRC);
         audio_set_delay_open_dolby_flag(0);
-        USER_TRACE(TR_LEVEL_DEBUG, "[%s] dolby is close ,drc no bypass!", __func__);
+        USER_TRACE(TR_LEVEL_DEBUG, "[%s] drc is open ,drc no bypass!", __func__);
     }
 #endif
 #ifdef PRODUCT_NT24232
@@ -1017,9 +1027,9 @@ uint8_t audio_process_get_drc_bypass(void)
 static void app_drc_process_handle(uint8_t onoff)
 {
     if (onoff == 1) {
-        audio_drc_run_flag_set(0);
+        audio_drc_run_flag_set(AUDIO_CODE_MODE_DOLBY);
     } else {
-        audio_drc_run_flag_set(1);
+        audio_drc_run_flag_set(AUDIO_CODE_MODE_DRC);
     }
 }
 
@@ -1032,6 +1042,10 @@ uint8_t audio_get_switch_dobly_mute_flag(void)
 {
     return is_switch_dobly_mute_flag;
 }
+
+#ifdef A2DP_LDAC_ON
+static void audio_ldac_set_process(void);
+#endif
 
 void audio_dolby_set_process(uint8_t onoff)
 {
@@ -1048,12 +1062,55 @@ void audio_dolby_set_process(uint8_t onoff)
         //延时跑杜比算法的标志，在drc关闭之后开 为了app设置杜比手势杜比状态设置不及时新加一个标志位
         user_timer_ctrl_stop((uint32_t)app_dolby_process_handle);
         user_timer_ctrl_start(1300, (uint32_t)app_dolby_process_handle, 0, 0, 0);
+#ifdef A2DP_LDAC_ON
+    bool ldac_state = audio_a2dp_get_is_ldac_mode();
+    if (ldac_state) {
+        audio_ldac_set_process();
+    }
+#endif
     } else {
         // audio_set_switch_dobly_mute_flag(1); //开关杜比时静音音乐
         // ux_tone_disable_dolby_lwh_process();
         adapter_audio_dolby_switch(0x00);
         adapter_audio_update_eq_cfg();
         audio_set_delay_open_dolby_flag(0);
-        audio_drc_run_flag_set(1);
+        audio_drc_run_flag_set(AUDIO_CODE_MODE_DRC);
     }
 }
+
+#ifdef A2DP_LDAC_ON
+static void audio_ldac_delay_reset(void)
+{
+    ux_sync_power_reset(APP_RESET);
+}
+
+//设置正在开关LDAC标志位
+uint8_t audio_ldac_switch_get(void)
+{
+    return app_user_nv_get_audio_cfg(APP_AUDIO_LDAC_SWITCH, NULL, 0);
+}
+
+void audio_ldac_switch_set(uint8_t onoff)
+{
+    USER_TRACE(0, "[%s] onoff:%d", __func__, onoff);
+    app_user_nv_set_audio_cfg(APP_AUDIO_LDAC_SWITCH, &onoff, 1);
+}
+
+//LDAC开关
+static void audio_ldac_set_process(void)
+{
+    audio_ldac_switch_set(1);
+    ux_userdata_ibrt_send();
+    app_user_flash_refresh();
+    user_timer_ctrl_stop((uint32_t)audio_ldac_delay_reset);
+    user_timer_ctrl_start(2000, (uint32_t)audio_ldac_delay_reset, 0, 0, 0);
+}
+
+void audio_ldac_set_Switch(uint8_t mode)
+{   
+    USER_TRACE(0, "[%s] onoff:%d", __func__, mode);
+    app_user_nv_set_audio_cfg(APP_AUDIO_HIRSE, &mode, 1);
+    audio_ldac_set_process();
+}
+
+#endif

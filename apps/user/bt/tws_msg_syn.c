@@ -171,7 +171,12 @@ void ux_bt_state_tws_send_handle(uint8_t *p_buff, uint8_t cmd)
                 bt_status_buff[0] = SYNC_POWER_OFF;
             }
             break;
-
+            case SYNC_POWER_RESET:
+            {
+                bt_status_buff[0] = SYNC_POWER_RESET;
+            }
+            break;
+            
             default:
             break;
         }
@@ -198,6 +203,12 @@ void ux_bt_state_tws_recv_handle(uint8_t* p_buff, uint16_t length)
         {
             TRACE(0, "peer ux_sync_power_off");
             ux_power_off(DISCONNECT_TIMEOUT_POWER_OFF);
+        }
+        break;
+        case SYNC_POWER_RESET:
+        {
+            TRACE(0, "peer ux_sync_power_reset");
+            ux_power_reset(APP_RESET);
         }
         break;
 

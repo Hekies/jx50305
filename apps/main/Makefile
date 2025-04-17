@@ -85,6 +85,8 @@ ccflags-y += -Iapps/user/app_user
 ccflags-y += -Iapps/user/adapter/bt
 ccflags-y += -Iapps/user/ux
 ccflags-y += -Iapps/user/device
+ccflags-y += -Iapps/user/audio
+ccflags-y += -Iapps/user/adapter/system
 endif
 
 ifeq ($(BISTO_ENABLE),1)

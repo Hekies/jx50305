@@ -172,6 +172,7 @@ void ux_tws_role_switch_check_handle(void);
 void ux_power_off(POWER_OFF_REASON_T reason);
 void ux_sync_power_off(void);
 void ux_power_reset(SYSTEM_RESET_REASON_T reason);
+void ux_sync_power_reset(SYSTEM_RESET_REASON_T reason);
 void ux_power_dut(void);
 
 void ux_set_low_volume(uint8_t init_abs_volume, uint8_t init_local_volume, uint8_t device_id);

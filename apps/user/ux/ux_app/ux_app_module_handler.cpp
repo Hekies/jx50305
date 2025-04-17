@@ -349,6 +349,7 @@ void ux_app_module_handle_set_ldac_switch(bt_bdaddr_t remote, cmd_params *params
         app_user_nv_set_audio_cfg(APP_AUDIO_HIRSE, &hires_codec_mode, 1);
         // TODO 需要Audio提供切换ldac接口
         g_ldac_switch.is_ldac_switch_success = true;
+        audio_ldac_set_Switch(hires_codec_mode);
     }
     else
     {
@@ -357,6 +358,7 @@ void ux_app_module_handle_set_ldac_switch(bt_bdaddr_t remote, cmd_params *params
         app_user_nv_set_audio_cfg(APP_AUDIO_HIRSE, &hires_codec_mode, 1);
         // TODO 需要Audio提供切换ldac接口
         g_ldac_switch.is_ldac_switch_success = true;
+        audio_ldac_set_Switch(hires_codec_mode);
     }
 
     memcpy(ux_app_module_data->module_data, &g_ldac_switch, ux_app_module_data->len);

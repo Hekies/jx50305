@@ -95,6 +95,10 @@
 #include "iir_process.h"
 #endif
 
+#ifdef A2DP_LDAC_ON
+#include "user_audio.h"
+#endif
+
 #if defined(AUDIO_PROMPT_USE_DAC2_ENABLED)
 #define MEDIA_PLAYER_USE_CODEC2
 #endif
@@ -866,6 +870,12 @@ static void media_playAudio_forware_playing_request_to_peer_dev(AUD_ID_ENUM id)
 void media_PlayAudio(AUD_ID_ENUM id,uint8_t device_id)
 {
     TRACE(1,"%s : %d",__func__,id);
+#if defined(PRODUCT_PM136) && defined(A2DP_LDAC_ON)
+    if (audio_ldac_switch_get()) {
+        TRACE(0, "now is ldac switch, no play power_off tone");
+        return;
+    }
+#endif
     bool isToBeProcessed = media_playAudio_pre_processing(id, device_id, media_PlayAudio);
     if (!isToBeProcessed)
     {

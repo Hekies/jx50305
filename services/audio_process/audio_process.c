@@ -1352,11 +1352,18 @@ int SRAM_TEXT_LOC audio_process_run(uint8_t *buf, uint32_t len)
 	}
 #endif
 #ifdef SDK_WITH_USER_PROGRAM
-    if (audio_drc_run_flag_get() == 1) {
+    if (audio_drc_run_flag_get() == AUDIO_CODE_MODE_DRC) {
         if (audio_process_get_drc_bypass() == 0) {
             drc_set_config(audio_process.drc_st, &audio_drc_cfg);
             TRACE(TR_LEVEL_DEBUG, "drc open drc_bypass = %d drc_flag = %d", audio_process_get_drc_bypass(), audio_drc_run_flag_get());
             audio_process_set_drc_bypass(1);
+        }
+        drc_process(audio_process.drc_st, buf, pcm_len);
+    } else if (audio_drc_run_flag_get() == AUDIO_CODE_MODE_LDAC) {
+        if(audio_process_get_drc_bypass() == 1) {
+            drc_set_config(audio_process.drc_st, &audio_drc_cfg_bypass);
+            TRACE(TR_LEVEL_DEBUG, "drc close drc_bypass = %d drc_flag = %d", audio_process_get_drc_bypass(), audio_drc_run_flag_get());
+            audio_process_set_drc_bypass(0);
         }
         drc_process(audio_process.drc_st, buf, pcm_len);
     } else {

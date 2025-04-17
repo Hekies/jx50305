@@ -28,6 +28,9 @@ typedef enum {
     APP_AUDIO_FIR_COEF,
 #endif
     APP_AUDIO_DOLBY,
+#ifdef A2DP_LDAC_ON
+    APP_AUDIO_LDAC_SWITCH,
+#endif
     APP_AUDIO_MAX,
 }APP_AUDIO_CFG_E;
 
@@ -132,6 +135,9 @@ typedef struct
     int32_t fir_coef[500];
     NV_APS_CONFIG_T aps_config;		//audiodo数据
 #endif
+#ifdef A2DP_LDAC_ON
+    uint8_t ldac_switch;            //LDAC开关
+#endif
     uint8_t factory_log;
     uint8_t resever0;
     uint8_t resever1;
@@ -178,6 +184,9 @@ typedef struct
     uint8_t anc_mode_list;			//anc 切换列表
     uint8_t latency_mode; 			//低延迟模式
     uint8_t ble_conneted;			//ble连接状态
+#ifdef A2DP_LDAC_ON
+    uint8_t ldac_switch;            //LDAC开关
+#endif
 }userdata_sync_type_t;
 
 typedef enum {

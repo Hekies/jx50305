@@ -112,6 +112,12 @@ typedef struct {
     float    Q;
 } FACTORY_IIR_T;
 
+typedef enum {
+    AUDIO_CODE_MODE_DOLBY = 0,
+    AUDIO_CODE_MODE_DRC,
+    AUDIO_CODE_MODE_LDAC,
+} AUDIO_CODE_MODE_T;
+
 typedef struct {
     float gain0;
     float gain1;
@@ -226,7 +232,14 @@ void audio_drc_run_flag_set(int32_t flag);
 uint8_t audio_get_delay_open_dolby_flag(void);
 void audio_set_delay_open_dolby_flag(uint8_t flag);
 
-int32_t audio_drc_run_flag_get(void);
+AUDIO_CODE_MODE_T audio_drc_run_flag_get(void);
+
+#if defined(A2DP_LDAC_ON)
+
+uint8_t audio_ldac_switch_get(void);
+void audio_ldac_switch_set(uint8_t onoff);
+void audio_ldac_set_Switch(uint8_t mode);
+#endif
 
 
 #ifdef __cplusplus

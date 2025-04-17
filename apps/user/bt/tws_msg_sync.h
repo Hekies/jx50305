@@ -45,6 +45,7 @@ typedef struct{
 typedef enum{
     SYNC_MAX_INCOMING_CONN_FLAG = 0,
     SYNC_POWER_OFF,
+    SYNC_POWER_RESET,
 }tws_msg_bt_status_action_cmd_t;
 
 void user_tws_msg_send(uint8_t type, uint8_t len, uint8_t *data);
@@ -68,6 +69,9 @@ void ux_bt_state_tws_send_handle(uint8_t *p_buff, uint8_t cmd);
 void ux_power_off_reason_send(void);
 
 #endif
+
+void ux_userdata_ibrt_send(void);
+
 
 #ifdef __cplusplus
 }

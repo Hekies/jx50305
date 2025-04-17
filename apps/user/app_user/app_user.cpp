@@ -418,6 +418,11 @@ void app_user_nv_set_audio_cfg(APP_AUDIO_CFG_E cfg, uint8_t *data, uint16_t leng
         case APP_AUDIO_HIRSE:
             user_data.hires_codec_mode = (uint8_t)*data;
             break;
+#ifdef A2DP_LDAC_ON
+        case APP_AUDIO_LDAC_SWITCH:
+            user_data.ldac_switch = (uint8_t)*data;
+            break;
+#endif
 #ifndef DELETE_NOUSE_FUNCDATA
         case APP_AUDIO_ANC_MODE_SINGLE:
             user_data.anc_mode_single = (uint8_t)*data;
@@ -469,6 +474,9 @@ uint8_t app_user_nv_get_audio_cfg(APP_AUDIO_CFG_E cfg, uint8_t *data, uint16_t l
         case APP_AUDIO_DYNAMIC_LEVEL:       return user_data.dynamic_level;
         case APP_AUDIO_VIRTUAL:             return user_data.surrond_switch;
         case APP_AUDIO_HIRSE:               return user_data.hires_codec_mode;
+#ifdef A2DP_LDAC_ON
+        case APP_AUDIO_LDAC_SWITCH:               return user_data.ldac_switch;
+#endif
 #ifndef DELETE_NOUSE_FUNCDATA
         case APP_AUDIO_ANC_MODE_SINGLE:     return user_data.anc_mode_single;
         case APP_AUDIO_ANC_MODE_DOUBLE:     return user_data.anc_mode_double;
@@ -524,6 +532,9 @@ void app_user_audio_default_cfg(void)
     user_data.dynamic_level = (0xFF == user_data.dynamic_level) ? DYNAMIC_LEVEL_DEFAULT : user_data.dynamic_level;
     user_data.surrond_switch = (0xFF == user_data.surrond_switch) ? SWITCH_OFF : user_data.surrond_switch;
     user_data.hires_codec_mode = (0xFF == user_data.hires_codec_mode) ? HIRSE_CODE_AAC : user_data.hires_codec_mode;
+#ifdef A2DP_LDAC_ON
+    user_data.ldac_switch = (0xFF == user_data.ldac_switch) ? 0 : user_data.ldac_switch;
+#endif
     if (user_data.custom_eq.num == 0xFF && user_data.custom_eq.param[0].type == 0xFF && user_data.custom_eq.param[2].type == 0xff) {
         memcpy(&user_data.custom_eq, &audio_eq_hw_dac_iir_cfg_custom, sizeof(APP_IIR_CFG_CUSTOM_T));
     }
@@ -760,6 +771,9 @@ void copy_sync_to_peer(void)
 	userdata_sync_p.anc_on_mode_level = user_data.anc_on_mode_level;
 	userdata_sync_p.anc_mode_list = user_data.anc_mode_list;
 #endif
+#ifdef A2DP_LDAC_ON
+	userdata_sync_p.ldac_switch = user_data.ldac_switch;
+#endif
 }
 
 //同步数据到Local
@@ -779,7 +793,10 @@ void copy_sync_to_local(void)
 	user_data.custom_eq = userdata_sync_p.custom_eq;
 	nv_userdata_check_multipoint_mode();
 #ifdef A2DP_LDAC_ON
-	nv_userdata_check_ladc_mode();
+    user_data.ldac_switch = userdata_sync_p.ldac_switch;
+    user_data.hires_codec_mode = userdata_sync_p.hires_codec_mode;
+    app_user_flash_refresh();
+	//nv_userdata_check_ladc_mode();
 #endif
 }
 

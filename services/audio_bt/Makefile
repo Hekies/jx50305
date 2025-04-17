@@ -73,6 +73,7 @@ ccflags-y += \
 	-Iapps/key \
 	-Iapps/karaoke \
 	-Iapps/main \
+	-Iapps/user/audio \
 	-Iapps/common \
 	-Iapps/audioplayers \
 	-Iapps/audioplayers/a2dp_decoder \

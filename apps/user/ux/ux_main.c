@@ -609,6 +609,19 @@ void ux_power_reset(SYSTEM_RESET_REASON_T reason)
     UX_TRACE(0, "ux_power_reset reason = %x", ear_status.reset_reason);
 }
 
+void ux_sync_power_reset(SYSTEM_RESET_REASON_T reason)
+{
+    ear_status.reset_reason |= (1 << reason);
+#ifndef USER_STEREO_CFG
+    if (bt_get_ibrt_tws_link_connected()) {
+        ux_bt_state_tws_send_handle(NULL, SYNC_POWER_RESET);
+        osDelay(50);
+    }
+#endif
+    system_event_send(UX_POWER_RESET);
+    UX_TRACE(0, "ux_power_reset reason = %x", ear_status.reset_reason);
+}
+
 static void ux_low_volume_process(uint8_t device_id)
 {
     adapter_audio_set_a2dp_current_abs_volume(device_id,35);
