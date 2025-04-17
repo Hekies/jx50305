@@ -289,7 +289,7 @@ void ux_app_module_handle_set_hires_codec(bt_bdaddr_t remote, cmd_params *params
 void ux_app_module_handle_get_ldac_switch(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
 {
     POSSIBLY_UNUSED ux_app_ldac_switch_t *ldac_switch = (ux_app_ldac_switch_t *)params;
-    uint8_t hires_codec_mode = app_user_nv_get_audio_cfg(APP_AUDIO_HIRSE, NULL, 0);
+    HIRSE_CODE_MODE_E hires_codec_mode = (HIRSE_CODE_MODE_E)app_user_nv_get_audio_cfg(APP_AUDIO_HIRSE, NULL, 0);
     memset(&g_ldac_switch, 0, sizeof(ux_app_ldac_switch_t));
 
     if (ux_app_module_data->module_data == NULL)
@@ -346,13 +346,15 @@ void ux_app_module_handle_set_ldac_switch(bt_bdaddr_t remote, cmd_params *params
     {
         hires_codec_mode = HIRSE_CODE_LDAC;
         app_user_nv_set_audio_cfg(APP_AUDIO_HIRSE, &hires_codec_mode, 1);
+        // TODO 需要Audio提供切换ldac接口
         g_ldac_switch.is_ldac_switch_success = true;
     }
     else
     {
-        // 关闭ldac默认设置为AAC
+        // 关闭ldac暂时默认设置为AAC
         hires_codec_mode = HIRSE_CODE_AAC;
         app_user_nv_set_audio_cfg(APP_AUDIO_HIRSE, &hires_codec_mode, 1);
+        // TODO 需要Audio提供切换ldac接口
         g_ldac_switch.is_ldac_switch_success = true;
     }
 
@@ -1589,20 +1591,7 @@ void ux_app_module_handle_get_all_features(bt_bdaddr_t remote, cmd_params *param
         APP_LOG_DBG(0, "ux_app_module_handle_get_all_features: Get spatial sound data length error\n");
     }
 
-    // block 2 听力保护
-    memset(&tempData, 0, sizeof(tempData));
-    ux_app_module_handle_get_hearing_protection(remote, NULL, &tempData);
-
-    if (tempData.len == sizeof(ux_app_hearing_protection_switch_t))
-    {
-        memcpy(&g_all_features.hearing_protection, tempData.module_data, sizeof(ux_app_hearing_protection_switch_t));
-    }
-    else
-    {
-        APP_LOG_DBG(0, "ux_app_module_handle_get_all_features: Get hearing protection data length error\n");
-    }
-
-    // block 3 EQ模式
+    // block 2 EQ模式
     memset(&tempData, 0, sizeof(tempData));
     ux_app_module_handle_get_eq_mode(remote, NULL, &tempData);
 
@@ -1615,33 +1604,7 @@ void ux_app_module_handle_get_all_features(bt_bdaddr_t remote, cmd_params *param
         APP_LOG_DBG(0, "ux_app_module_handle_get_all_features: Get EQ mode data length error\n");
     }
 
-    // block 4 ANC
-    memset(&tempData, 0, sizeof(tempData));
-    ux_app_module_handle_get_anc_mode(remote, NULL, &tempData);
-
-    if (tempData.len == sizeof(ux_app_anc_mode_t))
-    {
-        memcpy(&g_all_features.anc_mode, tempData.module_data, sizeof(ux_app_anc_mode_t));
-    }
-    else
-    {
-        APP_LOG_DBG(0, "ux_app_module_handle_get_all_features: Get ANC mode data length error\n");
-    }
-
-    // block 5 助眠模式
-    memset(&tempData, 0, sizeof(tempData));
-    ux_app_module_handle_get_sleep_mode(remote, NULL, &tempData);
-
-    if (tempData.len == sizeof(ux_app_sleep_mode_t))
-    {
-        memcpy(&g_all_features.sleep_mode, tempData.module_data, sizeof(ux_app_sleep_mode_t));
-    }
-    else
-    {
-        APP_LOG_DBG(0, "ux_app_module_handle_get_all_features: Get sleep mode data length error\n");
-    }
-
-    // block 6 低延时开关
+    // block 3 低延时开关
     memset(&tempData, 0, sizeof(tempData));
     ux_app_module_handle_get_low_latency_switch(remote, NULL, &tempData);
 
@@ -1654,20 +1617,7 @@ void ux_app_module_handle_get_all_features(bt_bdaddr_t remote, cmd_params *param
         APP_LOG_DBG(0, "ux_app_module_handle_get_all_features: Get low latency switch data length error\n");
     }
 
-    // block 7 低音增强
-    memset(&tempData, 0, sizeof(tempData));
-    ux_app_module_handle_get_bass_boost_switch(remote, NULL, &tempData);
-
-    if (tempData.len == sizeof(ux_app_bass_boost_switch_t))
-    {
-        memcpy(&g_all_features.bass_boost_switch, tempData.module_data, sizeof(ux_app_bass_boost_switch_t));
-    }
-    else
-    {
-        APP_LOG_DBG(0, "ux_app_module_handle_get_all_features: Get bass boost switch data length error\n");
-    }
-
-    // block 8 耳机版本号
+    // block 4 耳机版本号
     memset(&tempData, 0, sizeof(tempData));
     ux_app_module_handle_get_device_version(remote, NULL, &tempData);
 
@@ -1680,7 +1630,7 @@ void ux_app_module_handle_get_all_features(bt_bdaddr_t remote, cmd_params *param
         APP_LOG_DBG(0, "ux_app_module_handle_get_all_features: Get device version data length error\n");
     }
 
-    // block 9 是否支持恢复出厂
+    // block 5 是否支持恢复出厂
     memset(&tempData, 0, sizeof(tempData));
     ux_app_module_handle_get_factory_reset_support(remote, NULL, &tempData);
 
@@ -1691,6 +1641,19 @@ void ux_app_module_handle_get_all_features(bt_bdaddr_t remote, cmd_params *param
     else
     {
         APP_LOG_DBG(0, "ux_app_module_handle_get_all_features: Get factory reset support data length error\n");
+    }
+
+    // block 6 LDAC开关状态
+    memset(&tempData, 0, sizeof(tempData));
+    ux_app_module_handle_get_ldac_switch(remote, NULL, &tempData);
+
+    if (tempData.len == sizeof(ux_app_ldac_switch_t))
+    {
+        memcpy(&g_all_features.ldac_switch, tempData.module_data, sizeof(ux_app_ldac_switch_t));
+    }
+    else
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_get_all_features: Get LDAC switch data length error\n");
     }
 
     ux_app_module_data->len = sizeof(g_all_features);
@@ -1756,66 +1719,6 @@ ux_app_module_func_handle_t ux_app_module_func_handle[] = {
     {ux_app_module_handle_get_device_version, GET_DEVICE_VERSION_EVENT}, // 获取耳机版本号
     {ux_app_module_handle_get_bt_state, GET_BT_STATE_EVENT},             // 获取经典蓝牙状态
     {ux_app_module_handle_get_all_features, GET_ALL_FEATURES_EVENT},     // 查询耳机支持的所有功能
-};
-#elif defined(__NOTHING_APP_PROTOCOL__)
-ux_app_module_func_handle_t ux_app_module_func_handle[] = {
-    //------------------- 电量相关 -------------------
-    {ux_app_module_handle_get_battery_level, GET_BATTERY_LEVEL_EVENT}, // 获取设备电量
-
-    //------------------- 音频功能相关 -------------------
-    // EQ设置
-    {ux_app_module_handle_get_eq_mode, GET_EQ_MODE_EVENT},                         // 获取当前EQ模式
-    {ux_app_module_handle_set_eq_mode, SET_EQ_MODE_EVENT},                         // 设置EQ模式
-    {ux_app_module_handle_get_dirac_opteo_eq_mode, GET_DIRAC_OPTEO_EQ_MODE_EVENT}, // 获取Dirac Opteo EQ模式
-    {ux_app_module_handle_set_dirac_opteo_eq_mode, SET_DIRAC_OPTEO_EQ_MODE_EVENT}, // 设置Dirac Opteo EQ模式
-
-    // 音频编码
-    {ux_app_module_handle_get_hires_codec, GET_HIRES_CODEC_EVENT}, // 获取高清音频编码格式
-    {ux_app_module_handle_set_hires_codec, SET_HIRES_CODEC_EVENT}, // 设置高清音频编码格式
-
-    // 音效增强
-    {ux_app_module_handle_get_bass_boost_switch, GET_BASS_BOOST_SWITCH_EVENT}, // 获取低音增强开关状态
-    {ux_app_module_handle_set_bass_boost_switch, SET_BASS_BOOST_SWITCH_EVENT}, // 设置低音增强开关状态
-    {ux_app_module_handle_get_spatial_sound, GET_SPATIAL_SOUND_EVENT},         // 获取空间音效
-    {ux_app_module_handle_set_spatial_sound, SET_SPATIAL_SOUND_EVENT},         // 设置空间音效
-
-    // AudioDo音效
-    {ux_app_module_handle_get_audiodo_sound_switch, GET_AUDIODO_SOUND_SWITCH_EVENT},       // 获取AudioDo音效开关状态
-    {ux_app_module_handle_set_audiodo_sound_switch, SET_AUDIODO_SOUND_SWITCH_EVENT},       // 设置AudioDo音效开关状态
-    {ux_app_module_handle_get_audiodo_sound_connected, GET_AUDIODO_SOUND_CONNECTED_EVENT}, // 获取AudioDo音效连接状态
-    {ux_app_module_handle_set_audiodo_sound_connected, SET_AUDIODO_SOUND_CONNECTED_EVENT}, // 设置AudioDo音效连接状态
-
-    //------------------- 降噪功能 -------------------
-    {ux_app_module_handle_get_anc_mode, GET_ANC_MODE_EVENT}, // 获取ANC模式
-    {ux_app_module_handle_set_anc_mode, SET_ANC_MODE_EVENT}, // 设置ANC模式
-
-    //------------------- 连接相关 -------------------
-    {ux_app_module_handle_get_paired_device_list, GET_PAIRED_DEVICE_LIST_EVENT}, // 获取耳机配对连接列表
-    {ux_app_module_handle_get_multipoint_switch, GET_MULTIPOINT_SWITCH_EVENT},   // 获取双连接开关状态
-    {ux_app_module_handle_set_multipoint_switch, SET_MULTIPOINT_SWITCH_EVENT},   // 设置双连接开关状态
-    {ux_app_module_handle_set_device_connect, SET_DEViCE_CONNECT_EVENT},         // 设置设备连接或断开
-
-    //------------------- 设备功能配置 -------------------
-    {ux_app_module_handle_get_extra_feature_status, GET_EXTRA_FEATURE_STATUS_EVENT}, // 获取耳机特殊功能状态
-    {ux_app_module_handle_set_extra_feature_status, SET_EXTRA_FEATURE_STATUS_EVENT}, // 设置耳机特殊功能状态
-    {ux_app_module_handle_get_button, GET_BUTTON_EVENT},                             // 获取按键事件
-    {ux_app_module_handle_set_button, SET_BUTTON_EVENT},                             // 设置按键事件
-    {ux_app_module_handle_get_low_latency_switch, GET_LOW_LATENCY_SWITCH_EVENT},     // 获取低延时开关状态
-    {ux_app_module_handle_set_low_latency_switch, SET_LOW_LATENCY_SWITCH_EVENT},     // 设置低延时开关状态
-
-    //------------------- 其他功能 -------------------
-    {ux_app_module_handle_set_find_earbuds, SET_FIND_EARBUDS_EVENT},       // 设置耳机查找功能
-    {ux_app_module_handle_set_ear_leak_detect, SET_EAR_LEAK_DETECT_EVENT}, // 设置耳道检测功能
-
-    //------------------- 基础设备信息 -------------------
-    {ux_app_module_handle_get_protocol_version, GET_PROTOCOL_VERSION_EVENT}, // 获取协议版本号
-    {ux_app_module_handle_get_device_version, GET_DEVICE_VERSION_EVENT},     // 获取耳机版本号
-    {ux_app_module_handle_get_device_config, GET_DEVICE_CONFIG_EVENT},       // 获取设备配置信息
-    {ux_app_module_handle_get_device_status, GET_DEVICE_STATUS_EVENT},       // 获取设备状态
-    {ux_app_module_handle_get_device_name, GET_DEVICE_NAME_EVENT},           // 获取耳机蓝牙名称
-    {ux_app_module_handle_get_device_model_id, GET_DEVICE_MODEL_ID_EVENT},   // 获取耳机型号
-    {ux_app_module_handle_get_device_color_id, GET_DEVICE_COLOR_ID_EVENT},   // 获取耳机颜色
-    {ux_app_module_handle_get_all_features, GET_ALL_FEATURES_EVENT},         // 查询耳机支持的所有功能
 };
 #endif
 

@@ -236,14 +236,11 @@ typedef struct
 {
     ux_app_module_battery_level_t battery_level;
     ux_app_spatial_sound_switch_t spatial_sound;
-    ux_app_hearing_protection_switch_t hearing_protection;
     ux_app_eq_mode_t eq_mode;
-    ux_app_anc_mode_t anc_mode;
-    ux_app_sleep_mode_t sleep_mode;
     ux_app_low_latency_switch_t low_latency_switch;
-    ux_app_bass_boost_switch_t bass_boost_switch;
     ux_app_device_version_t device_version;
     ux_app_factory_reset_t factory_reset;
+    ux_app_ldac_switch_t ldac_switch;
 } ux_app_all_features_t;
 
 // 模块数据用于功能层与业务层传输

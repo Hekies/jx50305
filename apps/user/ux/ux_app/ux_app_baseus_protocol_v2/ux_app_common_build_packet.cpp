@@ -1331,28 +1331,7 @@ void ux_app_common_build_get_all_features(bt_bdaddr_t remote, common_packet_form
         pkt->blocks[block_index].block_len = index + 1;
     }
 
-    // block 2 听力保护
-    {
-        uint8_t block_index = pkt->block_count++;
-        pkt->blocks[block_index].target = GET_HEARING_PROTECTION_EVENT;
-
-        int index = 0;
-        pkt->blocks[block_index].value[index++] = all_features->hearing_protection.is_hearing_protection;
-
-        if (all_features->hearing_protection.is_hearing_protection)
-        {
-            pkt->blocks[block_index].value[index++] = all_features->hearing_protection.level_state;
-        }
-        else
-        {
-            pkt->blocks[block_index].value[index++] = 0xFF; // 关闭状态level为0xFF
-        }
-
-        pkt->blocks[block_index].value_len = index;
-        pkt->blocks[block_index].block_len = index + 1;
-    }
-
-    // block 3 EQ模式
+    // block 2 EQ模式
     {
         uint8_t block_index = pkt->block_count++;
         pkt->blocks[block_index].target = GET_EQ_MODE_EVENT;
@@ -1361,69 +1340,9 @@ void ux_app_common_build_get_all_features(bt_bdaddr_t remote, common_packet_form
         pkt->blocks[block_index].value[index++] = (common_eq_mode_e)ux_app_common_build_convert_eq_mode_to_common_eq_mode((EQ_MODE_E)all_features->eq_mode.eq_mode);
         pkt->blocks[block_index].value_len = index;
         pkt->blocks[block_index].block_len = index + 1;
-    }
+    }    
 
-    // block 4 ANC模式
-    {
-        uint8_t block_index = pkt->block_count++;
-        pkt->blocks[block_index].target = GET_ANC_MODE_EVENT;
-
-        int index = 0;
-
-        if (all_features->anc_mode.noise_mode == UX_APP_NOISE_OFF)
-        {
-            pkt->blocks[block_index].value[index++] = 0x00;
-        }
-        else if (all_features->anc_mode.noise_mode >= UX_APP_NOISE_STRONG && all_features->anc_mode.noise_mode <= UX_APP_NOISE_ADAPT)
-        {
-            pkt->blocks[block_index].value[index++] = 0x01;
-        }
-        else if (all_features->anc_mode.noise_mode == UX_APP_NOISE_THROUGH)
-        {
-            pkt->blocks[block_index].value[index++] = 0x02;
-        }
-
-        if (all_features->anc_mode.noise_mode == UX_APP_NOISE_OFF || all_features->anc_mode.noise_mode == UX_APP_NOISE_THROUGH)
-        {
-            pkt->blocks[block_index].value[index++] = 0xff; // 关闭模式和通透模式的降噪level为0xff
-        }
-        else
-        {
-            if (all_features->anc_mode.noise_mode == UX_APP_NOISE_STRONG)
-            {
-                pkt->blocks[block_index].value[index++] = 0x06;
-            }
-            else if (all_features->anc_mode.noise_mode == UX_APP_NOISE_NORMAL)
-            {
-                pkt->blocks[block_index].value[index++] = 0x07;
-            }
-            else if (all_features->anc_mode.noise_mode == UX_APP_NOISE_WEAK)
-            {
-                pkt->blocks[block_index].value[index++] = 0x05;
-            }
-            else if (all_features->anc_mode.noise_mode == UX_APP_NOISE_ADAPT)
-            {
-                pkt->blocks[block_index].value[index++] = 0x04;
-            }
-        }
-
-        pkt->blocks[block_index].value_len = index;
-        pkt->blocks[block_index].block_len = index + 1;
-    }
-
-    // block 5 助眠模式
-    {
-        uint8_t block_index = pkt->block_count++;
-        pkt->blocks[block_index].target = GET_SLEEP_MODE_EVENT;
-
-        int index = 0;
-        pkt->blocks[block_index].value[index++] = all_features->sleep_mode.is_sleep_mode;
-        pkt->blocks[block_index].value[index++] = all_features->sleep_mode.music_index;
-        pkt->blocks[block_index].value_len = index;
-        pkt->blocks[block_index].block_len = index + 1;
-    }
-
-    // block 6 低延时开关
+    // block 3 低延时开关
     {
         uint8_t block_index = pkt->block_count++;
         pkt->blocks[block_index].target = GET_LOW_LATENCY_SWITCH_EVENT;
@@ -1434,18 +1353,7 @@ void ux_app_common_build_get_all_features(bt_bdaddr_t remote, common_packet_form
         pkt->blocks[block_index].block_len = index + 1;
     }
 
-    // block 7 低音增强
-    {
-        uint8_t block_index = pkt->block_count++;
-        pkt->blocks[block_index].target = GET_BASS_BOOST_SWITCH_EVENT;
-
-        int index = 0;
-        pkt->blocks[block_index].value[index++] = all_features->bass_boost_switch.is_bass_boost;
-        pkt->blocks[block_index].value_len = index;
-        pkt->blocks[block_index].block_len = index + 1;
-    }
-
-    // block 8 耳机版本号
+    // block 4 耳机版本号
     {
         uint8_t block_index = pkt->block_count++;
         pkt->blocks[block_index].target = GET_DEVICE_VERSION_EVENT;
@@ -1471,13 +1379,24 @@ void ux_app_common_build_get_all_features(bt_bdaddr_t remote, common_packet_form
         pkt->blocks[block_index].block_len = index + 1;
     }
 
-    // block 9 是否支持恢复出厂设置
+    // block 5 是否支持恢复出厂设置
     {
         uint8_t block_index = pkt->block_count++;
         pkt->blocks[block_index].target = GET_FACTORY_RESET_SUPPORT_EVENT;
 
         int index = 0;
         pkt->blocks[block_index].value[index++] = all_features->factory_reset.is_support;
+        pkt->blocks[block_index].value_len = index;
+        pkt->blocks[block_index].block_len = index + 1;
+    }
+
+    // block 6 LDAC开关状态
+    {
+        uint8_t block_index = pkt->block_count++;
+        pkt->blocks[block_index].target = GET_LDAC_SWITCH_EVENT;
+
+        int index = 0;
+        pkt->blocks[block_index].value[index++] = all_features->ldac_switch.is_ldac;
         pkt->blocks[block_index].value_len = index;
         pkt->blocks[block_index].block_len = index + 1;
     }
