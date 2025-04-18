@@ -84,7 +84,7 @@ const user_key_cfg g_user_key_default_cfg = {
     KEY_LAST_MUSIC | KEY_RESIST_ANSWER, 1, // triple click
     0, 0, // ultra click
     0, 0, // five click
-    KEY_VOLUME_DOWN, 1, // long press
+    KEY_RESIST_ANSWER, 1, // long press
     0, 1, // long long press
     0, 0, // repeat press
 
@@ -94,7 +94,7 @@ const user_key_cfg g_user_key_default_cfg = {
     KEY_LAST_MUSIC | KEY_RESIST_ANSWER, 1, // triple click
     0, 0, // ultra click
     0, 0, // five click
-    KEY_VOLUME_UP, 1, // long press
+    KEY_RESIST_ANSWER, 1, // long press
     0, 1, // long long press
     0, 0, // repeat press
 };
@@ -613,11 +613,9 @@ static void  user_key_func_call_proc(bool is_right_side, HFCALL_MACHINE_ENUM hfc
             if (key_func_info & KEY_ANSWER) {
                 ux_hfp_handle_key(HFP_KEY_ANSWER_CALL);
             } 
-#ifndef PRODUCT_PM136
 			else if (key_func_info & KEY_RESIST_ANSWER) {
                 ux_hfp_handle_key(HFP_KEY_HANGUP_CALL);
             }
-#endif
 			else if (key_func_info & KEY_VOLUME_UP || key_func_info & KEY_VOLUME_DOWN || key_func_info & KEY_ANC) {
                 user_key_play_call_common_func(is_right_side, play_func, hfcall_machine);
             }
@@ -1293,7 +1291,7 @@ static void user_key_honor_params_load(void)
 	key_val = user_key_userdata_val_to_key_val(nv_userdata_get_key_val(LEFT_KEY, KEY_LONGPRESS_EVENT));
     if(key_val != KEY_FUNC_INVALID)
     {
-        g_user_key_cfg.ear_role[LEFT_KEY].key_attr[KEY_LONGPRESS_EVENT].key_val &= 0x0;
+        g_user_key_cfg.ear_role[LEFT_KEY].key_attr[KEY_LONGPRESS_EVENT].key_val &= KEY_RESIST_ANSWER;
 	    g_user_key_cfg.ear_role[LEFT_KEY].key_attr[KEY_LONGPRESS_EVENT].key_val |= key_val;
     }
 
@@ -1301,7 +1299,7 @@ static void user_key_honor_params_load(void)
 	key_val = user_key_userdata_val_to_key_val(nv_userdata_get_key_val(RIGHT_KEY, KEY_LONGPRESS_EVENT));
     if(key_val != KEY_FUNC_INVALID)
     {
-        g_user_key_cfg.ear_role[RIGHT_KEY].key_attr[KEY_LONGPRESS_EVENT].key_val &= 0x0;
+        g_user_key_cfg.ear_role[RIGHT_KEY].key_attr[KEY_LONGPRESS_EVENT].key_val &= KEY_RESIST_ANSWER;
 	    g_user_key_cfg.ear_role[RIGHT_KEY].key_attr[KEY_LONGPRESS_EVENT].key_val |= key_val;
     }
 
