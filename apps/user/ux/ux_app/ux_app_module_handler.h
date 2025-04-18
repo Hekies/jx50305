@@ -76,6 +76,13 @@ typedef enum ux_app_button
     UX_APP_BUTTON_MAGIC = 0x0A         // Magic键
 } ux_app_button_e;
 
+typedef enum ux_app_ear_side
+{
+    UX_APP_EAR_SIDE_LEFT = 0x00,  // 左耳
+    UX_APP_EAR_SIDE_RIGHT = 0x01, // 右耳
+    UX_APP_EAR_SIDE_BOTH = 0x02,  // 双耳
+} ux_app_ear_side_e;
+
 // 耳机版本号
 typedef struct
 {
@@ -127,6 +134,14 @@ typedef struct
     bool is_low_latency;
     bool is_low_latency_switch_success;
 } ux_app_low_latency_switch_t;
+
+//查找耳机
+typedef struct
+{
+    uint8_t ear_side; // see ux_app_ear_side_e
+    bool is_start;
+    bool is_set_success;
+} ux_app_find_earbuds_t;
 
 // 低音增强
 typedef struct

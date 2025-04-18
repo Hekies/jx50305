@@ -64,6 +64,7 @@ static ux_app_eq_mode_t g_eq_mode = {0};
 static ux_app_all_features_t g_all_features = {0};
 static ux_app_hearing_protection_switch_t g_hearing_protection = {0};
 static ux_app_dynamic_sound_switch_t g_dynamic_sound_switch = {0};
+static ux_app_find_earbuds_t g_find_earbuds = {0};
 ux_app_ota_info_t g_ota_info = {0};
 
 //------------------- 电量相关 ------------------
@@ -1106,6 +1107,56 @@ void ux_app_module_handle_set_low_latency_switch(bt_bdaddr_t remote, cmd_params 
 // 耳机查找功能 通过耳机播放响铃提示音查找
 void ux_app_module_handle_set_find_earbuds(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
 {
+    POSSIBLY_UNUSED ux_app_find_earbuds_t *find_earbuds = (ux_app_find_earbuds_t *)params;
+    memset(&g_find_earbuds, 0, sizeof(ux_app_find_earbuds_t));
+
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_set_find_earbuds module_data is NULL\n");
+        return;
+    }
+
+    ux_app_module_data->len = sizeof(ux_app_find_earbuds_t);
+    if (ux_app_module_data->len > sizeof(ux_app_module_data->module_data))
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_set_find_earbuds: Data length (%d) exceeds module_data buffer size (%zu)\n",
+                    ux_app_module_data->len, sizeof(ux_app_module_data->module_data));
+        return;
+    }
+
+    uint8_t ear_side = ux_get_ear_side();
+
+    if (find_earbuds->ear_side == UX_APP_EAR_SIDE_LEFT)
+    {
+        if (ear_side == UX_EAR_SIDE_LEFT)
+        {
+            // TODO 调用耳机查找功能接口
+        }
+        else if (ear_side == UX_EAR_SIDE_RIGHT)
+        {
+            // 右耳对接收到左耳指令不作处理
+        }
+    }
+    else if (find_earbuds->ear_side == UX_APP_EAR_SIDE_RIGHT)
+    {
+        if (ear_side == UX_EAR_SIDE_LEFT)
+        {
+            // 左耳对接收到右耳指令不作处理
+        }
+        else if (ear_side == UX_EAR_SIDE_RIGHT)
+        {
+            // TODO 调用耳机查找功能接口
+        }
+    }
+    else if (find_earbuds->ear_side == UX_APP_EAR_SIDE_BOTH)
+    {
+        // TODO 调用耳机查找功能接口
+    }
+
+    g_find_earbuds.is_set_success = true;
+    memcpy(ux_app_module_data->module_data, &g_find_earbuds, ux_app_module_data->len);
+    APP_LOG_DBG(0, "ux_app_module_handle_set_find_earbuds ear_side:%d is_start:%d\n", find_earbuds->ear_side, find_earbuds->is_start);
+    APP_LOG_DUMP(ux_app_module_data->module_data, ux_app_module_data->len);
 }
 
 // 设置耳道泄漏检测功能开关 开始/停止
@@ -1811,6 +1862,7 @@ ux_app_module_func_handle_t ux_app_module_func_handle[] = {
     {ux_app_module_handle_set_factory_reset, SET_FACTORY_RESET_EVENT},                 // 恢复出厂设置
     {ux_app_module_handle_get_low_latency_switch, GET_LOW_LATENCY_SWITCH_EVENT},       // 获取低延时开关状态
     {ux_app_module_handle_set_low_latency_switch, SET_LOW_LATENCY_SWITCH_EVENT},       // 设置低延时开关状态
+    {ux_app_module_handle_set_find_earbuds, SET_FIND_EARBUDS_EVENT},                   // 设置查找耳机
 
     //------------------- 助眠功能 -------------------
     {ux_app_module_handle_get_sleep_mode, GET_SLEEP_MODE_EVENT}, // 获取助眠模式

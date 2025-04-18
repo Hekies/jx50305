@@ -751,6 +751,58 @@ bool ux_app_parse_payload_set_low_latency_switch(uint8_t *payload, uint16_t payl
     return true;
 }
 
+bool ux_app_parse_payload_set_find_earbuds(uint8_t *payload, uint16_t payload_len, cmd_params *params)
+{
+    if (payload == NULL || params == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_parse_payload_set_find_earbuds invalid parameters \n");
+        return false;
+    }
+
+    if (payload_len < 1)
+    {
+        APP_LOG_DBG(0, "ux_app_parse_payload_set_find_earbuds payload_len < 1 \n");
+        return false;
+    }
+
+    ux_app_find_earbuds_t *find_earbuds = (ux_app_find_earbuds_t *)params;
+    if (payload[0] == 0x00)
+    {
+        find_earbuds->ear_side = UX_APP_EAR_SIDE_LEFT;
+    }
+    else if (payload[0] == 0x01)
+    {
+        find_earbuds->ear_side = UX_APP_EAR_SIDE_RIGHT;
+    }
+    else if (payload[0] == 0x02)
+    {
+        find_earbuds->ear_side = UX_APP_EAR_SIDE_BOTH;
+    }
+    else
+    {
+        APP_LOG_DBG(0, "ux_app_parse_payload_set_find_earbuds invalid payload[0] \n");
+        return false;
+    }
+
+    if (payload[1] == 0x00)
+    {
+        find_earbuds->is_start = false;
+    }
+    else if (payload[1] == 0x01)
+    {
+        find_earbuds->is_start = true;
+    }
+    else
+    {
+        APP_LOG_DBG(0, "ux_app_parse_payload_set_find_earbuds invalid payload[1] \n");
+        return false;
+    }
+
+    APP_LOG_DBG(0, "ux_app_parse_payload_set_find_earbuds \n");
+    APP_LOG_DUMP((uint8_t *)find_earbuds, sizeof(ux_app_find_earbuds_t));
+    return true;
+}
+
 bool ux_app_parse_payload_get_sleep_mode(uint8_t *payload, uint16_t payload_len, cmd_params *params)
 {
     if (payload == NULL || params == NULL)
@@ -967,6 +1019,7 @@ ux_app_parse_payload_func_handle_t ux_app_parse_payload_func_handle[] = {
     {ux_app_parse_payload_set_factory_reset, SET_FACTORY_RESET_EVENT},                 // 恢复出厂设置
     {ux_app_parse_payload_get_low_latency_switch, GET_LOW_LATENCY_SWITCH_EVENT},       // 获取低延时开关状态
     {ux_app_parse_payload_set_low_latency_switch, SET_LOW_LATENCY_SWITCH_EVENT},       // 设置低延时开关状态
+    {ux_app_parse_payload_set_find_earbuds, SET_FIND_EARBUDS_EVENT},                   // 设置查找耳机
 
     //------------------- 助眠功能 -------------------
     {ux_app_parse_payload_get_sleep_mode, GET_SLEEP_MODE_EVENT}, // 获取助眠模式
