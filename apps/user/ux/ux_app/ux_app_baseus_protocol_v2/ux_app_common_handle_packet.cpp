@@ -959,20 +959,6 @@ void ux_app_common_ota_retransmit_timeout(void)
     ux_app_common_queue_clear();
 }
 
-// 关闭助眠模式
-void ux_app_common_stop_sleep_mode(void)
-{
-    APP_LOG_DBG(0, "ux_app_common_stop_sleep_mode \n");
-
-    uint8_t device_id = ux_bt_audio_get_device_for_user_action();
-    struct BT_DEVICE_T *curr_device = ux_bt_get_device(device_id);
-
-    if (curr_device->a2dp_play_pause_flag)
-    {
-        ux_a2dp_handleKey(AVRCP_KEY_PAUSE);
-    }
-}
-
 // 实时检测是否持续收到ota数据包
 void ux_app_common_ota_timeout_handler(void)
 {

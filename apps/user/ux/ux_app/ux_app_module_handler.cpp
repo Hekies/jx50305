@@ -457,7 +457,7 @@ void ux_app_module_handle_set_bass_boost_switch(bt_bdaddr_t remote, cmd_params *
 void ux_app_module_handle_get_spatial_sound(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
 {
     POSSIBLY_UNUSED ux_app_spatial_sound_switch_t *spatial_sound = (ux_app_spatial_sound_switch_t *)params;
-    memset(&g_spatial_sound_switch, 0, sizeof(ux_app_spatial_sound_switch_t));
+    // memset(&g_spatial_sound_switch, 0, sizeof(ux_app_spatial_sound_switch_t));
 
     if (ux_app_module_data->module_data == NULL)
     {
@@ -473,7 +473,8 @@ void ux_app_module_handle_get_spatial_sound(bt_bdaddr_t remote, cmd_params *para
         return;
     }
 
-    // g_spatial_sound_switch.spatial_sound_mode = app_user_nv_get_audio_cfg(APP_AUDIO_DOLBY, NULL, 0);//zhc todo 需要audio提供空间接口
+    //TODO app_user_nv_get_audio_cfg接口需要返回 枚举值common_spatial_sound_mode_e
+    g_spatial_sound_switch.spatial_sound_mode = app_user_nv_get_audio_cfg(APP_AUDIO_DOLBY, NULL, 0);
     memcpy(ux_app_module_data->module_data, &g_spatial_sound_switch, ux_app_module_data->len);
 
     APP_LOG_DBG(0, "ux_app_module_handle_get_spatial_sound spatial_sound_mode:%d dolby_switch:%d \n", g_spatial_sound_switch.spatial_sound_mode, adapter_audio_dolby_get_switch());
@@ -484,7 +485,7 @@ void ux_app_module_handle_get_spatial_sound(bt_bdaddr_t remote, cmd_params *para
 void ux_app_module_handle_set_spatial_sound(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
 {
     POSSIBLY_UNUSED ux_app_spatial_sound_switch_t *spatial_sound = (ux_app_spatial_sound_switch_t *)params;
-    memset(&g_spatial_sound_switch, 0, sizeof(ux_app_spatial_sound_switch_t));
+    // memset(&g_spatial_sound_switch, 0, sizeof(ux_app_spatial_sound_switch_t));
 
     if (ux_app_module_data->module_data == NULL)
     {
@@ -508,28 +509,21 @@ void ux_app_module_handle_set_spatial_sound(bt_bdaddr_t remote, cmd_params *para
         return;
     }
 
+    #if 0
     APP_LOG_DBG(0, "ux_app_module_handle_set_spatial_sound need_set:%d cur_set:%d\n", spatial_sound->spatial_sound_mode, adapter_audio_dolby_get_switch());
-    // if (spatial_sound->spatial_sound_mode == app_user_nv_get_audio_cfg(APP_AUDIO_DOLBY, NULL, 0))//zhc todo 需要audio提供空间接口
+    if (spatial_sound->spatial_sound_mode == app_user_nv_get_audio_cfg(APP_AUDIO_DOLBY, NULL, 0))
     {
         g_spatial_sound_switch.is_switch_success = true;
         memcpy(ux_app_module_data->module_data, &g_spatial_sound_switch, ux_app_module_data->len);
         APP_LOG_DBG(0, "ux_app_module_handle_set_spatial_sound spatial_sound_mode:%d is already set\n", spatial_sound->spatial_sound_mode);
         return;
     }
+    #endif
 
-    if (spatial_sound->spatial_sound_mode)
-    {
-        // audio_dolby_set_process(true);//zhc todo 需要audio提供空间接口
-        g_spatial_sound_switch.spatial_sound_mode = true;
-        g_spatial_sound_switch.is_switch_success = true;
-    }
-    else
-    {
-        // audio_dolby_set_process(false);//zhc todo 需要audio提供空间接口
-        g_spatial_sound_switch.spatial_sound_mode = false;
-        g_spatial_sound_switch.is_switch_success = true;
-    }
+    //TODO 添加空间音频调用接口 传入可能的模式值详见枚举值common_spatial_sound_mode_e
 
+    g_spatial_sound_switch.spatial_sound_mode = spatial_sound->spatial_sound_mode;
+    g_spatial_sound_switch.is_switch_success = true;
     memcpy(ux_app_module_data->module_data, &g_spatial_sound_switch, ux_app_module_data->len);
 
     APP_LOG_DUMP(ux_app_module_data->module_data, ux_app_module_data->len);

@@ -393,15 +393,7 @@ void ux_app_common_build_get_spatial_sound(bt_bdaddr_t remote, common_packet_for
             is_in_blocks = true;
             int index = 0;
 
-            if (spatial_sound->spatial_sound_mode == 0x01) // 影院模式
-            {
-                pkt->blocks[i].value[index++] = 0x06;
-            }
-            else if (spatial_sound->spatial_sound_mode == 0x00) // 正常模式
-            {
-                pkt->blocks[i].value[index++] = 0x00;
-            }
-
+            pkt->blocks[i].value[index++] = spatial_sound->spatial_sound_mode;
             pkt->blocks[i].value_len = index;
             pkt->blocks[i].block_len = index + 1;
 
@@ -416,15 +408,7 @@ void ux_app_common_build_get_spatial_sound(bt_bdaddr_t remote, common_packet_for
         int index = 0;
         pkt->blocks[0].target = GET_SPATIAL_SOUND_EVENT;
 
-        if (spatial_sound->spatial_sound_mode == 0x01) // 杜比模式
-        {
-            pkt->blocks[0].value[index++] = 0x06;
-        }
-        else if (spatial_sound->spatial_sound_mode == 0x00) // 正常模式
-        {
-            pkt->blocks[0].value[index++] = 0x00;
-        }
-
+        pkt->blocks[0].value[index++] = spatial_sound->spatial_sound_mode;
         pkt->blocks[0].value_len = index;
         pkt->blocks[0].block_len = index + 1;
 
@@ -1454,16 +1438,7 @@ void ux_app_common_build_get_all_features(bt_bdaddr_t remote, common_packet_form
         pkt->blocks[block_index].target = GET_SPATIAL_SOUND_EVENT;
 
         int index = 0;
-
-        if (all_features->spatial_sound.spatial_sound_mode == 0x01) // 杜比模式
-        {
-            pkt->blocks[block_index].value[index++] = 0x06;
-        }
-        else if (all_features->spatial_sound.spatial_sound_mode == 0x00) // 正常模式
-        {
-            pkt->blocks[block_index].value[index++] = 0x00;
-        }
-
+        pkt->blocks[block_index].value[index++] = all_features->spatial_sound.spatial_sound_mode;
         pkt->blocks[block_index].value_len = index;
         pkt->blocks[block_index].block_len = index + 1;
     }

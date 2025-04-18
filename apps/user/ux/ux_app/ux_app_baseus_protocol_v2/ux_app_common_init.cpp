@@ -55,13 +55,11 @@ void ux_app_common_spp_recv_data(bt_bdaddr_t remote, const uint8_t *ptrData, uin
 void ux_app_common_spp_connect_callback(bt_bdaddr_t remote, const uint8_t *ptrData, uint16_t length)
 {
     ux_app_protocol_manager_notify_battery_level();
-    user_timer_ctrl_stop((uint32_t)SLEEP_MODE_TIMER);
 }
 
 void ux_app_common_spp_disconnect_callback(bt_bdaddr_t remote, const uint8_t *ptrData, uint16_t length)
 {
     APP_LOG_DBG(0, "ux_app_common_spp_disconnect_cb \n");
-    user_timer_ctrl_start((uint32_t)SLEEP_MODE_TIMER, (uint32_t)ux_app_common_stop_sleep_mode, 0, 0, 0);
 }
 
 static spp_client_config_t spp_client_config = {
@@ -94,13 +92,11 @@ void ux_app_common_gatt_recv_data(bt_bdaddr_t remote, const uint8_t *ptrData, ui
 void ux_app_common_gatt_connect_callback(bt_bdaddr_t remote, const uint8_t *ptrData, uint16_t length)
 {
     APP_LOG_DBG(0, "ux_app_common_gatt_connect_cb \n");
-    user_timer_ctrl_stop((uint32_t)SLEEP_MODE_TIMER);
 }
 
 void ux_app_common_gatt_disconnect_callback(bt_bdaddr_t remote, const uint8_t *ptrData, uint16_t length)
 {
     APP_LOG_DBG(0, "ux_app_common_gatt_disconnect_cb \n");
-    user_timer_ctrl_start((uint32_t)SLEEP_MODE_TIMER, (uint32_t)ux_app_common_stop_sleep_mode, 0, 0, 0);
 }
 
 static gatt_service_config_t gatt_service_config = {

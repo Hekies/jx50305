@@ -366,16 +366,42 @@ bool ux_app_parse_payload_set_spatial_sound(uint8_t *payload, uint16_t payload_l
 
     ux_app_spatial_sound_switch_t *spatial_sound = (ux_app_spatial_sound_switch_t *)params;
 
-    if (payload[0] == 0x06) // 杜比模式
+    if (payload[0] == 0x00) // 正常模式
     {
-        spatial_sound->spatial_sound_mode = 0x01;
+        spatial_sound->spatial_sound_mode = COMMON_SPATIAL_SOUND_NORMAL;
     }
-    else if (payload[0] == 0x00) // 正常模式
+    else if (payload[0] == 0x01) // 音乐模式
     {
-        spatial_sound->spatial_sound_mode = 0x00;
+        spatial_sound->spatial_sound_mode = COMMON_SPATIAL_SOUND_MUSIC;
+    }
+    else if (payload[0] == 0x02) // 影院模式
+    {
+        spatial_sound->spatial_sound_mode = COMMON_SPATIAL_SOUND_CINEMA;
+    }
+    else if (payload[0] == 0x03) // 游戏模式
+    {
+        spatial_sound->spatial_sound_mode = COMMON_SPATIAL_SOUND_GAME;
+    }
+    else if (payload[0] == 0x04) // 固定模式
+    {
+        spatial_sound->spatial_sound_mode = COMMON_SPATIAL_SOUND_FIXED;
+    }
+    else if (payload[0] == 0x05) // 头部追踪模式
+    {
+        spatial_sound->spatial_sound_mode = COMMON_SPATIAL_SOUND_HEAD_TRACKING;
+    }
+    else if (payload[0] == 0x06) // 杜比音效模式
+    {
+        spatial_sound->spatial_sound_mode = COMMON_SPATIAL_SOUND_DOLBY;
+    }
+    else
+    {
+        APP_LOG_DBG(0, "ux_app_parse_payload_set_spatial_sound invalid payload[0] \n");
+        return false;
     }
 
     APP_LOG_DBG(0, "ux_app_parse_payload_set_spatial_sound \n");
+    APP_LOG_DUMP((uint8_t *)spatial_sound, sizeof(ux_app_spatial_sound_switch_t));
     return true;
 }
 

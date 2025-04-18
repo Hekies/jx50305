@@ -41,7 +41,6 @@
 #define FUNC_CODE_SET 0x03
 #define FUNC_CODE_OTA 0x1B
 
-#define SLEEP_MODE_TIMER 60 * 1000
 #define OTA_TRANSMIT_TIMEOUT 6000   // ota传输超时时间
 #define OTA_RETRANSMIT_TIMEOUT 3000 // ota重传超时时间
 
@@ -222,7 +221,18 @@ typedef enum
     COMMON_DYNAMIC_SOUND_NORMAL = 0x00,     // 正常模式
     COMMON_DYNAMIC_SOUND_BASS_BOOST = 0x01, // 低音增强
     COMMON_DYNAMIC_SOUND_DYNAMICEQ = 0x02,  // 动态均衡
-} ux_app_dynamic_sound_mode_e;
+} common_dynamic_sound_mode_e;
+
+typedef enum
+{
+    COMMON_SPATIAL_SOUND_NORMAL = 0x00,        // 正常模式
+    COMMON_SPATIAL_SOUND_MUSIC = 0x01,         // 音乐模式
+    COMMON_SPATIAL_SOUND_CINEMA = 0x02,        // 影院模式
+    COMMON_SPATIAL_SOUND_GAME = 0x03,          // 游戏模式
+    COMMON_SPATIAL_SOUND_FIXED = 0x04,         // 固定模式
+    COMMON_SPATIAL_SOUND_HEAD_TRACKING = 0x05, // 头部追踪模式
+    COMMON_SPATIAL_SOUND_DOLBY = 0x06          // 杜比音效模式
+} common_spatial_sound_mode_e;
 
 void ux_app_common_parse_packet(bt_bdaddr_t remote, const uint8_t *ptrData, uint16_t length);
 
@@ -241,7 +251,6 @@ bool ux_app_common_notify_dynamic_sound(void);
 
 void ux_app_common_ota_transfer_fail(void);
 void ux_app_common_ota_retransmit_timeout(void);
-void ux_app_common_stop_sleep_mode(void);
 void ux_app_common_ota_timeout_handler(void);
 
 const char *ux_app_parse_payload_convert_common_eq_mode_to_string(common_eq_mode_e eq_mode);
