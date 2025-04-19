@@ -362,7 +362,7 @@ void ux_battery_level_update(void)
         bt_update_battery_level(ux_get_battery_level_bt());
         if (ux_get_battery_level_local() <= LOWW_BATTERY_REMIND_LEVEL && ear_status.local_battery_low == 0) {
             ear_status.local_battery_low = 1;
-            system_event_send(UX_POWER_BAT_LEVEL_LOW);
+            user_timer_ctrl_start(1000, (uint32_t)ux_tone_lowbat_play, 0, 0, 0);
         } else if (ux_get_battery_level_local() > LOWW_BATTERY_REMIND_LEVEL && ear_status.local_battery_low == 1) {
             ear_status.local_battery_low = 0;
         }
