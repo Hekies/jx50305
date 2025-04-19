@@ -45,6 +45,7 @@ void gsensor_status_get_timer(void)
 //0:left 1:right
 void gsensor_side_local_set(uint8_t side)
 {
+#ifdef CYWEE_ALGO
     if (side != CYWEE_SIDE_LEFT && side != CYWEE_SIDE_RIGHT) {
         if (ux_get_ear_side()) {
             side = CYWEE_SIDE_RIGHT;
@@ -54,10 +55,12 @@ void gsensor_side_local_set(uint8_t side)
     }
     ear_status.local.gs_side = side;
     user_tws_msg_send(TWS_GSENSOR_SIDE_SYNC, 1, (uint8_t *)&ear_status.local.gs_side);
+#endif
 }
 
 static void gsensor_time_out_handler(void)
 {
+#ifdef CYWEE_ALGO
     if (gsensor_get_status.process_status) {
         TRACE(0, "[gsensor_status_get_start]DEVICE_TIMER_GSENSOR START");
         cwm_send_wear_state(1);
@@ -65,6 +68,7 @@ static void gsensor_time_out_handler(void)
         cwm_dml_disable(IDX_ACCEL);
         device_timer_start(DEVICE_TIMER_GSENSOR, 30, gsensor_status_get_timer);
     }
+#endif
 }
 
 static void gsensor_status_get_start(bool enable)

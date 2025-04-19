@@ -114,6 +114,7 @@ void ux_channel_set(uint8_t cfg)
 
 extern EAR_STATUS_T ear_status;
 
+#ifdef CYWEE_ALGO
 void ux_audio_channel_select(void)
 {
     if (ux_get_ear_wear_local_state() && ux_get_ear_wear_peer_state()) { //根据检测状态设置声道
@@ -132,6 +133,7 @@ void ux_audio_channel_select(void)
         ux_channel_set(2);
     }
 }
+#endif
 
 void ux_wear_handle(bool type, uint8_t wear_state)
 {
