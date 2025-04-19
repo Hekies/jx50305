@@ -81,7 +81,7 @@ const user_key_cfg g_user_key_default_cfg = {
     //left val, rsp
     KEY_PLAY_PAUSE | KEY_ANSWER | KEY_HUNG_UP, 1, // click
     KEY_NEXT_MUSIC, 1, // double click
-    KEY_LAST_MUSIC | KEY_RESIST_ANSWER, 1, // triple click
+    KEY_LAST_MUSIC, 1, // triple click
     0, 0, // ultra click
     0, 0, // five click
     KEY_RESIST_ANSWER, 1, // long press
@@ -91,7 +91,7 @@ const user_key_cfg g_user_key_default_cfg = {
     //right val, rsp
     KEY_PLAY_PAUSE | KEY_ANSWER | KEY_HUNG_UP, 1, // click
     KEY_NEXT_MUSIC, 1, // double click
-    KEY_LAST_MUSIC | KEY_RESIST_ANSWER, 1, // triple click
+    KEY_LAST_MUSIC, 1, // triple click
     0, 0, // ultra click
     0, 0, // five click
     KEY_RESIST_ANSWER, 1, // long press
@@ -1275,7 +1275,7 @@ static void user_key_honor_params_load(void)
 	key_val = user_key_userdata_val_to_key_val(nv_userdata_get_key_val(LEFT_KEY, KEY_TRIPLECLICK_EVENT));
     if(key_val != KEY_FUNC_INVALID)
     {
-        g_user_key_cfg.ear_role[LEFT_KEY].key_attr[KEY_TRIPLECLICK_EVENT].key_val &= KEY_RESIST_ANSWER | KEY_HUNG_UP | KEY_3WAY_INCALLING_RESERVE_HUNG_UP | KEY_DIAL_HUNG_UP;
+        g_user_key_cfg.ear_role[LEFT_KEY].key_attr[KEY_TRIPLECLICK_EVENT].key_val &= KEY_HUNG_UP | KEY_3WAY_INCALLING_RESERVE_HUNG_UP | KEY_DIAL_HUNG_UP;
 	    g_user_key_cfg.ear_role[LEFT_KEY].key_attr[KEY_TRIPLECLICK_EVENT].key_val |= key_val;
     }
 
@@ -1283,7 +1283,7 @@ static void user_key_honor_params_load(void)
 	key_val = user_key_userdata_val_to_key_val(nv_userdata_get_key_val(RIGHT_KEY, KEY_TRIPLECLICK_EVENT));
     if(key_val != KEY_FUNC_INVALID)
     {
-        g_user_key_cfg.ear_role[RIGHT_KEY].key_attr[KEY_TRIPLECLICK_EVENT].key_val &= KEY_RESIST_ANSWER | KEY_HUNG_UP | KEY_3WAY_INCALLING_RESERVE_HUNG_UP | KEY_DIAL_HUNG_UP;
+        g_user_key_cfg.ear_role[RIGHT_KEY].key_attr[KEY_TRIPLECLICK_EVENT].key_val &= KEY_HUNG_UP | KEY_3WAY_INCALLING_RESERVE_HUNG_UP | KEY_DIAL_HUNG_UP;
 	    g_user_key_cfg.ear_role[RIGHT_KEY].key_attr[KEY_TRIPLECLICK_EVENT].key_val |= key_val;
     }
 
