@@ -147,19 +147,24 @@ static void inline spatial_audio_convert_32bit_to_24bit(int32_t* dst, const int3
 		*(dst + i) = *(src + i) >> 8;
 	}
 }
-
+#if 0
 static void app_dolby_sysfreq_set(enum APP_SYSFREQ_FREQ_T freq)
 {
     app_sysfreq_req(APP_SYSFREQ_USER_DOLBY, freq);
 }
-
+#endif
 void dolby_audio_alog_process(uint8_t* buf, uint32_t len)
 {
+#if 0
     if (!audio_get_delay_open_dolby_flag()) {
         app_dolby_sysfreq_set(HAL_CMU_FREQ_32K);
 		// TRACE(0, "[dolby_audio_alog_process] drc_open, no dolby audio process");
         return;
     }
+#endif
+    if(audio_drc_run_flag_get() != AUDIO_CODE_MODE_DOLBY){
+        return;
+    }    
 #ifdef A2DP_LDAC_ON
 	if (adapter_audio_get_codec_type() == A2DP_AUDIO_CODEC_TYPE_LDAC) {
 #if DOLBY_CUSTOMER_DEBUG
@@ -185,6 +190,9 @@ void dolby_audio_init(uint32_t sample_rate)
 		return;
 	}
 #endif
+    if(audio_drc_run_flag_get() != AUDIO_CODE_MODE_DOLBY){
+        return;
+    }
 	TRACE(1,"[DOLBY] dolby_init_flag= %d", dolby_init_flag);
 	if (dolby_init_flag)
 		return;

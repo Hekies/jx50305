@@ -488,7 +488,9 @@ bool audio_get_latency_mode(void)
 
 bool audio_a2dp_get_is_ldac_mode(void)
 { 
-    return (0x02 == app_user_nv_get_audio_cfg(APP_AUDIO_HIRSE, NULL, 0));
+    //return (0x02 == app_user_nv_get_audio_cfg(APP_AUDIO_HIRSE, NULL, 0));
+    return audio_drc_run_flag_get() == AUDIO_CODE_MODE_LDAC;
+    
 }
 
 void audio_set_eq_mode_change(bool is_allow)
@@ -720,6 +722,24 @@ void audio_sound_algorithms_init(void)
         USER_TRACE(TR_LEVEL_DEBUG, "[%s] drc is open ,drc no bypass!", __func__);
     }
 #endif
+    // 添加音频互斥逻辑，后续需要加入flash保存的状态。默认跑LDAC
+    AUDIO_CODE_MODE_T audio_type = AUDIO_CODE_MODE_DRC;
+    if(audio_type == AUDIO_CODE_MODE_LDAC){
+        audio_drc_run_flag_set(AUDIO_CODE_MODE_LDAC);
+        audio_process_set_drc_bypass(1);
+        dolby_state = 0;
+    }else if(audio_type == AUDIO_CODE_MODE_DOLBY)
+    {
+        audio_drc_run_flag_set(AUDIO_CODE_MODE_DOLBY);
+        audio_process_set_drc_bypass(1);
+        dolby_state = 1;
+    }else if(audio_type == AUDIO_CODE_MODE_DRC)
+    {
+        audio_drc_run_flag_set(AUDIO_CODE_MODE_DRC);
+        audio_process_set_drc_bypass(0);
+        dolby_state = 0;
+    }
+
 #ifdef PRODUCT_NT24232
     if (0 == audio_get_nv_eq_mode() || 6 == audio_get_nv_eq_mode()) {
         audio_dirac_set_enable(1);

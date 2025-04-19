@@ -282,7 +282,7 @@ extern const BassEnhancerConfig audio_bass_enhancer_cfg;
 
 
 #if 1//def __AUDIO_DOBLY__
-#define AUDIO_DOBLEY_NEEDED_SIZE (1024*46)
+#define AUDIO_DOBLEY_NEEDED_SIZE (0)
 #else
 //#define AUDIO_DOBLEY_NEEDED_SIZE (0)
 #endif
@@ -1653,8 +1653,19 @@ int audio_process_open(enum AUD_SAMPRATE_T sample_rate, enum AUD_BITS_T sample_b
 #endif
 
 #if AUDIO_MEMORY_SIZE > 0
-    syspool_get_buff(&audio_process.audio_heap, AUDIO_MEMORY_SIZE);
-    audio_heap_init(audio_process.audio_heap, AUDIO_MEMORY_SIZE);
+    uint32 dynamic_memory_size = 0;
+
+
+    if(audio_drc_run_flag_get() == AUDIO_CODE_MODE_DOLBY){
+        dynamic_memory_size = 1024*40;
+    }else if(audio_drc_run_flag_get() == AUDIO_CODE_MODE_LDAC)
+    {
+        dynamic_memory_size = 1024*25;
+    }else{
+        dynamic_memory_size = 1024*10;
+    }
+    syspool_get_buff(&audio_process.audio_heap, AUDIO_MEMORY_SIZE + dynamic_memory_size);
+    audio_heap_init(audio_process.audio_heap, AUDIO_MEMORY_SIZE + dynamic_memory_size);
 	TRACE(1,"[audio_process] AUDIO_MEMORY_SIZE=%d ", AUDIO_MEMORY_SIZE);
     TRACE(1,"[audio_process] AUDIO_DRC_NEEDED_SIZE=%d ", AUDIO_DRC_NEEDED_SIZE);
     TRACE(1,"[audio_process] AUDIO_LIMITER_NEEDED_SIZE=%d ", AUDIO_LIMITER_NEEDED_SIZE);
