@@ -153,10 +153,11 @@ void cwm_algo_init(void)
 
 void cwm_algo_runing(void)
 {
-    TRACE(0, "[cwm_algo_runing]");
     struct algo_msg_t msg;
-    while (!get_msg((uint8_t*)&msg)) {
+    if (!get_msg((uint8_t*)&msg)) {
         algo_message_handle(msg.id,&msg.data[0]);
+    } else {
+        return;
     }
     if (1 == algo_running) {
         CWM_Dml_process();
