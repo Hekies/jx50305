@@ -61,7 +61,8 @@ typedef struct
 	uint8_t				data[128];
 } CWM_LICENSE_DATA_T;
 
-static const CWM_LICENSE_DATA_T cwm_license_data __attribute__((used, section(".__cwm_license_data_table")));
+//确认cwm_license_data里面是否是固定数据，若是加const
+static CWM_LICENSE_DATA_T cwm_license_data __attribute__((used, section(".__cwm_license_data_table")));
 
 
 int cm__be1__mac_ux1_init(void);
