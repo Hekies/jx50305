@@ -147,3 +147,7 @@ endif
 ifeq ($(SNDP_TX_AI_ENABLE),1)
 subdir-ccflags-y += -Isoundplus/SVE2062L1_M_3.2.0
 endif
+
+subdir-ccflags-y += -Ithirdparty/cywee/inc
+subdir-ccflags-y += -Ithirdparty/cywee/lib
+subdir-ccflags-y += -Ithirdparty/cywee

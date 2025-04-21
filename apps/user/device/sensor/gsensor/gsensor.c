@@ -38,7 +38,7 @@ gsensor_get_status_type_t gsensor_get_status;
 void gsensor_status_get_timer(void)
 {
 #ifdef CYWEE_ALGO
-    cwm_algo_runing();
+    // cwm_algo_runing();
 #endif
 }
 
@@ -75,7 +75,7 @@ static void gsensor_status_get_start(bool enable)
 {
     if (enable) {
         gsensor_get_status.process_status = 1;
-        device_msg_send(GSR_TIME_OUT, NULL, 0);
+        // device_msg_send(GSR_TIME_OUT, NULL, 0);
     } else {
         gsensor_get_status.process_status = 0;
         TRACE(0, "[gsensor_status_get_start]DEVICE_TIMER_GSENSOR STOP");

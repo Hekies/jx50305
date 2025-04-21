@@ -176,9 +176,9 @@ void ux_wear_handle(bool type, uint8_t wear_state)
 
     if ((wear_state == ux_get_ear_wear_peer_state() && type) || (wear_state == ux_get_ear_wear_local_state() && !type)) {
         if (ux_get_ear_wear_local_state() && ux_get_ear_wear_peer_state()) {  //both wear
-            device_msg_send(GSR_STATUS_DETECT_START, NULL, 0);
+            ux_cywee_algo_detect_start();
         } else {
-            device_msg_send(GSR_STATUS_DETECT_STOP, NULL, 0);
+            ux_cywee_algo_detect_stop();
         }
     }
 }

@@ -14,6 +14,18 @@
  *
  ****************************************************************************/
 #include <string.h>
+
+#ifdef CYWEE_ALGO
+#include "cwm_customio.h"
+#include "cwm_common.h"
+#include "cwm_port.h"
+#include "cwm_test.h"
+#include "cwm_config.h"
+#include "cwm_lib.h"
+#include "cmsis_os.h"
+#include "hal_trace.h"
+#endif
+
 #include "ux_main.h"
 #include "system.h"
 #include "ux_box.h"
@@ -42,6 +54,7 @@
 #include "power_mass_data.h"
 #endif
 
+
 #define UX_DEBUG_OPEN
 #ifdef UX_DEBUG_OPEN
 #define UX_TRACE(n, s, ...)      USER_TRACE(n, "[UX]" s, ##__VA_ARGS__)
@@ -49,9 +62,19 @@
 #define UX_TRACE(...)
 #endif
 
+static void cywee_algo_timer_handle(void const *param);
+osTimerDef(CYWEE_ALGO_TIMER_ID, cywee_algo_timer_handle);
+static osTimerId cywee_algo_timer = NULL;
+#define CYWEE_ALGO_TIMER_DELAY  20 //20ms
+
 #define UX_BATTERY_LEVEL_BT_LIMIT(x, min, max)    ((x < min) ? min : (x > max ? max : x))
 
-
+extern void cwm_algo_init(void);
+extern void cwm_algo_runing(void);
+extern void cwm_algo_open(uint32_t id);
+extern void cwm_algo_close(uint32_t id);
+extern void cwm_send_wear_state(uint32_t state);
+extern void cwm_dml_disable(uint32_t id);
 
 EAR_STATUS_T ear_status;
 
@@ -521,6 +544,55 @@ void ux_fac_process(uint32_t event)
     }
 }
 
+static void cywee_algo_timer_handle(void const *param)
+{
+    TRACE(0, "cywee_algo_timer_handle");
+    cwm_algo_runing();
+}
+
+void ux_cywee_process(uint32_t event)
+{
+    switch (event) {
+        case UX_CYWEE_EVENT_INIT:
+            cwm_algo_init();
+            if (cywee_algo_timer == NULL) {
+                cywee_algo_timer = osTimerCreate(osTimer(CYWEE_ALGO_TIMER_ID), osTimerPeriodic, NULL);
+            }
+            break;
+        case UX_CYWEE_EVENT_DETECTED:
+            cwm_send_wear_state(1);
+            cwm_algo_open(E_ALGO_IDX_EARSIDE_SYNC);
+            cwm_dml_disable(IDX_ACCEL);
+            osTimerStop(cywee_algo_timer);
+            osTimerStart(cywee_algo_timer, CYWEE_ALGO_TIMER_DELAY);
+            break;
+        case UX_CYWEE_EVENT_DETECTED_STOP:
+            cwm_algo_close(E_ALGO_IDX_EARSIDE_SYNC);
+            osTimerStop(cywee_algo_timer);
+            break;
+        default:
+            break;
+    }
+}
+
+void ux_cywee_init(void)
+{
+    TRACE(0, "ux_cywee_init");
+    system_event_send(UX_CYWEE_EVENT_INIT);
+}
+
+void ux_cywee_algo_detect_start(void)
+{
+    TRACE(0, "ux_cywee_algo_detect_start");
+    system_event_send(UX_CYWEE_EVENT_DETECTED);
+}
+
+void ux_cywee_algo_detect_stop(void)
+{
+    TRACE(0, "ux_cywee_algo_detect_stop");
+    system_event_send(UX_CYWEE_EVENT_DETECTED_STOP);
+}
+
 void ux_msg_handle(uint32_t event)
 {
     UX_TRACE(0, "ux_msg_handle event = %d", event);
@@ -536,6 +608,8 @@ void ux_msg_handle(uint32_t event)
         ux_bt_role_switch_process(event);
     } else if (event >= UX_FAC_EVENT_START && event <= UX_FAC_EVENT_END) {
         ux_fac_process(event);
+    } else if (event >= UX_CYWEE_EVENT_START && event <= UX_CYWEE_EVENT_END) {
+        ux_cywee_process(event);
     }
 }
 

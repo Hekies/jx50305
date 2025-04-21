@@ -148,16 +148,14 @@ void algo_message_handle(uint32_t id,uint8_t* data)
 void cwm_algo_init(void)
 {
     algo_message_init();
-    algo_init();
+    algo_init();//stk8327 driver init
 }
 
 void cwm_algo_runing(void)
 {
     struct algo_msg_t msg;
-    if (!get_msg((uint8_t*)&msg)) {
+    while (!get_msg((uint8_t*)&msg)) {
         algo_message_handle(msg.id,&msg.data[0]);
-    } else {
-        return;
     }
     if (1 == algo_running) {
         CWM_Dml_process();

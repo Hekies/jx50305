@@ -80,6 +80,11 @@ typedef enum {
     UX_DUT_EVENT,
     UX_DLD_EVENT,
     UX_FAC_EVENT_END,
+    UX_CYWEE_EVENT_START = 0xF0,
+    UX_CYWEE_EVENT_INIT,
+    UX_CYWEE_EVENT_DETECTED,
+    UX_CYWEE_EVENT_DETECTED_STOP,
+    UX_CYWEE_EVENT_END,
 } UX_EVENT_TYPE_T;
 
 typedef enum {
@@ -191,6 +196,10 @@ void ux_sync_power_reset(SYSTEM_RESET_REASON_T reason);
 void ux_power_dut(void);
 
 void ux_set_low_volume(uint8_t init_abs_volume, uint8_t init_local_volume, uint8_t device_id);
+
+void ux_cywee_init(void);
+void ux_cywee_algo_detect_start(void);
+void ux_cywee_algo_detect_stop(void);
 
 #ifdef __cplusplus
 }

@@ -54,9 +54,12 @@ subdir-ccflags-y += -Iapps/user/ux \
 
 ifeq ($(PRODUCT_PM136), 1)
 subdir-ccflags-y += \
-	-Iservices/audio_manager/audio_policy/bredr_policy/inc \
-
+	-Iservices/audio_manager/audio_policy/bredr_policy/inc
 endif
+
+ccflags-y += -Ithirdparty/cywee/inc
+ccflags-y += -Ithirdparty/cywee/lib
+ccflags-y += -Ithirdparty/cywee
 
 #obj-y += ux_mass_data_dot/
 obj-y += ux_box_analysis/

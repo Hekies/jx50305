@@ -349,7 +349,7 @@ side：（-2: Fail, -1: Unknown, 0: not decided, 1: Left, 2: Right）
 void customio_notify_earside(int32_t side)
 {
     TRACE(0, "[customio]earside: %d\n", side);
-    device_timer_stop(DEVICE_TIMER_GSENSOR);
+    ux_cywee_algo_detect_stop();
     gsensor_side_local_set(side);
     user_timer_ctrl_start(500, (uint32_t)ux_audio_channel_select, 0, 0, 0);
 }
