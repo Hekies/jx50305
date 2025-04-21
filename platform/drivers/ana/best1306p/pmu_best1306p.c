@@ -197,13 +197,6 @@
 #define REG_DCDC2_RAMP_EN                       (1 << 2)
 #define REG_DCDC3_RAMP_EN                       (1 << 3)
 
-#define CHIP_METAL_ID_MSB_SHIFT                 2
-#define CHIP_METAL_ID_MSB_MASK                  (0x3 << CHIP_METAL_ID_MSB_SHIFT)
-#define CHIP_METAL_ID_MSB(n)                    BITFIELD_VAL(CHIP_METAL_ID_MSB, n)
-#define CHIP_METAL_ID_LSB_SHIFT                 0
-#define CHIP_METAL_ID_LSB_MASK                  (0x3 << CHIP_METAL_ID_LSB_SHIFT)
-#define CHIP_METAL_ID_LSB(n)                    BITFIELD_VAL(CHIP_METAL_ID_LSB, n)
-
 #define REG_DCDC_CALIB_MTEST                    PMU_REG_RTC_LOAD_HOURS
 
 // PMU_VMIN_SEARCH
@@ -1140,7 +1133,6 @@ uint32_t BOOT_TEXT_FLASH_LOC read_hw_metal_id(void)
     pmu_metal_id = GET_BITFIELD(val, REVID);
 
     metal_id = hal_cmu_get_aon_revision_id();
-    metal_id = GET_BITFIELD(metal_id, CHIP_METAL_ID_MSB) + GET_BITFIELD(metal_id, CHIP_METAL_ID_LSB);
 
     return metal_id;
 }
