@@ -51,7 +51,13 @@
 #ifdef PRODUCT_LAVA
 #include "nvrecord_bt.h"
 #endif
-
+#ifdef PRODUCT_PM136
+#include "system.h"
+#include "nvrecord_bt.h"
+#include "app_tws_ibrt_conn_api.h"
+#include "app_tws_ibrt_core_type.h"
+#include "app_thread.h"
+#endif
 static uint32_t g_ear_event = UX_INVALID_EVENT;
 static tws_role_change_state role_change_state = TWS_ROLE_IDLE;
 
@@ -127,6 +133,72 @@ UX_EVENT_TYPE_T ux_external_get_g_ear_event(void)
     return g_ear_event;
 }
 
+#ifdef PRODUCT_PM136
+static uint32_t total_run_time = 0;      
+#define MAX_RUN_TIME 10 
+
+static osTimerId proactively_recon_on_timer = NULL;
+static void ux_bt_proactively_reconnect_timeout_handler(void const *param);
+osTimerDef (USER_PROACTIVELY_HANDLER, ux_bt_proactively_reconnect_timeout_handler);
+
+void ux_bt_proactively_reconnect_devices(void)
+{
+	UX_BT_TRACE(1,"%s",__func__);
+
+	btif_device_record_t remote_addr = {0,};
+		
+	if (nv_record_enum_dev_records(0, &remote_addr) == BT_STS_SUCCESS) {  
+        app_ibrt_conn_remote_dev_connect_request(&remote_addr.bdAddr, OUTGOING_CONNECTION_REQ, true, 0);  
+    }
+}
+
+void ux_bt_proactively_reconnect_timer_start(void)
+{
+	UX_BT_TRACE(1,"%s",__func__);
+    if (proactively_recon_on_timer == NULL) {
+        proactively_recon_on_timer = osTimerCreate (osTimer(USER_PROACTIVELY_HANDLER), osTimerPeriodic, NULL);
+    }
+    if(proactively_recon_on_timer != NULL){
+        osTimerStop(proactively_recon_on_timer);
+        osTimerStart(proactively_recon_on_timer, 5000);
+    }
+}
+
+void ux_bt_proactively_reconnect_timer_stop(void)
+{
+	UX_BT_TRACE(1,"%s",__func__);
+    if(proactively_recon_on_timer != NULL) {
+        osTimerStop(proactively_recon_on_timer);
+        osTimerDelete(proactively_recon_on_timer);
+        proactively_recon_on_timer = NULL;
+    }
+}
+
+static void ux_bt_proactively_reconnect_timeout_handler(void const *param)
+{
+    UX_BT_TRACE(1,"%s",__func__);
+	                 
+    if (total_run_time >= MAX_RUN_TIME) {
+        ux_bt_proactively_reconnect_timer_stop(); 
+        total_run_time = 0;               
+        return;                            
+    }
+	total_run_time += 5; 
+   	ux_bt_proactively_reconnect_devices();
+}
+
+void ux_bt_proactively_reconnect_send_state(uint32_t msg_id)
+{
+	UX_BT_TRACE(1,"%s",__func__);
+	APP_MESSAGE_BLOCK msg;
+
+    msg.mod_id = APP_MODUAL_USER_RECONNECT;
+    msg.msg_body.message_id = (uint32_t)msg_id;
+    msg.msg_body.message_ptr = (uint32_t)NULL;
+    app_mailbox_put(&msg);
+}
+
+#endif
 void ux_bt_close_box_event(void)
 {
 #define CLOSE_BOX_DELAY_1s 1000
@@ -167,6 +239,9 @@ void ux_bt_put_in_event(void)
 
 	bt_enter_put_in_event();
     g_ear_event = UX_PUT_IN_EVENT;
+#ifdef PRODUCT_PM136
+	ux_bt_proactively_reconnect_send_state(2);
+#endif
 }
 
 void ux_bt_wear_on_event(void)

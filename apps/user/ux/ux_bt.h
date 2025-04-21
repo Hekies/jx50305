@@ -122,7 +122,13 @@ tws_role_change_state ux_bt_get_tws_role_switch_state(void);
 void ux_bt_handle_a2dp_state_change(const bt_bdaddr_t *addr, a2dp_profile_state state);
 void factory_app_bt_set_access_mode(uint8_t mode);
 void user_open_box_reconnect_timer_stop(void);
-
+#ifdef PRODUCT_PM136
+void ux_bt_proactively_reconnect_devices(void);
+void ux_bt_proactively_reconnect_timer_start(void);
+void ux_bt_proactively_reconnect_timer_stop(void);
+void ux_bt_proactively_reconnect_send_state(uint32_t msg_id);
+void ux_bt_proactively_reconnect_init(void);
+#endif
 #ifdef __cplusplus
 }
 #endif

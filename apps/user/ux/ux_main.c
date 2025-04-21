@@ -664,4 +664,7 @@ void ux_main_init()
 #ifdef MASS_DATA_DOT_ENABLED
     mass_data_dot_init();
 #endif
+#ifdef PRODUCT_PM136
+	ux_bt_proactively_reconnect_init();
+#endif
 }

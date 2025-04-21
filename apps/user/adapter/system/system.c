@@ -9,8 +9,12 @@
 #include "hal_timer.h"
 #include "ux_main.h"
 #include "cmsis.h"
-
-
+#ifdef PRODUCT_PM136
+#include "ux_bt.h"
+#include "bt.h"
+#include "app_bt.h"
+#include "me_common_define.h"
+#endif
 static sys_msg_callback_t sys_msg_callback = NULL;
 void user_timer_ctrl_init(void);
 
@@ -44,7 +48,24 @@ void system_init(sys_msg_callback_t cb)
     user_timer_ctrl_init();
 }
 
+#ifdef PRODUCT_PM136
+int ux_bt_proactively_reconnect_handle_process(APP_MESSAGE_BODY *msg_body)
+{
+	TRACE(4,"%s tws_conn:%d conn_num:%d access_mode:%d",__func__,ux_bt_get_ibrt_tws_link_connected(),app_bt_count_connected_device(),app_bt_get_curr_access_mode());
+	if (ux_bt_get_ibrt_tws_link_connected() && (app_bt_count_connected_device() == 0) && (app_bt_get_curr_access_mode() != BTIF_BAM_GENERAL_ACCESSIBLE))
+    {
+        ux_bt_proactively_reconnect_timer_start();
+    } else {
+		TRACE(1,"%s curr_is_unreconnect",__func__);
+	}
+	return 0;
+}
 
+void ux_bt_proactively_reconnect_init(void)
+{
+	app_set_threadhandle(APP_MODUAL_USER_RECONNECT,ux_bt_proactively_reconnect_handle_process);
+}
+#endif
 osThreadId app_device_tid;
 static void app_device_thread(void const *argument);
 osThreadDef(app_device_thread, osPriorityHigh, 1, 2048, "app_device_thread");

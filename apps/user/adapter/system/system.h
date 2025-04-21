@@ -100,6 +100,9 @@ typedef void (*app_user_ctrl_func_call_back)(uint32_t id, uint32_t param0, uint3
 void user_timer_ctrl_init(void);
 void user_timer_ctrl_start(uint32_t time, uint32_t ptr, uint32_t id, uint32_t param0, uint32_t param1);
 void user_timer_ctrl_stop(uint32_t ptr);
+#ifdef PRODUCT_PM136
+void ux_bt_proactively_reconnect_init(void);
+#endif
 #ifdef __cplusplus
 }
 #endif
