@@ -53,6 +53,17 @@ static void itoa_simple(int val, char *buf);
 
 uint32_t lock;
 
+
+extern uint32_t __cwm_license_data_start[];
+extern uint32_t __cwm_license_data_end[];
+typedef struct
+{
+	uint8_t				data[128];
+} CWM_LICENSE_DATA_T;
+
+static const CWM_LICENSE_DATA_T cwm_license_data __attribute__((used, section(".__cwm_license_data_table")));
+
+
 int cm__be1__mac_ux1_init(void);
 const unsigned char SEC_FILE_ADDR[92] = {
     0x23, 0x20, 0x86, 0xae, 0x5c, 0x00, 0x00, 0x00, 0x01, 0x00, 0x0b, 0x02, 0xc5, 0x9a, 0xe5, 0x4c, 

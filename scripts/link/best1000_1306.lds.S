@@ -1042,6 +1042,12 @@ SECTIONS
 		__app_bt_sync_command_handler_table_start = .;
 		KEEP(*(.app_bt_sync_command_handler_table))
 		__app_bt_sync_command_handler_table_end = .;
+#if defined(SDK_WITH_USER_PROGRAM)
+		. = ALIGN(4);
+		__cwm_license_data_start = .;
+		KEEP(*(.__cwm_license_data_table))
+		__cwm_license_data_end = .;
+#endif
 		. = ALIGN(4);
 		KEEP(*(.eh_frame*))
 		*(.note.gnu.build-id)
@@ -3745,6 +3751,12 @@ SECTIONS
 		__app_bt_sync_command_handler_table_start = .;
 		KEEP(*(.app_bt_sync_command_handler_table))
 		__app_bt_sync_command_handler_table_end = .;
+#if defined(SDK_WITH_USER_PROGRAM)
+		. = ALIGN(4);
+		__cwm_license_data_start = .;
+		KEEP(*(.__cwm_license_data_table))
+		__cwm_license_data_end = .;
+#endif
 		. = ALIGN(4);
 		. = ALIGN(4);
 	 	KEEP(*(.eh_frame*))
