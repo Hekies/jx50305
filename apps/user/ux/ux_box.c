@@ -158,6 +158,7 @@ static bool box_cmd_handle(BOX_ANALYSIS_TYPE_T receive_cmd, uint8_t *data, uint8
 #ifndef USER_STEREO_CFG
             if (receive_cmd.len > 0) {
                 ux_set_battery_level_box_local(*(receive_cmd.data));
+                ux_set_charge_status_box_local(*(receive_cmd.data + 1));
             }
 #endif
             *(data + BOX_ACK_DATA_POS) = receive_cmd.side;
@@ -182,6 +183,7 @@ static bool box_cmd_handle(BOX_ANALYSIS_TYPE_T receive_cmd, uint8_t *data, uint8
 #ifndef USER_STEREO_CFG
             if (receive_cmd.len > 0) {
                 ux_set_battery_level_box_local(*(receive_cmd.data));
+                ux_set_charge_status_box_local(*(receive_cmd.data + 1));
             }
 #endif
             if (bt_tws_is_connected()) {
@@ -217,7 +219,11 @@ static bool box_cmd_handle(BOX_ANALYSIS_TYPE_T receive_cmd, uint8_t *data, uint8
             } else {
                 *(data + BOX_ACK_DATA_POS + 4) = 0x15;//蓝牙未连接状态
             }
-
+#ifndef USER_STEREO_CFG
+            if (receive_cmd.len > 0) {
+                ux_set_charge_status_box_local(*(receive_cmd.data + 1));
+            }
+#endif
             *len = 5;
             break;
 

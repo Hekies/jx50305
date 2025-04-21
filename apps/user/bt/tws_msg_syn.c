@@ -101,10 +101,17 @@ void ux_factory_mic_test_tws_send_handle(uint8_t* mic)
 
 void ux_battery_tws_send_handle(void)
 {
+#ifdef BOX_V3_BASEUS
+#define BATTERY_MSG_LEN 3
+#else
 #define BATTERY_MSG_LEN 2
+#endif
     uint8_t level[BATTERY_MSG_LEN];
     level[0] = ux_get_battery_level_local();
     level[1] = ux_get_battery_level_box_local();
+#ifdef BOX_V3_BASEUS
+    level[2] = ux_get_charge_status_box_local();
+#endif
     user_tws_msg_send(TWS_MSG_BATTERY, BATTERY_MSG_LEN, level);
 }
 
@@ -112,12 +119,18 @@ void ux_battery_tws_recv_handle(uint8_t* p_buff, uint16_t length)
 {
     ux_set_battery_level_peer(*p_buff);
     ux_set_battery_level_box_peer(*(p_buff + 1));
+#ifdef BOX_V3_BASEUS
+    ux_set_charge_status_box_peer(*(p_buff + 2));
+#endif
 }
 
 void ux_battery_tws_init_handle(void)
 {
     ux_set_battery_level_peer(0xFF);
     ux_set_battery_level_box_peer(0xFF);
+#ifdef BOX_V3_BASEUS
+    ux_set_charge_status_box_peer(0xFF);
+#endif
 }
 
 void ux_ear_state_tws_send_handle(void)

@@ -153,7 +153,9 @@ typedef struct
     uint8_t log_dump_module;	// nothing app用来表示要对设备端哪个模块进行 log 等级的操作0:all (default set) 1:driver 2: hal 3:framework 4:app 5:sdk
 
     uint8_t box_level;			//box电量
-
+#ifdef BOX_V3_BASEUS
+    uint8_t box_charge_status;	//box充电状态
+#endif
     bool factory_xtal_fcap_flag; //设置是否进行频偏校准
 }userdata_record_type_t;
 
@@ -259,6 +261,10 @@ uint8_t app_userdata_get_log_dump_module(void);
 
 void app_user_nv_set_box_level(uint8_t box_level);
 uint8_t app_user_nv_get_box_level(void);
+#ifdef BOX_V3_BASEUS
+void app_user_nv_set_box_charge_status(uint8_t box_charge_status);
+uint8_t app_user_nv_get_box_charge_status(void);
+#endif
 COMMU_COLOUR_T commu_get_colour_handle(void);
 
 #ifdef PRODUCT_LAVA
