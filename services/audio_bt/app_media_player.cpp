@@ -304,6 +304,7 @@ enum sound_id {
     BASS_ENHANCER_DU,
     BAT_LOW_DI,
     POWER_OFF_DU,
+    BT_WHERE_AM_I,
 #endif
 
 #if defined(BISTO_ENABLED) || defined(__AI_VOICE__)
@@ -432,6 +433,7 @@ static const media_sound_map_t media_sound_map_en[] =
     SOUND_ITEM_DEF(EN_, BASS_ENHANCER_DU),
     SOUND_ITEM_DEF(EN_, BAT_LOW_DI),
     SOUND_ITEM_DEF(EN_, POWER_OFF_DU),
+    SOUND_ITEM_DEF(EN_, BT_WHERE_AM_I),
 #endif
 
 #if defined(BISTO_ENABLED) || defined(__AI_VOICE__)
@@ -710,6 +712,9 @@ static bool is_prompt_playing_handling_locally(AUD_ID_ENUM promptId)
     {
         case AUDIO_ID_FIND_MY_BUDS:
         case AUD_ID_POWER_OFF:
+#ifdef SDK_WITH_USER_PROGRAM
+        case AUD_ID_BT_WHERE_AM_I:
+#endif
             return true;
         default:
             return false;
@@ -1487,6 +1492,9 @@ void media_runtime_audio_prompt_update(uint16_t id, uint8_t** ptr, uint32_t* len
         break;
     case AUD_ID_POWER_OFF_DU:
         get_sound_id_info(POWER_OFF_DU, &sound_data, &length);
+        break;
+    case AUD_ID_BT_WHERE_AM_I:
+        get_sound_id_info(BT_WHERE_AM_I, &sound_data, &length);
         break;
 #endif
     default:

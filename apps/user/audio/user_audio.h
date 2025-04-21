@@ -238,7 +238,7 @@ AUDIO_CODE_MODE_T audio_drc_run_flag_get(void);
 
 uint8_t audio_ldac_switch_get(void);
 void audio_ldac_switch_set(uint8_t onoff);
-void audio_ldac_set_Switch(uint8_t mode);
+void audio_ldac_set_switch(uint8_t mode);
 #endif
 
 

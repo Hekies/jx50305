@@ -186,6 +186,10 @@ const uint8_t EN_BAT_LOW_DI[] = {
 const uint8_t EN_POWER_OFF_DU[] = {
 #include "res/en/SOUND_DUDUDUDU_DOWN.txt"
 };
+
+const uint8_t EN_BT_WHERE_AM_I[] = {
+#include "res/en/SOUND_WHERE_AM_I.txt"
+};
 #endif
 
 #ifdef __INTERACTION__

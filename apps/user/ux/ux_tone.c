@@ -677,6 +677,46 @@ void ux_tone_lowbat_play(void)
 {
     adapter_audio_tone_play(USER_AUD_ID_BAT_LOW_DI, 0);
 }
+
+void ux_tone_sound_where_play(bool isplay)
+{
+	static uint8_t sound_where_am_i_cnt = 0;
+	bool hfcall_machine = bt_get_call_is_idle();
+	if(sound_where_am_i_cnt > 30) {
+		TRACE(1,"SOUND_WHERE_AM_I 60s play time out\n");
+	    sound_where_am_i_cnt = 0;
+	    user_timer_ctrl_stop((uint32_t)ux_tone_sound_where_play);
+	    return;
+	}
+	TRACE(1,"SOUND_WHERE_AM_I:call_id is %d , on_ear is %d\n",hfcall_machine, ux_get_ear_wear_local_state());
+    if(!isplay) {//stop
+        TRACE(1,"SOUND_WHERE_AM_I command is stop\n");
+        adapter_audio_app_stop_both_prompt_playing();
+        user_timer_ctrl_stop((uint32_t)ux_tone_sound_where_play);
+        sound_where_am_i_cnt = 0;
+        return;
+    } else {//play
+        TRACE(1,"SOUND_WHERE_AM_I command is play\n");
+        if(ux_get_ear_wear_local_state() || !ux_bt_get_bt_connect_status()) {
+            adapter_audio_app_stop_both_prompt_playing(); //xqd
+            user_timer_ctrl_stop((uint32_t)ux_tone_sound_where_play);
+            sound_where_am_i_cnt = 0;
+            TRACE(1,"SOUND_WHERE_AM_I,now is disconnect/wear ear\n");
+            return;
+        } else if ( hfcall_machine == false) {
+            adapter_audio_app_stop_both_prompt_playing();
+            sound_where_am_i_cnt++;
+            TRACE(1,"SOUND_WHERE_AM_I,now is calling, wait for play....\n");
+        } else {
+            TRACE(1,"IOT_CTRL_APP_EVENT_SOUND_WHERE_AM_I, play....\n");
+            ux_tone_play_find_me();
+            TRACE(1,"IOT_CTRL_APP_EVENT_SOUND_WHERE_AM_I, sound_cnt is %d\n", sound_where_am_i_cnt);
+            sound_where_am_i_cnt++;
+        }
+    }
+	user_timer_ctrl_stop((uint32_t)ux_tone_sound_where_play);
+	user_timer_ctrl_start(2000, (uint32_t)ux_tone_sound_where_play, true, 0, 0);
+}
 #endif
 
 void ux_tone_set_sco_click_event(uint8_t event)

@@ -1131,7 +1131,7 @@ static void audio_ldac_set_process(void)
     user_timer_ctrl_start(2000, (uint32_t)audio_ldac_delay_reset, 0, 0, 0);
 }
 
-void audio_ldac_set_Switch(uint8_t mode)
+void audio_ldac_set_switch(uint8_t mode)
 {   
     USER_TRACE(0, "[%s] onoff:%d", __func__, mode);
     app_user_nv_set_audio_cfg(APP_AUDIO_HIRSE, &mode, 1);

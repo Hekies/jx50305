@@ -55,6 +55,7 @@ void ux_tone_disconnect_play(void);
 void ux_tone_low_latency_play(bool on_off);
 void ux_tone_bass_enhancer_play(void);
 void ux_tone_lowbat_play(void);
+void ux_tone_sound_where_play(bool isplay);
 #endif
 void ux_tone_incoming_call_delay_click_tone(void);
 void ux_tone_set_sco_click_event(uint8_t event);
