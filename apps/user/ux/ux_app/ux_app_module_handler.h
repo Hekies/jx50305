@@ -194,14 +194,18 @@ typedef struct
     uint8_t music_index;
     bool is_switch_success;
 } ux_app_sleep_mode_t;
-
-// 按键
 typedef struct
 {
     uint8_t device_type; // ux_app_device_type_e
     uint8_t gesture;     // ux_key.h key_event
     uint8_t button;      // ux_app_button_e
     uint8_t operation;   // ux_key.h WearSdkKeyOperation
+} ux_app_ear_config_t;
+
+// 按键
+typedef struct
+{
+    ux_app_ear_config_t ear_configs[2]; // 0:左耳 1:右耳
     bool is_set_success;
 } ux_app_custom_key_t;
 

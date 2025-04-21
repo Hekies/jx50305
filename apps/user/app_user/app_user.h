@@ -90,6 +90,9 @@ typedef struct
     uint8_t case_rotary;
     uint8_t case_click;
 
+    uint8_t left_click; // 保存app设置的左耳单击
+    uint8_t right_click;
+
     uint8_t left_double;	//保存app设置的左耳双击
     uint8_t right_double;
     uint8_t case_double;
@@ -157,6 +160,9 @@ typedef struct
 //同步结构体,仅保留需要的参数
 typedef struct
 {
+    uint8_t left_click; // 保存app设置的左耳单击
+    uint8_t right_click;
+
     uint8_t left_double;	//保存app设置的左耳双击
     uint8_t right_double;
 

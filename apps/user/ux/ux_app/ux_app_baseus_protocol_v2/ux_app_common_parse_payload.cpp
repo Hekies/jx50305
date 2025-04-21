@@ -654,19 +654,23 @@ bool ux_app_parse_payload_get_button(uint8_t *payload, uint16_t payload_len, cmd
 
     if (payload[0] == 0x00)
     {
-        custom_key->gesture = KEY_DOUBLECLICK_EVENT;
+        custom_key->ear_configs[LEFT_KEY].gesture = KEY_DOUBLECLICK_EVENT;
+        custom_key->ear_configs[RIGHT_KEY].gesture = KEY_DOUBLECLICK_EVENT;
     }
     else if (payload[0] == 0x01)
     {
-        custom_key->gesture = KEY_TRIPLECLICK_EVENT;
+        custom_key->ear_configs[LEFT_KEY].gesture = KEY_TRIPLECLICK_EVENT;
+        custom_key->ear_configs[RIGHT_KEY].gesture = KEY_TRIPLECLICK_EVENT;
     }
     else if (payload[0] == 0x02)
     {
-        custom_key->gesture = KEY_LONGPRESS_EVENT;
+        custom_key->ear_configs[LEFT_KEY].gesture = KEY_LONGPRESS_EVENT;
+        custom_key->ear_configs[RIGHT_KEY].gesture = KEY_LONGPRESS_EVENT;
     }
     else if (payload[0] == 0x03)
     {
-        custom_key->gesture = KEY_CLICK_EVENT;
+        custom_key->ear_configs[LEFT_KEY].gesture = KEY_CLICK_EVENT;
+        custom_key->ear_configs[RIGHT_KEY].gesture = KEY_CLICK_EVENT;
     }
 
     return true;
@@ -690,24 +694,29 @@ bool ux_app_parse_payload_set_button(uint8_t *payload, uint16_t payload_len, cmd
 
     ux_app_custom_key_t *custom_key = (ux_app_custom_key_t *)params;
 
-    if (payload[0] == 0x00)
+    if (payload[0] == COMMON_KEY_GESTURE_DOUBLE_CLICK)
     {
-        custom_key->gesture = KEY_DOUBLECLICK_EVENT;
+        custom_key->ear_configs[LEFT_KEY].gesture = KEY_DOUBLECLICK_EVENT;
+        custom_key->ear_configs[RIGHT_KEY].gesture = KEY_DOUBLECLICK_EVENT;
     }
-    else if (payload[0] == 0x01)
+    else if (payload[0] == COMMON_KEY_GESTURE_TRIPLE_CLICK)
     {
-        custom_key->gesture = KEY_TRIPLECLICK_EVENT;
+        custom_key->ear_configs[LEFT_KEY].gesture = KEY_TRIPLECLICK_EVENT;
+        custom_key->ear_configs[RIGHT_KEY].gesture = KEY_TRIPLECLICK_EVENT;
     }
-    else if (payload[0] == 0x02)
+    else if (payload[0] == COMMON_KEY_GESTURE_LONG_PRESS)
     {
-        custom_key->gesture = KEY_LONGPRESS_EVENT;
+        custom_key->ear_configs[LEFT_KEY].gesture = KEY_LONGPRESS_EVENT;
+        custom_key->ear_configs[RIGHT_KEY].gesture = KEY_LONGPRESS_EVENT;
     }
-    else if (payload[0] == 0x03)
+    else if (payload[0] == COMMON_KEY_GESTURE_SINGLE_CLICK)
     {
-        custom_key->gesture = KEY_CLICK_EVENT;
+        custom_key->ear_configs[LEFT_KEY].gesture = KEY_CLICK_EVENT;
+        custom_key->ear_configs[RIGHT_KEY].gesture = KEY_CLICK_EVENT;
     }
 
-    custom_key->operation = ux_app_parse_payload_convert_key_operation_to_wear_operation((common_key_operation_e)payload[1]);
+    custom_key->ear_configs[LEFT_KEY].operation = ux_app_parse_payload_convert_key_operation_to_wear_operation((common_key_operation_e)payload[1]);
+    custom_key->ear_configs[RIGHT_KEY].operation = ux_app_parse_payload_convert_key_operation_to_wear_operation((common_key_operation_e)payload[2]);
     return true;
 }
 

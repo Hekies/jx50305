@@ -263,6 +263,8 @@ uint8_t nv_userdata_get_key_val(uint8_t role, uint8_t key)
 {
     if (role) {
         switch (key) {
+            case KEY_CLICK_EVENT:
+                return user_data.right_click;            
             case KEY_DOUBLECLICK_EVENT:
                 return user_data.right_double;
             case KEY_TRIPLECLICK_EVENT:
@@ -277,6 +279,8 @@ uint8_t nv_userdata_get_key_val(uint8_t role, uint8_t key)
         }
     } else {
         switch (key) {
+            case KEY_CLICK_EVENT:
+                return user_data.right_click;   
             case KEY_DOUBLECLICK_EVENT:
                 return user_data.left_double;
             case KEY_TRIPLECLICK_EVENT:
@@ -296,6 +300,9 @@ void nv_userdata_set_key_val(uint8_t role, uint8_t key, uint8_t app_key_val)
 {
     if (role) {
         switch (key) {
+            case KEY_CLICK_EVENT:
+                user_data.right_click = app_key_val;
+            break;
             case KEY_DOUBLECLICK_EVENT:
                 user_data.right_double = app_key_val;
             break;
@@ -314,6 +321,9 @@ void nv_userdata_set_key_val(uint8_t role, uint8_t key, uint8_t app_key_val)
         }
     } else {
         switch (key) {
+            case KEY_CLICK_EVENT:
+                user_data.left_click = app_key_val;
+            break;
             case KEY_DOUBLECLICK_EVENT:
                 user_data.left_double = app_key_val;
             break;
@@ -337,7 +347,8 @@ void nv_userdata_set_key_val(uint8_t role, uint8_t key, uint8_t app_key_val)
 /*按键键值默认值设置*/
 void app_user_key_default_cfg(void)
 {
-    if (user_data.right_double == 0xFF || user_data.left_double == 0xFF || user_data.right_triple == 0xFF || user_data.left_triple == 0xFF) {
+    if (user_data.right_double == 0xFF || user_data.left_double == 0xFF || user_data.right_triple == 0xFF || user_data.left_triple == 0xFF)
+    {
 #ifdef PRODUCT_LAVA
         user_data.right_double = WEARSDK_PLAY_PAUSE;
         user_data.right_triple = WEARSDK_BACK_SONG;
@@ -347,15 +358,16 @@ void app_user_key_default_cfg(void)
         user_data.left_triple = WEARSDK_FORWARD_SONG;
         user_data.left_longpress = WEARSDK_PASSTHROUGH_NOISE_REDUCTION;
         user_data.left_click_and_press = WEARSDK_SIRI;
-#else
-        user_data.right_double = WEARSDK_FORWARD_SONG;
-        user_data.right_triple = WEARSDK_BACK_SONG;
-        user_data.right_longpress = WEARSDK_PASSTHROUGH_NOISE_REDUCTION;
-        user_data.right_click_and_press = WEARSDK_NONE;
+#elif defined(PRODUCT_PM136)
+        user_data.left_click = WEARSDK_PLAY_PAUSE;
         user_data.left_double = WEARSDK_FORWARD_SONG;
         user_data.left_triple = WEARSDK_BACK_SONG;
-        user_data.left_longpress = WEARSDK_PASSTHROUGH_NOISE_REDUCTION;
-        user_data.left_click_and_press = WEARSDK_NONE;
+        user_data.left_longpress = WEARSDK_NONE;
+
+        user_data.right_click = WEARSDK_PLAY_PAUSE;
+        user_data.right_double = WEARSDK_FORWARD_SONG;
+        user_data.right_triple = WEARSDK_BACK_SONG;
+        user_data.right_longpress = WEARSDK_NONE;
 #endif
     }
 }
@@ -679,7 +691,21 @@ void nv_userdata_check_ladc_mode(void)
 
 void nv_userdata_sync_key_param(void)
 {
-	//同步双击
+    APP_LOG_DBG(0, "nv_userdata_sync_key_param \n");
+    // 同步单击
+    if (user_data.left_click != userdata_sync_p.left_click)
+    {
+        user_data.left_click = userdata_sync_p.left_click;
+        user_key_set_click_mode(LEFT_KEY, KEY_CLICK_EVENT, user_data.left_click);
+    }
+
+    if (user_data.right_click != userdata_sync_p.right_click)
+    {
+        user_data.right_click = userdata_sync_p.right_click;
+        user_key_set_click_mode(RIGHT_KEY, KEY_CLICK_EVENT, user_data.right_click);
+    }
+
+    //同步双击
 	if(user_data.left_double != userdata_sync_p.left_double)
 	{
 		user_data.left_double = userdata_sync_p.left_double;
@@ -748,6 +774,8 @@ static void nv_userdata_check_multipoint_mode(void)
 //同步数据到peer
 void copy_sync_to_peer(void)
 {
+    userdata_sync_p.left_click = user_data.left_click;
+    userdata_sync_p.right_click = user_data.right_click;
 	userdata_sync_p.left_double = user_data.left_double;
 	userdata_sync_p.right_double = user_data.right_double;
 	userdata_sync_p.left_triple = user_data.left_triple;
@@ -791,6 +819,7 @@ void copy_sync_to_local(void)
 	user_data.dynamic_onff = userdata_sync_p.dynamic_onff;
 	user_data.dynamic_level = userdata_sync_p.dynamic_level;	
 	user_data.custom_eq = userdata_sync_p.custom_eq;
+    nv_userdata_sync_key_param();
 	nv_userdata_check_multipoint_mode();
 #ifdef A2DP_LDAC_ON
     user_data.ldac_switch = userdata_sync_p.ldac_switch;
@@ -798,6 +827,8 @@ void copy_sync_to_local(void)
     app_user_flash_refresh();
 	//nv_userdata_check_ladc_mode();
 #endif
+    APP_LOG_DBG(0, "copy_sync_to_local \n");
+    ux_app_protocol_manager_printf_user_key_info();
 }
 
 userdata_sync_type_t * nv_userdata_get_sync_data(void)

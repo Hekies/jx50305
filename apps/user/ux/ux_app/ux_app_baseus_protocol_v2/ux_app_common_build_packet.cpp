@@ -865,25 +865,46 @@ void ux_app_common_build_get_button(bt_bdaddr_t remote, common_packet_format *pk
         {
             int index = 0;
 
-            if (custom_key->gesture == KEY_DOUBLECLICK_EVENT)
+            // 配置左耳
+            if (custom_key->ear_configs[LEFT_KEY].gesture == KEY_DOUBLECLICK_EVENT)
             {
-                pkt->blocks[i].value[index++] = 0x00;
+                pkt->blocks[i].value[index++] = COMMON_KEY_GESTURE_DOUBLE_CLICK;
             }
-            else if (custom_key->gesture == KEY_TRIPLECLICK_EVENT)
+            else if (custom_key->ear_configs[LEFT_KEY].gesture == KEY_TRIPLECLICK_EVENT)
             {
-                pkt->blocks[i].value[index++] = 0x01;
+                pkt->blocks[i].value[index++] = COMMON_KEY_GESTURE_TRIPLE_CLICK;
             }
-            else if (custom_key->gesture == KEY_LONGPRESS_EVENT)
+            else if (custom_key->ear_configs[LEFT_KEY].gesture == KEY_LONGPRESS_EVENT)
             {
-                pkt->blocks[i].value[index++] = 0x02;
+                pkt->blocks[i].value[index++] = COMMON_KEY_GESTURE_LONG_PRESS;
             }
-            else if (custom_key->gesture == KEY_CLICK_EVENT)
+            else if (custom_key->ear_configs[LEFT_KEY].gesture == KEY_CLICK_EVENT)
             {
-                pkt->blocks[i].value[index++] = 0x03;
+                pkt->blocks[i].value[index++] = COMMON_KEY_GESTURE_SINGLE_CLICK;
             }
 
-            pkt->blocks[i].value[index++] = ux_app_common_build_convert_wear_operation_to_key_operation((WearSdkKeyOperation)custom_key->operation);
-            pkt->blocks[i].value[index++] = ux_app_common_build_convert_wear_operation_to_key_operation((WearSdkKeyOperation)custom_key->operation);
+#if 0
+            // 配置右耳 查询单击/双击/长按/三击时不需要区分左右耳返回
+            if (custom_key->ear_configs[RIGHT_KEY].gesture == KEY_DOUBLECLICK_EVENT)
+            {
+                pkt->blocks[i].value[index++] = COMMON_KEY_GESTURE_DOUBLE_CLICK;
+            }
+            else if (custom_key->ear_configs[RIGHT_KEY].gesture == KEY_TRIPLECLICK_EVENT)
+            {
+                pkt->blocks[i].value[index++] = COMMON_KEY_GESTURE_TRIPLE_CLICK;
+            }
+            else if (custom_key->ear_configs[RIGHT_KEY].gesture == KEY_LONGPRESS_EVENT)
+            {
+                pkt->blocks[i].value[index++] = COMMON_KEY_GESTURE_LONG_PRESS;
+            }
+            else if (custom_key->ear_configs[RIGHT_KEY].gesture == KEY_CLICK_EVENT)
+            {
+                pkt->blocks[i].value[index++] = COMMON_KEY_GESTURE_SINGLE_CLICK;
+            }
+#endif
+
+            pkt->blocks[i].value[index++] = ux_app_common_build_convert_wear_operation_to_key_operation((WearSdkKeyOperation)custom_key->ear_configs[LEFT_KEY].operation);
+            pkt->blocks[i].value[index++] = ux_app_common_build_convert_wear_operation_to_key_operation((WearSdkKeyOperation)custom_key->ear_configs[RIGHT_KEY].operation);
             pkt->blocks[i].value_len = index;
             pkt->blocks[i].block_len = index + 1;
 

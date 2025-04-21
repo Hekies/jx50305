@@ -21,51 +21,51 @@ typedef enum {
 } key_event;
 
 typedef enum {
-    KEY_PLAY_PAUSE    = 0x00000001,     // 音乐接听播放
-    KEY_VOLUME_UP     = 0x00000002,     // 增大音量
-    KEY_VOLUME_DOWN   = 0x00000004,     // 减小音量
-    KEY_NEXT_MUSIC    = 0x00000008,     // 音乐下一首
-    KEY_LAST_MUSIC    = 0x00000010,     // 音乐上一首
-    KEY_VOICE_ASSIST  = 0x00000020,     // 语音助手
-    KEY_EQ_SWITCH     = 0x00000040,     // EQ切换
-    KEY_ANC           = 0x00000080,     // trans
-    KEY_ANSWER        = 0x00000100,     // 电话接听
-    KEY_RESIST_ANSWER = 0x00000200,     // 电话拒接
-    KEY_HUNG_UP       = 0x00000400,     // 电话挂断
-    KEY_DIAL_HUNG_UP  = 0x00000800,     // 去电挂断
-    KEY_3WAY_INCALLING_RESERVE_ANSWER    = 0x00001000,   // 第三方来电:保留A通话，接听B来电
-    KEY_3WAY_INCALLING_HUNGUP_ANSWER     = 0x00002000,   // 第三方来电:挂断A通话，接听B来电
-    KEY_3WAY_CALLING_SWITCH_OVER         = 0x00004000,   // 第三方通话:在A与B中相互切换通话
-    KEY_3WAY_CALLING_HUNG_UP_SWITCH_OVER = 0x00008000,   // 第三方通话:挂断当前通话,切换另1方通话
-    KEY_3WAY_INCALLING_RESERVE_HUNG_UP   = 0x00010000,   // 第三方来电:保留A通话，拒接第3方来电
-    KEY_MUSIC_GAME    = 0x00020000,   // 音乐-游戏 模式切换
-    KEY_SWITCH_DEVICE = 0x00040000,   // 切换连接设备
-    KEY_NEWS_WIDGET   = 0x00080000,   // 新闻小窗口
-    KEY_FUNC_NONE = 0x00000000,
+    KEY_PLAY_PAUSE    = 0x00000001,     // 音乐接听播放     1<<0
+    KEY_VOLUME_UP     = 0x00000002,     // 增大音量         1<<1
+    KEY_VOLUME_DOWN   = 0x00000004,     // 减小音量         1<<2
+    KEY_NEXT_MUSIC    = 0x00000008,     // 音乐下一首       1<<3
+    KEY_LAST_MUSIC    = 0x00000010,     // 音乐上一首       1<<4
+    KEY_VOICE_ASSIST  = 0x00000020,     // 语音助手         1<<5
+    KEY_EQ_SWITCH     = 0x00000040,     // EQ切换           1<<6
+    KEY_ANC           = 0x00000080,     // trans            1<<7
+    KEY_ANSWER        = 0x00000100,     // 电话接听         1<<8
+    KEY_RESIST_ANSWER = 0x00000200,     // 电话拒接         1<<9
+    KEY_HUNG_UP       = 0x00000400,     // 电话挂断         1<<10
+    KEY_DIAL_HUNG_UP  = 0x00000800,     // 去电挂断         1<<11
+    KEY_3WAY_INCALLING_RESERVE_ANSWER    = 0x00001000,   // 第三方来电:保留A通话，接听B来电         1<<12
+    KEY_3WAY_INCALLING_HUNGUP_ANSWER     = 0x00002000,   // 第三方来电:挂断A通话，接听B来电         1<<13
+    KEY_3WAY_CALLING_SWITCH_OVER         = 0x00004000,   // 第三方通话:在A与B中相互切换通话         1<<14
+    KEY_3WAY_CALLING_HUNG_UP_SWITCH_OVER = 0x00008000,   // 第三方通话:挂断当前通话,切换另1方通话    1<<15
+    KEY_3WAY_INCALLING_RESERVE_HUNG_UP   = 0x00010000,   // 第三方来电:保留A通话，拒接第3方来电     1<<16
+    KEY_MUSIC_GAME    = 0x00020000,   // 音乐-游戏 模式切换      1<<17
+    KEY_SWITCH_DEVICE = 0x00040000,   // 切换连接设备           1<<18
+    KEY_NEWS_WIDGET   = 0x00080000,   // 新闻小窗口             1<<19
+    KEY_FUNC_NONE = 0x00000000,                                 
     KEY_FUNC_INVALID  = 0x10000000,
 } key_fun_value;
 
 typedef enum {
-	WEARSDK_NONE = 1,			// 无功能
+	WEARSDK_NONE = 1,			// 无功能                                   //1
 	WEARSDK_PLAY_PAUSE,	 		// 音乐播放/暂停
 	WEARSDK_HUNGUP_ANSWER,		// 接听/挂断
 	WEARSDK_REJECT,				// 拒接
-	WEARSDK_KEEP_THREE_WAY,		// 保持三方通话
+	WEARSDK_KEEP_THREE_WAY,		// 保持三方通话                             //5
 	WEARSDK_VOLUME_UP,	 		// 增大音量
 	WEARSDK_VOLUME_DOWN,		// 减小音量
 	WEARSDK_BACK_SONG,			// 上一曲
 	WEARSDK_FORWARD_SONG,		// 下一曲
-	WEARSDK_PASSTHROUGH_OFF_NOISE_REDUCTION,	// 降噪切换(关闭-降噪-通透)
+	WEARSDK_PASSTHROUGH_OFF_NOISE_REDUCTION,	// 降噪切换(关闭-降噪-通透)  //10
 	WEARSDK_SIRI,				// 自定义语音助手
 	WEARSDK_GOOGLE_SIRI,		// 谷歌助手
 	WEARSDK_BISTO,				// 启动Bisto
 	WEARSDK_ALEXA,				// 启动Alexa
-	WEARSDK_PLAY_COLLECTION_SONG,// 播放收藏歌曲
+	WEARSDK_PLAY_COLLECTION_SONG,// 播放收藏歌曲                            //15
 	WEARSDK_CONFORTABLE_VIOCE,	// 舒适噪音
 	WEARSDK_GAME_MODE,			// 游戏模式
 	WEARSDK_KEEP_VOLUME_UP,		// 持续增大音量
 	WEARSDK_KEEP_VOLUME_DOWN,	// 持续减小音量
-	WEARSDK_OFF_NOISE_REDUCTION,// 降噪切换(关闭-降噪)
+	WEARSDK_OFF_NOISE_REDUCTION,// 降噪切换(关闭-降噪)                      //20
 	WEARSDK_PASSTHROUGH_OFF,	// 降噪切换(关闭-通透)
 	WEARSDK_PASSTHROUGH_NOISE_REDUCTION,// 降噪切换(降噪-通透)
     WEARSDK_SYRROND_SWITCH,// 空间音频切换
@@ -136,6 +136,7 @@ void user_play_pairing_tone_timer_start(void);
 extern uint16_t keyval_first_outbox_giveup; 
 extern uint8_t over_distance_segment_connection;
 extern uint8_t slave_rssi_val_buf[4];
+extern user_key_cfg g_user_key_cfg;
 bool bt_tws_switch_base_rssi(void);
 
 /******************************************************************

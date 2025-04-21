@@ -39,6 +39,7 @@
 #include "system.h"
 #include "cwm_port.h"
 // #include "gsensor.h"
+#include "ux_app_protocol_manager.h"
 
 #ifdef BOX_V3_BASEUS
 extern bool touch_test_isRun;
@@ -1188,22 +1189,35 @@ key_fun_value user_key_userdata_val_to_key_val(uint8_t val)
  */
 void user_key_set_click_mode(user_key_ear_type role, key_event key, uint8_t app_key_val)
 {
-    if(key == KEY_DOUBLECLICK_EVENT)
+
+    if (key == KEY_CLICK_EVENT)
     {
-	    g_user_key_cfg.ear_role[role].key_attr[key].key_val &= KEY_ANSWER | KEY_3WAY_INCALLING_RESERVE_ANSWER;
+        g_user_key_cfg.ear_role[role].key_attr[key].key_val &= KEY_ANSWER | KEY_HUNG_UP;
     }
-    else if(key == KEY_TRIPLECLICK_EVENT)
+    else if (key == KEY_DOUBLECLICK_EVENT)
     {
-	    g_user_key_cfg.ear_role[role].key_attr[key].key_val &= KEY_RESIST_ANSWER | KEY_HUNG_UP | KEY_3WAY_INCALLING_RESERVE_HUNG_UP | KEY_DIAL_HUNG_UP;
+        g_user_key_cfg.ear_role[role].key_attr[key].key_val &= 0x00;
     }
-	g_user_key_cfg.ear_role[role].key_attr[key].key_val |= user_key_userdata_val_to_key_val(app_key_val);
+    else if (key == KEY_TRIPLECLICK_EVENT)
+    {
+        g_user_key_cfg.ear_role[role].key_attr[key].key_val &= 0x00;
+    }
+
+    key_fun_value key_val = user_key_userdata_val_to_key_val(app_key_val); // app_key_val(WearSdkKeyOperation枚举)
+    TRACE(1, "KEY_DBG user_key_set_click_mode key_val:%d role:%d key_event:%d ", key_val, role, key);
+
+    g_user_key_cfg.ear_role[role].key_attr[key].key_val |= key_val;
     nv_userdata_set_key_val(role, key, app_key_val);
 }
 
 void user_key_set_long_mode(user_key_ear_type role, key_event key, uint8_t app_key_val)
 {
-	g_user_key_cfg.ear_role[role].key_attr[key].key_val &= 0x0;
-	g_user_key_cfg.ear_role[role].key_attr[key].key_val |= user_key_userdata_val_to_key_val(app_key_val);
+    g_user_key_cfg.ear_role[role].key_attr[key].key_val &= KEY_RESIST_ANSWER;
+
+    key_fun_value key_val = user_key_userdata_val_to_key_val(app_key_val); // app_key_val(WearSdkKeyOperation枚举)
+    TRACE(1, "KEY_DBG user_key_set_long_mode key_val:%d role:%d key_event:%d ", key_val, role, key);
+
+    g_user_key_cfg.ear_role[role].key_attr[key].key_val |= key_val;
     nv_userdata_set_key_val(role, key, app_key_val);
 }
 
@@ -1333,6 +1347,52 @@ static void user_key_honor_params_load(void)
 #endif
 }
 #endif
+
+static void user_key_baseus_params_load(void)
+{
+    key_fun_value key_val = KEY_FUNC_INVALID;
+
+    // 左单击
+    key_val = user_key_userdata_val_to_key_val(nv_userdata_get_key_val(LEFT_KEY, KEY_CLICK_EVENT));
+    g_user_key_cfg.ear_role[LEFT_KEY].key_attr[KEY_CLICK_EVENT].key_val &= KEY_ANSWER | KEY_HUNG_UP;
+    g_user_key_cfg.ear_role[LEFT_KEY].key_attr[KEY_CLICK_EVENT].key_val |= key_val;
+
+    // 右单击
+    key_val = user_key_userdata_val_to_key_val(nv_userdata_get_key_val(RIGHT_KEY, KEY_CLICK_EVENT));
+    g_user_key_cfg.ear_role[RIGHT_KEY].key_attr[KEY_CLICK_EVENT].key_val &= KEY_ANSWER | KEY_HUNG_UP;
+    g_user_key_cfg.ear_role[RIGHT_KEY].key_attr[KEY_CLICK_EVENT].key_val |= key_val;
+
+    // 左双击
+    key_val = user_key_userdata_val_to_key_val(nv_userdata_get_key_val(LEFT_KEY, KEY_DOUBLECLICK_EVENT));
+    g_user_key_cfg.ear_role[LEFT_KEY].key_attr[KEY_DOUBLECLICK_EVENT].key_val &= 0x00;
+    g_user_key_cfg.ear_role[LEFT_KEY].key_attr[KEY_DOUBLECLICK_EVENT].key_val |= key_val;
+
+    // 右双击
+    key_val = user_key_userdata_val_to_key_val(nv_userdata_get_key_val(RIGHT_KEY, KEY_DOUBLECLICK_EVENT));
+    g_user_key_cfg.ear_role[RIGHT_KEY].key_attr[KEY_DOUBLECLICK_EVENT].key_val &= 0x00;
+    g_user_key_cfg.ear_role[RIGHT_KEY].key_attr[KEY_DOUBLECLICK_EVENT].key_val |= key_val;
+
+    // 左三击
+    key_val = user_key_userdata_val_to_key_val(nv_userdata_get_key_val(LEFT_KEY, KEY_TRIPLECLICK_EVENT));
+    g_user_key_cfg.ear_role[LEFT_KEY].key_attr[KEY_TRIPLECLICK_EVENT].key_val &= 0x00;
+    g_user_key_cfg.ear_role[LEFT_KEY].key_attr[KEY_TRIPLECLICK_EVENT].key_val |= key_val;
+
+    // 右三击
+    key_val = user_key_userdata_val_to_key_val(nv_userdata_get_key_val(RIGHT_KEY, KEY_TRIPLECLICK_EVENT));
+    g_user_key_cfg.ear_role[RIGHT_KEY].key_attr[KEY_TRIPLECLICK_EVENT].key_val &= 0x00;
+    g_user_key_cfg.ear_role[RIGHT_KEY].key_attr[KEY_TRIPLECLICK_EVENT].key_val |= key_val;
+
+    // 左长按
+    key_val = user_key_userdata_val_to_key_val(nv_userdata_get_key_val(LEFT_KEY, KEY_LONGPRESS_EVENT));
+    g_user_key_cfg.ear_role[LEFT_KEY].key_attr[KEY_LONGPRESS_EVENT].key_val &= KEY_RESIST_ANSWER;
+    g_user_key_cfg.ear_role[LEFT_KEY].key_attr[KEY_LONGPRESS_EVENT].key_val |= key_val;
+
+    // 右长按
+    key_val = user_key_userdata_val_to_key_val(nv_userdata_get_key_val(RIGHT_KEY, KEY_LONGPRESS_EVENT));
+    g_user_key_cfg.ear_role[RIGHT_KEY].key_attr[KEY_LONGPRESS_EVENT].key_val &= KEY_RESIST_ANSWER;
+    g_user_key_cfg.ear_role[RIGHT_KEY].key_attr[KEY_LONGPRESS_EVENT].key_val |= key_val;
+}
+
 static void user_key_default_func_load(void)
 {
     osMutexWait((osMutexId)user_key_cfg_mutex, osWaitForever);
@@ -1345,8 +1405,12 @@ static void user_key_default_func_load(void)
 static void user_key_function_load_init(void)
 {
     user_key_default_func_load();
-#ifndef PRODUCT_PM136
-    user_key_honor_params_load();
+    APP_LOG_DBG(0, "user_key_function_load_init");
+    ux_app_protocol_manager_printf_user_key_info();
+#ifdef PRODUCT_PM136
+    user_key_baseus_params_load();
+    APP_LOG_DBG(0, "user_key_baseus_params_load");
+    ux_app_protocol_manager_printf_user_key_info();
 #endif
 }
 

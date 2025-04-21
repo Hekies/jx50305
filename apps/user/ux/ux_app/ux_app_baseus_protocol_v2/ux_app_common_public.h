@@ -171,6 +171,14 @@ typedef enum
     KEY_OPERATION_ONE_CLICK_LISTEN // 小雅键（一键唤听）
 } common_key_operation_e;
 
+typedef enum
+{
+    COMMON_KEY_GESTURE_DOUBLE_CLICK = 0, // 双击
+    COMMON_KEY_GESTURE_TRIPLE_CLICK,     // 三击
+    COMMON_KEY_GESTURE_LONG_PRESS,       // 长按
+    COMMON_KEY_GESTURE_SINGLE_CLICK,     // 单击
+} common_key_gesture_e;
+
 typedef struct
 {
     WearSdkKeyOperation wear_operation;

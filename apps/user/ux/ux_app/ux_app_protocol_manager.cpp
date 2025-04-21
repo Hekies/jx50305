@@ -339,19 +339,33 @@ bool ux_app_protocol_manager_is_in_call(void)
 // 打印用户按键信息
 void ux_app_protocol_manager_printf_user_key_info(void)
 {
-    for (uint8_t i = 0; i < KEY_MAX_NUM_EVENT; i++)
+    APP_LOG_DBG(0, "===== KEY_DBG USER KEY CONFIG=====");
+
+    for (uint8_t ear = 0; ear < 2; ear++) // 遍历左右耳
     {
-        // APP_LOG_DBG(0, "KEY_DBG BEFORE PWRON_KEY key_event:%d key_val:0x%x", i, g_user_key_cfg.ear_role[PWRON_KEY].key_attr[i].key_val);
-        // APP_LOG_DBG(0, "KEY_DBG BEFORE ANC_KEY key_event:%d key_val:0x%x", i, g_user_key_cfg.ear_role[ANC_KEY].key_attr[i].key_val);
-        // APP_LOG_DBG(0, "KEY_DBG MFB_KEY key_event:%d key_val:0x%x key_rsp:0x%x", i, g_user_key_cfg.ear_role[MFB_KEY].key_attr[i].key_val, g_user_key_cfg.ear_role[MFB_KEY].key_attr[i].key_rsp);
-        // APP_LOG_DBG(0, "KEY_DBG BEFORE VOL_PLUS_KEY key_event:%d key_val:0x%x", i, g_user_key_cfg.ear_role[VOL_PLUS_KEY].key_attr[i].key_val);
-        // APP_LOG_DBG(0, "KEY_DBG BEFORE VOL_MINUS_KEY key_event:%d key_val:0x%x", i, g_user_key_cfg.ear_role[VOL_MINUS_KEY].key_attr[i].key_val);
-        // APP_LOG_DBG(0, "KEY_DBG BEFORE VOL_PIUS_MINUS_KEY key_event:%d key_val:0x%x", i, g_user_key_cfg.ear_role[VOL_PIUS_MINUS_KEY].key_attr[i].key_val);
-        // APP_LOG_DBG(0, "KEY_DBG BEFORE MFB_VOL_PIUS_KEY key_event:%d key_val:0x%x", i, g_user_key_cfg.ear_role[MFB_VOL_PIUS_KEY].key_attr[i].key_val);
-        // APP_LOG_DBG(0, "KEY_DBG BEFORE MFB_VOL_MINUS_KEY key_event:%d key_val:0x%x", i, g_user_key_cfg.ear_role[MFB_VOL_MINUS_KEY].key_attr[i].key_val);
-        // APP_LOG_DBG(0, "KEY_DBG BEFORE MFB_ANC_KEY key_event:%d key_val:0x%x", i, g_user_key_cfg.ear_role[MFB_ANC_KEY].key_attr[i].key_val);
-        // APP_LOG_DBG(0, "KEY_DBG BEFORE PWR_VOL_MINUS_KEY key_event:%d key_val:0x%x", i, g_user_key_cfg.ear_role[PWR_VOL_MINUS_KEY].key_attr[i].key_val);
+        APP_LOG_DBG(0, "KEY_DBG EAR %d (0=LEFT, 1=RIGHT):", ear);
+        // 打印单击事件 (KEY_CLICK_EVENT = 0)
+        uint32_t click_val = g_user_key_cfg.ear_role[ear].key_attr[KEY_CLICK_EVENT].key_val;
+        uint16_t click_rsp = g_user_key_cfg.ear_role[ear].key_attr[KEY_CLICK_EVENT].key_rsp;
+        APP_LOG_DBG(0, "KEY_DBG key_event:%d(CLICK) key_val:0x%x key_rsp:0x%x", KEY_CLICK_EVENT, click_val, click_rsp);
+
+        // 打印双击事件 (KEY_DOUBLECLICK_EVENT = 1)
+        uint32_t doubleclick_val = g_user_key_cfg.ear_role[ear].key_attr[KEY_DOUBLECLICK_EVENT].key_val;
+        uint16_t doubleclick_rsp = g_user_key_cfg.ear_role[ear].key_attr[KEY_DOUBLECLICK_EVENT].key_rsp;
+        APP_LOG_DBG(0, "KEY_DBG key_event:%d(DOUBLECLICK) key_val:0x%x key_rsp:0x%x", KEY_DOUBLECLICK_EVENT, doubleclick_val, doubleclick_rsp);
+
+        // 打印三击事件 (KEY_TRIPLECLICK_EVENT = 2)
+        uint32_t tripleclick_val = g_user_key_cfg.ear_role[ear].key_attr[KEY_TRIPLECLICK_EVENT].key_val;
+        uint16_t tripleclick_rsp = g_user_key_cfg.ear_role[ear].key_attr[KEY_TRIPLECLICK_EVENT].key_rsp;
+        APP_LOG_DBG(0, "KEY_DBG key_event:%d(TRIPLECLICK) key_val:0x%x key_rsp:0x%x", KEY_TRIPLECLICK_EVENT, tripleclick_val, tripleclick_rsp);
+
+        // 打印长按事件 (KEY_LONGPRESS_EVENT = 5)
+        uint32_t longpress_val = g_user_key_cfg.ear_role[ear].key_attr[KEY_LONGPRESS_EVENT].key_val;
+        uint16_t longpress_rsp = g_user_key_cfg.ear_role[ear].key_attr[KEY_LONGPRESS_EVENT].key_rsp;
+        APP_LOG_DBG(0, "KEY_DBG key_event:%d(LONGPRESS) key_val:0x%x key_rsp:0x%x", KEY_LONGPRESS_EVENT, longpress_val, longpress_rsp);
     }
+
+    APP_LOG_DBG(0, "======KEY_DBG INFO======");
 }
 
 void ux_app_protocol_manager_print_common_info(void)

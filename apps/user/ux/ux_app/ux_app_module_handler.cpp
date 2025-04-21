@@ -953,12 +953,19 @@ void ux_app_module_handle_get_button(bt_bdaddr_t remote, cmd_params *params, ux_
         return;
     }
 
-    // 当前只获取MFB按键的配置
-    // g_custom_key.operation = (WearSdkKeyOperation)nv_userdata_get_key_val(MFB_KEY, (key_event)custom_key->gesture);//zhc todo 重新定义按键
-    g_custom_key.gesture = (key_event)custom_key->gesture;
+    // 根据下发的单击/双击/三击/长按的值，获取当前左耳对应的功能
+    g_custom_key.ear_configs[LEFT_KEY].operation = (WearSdkKeyOperation)nv_userdata_get_key_val(LEFT_KEY, (key_event)custom_key->ear_configs[LEFT_KEY].gesture);
+    g_custom_key.ear_configs[LEFT_KEY].gesture = (key_event)custom_key->ear_configs[LEFT_KEY].gesture;
+
+    // 根据下发的单击/双击/三击/长按的值，获取当前右耳对应的功能
+    g_custom_key.ear_configs[RIGHT_KEY].operation = (WearSdkKeyOperation)nv_userdata_get_key_val(RIGHT_KEY, (key_event)custom_key->ear_configs[RIGHT_KEY].gesture);
+    g_custom_key.ear_configs[RIGHT_KEY].gesture = (key_event)custom_key->ear_configs[RIGHT_KEY].gesture;
+
     memcpy(ux_app_module_data->module_data, &g_custom_key, ux_app_module_data->len);
 
-    APP_LOG_DBG(0, "ux_app_module_handle_get_button gesture:%d operation:%d\n", (key_event)custom_key->gesture, (WearSdkKeyOperation)g_custom_key.operation);
+    APP_LOG_DBG(0, "ux_app_module_handle_get_button left_gesture:%d right_gesture:%d left_operation:%d right_operation:%d\n",
+                custom_key->ear_configs[LEFT_KEY].gesture, custom_key->ear_configs[RIGHT_KEY].gesture,
+                custom_key->ear_configs[LEFT_KEY].operation, custom_key->ear_configs[RIGHT_KEY].operation);
     APP_LOG_DUMP(ux_app_module_data->module_data, ux_app_module_data->len);
 }
 
@@ -970,7 +977,7 @@ void ux_app_module_handle_set_button(bt_bdaddr_t remote, cmd_params *params, ux_
 
     if (ux_app_module_data->module_data == NULL)
     {
-        APP_LOG_DBG(0, "ux_app_module_handle_set_button_config module_data is NULL\n");
+        APP_LOG_DBG(0, "ux_app_module_handle_set_button module_data is NULL\n");
         return;
     }
 
@@ -990,28 +997,39 @@ void ux_app_module_handle_set_button(bt_bdaddr_t remote, cmd_params *params, ux_
         return;
     }
 
-    APP_LOG_DBG(0, "ux_app_module_handle_set_button before set \n");
-    ux_app_protocol_manager_printf_user_key_info();
+    APP_LOG_DBG(0, "ux_app_module_handle_set_button before setting left_gesture=%d right_gesture=%d left_operation=%d right_operation=%d\n",
+                custom_key->ear_configs[LEFT_KEY].gesture, custom_key->ear_configs[RIGHT_KEY].gesture,
+                custom_key->ear_configs[LEFT_KEY].operation, custom_key->ear_configs[RIGHT_KEY].operation);
 
-    // 目前暂时只支持对MFB按键 单击/双击/三击/长按的配置
-    if (custom_key->gesture == KEY_DOUBLECLICK_EVENT || custom_key->gesture == KEY_TRIPLECLICK_EVENT || custom_key->gesture == KEY_CLICK_EVENT)
+    for (uint8_t i = 0; i < 2; i++) // i=0: 左耳, i=1: 右耳
     {
-        // user_key_set_click_mode(MFB_KEY, (key_event)custom_key->gesture, (WearSdkKeyOperation)custom_key->operation);//zhc todo 重新定义按键
-        g_custom_key.is_set_success = true;
-    }
-    else if (custom_key->gesture == KEY_LONGPRESS_EVENT)
-    {
-        // user_key_set_long_mode(MFB_KEY, (key_event)custom_key->gesture, (WearSdkKeyOperation)custom_key->operation);//zhc todo 重新定义按键
-        g_custom_key.is_set_success = true;
+        user_key_ear_type ear = (user_key_ear_type)i;
+        key_event gesture = (key_event)custom_key->ear_configs[i].gesture;
+        uint8_t operation = custom_key->ear_configs[i].operation;
+
+        if (gesture == KEY_CLICK_EVENT || gesture == KEY_DOUBLECLICK_EVENT || gesture == KEY_TRIPLECLICK_EVENT)
+        {
+            APP_LOG_DBG(0, "ux_app_module_handle_set_button setting ear=%d gesture=%d operation=%d using user_key_set_click_mode\n", ear, gesture, operation);
+            user_key_set_click_mode(ear, gesture, operation);
+        }
+        else if (gesture == KEY_LONGPRESS_EVENT)
+        {
+            APP_LOG_DBG(0, "ux_app_module_handle_set_button setting ear=%d gesture=%d operation=%d using user_key_set_long_mode\n", ear, gesture, operation);
+            user_key_set_long_mode(ear, gesture, operation);
+        }
+        else
+        {
+            APP_LOG_DBG(0, "ux_app_module_handle_set_button setting ear=%d gesture=%d operation=%d using user_key_set_special_mode\n", ear, gesture, operation);
+            user_key_set_special_mode(ear, gesture, operation);
+        }
     }
 
-    APP_LOG_DBG(0, "ux_app_module_handle_set_button after set \n");
-    ux_app_protocol_manager_printf_user_key_info();
-
+    g_custom_key.is_set_success = true;
     memcpy(ux_app_module_data->module_data, &g_custom_key, ux_app_module_data->len);
-
-    APP_LOG_DBG(0, "ux_app_module_handle_set_button gesture:%d operation:%d\n", custom_key->gesture, custom_key->operation);
     APP_LOG_DUMP(ux_app_module_data->module_data, ux_app_module_data->len);
+
+    ux_app_protocol_manager_printf_user_key_info();
+    // app_user_flash_refresh();for test
 }
 
 // 获取低延迟开关状态
