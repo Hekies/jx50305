@@ -256,10 +256,14 @@ bool ux_app_common_notify_anc_mode(void);
 bool ux_app_common_notify_spatial_sound(void);
 bool ux_app_common_notify_eq_mode(void);
 bool ux_app_common_notify_dynamic_sound(void);
+void ux_app_common_notify_ota_failed(void);
 
 void ux_app_common_ota_transfer_fail(void);
 void ux_app_common_ota_retransmit_timeout(void);
 void ux_app_common_ota_timeout_handler(void);
+
+void ux_app_common_queue_clear(void);
+void ux_app_common_ota_data_recv(uint8_t *buf, uint16_t len);
 
 const char *ux_app_parse_payload_convert_common_eq_mode_to_string(common_eq_mode_e eq_mode);
 const char *ux_app_parse_payload_convert_audio_eq_mode_to_string(EQ_MODE_E eq_mode);

@@ -91,3 +91,7 @@ subdir-ccflags-y += \
 	-Iapps/user/adapter/bt \
     -Iapps/user/adapter/debug
 endif
+
+ifeq ($(SDK_WITH_USER_PROGRAM),1)
+ccflags-y += -Iapps/user/ux/ux_app
+endif

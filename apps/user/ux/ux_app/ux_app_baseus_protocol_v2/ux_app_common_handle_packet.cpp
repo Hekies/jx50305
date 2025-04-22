@@ -34,6 +34,7 @@
 #include "system.h"
 #include "ux_key.h"
 #include "ux_bt.h"
+#include "app_ibrt_customif_cmd.h"
 
 #include "ux_app_protocol_manager.h"
 #include "ux_app_spp_client.h"
@@ -498,6 +499,17 @@ bool ux_app_common_handle_business(bt_bdaddr_t remote, common_packet_format *pkt
     // 遍历每个块
     for (uint8_t i = 0; i < original_block_count; i++)
     {
+
+        // 从耳直接忽略OTA升级流程，状态和数据包均等待主耳同步
+        if ((pkt->blocks[i].target == SEND_FIRMWARE_SIZE_VERSION_EVENT ||
+             pkt->blocks[i].target == FIRMWARE_TRANSFER_PROGRESS_EVENT ||
+             pkt->blocks[i].target == FIRMWARE_TRANSFER_FINISH_EVENT) &&
+            bt_get_tws_role() == TWS_SLAVE_ROLE)
+        {
+            APP_LOG_DBG(0, "OTA_MGR Slave ear ignoring direct OTA message from SPP/GATT: %d", pkt->blocks[i].target);
+            return true;
+        }
+
         memset(&params, 0, sizeof(cmd_params));
         memset(&ux_app_module_data, 0, sizeof(ux_app_module_data_t));
 
@@ -995,4 +1007,307 @@ void ux_app_common_ota_timeout_handler(void)
 
         APP_LOG_DBG(0, "ux_app_common_ota_timeout_handler OTA transfer has been aborted");
     }
+
+    ux_app_protocol_manager_queue_clear();
+}
+
+// OTA从耳失败 主耳主动通知APP
+void ux_app_common_notify_ota_failed(void)
+{
+    APP_LOG_DBG(0, "ux_app_common_notify_ota_failed \n");
+
+    bt_bdaddr_t remote;
+    uint16_t full_packet_len = 0;
+
+    if (ux_app_protocol_manager_is_app_connected(&remote))
+    {
+        common_packet_format pkt;
+        ux_app_module_data_t ux_app_module_data;
+
+#if 0
+        g_ota_info.is_success = false;
+        g_ota_info.is_transfer_success = false;
+        g_ota_info.ota_status = status->status;
+        g_ota_info.need_reply_app = true;
+#endif
+
+        // 设置传输失败标志
+        g_ota_info.is_need_resend = true;
+        g_ota_info.is_transfer_success = false;
+
+        pkt.block_count = 1;
+        ux_app_module_handle_firmware_transfer_progress(remote, (cmd_params *)&g_ota_info, &ux_app_module_data);
+        ux_app_common_build_firmware_transfer_progress(remote, &pkt, &ux_app_module_data);
+
+        uint8_t response_packet[PAYLOAD_MAX_SIZE];
+        ux_app_common_build_rsp(&pkt, response_packet, &full_packet_len);
+        ux_app_protocol_manager_send_data(remote, response_packet, full_packet_len);
+    }
+
+    memset(&g_ota_info, 0, sizeof(ux_app_ota_info_t));
+    ux_app_protocol_manager_ota_reset_env();
+    ux_app_common_queue_clear();
+}
+
+void ux_app_common_ota_data_recv(uint8_t *buf, uint16_t len)
+{
+    if (len < sizeof(uint8_t)) 
+    {
+        APP_LOG_DBG(0, "ux_app_common_ota_data_recv received invalid data length: %d", len);
+        return;
+    }
+
+    ux_app_ota_info_t *recv_ota_info = (ux_app_ota_info_t *)buf;
+    bool is_master = (bt_get_tws_role() == TWS_MASTER_ROLE);
+    APP_LOG_DBG(0, "ux_app_common_ota_data_recv %s len=%d status=%d ", is_master ? "Master" : "Slave", len, recv_ota_info->ota_status);
+
+    switch (recv_ota_info->ota_status)
+    {
+        case OTA_STATUS_START_SUCCESS:
+            if (!is_master)
+            {
+                APP_LOG_DBG(0, "ux_app_common_ota_data_recv Slave received START_SUCCESS");
+
+                // 重置本地OTA状态和环境
+                memset(&g_ota_info, 0, sizeof(ux_app_ota_info_t));
+                ux_app_protocol_manager_ota_reset_env();
+                ux_app_common_queue_clear();
+
+                // 从主耳复制OTA信息(除了ota_buffer)
+                memcpy(&g_ota_info, recv_ota_info, offsetof(ux_app_ota_info_t, ota_buffer));
+
+                if (ux_app_protocol_manager_ota_start(g_ota_info.file_total_size))
+                {
+                    APP_LOG_DBG(0, "ux_app_common_ota_data_recv Slave OTA start success");
+
+                    // 向主耳确认OTA启动成功
+                    g_ota_info.ota_status = OTA_STATUS_START_SUCCESS;
+                    size_t size_without_buffer = offsetof(ux_app_ota_info_t, ota_buffer);
+                    app_ibrt_ota_data_send((uint8_t *)&g_ota_info, size_without_buffer);
+                }
+                else
+                {
+                    APP_LOG_DBG(0, "ux_app_common_ota_data_recv Slave OTA start failed");
+
+                    // 向主耳报告OTA启动失败
+                    g_ota_info.ota_status = OTA_STATUS_START_FAILED;
+                    size_t size_without_buffer = offsetof(ux_app_ota_info_t, ota_buffer);
+                    app_ibrt_ota_data_send((uint8_t *)&g_ota_info, size_without_buffer);
+                }
+            }
+            else
+            {
+                APP_LOG_DBG(0, "ux_app_common_ota_data_recv Master received START_SUCCESS from slave");
+            }
+            break;
+
+        case OTA_STATUS_START_FAILED:
+            if (is_master)
+            {
+                APP_LOG_DBG(0, "ux_app_common_ota_data_recv Master received START_FAILED from slave");
+                ux_app_protocol_manager_notify_ota_failed();
+            }
+
+            // 无论主从都要重置OTA状态
+            g_ota_info.ota_status = recv_ota_info->ota_status;
+            g_ota_info.is_success = false;
+            ux_app_protocol_manager_ota_reset_env();
+            ux_app_common_queue_clear();
+            break;
+
+        case OTA_STATUS_BUSY:
+        case OTA_STATUS_LOW_BATTERY:
+        case OTA_STATUS_PACKET_DISORDER:
+        case OTA_STATUS_DATA_PROCESS_FAILED:
+        case OTA_STATUS_TIMEOUT:
+            if (is_master)
+            {
+                APP_LOG_DBG(0, "ux_app_common_ota_data_recv Master received error status %d from slave", recv_ota_info->ota_status);
+                // 主耳向APP通知失败
+                ux_app_protocol_manager_notify_ota_failed();
+            }
+            else
+            {
+                APP_LOG_DBG(0, "ux_app_common_ota_data_recv Slave received error status %d from master", recv_ota_info->ota_status);
+            }
+
+            // 无论主从都要重置OTA状态
+            g_ota_info.ota_status = recv_ota_info->ota_status;
+            g_ota_info.is_success = false;
+            ux_app_protocol_manager_ota_reset_env();
+            ux_app_common_queue_clear();
+            break;
+
+        case OTA_STATUS_DATA_PROCESS_SUCCESS:
+
+            if (is_master)
+            {
+                APP_LOG_DBG(0, "ux_app_common_ota_data_recv Master received DATA_PROCESS_SUCCESS from slave");
+            }
+            else
+            {
+                APP_LOG_DBG(0, "ux_app_common_ota_data_recv Slave received DATA_PROCESS_SUCCESS from master");
+
+                // 对整个结构体进行判断，只要长度超过基本结构体大小就认为包含数据
+                if (len > offsetof(ux_app_ota_info_t, ota_buffer))
+                {
+                    // 直接使用接收到的ota_buffer和长度
+                    uint16_t data_len = recv_ota_info->ota_buffer.len;
+                    uint16_t current_packet_num = (recv_ota_info->packet_num_h << 8) | recv_ota_info->packet_num_l;
+
+                    APP_LOG_DBG(0, "ux_app_common_ota_data_recv Slave process data_len=%d current_packet_num:%d ", data_len, current_packet_num);
+
+                    // 如果数据长度大于0，才处理OTA数据包
+                    if (data_len > 0)
+                    {
+                        // 处理OTA数据包
+                        if (ux_app_protocol_manager_ota_data(recv_ota_info->ota_buffer.data, data_len))
+                        {
+                            // 更新状态信息
+                            g_ota_info.last_is_left_side = recv_ota_info->is_left_side;
+                            g_ota_info.last_processed_packet_h = recv_ota_info->packet_num_h;
+                            g_ota_info.last_processed_packet_l = recv_ota_info->packet_num_l;
+
+                            g_ota_info.is_left_side = recv_ota_info->is_left_side;
+                            g_ota_info.packet_num_h = recv_ota_info->packet_num_h;
+                            g_ota_info.packet_num_l = recv_ota_info->packet_num_l;
+
+                            g_ota_info.is_ota_transfer = true;
+                            g_ota_info.is_transfer_success = true;
+
+                            // 通知主耳数据包处理成功
+                            g_ota_info.ota_status = OTA_STATUS_DATA_PROCESS_SUCCESS;
+                            size_t size_without_buffer = offsetof(ux_app_ota_info_t, ota_buffer);
+                            app_ibrt_ota_data_send((uint8_t *)&g_ota_info, size_without_buffer);
+
+                            APP_LOG_DBG(0, "ux_app_common_ota_data_recv Slave processed packet %d successfully", current_packet_num);
+                        }
+                        else
+                        {
+                            APP_LOG_DBG(0, "ux_app_common_ota_data_recv Slave failed to process packet %d", current_packet_num);
+
+                            // 处理失败，通知主耳
+                            g_ota_info.ota_status = OTA_STATUS_DATA_PROCESS_FAILED;
+                            g_ota_info.is_success = false;
+
+                            size_t size_without_buffer = offsetof(ux_app_ota_info_t, ota_buffer);
+                            app_ibrt_ota_data_send((uint8_t *)&g_ota_info, size_without_buffer);
+                        }
+                    }
+                    else
+                    {
+                        APP_LOG_DBG(0, "ux_app_common_ota_data_recv Slave received status update without OTA data");
+                    }
+                }
+                else
+                {
+                    APP_LOG_DBG(0, "ux_app_common_ota_data_recv Slave received basic status update");
+                }
+            }
+            break;
+
+        case OTA_STATUS_VERIFY_SUCCESS:
+            if (!is_master)
+            {
+                APP_LOG_DBG(0, "ux_app_common_ota_data_recv Slave received VERIFY_SUCCESS");
+
+                // 从耳进行自己的固件验证
+                if (ux_app_protocol_manager_ota_verify())
+                {
+                    APP_LOG_DBG(0, "ux_app_common_ota_data_recv Slave verify success");
+
+                    // 更新状态并通知主耳
+                    g_ota_info.ota_status = OTA_STATUS_VERIFY_SUCCESS;
+                    g_ota_info.is_success = true;
+
+                    size_t size_without_buffer = offsetof(ux_app_ota_info_t, ota_buffer);
+                    app_ibrt_ota_data_send((uint8_t *)&g_ota_info, size_without_buffer);
+                }
+                else
+                {
+                    APP_LOG_DBG(0, "ux_app_common_ota_data_recv Slave verify failed");
+
+                    // 更新状态并通知主耳
+                    g_ota_info.ota_status = OTA_STATUS_VERIFY_FAILED;
+                    g_ota_info.is_success = false;
+
+                    size_t size_without_buffer = offsetof(ux_app_ota_info_t, ota_buffer);
+                    app_ibrt_ota_data_send((uint8_t *)&g_ota_info, size_without_buffer);
+                }
+            }
+            else
+            {
+                APP_LOG_DBG(0, "ux_app_common_ota_data_recv Master received VERIFY_SUCCESS from slave");
+            }
+            break;
+
+        case OTA_STATUS_VERIFY_FAILED:
+            if (is_master)
+            {
+                APP_LOG_DBG(0, "ux_app_common_ota_data_recv Master received VERIFY_FAILED from slave");
+                // 主耳向APP通知失败
+                ux_app_protocol_manager_notify_ota_failed();
+
+                // 重置OTA状态
+                g_ota_info.ota_status = recv_ota_info->ota_status;
+                g_ota_info.is_success = false;
+                ux_app_protocol_manager_ota_reset_env();
+                ux_app_common_queue_clear();
+            }
+            break;
+
+        case OTA_STATUS_APPLY_SUCCESS:
+            if (!is_master)
+            {
+                APP_LOG_DBG(0, "ux_app_common_ota_data_recv Slave received APPLY_SUCCESS");
+
+                // 从耳应用固件
+                if (ux_app_protocol_manager_ota_apply())
+                {
+                    APP_LOG_DBG(0, "ux_app_common_ota_data_recv Slave apply success");
+
+                    // 更新状态并通知主耳
+                    g_ota_info.ota_status = OTA_STATUS_APPLY_SUCCESS;
+                    g_ota_info.is_success = true;
+
+                    size_t size_without_buffer = offsetof(ux_app_ota_info_t, ota_buffer);
+                    app_ibrt_ota_data_send((uint8_t *)&g_ota_info, size_without_buffer);
+                }
+                else
+                {
+                    APP_LOG_DBG(0, "ux_app_common_ota_data_recv Slave apply failed");
+
+                    // 更新状态并通知主耳
+                    g_ota_info.ota_status = OTA_STATUS_APPLY_FAILED;
+                    g_ota_info.is_success = false;
+
+                    size_t size_without_buffer = offsetof(ux_app_ota_info_t, ota_buffer);
+                    app_ibrt_ota_data_send((uint8_t *)&g_ota_info, size_without_buffer);
+                }
+            }
+            else
+            {
+                // 记录从耳应用成功，准备重启
+                APP_LOG_DBG(0, "ux_app_common_ota_data_recv Master received APPLY_SUCCESS from slave");
+            }
+            break;
+
+        case OTA_STATUS_APPLY_FAILED:
+            if (is_master)
+            {
+                APP_LOG_DBG(0, "ux_app_common_ota_data_recv Master received APPLY_FAILED from slave");
+                // 主耳向APP通知失败
+                ux_app_protocol_manager_notify_ota_failed();
+
+                // 重置OTA状态
+                g_ota_info.ota_status = recv_ota_info->ota_status;
+                g_ota_info.is_success = false;
+                ux_app_protocol_manager_ota_reset_env();
+                ux_app_common_queue_clear();
+            }
+            break;
+
+        default:
+            break;
+        }
 }

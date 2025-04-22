@@ -62,19 +62,22 @@ bool ux_app_protocol_manager_is_app_connected(bt_bdaddr_t *addr);
 bool ux_app_protocol_manager_is_in_call(void);
 void ux_app_protocol_manager_printf_user_key_info(void);
 void ux_app_protocol_manager_reverse_addr(uint8_t *addr);
-void ux_app_protocol_manager_ota_timeout_handler(void);
+void ux_app_protocol_manager_queue_clear(void);
 
 bool ux_app_protocol_manager_notify_battery_level(void);
 bool ux_app_protocol_manager_notify_anc_mode(void);
 bool ux_app_protocol_manager_notify_spatial_sound(void);
 bool ux_app_protocol_manager_notify_eq_mode(void);
 bool ux_app_protocol_manager_notify_dynamic_sound(void);
+void ux_app_protocol_manager_notify_ota_failed(void);
 
 bool ux_app_protocol_manager_ota_start(uint32_t total_size);
 bool ux_app_protocol_manager_ota_data(uint8_t *data, uint32_t length);
 bool ux_app_protocol_manager_ota_verify(void);
 bool ux_app_protocol_manager_ota_apply(void);
 bool ux_app_protocol_manager_ota_reset_env(void);
+void ux_app_protocol_manager_ota_data_recv(uint8_t *buf, uint16_t len);
+void ux_app_protocol_manager_ota_timeout_handler(void);
 
 #ifdef __cplusplus
 }

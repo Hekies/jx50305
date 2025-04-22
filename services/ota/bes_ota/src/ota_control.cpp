@@ -26,6 +26,9 @@
 #include "hal_aud.h"
 #include "btapp.h"
 #include "watchdog.h"
+#ifdef SDK_WITH_USER_PROGRAM
+#include "ux_app_protocol_manager.h"
+#endif
 
 #ifdef __IAG_BLE_INCLUDE__
 #include "bluetooth_ble_api.h"
@@ -3082,6 +3085,7 @@ void ota_start(void)
     }
 }
 
+#ifndef SDK_WITH_USER_PROGRAM
 void ota_data_check_image_crc_handler(bool ret)
 {
     errOtaCode = ret;
@@ -3099,6 +3103,27 @@ void ota_data_check_image_crc_handler(bool ret)
         ota_send_rsp_handle(OTA_RSP_RESULT, (uint8_t *)&ret, 1, APP_TWS_CMD_OTA_IMAGE_CRC_CMD);
     }
 }
+#else
+// 使用私有协议不需要回复bes app
+void ota_data_check_image_crc_handler(bool ret)
+{
+    errOtaCode = ret;
+    if (ret)
+    {
+        LOG_D("OTA_DBG Whole image verification pass.");
+        // BES流程回会复app导致死机
+        //  ota_send_rsp_handle(OTA_RSP_RESULT, (uint8_t *)&ret, 1, APP_TWS_CMD_OTA_IMAGE_CRC_CMD);
+        ota_control_env.isPendingForReboot = true;
+    }
+    else
+    {
+        LOG_D("OTA_DBG Whole image verification failed.");
+        // ibrt_ota_send_result_response(false);
+        Bes_exit_ota_state();
+        // ota_send_rsp_handle(OTA_RSP_RESULT, (uint8_t *)&ret, 1, APP_TWS_CMD_OTA_IMAGE_CRC_CMD);
+    }
+}
+#endif
 
 void ota_data_reception_done(void)
 {
@@ -3918,16 +3943,12 @@ uint32_t ota_bin_breakpoint_update(uint32_t breakpoint)
 /*整个组合固件(best1502p.bin和arm_cmse.bin)的处理机制依靠blockid来区分和处理不同的固件部分。系统会根据header中的信息动态调整写入位置和处理方式，确保每个固件
 都被正确写入相应的flash区域，并进行适当的安全处理(如解密)。最后通过CRC校验确保所有固件的完整性，实现安全可靠的固件更新。*/
 
-#if 0//zhc todo 待ota patch合入
-
 static uint8_t header_buffer[256] = {0}; // 用于存储不完整的header
 static uint32_t header_buffer_len = 0;   // 当前header缓冲区中的数据长度
-#endif
 
 // 初始ota环境
 bool ota_process_start(uint32_t totalSize)
 {
-#if 0
     // totalSize 是原始的固件大小，包含256字节的header
     if (totalSize == 0 || totalSize > MAX_IMAGE_SIZE)
     {
@@ -3985,15 +4006,11 @@ bool ota_process_start(uint32_t totalSize)
 
     LOG_D("OTA_DBG INFO: ota start success, totalSize=%d", totalSize);
     return true;
-#else
-    return true;//zhc todo 待ota patch合入
-#endif
 }
 
 // 参考_combo_bin_package_handler 处理每一包数据
 bool ota_process_data(uint8_t *data, uint32_t length)
 {
-#if 0
     if (!data || length == 0 || !ota_control_env.dataBufferForBurning)
     {
         LOG_D("OTA_DBG ERROR: data is NULL or length is 0 or buffer not initialized");
@@ -4003,9 +4020,20 @@ bool ota_process_data(uint8_t *data, uint32_t length)
 
     if (!ota_is_in_progress())
     {
-        LOG_D("OTA_DBG ERROR: ota is not in progress");
+        LOG_D("OTA_DBG ERROR: OTA is not in progress");
         return false;
     }
+
+#if 0 // 调试使用
+    //按每16字节为一组dump数据
+    APP_LOG_DBG(0, "OTA_DBG process data (%d bytes):", length);
+    for (uint32_t offset = 0; offset < length; offset += 16)
+    {
+        uint32_t line_size = ((offset + 16) <= length) ? 16 : (length - offset);
+        APP_LOG_DBG(0, "Data[%03d-%03d]:", offset, offset + line_size - 1);
+        APP_LOG_DUMP(&data[offset], line_size);
+    }
+#endif
 
     LOG_D("OTA_DBG INFO: ota process data, length=%d", length);
 
@@ -4048,6 +4076,18 @@ bool ota_process_data(uint8_t *data, uint32_t length)
             }
 
             LOG_D("OTA_DBG Complete header collected, parsing now");
+
+#if 0 // 调试使用
+      // 按每16字节为一组dump数据 header_buffer
+            APP_LOG_DBG(0, "OTA_DBG header data (%d bytes):", header_buffer_len);
+            for (uint32_t offset = 0; offset < header_buffer_len; offset += 16)
+            {
+                uint32_t line_size = ((offset + 16) <= header_buffer_len) ? 16 : (header_buffer_len - offset);
+                APP_LOG_DBG(0, "Header[%03d-%03d]:", offset, offset + line_size - 1);
+                APP_LOG_DUMP(&header_buffer[offset], line_size);
+            }
+#endif
+
             status = _combo_bin_start_load(header_buffer, &header_size);
             if (OTA_COMBO_PROCESS_SUCCESS == status)
             {
@@ -4210,7 +4250,6 @@ bool ota_process_data(uint8_t *data, uint32_t length)
     // 增加 这里可能涉及到cmse set这个接口分配空间
     ota_control_env.offsetInFlashOfCurrentSegment = ota_control_env.offsetInFlashToProgram;
     ota_control_env.offsetOfImageOfCurrentSegment = ota_control_env.alreadyReceivedDataSizeOfImage;
-#endif //zhc todo 待ota patch合入
 
     return true;
 }
@@ -4218,7 +4257,6 @@ bool ota_process_data(uint8_t *data, uint32_t length)
 // 校验固件
 bool ota_process_verify(void)
 {
-#if 0
     if (!ota_is_in_progress())
     {
         LOG_D("OTA_DBG ERROR: OTA is not in progress");
@@ -4262,16 +4300,11 @@ bool ota_process_verify(void)
     }
 
     return verifyResult;
-#else
-    return true;//zhc todo 待ota patch合入
-
-#endif
 }
 
 // 应用固件
 bool ota_process_apply(void)
 {
-#if 0
     if (!ota_is_in_progress())
     {
         LOG_D("OTA_DBG ERROR: OTA is not in progress");
@@ -4289,14 +4322,14 @@ bool ota_process_apply(void)
     ota_update_info();
     nv_record_combo_bin_clear_info();
     ota_check_and_reboot_to_use_new_image();
-#endif // zhc todo 待ota patch合入
 
     return true;
 }
 
 bool ota_process_reset_env(void)
 {
-#if 0
+    LOG_D("OTA_DBG INFO: Resetting OTA environment");
+    
     if (!ota_is_in_progress())
     {
         LOG_D("OTA_DBG ERROR: OTA is not in progress");
@@ -4305,7 +4338,6 @@ bool ota_process_reset_env(void)
 
     LOG_D("OTA_DBG INFO: Resetting OTA environment");
     ota_control_reset_env(false);
-#endif // zhc todo 待ota patch合入
 
     return true;
 }

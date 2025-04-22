@@ -89,3 +89,7 @@ endif
 #ifeq ($(AI_OTA),1)
 subdir-ccflags-y += -Iservices/ota/ai_ota
 #endif
+
+ifeq ($(SDK_WITH_USER_PROGRAM),1)
+ccflags-y += -Iapps/user/ux/ux_app
+endif

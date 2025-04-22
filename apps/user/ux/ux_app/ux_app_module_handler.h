@@ -83,6 +83,31 @@ typedef enum ux_app_ear_side
     UX_APP_EAR_SIDE_BOTH = 0x02,  // 双耳
 } ux_app_ear_side_e;
 
+// OTA状态码
+typedef enum
+{
+    OTA_STATUS_BEGIN,
+
+    OTA_STATUS_START_SUCCESS, // OTA启动成功
+    OTA_STATUS_START_FAILED,  // OTA启动失败
+
+    OTA_STATUS_DATA_PROCESS_FAILED,  // 数据处理失败
+    OTA_STATUS_DATA_PROCESS_SUCCESS, // 数据处理成功
+
+    OTA_STATUS_VERIFY_FAILED,  // 验证失败
+    OTA_STATUS_VERIFY_SUCCESS, // 验证成功
+
+    OTA_STATUS_APPLY_FAILED,  // 应用固件失败
+    OTA_STATUS_APPLY_SUCCESS, // 应用固件成功
+
+    OTA_STATUS_TIMEOUT,         // OTA超时
+    OTA_STATUS_BUSY,            // 耳机忙(通话/音乐播放)
+    OTA_STATUS_LOW_BATTERY,     // 电量低
+    OTA_STATUS_PACKET_DISORDER, // 包序号乱序
+
+    OTA_STATUS_END,
+} ux_app_ota_status_e;
+
 // 耳机版本号
 typedef struct
 {
@@ -246,6 +271,7 @@ typedef struct
     bool is_need_resend;      // 是否需要重传
     bool is_left_side;        // 左右耳标识
     bool need_reply_app;      // 是否需要回复给App
+    uint8_t ota_status;       // OTA状态
     uint8_t version_h;
     uint8_t version_l;
     uint8_t packet_num_h;            // 用于正常的收包成功

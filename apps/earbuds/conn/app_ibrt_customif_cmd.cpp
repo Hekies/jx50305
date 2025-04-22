@@ -21,6 +21,7 @@
 
 #ifdef SDK_WITH_USER_PROGRAM
 #include "bt.h"
+#include "ux_app_protocol_manager.h"
 #endif
 
 #if defined(IBRT)
@@ -63,6 +64,14 @@ static const app_tws_cmd_instance_t g_ibrt_custom_cmd_handler_table[]=
         app_ibrt_cmd_rsp_timeout_handler_null,               app_ibrt_cmd_rsp_handler_null
     },
 #endif
+
+    {
+        APP_IBRT_CUSTOM_CMD_OTA_DATA_SYNC, 						"TWS_CMD_OTA_DATA_SYNC",
+        app_ibrt_ota_data_send,
+        app_ibrt_ota_data_recv,							     0,
+        app_ibrt_custom_cmd_rsp_timeout_handler_null,			app_ibrt_custom_cmd_rsp_handler_null
+    },
+
 #endif
 };
 
@@ -119,4 +128,17 @@ static void app_ibrt_customif_test2_cmd_send_tx_done_handler(uint16_t cmdcode, u
 {
     TRACE(1, "%s", __func__);
 }
+
+void app_ibrt_ota_data_send(uint8_t *ptrData, uint16_t length)
+{
+    APP_LOG_DBG(0, "app_ibrt_ota_data_send: Sending %d bytes OTA data to peer", length);
+    app_ibrt_send_cmd_without_rsp(APP_IBRT_CUSTOM_CMD_OTA_DATA_SYNC, ptrData, length);
+}
+
+void app_ibrt_ota_data_recv(uint16_t rsp_seq, uint8_t *ptrData, uint16_t length)
+{
+    APP_LOG_DBG(0, "app_ibrt_ota_data_recv: Received %d bytes OTA data from peer", length);
+    ux_app_protocol_manager_ota_data_recv(ptrData, length);
+}
+
 #endif /* IBRT */

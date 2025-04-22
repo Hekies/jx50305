@@ -35,6 +35,8 @@
 #include "system.h"
 #include "ux_key.h"
 #include "ota_control.h"
+#include "app_ibrt_customif_cmd.h"
+#include "app_ble.h"
 
 #include "ux_app_protocol_manager.h"
 #include "ux_app_spp_client.h"
@@ -322,6 +324,11 @@ bool ux_app_protocol_manager_notify_dynamic_sound(void)
     return ux_app_common_notify_dynamic_sound();
 }
 
+void ux_app_protocol_manager_notify_ota_failed(void)
+{
+    ux_app_common_notify_ota_failed();
+}
+
 // 是否在通话中
 bool ux_app_protocol_manager_is_in_call(void)
 {
@@ -420,5 +427,21 @@ bool ux_app_protocol_manager_ota_reset_env(void)
 
 void ux_app_protocol_manager_ota_timeout_handler(void)
 {
+
+    g_ota_info.is_need_resend = true;
+    g_ota_info.ota_status = OTA_STATUS_TIMEOUT;
+    size_t size_without_buffer = offsetof(ux_app_ota_info_t, ota_buffer);
+
+    app_ibrt_ota_data_send((uint8_t *)&g_ota_info, size_without_buffer);
     ux_app_common_ota_timeout_handler();
+}
+
+void ux_app_protocol_manager_ota_data_recv(uint8_t *buf, uint16_t len)
+{
+    ux_app_common_ota_data_recv(buf, len);
+}
+
+void ux_app_protocol_manager_queue_clear(void)
+{
+    ux_app_common_queue_clear();
 }
