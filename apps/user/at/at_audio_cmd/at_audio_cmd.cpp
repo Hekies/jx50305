@@ -35,8 +35,9 @@
 #ifdef SPEECH_TX_THIRDPARTY_SNDP
 static void app_at_cmd_soundplus(uint8_t *buf, uint8_t len);
 #endif
-
-// static void app_at_cmd_cywee(uint8_t *buf, uint8_t len);
+#ifdef CYWEE_ALGO
+static void app_at_cmd_cywee(uint8_t *buf, uint8_t len);
+#endif
 static void app_at_cmd_set_volume(uint8_t *buf, uint8_t len);
 static void app_at_cmd_set_tmic(uint8_t *buf, uint8_t len);
 static void app_at_cmd_anc(uint8_t *buf, uint8_t len);
@@ -58,7 +59,9 @@ const factory_at_handle_t_p factory_at_audio_cmd_handle_p[]=
 #ifdef SPEECH_TX_THIRDPARTY_SNDP
     {"SOUNDPLUS",                   app_at_cmd_soundplus},
 #endif
-//     {"CYWEE",                       app_at_cmd_cywee},
+#ifdef CYWEE_ALGO
+    {"CYWEE",                       app_at_cmd_cywee},
+#endif
     {"ANC",                         app_at_cmd_anc},
     {"AUDIOMODE",                   app_at_cmd_audiomode},    
     {"FIR",                         app_at_cmd_fir},    
@@ -112,30 +115,30 @@ static void app_at_cmd_soundplus(uint8_t *buf, uint8_t len)
 }
 #endif
 
-// /*
-// AT指令：NT^CYWEE
-// */
-// static void app_at_cmd_cywee(uint8_t *buf, uint8_t len)
-// {
-//     int ret = -1;
-//     AT_TRACE(1, "%s enter", __func__);
+#ifdef CYWEE_ALGO
+/*
+AT指令：NT^CYWEE
+*/
+static void app_at_cmd_cywee(uint8_t *buf, uint8_t len)
+{
+    AT_TRACE(1, "%s enter", __func__);
 
-//     if(app_at_cmd_get_write_read() == AT_CMD_READ)
-//     {
-//         
-//         // app_at_read_cmd_int_reply("CYWEE_LICENSE",ret, AT_CMD_REPLY_OK);
-//     }
-//     else if(app_at_cmd_get_write_read() == AT_CMD_WRITE)
-//     {
-//         AT_TRACE(1, "rx buff:%s", buf);
-//         app_at_write_cmd_reply(AT_CMD_REPLY_ERROR);
-//     }
-//     else
-//     {
-//         app_at_write_cmd_reply(AT_CMD_REPLY_ERROR);
-//         AT_TRACE(0, "%s error", __func__);
-//     }
-// }
+    if(app_at_cmd_get_write_read() == AT_CMD_READ)
+    {
+        app_at_read_cmd_int_reply("CYWEE_LICENSE",user_best_ibrt_struct.cywee_security_state, AT_CMD_REPLY_OK);
+    }
+    else if(app_at_cmd_get_write_read() == AT_CMD_WRITE)
+    {
+        AT_TRACE(1, "rx buff:%s", buf);
+        app_at_write_cmd_reply(AT_CMD_REPLY_ERROR);
+    }
+    else
+    {
+        app_at_write_cmd_reply(AT_CMD_REPLY_ERROR);
+        AT_TRACE(0, "%s error", __func__);
+    }
+}
+#endif
 
 /*
 AT指令：NT^SET_VOLUME

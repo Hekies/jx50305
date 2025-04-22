@@ -179,6 +179,9 @@ typedef struct
     bool baseus_box_tws_pair;
 #endif /*BOX_V3_BASEUS*/
     int dolby_dec;
+#ifdef CYWEE_ALGO
+    int cywee_security_state;
+#endif
 } APP_COMMON_VALUE;
 
 extern APP_COMMON_VALUE user_best_ibrt_struct;

@@ -341,6 +341,7 @@ heset_func_api_t customio_func_api = {
 void customio_notify_security_state(int state)
 {
     TRACE(0, "[algo] customio_notify_security_state: %d\n",state);
+    user_best_ibrt_struct.cywee_security_state = state;
 }
 
 /*算法输出 earside 算法数据
