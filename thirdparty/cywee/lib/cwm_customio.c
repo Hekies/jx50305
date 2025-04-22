@@ -17,7 +17,10 @@
 #include "app_ibrt_middleware.h"
 #include "tws_msg_sync.h"
 #include "ux_main.h"
+#include "norflash_api.h"
 
+extern uint32_t __cywee_license_start[];
+extern uint32_t __cywee_license_end[];
 #define CYWEE_LICENSE_SECTION_SIZE 0x1000
 
 /*****************************以下参数需要结合客户选用的方案进行配置***************************************************/
@@ -64,16 +67,10 @@ typedef struct
 //确认cwm_license_data里面是否是固定数据，若是加const
 static CWM_LICENSE_DATA_T cwm_license_data __attribute__((used, section(".__cwm_license_data_table")));
 
+unsigned char SEC_FILE_KEY[92];
 
 int cm__be1__mac_ux1_init(void);
-const unsigned char SEC_FILE_ADDR[92] = {
-    0x23, 0x20, 0x86, 0xae, 0x5c, 0x00, 0x00, 0x00, 0x01, 0x00, 0x0b, 0x02, 0xc5, 0x9a, 0xe5, 0x4c, 
-    0x28, 0xff, 0xcc, 0xd0, 0xc8, 0x04, 0x1a, 0xc3, 0x4f, 0xeb, 0xae, 0x2f, 0xe6, 0x93, 0x8e, 0x27, 
-    0xc8, 0xef, 0x44, 0x13, 0xe2, 0x7e, 0xaa, 0xd4, 0x20, 0x69, 0x57, 0x2a, 0x8c, 0x52, 0x7f, 0x81, 
-    0x67, 0x65, 0x09, 0xda, 0x50, 0xa0, 0xc8, 0xa0, 0xe8, 0xcf, 0x79, 0x2c, 0x6c, 0xae, 0x67, 0x0c, 
-    0xab, 0x50, 0xb6, 0xd3, 0x7c, 0x85, 0x63, 0x06, 0xab, 0x52, 0xb5, 0xd2, 0x6d, 0xa0, 0x10, 0x0d, 
-    0x3a, 0x7f, 0x98, 0x9a, 0x81, 0x93, 0x48, 0x6d, 0x64, 0xe5, 0x06, 0x63, 
-};
+int cm__be1__mac_deinit(void);
 
 /*****************************客户需要实现这个打印接口，方便相关模块可以进行标准格式打印********************************/
 /* 新增轻量级格式化函数 */
@@ -263,26 +260,62 @@ void customio_taskEXIT_CRITICAL(void)
     int_unlock_global(lock);
 }
 
+void cywee_license_init(void)
+{
+	enum NORFLASH_API_RET_T result;
+    uint32_t sector_size = 0;
+    uint32_t block_size = 0;
+    uint32_t page_size = 0;
+	uint32_t lock;
+    enum NORFLASH_API_RET_T res;
+
+    hal_norflash_get_size(HAL_FLASH_ID_0,
+                    NULL,
+                    &block_size,
+                    &sector_size,
+                    &page_size);
+    result = norflash_api_register(NORFLASH_API_MODULE_ID_CYWEE_LICENSE,
+                    HAL_FLASH_ID_0,
+                    ((uint32_t)__cywee_license_start),
+                    (uint32_t)__cywee_license_end - (uint32_t)__cywee_license_start,
+                    block_size,
+                    sector_size,
+                    page_size,
+                    CYWEE_LICENSE_SECTION_SIZE,
+                    NULL
+                    );
+    ASSERT(result == NORFLASH_API_OK,"cywee_license_init: module register failed! result = %d.", result);
+
+	lock = int_lock_global();
+
+    res = norflash_api_read(NORFLASH_API_MODULE_ID_CYWEE_LICENSE, (uint32_t)__cywee_license_start, (uint8_t *)SEC_FILE_KEY, sizeof(SEC_FILE_KEY));
+	TRACE(1, "%s res=%d", __func__, res);
+    int_unlock_global(lock);
+
+    DUMP8("%02x ", SEC_FILE_KEY, sizeof(SEC_FILE_KEY));
+}
+
+
 /*写入算法密钥
 这部分接口的实现和客户实际使用的算法库相关，请在 Cyweemotion FAE 的协助下进行实现
 */
 void customio_listen_pre(void)
 {
     customio_taskENTER_CRITICAL();
-    TRACE(0, "%s---%d", __func__, __LINE__);
-    int ret = 0;
-    ret = cm__be1__mac_ux1_init();
-    TRACE(0, "%s---%d---%d", __func__, __LINE__, ret);
+    cm__be1__mac_ux1_init();
 }
 
 void customio_listen_after(void)
 {
+    cm__be1__mac_deinit();
     customio_taskEXIT_CRITICAL();
 }
+
 void customio_set_security_addr(uint32_t* addr,uint32_t* len)
 {
-    *addr = (uint32_t)SEC_FILE_ADDR;
-    *len = sizeof(SEC_FILE_ADDR);
+    cywee_license_init();
+    *addr = (uint32_t)SEC_FILE_KEY;
+    *len = sizeof(SEC_FILE_KEY);
 }
 
 /*判断主从耳: 左 1 == 主耳 / 右 0 == 从耳

@@ -53,6 +53,7 @@ subdir-ccflags-y +=  \
     -Ibthost/service/bt_app/inc/a2dp_codecs\
     -Iservices/audio_manager\
     -Iapps/user/bt\
+    -Iservices/norflash_api\
     -Ibthost/adapter/inc
 
 ccflags-y +=  \
