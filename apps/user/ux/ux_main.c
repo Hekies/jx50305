@@ -325,10 +325,11 @@ void ux_charge_status_box_update(void)
 void ux_set_battery_level_both(uint8_t local, uint8_t peer)
 {
     uint8_t level;
-    if (local > peer) {
-        level = peer;
-    } else {
+
+    if (local > peer || peer == 0xFF) {
         level = local;
+    } else {
+        level = peer;
     }
 
     if (level > 100) {
