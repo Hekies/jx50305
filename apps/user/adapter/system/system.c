@@ -52,7 +52,7 @@ void system_init(sys_msg_callback_t cb)
 int ux_bt_proactively_reconnect_handle_process(APP_MESSAGE_BODY *msg_body)
 {
 	TRACE(4,"%s tws_conn:%d conn_num:%d access_mode:%d",__func__,ux_bt_get_ibrt_tws_link_connected(),app_bt_count_connected_device(),app_bt_get_curr_access_mode());
-	if (ux_bt_get_ibrt_tws_link_connected() && (app_bt_count_connected_device() == 0) && (app_bt_get_curr_access_mode() != BTIF_BAM_GENERAL_ACCESSIBLE))
+	if (ux_bt_get_ibrt_tws_link_connected() && (app_bt_count_connected_device() == 0) && (app_bt_get_curr_access_mode() != BTIF_BAM_GENERAL_ACCESSIBLE) && ux_external_get_g_ear_event() != UX_CLOSE_BOX_EVENT)
     {
         ux_bt_proactively_reconnect_timer_start();
     } else {
