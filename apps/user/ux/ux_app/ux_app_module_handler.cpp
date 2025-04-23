@@ -39,6 +39,7 @@
 #include "adapter_audio.h"
 #include "stdlib.h"
 #include "app_ibrt_customif_cmd.h"
+#include "ux_tone.h"
 
 #include "ux_app_protocol_manager.h"
 #include "ux_app_spp_client.h"
@@ -1144,6 +1145,7 @@ void ux_app_module_handle_set_find_earbuds(bt_bdaddr_t remote, cmd_params *param
         if (ear_side == UX_EAR_SIDE_LEFT)
         {
             // TODO 调用耳机查找功能接口
+            ux_tone_sound_where_play(find_earbuds->is_start);
         }
         else if (ear_side == UX_EAR_SIDE_RIGHT)
         {
@@ -1159,11 +1161,13 @@ void ux_app_module_handle_set_find_earbuds(bt_bdaddr_t remote, cmd_params *param
         else if (ear_side == UX_EAR_SIDE_RIGHT)
         {
             // TODO 调用耳机查找功能接口
+            ux_tone_sound_where_play(find_earbuds->is_start);
         }
     }
     else if (find_earbuds->ear_side == UX_APP_EAR_SIDE_BOTH)
     {
         // TODO 调用耳机查找功能接口
+        ux_tone_sound_where_play(find_earbuds->is_start);
     }
 
     g_find_earbuds.is_set_success = true;
