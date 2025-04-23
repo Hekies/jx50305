@@ -389,7 +389,7 @@ void capsensor_setup_cfg(struct CAPSENSOR_CFG_T * cap_cfg)
     value &= ~CDC_SAR_P_MODE_REG;
     capsensorif_reg_write(CAP_REG_01, value);
 
-    hal_sys_timer_delay(US_TO_TICKS(20*(cap_cfg->ch_num+1))); // one ch:1/600K * 10 = 16.7us
+    hal_sys_timer_delay(US_TO_TICKS(50*(cap_cfg->ch_num+1))); // one ch:1/600K * 10 = 16.7us
     hal_capsensor_cap_ch_cin_write();
     capsensorif_reg_read(CAP_REG_01, &value);
     value &= ~CDC_SAR_P_MODE_DR;
