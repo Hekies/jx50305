@@ -97,7 +97,7 @@ bool ux_peer_addr_check_null(bt_bdaddr_t *addr)
 }
 #endif
 
-#ifdef BOX_V3_BASEUS
+#if defined(PRODUCT_PM136)
 bool touch_test_isRun = false;
 void factory_touch_test(uint8_t key_event)
 {
@@ -140,10 +140,10 @@ void factory_touch_test(uint8_t key_event)
 }
 #endif
 
+#if defined(PRODUCT_PM136)
 static bool box_cmd_handle(BOX_ANALYSIS_TYPE_T receive_cmd, uint8_t *data, uint8_t *len)
 {
     uint8_t state = 0;
-#ifdef BOX_V3_BASEUS
     switch(receive_cmd.cmd) {
         case BOX_UART_VHOUSE_CMD_OPEN_WINDOW:
             if (ux_box_lowbattery_poweroff) {
@@ -324,7 +324,13 @@ static bool box_cmd_handle(BOX_ANALYSIS_TYPE_T receive_cmd, uint8_t *data, uint8
         default:
             break;
     }
+    return true;
+}
 #else
+static bool box_cmd_handle(BOX_ANALYSIS_TYPE_T receive_cmd, uint8_t *data, uint8_t *len)
+{
+    uint8_t state = 0;
+
     switch(receive_cmd.cmd) {
         case BOX_UART_OPEN:
             if (ux_box_lowbattery_poweroff) {
@@ -403,20 +409,6 @@ static bool box_cmd_handle(BOX_ANALYSIS_TYPE_T receive_cmd, uint8_t *data, uint8
             *data = ux_get_battery_level_local();
             *len = 1;
             break;
-#ifdef PRODUCT_LAVA
-        case BOX_UART_CHECK_BATT_FULL:
-            if (ux_get_charge_full_soc() >= 98 || ux_get_charge_full_state())
-            {
-                *data = 1;
-            }
-            else
-            {
-                *data = 0;
-            }
-            *len = 1;
-            BOX_TRACE(0, "current_soc %d charge_full:%d", ux_get_charge_full_soc(), ux_get_charge_full_state());
-            break;
-#endif
         case BOX_UART_POWEROFF:
             ux_box_lowbattery_poweroff = true;
             *data = ux_get_battery_level_local();
@@ -440,25 +432,7 @@ static bool box_cmd_handle(BOX_ANALYSIS_TYPE_T receive_cmd, uint8_t *data, uint8
             *len = 6;
             break;
         case BOX_UART_SET_MAC:
-#ifdef PRODUCT_LAVA
-            if (ux_peer_addr_check_null((bt_bdaddr_t *)receive_cmd.data))
-            {
-                BOX_TRACE(0, "peer addr is null");
-                *data = 0xff;
-                *len = 1;
-                break;
-            }
-            DUMP8("%02x ", nv_record_get_ibrt_peer_addr(), BT_ADDR_OUTPUT_PRINT_NUM);
-            // DUMP8("%02x ", (bt_bdaddr_t *)receive_cmd.data, sizeof(bt_bdaddr_t));
-            if(!strncmp((const char *)nv_record_get_ibrt_peer_addr(), (const char *)receive_cmd.data, sizeof(bt_bdaddr_t)))
-            {
-                BOX_TRACE(0, "peer addr is same");
-                *data = 0xff;
-                *len = 1;
-                break;  
-            }
-            ux_set_record_peeraddr(true);
-#endif
+
             if (ux_get_ear_side() == UX_EAR_SIDE_LEFT) {
                 bt_set_tws_mac_address(TWS_SLAVE_ROLE, receive_cmd.data);
             } else {
@@ -476,10 +450,12 @@ static bool box_cmd_handle(BOX_ANALYSIS_TYPE_T receive_cmd, uint8_t *data, uint8
             return false;
             break;
     }
-#endif
+
     return true;
 }
+#endif
 
+#if defined(PRODUCT_PM136)
 static bool fac_cmd_handle(BOX_ANALYSIS_TYPE_T receive_cmd, uint8_t *data, uint8_t *len)
 {
     TRACE(0, "fac_cmd_handle");
@@ -488,7 +464,6 @@ static bool fac_cmd_handle(BOX_ANALYSIS_TYPE_T receive_cmd, uint8_t *data, uint8
     static uint8_t CALIB_WEAR_STATUS = 0;
     uint8_t mic = 0;
     switch(receive_cmd.cmd) {
-#ifdef BOX_V3_BASEUS
         case FACTORY_UART_GET_RIGHT_LEFT_ADDR_AND_TWS_ADDR:
             *(data + BOX_ACK_DATA_POS) = receive_cmd.side;
             ux_bt_get_bt_mac_addr(data + BOX_ACK_DATA_POS+1);
@@ -748,7 +723,21 @@ static bool fac_cmd_handle(BOX_ANALYSIS_TYPE_T receive_cmd, uint8_t *data, uint8
 #endif
             *len = 1;
             break;
+
+
+        default:
+            return false;
+            break;
+    }
+    return true;
+}
 #else
+static bool fac_cmd_handle(BOX_ANALYSIS_TYPE_T receive_cmd, uint8_t *data, uint8_t *len)
+{
+    TRACE(0, "fac_cmd_handle");
+    TRACE(0, "cmd: %02X \r\nreceive_data:",receive_cmd.cmd);
+    DUMP8("%02x ", receive_cmd.data, receive_cmd.len);
+    switch(receive_cmd.cmd) {
         case FACTORY_UART_DUT_CMD:
             system_event_send(UX_DUT_EVENT);
             *data = 0x7d;
@@ -787,15 +776,16 @@ static bool fac_cmd_handle(BOX_ANALYSIS_TYPE_T receive_cmd, uint8_t *data, uint8
             *data = 0x7d;
             *len = 1;
             break;
-#endif
+
         default:
             return false;
             break;
     }
     return true;
 }
+#endif
 
-#ifndef BOX_V3_BASEUS
+#ifndef PRODUCT_PM136
 static bool faclog_cmd_handle(BOX_ANALYSIS_TYPE_T receive_cmd, uint8_t *data, uint8_t *len)
 {
     switch(receive_cmd.cmd) {
@@ -823,6 +813,7 @@ static bool faclog_cmd_handle(BOX_ANALYSIS_TYPE_T receive_cmd, uint8_t *data, ui
 }
 #endif
 
+#ifdef PRODUCT_PM136
 void ux_receive_from_box(uint8_t *data, uint8_t lenth)
 {
     BOX_ANALYSIS_TYPE_T receive_box;
@@ -834,27 +825,22 @@ void ux_receive_from_box(uint8_t *data, uint8_t lenth)
         uint8_t len = 0;
         bool result = false;
 
-#ifdef BOX_V3_BASEUS
         send_box.id = receive_box.id;
-#endif
         send_box.cmd = receive_box.cmd;
         send_box.side = (ux_get_ear_side() == UX_EAR_SIDE_LEFT) ? SIDE_LEFT : SIDE_RIGHT;
         send_box.len = 0;
         send_box.data = pdata;
 
-#ifdef BOX_V3_BASEUS
         BOX_TRACE(0, "ux_receive_from_box id:[0x%02x], cmd:[0x%02x], side:[0x%02x], len:[0x%02x]", receive_box.id, receive_box.cmd, receive_box.side, receive_box.len);
         BOX_TRACE(0, "send_box.side side:[0x%02x]", send_box.side);
-#else
-        BOX_TRACE(0, "ux_receive_from_box 0x%2x, 0x%2x, 0x%2x", receive_box.cmd, receive_box.side, receive_box.len);
-#endif
+
         if (receive_box.side == 0 || receive_box.cmd == 0) {
             return;
         }
         
         if (receive_box.cmd >= BOX_UART_CMD_START && receive_box.cmd <= BOX_UART_CMD_END) {
             if (receive_box.side != send_box.side) {
-                // return;
+                //return;
             }
             result = box_cmd_handle(receive_box, send_box.data, &send_box.len);
         } else if (receive_box.cmd >= FACTORY_UART_CMD_START && receive_box.cmd <= FACTORY_UART_CMD_END) {
@@ -863,35 +849,81 @@ void ux_receive_from_box(uint8_t *data, uint8_t lenth)
             }
             result = fac_cmd_handle(receive_box, send_box.data, &send_box.len);
         }
-#ifndef BOX_V3_BASEUS
-        else if (receive_box.cmd >= FACTORY_LOG_UART_CMD_START && receive_box.cmd <= FACTORY_LOG_UART_CMD_END) {
-            result = faclog_cmd_handle(receive_box, send_box.data, &send_box.len);
-        }
-#endif
+
         if (result == false) {
             return;
         }
         ux_box_data_code_handle(buf, &len, send_box);
-#ifdef BOX_V3_BASEUS  
+
         if(app_at_cmd_get_source() == AT_SOURCE_PATH_SPP)
         {
             send_msg_to_spp(buf, len);
             app_at_cmd_set_source(AT_SOURCE_PATH_UART);
             return;
         }
-#endif
+
         ux_send_to_box(buf, len);
     } else {
-#ifdef BOX_V3_BASEUS  
+
         if(app_at_cmd_get_source() == AT_SOURCE_PATH_SPP)
         {
             return;
         }
-#endif
+
         app_at_cmd_receive(AT_SOURCE_PATH_UART, data, lenth);
     }
 }
+#else
+void ux_receive_from_box(uint8_t *data, uint8_t lenth)
+{
+    BOX_ANALYSIS_TYPE_T receive_box;
+    BOX_ERROE_CODE_T ret = ux_box_data_decode_handle(data, lenth, &receive_box);
+    if (ret == BOX_CMD_OK) {
+        BOX_ANALYSIS_TYPE_T send_box;
+        uint8_t buf[150];
+        uint8_t pdata[150];
+        uint8_t len = 0;
+        bool result = false;
 
+        send_box.cmd = receive_box.cmd;
+        send_box.side = (ux_get_ear_side() == UX_EAR_SIDE_LEFT) ? SIDE_LEFT : SIDE_RIGHT;
+        send_box.len = 0;
+        send_box.data = pdata;
+
+
+        BOX_TRACE(0, "ux_receive_from_box 0x%2x, 0x%2x, 0x%2x", receive_box.cmd, receive_box.side, receive_box.len);
+
+        if (receive_box.side == 0 || receive_box.cmd == 0) {
+            return;
+        }
+        
+        if (receive_box.cmd >= BOX_UART_CMD_START && receive_box.cmd <= BOX_UART_CMD_END) {
+            if (receive_box.side != send_box.side) {
+                return;
+            }
+            result = box_cmd_handle(receive_box, send_box.data, &send_box.len);
+        } else if (receive_box.cmd >= FACTORY_UART_CMD_START && receive_box.cmd <= FACTORY_UART_CMD_END) {
+            if (receive_box.side != send_box.side) {
+                receive_box.side = send_box.side;
+            }
+            result = fac_cmd_handle(receive_box, send_box.data, &send_box.len);
+        }
+
+        else if (receive_box.cmd >= FACTORY_LOG_UART_CMD_START && receive_box.cmd <= FACTORY_LOG_UART_CMD_END) {
+            result = faclog_cmd_handle(receive_box, send_box.data, &send_box.len);
+        }
+
+        if (result == false) {
+            return;
+        }
+        ux_box_data_code_handle(buf, &len, send_box);
+
+        ux_send_to_box(buf, len);
+    } else {
+        app_at_cmd_receive(AT_SOURCE_PATH_UART, data, lenth);
+    }
+}
+#endif
 void ux_box_init(void)
 {
     UART_OPERATE_T uart_op;

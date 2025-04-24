@@ -156,7 +156,7 @@ void dolby_audio_alog_process(uint8_t* buf, uint32_t len)
 	spatial_audio_convert_32bit_to_24bit((int32_t*)buf, (int32_t*)buf, len);
 }
 
-#if defined(SDK_WITH_USER_PROGRAM) && defined(PRODUCT_PM136)
+#if defined(SDK_WITH_USER_PROGRAM) && (defined(PRODUCT_PM136) || defined(PRODUCT_BO1165))
 void example_set_dolby_mode_cfg(uint8_t mode)
 {
 	if (!audio_get_dolby_init_state())

@@ -265,7 +265,7 @@ void user_audio_set_aps_enable(uint8_t is_enable);
 uint8_t user_audio_get_aps_enable(void);
 uint8_t audio_set_a2dp_volume_default(uint8_t cur_volume, uint8_t device_id);
 
-#if defined(SDK_WITH_USER_PROGRAM) && defined(PRODUCT_PM136)
+#if defined(SDK_WITH_USER_PROGRAM) && (defined(PRODUCT_PM136) || defined(PRODUCT_BO1165))
 void dynamic_audio_set_running(bool set_one_time);
 bool dynamic_audio_get_running(void);
 #endif

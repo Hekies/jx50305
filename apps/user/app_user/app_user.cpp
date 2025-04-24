@@ -582,7 +582,7 @@ void app_user_audio_default_cfg(void)
     user_data.dynamic_onff = (0xFF == user_data.dynamic_onff) ? SWITCH_ON : user_data.dynamic_onff;
     user_data.dynamic_level = (0xFF == user_data.dynamic_level) ? DYNAMIC_LEVEL_DEFAULT : user_data.dynamic_level;
     user_data.surrond_switch = (0xFF == user_data.surrond_switch) ? SWITCH_OFF : user_data.surrond_switch;
-#if defined(SDK_WITH_USER_PROGRAM) && defined(PRODUCT_PM136)
+#if defined(SDK_WITH_USER_PROGRAM) && (defined(PRODUCT_PM136) || defined(PRODUCT_BO1165))
     user_data.dynamic_audio_mode = (0xFF == user_data.dynamic_audio_mode) ? AUDIO_DYNAMIC_MODE_BASS : user_data.dynamic_audio_mode;
 #endif
     user_data.hires_codec_mode = (0xFF == user_data.hires_codec_mode) ? HIRSE_CODE_AAC : user_data.hires_codec_mode;

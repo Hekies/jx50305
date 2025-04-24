@@ -1305,7 +1305,7 @@ int SRAM_TEXT_LOC audio_process_run(uint8_t *buf, uint32_t len)
         audio_process.drc_update =false;
 	}
 #endif
-#if defined(SDK_WITH_USER_PROGRAM) && defined(PRODUCT_PM136)
+#if defined(SDK_WITH_USER_PROGRAM) && (defined(PRODUCT_PM136) || defined(PRODUCT_BO1165))
     uint8_t dynamic_audio_mode = audio_a2dp_get_dynamic_audio_mode();
     if (dynamic_audio_get_running() == false) {
         switch (dynamic_audio_mode) {
@@ -1614,7 +1614,7 @@ int audio_process_open(enum AUD_SAMPRATE_T sample_rate, enum AUD_BITS_T sample_b
 #endif
 
 #if AUDIO_MEMORY_SIZE > 0
-#if defined(SDK_WITH_USER_PROGRAM) && defined(PRODUCT_PM136)
+#if defined(SDK_WITH_USER_PROGRAM) && (defined(PRODUCT_PM136) || defined(PRODUCT_BO1165))
     uint32 dynamic_memory_size = 0;
     TRACE(0, "[audio_process_open][audio_a2dp_get_is_ldac_mode:%d]", audio_a2dp_get_is_ldac_mode());//调试，正式版本关闭
     TRACE(0, "[audio_process_open][audio_a2dp_get_dynamic_audio_mode:%d]", audio_a2dp_get_dynamic_audio_mode());//调试，正式版本关闭

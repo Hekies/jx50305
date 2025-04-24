@@ -34,7 +34,7 @@ typedef enum {
 #ifdef A2DP_LDAC_ON
     APP_AUDIO_LDAC_SWITCH,
 #endif
-#if defined(SDK_WITH_USER_PROGRAM) && defined(PRODUCT_PM136)
+#if defined(SDK_WITH_USER_PROGRAM) && (defined(PRODUCT_PM136) || defined(PRODUCT_BO1165))
     APP_AUDIO_DOLBY_INIT,
 #endif
     APP_AUDIO_MAX,

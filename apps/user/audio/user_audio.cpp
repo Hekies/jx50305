@@ -92,7 +92,7 @@ static uint8_t sco_to_a2dp_mute_flag = 0;
 static uint8_t mute_cnt = 0;
 static uint8_t data_cnt = 0;
 
-#if defined(SDK_WITH_USER_PROGRAM) && defined(PRODUCT_PM136)
+#if defined(SDK_WITH_USER_PROGRAM) && (defined(PRODUCT_PM136) || defined(PRODUCT_BO1165))
 static bool dynamic_audio_run = false;
 AUDIO_DOLBY_MODE_T current_dolby_mode = AUDIO_DOLBY_MODE_CLOSE;
 static bool delay_open_dolby_flag = false;
@@ -504,7 +504,7 @@ bool audio_a2dp_get_is_ldac_mode(void)
     return (HIRSE_CODE_LDAC == app_user_nv_get_audio_cfg(APP_AUDIO_HIRSE, NULL, 0));
 }
 
-#if defined(SDK_WITH_USER_PROGRAM) && defined(PRODUCT_PM136)
+#if defined(SDK_WITH_USER_PROGRAM) && (defined(PRODUCT_PM136) || defined(PRODUCT_BO1165))
 uint8_t audio_a2dp_get_dolby_init(void)
 {
     return (DOLBY_AUDIO_INIT == app_user_nv_get_audio_cfg(APP_AUDIO_DOLBY_INIT, NULL, 0));

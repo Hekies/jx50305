@@ -198,13 +198,17 @@ static void app_at_cmd_set_enc(uint8_t *buf, uint8_t len)
             case AT_ENC_OFF:
                 SetMicResponse(mode);
 #ifndef USER_STEREO_CFG    
+#ifdef BOX_V3_BASEUS
                 ux_factory_mic_test_tws_send_handle(&mode);
+#endif
 #endif
                 break;
             case AT_ENC_OPEN:
                 SetMicResponse(mode);
 #ifndef USER_STEREO_CFG
+#ifdef BOX_V3_BASEUS
                 ux_factory_mic_test_tws_send_handle(&mode);
+#endif
 #endif
                 break;
             default:
@@ -243,19 +247,25 @@ static void app_at_cmd_set_tmic(uint8_t *buf, uint8_t len)
             case MIC_TEST_NORMAl:
                 SetMicResponse(mode);
 #ifndef USER_STEREO_CFG
+#ifdef BOX_V3_BASEUS
                 ux_factory_mic_test_tws_send_handle(&mode);
+#endif
 #endif
                 break;
             case MIC_TEST_TALK:
                 SetMicResponse(mode);
 #ifndef USER_STEREO_CFG
+#ifdef BOX_V3_BASEUS
                 ux_factory_mic_test_tws_send_handle(&mode);
+#endif
 #endif
                 break;
             case MIC_TEST_FF:
                 SetMicResponse(mode);
 #ifndef USER_STEREO_CFG
+#ifdef BOX_V3_BASEUS
                 ux_factory_mic_test_tws_send_handle(&mode);
+#endif
 #endif
                 break;
             default:

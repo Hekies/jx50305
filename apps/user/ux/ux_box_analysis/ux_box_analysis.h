@@ -12,7 +12,7 @@ typedef enum {
     SIDE_BOTH,
 }SIDE_TYPE_T;
 
-#ifdef BOX_V3_BASEUS
+#if defined(BOX_V3_BASEUS)
 typedef enum {
     ID_INVALID = 0,
     ID_BASEUS_BOX = 0xFF,
@@ -37,7 +37,7 @@ typedef enum {
 }user_box_uart_head;
 #endif
 
-#ifdef BOX_V3_BASEUS
+#if defined(BOX_V3_BASEUS)
 typedef enum {
     UART_CMD_INVALID = 0,
     BOX_UART_CMD_START = 0x01,

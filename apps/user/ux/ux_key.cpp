@@ -1059,7 +1059,7 @@ void user_key_ibrt_normal_ui_handle(APP_KEY_STATUS *status, void *param)
     TRACE(0,"%s %d,%d,%d",__func__, status->code, status->event,ux_tws_get_ibrt_role(&curr_device->remote));
     status->param = (ux_get_ear_side() == UX_EAR_SIDE_RIGHT) ? true : false;
     
-#ifdef BOX_V3_BASEUS
+#if defined(PRODUCT_PM136)
     if(touch_test_isRun)
     {
         factory_touch_test(status->event);
