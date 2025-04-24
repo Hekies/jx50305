@@ -84,7 +84,7 @@ const user_key_cfg g_user_key_default_cfg = {
 #else
 const user_key_cfg g_user_key_default_cfg = {
     //left val, rsp
-    KEY_PLAY_PAUSE | KEY_ANSWER | KEY_HUNG_UP, 1, // click
+    KEY_PLAY_PAUSE | KEY_ANSWER | KEY_HUNG_UP | KEY_DIAL_HUNG_UP, 1, // click
     KEY_NEXT_MUSIC, 1, // double click
     KEY_LAST_MUSIC, 1, // triple click
     0, 0, // ultra click
@@ -94,7 +94,7 @@ const user_key_cfg g_user_key_default_cfg = {
     0, 0, // repeat press
 
     //right val, rsp
-    KEY_PLAY_PAUSE | KEY_ANSWER | KEY_HUNG_UP, 1, // click
+    KEY_PLAY_PAUSE | KEY_ANSWER | KEY_HUNG_UP | KEY_DIAL_HUNG_UP, 1, // click
     KEY_NEXT_MUSIC, 1, // double click
     KEY_LAST_MUSIC, 1, // triple click
     0, 0, // ultra click
@@ -1360,12 +1360,12 @@ static void user_key_baseus_params_load(void)
 
     // 左单击
     key_val = user_key_userdata_val_to_key_val(nv_userdata_get_key_val(LEFT_KEY, KEY_CLICK_EVENT));
-    g_user_key_cfg.ear_role[LEFT_KEY].key_attr[KEY_CLICK_EVENT].key_val &= KEY_ANSWER | KEY_HUNG_UP;
+    g_user_key_cfg.ear_role[LEFT_KEY].key_attr[KEY_CLICK_EVENT].key_val &= KEY_ANSWER | KEY_HUNG_UP | KEY_DIAL_HUNG_UP;
     g_user_key_cfg.ear_role[LEFT_KEY].key_attr[KEY_CLICK_EVENT].key_val |= key_val;
 
     // 右单击
     key_val = user_key_userdata_val_to_key_val(nv_userdata_get_key_val(RIGHT_KEY, KEY_CLICK_EVENT));
-    g_user_key_cfg.ear_role[RIGHT_KEY].key_attr[KEY_CLICK_EVENT].key_val &= KEY_ANSWER | KEY_HUNG_UP;
+    g_user_key_cfg.ear_role[RIGHT_KEY].key_attr[KEY_CLICK_EVENT].key_val &= KEY_ANSWER | KEY_HUNG_UP | KEY_DIAL_HUNG_UP;
     g_user_key_cfg.ear_role[RIGHT_KEY].key_attr[KEY_CLICK_EVENT].key_val |= key_val;
 
     // 左双击
