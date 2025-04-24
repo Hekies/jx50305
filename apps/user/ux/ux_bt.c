@@ -262,7 +262,7 @@ void ux_bt_wear_off_event(void)
 
 void ux_bt_clear_reset_event(void)
 {
-    bt_clear_all_device_record(FREE_MAN_MODE_CLEAR_RECORD);
+    bt_clear_all_device_record(TWS_AND_BT_CLEAR_RECORD);
     app_user_clear_all_data();
     ux_power_reset(TWS_PAIRING_RESET);
 }
