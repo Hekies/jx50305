@@ -78,6 +78,8 @@
 #if defined(SDK_WITH_USER_PROGRAM)
 #include "tws_msg_sync.h"
 #include "ux_bt.h"
+#include "bt.h"
+#include "app_ble.h"
 #endif
 extern ibrt_link_status_changed_cb_t* ibrt_link_status_changed_client_cb;
 extern ibrt_mgr_status_changed_cb_t *ibrt_mgr_status_changed_client_cb;
@@ -530,6 +532,14 @@ void app_ibrt_customif_tws_on_acl_state_changed(ibrt_conn_tws_conn_state_event *
 #ifdef SDK_WITH_USER_PROGRAM
 #ifndef USER_STEREO_CFG
         case IBRT_CONN_ACL_PROFILES_CONNECTED:
+            #ifdef SDK_WITH_USER_PROGRAM
+            if (bt_get_tws_role() == TWS_SLAVE_ROLE) // tws组队后从耳停止广播 保留主耳广播
+            {
+                TRACE(0, "BLE_ADV tws connected slave stop adv \n");
+                app_ble_stop_adv_generic();
+            }
+            #endif
+
             user_tws_msg_sync_tws_connected();
             break;
 #endif

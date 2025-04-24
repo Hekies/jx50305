@@ -3318,6 +3318,9 @@ void app_ble_impl_stop_adv(void)
 
 void app_ble_refresh_adv_state_generic(void)
 {
+#ifdef SDK_WITH_USER_PROGRAM
+    TRACE(0, "BLE_ADV app_ble_refresh_adv_state_generic \n");
+#endif
     CO_LOG_INFO_S_1(BT_STS_REFRESH_ADV, FADV, CO_LR_ADDRESS);
     bt_defer_call_func_0(app_ble_impl_refresh_adv);
 }
@@ -3330,6 +3333,9 @@ void app_ble_start_adv_generic(void)
 
 void app_ble_stop_adv_generic(void)
 {
+#ifdef SDK_WITH_USER_PROGRAM
+    TRACE(0, "BLE_ADV app_ble_stop_adv_generic \n");
+#endif
     CO_LOG_INFO_S_1(BT_STS_TERMINATE, TADV, CO_LR_ADDRESS);
     bt_defer_call_func_0(app_ble_impl_stop_adv);
 }
@@ -5667,7 +5673,10 @@ void app_ble_init(void)
 #if (BLE_AUDIO_ENABLED)
     app_ble_register_advertising(BLE_AUDIO_ADV_HANDLE, app_ble_audio_adv_activity_prepare);
 #else
-    app_ble_register_advertising(BLE_BASIC_ADV_HANDLE, app_ble_stub_adv_activity_prepare);
+#ifdef SDK_WITH_USER_PROGRAM
+    // 使用自定义广播 注释sdk默认广播BLE_BASIC_ADV_HANDLE 否则广播会被覆盖
+    // app_ble_register_advertising(BLE_BASIC_ADV_HANDLE, app_ble_stub_adv_activity_prepare);
+#endif
 #endif
 
 #ifndef BLE_WATCH_ADAPTER
