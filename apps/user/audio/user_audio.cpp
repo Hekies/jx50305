@@ -53,7 +53,7 @@
 #define USER_AUDIO_BUFF_SIZE_48K_LDAC               (128*4*2*2*2)
 
 #define JITTER_BUFF_TIME_MS_LATENCY_GAME_MODE       32
-#define JITTER_BUFF_TIME_MS_LATENCY_SBC             90
+#define JITTER_BUFF_TIME_MS_LATENCY_SBC             38
 #define JITTER_BUFF_TIME_MS_LATENCY_AAC             70
 #define JITTER_BUFF_TIME_MS_LATENCY_LDAC            180
 
