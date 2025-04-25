@@ -100,6 +100,7 @@ bool ux_bt_get_at_set_bt_name_flag(void);
 uint8_t* ux_bt_get_bt_name(void);
 uint8_t* ux_bt_get_ble_name(void);
 void ux_bt_clear_reset_event(void);
+void ux_bt_clear_mobile_reset_event(void);
 uint8_t ux_bt_tx_power_init_value(void);
 user_app_ux_status_e bt_work_status(void);
 void ux_bt_get_peer_mac_address(uint8_t *address);

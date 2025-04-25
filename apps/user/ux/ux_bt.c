@@ -267,6 +267,14 @@ void ux_bt_clear_reset_event(void)
     ux_power_reset(TWS_PAIRING_RESET);
 }
 
+void ux_bt_clear_mobile_reset_event(void)
+{
+    bt_clear_all_device_record(ONLY_BT_CLEAR_RECORD);
+    app_user_clear_all_data();
+    ux_power_reset(NORMAL_RESET);
+}
+
+
 #ifndef USER_STEREO_CFG
 #ifndef UX_BT_TWS_ROLE_SWITCH_CHECK_BASE_MS
 #define UX_BT_TWS_ROLE_SWITCH_CHECK_BASE_MS   (500)

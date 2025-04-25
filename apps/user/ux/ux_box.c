@@ -288,7 +288,7 @@ static bool box_cmd_handle(BOX_ANALYSIS_TYPE_T receive_cmd, uint8_t *data, uint8
             *(data + BOX_ACK_DATA_POS) = receive_cmd.side;
             bt_get_local_mac_address(data + 1);
             *len = 7;
-            ux_bt_clear_mobile_device_record();
+            ux_bt_clear_mobile_reset_event();
             break;
 
         case BOX_UART_VHOUSE_CMD_SYS_RST:
