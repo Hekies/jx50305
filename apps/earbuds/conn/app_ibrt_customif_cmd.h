@@ -40,6 +40,7 @@ typedef enum
 #ifdef SDK_WITH_USER_PROGRAM
     APP_IBRT_CUSTOM_CMD_USER_MSG_SYNC = APP_IBRT_CMD_BASE | APP_IBRT_CUSTOM_CMD_PREFIX | 0x03,
     APP_IBRT_CUSTOM_CMD_OTA_DATA_SYNC = APP_IBRT_CMD_BASE | APP_IBRT_CUSTOM_CMD_PREFIX | 0x04,
+    APP_IBRT_CUSTOM_CMD_BLE_INFO_SYNC = APP_IBRT_CMD_BASE | APP_IBRT_CUSTOM_CMD_PREFIX | 0x05,
 #endif
 } app_ibrt_custom_cmd_code_e;
 
@@ -53,5 +54,7 @@ void app_ibrt_customif_cmd_test(ibrt_custom_cmd_test_t *cmd_test);
 #ifdef SDK_WITH_USER_PROGRAM
 void app_ibrt_ota_data_send(uint8_t *ptrData, uint16_t length);
 void app_ibrt_ota_data_recv(uint16_t rsp_seq, uint8_t *ptrData, uint16_t length);
+void app_ibrt_master_ble_info_send(uint8_t *ptrData, uint16_t length);
+void app_ibrt_slave_ble_info_recv(uint16_t rsp_seq, uint8_t *ptrData, uint16_t length);
 #endif
 #endif

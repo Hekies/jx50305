@@ -37,7 +37,7 @@
 
 #include "ux_app_protocol_manager.h"
 #include "ux_app_spp_client.h"
-#include "ux_app_gatt_service.h"
+#include "ux_app_gatt_server.h"
 #include "ux_app_ble_adv.h"
 #include "ux_app_module_handler.h"
 
@@ -91,7 +91,7 @@ void ux_app_common_gatt_recv_data(bt_bdaddr_t remote, const uint8_t *ptrData, ui
 
 void ux_app_common_gatt_connect_callback(bt_bdaddr_t remote, const uint8_t *ptrData, uint16_t length)
 {
-    APP_LOG_DBG(0, "ux_app_common_gatt_connect_cb \n");
+    ux_app_protocol_manager_notify_battery_level();
 }
 
 void ux_app_common_gatt_disconnect_callback(bt_bdaddr_t remote, const uint8_t *ptrData, uint16_t length)
@@ -99,14 +99,14 @@ void ux_app_common_gatt_disconnect_callback(bt_bdaddr_t remote, const uint8_t *p
     APP_LOG_DBG(0, "ux_app_common_gatt_disconnect_cb \n");
 }
 
-static gatt_service_config_t gatt_service_config = {
+static gatt_server_config_t gatt_service_config = {
     .receive_cb = ux_app_common_gatt_recv_data,
     .connect_cb = ux_app_common_gatt_connect_callback,
     .disconnect_cb = ux_app_common_gatt_disconnect_callback};
 
 bool ux_app_common_gatt_init(void)
 {
-    return ux_app_gatt_service_init(&gatt_service_config);
+    return ux_app_gatt_server_init(&gatt_service_config);
 }
 
 /****************************************************************************/

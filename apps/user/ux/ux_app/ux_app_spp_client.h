@@ -26,15 +26,15 @@
 #define SPP_CLIENT_MAX_CHANNELS 2
 #define MAX_SERVICE_NAME_LEN 31
 
-typedef void (*spp_client_callback_t)(bt_bdaddr_t remote, const uint8_t *ptrData, uint16_t length);
+typedef void (*ux_app_spp_client_callback_t)(bt_bdaddr_t remote, const uint8_t *ptrData, uint16_t length);
 typedef void (*spp_client_factory_callback_t)(uint8_t *buf, uint8_t len);
 typedef struct
 {
     bool is_connected;
     bt_spp_channel_t *channel;
-    spp_client_callback_t receive_cb;
-    spp_client_callback_t connect_cb;
-    spp_client_callback_t disconnect_cb;
+    ux_app_spp_client_callback_t receive_cb;
+    ux_app_spp_client_callback_t connect_cb;
+    ux_app_spp_client_callback_t disconnect_cb;
 } spp_channel_info_t;
 
 typedef struct
@@ -43,9 +43,9 @@ typedef struct
     uint16_t max_packet_size;
     uint8_t uuid[16];
     uint8_t rfcomm_channel[SPP_CLIENT_MAX_CHANNELS];
-    spp_client_callback_t receive_cb;
-    spp_client_callback_t connect_cb;
-    spp_client_callback_t disconnect_cb;
+    ux_app_spp_client_callback_t receive_cb;
+    ux_app_spp_client_callback_t connect_cb;
+    ux_app_spp_client_callback_t disconnect_cb;
 } spp_client_config_t;
 
 extern spp_channel_info_t spp_channels[SPP_CLIENT_MAX_CHANNELS];

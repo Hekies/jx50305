@@ -22,6 +22,7 @@
 #ifdef SDK_WITH_USER_PROGRAM
 #include "bt.h"
 #include "ux_app_protocol_manager.h"
+#include "ux_app_gatt_server.h"
 #endif
 
 #if defined(IBRT)
@@ -71,6 +72,13 @@ static const app_tws_cmd_instance_t g_ibrt_custom_cmd_handler_table[]=
         app_ibrt_ota_data_recv,							     0,
         app_ibrt_custom_cmd_rsp_timeout_handler_null,			app_ibrt_custom_cmd_rsp_handler_null
     },
+
+    {
+		APP_IBRT_CUSTOM_CMD_BLE_INFO_SYNC, 						"TWS_CMD_SYNC_BLE_INFO",
+		app_ibrt_master_ble_info_send,
+		app_ibrt_slave_ble_info_recv,							0,
+		app_ibrt_custom_cmd_rsp_timeout_handler_null,			app_ibrt_custom_cmd_rsp_handler_null
+	},
 
 #endif
 };
@@ -140,5 +148,96 @@ void app_ibrt_ota_data_recv(uint16_t rsp_seq, uint8_t *ptrData, uint16_t length)
     APP_LOG_DBG(0, "app_ibrt_ota_data_recv: Received %d bytes OTA data from peer", length);
     ux_app_protocol_manager_ota_data_recv(ptrData, length);
 }
+
+#ifdef SDK_WITH_USER_PROGRAM
+void app_ibrt_master_ble_info_send(uint8_t *ptrData, uint16_t length)
+{
+    APP_LOG_DBG(0, "GATT_SERVER app_ibrt_master_ble_info_send \n");
+    app_ibrt_send_cmd_without_rsp(APP_IBRT_CUSTOM_CMD_BLE_INFO_SYNC, ptrData, length);
+}
+
+
+void app_ibrt_slave_ble_info_recv(uint16_t rsp_seq, uint8_t *ptrData, uint16_t length)
+{
+    if (bt_get_tws_role() != TWS_SLAVE_ROLE)
+    {
+		APP_LOG_DBG(0, "GATT_SERVER app_ibrt_slave_ble_info_recv not slave, skip processing");
+		return;
+    }
+
+    if (ptrData == NULL || length < sizeof(gatt_sync_ble_info_t))
+    {
+        APP_LOG_DBG(0, "GATT_SERVER app_ibrt_slave_ble_info_recv: invalid data pointer or length %d", length);
+        return;
+    }
+
+    gatt_sync_ble_info_t *sync_ble_info = (gatt_sync_ble_info_t *)ptrData;
+    APP_LOG_DBG(0, "GATT_SERVER app_ibrt_slave_ble_info_recv: conidx=%02x event=%d data_len=%d",
+                sync_ble_info->connect_info.conidx, sync_ble_info->event, sync_ble_info->length);
+
+    // 按每16字节为一组dump接收到的数据
+    APP_LOG_DBG(0, "GATT_SERVER received data (%d bytes):", sync_ble_info->length);
+    for (uint32_t offset = 0; offset < sync_ble_info->length; offset += 16)
+    {
+        uint32_t line_size = ((offset + 16) <= sync_ble_info->length) ? 16 : (sync_ble_info->length - offset);
+        APP_LOG_DBG(0, "Data[%03d-%03d]:", offset, offset + line_size - 1);
+        APP_LOG_DUMP(&sync_ble_info->ptrData[offset], line_size);
+    }
+
+    // 根据接收到的事件类型更新从耳的GATT连接状态
+    for (int i = 0; i < GATT_SERVER_MAX_CONDIXS; i++)
+    {
+        if (gatt_channels[i].connect_info.conidx == sync_ble_info->connect_info.conidx)
+        {
+            // 更新连接信息
+            memcpy(&gatt_channels[i].connect_info, &sync_ble_info->connect_info, sizeof(gatt_connect_info_t));
+
+            // 根据事件类型调用对应回调
+            switch (sync_ble_info->event)
+            {
+                case GATT_SERV_EVENT_DESC_WRITE:
+                case GATT_SERV_EVENT_CONN_OPENED:
+                    if (gatt_channels[i].connect_info.is_connected && gatt_channels[i].connect_cb)
+                    {
+                        APP_LOG_DBG(0, "GATT_SERVER app_ibrt_slave_ble_info_recv: calling connect_cb for conidx=%02x",
+                                    sync_ble_info->connect_info.conidx);
+                        gatt_channels[i].connect_cb(gatt_channels[i].connect_info.remote,
+                                                    sync_ble_info->length > 0 ? sync_ble_info->ptrData : NULL,
+                                                    sync_ble_info->length);
+                    }
+                    break;
+
+                case GATT_SERV_EVENT_CONN_CLOSED:
+                    if (!gatt_channels[i].connect_info.is_connected && gatt_channels[i].disconnect_cb)
+                    {
+                        APP_LOG_DBG(0, "GATT_SERVER app_ibrt_slave_ble_info_recv: calling disconnect_cb for conidx=%02x",
+                                    sync_ble_info->connect_info.conidx);
+                        gatt_channels[i].disconnect_cb(gatt_channels[i].connect_info.remote,
+                                                    sync_ble_info->length > 0 ? sync_ble_info->ptrData : NULL,
+                                                    sync_ble_info->length);
+                    }
+                    break;
+
+                case GATT_SERV_EVENT_CHAR_WRITE:
+                    if (gatt_channels[i].connect_info.is_connected && gatt_channels[i].receive_cb &&
+                        sync_ble_info->length > 0)
+                    {
+                        APP_LOG_DBG(0, "GATT_SERVER app_ibrt_slave_ble_info_recv: calling receive_cb for conidx=%02x",
+                                    sync_ble_info->connect_info.conidx);
+                        gatt_channels[i].receive_cb(gatt_channels[i].connect_info.remote,
+                                                    sync_ble_info->ptrData,
+                                                    sync_ble_info->length);
+                    }
+                    break;
+
+                default:
+                    APP_LOG_DBG(0, "GATT_SERVER app_ibrt_slave_ble_info_recv: unhandled event %d", sync_ble_info->event);
+                    break;
+            }
+            break;
+        }
+    }
+}
+#endif
 
 #endif /* IBRT */

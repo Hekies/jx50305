@@ -15,7 +15,7 @@
  ****************************************************************************/
 /*author: zhc*/
 /*date: 2023-2024*/
-/*file: ux_app_gatt_service.cpp*/
+/*file: ux_app_gatt_server.cpp*/
 /*brief: 通信层 初始化GATT服务 用于ios app收发数据 不要在这里直接处理业务层业务*/
 
 #include <string.h>
@@ -33,17 +33,18 @@
 #include "gatt_service.h"
 #include "app_ble.h" 
 #include "bes_gap_api.h"
+#include "app_ibrt_customif_cmd.h"
 
 #include "ux_app_protocol_manager.h"
 #include "ux_app_spp_client.h"
-#include "ux_app_gatt_service.h"
+#include "ux_app_gatt_server.h"
 #include "ux_app_ble_adv.h"
 #include "ux_app_module_handler.h"
 
 #include "ux_app_common_init.h"
 #include "ux_app_common_public.h"
 
-gatt_channel_info_t gatt_channels[GATT_SERVICE_MAX_CONDIXS] = {0};
+gatt_channel_info_t gatt_channels[GATT_SERVER_MAX_CONDIXS] = {0};
 static ble_bdaddr_t ble_remote;
 static bt_bdaddr_t remote;
 
@@ -113,11 +114,11 @@ static const gatt_attribute_t g_ble_datapath_attr_list[] = {
     gatt_attribute(tx_cudd),
 };
 
-void ux_app_gatt_service_init_gatt_channels(gatt_channel_info_t gatt_channels[])
+void ux_app_gatt_server_init_gatt_channels(gatt_channel_info_t gatt_channels[])
 {
     // 0x00 0x01 0x30 0x31 是gatt和ble的固定conidx
     uint8_t conidx_values[] = {0x00, 0x01, 0x30, 0x31};
-    for (int i = 0; i < GATT_SERVICE_MAX_CONDIXS; i++)
+    for (int i = 0; i < GATT_SERVER_MAX_CONDIXS; i++)
     {
         gatt_channels[i].connect_info.device_id = 0;
         gatt_channels[i].connect_info.connhdl = 0;
@@ -126,34 +127,62 @@ void ux_app_gatt_service_init_gatt_channels(gatt_channel_info_t gatt_channels[])
     }
 }
 
-#ifndef USER_STEREO_CFG
-void ux_app_gatt_service_sync_ble_info(const uint8_t *ptrData, uint16_t length)
+void ux_app_gatt_server_sync_ble_info(gatt_connect_info_t connect_info, gatt_server_event_t event, const uint8_t *ptrData, uint16_t length)
 {
-    gatt_sync_ble_info_t ble_data;
-
-    if (length > sizeof(ble_data.data))
+    // 检查是否已禁用GATT同步
+    if (!g_ux_app_gatt_sync_enabled)
     {
-        APP_LOG_DBG(0, "GATT_SERVICE sync data length error %d", length);
+        APP_LOG_DBG(0, "GATT_SERVER sync_ble_info: GATT sync disabled, skip syncing \n");
         return;
     }
 
-    if (ptrData != NULL)
+    if (!app_tws_ibrt_tws_link_connected())
     {
-        memcpy(ble_data.data, ptrData, length);
+        APP_LOG_DBG(0, "GATT_SERVER sync_ble_info: TWS not connected, skip syncing \n");
+        return;
     }
 
-    ble_data.len = length;
+    if (bt_get_tws_role() != TWS_MASTER_ROLE)
+    {
+        APP_LOG_DBG(0, "GATT_SERVER sync_ble_info: not master, skip syncing \n");
+        return;
+    }
+    gatt_sync_ble_info_t sync_ble_info;
+    memset(&sync_ble_info, 0, sizeof(gatt_sync_ble_info_t));
+    memcpy(&sync_ble_info.connect_info, &connect_info, sizeof(gatt_connect_info_t));
+    sync_ble_info.event = event;
 
-    memcpy(&ble_data.connect_info, gatt_channels, sizeof(gatt_channels));
+    // 新增：复制数据（注意可能为NULL，这是正常情况，例如GATT_SERV_EVENT_CONN_OPENED/GATT_SERV_EVENT_CONN_CLOSED事件）
+    if (ptrData != NULL && length > 0)
+    {
+        uint16_t copy_len = (length > sizeof(sync_ble_info.ptrData)) ? sizeof(sync_ble_info.ptrData) : length;
+        memcpy(sync_ble_info.ptrData, ptrData, copy_len);
+        sync_ble_info.length = copy_len;
 
-    user_tws_msg_send(TWS_MSG_APP, (uint8_t)(sizeof(gatt_sync_ble_info_t)), (uint8_t *)&ble_data);
+        if (copy_len < length)
+        {
+            APP_LOG_DBG(0, "GATT_SERVER sync_ble_info: data truncated from %d to %d bytes \n", length, copy_len);
+        }
+    }
+    else
+    {
+        // 对于连接和断开事件，正常情况下ptrData为NULL，length为0
+        sync_ble_info.length = 0;
+        APP_LOG_DBG(0, "GATT_SERVER sync_ble_info: no data to sync (event=%d) \n", event);
+    }
+
+    // 新增：通过TWS链接发送同步信息给从耳
+    APP_LOG_DBG(0, "GATT_SERVER sync_ble_info: sending to slave, conidx=%02x event=%d len=%d \n", connect_info.conidx, event, sync_ble_info.length);
+
+    // 调用TWS消息同步接口发送数据给从耳
+    app_ibrt_master_ble_info_send((uint8_t *)&sync_ble_info, sizeof(gatt_sync_ble_info_t));
 }
-#endif
 
-int ux_app_gatt_service_recv_callback(gatt_svc_t *svc, gatt_server_event_t event, gatt_server_callback_param_t param)
+int ux_app_gatt_server_recv_callback(gatt_svc_t *svc, gatt_server_event_t event, gatt_server_callback_param_t param)
 {
     char device_name[32] = {0};
     uint8_t nameLen = 0;
+    bool ret = false;
     POSSIBLY_UNUSED struct BT_ADAPTER_DEVICE_T *curr_device = NULL;
 
     ble_remote = gap_get_peer_resolved_address(svc->connhdl);
@@ -163,28 +192,29 @@ int ux_app_gatt_service_recv_callback(gatt_svc_t *svc, gatt_server_event_t event
 #if 0
     if (curr_device == NULL)
     {
-        APP_LOG_DBG(0, "GATT_SERVICE recv data: no device");
+        APP_LOG_DBG(0, "GATT_SERVER recv data: no device");
         return false;
     }
 #endif
     app_ui_get_remote_name(&remote, device_name, &nameLen);
 
     switch (event)
-    {
+        {
         case GATT_SERV_EVENT_CHAR_WRITE: // 接收数据
         {
             gatt_server_char_write_t *gatt_server_char_write = param.char_write;
             if (gatt_server_char_write->value_offset != 0 || gatt_server_char_write->value_len == 0 || gatt_server_char_write->value == NULL)
             {
-                return false;
+                ret = false;
+                break;
             }
 
-            APP_LOG_DBG(0, "GATT_SERVICE recv data con_idx:%02x connhdl:%d %02x:%02x:%02x:%02x:%02x:%02x %s \n", svc->con_idx, svc->connhdl,
+            APP_LOG_DBG(0, "GATT_SERVER recv data con_idx:%02x connhdl:%d %02x:%02x:%02x:%02x:%02x:%02x %s \n", svc->con_idx, svc->connhdl,
                         remote.address[0], remote.address[1], remote.address[2], remote.address[3], remote.address[4], remote.address[5],
                         device_name);
 
             // 按每16字节为一组dump接收到的数据
-            APP_LOG_DBG(0, "GATT_SERVICE received data (%d bytes):", gatt_server_char_write->value_len);
+            APP_LOG_DBG(0, "GATT_SERVER received data (%d bytes):", gatt_server_char_write->value_len);
             for (uint32_t offset = 0; offset < gatt_server_char_write->value_len; offset += 16)
             {
                 uint32_t line_size = ((offset + 16) <= gatt_server_char_write->value_len) ? 16 : (gatt_server_char_write->value_len - offset);
@@ -192,7 +222,7 @@ int ux_app_gatt_service_recv_callback(gatt_svc_t *svc, gatt_server_event_t event
                 APP_LOG_DUMP(&gatt_server_char_write->value[offset], line_size);
             }
 
-            for (int i = 0; i < GATT_SERVICE_MAX_CONDIXS; i++)
+            for (int i = 0; i < GATT_SERVER_MAX_CONDIXS; i++)
             {
                 if (gatt_channels[i].connect_info.conidx == svc->con_idx)
                 {
@@ -202,38 +232,35 @@ int ux_app_gatt_service_recv_callback(gatt_svc_t *svc, gatt_server_event_t event
                         gatt_channels[i].connect_info.is_connected = true;
                         gatt_channels[i].receive_cb(remote, gatt_server_char_write->value, gatt_server_char_write->value_len);
                     }
+
+                    // 新增：同步给从耳
+                    ux_app_gatt_server_sync_ble_info(gatt_channels[i].connect_info, GATT_SERV_EVENT_CHAR_WRITE,
+                                                    gatt_server_char_write->value, gatt_server_char_write->value_len);
                     break;
                 }
             }
 
-            //    将接收数据同步给对耳
-#ifndef USER_STEREO_CFG
-            if (bt_tws_is_connected())
-            {
-                if (bt_get_tws_role() == TWS_MASTER_ROLE)
-                {
-                    ux_app_gatt_service_sync_ble_info(gatt_server_char_write->value, gatt_server_char_write->value_len);
-                }
-            }
-#endif
-
             // 标准协议规范 需要原数据回复write rsp
             bt_thread_call_func_3(gatts_send_defer_write_rsp, bt_fixed_param(svc->connhdl),
-                                  bt_fixed_param(gatt_server_char_write->ctx->token),
-                                  bt_fixed_param(0));
-            return true;
+                                bt_fixed_param(gatt_server_char_write->ctx->token),
+                                bt_fixed_param(0));
+
+            ret = true;
+            break;
         }
 
         case GATT_SERV_EVENT_CHAR_READ: // dongle 使用 可以不关注
         {
-            APP_LOG_DBG(0, "GATT_SERVICE GATT_SERV_EVENT_CHAR_READ con_idx:%02x connhdl:%d \n", svc->con_idx, svc->connhdl);
+            APP_LOG_DBG(0, "GATT_SERVER GATT_SERV_EVENT_CHAR_READ con_idx:%02x connhdl:%d \n", svc->con_idx, svc->connhdl);
             gatt_server_char_read_t *gatt_server_char_read = param.char_read;
             if (gatt_server_char_read->value_offset != 0)
             {
-                return false;
+                ret = false;
+                break;
             }
 
-            return true;
+            ret = true;
+            break;
         }
 
         case GATT_SERV_EVENT_DESC_WRITE: // 后台杀掉app 通知0x0,打开app连接上就会通知0x1
@@ -249,7 +276,7 @@ int ux_app_gatt_service_recv_callback(gatt_svc_t *svc, gatt_server_event_t event
 
             if (is_connected)
             {
-                for (int i = 0; i < GATT_SERVICE_MAX_CONDIXS; i++)
+                for (int i = 0; i < GATT_SERVER_MAX_CONDIXS; i++)
                 {
                     if (gatt_channels[i].connect_info.conidx == svc->con_idx)
                     {
@@ -258,19 +285,22 @@ int ux_app_gatt_service_recv_callback(gatt_svc_t *svc, gatt_server_event_t event
 
                         if (gatt_channels[i].connect_cb != NULL)
                         {
-                            APP_LOG_DBG(0, "GATT_SERVICE connected con_idx:%02x connhdl:%d %02x:%02x:%02x:%02x:%02x:%02x %s \n", svc->con_idx, svc->connhdl,
+                            APP_LOG_DBG(0, "GATT_SERVER connected con_idx:%02x connhdl:%d %02x:%02x:%02x:%02x:%02x:%02x %s \n", svc->con_idx, svc->connhdl,
                                         remote.address[0], remote.address[1], remote.address[2], remote.address[3], remote.address[4], remote.address[5],
                                         device_name);
 
                             gatt_channels[i].connect_cb(remote, NULL, 0);
                         }
+
+                        // 新增：同步给从耳
+                        ux_app_gatt_server_sync_ble_info(gatt_channels[i].connect_info, GATT_SERV_EVENT_DESC_WRITE, NULL, 0);
                         break;
                     }
                 }
             }
             else
             {
-                for (int i = 0; i < GATT_SERVICE_MAX_CONDIXS; i++)
+                for (int i = 0; i < GATT_SERVER_MAX_CONDIXS; i++)
                 {
                     if (gatt_channels[i].connect_info.conidx == svc->con_idx)
                     {
@@ -278,49 +308,44 @@ int ux_app_gatt_service_recv_callback(gatt_svc_t *svc, gatt_server_event_t event
 
                         if (gatt_channels[i].disconnect_cb != NULL)
                         {
-                            APP_LOG_DBG(0, "GATT_SERVICE notify_disc con_idx:%02x connhdl:%d %02x:%02x:%02x:%02x:%02x:%02x %s \n", svc->con_idx, svc->connhdl,
+                            APP_LOG_DBG(0, "GATT_SERVER notify_disc con_idx:%02x connhdl:%d %02x:%02x:%02x:%02x:%02x:%02x %s \n", svc->con_idx, svc->connhdl,
                                         remote.address[0], remote.address[1], remote.address[2], remote.address[3], remote.address[4], remote.address[5],
                                         device_name);
 
                             gatt_channels[i].disconnect_cb(remote, NULL, 0);
                         }
+
+                        // 新增：同步给从耳
+                        ux_app_gatt_server_sync_ble_info(gatt_channels[i].connect_info, GATT_SERV_EVENT_DESC_WRITE, NULL, 0);
                         break;
                     }
                 }
             }
 
-            // 将连接状态同步给对耳
-#ifndef USER_STEREO_CFG
-            if (bt_tws_is_connected())
-            {
-                if (bt_get_tws_role() == TWS_MASTER_ROLE)
-                {
-                    ux_app_gatt_service_sync_ble_info(NULL, 0);
-                }
-            }
-#endif
-
             bt_thread_call_func_3(gatts_send_defer_write_rsp, bt_fixed_param(svc->connhdl),
-                                  bt_fixed_param(gatt_server_desc_write->ctx->token),
-                                  bt_fixed_param(0));
-            return true;
+                                bt_fixed_param(gatt_server_desc_write->ctx->token),
+                                bt_fixed_param(0));
+            ret = true;
+            break;
         }
 
         case GATT_SERV_EVENT_NTF_TX_DONE:
         case GATT_SERV_EVENT_INDICATE_CFM:
         {
-            return true;
+            ret = true;
+            break;
         }
 
         case GATT_SERV_EVENT_MTU_CHANGED:
         {
-            APP_LOG_DBG(0, "GATT_SERVICE GATT_SERV_EVENT_MTU_CHANGED con_idx:%02x connhdl:%d \n", svc->con_idx, svc->connhdl);
-            return true;
+            APP_LOG_DBG(0, "GATT_SERVER GATT_SERV_EVENT_MTU_CHANGED con_idx:%02x connhdl:%d \n", svc->con_idx, svc->connhdl);
+            ret = true;
+            break;
         }
 
         case GATT_SERV_EVENT_CONN_CLOSED: // 关闭经典蓝牙则会到此状态 同时gatt/ble也会断开
         {
-            for (int i = 0; i < GATT_SERVICE_MAX_CONDIXS; i++)
+            for (int i = 0; i < GATT_SERVER_MAX_CONDIXS; i++)
             {
                 if (gatt_channels[i].connect_info.conidx == svc->con_idx)
                 {
@@ -328,22 +353,42 @@ int ux_app_gatt_service_recv_callback(gatt_svc_t *svc, gatt_server_event_t event
 
                     if (gatt_channels[i].disconnect_cb != NULL)
                     {
-                        APP_LOG_DBG(0, "GATT_SERVICE close_disc con_idx:%02x connhdl:%d %02x:%02x:%02x:%02x:%02x:%02x %s \n", svc->con_idx, svc->connhdl,
+                        APP_LOG_DBG(0, "GATT_SERVER close_disc con_idx:%02x connhdl:%d %02x:%02x:%02x:%02x:%02x:%02x %s \n", svc->con_idx, svc->connhdl,
                                     remote.address[0], remote.address[1], remote.address[2], remote.address[3], remote.address[4], remote.address[5],
                                     device_name);
 
                         gatt_channels[i].disconnect_cb(remote, NULL, 0);
                     }
+
+                    // 新增：同步给从耳
+                    ux_app_gatt_server_sync_ble_info(gatt_channels[i].connect_info, GATT_SERV_EVENT_CONN_CLOSED, NULL, 0);
                     break;
                 }
             }
-            return true;
+            ret = true;
+            break;
         }
 
         case GATT_SERV_EVENT_CONN_OPENED: // 该状态不代表gatt/ble一定连接上
         {
-            APP_LOG_DBG(0, "GATT_SERVICE GATT_SERV_EVENT_CONN_OPENED con_idx:%02x connhdl:%d \n", svc->con_idx, svc->connhdl);
-            return true;
+            APP_LOG_DBG(0, "GATT_SERVER GATT_SERV_EVENT_CONN_OPENED con_idx:%02x connhdl:%d \n", svc->con_idx, svc->connhdl);
+
+            // 新增：同步给从耳
+            for (int i = 0; i < GATT_SERVER_MAX_CONDIXS; i++)
+            {
+                if (gatt_channels[i].connect_info.conidx == svc->con_idx)
+                {
+                    // 更新连接信息
+                    gatt_channels[i].connect_info.connhdl = svc->connhdl;
+                    memcpy(gatt_channels[i].connect_info.remote.address, remote.address, 6);
+
+                    ux_app_gatt_server_sync_ble_info(gatt_channels[i].connect_info, GATT_SERV_EVENT_CONN_OPENED, NULL, 0);
+                    break;
+                }
+            }
+
+            ret = true;
+            break;
         }
 
         default:
@@ -351,10 +396,11 @@ int ux_app_gatt_service_recv_callback(gatt_svc_t *svc, gatt_server_event_t event
             break;
         }
     }
-    return false;
+
+    return ret;
 }
 
-bool ux_app_gatt_service_init(const gatt_service_config_t *config)
+bool ux_app_gatt_server_init(const gatt_server_config_t *config)
 {
 
     if (config == NULL)
@@ -362,9 +408,9 @@ bool ux_app_gatt_service_init(const gatt_service_config_t *config)
         return false;
     }
 
-    ux_app_gatt_service_init_gatt_channels(gatt_channels);
+    ux_app_gatt_server_init_gatt_channels(gatt_channels);
 
-    for (int i = 0; i < GATT_SERVICE_MAX_CONDIXS; i++)
+    for (int i = 0; i < GATT_SERVER_MAX_CONDIXS; i++)
     {
         gatt_channels[i].connect_info.is_connected = false;
         gatt_channels[i].connect_cb = config->connect_cb;
@@ -372,13 +418,13 @@ bool ux_app_gatt_service_init(const gatt_service_config_t *config)
         gatt_channels[i].receive_cb = config->receive_cb;
     }
 
-    gatts_register_service(g_ble_datapath_attr_list, ARRAY_SIZE(g_ble_datapath_attr_list), ux_app_gatt_service_recv_callback, NULL);
-    APP_LOG_DBG(0, "GATT_SERVICE ux_app_gatt_service_init success \n");
+    gatts_register_service(g_ble_datapath_attr_list, ARRAY_SIZE(g_ble_datapath_attr_list), ux_app_gatt_server_recv_callback, NULL);
+    APP_LOG_DBG(0, "GATT_SERVER ux_app_gatt_server_init success \n");
 
     return true;
 }
 
-bool ux_app_gatt_service_send_data(bt_bdaddr_t remote, const uint8_t *ptrData, uint16_t length)
+bool ux_app_gatt_server_send_data(bt_bdaddr_t remote, const uint8_t *ptrData, uint16_t length)
 {
     bt_status_t ret = BT_STS_SUCCESS;
     POSSIBLY_UNUSED struct BT_ADAPTER_DEVICE_T *curr_device = NULL;
@@ -402,7 +448,7 @@ bool ux_app_gatt_service_send_data(bt_bdaddr_t remote, const uint8_t *ptrData, u
 #if 0
     if (curr_device == NULL)
     {
-        APP_LOG_DBG(0, "GATT_SERVICE send data: no device");
+        APP_LOG_DBG(0, "GATT_SERVER send data: no device");
         return false;
     }
 #endif
@@ -410,7 +456,7 @@ bool ux_app_gatt_service_send_data(bt_bdaddr_t remote, const uint8_t *ptrData, u
     app_ui_get_remote_name(&remote, device_name, &nameLen);
 
     // 通过remote遍历gatt_channels找到对应的conidx
-    for (int i = 0; i < GATT_SERVICE_MAX_CONDIXS; i++)
+    for (int i = 0; i < GATT_SERVER_MAX_CONDIXS; i++)
     {
         if (memcmp(gatt_channels[i].connect_info.remote.address, remote.address, 6) == 0)
         {
@@ -419,7 +465,7 @@ bool ux_app_gatt_service_send_data(bt_bdaddr_t remote, const uint8_t *ptrData, u
         }
     }
 
-    APP_LOG_DBG(0, "GATT_SERVICE send to len:%d condix:%02x %02x:%02x:%02x:%02x:%02x:%02x %s \n", length, conidx,
+    APP_LOG_DBG(0, "GATT_SERVER send to len:%d condix:%02x %02x:%02x:%02x:%02x:%02x:%02x %s \n", length, conidx,
                 remote.address[0], remote.address[1], remote.address[2], remote.address[3], remote.address[4], remote.address[5], device_name);
 
     // 按每16字节为一组dump发出去的数据
@@ -435,12 +481,12 @@ bool ux_app_gatt_service_send_data(bt_bdaddr_t remote, const uint8_t *ptrData, u
 
     if ((BT_STS_SUCCESS != ret) && (BT_STS_PENDING != ret))
     {
-        APP_LOG_DBG(0, "GATT_SERVICE send data: write failed");
+        APP_LOG_DBG(0, "GATT_SERVER send data: write failed");
         return false;
     }
     else
     {
-        APP_LOG_DBG(0, "GATT_SERVICE send data: write success");
+        APP_LOG_DBG(0, "GATT_SERVER send data: write success");
         return true;
     }
 }

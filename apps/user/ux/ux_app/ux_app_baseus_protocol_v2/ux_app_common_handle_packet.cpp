@@ -38,7 +38,7 @@
 
 #include "ux_app_protocol_manager.h"
 #include "ux_app_spp_client.h"
-#include "ux_app_gatt_service.h"
+#include "ux_app_gatt_server.h"
 #include "ux_app_ble_adv.h"
 #include "ux_app_module_handler.h"
 
@@ -1004,6 +1004,7 @@ void ux_app_common_ota_timeout_handler(void)
         memset(&g_ota_info, 0, sizeof(ux_app_ota_info_t));
         ux_app_protocol_manager_ota_reset_env();
         ux_app_common_queue_clear();
+        ux_app_protocol_manager_gatt_sync_restore(); // 恢复GATT同步
 
         APP_LOG_DBG(0, "ux_app_common_ota_timeout_handler OTA transfer has been aborted");
     }
@@ -1047,6 +1048,7 @@ void ux_app_common_notify_ota_failed(void)
     memset(&g_ota_info, 0, sizeof(ux_app_ota_info_t));
     ux_app_protocol_manager_ota_reset_env();
     ux_app_common_queue_clear();
+    ux_app_protocol_manager_gatt_sync_restore(); // 恢复GATT同步
 }
 
 void ux_app_common_ota_data_recv(uint8_t *buf, uint16_t len)

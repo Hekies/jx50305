@@ -40,7 +40,7 @@
 
 #include "ux_app_protocol_manager.h"
 #include "ux_app_spp_client.h"
-#include "ux_app_gatt_service.h"
+#include "ux_app_gatt_server.h"
 #include "ux_app_ble_adv.h"
 #include "ux_app_module_handler.h"
 
@@ -48,6 +48,7 @@
 #include "ux_app_common_public.h"
 
 static ux_app_protocol_interface_t current_protocol_interface;
+bool g_ux_app_gatt_sync_enabled = true;
 
 void ux_app_protocol_manager_init()
 {
@@ -87,12 +88,12 @@ bool ux_app_protocol_manager_send_data(bt_bdaddr_t remote, const uint8_t *ptrDat
     }
 
     // 1. 尝试通过 GATT 发送数据
-    for (size_t i = 0; i < GATT_SERVICE_MAX_CONDIXS; i++)
+    for (size_t i = 0; i < GATT_SERVER_MAX_CONDIXS; i++)
     {
         if (memcmp(&gatt_channels[i].connect_info.remote, &remote, sizeof(bt_bdaddr_t)) == 0 &&
             gatt_channels[i].connect_info.is_connected)
         {
-            ret = ux_app_gatt_service_send_data(remote, ptrData, length);
+            ret = ux_app_gatt_server_send_data(remote, ptrData, length);
             if (!ret)
             {
                 APP_LOG_DBG(0, "APP_MNG ux_app_protocol_manager_send_data: send response via GATT error\n");
@@ -241,7 +242,7 @@ bool ux_app_protocol_manager_is_spp_connected_by_addr(bt_bdaddr_t *addr)
 // 指定地址的GATT是否连接
 bool ux_app_protocol_manager_is_gatt_connected_by_addr(bt_bdaddr_t *addr)
 {
-    for (size_t i = 0; i < GATT_SERVICE_MAX_CONDIXS; i++)
+    for (size_t i = 0; i < GATT_SERVER_MAX_CONDIXS; i++)
     {
         if (memcmp(&gatt_channels[i].connect_info.remote, addr, sizeof(bt_bdaddr_t)) == 0 &&
             gatt_channels[i].connect_info.is_connected)
@@ -272,7 +273,7 @@ bool ux_app_protocol_manager_is_spp_connected(bt_bdaddr_t *addr)
 // gatt是否连接如果存在连接则返回true和连接的地址
 bool ux_app_protocol_manager_is_gatt_connected(bt_bdaddr_t *addr)
 {
-    for (size_t i = 0; i < GATT_SERVICE_MAX_CONDIXS; i++)
+    for (size_t i = 0; i < GATT_SERVER_MAX_CONDIXS; i++)
     {
         if (gatt_channels[i].connect_info.is_connected)
         {
@@ -402,7 +403,17 @@ void ux_app_protocol_manager_reverse_addr(uint8_t *addr)
 
 bool ux_app_protocol_manager_ota_start(uint32_t total_size)
 {
-    return ota_process_start(total_size);
+    // 禁用GATT同步 避免底层gatt又再一次同步ota数据包
+    ux_app_protocol_manager_gatt_sync_set_enabled(false);
+    bool result = ota_process_start(total_size);
+
+    if (!result)
+    {
+        APP_LOG_DBG(0, "OTA start failed, restoring GATT sync");
+        ux_app_protocol_manager_gatt_sync_restore();
+    }
+
+    return result;
 }
 
 bool ux_app_protocol_manager_ota_data(uint8_t *data, uint32_t length)
@@ -417,7 +428,9 @@ bool ux_app_protocol_manager_ota_verify(void)
 
 bool ux_app_protocol_manager_ota_apply(void)
 {
-    return ota_process_apply();
+    bool result = ota_process_apply();
+    ux_app_protocol_manager_gatt_sync_restore(); // OTA应用完成后 无论成功与否都恢复GATT同步
+    return result;
 }
 
 bool ux_app_protocol_manager_ota_reset_env(void)
@@ -444,4 +457,16 @@ void ux_app_protocol_manager_ota_data_recv(uint8_t *buf, uint16_t len)
 void ux_app_protocol_manager_queue_clear(void)
 {
     ux_app_common_queue_clear();
+}
+
+void ux_app_protocol_manager_gatt_sync_set_enabled(bool enabled)
+{
+    g_ux_app_gatt_sync_enabled = enabled;
+    APP_LOG_DBG(0, "APP_MNG GATT sync %s", enabled ? "enabled" : "disabled");
+}
+
+void ux_app_protocol_manager_gatt_sync_restore(void)
+{
+    ux_app_protocol_manager_gatt_sync_set_enabled(true);
+    APP_LOG_DBG(0, "APP_MNG GATT sync restored after OTA");
 }

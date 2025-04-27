@@ -46,6 +46,8 @@ typedef struct
     ux_app_protocol_init_func_t ble_adv_init;
 } ux_app_protocol_interface_t;
 
+extern bool g_ux_app_gatt_sync_enabled;
+
 void ux_app_protocol_manager_init(void);
 bool ux_app_protocol_manager_send_data(bt_bdaddr_t remote, const uint8_t *ptrData, uint16_t length);
 bool ux_app_protocol_manager_print_bt_addr(const bt_bdaddr_t *addr, char *buffer, size_t buffer_size);
@@ -58,6 +60,9 @@ bool ux_app_protocol_manager_is_gatt_connected_by_addr(bt_bdaddr_t *addr);
 bool ux_app_protocol_manager_is_spp_connected(bt_bdaddr_t *addr);
 bool ux_app_protocol_manager_is_gatt_connected(bt_bdaddr_t *addr);
 bool ux_app_protocol_manager_is_app_connected(bt_bdaddr_t *addr);
+
+void ux_app_protocol_manager_gatt_sync_restore(void);
+void ux_app_protocol_manager_gatt_sync_set_enabled(bool enabled);
 
 bool ux_app_protocol_manager_is_in_call(void);
 void ux_app_protocol_manager_printf_user_key_info(void);

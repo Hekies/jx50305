@@ -35,7 +35,7 @@
 
 #include "ux_app_protocol_manager.h"
 #include "ux_app_spp_client.h"
-#include "ux_app_gatt_service.h"
+#include "ux_app_gatt_server.h"
 #include "ux_app_ble_adv.h"
 #include "ux_app_module_handler.h"
 
