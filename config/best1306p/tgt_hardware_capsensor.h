@@ -58,27 +58,27 @@ extern "C" {
 // end touch key
 
 // wear detect
-#define CAP_WEAR_THRESHOLD_HIGH1            19500
+#define CAP_WEAR_THRESHOLD_HIGH1            12000
 #define CAP_WEAR_THRESHOLD_HIGH2            8000
-#define CAP_WEAR_THRESHOLD_LOW1             10000
+#define CAP_WEAR_THRESHOLD_LOW1             7000
 #define CAP_WEAR_THRESHOLD_LOW2             6000
-#define CAP_WEAR_TWOPAD_THRESHOLD1          10000
-#define CAP_WEAR_TWOPAD_STATE_WIN1          12
-#define CAP_WEAR_EAR_ON_STATE_WIN           15
-#define CAP_WEAR_EAR_OFF_STATE_WIN          12
-#define CAP_WEAR_OFFSET0_UPDATE_THRESHOLD   4000
-#define CAP_WEAR_OFFSET1_UPDATE_THRESHOLD   4000
+#define CAP_WEAR_TWOPAD_THRESHOLD1          7000
+#define CAP_WEAR_TWOPAD_STATE_WIN1          8
+#define CAP_WEAR_EAR_ON_STATE_WIN           9
+#define CAP_WEAR_EAR_OFF_STATE_WIN          9
+#define CAP_WEAR_OFFSET0_UPDATE_THRESHOLD   2500
+#define CAP_WEAR_OFFSET1_UPDATE_THRESHOLD   2500
 #define CAP_WEAR_JUMP_THRESHOLD1            200000
 #define CAP_WEAR_JUMP_THRESHOLD2            200000
 #define CAP_WEAR_ON_DELAY_MSE_TH            200
 #define CAP_WEAR_ON_DELAY_COUNT             50
 #define CAP_WEAR_OUT_BOX_COUNT              30
 #define CAP_WEAR_IN_BOX_COUNT               30
-#define CAP_WEAR_IN_BOX_DIFF1               1000
-#define CAP_WEAR_IN_BOX_DIFF2               1000
+#define CAP_WEAR_IN_BOX_DIFF1               3800
+#define CAP_WEAR_IN_BOX_DIFF2               3700
 #define CAP_WEAR_OFFSET_MAX                 60000
-#define CAP_WEAR_OFFSET0_UPDATE_STD         200
-#define CAP_WEAR_OFFSET1_UPDATE_STD         200
+#define CAP_WEAR_OFFSET0_UPDATE_STD         280
+#define CAP_WEAR_OFFSET1_UPDATE_STD         280
 // end wear detect
 /*customers can be modified parameters*/
 
