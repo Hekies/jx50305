@@ -186,7 +186,7 @@ static bool box_cmd_handle(BOX_ANALYSIS_TYPE_T receive_cmd, uint8_t *data, uint8
                 ux_set_charge_status_box_local(*(receive_cmd.data + 1));
             }
 #endif
-            if (bt_tws_is_connected()) {
+            if (0) { //(bt_tws_is_connected()) {
                 *(data + BOX_ACK_DATA_POS) = receive_cmd.side;
                 *(data + BOX_ACK_DATA_POS + 1) = receive_cmd.data[1];
                 *(data + BOX_ACK_DATA_POS + 2) = ux_get_battery_level_local();
@@ -197,7 +197,8 @@ static bool box_cmd_handle(BOX_ANALYSIS_TYPE_T receive_cmd, uint8_t *data, uint8
                 user_best_ibrt_struct.baseus_box_tws_pair = true;
                 *(data + BOX_ACK_DATA_POS) = receive_cmd.side;
                 bt_get_local_mac_address(data + 1);
-                bt_get_local_mac_address(data + 7);
+                //bt_get_local_mac_address(data + 7);
+                memcpy(data + 7, nv_record_get_ibrt_peer_addr(), BT_ADDR_OUTPUT_PRINT_NUM);
                 *(data + BOX_ACK_DATA_POS + 13) = 0x00;//未连接过TWS
                 *len = 14;
                 DUMP8("%02x ", data, 14);
@@ -266,10 +267,10 @@ static bool box_cmd_handle(BOX_ANALYSIS_TYPE_T receive_cmd, uint8_t *data, uint8
             strncpy(dest_bt_addr, ((const char *)receive_cmd.data + 1), 6);
             BOX_TRACE(0, "BOX_UART_VHOUSE_CMD_GET_TWS_BTADDR [1]");
             DUMP8("%02x ", dest_bt_addr, 6);
-            if (!strncmp((const char *)nv_record_get_ibrt_peer_addr(), (const char *)dest_bt_addr, sizeof(bt_bdaddr_t))) {
+            /*if (!strncmp((const char *)nv_record_get_ibrt_peer_addr(), (const char *)dest_bt_addr, sizeof(bt_bdaddr_t))) {
                 BOX_TRACE(0, "peer addr is same");
                 break;
-            }
+            }*/
             ux_set_record_peeraddr(true);
             if (ux_get_ear_side() == UX_EAR_SIDE_LEFT) {
                 bt_set_tws_mac_address(TWS_SLAVE_ROLE, (uint8_t *)dest_bt_addr);
@@ -280,7 +281,7 @@ static bool box_cmd_handle(BOX_ANALYSIS_TYPE_T receive_cmd, uint8_t *data, uint8
             *len = 0;
 
             system_event_send(UX_TWS_PAIRING_EVENT);
-            system_event_send(UX_BT_PAIRING_EVENT);
+            //system_event_send(UX_BT_PAIRING_EVENT);
             break;
 
         case BOX_UART_VHOUSE_CMD_CLEAR_PAIR:

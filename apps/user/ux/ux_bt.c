@@ -172,6 +172,7 @@ void ux_bt_proactively_reconnect_timer_stop(void)
         osTimerDelete(proactively_recon_on_timer);
         proactively_recon_on_timer = NULL;
     }
+    total_run_time = 0;
 }
 
 static void ux_bt_proactively_reconnect_timeout_handler(void const *param)
