@@ -171,9 +171,6 @@ void ux_app_gatt_server_sync_ble_info(gatt_connect_info_t connect_info, gatt_ser
         APP_LOG_DBG(0, "GATT_SERVER sync_ble_info: no data to sync (event=%d) \n", event);
     }
 
-    // 新增：通过TWS链接发送同步信息给从耳
-    APP_LOG_DBG(0, "GATT_SERVER sync_ble_info: sending to slave, conidx=%02x event=%d len=%d \n", connect_info.conidx, event, sync_ble_info.length);
-
     // 调用TWS消息同步接口发送数据给从耳
     app_ibrt_master_ble_info_send((uint8_t *)&sync_ble_info, sizeof(gatt_sync_ble_info_t));
 }
@@ -199,7 +196,7 @@ int ux_app_gatt_server_recv_callback(gatt_svc_t *svc, gatt_server_event_t event,
     app_ui_get_remote_name(&remote, device_name, &nameLen);
 
     switch (event)
-        {
+    {
         case GATT_SERV_EVENT_CHAR_WRITE: // 接收数据
         {
             gatt_server_char_write_t *gatt_server_char_write = param.char_write;
@@ -232,8 +229,7 @@ int ux_app_gatt_server_recv_callback(gatt_svc_t *svc, gatt_server_event_t event,
                         gatt_channels[i].connect_info.is_connected = true;
                         gatt_channels[i].receive_cb(remote, gatt_server_char_write->value, gatt_server_char_write->value_len);
                     }
-
-                    // 新增：同步给从耳
+                    
                     ux_app_gatt_server_sync_ble_info(gatt_channels[i].connect_info, GATT_SERV_EVENT_CHAR_WRITE,
                                                     gatt_server_char_write->value, gatt_server_char_write->value_len);
                     break;
@@ -292,7 +288,6 @@ int ux_app_gatt_server_recv_callback(gatt_svc_t *svc, gatt_server_event_t event,
                             gatt_channels[i].connect_cb(remote, NULL, 0);
                         }
 
-                        // 新增：同步给从耳
                         ux_app_gatt_server_sync_ble_info(gatt_channels[i].connect_info, GATT_SERV_EVENT_DESC_WRITE, NULL, 0);
                         break;
                     }
@@ -315,7 +310,6 @@ int ux_app_gatt_server_recv_callback(gatt_svc_t *svc, gatt_server_event_t event,
                             gatt_channels[i].disconnect_cb(remote, NULL, 0);
                         }
 
-                        // 新增：同步给从耳
                         ux_app_gatt_server_sync_ble_info(gatt_channels[i].connect_info, GATT_SERV_EVENT_DESC_WRITE, NULL, 0);
                         break;
                     }
@@ -360,7 +354,6 @@ int ux_app_gatt_server_recv_callback(gatt_svc_t *svc, gatt_server_event_t event,
                         gatt_channels[i].disconnect_cb(remote, NULL, 0);
                     }
 
-                    // 新增：同步给从耳
                     ux_app_gatt_server_sync_ble_info(gatt_channels[i].connect_info, GATT_SERV_EVENT_CONN_CLOSED, NULL, 0);
                     break;
                 }
@@ -372,13 +365,11 @@ int ux_app_gatt_server_recv_callback(gatt_svc_t *svc, gatt_server_event_t event,
         case GATT_SERV_EVENT_CONN_OPENED: // 该状态不代表gatt/ble一定连接上
         {
             APP_LOG_DBG(0, "GATT_SERVER GATT_SERV_EVENT_CONN_OPENED con_idx:%02x connhdl:%d \n", svc->con_idx, svc->connhdl);
-
-            // 新增：同步给从耳
+            
             for (int i = 0; i < GATT_SERVER_MAX_CONDIXS; i++)
             {
                 if (gatt_channels[i].connect_info.conidx == svc->con_idx)
                 {
-                    // 更新连接信息
                     gatt_channels[i].connect_info.connhdl = svc->connhdl;
                     memcpy(gatt_channels[i].connect_info.remote.address, remote.address, 6);
 

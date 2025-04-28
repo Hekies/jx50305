@@ -23,6 +23,7 @@
 #include "bt.h"
 #include "ux_app_protocol_manager.h"
 #include "ux_app_gatt_server.h"
+#include "app_ui_api.h"
 #endif
 
 #if defined(IBRT)
@@ -152,7 +153,6 @@ void app_ibrt_ota_data_recv(uint16_t rsp_seq, uint8_t *ptrData, uint16_t length)
 #ifdef SDK_WITH_USER_PROGRAM
 void app_ibrt_master_ble_info_send(uint8_t *ptrData, uint16_t length)
 {
-    APP_LOG_DBG(0, "GATT_SERVER app_ibrt_master_ble_info_send \n");
     app_ibrt_send_cmd_without_rsp(APP_IBRT_CUSTOM_CMD_BLE_INFO_SYNC, ptrData, length);
 }
 
@@ -172,17 +172,9 @@ void app_ibrt_slave_ble_info_recv(uint16_t rsp_seq, uint8_t *ptrData, uint16_t l
     }
 
     gatt_sync_ble_info_t *sync_ble_info = (gatt_sync_ble_info_t *)ptrData;
-    APP_LOG_DBG(0, "GATT_SERVER app_ibrt_slave_ble_info_recv: conidx=%02x event=%d data_len=%d",
-                sync_ble_info->connect_info.conidx, sync_ble_info->event, sync_ble_info->length);
-
-    // 按每16字节为一组dump接收到的数据
-    APP_LOG_DBG(0, "GATT_SERVER received data (%d bytes):", sync_ble_info->length);
-    for (uint32_t offset = 0; offset < sync_ble_info->length; offset += 16)
-    {
-        uint32_t line_size = ((offset + 16) <= sync_ble_info->length) ? 16 : (sync_ble_info->length - offset);
-        APP_LOG_DBG(0, "Data[%03d-%03d]:", offset, offset + line_size - 1);
-        APP_LOG_DUMP(&sync_ble_info->ptrData[offset], line_size);
-    }
+    char device_name[32] = {0};
+    uint8_t nameLen = 0;
+    app_ui_get_remote_name(&sync_ble_info->connect_info.remote, device_name, &nameLen);
 
     // 根据接收到的事件类型更新从耳的GATT连接状态
     for (int i = 0; i < GATT_SERVER_MAX_CONDIXS; i++)
@@ -195,46 +187,100 @@ void app_ibrt_slave_ble_info_recv(uint16_t rsp_seq, uint8_t *ptrData, uint16_t l
             // 根据事件类型调用对应回调
             switch (sync_ble_info->event)
             {
-                case GATT_SERV_EVENT_DESC_WRITE:
-                case GATT_SERV_EVENT_CONN_OPENED:
-                    if (gatt_channels[i].connect_info.is_connected && gatt_channels[i].connect_cb)
+                case GATT_SERV_EVENT_CHAR_WRITE: // 接收数据
+                {
+                    if (gatt_channels[i].connect_info.is_connected && gatt_channels[i].receive_cb && sync_ble_info->length > 0)
                     {
-                        APP_LOG_DBG(0, "GATT_SERVER app_ibrt_slave_ble_info_recv: calling connect_cb for conidx=%02x",
-                                    sync_ble_info->connect_info.conidx);
-                        gatt_channels[i].connect_cb(gatt_channels[i].connect_info.remote,
-                                                    sync_ble_info->length > 0 ? sync_ble_info->ptrData : NULL,
-                                                    sync_ble_info->length);
-                    }
-                    break;
+                        APP_LOG_DBG(0, "GATT_SERVER recv data con_idx:%02x connhdl:%d %02x:%02x:%02x:%02x:%02x:%02x %s \n", sync_ble_info->connect_info.conidx, sync_ble_info->connect_info.connhdl,
+                                    sync_ble_info->connect_info.remote.address[0], sync_ble_info->connect_info.remote.address[1], sync_ble_info->connect_info.remote.address[2],
+                                    sync_ble_info->connect_info.remote.address[3], sync_ble_info->connect_info.remote.address[4], sync_ble_info->connect_info.remote.address[5],
+                                    device_name);
 
-                case GATT_SERV_EVENT_CONN_CLOSED:
-                    if (!gatt_channels[i].connect_info.is_connected && gatt_channels[i].disconnect_cb)
-                    {
-                        APP_LOG_DBG(0, "GATT_SERVER app_ibrt_slave_ble_info_recv: calling disconnect_cb for conidx=%02x",
-                                    sync_ble_info->connect_info.conidx);
-                        gatt_channels[i].disconnect_cb(gatt_channels[i].connect_info.remote,
-                                                    sync_ble_info->length > 0 ? sync_ble_info->ptrData : NULL,
-                                                    sync_ble_info->length);
-                    }
-                    break;
+                        // 按每16字节为一组dump接收到的数据
+                        APP_LOG_DBG(0, "GATT_SERVER received data (%d bytes):", sync_ble_info->length);
+                        for (uint32_t offset = 0; offset < sync_ble_info->length; offset += 16)
+                        {
+                            uint32_t line_size = ((offset + 16) <= sync_ble_info->length) ? 16 : (sync_ble_info->length - offset);
+                            APP_LOG_DBG(0, "Data[%03d-%03d]:", offset, offset + line_size - 1);
+                            APP_LOG_DUMP(&sync_ble_info->ptrData[offset], line_size);
+                        }
 
-                case GATT_SERV_EVENT_CHAR_WRITE:
-                    if (gatt_channels[i].connect_info.is_connected && gatt_channels[i].receive_cb &&
-                        sync_ble_info->length > 0)
-                    {
-                        APP_LOG_DBG(0, "GATT_SERVER app_ibrt_slave_ble_info_recv: calling receive_cb for conidx=%02x",
-                                    sync_ble_info->connect_info.conidx);
                         gatt_channels[i].receive_cb(gatt_channels[i].connect_info.remote,
                                                     sync_ble_info->ptrData,
                                                     sync_ble_info->length);
                     }
                     break;
+                }
+
+                case GATT_SERV_EVENT_DESC_WRITE: // 后台杀掉app 通知0x0,打开app连接上就会通知0x1
+                {
+                    bool is_connected = false;
+                    is_connected = gatt_channels[i].connect_info.is_connected;
+
+                    if (is_connected && gatt_channels[i].connect_cb)
+                    {
+                        APP_LOG_DBG(0, "GATT_SERVER connected con_idx:%02x connhdl:%d %02x:%02x:%02x:%02x:%02x:%02x %s \n",
+                                    sync_ble_info->connect_info.conidx, sync_ble_info->connect_info.connhdl,
+                                    sync_ble_info->connect_info.remote.address[0], sync_ble_info->connect_info.remote.address[1], sync_ble_info->connect_info.remote.address[2],
+                                    sync_ble_info->connect_info.remote.address[3], sync_ble_info->connect_info.remote.address[4], sync_ble_info->connect_info.remote.address[5],
+                                    device_name);
+
+                        gatt_channels[i].connect_cb(gatt_channels[i].connect_info.remote,
+                                                    sync_ble_info->length > 0 ? sync_ble_info->ptrData : NULL,
+                                                    sync_ble_info->length);
+                    }
+                    else if (!is_connected && gatt_channels[i].connect_cb)
+                    {
+                        APP_LOG_DBG(0, "GATT_SERVER notify_disc con_idx:%02x connhdl:%d %02x:%02x:%02x:%02x:%02x:%02x %s \n",
+                                    sync_ble_info->connect_info.conidx, sync_ble_info->connect_info.connhdl,
+                                    sync_ble_info->connect_info.remote.address[0], sync_ble_info->connect_info.remote.address[1], sync_ble_info->connect_info.remote.address[2],
+                                    sync_ble_info->connect_info.remote.address[3], sync_ble_info->connect_info.remote.address[4], sync_ble_info->connect_info.remote.address[5],
+                                    device_name);
+
+                        gatt_channels[i].disconnect_cb(gatt_channels[i].connect_info.remote,
+                                                    sync_ble_info->length > 0 ? sync_ble_info->ptrData : NULL,
+                                                    sync_ble_info->length);
+                    }
+
+                    break;
+                }
+
+                case GATT_SERV_EVENT_MTU_CHANGED:
+                {
+                    APP_LOG_DBG(0, "GATT_SERVER GATT_SERV_EVENT_MTU_CHANGED con_idx:%02x connhdl:%d \n", sync_ble_info->connect_info.conidx, sync_ble_info->connect_info.connhdl);
+                    break;
+                }
+
+                case GATT_SERV_EVENT_CONN_CLOSED: // 关闭经典蓝牙则会到此状态 同时gatt/ble也会断开
+                {
+                    if (!gatt_channels[i].connect_info.is_connected && gatt_channels[i].disconnect_cb)
+                    {
+                        APP_LOG_DBG(0, "GATT_SERVER close_disc con_idx:%02x connhdl:%d %02x:%02x:%02x:%02x:%02x:%02x %s \n",
+                                    sync_ble_info->connect_info.conidx, sync_ble_info->connect_info.connhdl,
+                                    sync_ble_info->connect_info.remote.address[0], sync_ble_info->connect_info.remote.address[1], sync_ble_info->connect_info.remote.address[2],
+                                    sync_ble_info->connect_info.remote.address[3], sync_ble_info->connect_info.remote.address[4], sync_ble_info->connect_info.remote.address[5],
+                                    device_name);
+
+                        gatt_channels[i].disconnect_cb(gatt_channels[i].connect_info.remote,
+                                                    sync_ble_info->length > 0 ? sync_ble_info->ptrData : NULL,
+                                                    sync_ble_info->length);
+                    }
+                    break;
+                }
+
+                case GATT_SERV_EVENT_CONN_OPENED: // 该状态不代表gatt/ble一定连接上
+                {
+                    APP_LOG_DBG(0, "GATT_SERVER GATT_SERV_EVENT_CONN_OPENED con_idx:%02x connhdl:%d \n", sync_ble_info->connect_info.conidx, sync_ble_info->connect_info.connhdl);
+                    break;
+                }
 
                 default:
-                    APP_LOG_DBG(0, "GATT_SERVER app_ibrt_slave_ble_info_recv: unhandled event %d", sync_ble_info->event);
+                {
                     break;
-            }
-            break;
+                }
+
+                break;
+            }            
         }
     }
 }

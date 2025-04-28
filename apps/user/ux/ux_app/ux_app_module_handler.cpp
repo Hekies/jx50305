@@ -1943,14 +1943,14 @@ ux_app_module_func_handle_t ux_app_module_func_handle[] = {
     {ux_app_module_handle_set_dynamic_sound, SET_DYNAMIC_SOUND_EVENT},         // 设置动态音效状态
 
     // 听力保护
-    {ux_app_module_handle_get_hearing_protection, GET_HEARING_PROTECTION_EVENT}, // 获取听力保护状态
-    {ux_app_module_handle_set_hearing_protection, SET_HEARING_PROTECTION_EVENT}, // 设置听力保护状态
+    // {ux_app_module_handle_get_hearing_protection, GET_HEARING_PROTECTION_EVENT}, // 获取听力保护状态
+    // {ux_app_module_handle_set_hearing_protection, SET_HEARING_PROTECTION_EVENT}, // 设置听力保护状态
 
     //------------------- 降噪功能 -------------------
-    {ux_app_module_handle_get_anc_mode, GET_ANC_MODE_EVENT},                   // 获取ANC模式
-    {ux_app_module_handle_set_anc_mode, SET_ANC_MODE_EVENT},                   // 设置ANC模式
-    {ux_app_module_handle_get_wind_noise_switch, GET_WIND_NOISE_SWITCH_EVENT}, // 获取抗风噪开关状态
-    {ux_app_module_handle_set_wind_noise_switch, SET_WIND_NOISE_SWITCH_EVENT}, // 设置抗风噪开关状态
+    // {ux_app_module_handle_get_anc_mode, GET_ANC_MODE_EVENT},                   // 获取ANC模式
+    // {ux_app_module_handle_set_anc_mode, SET_ANC_MODE_EVENT},                   // 设置ANC模式
+    // {ux_app_module_handle_get_wind_noise_switch, GET_WIND_NOISE_SWITCH_EVENT}, // 获取抗风噪开关状态
+    // {ux_app_module_handle_set_wind_noise_switch, SET_WIND_NOISE_SWITCH_EVENT}, // 设置抗风噪开关状态
 
     //------------------- 设备功能配置 -------------------
     {ux_app_module_handle_get_button, GET_BUTTON_EVENT},                               // 获取按键事件
@@ -1962,8 +1962,8 @@ ux_app_module_func_handle_t ux_app_module_func_handle[] = {
     {ux_app_module_handle_set_find_earbuds, SET_FIND_EARBUDS_EVENT},                   // 设置查找耳机
 
     //------------------- 助眠功能 -------------------
-    {ux_app_module_handle_get_sleep_mode, GET_SLEEP_MODE_EVENT}, // 获取助眠模式
-    {ux_app_module_handle_set_sleep_mode, SET_SLEEP_MODE_EVENT}, // 设置助眠模式
+    // {ux_app_module_handle_get_sleep_mode, GET_SLEEP_MODE_EVENT}, // 获取助眠模式
+    // {ux_app_module_handle_set_sleep_mode, SET_SLEEP_MODE_EVENT}, // 设置助眠模式
 
     //------------------- OTA升级 -------------------
     {ux_app_module_handle_send_firmware_size_version, SEND_FIRMWARE_SIZE_VERSION_EVENT}, // 发固件大小和版本号
