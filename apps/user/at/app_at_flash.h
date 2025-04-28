@@ -47,7 +47,24 @@ typedef struct
 	int factory_wear_offset1;
 }odm_factory_record_type_t;
 
-
+#ifdef SDK_WITH_USER_PROGRAM
+// 耳机颜色 适合倍思协议
+typedef enum
+{
+    ERA_COLOR_INVALID = 0,  // 无效
+    EAR_COLOR_BLACK = 1,    // 黑色
+    EAR_COLOR_WHITE = 2,    // 白色
+    EAR_COLOR_GRAY = 3,     // 灰色
+    EAR_COLOR_BLUE = 4,     // 蓝色
+    EAR_COLOR_PINK = 5,     // 粉色
+    EAR_COLOR_GREEN = 6,    // 绿色
+    EAR_COLOR_PURPLE = 7,   // 紫色
+    EAR_COLOR_RED = 8,      // 红色
+    EAR_COLOR_GOLD = 9,     // 金色
+    EAR_COLOR_SILVER = 10,  // 银色
+    EAR_COLOR_GRADIENT = 11 // 渐变色
+} ear_color_enum_t;
+#endif
 typedef struct
 {
     uint8_t ear_tx_power;

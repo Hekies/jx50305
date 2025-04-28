@@ -234,6 +234,12 @@ typedef struct
     bool is_set_success;
 } ux_app_custom_key_t;
 
+//耳机颜色 结构体
+typedef struct
+{
+    uint8_t color_id;
+} ux_app_device_color_id_t;
+
 /*
 //EQ band参数
     uint8_t filter_type; // 1字节滤波器类型，PEAK（峰型滤波）、LOW_SHELF（低搁架）、HIGH_SHELF（高搁架）、LOW_PASS（低通）、HIGH_PASS（高通）

@@ -1000,6 +1000,21 @@ bool ux_app_parse_payload_get_bt_state(uint8_t *payload, uint16_t payload_len, c
     return true;
 }
 
+bool ux_app_parse_payload_get_device_color_id(uint8_t *payload, uint16_t payload_len, cmd_params *params)
+{
+    if (payload == NULL || params == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_parse_payload_get_device_color_id invalid parameters \n");
+        return false;
+    }
+
+    if (payload_len < 1)
+    {
+        APP_LOG_DBG(0, "ux_app_parse_payload_get_device_color_id no need to parse payload \n");
+    }
+    return true;
+}
+
 bool ux_app_parse_payload_get_all_features(uint8_t *payload, uint16_t payload_len, cmd_params *params)
 {
     if (payload == NULL || params == NULL)
@@ -1066,10 +1081,11 @@ ux_app_parse_payload_func_handle_t ux_app_parse_payload_func_handle[] = {
     {ux_app_parse_payload_firmware_transfer_finish, FIRMWARE_TRANSFER_FINISH_EVENT},     // 固件传输完成
 
     //------------------- 基础设备信息 -------------------
-    {ux_app_parse_payload_get_device_mac, GET_DEVICE_MAC_EVENT},         // 获取耳机地址
-    {ux_app_parse_payload_get_device_version, GET_DEVICE_VERSION_EVENT}, // 获取设备版本号
-    {ux_app_parse_payload_get_bt_state, GET_BT_STATE_EVENT},             // 获取经典蓝牙状态
-    {ux_app_parse_payload_get_all_features, GET_ALL_FEATURES_EVENT},     // 查询耳机支持的所有功能
+    {ux_app_parse_payload_get_device_mac, GET_DEVICE_MAC_EVENT},           // 获取耳机地址
+    {ux_app_parse_payload_get_device_version, GET_DEVICE_VERSION_EVENT},   // 获取设备版本号
+    {ux_app_parse_payload_get_bt_state, GET_BT_STATE_EVENT},               // 获取经典蓝牙状态
+    {ux_app_parse_payload_get_all_features, GET_ALL_FEATURES_EVENT},       // 查询耳机支持的所有功能
+    {ux_app_parse_payload_get_device_color_id, GET_DEVICE_COLOR_ID_EVENT}, // 获取耳机颜色
 };
 
 const size_t ux_app_parse_payload_func_handle_size = sizeof(ux_app_parse_payload_func_handle) / sizeof(ux_app_parse_payload_func_handle_t);

@@ -1426,6 +1426,33 @@ void ux_app_common_build_get_bt_state(bt_bdaddr_t remote, common_packet_format *
     }
 }
 
+void ux_app_common_build_get_device_color_id(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data)
+{
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_common_build_get_device_color_id module_data is NULL\n");
+        return;
+    }
+
+    ux_app_device_color_id_t *device_color_id = (ux_app_device_color_id_t *)ux_app_module_data->module_data;
+
+    for (uint8_t i = 0; i < pkt->block_count; i++)
+    {
+        if (pkt->blocks[i].target == GET_DEVICE_COLOR_ID_EVENT)
+        {
+            int index = 0;
+            pkt->blocks[i].value[index++] = device_color_id->color_id;
+            pkt->blocks[i].value_len = index;
+            pkt->blocks[i].block_len = index + 1;
+
+            APP_LOG_DBG(0, "ux_app_common_build_get_device_color_id block_len:%d value_len:%d \n", pkt->blocks[i].block_len, pkt->blocks[i].value_len);
+            // 完整块数据 = 1字节block_len + 1字节value_len + block_len字节(value + target)
+            APP_LOG_DUMP((uint8_t *)&pkt->blocks[i], pkt->blocks[i].block_len + 1);
+            break;
+        }
+    }
+}
+
 void ux_app_common_build_get_all_features(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data)
 {
     if (ux_app_module_data->module_data == NULL)
@@ -1604,10 +1631,11 @@ const ux_app_common_build_func_handle_t ux_app_common_build_func_handle[] = {
     {ux_app_common_build_firmware_transfer_finish, FIRMWARE_TRANSFER_FINISH_EVENT},     // 固件传输完成
 
     //------------------- 基础设备信息 -------------------
-    {ux_app_common_build_get_device_mac, GET_DEVICE_MAC_EVENT},         // 获取耳机地址
-    {ux_app_common_build_get_device_version, GET_DEVICE_VERSION_EVENT}, // 获取耳机版本号
-    {ux_app_common_build_get_bt_state, GET_BT_STATE_EVENT},             // 获取经典蓝牙状态
-    {ux_app_common_build_get_all_features, GET_ALL_FEATURES_EVENT},     // 查询耳机支持的所有功能
+    {ux_app_common_build_get_device_mac, GET_DEVICE_MAC_EVENT},           // 获取耳机地址
+    {ux_app_common_build_get_device_version, GET_DEVICE_VERSION_EVENT},   // 获取耳机版本号
+    {ux_app_common_build_get_bt_state, GET_BT_STATE_EVENT},               // 获取经典蓝牙状态
+    {ux_app_common_build_get_all_features, GET_ALL_FEATURES_EVENT},       // 查询耳机支持的所有功能
+    {ux_app_common_build_get_device_color_id, GET_DEVICE_COLOR_ID_EVENT}, // 获取耳机颜色
 };
 
 const size_t ux_app_common_build_func_handle_size = sizeof(ux_app_common_build_func_handle) / sizeof(ux_app_common_build_func_handle_t);

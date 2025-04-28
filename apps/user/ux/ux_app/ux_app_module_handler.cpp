@@ -40,6 +40,7 @@
 #include "stdlib.h"
 #include "app_ibrt_customif_cmd.h"
 #include "ux_tone.h"
+#include "app_at_flash.h"
 
 #include "ux_app_protocol_manager.h"
 #include "ux_app_spp_client.h"
@@ -67,6 +68,7 @@ static ux_app_all_features_t g_all_features = {0};
 static ux_app_hearing_protection_switch_t g_hearing_protection = {0};
 static ux_app_dynamic_sound_switch_t g_dynamic_sound_switch = {0};
 static ux_app_find_earbuds_t g_find_earbuds = {0};
+static ux_app_device_color_id_t g_device_color_id = {0};
 ux_app_ota_info_t g_ota_info = {0};
 
 //------------------- 电量相关 ------------------
@@ -1724,6 +1726,40 @@ void ux_app_module_handle_get_device_model_id(bt_bdaddr_t remote, cmd_params *pa
 // 获取蓝牙设备的颜色id
 void ux_app_module_handle_get_device_color_id(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
 {
+    POSSIBLY_UNUSED ux_app_device_color_id_t *device_color_id = (ux_app_device_color_id_t *)params;
+    memset(&g_device_color_id, 0, sizeof(ux_app_device_color_id_t));
+
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_get_device_color_id module_data is NULL\n");
+        return;
+    }
+
+    ux_app_module_data->len = sizeof(ux_app_device_color_id_t);
+    if (ux_app_module_data->len > sizeof(ux_app_module_data->module_data))
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_get_device_color_id: Data length (%d) exceeds module_data buffer size (%zu)\n",
+                    ux_app_module_data->len, sizeof(ux_app_module_data->module_data));
+        return;
+    }
+
+    // 读取颜色ID
+    uint8_t color_id = EAR_COLOR_BLACK; // 默认黑色
+    uint8_t nv_color_id = at_ear_color_read_to_flash();
+
+    if (nv_color_id != ERA_COLOR_INVALID && nv_color_id != 0xFF)
+    {
+        color_id = nv_color_id;
+    }
+    else
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_get_device_color_id new falsh has not write \n");
+    }
+
+    g_device_color_id.color_id = color_id;
+    memcpy(ux_app_module_data->module_data, &g_device_color_id, ux_app_module_data->len);
+
+    APP_LOG_DBG(0, "ux_app_module_handle_get_device_color_id color_id:%d nv_color_id:%d\n", g_device_color_id.color_id, nv_color_id);
 }
 
 // 获取耳机mac地址
@@ -1971,10 +2007,11 @@ ux_app_module_func_handle_t ux_app_module_func_handle[] = {
     {ux_app_module_handle_firmware_transfer_finish, FIRMWARE_TRANSFER_FINISH_EVENT},     // 固件传输完成
 
     //------------------- 基础设备信息 -------------------
-    {ux_app_module_handle_get_device_mac, GET_DEVICE_MAC_EVENT},         // 获取耳机地址
-    {ux_app_module_handle_get_device_version, GET_DEVICE_VERSION_EVENT}, // 获取耳机版本号
-    {ux_app_module_handle_get_bt_state, GET_BT_STATE_EVENT},             // 获取经典蓝牙状态
-    {ux_app_module_handle_get_all_features, GET_ALL_FEATURES_EVENT},     // 查询耳机支持的所有功能
+    {ux_app_module_handle_get_device_mac, GET_DEVICE_MAC_EVENT},           // 获取耳机地址
+    {ux_app_module_handle_get_device_version, GET_DEVICE_VERSION_EVENT},   // 获取耳机版本号
+    {ux_app_module_handle_get_bt_state, GET_BT_STATE_EVENT},               // 获取经典蓝牙状态
+    {ux_app_module_handle_get_all_features, GET_ALL_FEATURES_EVENT},       // 查询耳机支持的所有功能
+    {ux_app_module_handle_get_device_color_id, GET_DEVICE_COLOR_ID_EVENT}, // 获取耳机颜色
 };
 #endif
 
