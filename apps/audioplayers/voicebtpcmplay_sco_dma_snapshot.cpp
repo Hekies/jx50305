@@ -132,8 +132,11 @@ int bt_sco_chain_set_master_role(bool is_master)
 extern "C" int32_t bt_sco_chain_bypass_tx_algo(uint32_t sel_ch)
 {
     TRACE(2, "[%s] sel_ch: %d", __func__, sel_ch);
-
+#ifdef SDK_WITH_USER_PROGRAM
+    if (sel_ch < SPEECH_CODEC_CAPTURE_CHANNEL_NUM || sel_ch == 0xFF) {
+#else
     if (sel_ch < SPEECH_CODEC_CAPTURE_CHANNEL_NUM) {
+#endif
         g_bypass_tx_algo_sel_ch = sel_ch;
         return 0;
     } else {
