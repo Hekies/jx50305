@@ -237,6 +237,9 @@
 #define PMU_EFUSE_VHPPA_IS_GAIN_BIT_1_0_SHIFT   12
 #define PMU_EFUSE_VHPPA_IS_GAIN_BIT_1_0_MASK    (0x3 << PMU_EFUSE_VHPPA_IS_GAIN_BIT_1_0_SHIFT)
 #define PMU_EFUSE_VHPPA_IS_GAIN_BIT_1_0(n)      BITFIELD_VAL(PMU_EFUSE_VHPPA_IS_GAIN_BIT_1_0, n)
+#define PMU_EFUSE_VANA_IS_GAIN_BIT_1_0_SHIFT    14
+#define PMU_EFUSE_VANA_IS_GAIN_BIT_1_0_MASK     (0x3 << PMU_EFUSE_VANA_IS_GAIN_BIT_1_0_SHIFT)
+#define PMU_EFUSE_VANA_IS_GAIN_BIT_1_0(n)       BITFIELD_VAL(PMU_EFUSE_VANA_IS_GAIN_BIT_1_0, n)
 
 // PMU_EFUSE_PAGE_EXT_GPADC_LV
 #define PMU_EFUSE_PAGE_EXT_GPADC_LV_OFFSET_SHIFT 0
@@ -2832,7 +2835,7 @@ int BOOT_TEXT_FLASH_LOC pmu_open(void)
     val &= ~REG_BUCK_VCORE_PWR_OR_SEL;
     pmu_write(PMU_REG_BUCK_VCORE_CFG_15B, val);
 
-    uint16_t val_burst_threshold_calib, vtemp;
+    uint16_t val_burst_threshold_calib, vtemp, val_efuse_5;
 
     pmu_get_efuse(PMU_EFUSE_PAGE_BATTER_LV, &val);
     val_burst_threshold_calib = GET_BITFIELD(val, PMU_EFUSE_VANA_THRESHOLD);
@@ -2865,8 +2868,8 @@ int BOOT_TEXT_FLASH_LOC pmu_open(void)
         pmu_write(PMU_REG_BUCK_HPPA_FREQ_CFG, val);
     }
 
-    pmu_get_efuse(PMU_EFUSE_PAGE_SW_CFG, &val);
-    vtemp = GET_BITFIELD(val, PMU_EFUSE_VHPPA_IS_GAIN_BIT_1_0);
+    pmu_get_efuse(PMU_EFUSE_PAGE_SW_CFG, &val_efuse_5);
+    vtemp = GET_BITFIELD(val_efuse_5, PMU_EFUSE_VHPPA_IS_GAIN_BIT_1_0);
     if (vtemp) {
         vtemp |= (1 << 2);
 
@@ -2881,6 +2884,23 @@ int BOOT_TEXT_FLASH_LOC pmu_open(void)
         pmu_read(PMU_REG_BUCK_VHPPA_RC_CFG_146, &val);
         val = SET_BITFIELD(val, REG_BUCK_VHPPA_IS_GAIN_RC, vtemp);
         pmu_write(PMU_REG_BUCK_VHPPA_RC_CFG_146, val);
+    }
+
+    vtemp = GET_BITFIELD(val_efuse_5, PMU_EFUSE_VANA_IS_GAIN_BIT_1_0);
+    if (vtemp) {
+        vtemp |= (1 << 2);
+
+        pmu_read(PMU_REG_BUCK_VANA_CFG_139, &val);
+        val = SET_BITFIELD(val, REG_BUCK_VANA_IS_GAIN_NORMAL, vtemp);
+        pmu_write(PMU_REG_BUCK_VANA_CFG_139, val);
+
+        pmu_read(PMU_REG_BUCK_VANA_LP_CFG_13A, &val);
+        val = SET_BITFIELD(val, REG_BUCK_VANA_IS_GAIN_DSLEEP, vtemp);
+        pmu_write(PMU_REG_BUCK_VANA_LP_CFG_13A, val);
+
+        pmu_read(PMU_REG_BUCK_VANA_RC_CFG_140, &val);
+        val = SET_BITFIELD(val, REG_BUCK_VANA_IS_GAIN_RC, vtemp);
+        pmu_write(PMU_REG_BUCK_VANA_RC_CFG_140, val);
     }
 
     // Disable buck ulp mode by default
