@@ -27,7 +27,10 @@ typedef enum {
     APP_AUDIO_FIR,
     APP_AUDIO_FIR_COEF,
 #endif
+#ifdef SDK_WITH_USER_PROGRAM
     APP_AUDIO_DOLBY,
+    APP_AUDIO_DRC,
+#endif
 #ifdef A2DP_LDAC_ON
     APP_AUDIO_LDAC_SWITCH,
 #endif
@@ -127,6 +130,10 @@ typedef struct
     uint8_t dynamic_onff;			//动态低音开关
     uint8_t dynamic_level;			//动态低音等级
     uint8_t surrond_switch;			//空间音频开关	
+#ifdef SDK_WITH_USER_PROGRAM
+    uint8_t dolby_mode;			    //杜比模式 0关闭 1音乐 2影院
+    uint8_t drc_mode;			    //drc模型 0关闭 1低音 2均衡
+#endif
     uint8_t hires_codec_mode; 		//hires 编码格式。0 AAC 1 LHDC 2 LDAC
     APP_IIR_CFG_CUSTOM_T custom_eq;	//自定义EQ
 #ifndef DELETE_NOUSE_FUNCDATA
@@ -183,6 +190,10 @@ typedef struct
     uint8_t dynamic_onff;			//动态低音开关
     uint8_t dynamic_level;			//动态低音等级
     uint8_t surrond_switch;			//空间音频开关	
+#ifdef SDK_WITH_USER_PROGRAM
+    uint8_t dolby_mode;			    //杜比模式 0关闭 1音乐 2影院
+    uint8_t drc_mode;			    //drc模型 0关闭 1低音 2均衡
+#endif
     uint8_t hires_codec_mode; 		//hires 编码格式。0 AAC 1 LHDC 2 LDAC
     APP_IIR_CFG_CUSTOM_T custom_eq;	//自定义EQ
 

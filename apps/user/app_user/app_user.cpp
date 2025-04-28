@@ -430,6 +430,14 @@ void app_user_nv_set_audio_cfg(APP_AUDIO_CFG_E cfg, uint8_t *data, uint16_t leng
         case APP_AUDIO_HIRSE:
             user_data.hires_codec_mode = (uint8_t)*data;
             break;
+#ifdef SDK_WITH_USER_PROGRAM
+        case APP_AUDIO_DOLBY:
+            user_data.dolby_mode = (uint8_t)*data;
+            break;
+        case APP_AUDIO_DRC:
+            user_data.drc_mode = (uint8_t)*data;
+            break;
+#endif
 #ifdef A2DP_LDAC_ON
         case APP_AUDIO_LDAC_SWITCH:
             user_data.ldac_switch = (uint8_t)*data;
@@ -485,9 +493,13 @@ uint8_t app_user_nv_get_audio_cfg(APP_AUDIO_CFG_E cfg, uint8_t *data, uint16_t l
         case APP_AUDIO_DYNAMIC_ONOFF:       return user_data.dynamic_onff;
         case APP_AUDIO_DYNAMIC_LEVEL:       return user_data.dynamic_level;
         case APP_AUDIO_VIRTUAL:             return user_data.surrond_switch;
+#ifdef SDK_WITH_USER_PROGRAM
+        case APP_AUDIO_DOLBY:               return user_data.dolby_mode;
+        case APP_AUDIO_DRC:                 return user_data.drc_mode;
+#endif
         case APP_AUDIO_HIRSE:               return user_data.hires_codec_mode;
 #ifdef A2DP_LDAC_ON
-        case APP_AUDIO_LDAC_SWITCH:               return user_data.ldac_switch;
+        case APP_AUDIO_LDAC_SWITCH:         return user_data.ldac_switch;
 #endif
 #ifndef DELETE_NOUSE_FUNCDATA
         case APP_AUDIO_ANC_MODE_SINGLE:     return user_data.anc_mode_single;
@@ -543,6 +555,10 @@ void app_user_audio_default_cfg(void)
     user_data.dynamic_onff = (0xFF == user_data.dynamic_onff) ? SWITCH_ON : user_data.dynamic_onff;
     user_data.dynamic_level = (0xFF == user_data.dynamic_level) ? DYNAMIC_LEVEL_DEFAULT : user_data.dynamic_level;
     user_data.surrond_switch = (0xFF == user_data.surrond_switch) ? SWITCH_OFF : user_data.surrond_switch;
+#ifdef SDK_WITH_USER_PROGRAM
+    user_data.dolby_mode = (0xFF == user_data.dolby_mode) ? AUDIO_DOLBY_MODE_CLOSE : user_data.dolby_mode;
+    user_data.drc_mode = (0xFF == user_data.drc_mode) ? AUDIO_DRC_MODE_CLOSE : user_data.drc_mode;
+#endif
     user_data.hires_codec_mode = (0xFF == user_data.hires_codec_mode) ? HIRSE_CODE_AAC : user_data.hires_codec_mode;
 #ifdef A2DP_LDAC_ON
     user_data.ldac_switch = (0xFF == user_data.ldac_switch) ? 0 : user_data.ldac_switch;
@@ -791,6 +807,10 @@ void copy_sync_to_peer(void)
 	userdata_sync_p.dynamic_onff = user_data.dynamic_onff;
 	userdata_sync_p.dynamic_level = user_data.dynamic_level;	
 	userdata_sync_p.surrond_switch = user_data.surrond_switch;
+#ifdef SDK_WITH_USER_PROGRAM
+	userdata_sync_p.dolby_mode = user_data.dolby_mode;
+	userdata_sync_p.drc_mode = user_data.drc_mode;
+#endif
 	userdata_sync_p.hires_codec_mode = user_data.hires_codec_mode;
 	userdata_sync_p.custom_eq = user_data.custom_eq;
 #ifndef DELETE_NOUSE_FUNCDATA
@@ -815,6 +835,10 @@ void copy_sync_to_local(void)
 #endif
 	user_data.check_in_out_flag = userdata_sync_p.check_in_out_flag;
 	user_data.surrond_switch = userdata_sync_p.surrond_switch;
+#ifdef SDK_WITH_USER_PROGRAM
+	user_data.dolby_mode = userdata_sync_p.dolby_mode;
+	user_data.drc_mode = userdata_sync_p.drc_mode;
+#endif
 	user_data.eq_mode = userdata_sync_p.eq_mode;
 	user_data.dynamic_onff = userdata_sync_p.dynamic_onff;
 	user_data.dynamic_level = userdata_sync_p.dynamic_level;	

@@ -2099,6 +2099,7 @@ static int app_sn_global_tag_handler(char *buf, unsigned int buf_len)
 static void audio_ldac_switch_delay_set(void)
 {
     audio_ldac_switch_set(0);
+    app_user_flash_refresh();
 }
 #endif
 

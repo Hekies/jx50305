@@ -112,11 +112,27 @@ typedef struct {
     float    Q;
 } FACTORY_IIR_T;
 
+#ifdef SDK_WITH_USER_PROGRAM
 typedef enum {
-    AUDIO_CODE_MODE_DOLBY = 0,
+    AUDIO_CODE_MODE_NONE = 0,
+    AUDIO_CODE_MODE_DOLBY,
     AUDIO_CODE_MODE_DRC,
     AUDIO_CODE_MODE_LDAC,
+    AUDIO_CODE_MODE_LDAC_DRC,
 } AUDIO_CODE_MODE_T;
+
+typedef enum {
+    AUDIO_DOLBY_MODE_CLOSE = 0,
+    AUDIO_DOLBY_MODE_MUSIC,
+    AUDIO_DOLBY_MODE_MOVIE
+} AUDIO_DOLBY_MODE_T;
+
+typedef enum {
+    AUDIO_DRC_MODE_CLOSE,
+    AUDIO_DRC_MODE_BASS,
+    AUDIO_DRC_MODE_BALANCE,
+} AUDIO_DRC_MODE_T;
+#endif
 
 typedef struct {
     float gain0;
@@ -234,11 +250,27 @@ void audio_set_delay_open_dolby_flag(uint8_t flag);
 
 AUDIO_CODE_MODE_T audio_drc_run_flag_get(void);
 
-#if defined(A2DP_LDAC_ON)
+#ifdef SDK_WITH_USER_PROGRAM
+#ifdef DOLBY_AUDIO_DAW_ENABLE
+//设置dolby模式
+void audio_set_dolby_mode(AUDIO_DOLBY_MODE_T mode);
+void audio_dolby_mode_sync_process(uint8_t* p_buff, uint16_t length);
+void audio_dolby_set_process(uint8_t onoff);
+#endif
 
-uint8_t audio_ldac_switch_get(void);
+//设置drc模式
+void audio_set_drc_mode(AUDIO_DRC_MODE_T mode);
+uint8_t audio_a2dp_get_drc_mode(void);
+void audio_drc_mode_sync_process(uint8_t* p_buff, uint16_t length);
+
+#if defined(A2DP_LDAC_ON)
+//LDAC开关
+void audio_ldac_set_switch(uint8_t onoff);
+//设置正在开关LDAC标志位
 void audio_ldac_switch_set(uint8_t onoff);
-void audio_ldac_set_switch(uint8_t mode);
+uint8_t audio_ldac_switch_get(void);
+void audio_ldac_alog_process(uint8_t* buf, uint32_t len);
+#endif
 #endif
 
 

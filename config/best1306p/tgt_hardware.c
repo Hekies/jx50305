@@ -1677,6 +1677,30 @@ const DrcConfig audio_drc_cfg = {
     }
 };
 
+#ifdef SDK_WITH_USER_PROGRAM
+const DrcConfig audio_drc_bass_cfg = {
+    .knee = 0,
+    .filter_type = {6, -1},
+    .band_num = 2,
+    .look_ahead_time = 10,
+    .band_settings = {
+        {-10, 0, 100, 20, 1000, 0.125},
+        {-8, 0, 1, 20, 1000, 0.125},
+    }
+};
+
+const DrcConfig audio_drc_balance_cfg = {
+    .knee = 0,
+    .filter_type = {6, -1},
+    .band_num = 2,
+    .look_ahead_time = 10,
+    .band_settings = {
+        {-10, 0, 100, 20, 1000, 0.125},
+        {-8, 0, 1, 20, 1000, 0.125},
+    }
+};
+#endif
+
 const LimiterConfig audio_limiter_cfg = {
     .knee = 2,
     .look_ahead_time = 10,

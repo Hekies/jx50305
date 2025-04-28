@@ -35,3 +35,8 @@ endif
 ifeq ($(MASS_DATA_DOT_ENABLED),1)
 ccflags-y += -Iapps/user/ux/ux_mass_data_dot
 endif
+
+ifeq ($(SDK_WITH_USER_PROGRAM),1)
+ccflags-y += \
+    	-Iapps/audioplayers/a2dp_decoder
+endif

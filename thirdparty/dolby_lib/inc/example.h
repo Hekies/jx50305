@@ -34,6 +34,12 @@ void dolby_audio_deinit(void);
 void app_set_dolby_lwh_state(DOLBY_STATE_t state);
 DOLBY_STATE_t app_get_dolby_lwh_state(void);
 
+#ifdef SDK_WITH_USER_PROGRAM
+//杜比模式设置
+void example_set_dolby_mode(uint8_t mode); 
+void example_set_dolby_mode_cfg(uint8_t mode);
+#endif
+
 #endif
 
 #ifdef __cplusplus

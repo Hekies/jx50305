@@ -357,6 +357,12 @@ const tws_receive_msg_type_t tws_receive_msg_process[] = {
 #ifndef PRODUCT_PM136
     {TWS_MSG_EAR_LEAK, ux_app_check_ear_rev_handler, NULL, NULL},
 #endif
+#ifdef SDK_WITH_USER_PROGRAM
+#ifdef DOLBY_AUDIO_DAW_ENABLE
+    {TWS_MSG_AUDIO_DOLBY_MODE, audio_dolby_mode_sync_process, NULL, NULL},
+#endif
+    {TWS_MSG_AUDIO_DRC_MODE, audio_drc_mode_sync_process, NULL, NULL},
+#endif
     {TWS_MSG_BT_STATUS, ux_bt_state_tws_recv_handle, NULL, NULL},
     {TWS_MSG_RESTORE_FACTORY, audio_restore_factory_tws_recv_handle, NULL, NULL},
     {TWS_MSG_SYNC_DATA, ux_userdata_sync_rev_handler, ux_user_sync_tws_data, NULL},

@@ -244,6 +244,8 @@ extern FIR_CFG_T audio_eq_hw_fir_adaptive_eq_cfg;
 #ifdef __AUDIO_DRC__
 extern const DrcConfig audio_drc_cfg;
 #ifdef SDK_WITH_USER_PROGRAM
+extern const DrcConfig audio_drc_bass_cfg;
+extern const DrcConfig audio_drc_balance_cfg;
 extern const DrcConfig audio_drc_cfg_bypass;
 #endif /*SDK_WITH_USER_PROGRAM*/
 #endif
@@ -1352,18 +1354,20 @@ int SRAM_TEXT_LOC audio_process_run(uint8_t *buf, uint32_t len)
 	}
 #endif
 #ifdef SDK_WITH_USER_PROGRAM
-    if (audio_drc_run_flag_get() == AUDIO_CODE_MODE_DRC) {
+    if (audio_drc_run_flag_get() == AUDIO_CODE_MODE_DRC || audio_drc_run_flag_get() == AUDIO_CODE_MODE_LDAC_DRC) {
         if (audio_process_get_drc_bypass() == 0) {
-            drc_set_config(audio_process.drc_st, &audio_drc_cfg);
-            TRACE(TR_LEVEL_DEBUG, "drc open drc_bypass = %d drc_flag = %d", audio_process_get_drc_bypass(), audio_drc_run_flag_get());
+            uint8_t drc_mode = audio_a2dp_get_drc_mode();
+            if (drc_mode == AUDIO_DRC_MODE_BASS) {
+                drc_set_config(audio_process.drc_st, &audio_drc_bass_cfg);
+                TRACE(TR_LEVEL_DEBUG, "drc open drc_bypass = %d drc_flag = %d", audio_process_get_drc_bypass(), audio_drc_run_flag_get());
+            } else if (drc_mode == AUDIO_DRC_MODE_BALANCE) {
+                drc_set_config(audio_process.drc_st, &audio_drc_balance_cfg);
+                TRACE(TR_LEVEL_DEBUG, "drc open drc_bypass = %d drc_flag = %d", audio_process_get_drc_bypass(), audio_drc_run_flag_get());
+            } else {
+                drc_set_config(audio_process.drc_st, &audio_drc_cfg);
+                TRACE(TR_LEVEL_DEBUG, "drc open drc_balance_bypass = %d drc_flag = %d", audio_process_get_drc_bypass(), audio_drc_run_flag_get());
+            }
             audio_process_set_drc_bypass(1);
-        }
-        drc_process(audio_process.drc_st, buf, pcm_len);
-    } else if (audio_drc_run_flag_get() == AUDIO_CODE_MODE_LDAC) {
-        if(audio_process_get_drc_bypass() == 1) {
-            drc_set_config(audio_process.drc_st, &audio_drc_cfg_bypass);
-            TRACE(TR_LEVEL_DEBUG, "drc close drc_bypass = %d drc_flag = %d", audio_process_get_drc_bypass(), audio_drc_run_flag_get());
-            audio_process_set_drc_bypass(0);
         }
         drc_process(audio_process.drc_st, buf, pcm_len);
     } else {
@@ -1452,6 +1456,11 @@ int SRAM_TEXT_LOC audio_process_run(uint8_t *buf, uint32_t len)
 	dolby_audio_alog_process(buf,pcm_len);
 #endif
 
+#ifdef SDK_WITH_USER_PROGRAM
+#if defined(A2DP_LDAC_ON)
+    audio_ldac_alog_process(buf,pcm_len);
+#endif
+#endif
 
 #ifdef AUDIO_PROCESS_DUMP
         //for(int i=0;i<1024;i++)
@@ -1654,14 +1663,13 @@ int audio_process_open(enum AUD_SAMPRATE_T sample_rate, enum AUD_BITS_T sample_b
 
 #if AUDIO_MEMORY_SIZE > 0
     uint32 dynamic_memory_size = 0;
-
-
-    if(audio_drc_run_flag_get() == AUDIO_CODE_MODE_DOLBY){
+    if (audio_drc_run_flag_get() == AUDIO_CODE_MODE_DOLBY) {
         dynamic_memory_size = 1024*40;
-    }else if(audio_drc_run_flag_get() == AUDIO_CODE_MODE_LDAC)
-    {
+    } else if (audio_drc_run_flag_get() == AUDIO_CODE_MODE_LDAC) {
         dynamic_memory_size = 1024*25;
-    }else{
+    } else if (audio_drc_run_flag_get() == AUDIO_CODE_MODE_LDAC_DRC) {
+        dynamic_memory_size = 1024*25;
+    } else {
         dynamic_memory_size = 1024*10;
     }
     syspool_get_buff(&audio_process.audio_heap, AUDIO_MEMORY_SIZE + dynamic_memory_size);
@@ -1715,11 +1723,24 @@ int audio_process_open(enum AUD_SAMPRATE_T sample_rate, enum AUD_BITS_T sample_b
 #endif
 
 #ifdef __AUDIO_DRC__
+#ifdef SDK_WITH_USER_PROGRAM
+    DrcConfig drc_cfg = audio_drc_cfg;
+    uint8_t drc_mode = audio_a2dp_get_drc_mode();
+    if (drc_mode == AUDIO_DRC_MODE_BASS) {
+        drc_cfg = audio_drc_bass_cfg;
+    }else if (drc_mode == AUDIO_DRC_MODE_BALANCE) {
+        drc_cfg = audio_drc_balance_cfg;
+    } 
+#endif
     audio_process.drc_st = drc_create(sample_rate, sample_bits, sw_ch_num,
 #ifdef AUDIO_DRC_UPDATE_CFG
         &audio_process.drc_cfg
 #else
-        &audio_drc_cfg
+#ifdef SDK_WITH_USER_PROGRAM
+        &drc_cfg
+#else
+        &audio_drc_cfg  
+#endif
 #endif
         );
 #ifdef AUDIO_DRC_UPDATE_CFG
