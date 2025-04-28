@@ -39,6 +39,7 @@ static void app_at_cmd_soundplus(uint8_t *buf, uint8_t len);
 static void app_at_cmd_cywee(uint8_t *buf, uint8_t len);
 #endif
 static void app_at_cmd_set_volume(uint8_t *buf, uint8_t len);
+static void app_at_cmd_set_enc(uint8_t *buf, uint8_t len);
 static void app_at_cmd_set_tmic(uint8_t *buf, uint8_t len);
 static void app_at_cmd_anc(uint8_t *buf, uint8_t len);
 static void app_at_cmd_audiomode(uint8_t *buf, uint8_t len);
@@ -55,6 +56,7 @@ static void app_at_cmd_dac_calibration(uint8_t *buf, uint8_t len);
 const factory_at_handle_t_p factory_at_audio_cmd_handle_p[]=
 {
     {"SET_VOLUME",                  app_at_cmd_set_volume},
+    {"SET_ENC",                     app_at_cmd_set_enc},
     {"SET_TMIC",                    app_at_cmd_set_tmic},
 #ifdef SPEECH_TX_THIRDPARTY_SNDP
     {"SOUNDPLUS",                   app_at_cmd_soundplus},
@@ -90,7 +92,7 @@ factory_at_function_handle_with_param at_audio_cmd_handle_check(const uint8_t *b
 
 #ifdef SPEECH_TX_THIRDPARTY_SNDP
 /*
-AT指令：NT^TMIC
+AT指令：NT^SOUNDPLUS
 */
 static void app_at_cmd_soundplus(uint8_t *buf, uint8_t len)
 {
@@ -176,6 +178,50 @@ static void app_at_cmd_set_volume(uint8_t *buf, uint8_t len)
 }
 
 /*
+AT指令：NT^SET_ENC
+*/
+static void app_at_cmd_set_enc(uint8_t *buf, uint8_t len)
+{
+    uint8_t mode = -1;
+    AT_TRACE(1, "%s enter", __func__);
+
+    if(app_at_cmd_get_write_read() == AT_CMD_READ)
+    {
+        app_at_write_cmd_reply(AT_CMD_REPLY_ERROR);
+    }
+    else if(app_at_cmd_get_write_read() == AT_CMD_WRITE)
+    {
+        AT_TRACE(1, "rx buff:%s", buf);
+
+        mode = app_at_atoi((char *)buf);
+        switch(mode) {
+            case AT_ENC_OFF:
+                SetMicResponse(mode);
+#ifndef USER_STEREO_CFG    
+                ux_factory_mic_test_tws_send_handle(&mode);
+#endif
+                break;
+            case AT_ENC_OPEN:
+                SetMicResponse(mode);
+#ifndef USER_STEREO_CFG
+                ux_factory_mic_test_tws_send_handle(&mode);
+#endif
+                break;
+            default:
+                app_at_write_cmd_reply(AT_CMD_REPLY_ERROR);
+                return;
+                break;
+        }
+        app_at_write_cmd_reply(AT_CMD_REPLY_OK);
+    }
+    else
+    {
+        app_at_write_cmd_reply(AT_CMD_REPLY_ERROR);
+        AT_TRACE(0, "%s error", __func__);
+    }
+}
+
+/*
 AT指令：NT^SET_TMIC
 */
 static void app_at_cmd_set_tmic(uint8_t *buf, uint8_t len)
@@ -196,15 +242,21 @@ static void app_at_cmd_set_tmic(uint8_t *buf, uint8_t len)
         switch(mode) {
             case MIC_TEST_NORMAl:
                 SetMicResponse(mode);
+#ifndef USER_STEREO_CFG
                 ux_factory_mic_test_tws_send_handle(&mode);
+#endif
                 break;
             case MIC_TEST_TALK:
                 SetMicResponse(mode);
+#ifndef USER_STEREO_CFG
                 ux_factory_mic_test_tws_send_handle(&mode);
+#endif
                 break;
             case MIC_TEST_FF:
                 SetMicResponse(mode);
+#ifndef USER_STEREO_CFG
                 ux_factory_mic_test_tws_send_handle(&mode);
+#endif
                 break;
             default:
                 app_at_write_cmd_reply(AT_CMD_REPLY_ERROR);

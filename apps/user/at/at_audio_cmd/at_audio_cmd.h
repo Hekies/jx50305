@@ -5,6 +5,11 @@
 extern "C" {
 #endif
 
+typedef enum {
+    AT_ENC_NULL = -1,
+    AT_ENC_OPEN = 0,
+    AT_ENC_OFF = 1,
+} AT_ENC_MODE_T;
 
 typedef enum
 {
