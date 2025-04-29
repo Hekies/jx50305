@@ -374,7 +374,6 @@ SECTIONS
 		. = ALIGN(4);;
 	} > RAM
 #endif
-
 	.userdata_pool (NOLOAD) :
 	{
 		*(.userdata_pool)
@@ -1042,12 +1041,6 @@ SECTIONS
 		__app_bt_sync_command_handler_table_start = .;
 		KEEP(*(.app_bt_sync_command_handler_table))
 		__app_bt_sync_command_handler_table_end = .;
-#if defined(SDK_WITH_USER_PROGRAM)
-		. = ALIGN(4);
-		__cwm_license_data_start = .;
-		KEEP(*(.__cwm_license_data_table))
-		__cwm_license_data_end = .;
-#endif
 		. = ALIGN(4);
 		KEEP(*(.eh_frame*))
 		*(.note.gnu.build-id)
@@ -3062,7 +3055,13 @@ SECTIONS
 		*:dlb_daw.o(.text*)
 		*:1.o(.text*)
 #endif
-
+#if defined(SDK_WITH_USER_PROGRAM)
+		*(.__cwm_license_data_table)
+		. = ALIGN(4);
+		__cwm_license_data_start = .;
+		KEEP(*(.__cwm_license_data_table))
+		__cwm_license_data_end = .;
+#endif
         *(.customer_load_sram_text_section*)
         . = ALIGN(32);
         __customer_load_sram_text_exec_end__ = .;
@@ -3751,12 +3750,6 @@ SECTIONS
 		__app_bt_sync_command_handler_table_start = .;
 		KEEP(*(.app_bt_sync_command_handler_table))
 		__app_bt_sync_command_handler_table_end = .;
-#if defined(SDK_WITH_USER_PROGRAM)
-		. = ALIGN(4);
-		__cwm_license_data_start = .;
-		KEEP(*(.__cwm_license_data_table))
-		__cwm_license_data_end = .;
-#endif
 		. = ALIGN(4);
 		. = ALIGN(4);
 	 	KEEP(*(.eh_frame*))
