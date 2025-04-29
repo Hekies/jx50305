@@ -26,7 +26,7 @@ extern uint32_t __cywee_license_end[];
 /*****************************以下参数需要结合客户选用的方案进行配置***************************************************/
 #define CWM_DEFAUL_ODR     52
 const uint16_t defautl_odr = CWM_DEFAUL_ODR;
-const int dml_vendor_config[16] = {1,11130200};                                                     /*CID(17)*/
+const int dml_vendor_config[16] = {1,2};                                                     /*CID(17)*/
 const int dml_hw_config[16] = {1,2,0,0,0,0,6003202,1+8};                                     /*CID(402)*/
 const int dml_ag_config[16] = {1,1,1,2,1,0,25,0,CWM_DEFAUL_ODR,16,1000,0,0};                 /*CID(403)*/
 const int dml_mag_config[16] = {1,1,1,1,1,0,0,4,CWM_DEFAUL_ODR};                             /*CID(404)*/
@@ -301,21 +301,14 @@ void cywee_license_init(void)
 */
 void customio_listen_pre(void)
 {
-    customio_taskENTER_CRITICAL();
-    cm__be1__mac_ux1_init();
 }
 
 void customio_listen_after(void)
 {
-    cm__be1__mac_deinit();
-    customio_taskEXIT_CRITICAL();
 }
 
 void customio_set_security_addr(uint32_t* addr,uint32_t* len)
 {
-    cywee_license_init();
-    *addr = (uint32_t)SEC_FILE_KEY;
-    *len = sizeof(SEC_FILE_KEY);
 }
 
 /*判断主从耳: 左 1 == 主耳 / 右 0 == 从耳
