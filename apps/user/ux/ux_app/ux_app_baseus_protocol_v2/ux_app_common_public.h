@@ -149,7 +149,7 @@ typedef enum
     GET_DEVICE_VERSION_EVENT = 0X19,  // 获取耳机版本号
     GET_BT_STATE_EVENT = 0X80,        // 获取经典蓝牙状态
     GET_ALL_FEATURES_EVENT = 0XFF,    // 查询耳机支持的所有功能
-    GET_DEVICE_COLOR_ID_EVENT = 0X2F, // 获取耳机颜色
+    GET_DEVICE_COLOR_ID_EVENT = 0X3A, // 获取耳机颜色
 } common_event_id_e;
 
 typedef enum

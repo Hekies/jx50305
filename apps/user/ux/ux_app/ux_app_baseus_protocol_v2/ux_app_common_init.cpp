@@ -34,6 +34,7 @@
 #include "ble_core_common.h"
 #include "ux_bt.h"
 #include "app_ble.h"
+#include "app_at_flash.h"
 
 #include "ux_app_protocol_manager.h"
 #include "ux_app_spp_client.h"
@@ -161,7 +162,22 @@ bool ux_app_common_adv_init(void)
         ble_adv_config.manufacturer_data[index++] = local_ble_mac[i];
     }
 
-    ble_adv_config.manufacturer_data[index++] = 0x01; // 左耳
+    ble_adv_config.manufacturer_data[index++] = 0x00; // 标识位0x00:左耳 0x01:右耳 //广播协议有更新
+
+    // 读取颜色ID
+    uint8_t color_id = EAR_COLOR_BLACK; // 默认黑色
+    uint8_t nv_color_id = at_ear_color_read_to_flash();
+
+    if (nv_color_id != ERA_COLOR_INVALID && nv_color_id != 0xFF)
+    {
+        color_id = nv_color_id;
+    }
+    else
+    {
+        APP_LOG_DBG(0, "ux_app_common_adv_init new falsh has not write \n");
+    }
+
+    ble_adv_config.manufacturer_data[index++] = color_id;
     ble_adv_config.manufacturer_data_len = index;
 
     if (index > ADV_DATA_LEN_MAX)
