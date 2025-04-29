@@ -60,6 +60,10 @@
 #include "bt_mesh_ble_export.h"
 #endif
 
+#ifdef SDK_WITH_USER_PROGRAM
+#include "ux_app_protocol_manager.h"
+#endif
+
 #ifndef ADV_DATA_LEN
 #define ADV_DATA_LEN                    (0x1F)
 #endif
@@ -439,6 +443,9 @@ bool app_is_arrive_at_max_ble_connections(void)
 
 bool app_ble_is_any_connection_exist(void)
 {
+#ifdef SDK_WITH_USER_PROGRAM
+    APP_LOG_DBG(0, "BLE_ADV app_ble_is_any_connection_exist %d", app_ble_connection_count());
+#endif
     return app_ble_connection_count() > 0;
 }
 
@@ -593,7 +600,9 @@ void app_ble_add_devices_info_to_resolving(void)
         gap_set_device_privacy_mode((bt_addr_type_t)irk_ble_addr[i].addr_type,
             (bt_bdaddr_t *)irk_ble_addr[i].addr, false, false);
     }
-
+#ifdef SDK_WITH_USER_PROGRAM
+    APP_LOG_DBG(0, "BLE_ADV app_ble_add_devices_info_to_resolving \n");
+#endif
     app_ble_refresh_adv_state_generic();
 }
 
@@ -1321,6 +1330,9 @@ int app_ble_recv_stack_global_event(uintptr_t priv, gap_global_event_t event, ga
         case GAP_EVENT_REFRESH_ADVERTISING:
         {
             CO_LOG_INFO_S_1(BT_STS_REFRESH_ADV, RFSH, event);
+#ifdef SDK_WITH_USER_PROGRAM
+            APP_LOG_DBG(0, "BLE_ADV GAP_EVENT_REFRESH_ADVERTISING \n");
+#endif
             app_ble_refresh_adv_state_generic();
             break;
         }
@@ -1403,6 +1415,9 @@ static void app_ble_connection_opened(gap_conn_item_t *p_conn)
 
 static void app_ble_connection_encrypted(gap_conn_param_t *encrypted)
 {
+#ifdef SDK_WITH_USER_PROGRAM
+    APP_LOG_DBG(0, "BLE_ADV app_ble_connection_encrypted \n");
+#endif
     if (app_ble_check_device_master_role())
     {
 #if defined(ANCC_ENABLED)
@@ -1466,6 +1481,10 @@ static int app_ble_conn_event_handle(uintptr_t connhdl, gap_conn_event_t event, 
             cb_event.p.connect_handled.peer_bdaddr.addr_type = (opened->peer_type & 0x01);
             memcpy(cb_event.p.connect_handled.peer_bdaddr.addr, opened->peer_addr.address, sizeof(bt_bdaddr_t));
             app_ble_global_handle(&cb_event, NULL);
+
+#ifdef SDK_WITH_USER_PROGRAM
+            APP_LOG_DBG(0, "BLE_ADV GAP_CONN_EVENT_OPENED \n");
+#endif
 
             app_ble_refresh_adv_state_generic();
             break;
@@ -2137,7 +2156,21 @@ int app_ble_server_callback(uintptr_t connhdl, gap_adv_event_t event, gap_adv_ca
         else if (event == GAP_ADV_EVENT_CONN_FAILED || event == GAP_ADV_EVENT_CONN_CLOSED)
         {
             CO_LOG_INFO_S_1(BT_STS_ADV_STATUS, RFSH, event);
+            
+#ifdef SDK_WITH_USER_PROGRAM
+            bt_bdaddr_t spp_remote;
+            if (ux_app_protocol_manager_is_spp_connected(&spp_remote)) // 已连android app的情况下不能重启广播
+            {
+                APP_LOG_DBG(0, "BLE_ADV spp already connected adv don't refresh \n");
+            }
+            else
+            {
+                APP_LOG_DBG(0, "BLE_ADV GAP_ADV_EVENT_CONN_FAILED or GAP_ADV_EVENT_CONN_CLOSED refresh \n");
+                app_ble_refresh_adv_state_generic();
+            }
+#else
             app_ble_refresh_adv_state_generic();
+#endif
         }
 
         app_ble_conn_event_handle(connhdl, (gap_conn_event_t)event, (gap_conn_callback_param_t){param.param_ptr});
@@ -3232,6 +3265,22 @@ void app_ble_process_adv_param(ble_adv_activity_t *src, ble_adv_activity_t *dst)
 
 static void app_ble_impl_refresh_adv(void)
 {
+#ifdef SDK_WITH_USER_PROGRAM
+    TRACE(0, "BLE_ADV app_ble_impl_refresh_adv is_tws_connected:%d cur_role:%d \n", app_tws_ibrt_tws_link_connected(), app_ibrt_conn_get_ui_role());
+
+    if (app_tws_ibrt_tws_link_connected() && app_ibrt_conn_get_ui_role() == TWS_UI_SLAVE)
+    {
+        APP_LOG_DBG(0, "BLE_ADV tws connected salve skip refresh \n");
+        return;
+    }
+
+    if (app_ble_is_ios_app_connected())
+    {
+        APP_LOG_DBG(0, "BLE_ADV ios app connected skip refresh \n");
+        return;
+    }
+#endif
+
     ble_global_t *g = ble_get_global();
     ble_adv_activity_t *adv = NULL;
     int activity_count = ARRAY_SIZE(g->adv);
@@ -3318,8 +3367,20 @@ void app_ble_impl_stop_adv(void)
 
 void app_ble_refresh_adv_state_generic(void)
 {
-#ifdef SDK_WITH_USER_PROGRAM
-    TRACE(0, "BLE_ADV app_ble_refresh_adv_state_generic \n");
+    #ifdef SDK_WITH_USER_PROGRAM
+    TRACE(0, "BLE_ADV app_ble_refresh_adv_state_generic is_tws_connected:%d cur_role:%d \n", app_tws_ibrt_tws_link_connected(), app_ibrt_conn_get_ui_role());
+
+    if (app_tws_ibrt_tws_link_connected() && app_ibrt_conn_get_ui_role() == TWS_UI_SLAVE)
+    {
+        APP_LOG_DBG(0, "BLE_ADV tws connected salve skip refresh \n");
+        return;
+    }
+
+    if (app_ble_is_ios_app_connected())
+    {
+        APP_LOG_DBG(0, "BLE_ADV ios app connected skip refresh \n");
+        return;
+    }
 #endif
     CO_LOG_INFO_S_1(BT_STS_REFRESH_ADV, FADV, CO_LR_ADDRESS);
     bt_defer_call_func_0(app_ble_impl_refresh_adv);
@@ -3360,7 +3421,10 @@ void app_ble_force_switch_adv(enum BLE_ADV_SWITCH_USER_E user, bool enable_adv)
     }
 
     CO_LOG_INFO_S_3(BT_STS_ADV_STATUS, SWTC, (user<<4)|enable_adv, g->adv_force_disabled, ca);
-
+    
+#ifdef SDK_WITH_USER_PROGRAM
+    APP_LOG_DBG(0, "BLE_ADV app_ble_force_switch_adv user = %d, enable = %d", user, enable_adv);
+#endif
     app_ble_refresh_adv_state_generic();
 }
 
@@ -3369,6 +3433,10 @@ void ble_core_enable_stub_adv(void)
     ble_global_t *g = ble_get_global();
     CO_LOG_INFO_S_0(BT_STS_ADV_STATUS, STBE);
     g->ble_stub_adv_enable = true;
+
+#ifdef SDK_WITH_USER_PROGRAM
+    APP_LOG_DBG(0, "BLE_ADV ble_core_enable_stub_adv \n");
+#endif
     app_ble_refresh_adv_state_generic();
 }
 
@@ -3378,6 +3446,10 @@ void ble_core_disable_stub_adv(void)
     CO_LOG_INFO_S_0(BT_STS_ADV_STATUS, STBD);
     g->ble_stub_adv_enable = false;
     app_ble_disable_advertising(BLE_BASIC_ADV_HANDLE);
+
+#ifdef SDK_WITH_USER_PROGRAM
+    APP_LOG_DBG(0, "BLE_ADV ble_core_disable_stub_adv \n");
+#endif
     app_ble_refresh_adv_state_generic();
 }
 
@@ -5828,4 +5900,21 @@ void app_ble_mhdt_hci_le_rd_remote_proprietary_feat_cmd(uint8_t conidx)
     gap_mhdt_hci_le_rd_remote_proprietary_feat_cmd(conidx);
 }
 #endif
+
+#ifdef SDK_WITH_USER_PROGRAM
+bool app_ble_is_ios_app_connected(void)
+{
+    if (app_ble_is_any_connection_exist())
+    {
+        APP_LOG_DBG(0, "BLE_ADV iOS app is connected");
+        return true;
+    }
+    else
+    {
+        APP_LOG_DBG(0, "BLE_ADV iOS app is not connected");
+        return false;
+    }
+}
+#endif
+
 #endif /* BLE_HOST_SUPPORT */

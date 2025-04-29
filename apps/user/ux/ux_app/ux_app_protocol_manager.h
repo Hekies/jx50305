@@ -84,6 +84,8 @@ bool ux_app_protocol_manager_ota_reset_env(void);
 void ux_app_protocol_manager_ota_data_recv(uint8_t *buf, uint16_t len);
 void ux_app_protocol_manager_ota_timeout_handler(void);
 
+void ux_app_protocol_manager_refresh_adv_state(void);
+void ux_app_protocol_manager_stop_adv(void);
 #ifdef __cplusplus
 }
 #endif

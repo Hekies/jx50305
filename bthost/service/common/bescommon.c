@@ -1090,6 +1090,9 @@ void app_start_fast_connectable_ble_adv(uint16_t advInterval)
 
 static int app_fast_ble_adv_timeout_timehandler(void const *param)
 {
+#ifdef SDK_WITH_USER_PROGRAM
+    TRACE(0, "BLE_ADV app_fast_ble_adv_timeout_timehandler");
+#endif
     bes_ble_gap_refresh_adv_state(BLE_ADVERTISING_INTERVAL);
     return 0;
 }

@@ -327,6 +327,9 @@ void app_ble_start_connectable_adv_by_custom_adv(uint16_t advInterval)
 
 void app_ble_refresh_adv_state_by_custom_adv(uint16_t advInterval)
 {
+#ifdef SDK_WITH_USER_PROGRAM
+    TRACE(0, "BLE_ADV app_ble_refresh_adv_state_by_custom_adv");
+#endif
     app_ble_refresh_adv_state_generic();
 }
 
@@ -477,6 +480,9 @@ void app_ble_custom_adv_stop(BLE_ADV_ACTIVITY_USER_E user_index)
     TRACE(0, "%s user %d", __func__, user_index);
     customer_adv_param[user_index].user_enable = false;
     app_ble_disable_advertising(BLE_CUSTOMER0_ADV_HANDLE + user_index);
+#ifdef SDK_WITH_USER_PROGRAM
+    TRACE(0, "BLE_ADV app_ble_custom_adv_stop user %d", user_index);
+#endif
     app_ble_refresh_adv_state_generic();
 }
 

@@ -1258,6 +1258,9 @@ void app_hfp_mute_upstream(uint8_t devId, bool isMute)
 static void app_hfp_audio_closed_delay_resume_ble_adv_timer_cb(void const *n)
 {
 #ifdef __IAG_BLE_INCLUDE__
+#ifdef SDK_WITH_USER_PROGRAM
+    TRACE(0, "BLE_ADV app_hfp_audio_closed_delay_resume_ble_adv_timer_cb");
+#endif
     bes_ble_gap_refresh_adv_state(BLE_ADVERTISING_INTERVAL);
 #endif
 }

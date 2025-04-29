@@ -216,6 +216,9 @@ void bes_ble_gap_stop_adv_all(void)
 
 void bes_ble_gap_refresh_adv_state(uint16_t advInternal)
 {
+#ifdef SDK_WITH_USER_PROGRAM
+    TRACE(0, "BLE_ADV bes_ble_gap_refresh_adv_state \n");
+#endif
     app_ble_refresh_adv_state_generic();
 }
 

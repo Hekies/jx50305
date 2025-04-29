@@ -37,6 +37,8 @@
 #include "ota_control.h"
 #include "app_ibrt_customif_cmd.h"
 #include "app_ble.h"
+#include "bes_gap_api.h"
+#include "app_tws_ibrt.h"
 
 #include "ux_app_protocol_manager.h"
 #include "ux_app_spp_client.h"
@@ -262,8 +264,13 @@ bool ux_app_protocol_manager_is_spp_connected(bt_bdaddr_t *addr)
     {
         if (spp_channels[i].channel && spp_channels[i].is_connected)
         {
-            memcpy(addr, &spp_channels[i].channel->remote, sizeof(bt_bdaddr_t));
-            APP_LOG_DBG(0, "APP_MNG SPP connected addr:%02x:%02x:%02x:%02x:%02x:%02x \n", addr->address[0], addr->address[1], addr->address[2], addr->address[3], addr->address[4], addr->address[5]);
+            if (addr != NULL)
+            {
+                memcpy(addr, &spp_channels[i].channel->remote, sizeof(bt_bdaddr_t));
+            }
+
+            APP_LOG_DBG(0, "APP_MNG SPP connected addr:%02x:%02x:%02x:%02x:%02x:%02x \n", spp_channels[i].channel->remote.address[0], spp_channels[i].channel->remote.address[1],
+                        spp_channels[i].channel->remote.address[2], spp_channels[i].channel->remote.address[3], spp_channels[i].channel->remote.address[4], spp_channels[i].channel->remote.address[5]);
             return true;
         }
     }
@@ -277,8 +284,13 @@ bool ux_app_protocol_manager_is_gatt_connected(bt_bdaddr_t *addr)
     {
         if (gatt_channels[i].connect_info.is_connected)
         {
-            memcpy(addr, &gatt_channels[i].connect_info.remote, sizeof(bt_bdaddr_t));
-            APP_LOG_DBG(0, "APP_MNG GATT connected addr:%02x:%02x:%02x:%02x:%02x:%02x \n", addr->address[0], addr->address[1], addr->address[2], addr->address[3], addr->address[4], addr->address[5]);
+            if (addr != NULL)
+            {
+                memcpy(addr, &gatt_channels[i].connect_info.remote, sizeof(bt_bdaddr_t));
+            }
+
+            APP_LOG_DBG(0, "APP_MNG GATT connected addr:%02x:%02x:%02x:%02x:%02x:%02x \n", gatt_channels[i].connect_info.remote.address[0], gatt_channels[i].connect_info.remote.address[1],
+                        gatt_channels[i].connect_info.remote.address[2], gatt_channels[i].connect_info.remote.address[3], gatt_channels[i].connect_info.remote.address[4], gatt_channels[i].connect_info.remote.address[5]);
             return true;
         }
     }
@@ -469,4 +481,18 @@ void ux_app_protocol_manager_gatt_sync_restore(void)
 {
     ux_app_protocol_manager_gatt_sync_set_enabled(true);
     APP_LOG_DBG(0, "APP_MNG GATT sync restored after OTA");
+}
+
+void ux_app_protocol_manager_refresh_adv_state(void)
+{
+    app_ble_refresh_adv_state_generic();
+}
+
+void ux_app_protocol_manager_stop_adv(void)
+{
+    APP_LOG_DBG(0, "ux_app_protocol_manager_stop_adv is_adv_state:%d \n", bes_ble_gap_is_in_advertising_state());
+    if (bes_ble_gap_is_in_advertising_state())
+    {
+        app_ble_stop_adv_generic();
+    }
 }

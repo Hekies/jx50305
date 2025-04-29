@@ -50,17 +50,48 @@
 
 void ux_app_common_spp_recv_data(bt_bdaddr_t remote, const uint8_t *ptrData, uint16_t length)
 {
+    bt_bdaddr_t gatt_remote;
+
+    if (ux_app_protocol_manager_is_gatt_connected(&gatt_remote)) // 已连gatt的情况下spp不处理数据
+    {
+
+        APP_LOG_DBG(0, "ux_app_common_spp_recv_data gatt already connected spp don't process \n");
+        return;
+    }
+
+    APP_LOG_DBG(0, "ux_app_common_spp_recv_data \n");
     ux_app_common_parse_packet(remote, ptrData, length);
 }
 
 void ux_app_common_spp_connect_callback(bt_bdaddr_t remote, const uint8_t *ptrData, uint16_t length)
 {
+    bt_bdaddr_t gatt_remote;
+
+    if (ux_app_protocol_manager_is_gatt_connected(&gatt_remote)) // 已连gatt的情况下跳过上报电量
+    {
+
+        APP_LOG_DBG(0, "ux_app_common_spp_connect_callback gatt already connected spp don't process \n");
+        return;
+    }
+
+    APP_LOG_DBG(0, "ux_app_common_spp_connect_callback \n");
+    ux_app_protocol_manager_stop_adv(); // 未连gatt 已连spp 则停止广播防止ios app搜索连接到
     ux_app_protocol_manager_notify_battery_level();
 }
 
 void ux_app_common_spp_disconnect_callback(bt_bdaddr_t remote, const uint8_t *ptrData, uint16_t length)
 {
-    APP_LOG_DBG(0, "ux_app_common_spp_disconnect_cb \n");
+    APP_LOG_DBG(0, "ux_app_common_spp_disconnect_callback \n");
+    bt_bdaddr_t gatt_remote;
+
+    if (ux_app_protocol_manager_is_gatt_connected(&gatt_remote)) // 已连gatt的情况下不能重启广播
+    {
+        APP_LOG_DBG(0, "ux_app_common_gatt_disconnect_callback spp already connected adv don't refresh \n");
+    }
+    else
+    {
+        ux_app_protocol_manager_refresh_adv_state(); // 已断开spp且GATT未连接 则恢复广播
+    }
 }
 
 static spp_client_config_t spp_client_config = {
@@ -92,12 +123,24 @@ void ux_app_common_gatt_recv_data(bt_bdaddr_t remote, const uint8_t *ptrData, ui
 
 void ux_app_common_gatt_connect_callback(bt_bdaddr_t remote, const uint8_t *ptrData, uint16_t length)
 {
+    APP_LOG_DBG(0, "ux_app_common_gatt_connect_callback cur_ble_count:%d \n", app_ble_connection_count());
+    ux_app_protocol_manager_stop_adv(); // 已连接gatt 则停止广播减小功耗
     ux_app_protocol_manager_notify_battery_level();
 }
 
 void ux_app_common_gatt_disconnect_callback(bt_bdaddr_t remote, const uint8_t *ptrData, uint16_t length)
 {
-    APP_LOG_DBG(0, "ux_app_common_gatt_disconnect_cb \n");
+    APP_LOG_DBG(0, "ux_app_common_gatt_disconnect_callback \n"); 
+    ux_app_protocol_manager_notify_battery_level(); // gatt断开尝试上报电量（如此spp连接）
+
+    bt_bdaddr_t spp_remote;
+    if (ux_app_protocol_manager_is_spp_connected(&spp_remote)) // 已连spp的情况下不能重启广播
+    {
+        APP_LOG_DBG(0, "ux_app_common_gatt_disconnect_callback spp already connected adv don't refresh \n");
+        return;
+    }
+
+    ux_app_protocol_manager_refresh_adv_state(); // 断连gatt且spp未连接则恢复广播
 }
 
 static gatt_server_config_t gatt_service_config = {

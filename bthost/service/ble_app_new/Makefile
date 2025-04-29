@@ -149,3 +149,8 @@ ifeq ($(mHDT_LE_SUPPORT),1)
 ccflags-y += \
     -I$(BLE_STACK_DIR_PATH)/inc/mhdt
 endif
+
+ifeq ($(SDK_WITH_USER_PROGRAM), 1)
+subdir-ccflags-y += \
+	-Iapps/user/ux/ux_app
+endif

@@ -127,6 +127,11 @@ bool ux_app_spp_client_init(const spp_client_config_t *config)
     spp_channels[0].receive_cb = config->receive_cb;
     spp_channels[0].connect_cb = config->connect_cb;
     spp_channels[0].disconnect_cb = config->disconnect_cb;
+
+    spp_channels[1].is_connected = false;
+    spp_channels[1].receive_cb = config->receive_cb;
+    spp_channels[1].connect_cb = config->connect_cb;
+    spp_channels[1].disconnect_cb = config->disconnect_cb;  
 #endif
 
 #if SUPPORT_TWO_APP

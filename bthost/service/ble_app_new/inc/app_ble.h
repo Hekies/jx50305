@@ -471,6 +471,9 @@ uint32_t app_ble_restore_ctx(uint8_t conidx, uint8_t *buf, uint16_t buf_len);
 
 void app_ble_adv_set_param(BLE_ADV_PARAM_T *param, uint8_t user);
 ble_adv_activity_t *app_ble_adv_get_param(BLE_ADV_ACTIVITY_USER_E actv_user);
+#ifdef SDK_WITH_USER_PROGRAM
+bool app_ble_is_ios_app_connected(void);
+#endif
 
 #if (mHDT_LE_SUPPORT)
 void app_ble_mhdt_hci_le_rd_local_proprietary_feat_cmd();
