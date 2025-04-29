@@ -410,6 +410,20 @@ void bt_set_tws_mac_address(uint8_t role, uint8_t *address)
     }
 }
 
+#ifdef PRODUCT_PM136
+void app_ibrt_nvrecord_delete_all_bt_pairing_record(void)
+{
+    btif_device_record_t record = {0};
+    int paired_dev_count = nv_record_get_paired_dev_count();
+
+    for (int i = paired_dev_count - 1; i >= 0; --i)
+    {
+        nv_record_enum_dev_records(i, &record);
+        nv_record_ddbrec_delete(&record.bdAddr);
+    }
+}
+#endif
+
 void bt_clear_all_device_record(uint8_t mode)
 {
 	struct BT_DEVICE_T *curr_device = NULL;
@@ -422,7 +436,7 @@ void bt_clear_all_device_record(uint8_t mode)
 #ifdef GFPS_ENABLED
     nv_record_fp_account_key_delete();
 #endif
-#ifndef PRODUCT_PM136
+#ifdef PRODUCT_PM136
 	app_ibrt_nvrecord_delete_all_bt_pairing_record();
 #endif
     if (mode == FREE_MAN_MODE_CLEAR_RECORD) {

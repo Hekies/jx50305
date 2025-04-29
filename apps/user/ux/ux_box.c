@@ -739,6 +739,15 @@ static bool fac_cmd_handle(BOX_ANALYSIS_TYPE_T receive_cmd, uint8_t *data, uint8
                 return false;
             }
             break;
+
+        case FACTORY_UART_FREEMAN_MODE:
+            *(data + BOX_ACK_DATA_POS) = receive_cmd.side;
+#ifndef USER_STEREO_CFG
+            user_timer_ctrl_stop((uint32_t)app_freeman_mode_enter); 
+            user_timer_ctrl_start(1000, (uint32_t)app_freeman_mode_enter, 0, 0, 0);
+#endif
+            *len = 1;
+            break;
 #else
         case FACTORY_UART_DUT_CMD:
             system_event_send(UX_DUT_EVENT);

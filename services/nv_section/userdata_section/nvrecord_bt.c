@@ -988,6 +988,12 @@ bt_status_t nv_record_ddbrec_clear_all_bt_paired_list()
     if (mode)
     {
         nvrecord_extension_p->system_info.ibrt_mode.mode = 0xff;
+#ifdef PRODUCT_PM136
+        if (nvrecord_extension_p)
+        {
+            memset(nvrecord_extension_p->system_info.ibrt_mode.record.bdAddr.address,0,6);
+        }
+#endif
     }
 #endif
 

@@ -88,7 +88,8 @@ typedef enum {
     FACTORY_UART_W_BT_ADDR = 0xC4,//写入蓝牙地址
     FACTORY_UART_GET_BT_NAME = 0xC9,//获取蓝牙配对名
     FACTORY_UART_CALIB_WEAR_DETECT_CMD = 0xCA,//校准 入耳检测
-    FACTORY_UART_CMD_END = 0xCB,
+    FACTORY_UART_FREEMAN_MODE = 0xCB,//进入Freeman模式
+    FACTORY_UART_CMD_END = 0xCC,
     BOX_UART_VHOUSE_CMD_SYS_RST = 0xFF,//充电仓给耳机发复位
     UART_CMD_NUM,
 }user_box_uart_cmd;

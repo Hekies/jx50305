@@ -177,7 +177,13 @@ static void app_at_cmd_tbtenable(uint8_t *buf, uint8_t len)
                 app_enter_non_signalingtest_mode();
                 break;
             case AT_TBTENABLE_FREEMAN:
-
+                app_at_write_cmd_reply(AT_CMD_REPLY_OK);
+                app_at_cmd_set_reply_status(true);
+                app_at_answer_cmd();
+#ifndef USER_STEREO_CFG
+                user_timer_ctrl_stop((uint32_t)app_freeman_mode_enter); 
+                user_timer_ctrl_start(1000, (uint32_t)app_freeman_mode_enter, 0, 0, 0); 
+#endif
                 break;
             default:
                 app_at_write_cmd_reply(AT_CMD_REPLY_ERROR);
