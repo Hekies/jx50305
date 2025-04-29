@@ -3050,8 +3050,7 @@ SECTIONS
 #endif
 
 #if defined(DOLBY_AUDIO_DAW_ENABLE)
-		//*:liblwh_cortex-m33_gf32_sec_basic.o(.text*)
-		*:liblwh_cortex-m33_gf32_advanced_sec.o(.text*)
+		*:liblwh_cortex-m33_gf32_sec_basic.o(.text*)
 		*:dlb_daw.o(.text*)
 		*:1.o(.text*)
 #endif
@@ -3093,8 +3092,7 @@ SECTIONS
 #endif
 
 #if defined(DOLBY_AUDIO_DAW_ENABLE)
-  //*:liblwh_cortex-m33_gf32_sec_basic.o(.data* .rodata*)
-  *:liblwh_cortex-m33_gf32_advanced_sec.o(.data* .rodata*)
+  *:liblwh_cortex-m33_gf32_sec_basic.o(.data* .rodata*)
   *:dlb_daw.o(.data* .rodata*)
   *:1.o(.data* .rodata*)
 #endif
