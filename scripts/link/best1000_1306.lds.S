@@ -1454,6 +1454,13 @@ SECTIONS
 
 	.cp_text_sram (ORIGIN(RAMCPX)) : AT (__cp_text_sram_start_flash__)
 	{
+#if defined(SDK_WITH_USER_PROGRAM)
+		__cwm_license_data_start = .;
+		*(.__cwm_license_data*)
+		KEEP(*(.__cwm_license_data_table))
+		. = ALIGN(4);
+		__cwm_license_data_end = .;
+#endif
 		__cp_text_sram_exec_start__ = .;
 		*(.cp_text_sram*)
 		*:cp_queue.o(.text*)
@@ -3106,13 +3113,6 @@ SECTIONS
 		*:liblwh_cortex-m33_gf32_basic_sec.o(.text*)
 		*:dlb_daw.o(.text*)
 		*:1.o(.text*)
-#endif
-#if defined(SDK_WITH_USER_PROGRAM)
-		*(.__cwm_license_data_table)
-		. = ALIGN(4);
-		__cwm_license_data_start = .;
-		KEEP(*(.__cwm_license_data_table))
-		__cwm_license_data_end = .;
 #endif
         *(.customer_load_sram_text_section*)
         . = ALIGN(32);
