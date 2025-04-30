@@ -199,9 +199,10 @@ static bool box_cmd_handle(BOX_ANALYSIS_TYPE_T receive_cmd, uint8_t *data, uint8
                 bt_get_local_mac_address(data + 1);
                 //bt_get_local_mac_address(data + 7);
                 memcpy(data + 7, nv_record_get_ibrt_peer_addr(), BT_ADDR_OUTPUT_PRINT_NUM);
-                *(data + BOX_ACK_DATA_POS + 13) = 0x00;//未连接过TWS
-                *len = 14;
-                DUMP8("%02x ", data, 14);
+                *(data + BOX_ACK_DATA_POS + 13) = ux_get_battery_level_local();//电量
+                *(data + BOX_ACK_DATA_POS + 14) = 0x00;//未连接过TWS
+                *len = 15;
+                DUMP8("%02x ", data, 15);
             }
             break;
 
