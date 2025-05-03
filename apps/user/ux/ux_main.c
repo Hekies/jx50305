@@ -62,10 +62,12 @@
 #define UX_TRACE(...)
 #endif
 
+#ifdef CYWEE_ALGO
 static void cywee_algo_timer_handle(void const *param);
 osTimerDef(CYWEE_ALGO_TIMER_ID, cywee_algo_timer_handle);
 static osTimerId cywee_algo_timer = NULL;
 #define CYWEE_ALGO_TIMER_DELAY  20 //20ms
+#endif
 
 #define UX_BATTERY_LEVEL_BT_LIMIT(x, min, max)    ((x < min) ? min : (x > max ? max : x))
 
@@ -545,6 +547,7 @@ void ux_fac_process(uint32_t event)
     }
 }
 
+#ifdef CYWEE_ALGO
 static void cywee_algo_timer_handle(void const *param)
 {
     TRACE(0, "cywee_algo_timer_handle");
@@ -575,6 +578,7 @@ void ux_cywee_process(uint32_t event)
             break;
     }
 }
+#endif
 
 void ux_cywee_init(void)
 {
@@ -610,7 +614,9 @@ void ux_msg_handle(uint32_t event)
     } else if (event >= UX_FAC_EVENT_START && event <= UX_FAC_EVENT_END) {
         ux_fac_process(event);
     } else if (event >= UX_CYWEE_EVENT_START && event <= UX_CYWEE_EVENT_END) {
+#ifdef CYWEE_ALGO
         ux_cywee_process(event);
+#endif
     }
 }
 
