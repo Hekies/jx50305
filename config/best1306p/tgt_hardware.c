@@ -1419,20 +1419,53 @@ const struct_psap_cfg *psap_coef_list_44p1k[PSAP_COEF_LIST_NUM] = {
     &PsapFirCoef_50p7k_mode0,
 };
 
-const IIR_CFG_T audio_eq_sw_iir_cfg = {
+/*正常模式*/
+const IIR_CFG_T audio_eq_sw_iir_normal_cfg = {
     .gain0 = -8,
     .gain1 = -8,
-    .num = 4,
+    .num = 5,
     .param = {
         {IIR_TYPE_PEAK, -11,   4500,   1.5},
         {IIR_TYPE_PEAK, -5,   5500,  2},
         {IIR_TYPE_HIGH_PASS, 0,   50.0, 0.7},
         {IIR_TYPE_LOW_SHELF, 8,  150, 1.2},
+        {IIR_TYPE_PEAK, 8,   8000,   2},
+    }
+};
+
+/*低音增强*/
+const IIR_CFG_T audio_eq_sw_iir_bass_cfg = {
+    .gain0 = -8,
+    .gain1 = -8,
+    .num = 5,
+    .param = {
+        {IIR_TYPE_PEAK, -11,   4500,   1.5},
+        {IIR_TYPE_PEAK, -5,   5500,  2},
+        {IIR_TYPE_HIGH_PASS, 0,   50.0, 0.7},
+        {IIR_TYPE_LOW_SHELF, 8,  150, 1.2},
+        {IIR_TYPE_PEAK, 8,   8000,   2},
+    }
+};
+
+/*动态均衡*/
+const IIR_CFG_T audio_eq_sw_iir_balance_cfg = {
+    .gain0 = -8,
+    .gain1 = -8,
+    .num = 6,
+    .param = {
+        {IIR_TYPE_PEAK, -11,   4500,   1.5},
+        {IIR_TYPE_PEAK, -5,   5500,  2},
+        {IIR_TYPE_HIGH_PASS, 0,   50.0, 0.7},
+        {IIR_TYPE_LOW_SHELF, 8,  150, 1.2},
+        {IIR_TYPE_PEAK, 8,   8000,   2},
+        {IIR_TYPE_HIGH_SHELF, 8,   8000,   0.7},
     }
 };
 
 const IIR_CFG_T * const audio_eq_sw_iir_cfg_list[EQ_SW_IIR_LIST_NUM]={
-    &audio_eq_sw_iir_cfg,
+    &audio_eq_sw_iir_normal_cfg,
+    &audio_eq_sw_iir_bass_cfg,
+    &audio_eq_sw_iir_balance_cfg,
 };
 
 const FIR_CFG_T audio_eq_hw_fir_cfg_44p1k = {

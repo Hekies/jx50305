@@ -31,6 +31,14 @@ typedef enum {
     AUDIO_EQ_TYPE_HW_IIR,
 } AUDIO_EQ_TYPE_T;
 
+#ifdef SDK_WITH_USER_PROGRAM
+typedef enum {
+    AUDIO_SW_EQ_NORMAL = 0,
+    AUDIO_SW_EQ_BASS,
+    AUDIO_SW_EQ_BALANCE,
+}AUDIO_EQ_CUSTOM_TYPE_T;
+#endif
+
 int audio_process_init(void);
 uint32_t audio_process_need_audio_buf_size(void);
 int audio_process_open(enum AUD_SAMPRATE_T sample_rate, enum AUD_BITS_T sample_bits,enum AUD_CHANNEL_NUM_T sw_ch_num, enum AUD_CHANNEL_NUM_T hw_ch_num,int32_t frame_size, void *eq_buf, uint32_t len);
@@ -45,6 +53,10 @@ int audio_eq_set_cfg(const FIR_CFG_T *fir_cfg,const IIR_CFG_T *iir_cfg,const IIR
 int audio_eq_set_cfg(const FIR_CFG_T *fir_cfg,const IIR_CFG_T *iir_cfg,AUDIO_EQ_TYPE_T audio_eq_type);
 #endif
 int32_t audio_eq_set_onoff(int32_t onoff, AUDIO_EQ_TYPE_T audio_eq_type);
+
+#ifdef SDK_WITH_USER_PROGRAM
+uint32_t bt_audio_set_eq(AUDIO_EQ_TYPE_T audio_eq_type, uint8_t index);
+#endif
 
 #ifdef USB_EQ_TUNING
 void audio_eq_usb_eq_update (void);

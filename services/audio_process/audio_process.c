@@ -1359,21 +1359,24 @@ int SRAM_TEXT_LOC audio_process_run(uint8_t *buf, uint32_t len)
             uint8_t drc_mode = audio_a2dp_get_drc_mode();
             if (drc_mode == AUDIO_DRC_MODE_BASS) {
                 drc_set_config(audio_process.drc_st, &audio_drc_bass_cfg);
-                TRACE(TR_LEVEL_DEBUG, "drc open drc_bypass = %d drc_flag = %d", audio_process_get_drc_bypass(), audio_drc_run_flag_get());
+                bt_audio_set_eq((AUDIO_EQ_TYPE_T)AUDIO_EQ_TYPE_SW_IIR, AUDIO_SW_EQ_BASS);
+                TRACE(TR_LEVEL_DEBUG, "audio_process_run %d", __LINE__);
             } else if (drc_mode == AUDIO_DRC_MODE_BALANCE) {
                 drc_set_config(audio_process.drc_st, &audio_drc_balance_cfg);
-                TRACE(TR_LEVEL_DEBUG, "drc open drc_bypass = %d drc_flag = %d", audio_process_get_drc_bypass(), audio_drc_run_flag_get());
+                bt_audio_set_eq((AUDIO_EQ_TYPE_T)AUDIO_EQ_TYPE_SW_IIR, AUDIO_SW_EQ_BALANCE);
+                TRACE(TR_LEVEL_DEBUG, "audio_process_run %d", __LINE__);
             } else {
                 drc_set_config(audio_process.drc_st, &audio_drc_cfg);
-                TRACE(TR_LEVEL_DEBUG, "drc open drc_balance_bypass = %d drc_flag = %d", audio_process_get_drc_bypass(), audio_drc_run_flag_get());
+                bt_audio_set_eq((AUDIO_EQ_TYPE_T)AUDIO_EQ_TYPE_SW_IIR, AUDIO_SW_EQ_NORMAL);
+                TRACE(TR_LEVEL_DEBUG, "audio_process_run %d", __LINE__);
             }
-            audio_process_set_drc_bypass(1);
+            audio_process_set_drc_bypass(true);
         }
         drc_process(audio_process.drc_st, buf, pcm_len);
     } else {
         if(audio_process_get_drc_bypass() == 1) {
             drc_set_config(audio_process.drc_st, &audio_drc_cfg_bypass);
-            TRACE(TR_LEVEL_DEBUG, "drc close drc_bypass = %d drc_flag = %d", audio_process_get_drc_bypass(), audio_drc_run_flag_get());
+            TRACE(TR_LEVEL_DEBUG, "audio_process_run %d", __LINE__);
             audio_process_set_drc_bypass(0);
         }
         drc_process(audio_process.drc_st, buf, pcm_len);

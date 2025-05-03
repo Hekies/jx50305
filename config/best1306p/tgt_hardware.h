@@ -29,7 +29,11 @@ extern "C" {
 #define EQ_HW_DAC_IIR_LIST_NUM              2
 #define EQ_HW_ADC_IIR_LIST_NUM              1
 #define EQ_HW_IIR_LIST_NUM                  1
+#ifdef SDK_WITH_USER_PROGRAM
+#define EQ_SW_IIR_LIST_NUM                  3
+#else
 #define EQ_SW_IIR_LIST_NUM                  1
+#endif
 #define EQ_HW_FIR_LIST_NUM                  3
 
 #ifdef __TENCENT_VOICE__

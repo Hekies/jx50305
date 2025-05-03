@@ -1283,7 +1283,6 @@ void audio_drc_mode_sync_send(AUDIO_DRC_MODE_T mode)
 //设置drc模式
 void audio_set_drc_mode(AUDIO_DRC_MODE_T mode)
 {
-    USER_TRACE(0, "[%s] mode:%d", __func__, mode);
     audio_drc_mode_sync_send(mode);
     audio_set_drc_mode_process(mode);
 }
