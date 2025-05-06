@@ -207,6 +207,7 @@ void factory_cap_get_wear_clearance_data(uint8_t *data, uint8_t *len)
     CAPSENSOR_WEAR_CLEARANCE_DATA_T wear_data_buf = {0};
     char str[35]={0};
     cap_wear_clearance_test();
+	user_cal_id_product_mode_set_val(CAL_ID_PRODUCT_TTEST_MODE_ONGOING);
     TRACE(0, "%s timer_start",__func__);
     while(user_cal_id_product_mode_get_val() != CAL_ID_PRODUCT_TEST_MODE_FINISH)
     {
@@ -227,6 +228,7 @@ void factory_cap_get_wear_diff_data(uint8_t *data, uint8_t *len)
     CAPSENSOR_WEAR_DIFF_DATA_T diff_buff = {0};
     char str[150]={0};
     cap_wear_diff_test();
+	user_cal_id_product_mode_set_val(CAL_ID_PRODUCT_TTEST_MODE_ONGOING);
     TRACE(0, "%s timer_start",__func__);
     while(user_cal_id_product_mode_get_val() != CAL_ID_PRODUCT_TEST_MODE_FINISH)
     {
@@ -362,6 +364,7 @@ uint32_t cap_msg_handle(uint8_t type, uint8_t *value, uint8_t len)
             {
                 capsensor_wear_cal_data cap_wear_cal_data;
                 int cal_wear_data_buf[4];
+				uint8_t i = 0;
                 uint32_t baseline_value_p[8] = {0}, baseline_value_n[4] = {0};
                 capsensor_get_wear_cal_data(&cap_wear_cal_data);
                 capsensor_get_wear_clearance_cal_data(cal_wear_data_buf);
@@ -369,6 +372,12 @@ uint32_t cap_msg_handle(uint8_t type, uint8_t *value, uint8_t len)
                 CAP_TRACE(0, "CAP_WEAR_CLEARANCE_RSP: %d  %d  %d  %d", cal_wear_data_buf[0], cal_wear_data_buf[1], \
                             cal_wear_data_buf[2], cal_wear_data_buf[3]);
                 user_cal_id_product_mode_set_val(CAL_ID_PRODUCT_TEST_MODE_FINISH);
+				for (i = 0; i < 8; i++) {
+				    USER_TRACE(0, "CAP_WEAR_CLEARANCE_RSP: baseline_value_p[%d] %d", i, baseline_value_p[i]);
+				}
+				for (i = 0; i < 4; i++) {
+				    USER_TRACE(0, "CAP_WEAR_CLEARANCE_RSP: baseline_value_n[%d] %d", i, baseline_value_n[i]);
+				}
                 app_odm_factory_set_offset(cap_wear_cal_data.wear_offset0, cap_wear_cal_data.wear_offset1);
                 app_user_data_offset_save(cap_wear_cal_data.wear_offset0, cap_wear_cal_data.wear_offset1);
                 app_odm_factory_baseline_value_write_to_flash(baseline_value_p, baseline_value_n);
