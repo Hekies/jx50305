@@ -1412,11 +1412,11 @@ static void user_key_function_load_init(void)
 {
     user_key_default_func_load();
     APP_LOG_DBG(0, "user_key_function_load_init");
-    ux_app_protocol_manager_printf_user_key_info();
+    // ux_app_protocol_manager_printf_user_key_info();
 #ifdef PRODUCT_PM136
     user_key_baseus_params_load();
     APP_LOG_DBG(0, "user_key_baseus_params_load");
-    ux_app_protocol_manager_printf_user_key_info();
+    // ux_app_protocol_manager_printf_user_key_info();
 #endif
 }
 

@@ -1115,6 +1115,59 @@ void ux_app_common_build_set_find_earbuds(bt_bdaddr_t remote, common_packet_form
     }
 }
 
+void ux_app_module_build_get_multipoint_switch(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data)
+{
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_module_build_get_multipoint_switch module_data is NULL\n");
+        return;
+    }
+
+    ux_app_multipoint_switch_t *multipoint_switch = (ux_app_multipoint_switch_t *)ux_app_module_data->module_data;
+
+    for (uint8_t i = 0; i < pkt->block_count; i++)
+    {
+        if (pkt->blocks[i].target == GET_MULTIPOINT_SWITCH_EVENT)
+        {
+            int index = 0;
+            pkt->blocks[i].value[index++] = multipoint_switch->is_multipoint;
+            pkt->blocks[i].value_len = index;
+            pkt->blocks[i].block_len = index + 1;
+
+            APP_LOG_DBG(0, "ux_app_module_build_get_multipoint_switch block_len:%d value_len:%d \n", pkt->blocks[i].block_len, pkt->blocks[i].value_len);
+            APP_LOG_DUMP((uint8_t *)&pkt->blocks[i], pkt->blocks[i].block_len + 1);
+            break;
+        }
+    }
+}
+
+void ux_app_module_build_set_multipoint_switch(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data)
+{
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_module_build_set_multipoint_switch module_data is NULL\n");
+        return;
+    }
+
+    ux_app_multipoint_switch_t *multipoint_switch = (ux_app_multipoint_switch_t *)ux_app_module_data->module_data;
+
+    for (uint8_t i = 0; i < pkt->block_count; i++)
+    {
+        if (pkt->blocks[i].target == SET_MULTIPOINT_SWITCH_EVENT)
+        {
+            int index = 0;
+
+            pkt->blocks[i].value[index++] = multipoint_switch->is_switch_success;
+            pkt->blocks[i].value_len = index;
+            pkt->blocks[i].block_len = index + 1;
+
+            APP_LOG_DBG(0, "ux_app_module_build_set_multipoint_switch block_len:%d value_len:%d \n", pkt->blocks[i].block_len, pkt->blocks[i].value_len);
+            APP_LOG_DUMP((uint8_t *)&pkt->blocks[i], pkt->blocks[i].block_len + 1);
+            break;
+        }
+    }
+}
+
 void ux_app_common_build_get_sleep_mode(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data)
 {
     if (ux_app_module_data->module_data == NULL)
@@ -1631,6 +1684,8 @@ const ux_app_common_build_func_handle_t ux_app_common_build_func_handle[] = {
     {ux_app_common_build_get_low_latency_switch, GET_LOW_LATENCY_SWITCH_EVENT},       // 获取低延时开关状态
     {ux_app_common_build_set_low_latency_switch, SET_LOW_LATENCY_SWITCH_EVENT},       // 设置低延时开关状态
     {ux_app_common_build_set_find_earbuds, SET_FIND_EARBUDS_EVENT},                   // 设置查找耳机
+    {ux_app_module_build_get_multipoint_switch, GET_MULTIPOINT_SWITCH_EVENT},         // 获取双连接开关状态
+    {ux_app_module_build_set_multipoint_switch, SET_MULTIPOINT_SWITCH_EVENT},         // 设置双连接开关状态
 
     //------------------- 助眠功能 -------------------
     {ux_app_common_build_get_sleep_mode, GET_SLEEP_MODE_EVENT}, // 获取助眠模式

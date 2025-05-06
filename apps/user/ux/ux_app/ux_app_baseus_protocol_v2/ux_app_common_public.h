@@ -134,6 +134,8 @@ typedef enum
     GET_LOW_LATENCY_SWITCH_EVENT = 0X23,    // 获取低延时开关状态
     SET_LOW_LATENCY_SWITCH_EVENT = 0X24,    // 设置低延时开关状态
     SET_FIND_EARBUDS_EVENT = 0X10,          // 设置查找耳机
+    GET_MULTIPOINT_SWITCH_EVENT = 0X96,     // 获取双连接开关状态
+    SET_MULTIPOINT_SWITCH_EVENT = 0X97,     // 设置双连接开关状态
 
     //------------------- 助眠功能 -------------------
     GET_SLEEP_MODE_EVENT = 0X78, // 获取助眠模式

@@ -601,14 +601,16 @@ static void app_user_best_ibrt_struct_default_cfg(void)
 
 void app_user_connect_default_cfg(void)
 {
-	if(user_data.connect_type == 0xff)
-	{
+    if (user_data.connect_type == 0xff)
+    {
 #ifdef PRODUCT_LAVA
-		user_data.connect_type = 1;//默认开启双连接
+        user_data.connect_type = 1; // 默认开启双连接
+#elif defined(PRODUCT_PM136)
+        user_data.connect_type = 1; // 默认开启双连接
 #else
-		user_data.connect_type = 0;//默认关闭双连接
+        user_data.connect_type = 0; // 默认单连接
 #endif
-	}
+    }
 }
 
 #ifdef DUMP_NORMAL_LOG
@@ -773,17 +775,24 @@ void nv_userdata_sync_key_param(void)
 	}
 }
 
-static void nv_userdata_check_multipoint_mode(void)
+static void nv_userdata_sync_multipoint_mode(void)
 {
-    if (user_data.connect_type != userdata_sync_p.connect_type) {
-        if (userdata_sync_p.connect_type) {
-            USER_TRACE(0, "MULTIPOINT nv_userdata_check_multipoint_mode open \n");
-        } else {
-            USER_TRACE(0, "MULTIPOINT nv_userdata_check_multipoint_mode close \n");
+    USER_TRACE(0, "APP_DBG MULTIPOINT nv_userdata_sync_multipoint_mode \n");
+    if (user_data.connect_type != userdata_sync_p.connect_type)
+    {
+        if (userdata_sync_p.connect_type)
+        {
+            USER_TRACE(0, "APP_DBG MULTIPOINT nv_userdata_sync_multipoint_mode open \n");
         }
-        ux_app_protocol_manager_sync_connect_type(userdata_sync_p.connect_type);
-    } else {
-        USER_TRACE(0, "MULTIPOINT nv_userdata_check_multipoint_mode same \n");
+        else
+        {
+            USER_TRACE(0, "APP_DBG MULTIPOINT nv_userdata_sync_multipoint_mode close \n");
+        }
+        nv_userdata_set_connect_type(userdata_sync_p.connect_type);
+    }
+    else
+    {
+        USER_TRACE(0, "APP_DBG MULTIPOINT nv_userdata_sync_multipoint_mode same \n");
     }
 }
 
@@ -844,7 +853,7 @@ void copy_sync_to_local(void)
 	user_data.dynamic_level = userdata_sync_p.dynamic_level;	
 	user_data.custom_eq = userdata_sync_p.custom_eq;
     nv_userdata_sync_key_param();
-	nv_userdata_check_multipoint_mode();
+	nv_userdata_sync_multipoint_mode();
 #ifdef A2DP_LDAC_ON
     user_data.ldac_switch = userdata_sync_p.ldac_switch;
     user_data.hires_codec_mode = userdata_sync_p.hires_codec_mode;
@@ -852,7 +861,7 @@ void copy_sync_to_local(void)
 	//nv_userdata_check_ladc_mode();
 #endif
     APP_LOG_DBG(0, "copy_sync_to_local \n");
-    ux_app_protocol_manager_printf_user_key_info();
+    // ux_app_protocol_manager_printf_user_key_info();
 }
 
 userdata_sync_type_t * nv_userdata_get_sync_data(void)

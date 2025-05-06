@@ -53,7 +53,6 @@ bool ux_app_protocol_manager_send_data(bt_bdaddr_t remote, const uint8_t *ptrDat
 bool ux_app_protocol_manager_print_bt_addr(const bt_bdaddr_t *addr, char *buffer, size_t buffer_size);
 void ux_app_protocol_manager_print_all_device_info(void);
 void ux_app_protocol_manager_start_timer_print_info(void);
-void ux_app_protocol_manager_sync_connect_type(bool mode);
 
 bool ux_app_protocol_manager_is_spp_connected_by_addr(bt_bdaddr_t *addr);
 bool ux_app_protocol_manager_is_gatt_connected_by_addr(bt_bdaddr_t *addr);

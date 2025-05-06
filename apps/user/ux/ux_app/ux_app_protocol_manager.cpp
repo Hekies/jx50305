@@ -212,19 +212,6 @@ void ux_app_protocol_manager_print_all_device_info(void)
     }
 }
 
-void ux_app_protocol_manager_sync_connect_type(bool mode)
-{
-    APP_LOG_DBG(0, "APP_MNG ux_app_protocol_manager_sync_connect_type mode:%d \n", mode);
-    if (mode)
-    {
-        nv_userdata_set_connect_type(1);
-    }
-    else
-    {
-        nv_userdata_set_connect_type(0);
-    }
-}
-
 // 指定地址的SPP是否连接
 bool ux_app_protocol_manager_is_spp_connected_by_addr(bt_bdaddr_t *addr)
 {
@@ -390,16 +377,16 @@ void ux_app_protocol_manager_printf_user_key_info(void)
 
 void ux_app_protocol_manager_print_common_info(void)
 {
-    EQ_MODE_E eq_mode = (EQ_MODE_E)app_user_nv_get_audio_cfg(APP_AUDIO_EQ, NULL, 0);
-    APP_LOG_DBG(0, "APP_MNG ux_app_protocol_manager_print_common_info curretn_eq_mode:%d \n", eq_mode);
+    // EQ_MODE_E eq_mode = (EQ_MODE_E)app_user_nv_get_audio_cfg(APP_AUDIO_EQ, NULL, 0);
+    APP_LOG_DBG(0, "print_cycle_info nv_is_multipoint:%d sdk_is_multipoint:%d \n", nv_userdata_get_connect_type(), app_ui_support_multipoint());
     user_timer_ctrl_start((uint32_t)1000, (uint32_t)ux_app_protocol_manager_print_common_info, 0, 0, 0);
 }
 
 // 定时器打印常用信息
 void ux_app_protocol_manager_start_timer_print_info(void)
 {
-    APP_LOG_DBG(0, "APP_MNG ux_app_protocol_manager_start_timer_print_info \n");
-    //user_timer_ctrl_start((uint32_t)3000, (uint32_t)ux_app_protocol_manager_print_common_info, 0, 0, 0);
+    APP_LOG_DBG(0, "ux_app_protocol_manager_start_timer_print_info \n");
+    // user_timer_ctrl_start((uint32_t)3000, (uint32_t)ux_app_protocol_manager_print_common_info, 0, 0, 0);
 }
 
 // 将指定地址反转大端->小端 或者 小端->大端

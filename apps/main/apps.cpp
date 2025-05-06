@@ -2932,6 +2932,20 @@ exit:
         user_timer_ctrl_start(15000, (uint32_t)audio_ldac_switch_delay_set, 0, 0, 0);
     }
 #endif
+
+#ifdef SDK_WITH_USER_PROGRAM
+    TRACE(0,"APP_DBG cur_tws_role:%d", bt_get_tws_role());
+
+    if (TWS_MASTER_ROLE == bt_get_tws_role() || TWS_UNKNOW_ROLE == bt_get_tws_role())
+    {
+        app_ui_change_mode(1, nv_userdata_get_connect_type(), NULL);
+        TRACE(0,"APP_DBG nv_is_multipoint:%d sdk_is_multipoint:%d \n", nv_userdata_get_connect_type(), app_ui_support_multipoint());
+    }
+    else if (TWS_SLAVE_ROLE == bt_get_tws_role())
+    {
+        //do nothing 
+    }
+#endif
     
     return nRet;
 }

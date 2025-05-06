@@ -69,6 +69,7 @@ static ux_app_hearing_protection_switch_t g_hearing_protection = {0};
 static ux_app_dynamic_sound_switch_t g_dynamic_sound_switch = {0};
 static ux_app_find_earbuds_t g_find_earbuds = {0};
 static ux_app_device_color_id_t g_device_color_id = {0};
+static ux_app_multipoint_switch_t g_multipoint_switch = {0};
 ux_app_ota_info_t g_ota_info = {0};
 
 //------------------- 电量相关 ------------------
@@ -878,11 +879,99 @@ void ux_app_module_handle_get_paired_device_list(bt_bdaddr_t remote, cmd_params 
 // 获取双连接开关状态
 void ux_app_module_handle_get_multipoint_switch(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
 {
+    POSSIBLY_UNUSED ux_app_multipoint_switch_t *multipoint_switch = (ux_app_multipoint_switch_t *)params;
+
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_get_multipoint_switch module_data is NULL\n");
+        return;
+    }
+
+    ux_app_module_data->len = sizeof(ux_app_multipoint_switch_t);
+    if (ux_app_module_data->len > sizeof(ux_app_module_data->module_data))
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_get_multipoint_switch: Data length (%d) exceeds module_data buffer size (%zu)\n",
+                    ux_app_module_data->len, sizeof(ux_app_module_data->module_data));
+        return;
+    }
+
+    if (TWS_MASTER_ROLE == bt_get_tws_role() || TWS_UNKNOW_ROLE == bt_get_tws_role())
+    {
+        if (nv_userdata_get_connect_type() != app_ui_support_multipoint())
+        {
+            APP_LOG_DBG(0, "ux_app_module_handle_get_multipoint_switch nv_is_multipoint:%d sdk_is_multipoint:%d\n", nv_userdata_get_connect_type(), app_ui_support_multipoint()); // warning
+        }
+    }
+
+    g_multipoint_switch.is_multipoint = app_ui_support_multipoint();
+    memcpy(ux_app_module_data->module_data, &g_multipoint_switch, ux_app_module_data->len);
+    APP_LOG_DBG(0, "ux_app_module_handle_get_multipoint_switch is_multipoint:%d\n", g_multipoint_switch.is_multipoint);
 }
 
 // 设置双连接开关状态
 void ux_app_module_handle_set_multipoint_switch(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
 {
+    POSSIBLY_UNUSED ux_app_multipoint_switch_t *multipoint_switch = (ux_app_multipoint_switch_t *)params;
+    // memset(&g_multipoint_switch, 0, sizeof(ux_app_multipoint_switch_t));
+
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_set_multipoint_switch module_data is NULL\n");
+        return;
+    }
+
+    ux_app_module_data->len = sizeof(ux_app_multipoint_switch_t);
+    if (ux_app_module_data->len > sizeof(ux_app_module_data->module_data))
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_set_multipoint_switch: Data length (%d) exceeds module_data buffer size (%zu)\n",
+                    ux_app_module_data->len, sizeof(ux_app_module_data->module_data));
+        return;
+    }
+
+    bool last_mode = app_ui_support_multipoint();
+    APP_LOG_DBG(0, "ux_app_module_handle_set_multipoint_switch need_set:%d cur_set:%d\n", multipoint_switch->is_multipoint, last_mode);
+    if (multipoint_switch->is_multipoint == last_mode)
+    {
+        g_multipoint_switch.is_switch_success = true;
+        memcpy(ux_app_module_data->module_data, &g_multipoint_switch, ux_app_module_data->len);
+        APP_LOG_DBG(0, "ux_app_module_handle_set_multipoint_switch is_multipoint_switch:%d is already set\n", multipoint_switch->is_multipoint);
+        return;
+    }
+
+    if (TWS_SLAVE_ROLE == bt_get_tws_role())
+    {
+        // do nothing
+        APP_LOG_DBG(0, "ux_app_module_handle_set_multipoint_switch is slave role, do nothing\n");
+    }
+    else if (TWS_MASTER_ROLE == bt_get_tws_role() || TWS_UNKNOW_ROLE == bt_get_tws_role())
+    {
+        if (multipoint_switch->is_multipoint)
+        {
+            APP_LOG_DBG(0, "ux_app_module_handle_set_multipoint_switch master/unkown turn on \n");
+            app_ui_change_mode(true, true, &remote);
+        }
+        else
+        {
+            APP_LOG_DBG(0, "ux_app_module_handle_set_multipoint_switch master/unkown turn off \n");
+            app_ui_change_mode(true, false, &remote);
+        }
+
+        if (last_mode != app_ui_support_multipoint()) // 切换成功
+        {
+            APP_LOG_DBG(0, "ux_app_module_handle_set_multipoint_switch multipoint switch success\n");
+            g_multipoint_switch.is_switch_success = true;
+            nv_userdata_set_connect_type(app_ui_support_multipoint()); // 保存全局变量 写入flash
+            ux_user_sync_tws_data();                                   // 主耳同步双连接标志给从耳
+            // app_user_flash_refresh(); // for test
+        }
+        else
+        {
+            APP_LOG_DBG(0, "ux_app_module_handle_set_multipoint_switch multipoint switch failed\n");
+            g_multipoint_switch.is_switch_success = false;
+        }
+    }
+
+    memcpy(ux_app_module_data->module_data, &g_multipoint_switch, ux_app_module_data->len);
 }
 
 // 设置指定设备连接
@@ -2013,6 +2102,8 @@ ux_app_module_func_handle_t ux_app_module_func_handle[] = {
     {ux_app_module_handle_get_low_latency_switch, GET_LOW_LATENCY_SWITCH_EVENT},       // 获取低延时开关状态
     {ux_app_module_handle_set_low_latency_switch, SET_LOW_LATENCY_SWITCH_EVENT},       // 设置低延时开关状态
     {ux_app_module_handle_set_find_earbuds, SET_FIND_EARBUDS_EVENT},                   // 设置查找耳机
+    {ux_app_module_handle_get_multipoint_switch, GET_MULTIPOINT_SWITCH_EVENT},         // 获取双连接开关状态
+    {ux_app_module_handle_set_multipoint_switch, SET_MULTIPOINT_SWITCH_EVENT},         // 设置双连接开关状态
 
     //------------------- 助眠功能 -------------------
     // {ux_app_module_handle_get_sleep_mode, GET_SLEEP_MODE_EVENT}, // 获取助眠模式

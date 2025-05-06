@@ -838,6 +838,42 @@ bool ux_app_parse_payload_set_find_earbuds(uint8_t *payload, uint16_t payload_le
     return true;
 }
 
+bool ux_app_parse_payload_get_multipoint_switch(uint8_t *payload, uint16_t payload_len, cmd_params *params)
+{
+    if (payload == NULL || params == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_parse_payload_get_multipoint_switch invalid parameters \n");
+        return false;
+    }
+
+    if (payload_len < 1)
+    {
+        APP_LOG_DBG(0, "ux_app_parse_payload_get_multipoint_switch no need to parse payload \n");
+    }
+    return true;
+}
+
+bool ux_app_parse_payload_set_multipoint_switch(uint8_t *payload, uint16_t payload_len, cmd_params *params)
+{
+    APP_LOG_DBG(0, "ux_app_parse_payload_set_multipoint_switch \n");
+
+    if (payload == NULL || params == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_parse_payload_set_multipoint_switch invalid parameters \n");
+        return false;
+    }
+
+    if (payload_len < 1)
+    {
+        APP_LOG_DBG(0, "ux_app_parse_payload_set_multipoint_switch payload_len < 1 \n");
+        return false;
+    }
+
+    ux_app_multipoint_switch_t *multipoint_switch = (ux_app_multipoint_switch_t *)params;
+    multipoint_switch->is_multipoint = payload[0];
+    return true;
+}
+
 bool ux_app_parse_payload_get_sleep_mode(uint8_t *payload, uint16_t payload_len, cmd_params *params)
 {
     if (payload == NULL || params == NULL)
@@ -1070,6 +1106,8 @@ ux_app_parse_payload_func_handle_t ux_app_parse_payload_func_handle[] = {
     {ux_app_parse_payload_get_low_latency_switch, GET_LOW_LATENCY_SWITCH_EVENT},       // 获取低延时开关状态
     {ux_app_parse_payload_set_low_latency_switch, SET_LOW_LATENCY_SWITCH_EVENT},       // 设置低延时开关状态
     {ux_app_parse_payload_set_find_earbuds, SET_FIND_EARBUDS_EVENT},                   // 设置查找耳机
+    {ux_app_parse_payload_get_multipoint_switch, GET_MULTIPOINT_SWITCH_EVENT},         // 获取双连接开关状态
+    {ux_app_parse_payload_set_multipoint_switch, SET_MULTIPOINT_SWITCH_EVENT},         // 设置双连接开关状态
 
     //------------------- 助眠功能 -------------------
     {ux_app_parse_payload_get_sleep_mode, GET_SLEEP_MODE_EVENT}, // 获取助眠模式

@@ -289,6 +289,13 @@ typedef struct
     ux_app_ota_buffer_t ota_buffer;  // ota原始数据 raw data
 } ux_app_ota_info_t;
 
+//双连接
+typedef struct
+{
+    bool is_multipoint;
+    bool is_switch_success;
+} ux_app_multipoint_switch_t;
+
 // 支持的功能 根据需要添加
 typedef struct
 {
@@ -328,6 +335,7 @@ typedef union
     ux_app_eq_mode_t eq_mode;
     ux_app_ota_info_t ota_info;
     ux_app_hearing_protection_switch_t hearing_protection;
+    ux_app_multipoint_switch_t multipoint_switch;
     ux_app_all_features_t all_features;
 } cmd_params;
 
