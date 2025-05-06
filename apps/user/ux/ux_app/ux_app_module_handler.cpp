@@ -603,18 +603,21 @@ void ux_app_module_handle_set_dynamic_sound(bt_bdaddr_t remote, cmd_params *para
         // audio_set_ear_protection_switch(true);//TODO 需要audio提供切换接口
         g_dynamic_sound_switch.dynamic_sound_mode = dynamic_sound->dynamic_sound_mode;
         g_dynamic_sound_switch.is_switch_success = true;
+        audio_set_drc_mode(AUDIO_DRC_MODE_NORMAL);
     }
     else if (dynamic_sound->dynamic_sound_mode == 0x01)
     {
         // audio_set_ear_protection_switch(true);//TODO 需要audio提供切换接口
         g_dynamic_sound_switch.dynamic_sound_mode = dynamic_sound->dynamic_sound_mode;
         g_dynamic_sound_switch.is_switch_success = true;
+        audio_set_drc_mode(AUDIO_DRC_MODE_BASS);
     }
     else if (dynamic_sound->dynamic_sound_mode == 0x02)
     {
         // audio_set_ear_protection_switch(true);//TODO 需要audio提供切换接口
         g_dynamic_sound_switch.dynamic_sound_mode = dynamic_sound->dynamic_sound_mode;
         g_dynamic_sound_switch.is_switch_success = true;
+        audio_set_drc_mode(AUDIO_DRC_MODE_BALANCE);
     }
 
     memcpy(ux_app_module_data->module_data, &g_dynamic_sound_switch, ux_app_module_data->len);
