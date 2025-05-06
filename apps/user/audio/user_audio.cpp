@@ -1238,12 +1238,11 @@ void audio_set_dolby_mode(AUDIO_DOLBY_MODE_T mode)
 void audio_set_drc_mode_process(AUDIO_DRC_MODE_T mode)
 {
     app_user_nv_set_audio_cfg(APP_AUDIO_DRC, (uint8_t *)&mode, 0);
-    app_user_flash_refresh();
     if (mode == AUDIO_DRC_MODE_CLOSE) {
-        audio_process_set_drc_bypass(1);
+        audio_process_set_drc_bypass(true);//drc bypass，等同于drc关闭
         audio_drc_run_flag_set(AUDIO_CODE_MODE_NONE);
     } else {
-        audio_process_set_drc_bypass(0);
+        audio_process_set_drc_bypass(false);//drc 有效果
         audio_drc_run_flag_set(AUDIO_CODE_MODE_DRC);
 #ifdef DOLBY_AUDIO_DAW_ENABLE
         //drc和杜比互斥,所以drc打开之前如果是杜比需要关闭杜比
