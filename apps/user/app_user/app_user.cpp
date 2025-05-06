@@ -557,7 +557,7 @@ void app_user_audio_default_cfg(void)
     user_data.surrond_switch = (0xFF == user_data.surrond_switch) ? SWITCH_OFF : user_data.surrond_switch;
 #ifdef SDK_WITH_USER_PROGRAM
     user_data.dolby_mode = (0xFF == user_data.dolby_mode) ? AUDIO_DOLBY_MODE_CLOSE : user_data.dolby_mode;
-    user_data.drc_mode = (0xFF == user_data.drc_mode) ? AUDIO_DRC_MODE_CLOSE : user_data.drc_mode;
+    user_data.drc_mode = (0xFF == user_data.drc_mode) ? AUDIO_DRC_MODE_BASS : user_data.drc_mode;
 #endif
     user_data.hires_codec_mode = (0xFF == user_data.hires_codec_mode) ? HIRSE_CODE_AAC : user_data.hires_codec_mode;
 #ifdef A2DP_LDAC_ON
