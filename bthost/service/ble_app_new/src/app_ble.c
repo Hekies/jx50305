@@ -3372,7 +3372,13 @@ void app_ble_refresh_adv_state_generic(void)
 
     if (app_tws_ibrt_tws_link_connected() && app_ibrt_conn_get_ui_role() == TWS_UI_SLAVE)
     {
-        APP_LOG_DBG(0, "BLE_ADV tws connected salve skip refresh \n");
+        if (app_ble_is_in_advertising_state()) // 发生主从切换时 旧主耳停止广播
+        {
+            APP_LOG_DBG(0, "BLE_ADV tws connected slave stop adv \n");
+            app_ble_stop_adv_generic();
+        }
+        
+        APP_LOG_DBG(0, "BLE_ADV tws connected slave skip refresh \n");
         return;
     }
 

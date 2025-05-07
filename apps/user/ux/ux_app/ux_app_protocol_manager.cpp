@@ -39,6 +39,7 @@
 #include "app_ble.h"
 #include "bes_gap_api.h"
 #include "app_tws_ibrt.h"
+#include "ux_main.h"
 
 #include "ux_app_protocol_manager.h"
 #include "ux_app_spp_client.h"
@@ -375,18 +376,47 @@ void ux_app_protocol_manager_printf_user_key_info(void)
     APP_LOG_DBG(0, "======KEY_DBG INFO======");
 }
 
+void ux_app_protocol_manager_role_switch_cycle(void)
+{
+    APP_LOG_DBG(0, "APP_MNG role switch cycle \n");
+    uint8_t role = app_ui_get_current_role();
+    if (role == TWS_UI_MASTER)
+    {
+        if(app_ui_user_role_switch(false))
+        {
+            APP_LOG_DBG(0, "APP_MNG role switch to slave success \n");
+        }
+        else
+        {
+            APP_LOG_DBG(0, "APP_MNG role switch to slave failed \n");
+        }
+    }
+    else if (role == TWS_UI_SLAVE)
+    {
+        if (app_ui_user_role_switch(true))
+        {
+            APP_LOG_DBG(0, "APP_MNG role switch to master success\n");
+        }
+        else
+        {
+            APP_LOG_DBG(0, "APP_MNG role switch to master failed \n");
+        }
+    }
+}
+
 void ux_app_protocol_manager_print_common_info(void)
 {
     // EQ_MODE_E eq_mode = (EQ_MODE_E)app_user_nv_get_audio_cfg(APP_AUDIO_EQ, NULL, 0);
-    APP_LOG_DBG(0, "print_cycle_info nv_is_multipoint:%d sdk_is_multipoint:%d \n", nv_userdata_get_connect_type(), app_ui_support_multipoint());
-    user_timer_ctrl_start((uint32_t)1000, (uint32_t)ux_app_protocol_manager_print_common_info, 0, 0, 0);
+    //APP_LOG_DBG(0, "print_cycle_info nv_is_multipoint:%d sdk_is_multipoint:%d \n", nv_userdata_get_connect_type(), app_ui_support_multipoint());
+    ux_app_protocol_manager_role_switch_cycle();
+    user_timer_ctrl_start((uint32_t)15000, (uint32_t)ux_app_protocol_manager_print_common_info, 0, 0, 0);
 }
 
 // 定时器打印常用信息
 void ux_app_protocol_manager_start_timer_print_info(void)
 {
     APP_LOG_DBG(0, "ux_app_protocol_manager_start_timer_print_info \n");
-    // user_timer_ctrl_start((uint32_t)3000, (uint32_t)ux_app_protocol_manager_print_common_info, 0, 0, 0);
+    // user_timer_ctrl_start((uint32_t)5000, (uint32_t)ux_app_protocol_manager_print_common_info, 0, 0, 0);
 }
 
 // 将指定地址反转大端->小端 或者 小端->大端
