@@ -550,7 +550,6 @@ void ux_fac_process(uint32_t event)
 #ifdef CYWEE_ALGO
 static void cywee_algo_timer_handle(void const *param)
 {
-    TRACE(0, "cywee_algo_timer_handle");
     cwm_algo_runing();
 }
 
