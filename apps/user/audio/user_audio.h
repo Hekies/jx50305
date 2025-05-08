@@ -24,6 +24,8 @@
 #define EQ_CUSTOM_MODE_DEFAULT     (3)
 #elif PRODUCT_LAVA
 #define EQ_CUSTOM_MODE_DEFAULT     (3)
+#elif PRODUCT_PM136
+#define EQ_CUSTOM_MODE_DEFAULT     (7)
 #else
 #define EQ_CUSTOM_MODE_DEFAULT     (3)
 #endif

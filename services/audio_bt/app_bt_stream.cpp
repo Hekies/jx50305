@@ -196,6 +196,11 @@ int sidetone_opened=0;
 #if defined(A2DP_LDAC_ON)
 #include "bes_mem_api.h"
 #endif
+#ifdef SDK_WITH_USER_PROGRAM
+#include "user_audio.h"
+#include "app_user.h"
+#include "app_at_flash.h"
+#endif
 // #define A2DP_STREAM_AUDIO_DUMP      (16)
 
 #if defined(A2DP_STREAM_AUDIO_DUMP)
@@ -2251,6 +2256,80 @@ uint8_t bt_audio_get_eq_index(AUDIO_EQ_TYPE_T audio_eq_type,uint8_t anc_status)
     return index_eq;
 }
 
+#ifdef SDK_WITH_USER_PROGRAM
+IIR_CFG_T user_eq_all_cfg = {0};
+
+void bt_audio_update_eq_config(void)
+{
+    TRACE_AUD_STREAM_I("%s index:%d area:%d", __func__, audio_get_nv_eq_mode(), app_odm_facotry_get_market_region_is_india());
+    TRACE_AUD_STREAM_I("audio_factory_eq_bypass:%d", audio_factory_eq_bypass_get());
+    const IIR_CFG_T *iir_cfg = NULL;
+    APP_IIR_CFG_CUSTOM_T p_record_eq = {0};
+    FACTORY_IIR_CFG_T factory_eq = {0};
+    uint8_t index = 0;
+
+    if (FACTORY_EQ_BYPASS_OPEN == audio_factory_eq_bypass_get()) {
+        index = EQ_MODE_BYPASS;
+    } else {
+        index = (audio_get_nv_eq_mode() == EQ_MODE_CUSTOM) ? EQ_CUSTOM_MODE_DEFAULT : audio_get_nv_eq_mode();
+    }
+
+    if (index >= EQ_SW_IIR_LIST_APP_CUSTOM_NUM) {
+        index = EQ_CUSTOM_MODE_DEFAULT;
+    }
+
+    TRACE_AUD_STREAM_I("index:%d", index);
+
+    iir_cfg = audio_eq_sw_iir_cfg_list[index];
+
+    memcpy(&user_eq_all_cfg.gain0, iir_cfg, sizeof(IIR_CFG_T));
+    at_eq_read_to_flash((FACTORY_IIR_CFG_T *)&factory_eq.gain0);
+    if (factory_eq.num >= 0 && factory_eq.num <= 6) {
+        user_eq_all_cfg.gain0 += factory_eq.gain0;
+        user_eq_all_cfg.gain1 += factory_eq.gain1;
+        for (int i = 0; i < factory_eq.num; i++) {
+            user_eq_all_cfg.param[i + user_eq_all_cfg.num].type = (IIR_TYPE_T)factory_eq.param[i].type;
+            user_eq_all_cfg.param[i + user_eq_all_cfg.num].gain = factory_eq.param[i].gain;
+            user_eq_all_cfg.param[i + user_eq_all_cfg.num].fc = factory_eq.param[i].fc;
+            user_eq_all_cfg.param[i + user_eq_all_cfg.num].Q = factory_eq.param[i].Q; 
+        }
+        user_eq_all_cfg.num += factory_eq.num;
+        TRACE_AUD_STREAM_W("[EQ_CALIB] gain0:%d/10 gain1:%d/10 total num:%d", 
+                            (int32_t)(factory_eq.gain0 * 10), (int32_t)(factory_eq.gain1 * 10), factory_eq.num);
+        for (uint8_t i = 0; i< factory_eq.num; i++) {
+            TRACE_AUD_STREAM_W("[EQ_CALIB] %d,t:%d,g:%d/10,f:%d,Q:%d/1000", i,
+            (uint32_t)(factory_eq.param[i].type),
+            (int32_t)(factory_eq.param[i].gain * 10),
+            (uint32_t)(factory_eq.param[i].fc),
+            (uint32_t)(factory_eq.param[i].Q * 1000));
+        }
+    }
+
+    if (audio_get_nv_eq_mode() == EQ_MODE_CUSTOM) {
+        app_user_nv_get_audio_cfg(APP_AUDIO_CUSTOM_EQ, (uint8_t *)&p_record_eq.num, sizeof(APP_IIR_CFG_CUSTOM_T));
+        user_eq_all_cfg.gain0 += p_record_eq.gain;
+        user_eq_all_cfg.gain1 = user_eq_all_cfg.gain0;
+
+        for (int i = 0; i < p_record_eq.num; i++) {
+            user_eq_all_cfg.param[i + user_eq_all_cfg.num].type = (IIR_TYPE_T)p_record_eq.param[i].type;
+            user_eq_all_cfg.param[i + user_eq_all_cfg.num].gain = p_record_eq.param[i].gain;
+            user_eq_all_cfg.param[i + user_eq_all_cfg.num].fc = p_record_eq.param[i].fc;
+            user_eq_all_cfg.param[i + user_eq_all_cfg.num].Q = p_record_eq.param[i].Q;
+            
+        }
+        user_eq_all_cfg.num += p_record_eq.num;
+    }
+    TRACE_AUD_STREAM_W("[EQ_TOTAL] gain0:%d/10 gain1:%d/10 total num:%d", 
+                        (int32_t)(user_eq_all_cfg.gain0 * 10), (int32_t)(user_eq_all_cfg.gain1 * 10), user_eq_all_cfg.num);
+    for (uint8_t i = 0; i< user_eq_all_cfg.num; i++) {
+    TRACE_AUD_STREAM_W("[EQ_TOTAL] %d,t:%d,g:%d/10,f:%d,Q:%d/1000", i,
+        (uint32_t)(user_eq_all_cfg.param[i].type),
+        (int32_t)(user_eq_all_cfg.param[i].gain * 10),
+        (uint32_t)(user_eq_all_cfg.param[i].fc),
+        (uint32_t)(user_eq_all_cfg.param[i].Q * 1000));
+    }
+}
+#endif
 
 uint32_t bt_audio_set_eq(AUDIO_EQ_TYPE_T audio_eq_type, uint8_t index)
 {

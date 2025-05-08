@@ -395,9 +395,7 @@ void adapter_audio_set_a2dp_current_abs_volume(int device_id, uint8_t volume)
 
 void adapter_audio_update_eq_cfg(void)
 {
-#ifndef PRODUCT_PM136
     bt_audio_update_eq_config();
-#endif
 }
 
 #ifndef PRODUCT_PM136

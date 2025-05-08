@@ -252,13 +252,12 @@ void ux_app_module_handle_set_eq_mode(bt_bdaddr_t remote, cmd_params *params, ux
     }
 #endif
 
-    if (eq_mode->eq_mode != EQ_MODE_CUSTOM)
-    {
+    APP_LOG_DBG(0, "[ux_app_module_handle_set_eq_mode]:eq_mode:%d", eq_mode->eq_mode);
+
+    if (eq_mode->eq_mode != EQ_MODE_CUSTOM) {
         // 非自定义EQ直接查询对应的EQ配置然后进行设置
         app_user_nv_set_audio_cfg(APP_AUDIO_EQ, &eq_mode->eq_mode, 1);
-    }
-    else
-    {
+    } else {
         app_user_nv_set_audio_cfg(APP_AUDIO_CUSTOM_EQ, (uint8_t *)&eq_mode->eq_config, sizeof(APP_IIR_CFG_CUSTOM_T));
     }
 
@@ -267,9 +266,6 @@ void ux_app_module_handle_set_eq_mode(bt_bdaddr_t remote, cmd_params *params, ux
     audio_set_eq_mode_change(true);
     g_eq_mode.is_switch_success = true;
     memcpy(ux_app_module_data->module_data, &g_eq_mode, ux_app_module_data->len);
-
-    APP_LOG_DBG(0, "ux_app_module_handle_set_eq_mode eq_mode:%d\n", eq_mode->eq_mode);
-    // APP_LOG_DUMP(ux_app_module_data->module_data, ux_app_module_data->len);
 }
 
 // 获取dirac_opteo_eq 类似于空间音频 特属于Nothing app

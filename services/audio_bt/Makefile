@@ -408,3 +408,9 @@ ccflags-y += \
         -Ithirdparty/userapi/spa_dummy_app/inc \
         -Ithirdparty/userapi/spa_dummy_app/sec
 endif
+
+ifeq ($(SDK_WITH_USER_PROGRAM),1)
+ccflags-y += \
+	-Iapps/user/app_user\
+	-Iapps/user/at
+endif
