@@ -208,7 +208,7 @@ struct besbt_cfg_t besbt_cfg = {
 #else
     .vendor_codec_en = false,
 #endif
-#if defined(HFP_SUPPORT_LC3_SWB)
+#if 0//defined(HFP_SUPPORT_LC3_SWB)
     .hfp_support_lc3_swb_en = true,
 #else
     .hfp_support_lc3_swb_en = false,

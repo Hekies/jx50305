@@ -283,7 +283,7 @@ struct hshf_control {
     uint8_t negotiated_codec;
     bool is_ag_role;
     bool sco_wait_codec_sync;
-#if defined(HFP_SUPPORT_LC3_SWB)
+#if 0//defined(HFP_SUPPORT_LC3_SWB)
     struct hfp_codec hfp_codecs[3];
 #else
     struct hfp_codec hfp_codecs[2];
