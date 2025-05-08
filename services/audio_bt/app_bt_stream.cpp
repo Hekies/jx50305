@@ -9110,7 +9110,7 @@ uint32_t a2dp_get_codec_type(void)
         default:
             break;
     }
-    TRACE(0, "a2dp_audio_codec_type = %d", a2dp_audio_codec_type);
+    // TRACE(0, "a2dp_audio_codec_type = %d", a2dp_audio_codec_type);
     return a2dp_audio_codec_type;
 }
 #endif
