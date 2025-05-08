@@ -313,7 +313,7 @@ static bool box_cmd_handle(BOX_ANALYSIS_TYPE_T receive_cmd, uint8_t *data, uint8
 
         case BOX_UART_VHOUSE_CMD_CLOSE_WIN_GET_EAR_CHARGE_STATE:
             *(data + BOX_ACK_DATA_POS) = receive_cmd.side;
-            if (ux_get_charge_full_soc() >= 98 && ux_get_charge_full_state()) {
+            if (ux_get_battery_level_local() > 98) {
                 *(data + BOX_ACK_DATA_POS + 1) = FULL_CHARGE;
             } else {
                 *(data + BOX_ACK_DATA_POS + 1) = UNFULL_CHARGE;
