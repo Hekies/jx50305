@@ -1354,7 +1354,7 @@ int SRAM_TEXT_LOC audio_process_run(uint8_t *buf, uint32_t len)
 	}
 #endif
 #ifdef SDK_WITH_USER_PROGRAM
-    if (audio_drc_run_flag_get() == AUDIO_CODE_MODE_DRC || audio_drc_run_flag_get() == AUDIO_CODE_MODE_LDAC_DRC) {
+    if (audio_mode_running_get() == AUDIO_CODE_MODE_DRC || audio_mode_running_get() == AUDIO_CODE_MODE_LDAC_DRC) {
         if (audio_process_get_drc_bypass() == 0) {
             uint8_t drc_mode = audio_a2dp_get_drc_mode();
             if (drc_mode == AUDIO_DRC_MODE_BASS) {
@@ -1456,7 +1456,7 @@ int SRAM_TEXT_LOC audio_process_run(uint8_t *buf, uint32_t len)
     }
 
 #ifdef DOLBY_AUDIO_DAW_ENABLE
-	dolby_audio_alog_process(buf,pcm_len);
+	dolby_audio_alog_process(buf, pcm_len);
 #endif
 
 #ifdef SDK_WITH_USER_PROGRAM
@@ -1666,17 +1666,18 @@ int audio_process_open(enum AUD_SAMPRATE_T sample_rate, enum AUD_BITS_T sample_b
 
 #if AUDIO_MEMORY_SIZE > 0
     uint32 dynamic_memory_size = 0;
-    if (audio_drc_run_flag_get() == AUDIO_CODE_MODE_DOLBY) {
+    if (audio_mode_running_get() == AUDIO_CODE_MODE_DOLBY) {
         dynamic_memory_size = 1024*40;
-    } else if (audio_drc_run_flag_get() == AUDIO_CODE_MODE_LDAC) {
+    } else if (audio_mode_running_get() == AUDIO_CODE_MODE_LDAC) {
         dynamic_memory_size = 1024*25;
-    } else if (audio_drc_run_flag_get() == AUDIO_CODE_MODE_LDAC_DRC) {
+    } else if (audio_mode_running_get() == AUDIO_CODE_MODE_LDAC_DRC) {
         dynamic_memory_size = 1024*25;
     } else {
-        dynamic_memory_size = 1024*10;
+        dynamic_memory_size = 1024*40;
     }
     syspool_get_buff(&audio_process.audio_heap, AUDIO_MEMORY_SIZE + dynamic_memory_size);
     audio_heap_init(audio_process.audio_heap, AUDIO_MEMORY_SIZE + dynamic_memory_size);
+#if 0
 	TRACE(1,"[audio_process] AUDIO_MEMORY_SIZE=%d ", AUDIO_MEMORY_SIZE);
     TRACE(1,"[audio_process] AUDIO_DRC_NEEDED_SIZE=%d ", AUDIO_DRC_NEEDED_SIZE);
     TRACE(1,"[audio_process] AUDIO_LIMITER_NEEDED_SIZE=%d ", AUDIO_LIMITER_NEEDED_SIZE);
@@ -1687,6 +1688,7 @@ int audio_process_open(enum AUD_SAMPRATE_T sample_rate, enum AUD_BITS_T sample_b
     TRACE(1,"[audio_process] AUDIO_DYNAMIC_EQ_NEEDED_SIZE=%d ", AUDIO_DYNAMIC_EQ_NEEDED_SIZE);
     TRACE(1,"[audio_process] AUDIO_DOBLEY_NEEDED_SIZE=%d ", AUDIO_DOBLEY_NEEDED_SIZE);
     TRACE(1,"[audio_process] AUDIO_MEMORY_CUSTOMER_SIZE=%d ", AUDIO_MEMORY_CUSTOMER_SIZE);
+#endif
 #endif
 
 #if SPEECH_MEMORY_SIZE > 0

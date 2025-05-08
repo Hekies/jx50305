@@ -513,17 +513,8 @@ void ux_app_module_handle_set_spatial_sound(bt_bdaddr_t remote, cmd_params *para
         APP_LOG_DBG(0, "ux_app_module_handle_set_spatial_sound is in call, can't set spatial sound\n");
         return;
     }
-
-    #if 0
-    APP_LOG_DBG(0, "ux_app_module_handle_set_spatial_sound need_set:%d cur_set:%d\n", spatial_sound->spatial_sound_mode, adapter_audio_dolby_get_switch());
-    if (spatial_sound->spatial_sound_mode == app_user_nv_get_audio_cfg(APP_AUDIO_DOLBY, NULL, 0))
-    {
-        g_spatial_sound_switch.is_switch_success = true;
-        memcpy(ux_app_module_data->module_data, &g_spatial_sound_switch, ux_app_module_data->len);
-        APP_LOG_DBG(0, "ux_app_module_handle_set_spatial_sound spatial_sound_mode:%d is already set\n", spatial_sound->spatial_sound_mode);
-        return;
-    }
-    #endif
+    
+    audio_set_dolby_mode((AUDIO_DOLBY_MODE_T)spatial_sound->spatial_sound_mode);
 
     //TODO 添加空间音频调用接口 传入可能的模式值详见枚举值common_spatial_sound_mode_e
 

@@ -114,6 +114,16 @@ typedef struct {
 
 #ifdef SDK_WITH_USER_PROGRAM
 typedef enum {
+    DOLBY_NOT_NEED_DELAY = 0,
+    DOLBY_NEED_DELAY,
+}DOLBY_DELAY_OPEN_MODE_T;
+
+typedef enum{
+    DOLBY_OFF = 0,
+    DOLBY_ON,
+}DOLBY_SWITCH_MODE_T;
+
+typedef enum {
     AUDIO_CODE_MODE_NONE = 0,
     AUDIO_CODE_MODE_DOLBY,
     AUDIO_CODE_MODE_DRC,
@@ -244,12 +254,12 @@ uint8_t audio_set_a2dp_volume_default(uint8_t cur_volume, uint8_t device_id);
 void audio_process_set_drc_bypass(uint8_t bypass);
 uint8_t audio_process_get_drc_bypass(void);
 
-void audio_drc_run_flag_set(int32_t flag);
+void audio_mode_running_set(AUDIO_CODE_MODE_T audio_mode);
 
 uint8_t audio_get_delay_open_dolby_flag(void);
-void audio_set_delay_open_dolby_flag(uint8_t flag);
+void audio_open_dolby_set_delay(uint8_t need_delay);
 
-AUDIO_CODE_MODE_T audio_drc_run_flag_get(void);
+AUDIO_CODE_MODE_T audio_mode_running_get(void);
 
 #ifdef SDK_WITH_USER_PROGRAM
 #ifdef DOLBY_AUDIO_DAW_ENABLE

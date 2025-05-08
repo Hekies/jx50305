@@ -77,9 +77,6 @@ void dolby_audio_process(uint8_t *pcm_in, uint8_t *pcm_out, uint32_t pcm_in_leng
 {
 #ifdef A2DP_LDAC_ON
 	if (adapter_audio_get_codec_type() == A2DP_AUDIO_CODEC_TYPE_LDAC) {
-#if DOLBY_CUSTOMER_DEBUG
-		TRACE(0, "LDAC codec type, no dolby audio process");
-#endif
 		return;
 	}
 #endif
@@ -112,22 +109,8 @@ void dolby_audio_process(uint8_t *pcm_in, uint8_t *pcm_out, uint32_t pcm_in_leng
 	channel_pointers[0] = pcm_in;
 	channel_pointers[1] = pcm_in+4;
 	
-#ifdef FREEMAN_ENABLED_STERO
-	lwh_process(lwh,BLOCK_NUM, &input &output, LWH_OUTPUT_FORMAT_BINAUAL, scratch_memory);
-#else
-	if(1)//(dolby_role == 0)
-	{
-		lwh_process(lwh,BLOCK_NUM, &input, &output, LWH_OUTPUT_FORMAT_LEFT,scratch_memory);
-#if DOLBY_CUSTOMER_DEBUG
-		TRACE(0,"[LWH_process] slave ");
-#endif
-	} else {
-		lwh_process(lwh,BLOCK_NUM,&input,&output,LWH_OUTPUT_FORMAT_LEFT, scratch_memory);
-#if DOLBY_CUSTOMER_DEBUG
-		TRACE(0,"[LWH_process] master ");
-#endif
-	}
-#endif
+	lwh_process(lwh,BLOCK_NUM, &input, &output, LWH_OUTPUT_FORMAT_LEFT,scratch_memory);
+	TRACE(0, "[LWH_process] slave");
 }
 
 static void inline spatial_audio_convert_24bit_to_32bit(int32_t* dst, const int32_t* src, size_t count)
@@ -147,32 +130,29 @@ static void inline spatial_audio_convert_32bit_to_24bit(int32_t* dst, const int3
 		*(dst + i) = *(src + i) >> 8;
 	}
 }
-#if 0
-static void app_dolby_sysfreq_set(enum APP_SYSFREQ_FREQ_T freq)
+
+void app_dolby_sysfreq_set(enum APP_SYSFREQ_FREQ_T freq)
 {
     app_sysfreq_req(APP_SYSFREQ_USER_DOLBY, freq);
 }
-#endif
+
 void dolby_audio_alog_process(uint8_t* buf, uint32_t len)
 {
-#if 0
-    if (!audio_get_delay_open_dolby_flag()) {
-        app_dolby_sysfreq_set(HAL_CMU_FREQ_32K);
-		// TRACE(0, "[dolby_audio_alog_process] drc_open, no dolby audio process");
-        return;
-    }
-#endif
-    if(audio_drc_run_flag_get() != AUDIO_CODE_MODE_DOLBY){
+    if (audio_mode_running_get() != AUDIO_CODE_MODE_DOLBY) {
         return;
     }    
 #ifdef A2DP_LDAC_ON
 	if (adapter_audio_get_codec_type() == A2DP_AUDIO_CODEC_TYPE_LDAC) {
-#if DOLBY_CUSTOMER_DEBUG
-		TRACE(0, "[dolby_audio_alog_process] LDAC codec type, no dolby audio process");
-#endif
 		return;
 	}
 #endif
+
+	if (audio_get_delay_open_dolby_flag() == DOLBY_NOT_NEED_DELAY) {
+		app_dolby_sysfreq_set(HAL_CMU_FREQ_32K);
+		lwh_enable_set(lwh, 0);
+	} else {
+		lwh_enable_set(lwh, 1);
+	}
 
 	spatial_audio_convert_24bit_to_32bit((int32_t*)buf,(int32_t*)buf,len);
 	dolby_audio_process((uint8_t*)buf,(uint8_t*)buf,0,0);
@@ -182,36 +162,21 @@ void dolby_audio_alog_process(uint8_t* buf, uint32_t len)
 
 void dolby_audio_init(uint32_t sample_rate)
 {
-#if 0//def A2DP_LDAC_ON
-	if (adapter_audio_get_codec_type() == A2DP_AUDIO_CODEC_TYPE_LDAC) {
-#if DOLBY_CUSTOMER_DEBUG
-		TRACE(0, "LDAC codec type, no dolby audio process");
-#endif
-		return;
-	}
-#endif
-    if(audio_drc_run_flag_get() != AUDIO_CODE_MODE_DOLBY){
-        return;
-    }
 	TRACE(1,"[DOLBY] dolby_init_flag= %d", dolby_init_flag);
 	if (dolby_init_flag)
 		return;
 	TRACE(1,"[DOLBY]dolby_audio_init, sample_rate = %d",sample_rate);
 	app_sysfreq_req(APP_SYSFREQ_USER_APP_0, APP_SYSFREQ_208M);
 
-	app_audio_set_eq(7);
-
 	if (persistent_memory == NULL) {
 		init_info.sample_rate = sample_rate;
 		init_info.dvlim_process_disable = 0;
 		init_info.room_simulation_enable = 0;
-		// init_info.low_memory_mode = 1;
 
 		uint32_t persistent_size = lwh_query_memory(&init_info);
-		TRACE(2,"[DOLBY]%s, persistent_size = %d", __func__, persistent_size); //56845 48689 41441 33801 18208(room_simulation_enable=0)
 		TRACE(1,"[DOLBY]dolby_audio_init, persistent_size = %d",persistent_size); //56845 48689 41441 33801 18208(room_simulation_enable=0)
 
-		 persistent_memory = (void *)audio_calloc(sizeof(uint8_t) , persistent_size);
+		persistent_memory = (void *)audio_calloc(sizeof(uint8_t) , persistent_size);
 
 		TRACE(1,"[DOLBY]dolby_audio_init, persistent_memory = 0x%X", (unsigned int)persistent_memory);
 
@@ -232,9 +197,6 @@ void dolby_audio_init(uint32_t sample_rate)
 #ifdef SDK_WITH_USER_PROGRAM
 void example_set_dolby_mode_cfg(uint8_t mode)
 {
-	TRACE(1,"[DOLBY]dolby_mode_set22, mode = %d",  mode);
-	if (!dolby_init_flag)
-		return;
 	TRACE(1,"[DOLBY]dolby_mode_set, mode = %d",  mode);
     if (mode == AUDIO_DOLBY_MODE_MUSIC) {
         lwh_virtualizer_mode_set(lwh, 1);
@@ -252,9 +214,9 @@ void example_set_dolby_mode_cfg(uint8_t mode)
 void example_set_dolby_mode(uint8_t mode)
 {
 	if (mode == AUDIO_DOLBY_MODE_CLOSE) {
-		audio_dolby_set_process(0x00);
+		audio_dolby_set_process(DOLBY_OFF);
 	} else {
-		audio_dolby_set_process(0x01);
+		audio_dolby_set_process(DOLBY_ON);//音乐模式或者影院模式
 	}
 	example_set_dolby_mode_cfg(mode);
 }
