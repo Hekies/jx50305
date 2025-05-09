@@ -5,24 +5,25 @@ obj_c += $(patsubst $(cur_dir)%,%,$(wildcard $(cur_dir)*.c))
 obj_cpp += $(patsubst $(cur_dir)%,%,$(wildcard $(cur_dir)*.cpp))
 
 ifeq ($(OTA_BIN_COMPRESSED),1)
-PROGRAMMER_EXT_LIB_NAME := libprogrammer_ext_compressed
+GEN_LIB_NAME := libprogrammer_ext_compressed
 else
-PROGRAMMER_EXT_LIB_NAME := libprogrammer_ext
+GEN_LIB_NAME := libprogrammer_ext
 endif
 
 ifeq ($(SECURE_BOOT),1)
-PROGRAMMER_EXT_LIB_NAME := $(PROGRAMMER_EXT_LIB_NAME)_scboot
+GEN_LIB_NAME := $(GEN_LIB_NAME)_scboot
 endif
 
-$(PROGRAMMER_EXT_LIB_NAME)-y := $(obj_c:.c=.o) $(obj_s:.S=.o) $(obj_cpp:.cpp=.o)
-obj-y += $(PROGRAMMER_EXT_LIB_NAME).a
+root_dir := $(abspath $(dir $(realpath $(firstword $(MAKEFILE_LIST))))/..)
+sinclude $(root_dir)/config/lib.mk
+$(GEN_LIB_NAME)-y := $(obj_c:.c=.o) $(obj_s:.S=.o) $(obj_cpp:.cpp=.o)
+obj-y += $(GEN_LIB_NAME).a
 
 ccflags-y += \
     -Iplatform/drivers/ana \
     -Itests/programmer/inc \
     -Iutils/boot_struct \
-	-Iutils/crc32 \
-	-Iutils/crc16 \
+	-Iutils/crc \
     -Iutils/rom_utils
 
 ifeq ($(SINGLE_WIRE_DOWNLOAD),1)

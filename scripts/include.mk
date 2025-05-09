@@ -84,6 +84,8 @@ else
 escchar = $(subst $(squote),'\$(squote)',$1)
 endif
 
+value_zero = $(if $(filter-out x b -,$(subst 0,$(empty),$1)),n,y)
+
 ###
 # Easy method for doing a status message
        kecho := :

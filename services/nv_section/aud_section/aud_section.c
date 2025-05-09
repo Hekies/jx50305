@@ -16,7 +16,7 @@
 #include <stdio.h>
 #include "hal_trace.h"
 #include "aud_section.h"
-#include "crc32_c.h"
+#include "crc_c.h"
 #include "tgt_hardware.h"
 #include "string.h"
 #include "hal_timer.h"
@@ -25,12 +25,6 @@
 #include "cmsis.h"
 #ifdef __ARMCC_VERSION
 #include "link_sym_armclang.h"
-#endif
-
-#ifdef AUDIO_SECTION_DEBUG
-#define AUD_FLASH_TRACE TRACE
-#else
-#define AUD_FLASH_TRACE(level,...)
 #endif
 
 extern uint32_t __aud_start[];
@@ -53,10 +47,10 @@ static uint32_t section_device_length[AUDIO_SECTION_DEVICE_NUM] = {
 
 void audio_section_callback(void* param)
 {
-    NORFLASH_API_OPERA_RESULT *opera_result;
+    POSSIBLY_UNUSED NORFLASH_API_OPERA_RESULT *opera_result;
     opera_result = (NORFLASH_API_OPERA_RESULT*)param;
 
-    AUD_FLASH_TRACE(6,"%s:type = %d, addr = 0x%x,len = 0x%x,remain = %d,result = %d,suspend_num= %d.",
+    NV_SECTION_TRACE(6,"%s:type = %d, addr = 0x%x,len = 0x%x,remain = %d,result = %d,suspend_num= %d.",
                 __func__,
                 opera_result->type,
                 opera_result->addr,
@@ -163,7 +157,7 @@ enum NORFLASH_API_RET_T audio_section_erase(uint32_t start_addr, uint32_t len, b
         hal_trace_continue();
         if(ret != NORFLASH_API_OK)
         {
-            AUD_FLASH_TRACE(3, "%s:offset = 0x%x,ret = %d.", __func__, start_addr, ret);
+            NV_SECTION_TRACE(3, "%s:offset = 0x%x,ret = %d.", __func__, start_addr, ret);
             return ret;
         }
         start_addr += s_size;
@@ -203,7 +197,7 @@ void audio_section_pending_op(enum NORFLASH_API_MODULE_ID_T module,
         hal_sys_timer_delay(MS_TO_HWTICKS(10));
     } while (1);
 
-    // AUD_FLASH_TRACE(1,"%s: module:%d, type:%d done", __func__, module, type);
+    // NV_SECTION_TRACE(1,"%s: module:%d, type:%d done", __func__, module, type);
 }
 
 enum NORFLASH_API_RET_T audio_section_write(uint32_t start_addr, uint8_t* ptr, uint32_t len, bool is_async)
@@ -227,7 +221,7 @@ enum NORFLASH_API_RET_T audio_section_write(uint32_t start_addr, uint8_t* ptr, u
            __func__,
            start_addr);
 
-    AUD_FLASH_TRACE(1,"%s: write: 0x%x,0x%x", __func__, start_addr, len);
+    NV_SECTION_TRACE(1,"%s: write: 0x%x,0x%x", __func__, start_addr, len);
     sec_num = (len + s_size - 1) / s_size;
     for (int i = 0; i < sec_num; i++)
     {
@@ -250,13 +244,13 @@ enum NORFLASH_API_RET_T audio_section_write(uint32_t start_addr, uint8_t* ptr, u
 
             if (NORFLASH_API_OK == ret)
             {
-                AUD_FLASH_TRACE(1, "%s: norflash_api_write ok!", __func__);
+                NV_SECTION_TRACE(1, "%s: norflash_api_write ok!", __func__);
                 written_len += write_len;
                 break;
             }
             else if (NORFLASH_API_BUFFER_FULL == ret)
             {
-                AUD_FLASH_TRACE(1, "%s: buffer full! To flush it.", __func__);
+                NV_SECTION_TRACE(1, "%s: buffer full! To flush it.", __func__);
                 audio_section_pending_op(NORFLASH_API_MODULE_ID_AUDIO, NORFLASH_API_WRITTING);
             }
             else
@@ -265,7 +259,7 @@ enum NORFLASH_API_RET_T audio_section_write(uint32_t start_addr, uint8_t* ptr, u
             }
         } while (1);
     }
-    // AUD_FLASH_TRACE(1,"%s: write: 0x%x,0x%x done.", __func__, start_addr, len);
+    // NV_SECTION_TRACE(1,"%s: write: 0x%x,0x%x done.", __func__, start_addr, len);
     return NORFLASH_API_OK;
 }
 
@@ -331,37 +325,37 @@ int audio_section_store_cfg(uint32_t device, uint8_t *cfg, uint32_t len)
     flash_opt_res = norflash_api_get_base_addr(NORFLASH_API_MODULE_ID_AUDIO, &addr_start);
     if (flash_opt_res)
     {
-        AUD_FLASH_TRACE(2,"[%s] ERROR: get base address res = %d", __func__, flash_opt_res);
+        NV_SECTION_TRACE(2,"[%s] ERROR: get base address res = %d", __func__, flash_opt_res);
         return flash_opt_res;
     }
 
     addr_start = addr_start + flashOffset;
 
-    AUD_FLASH_TRACE(2,"[%s] len = %d", __func__, len);
-    AUD_FLASH_TRACE(2,"[%s] addr_start = 0x%x", __func__, addr_start);
-    AUD_FLASH_TRACE(2,"[%s] block length = 0x%x", __func__, section_device_length[device]);
+    NV_SECTION_TRACE(2,"[%s] len = %d", __func__, len);
+    NV_SECTION_TRACE(2,"[%s] addr_start = 0x%x", __func__, addr_start);
+    NV_SECTION_TRACE(2,"[%s] block length = 0x%x", __func__, section_device_length[device]);
 
     flash_opt_res = audio_section_erase(addr_start, section_device_length[device], is_async);
     if (flash_opt_res)
     {
-        AUD_FLASH_TRACE(2,"[%s] ERROR: erase flash res = %d", __func__, flash_opt_res);
+        NV_SECTION_TRACE(2,"[%s] ERROR: erase flash res = %d", __func__, flash_opt_res);
         return flash_opt_res;
     }
 
     flash_opt_res = audio_section_write(addr_start, (uint8_t *)section_ptr, len, is_async);
     if (flash_opt_res)
     {
-        AUD_FLASH_TRACE(2,"[%s] ERROR: write flash res = %d", __func__, flash_opt_res);
+        NV_SECTION_TRACE(2,"[%s] ERROR: write flash res = %d", __func__, flash_opt_res);
         return flash_opt_res;
     }
 
-    AUD_FLASH_TRACE(1,"********************[%s]********************", __func__);
-    AUD_FLASH_TRACE(1,"magic:      0x%x", section_ptr->head.magic);
-    AUD_FLASH_TRACE(1,"version:    0x%x", section_ptr->head.version);
-    AUD_FLASH_TRACE(1,"crc:        0x%x", section_ptr->head.crc);
-    AUD_FLASH_TRACE(1,"device:     %d", section_ptr->device);
-    AUD_FLASH_TRACE(1,"cfg_len:    %d", section_ptr->cfg_len);
-    AUD_FLASH_TRACE(0,"********************END********************");
+    NV_SECTION_TRACE(1,"********************[%s]********************", __func__);
+    NV_SECTION_TRACE(1,"magic:      0x%x", section_ptr->head.magic);
+    NV_SECTION_TRACE(1,"version:    0x%x", section_ptr->head.version);
+    NV_SECTION_TRACE(1,"crc:        0x%x", section_ptr->head.crc);
+    NV_SECTION_TRACE(1,"device:     %d", section_ptr->device);
+    NV_SECTION_TRACE(1,"cfg_len:    %d", section_ptr->cfg_len);
+    NV_SECTION_TRACE(0,"********************END********************");
 
     // audio_section_t *section_read_ptr = audio_section_get_device_ptr(device);
     // check
@@ -375,18 +369,18 @@ int audio_section_load_cfg(uint32_t device, uint8_t *cfg, uint32_t len)
     uint32_t crc = 0;
 
     norflash_api_flash_operation_start((uint32_t) __aud_start);
-    AUD_FLASH_TRACE(1,"********************[%s]********************", __func__);
-    AUD_FLASH_TRACE(1,"magic:      0x%x", section_ptr->head.magic);
-    AUD_FLASH_TRACE(1,"version:    0x%x", section_ptr->head.version);
-    AUD_FLASH_TRACE(1,"crc:        0x%x", section_ptr->head.crc);
-    AUD_FLASH_TRACE(1,"device:     %d", section_ptr->device);
-    AUD_FLASH_TRACE(1,"cfg_len:    %d", section_ptr->cfg_len);
-    AUD_FLASH_TRACE(0,"********************END********************");
+    NV_SECTION_TRACE(1,"********************[%s]********************", __func__);
+    NV_SECTION_TRACE(1,"magic:      0x%x", section_ptr->head.magic);
+    NV_SECTION_TRACE(1,"version:    0x%x", section_ptr->head.version);
+    NV_SECTION_TRACE(1,"crc:        0x%x", section_ptr->head.crc);
+    NV_SECTION_TRACE(1,"device:     %d", section_ptr->device);
+    NV_SECTION_TRACE(1,"cfg_len:    %d", section_ptr->cfg_len);
+    NV_SECTION_TRACE(0,"********************END********************");
 
     if(section_ptr->head.magic != MAGIC_NUMBER)
     {
         norflash_api_flash_operation_end((uint32_t) __aud_start);
-        AUD_FLASH_TRACE(3,"[%s] WARNING: Different magic number (%x != %x)", __func__, section_ptr->head.magic, MAGIC_NUMBER);
+        NV_SECTION_TRACE(3,"[%s] WARNING: Different magic number (%x != %x)", __func__, section_ptr->head.magic, MAGIC_NUMBER);
         return -1;
     }
 
@@ -397,21 +391,21 @@ int audio_section_load_cfg(uint32_t device, uint8_t *cfg, uint32_t len)
     if(section_ptr->head.crc != crc)
     {
         norflash_api_flash_operation_end((uint32_t) __aud_start);
-        AUD_FLASH_TRACE(3,"[%s] WARNING: Different crc (%x != %x)", __func__, section_ptr->head.crc, crc);
+        NV_SECTION_TRACE(3,"[%s] WARNING: Different crc (%x != %x)", __func__, section_ptr->head.crc, crc);
         return -2;
     }
 
     if(section_ptr->device != device)
     {
         norflash_api_flash_operation_end((uint32_t) __aud_start);
-        AUD_FLASH_TRACE(3,"[%s] WARNING: Different device (%d != %d)", __func__, section_ptr->device, device);
+        NV_SECTION_TRACE(3,"[%s] WARNING: Different device (%d != %d)", __func__, section_ptr->device, device);
         return -3;
     }
 
     if(section_ptr->cfg_len != len)
     {
         norflash_api_flash_operation_end((uint32_t) __aud_start);
-        AUD_FLASH_TRACE(3,"[%s] WARNING: Different length (%d != %d)", __func__, section_ptr->cfg_len, len);
+        NV_SECTION_TRACE(3,"[%s] WARNING: Different length (%d != %d)", __func__, section_ptr->cfg_len, len);
         return -4;
     }
 
@@ -435,24 +429,24 @@ int anccfg_loadfrom_audsec(const struct_anc_cfg *list[], const struct_anc_cfg *l
     unsigned int re_calc_crc,i;
     const pctool_aud_section *audsec_ptr;
 
-    AUD_FLASH_TRACE(1,"%s:PCTOOL_AUDSEC_RESERVED_LEN:%d", __func__,PCTOOL_AUDSEC_RESERVED_LEN);
-    AUD_FLASH_TRACE(1,"%s:sizeof(pctool_anc_config_t):%d", __func__,sizeof(pctool_anc_config_t));
+    NV_SECTION_TRACE(1,"%s:PCTOOL_AUDSEC_RESERVED_LEN:%d", __func__,PCTOOL_AUDSEC_RESERVED_LEN);
+    NV_SECTION_TRACE(1,"%s:sizeof(pctool_anc_config_t):%d", __func__,sizeof(pctool_anc_config_t));
 
     norflash_api_flash_operation_start((uint32_t) __anc_start);
     audsec_ptr = (pctool_aud_section *)__anc_start;
-    AUD_FLASH_TRACE(3,"0x%x,0x%x,0x%x",audsec_ptr->sec_head.magic,audsec_ptr->sec_head.version,audsec_ptr->sec_head.crc);
+    NV_SECTION_TRACE(3,"0x%x,0x%x,0x%x",audsec_ptr->sec_head.magic,audsec_ptr->sec_head.version,audsec_ptr->sec_head.crc);
     if (audsec_ptr->sec_head.magic != aud_section_magic) {
         norflash_api_flash_operation_end((uint32_t) __anc_start);
-        AUD_FLASH_TRACE(0,"Invalid aud section - magic");
+        NV_SECTION_TRACE(0,"Invalid aud section - magic");
         return 1;
     }
     re_calc_crc = crc32_c(0,(unsigned char *)&(audsec_ptr->sec_body),sizeof(audsec_body)-4);
     if (re_calc_crc != audsec_ptr->sec_head.crc){
         norflash_api_flash_operation_end((uint32_t) __anc_start);
-        AUD_FLASH_TRACE(0,"crc verify failure, invalid aud section.");
+        NV_SECTION_TRACE(0,"crc verify failure, invalid aud section.");
         return 1;
     }
-    AUD_FLASH_TRACE(0,"Valid aud section.");
+    NV_SECTION_TRACE(0,"Valid aud section.");
     for(i=0;i<ANC_COEF_LIST_NUM;i++)
         list[i] = (struct_anc_cfg *)&(audsec_ptr->sec_body.anc_config.anc_config_arr[i].anc_cfg[PCTOOL_SAMPLERATE_48X8K]);
     for(i=0;i<ANC_COEF_LIST_NUM;i++)
@@ -478,23 +472,23 @@ int psapcfg_loadfrom_audsec(const struct_psap_cfg *list[], const struct_psap_cfg
     unsigned int re_calc_crc,i;
     const pctool_aud_section *audsec_ptr;
 
-    AUD_FLASH_TRACE(1,"%s", __func__);
+    NV_SECTION_TRACE(1,"%s", __func__);
 
     norflash_api_flash_operation_start((uint32_t) __anc_start);
     audsec_ptr = (pctool_aud_section *)__anc_start;
-    AUD_FLASH_TRACE(3,"0x%x,0x%x,0x%x",audsec_ptr->sec_head.magic,audsec_ptr->sec_head.version,audsec_ptr->sec_head.crc);
+    NV_SECTION_TRACE(3,"0x%x,0x%x,0x%x",audsec_ptr->sec_head.magic,audsec_ptr->sec_head.version,audsec_ptr->sec_head.crc);
     if (audsec_ptr->sec_head.magic != aud_section_magic) {
         norflash_api_flash_operation_end((uint32_t) __anc_start);
-        AUD_FLASH_TRACE(0,"Invalid aud section - magic");
+        NV_SECTION_TRACE(0,"Invalid aud section - magic");
         return 1;
     }
     re_calc_crc = crc32_c(0,(unsigned char *)&(audsec_ptr->sec_body),sizeof(audsec_body)-4);
     if (re_calc_crc != audsec_ptr->sec_head.crc){
         norflash_api_flash_operation_end((uint32_t) __anc_start);
-        AUD_FLASH_TRACE(0,"crc verify failure, invalid aud section.");
+        NV_SECTION_TRACE(0,"crc verify failure, invalid aud section.");
         return 1;
     }
-    AUD_FLASH_TRACE(0,"Valid aud section.");
+    NV_SECTION_TRACE(0,"Valid aud section.");
     for(i=0;i<PSAP_COEF_LIST_NUM;i++)
         list[i] = (struct_psap_cfg *)&(audsec_ptr->sec_body.psap_config.psap_config_arr[i].psap_cfg[PCTOOL_SAMPLERATE_48X8K]);
     for(i=0;i<PSAP_COEF_LIST_NUM;i++)
@@ -519,23 +513,23 @@ int spkcalibcfg_loadfrom_audsec(const struct_spkcalib_cfg *list[], const struct_
     unsigned int re_calc_crc,i;
     const pctool_aud_section *audsec_ptr;
 
-    AUD_FLASH_TRACE(1,"%s", __func__);
+    NV_SECTION_TRACE(1,"%s", __func__);
 
     norflash_api_flash_operation_start((uint32_t) __aud_start);
     audsec_ptr = (pctool_aud_section *)__aud_start;
-    AUD_FLASH_TRACE(3,"0x%x,0x%x,0x%x",audsec_ptr->sec_head.magic,audsec_ptr->sec_head.version,audsec_ptr->sec_head.crc);
+    NV_SECTION_TRACE(3,"0x%x,0x%x,0x%x",audsec_ptr->sec_head.magic,audsec_ptr->sec_head.version,audsec_ptr->sec_head.crc);
     if (audsec_ptr->sec_head.magic != aud_section_magic) {
         norflash_api_flash_operation_end((uint32_t) __aud_start);
-        AUD_FLASH_TRACE(0,"Invalid aud section - magic");
+        NV_SECTION_TRACE(0,"Invalid aud section - magic");
         return 1;
     }
     re_calc_crc = crc32_c(0,(unsigned char *)&(audsec_ptr->sec_body),sizeof(audsec_body)-4);
     if (re_calc_crc != audsec_ptr->sec_head.crc){
         norflash_api_flash_operation_end((uint32_t) __aud_start);
-        AUD_FLASH_TRACE(0,"crc verify failure, invalid aud section.");
+        NV_SECTION_TRACE(0,"crc verify failure, invalid aud section.");
         return 1;
     }
-    AUD_FLASH_TRACE(0,"Valid aud section.");
+    NV_SECTION_TRACE(0,"Valid aud section.");
     for(i=0;i<SPKCALIB_COEF_LIST_NUM;i++)
         list[i] = (struct_spkcalib_cfg *)&(audsec_ptr->sec_body.spkcalib_config.spkcalib_config_arr[i].spkcalib_cfg[PCTOOL_SAMPLERATE_48X8K]);
     for(i=0;i<SPKCALIB_COEF_LIST_NUM;i++)
@@ -591,7 +585,7 @@ int anc_section_nv_erase(uint32_t start_addr, uint32_t len, bool is_async)
                                  s_size, is_async);
         if(ret != NORFLASH_API_OK)
         {
-            AUD_FLASH_TRACE(3, "%s:offset = 0x%x,ret = %d.", __func__, start_addr, ret);
+            NV_SECTION_TRACE(3, "%s:offset = 0x%x,ret = %d.", __func__, start_addr, ret);
             return ret;
         }
         start_addr += s_size;
@@ -624,7 +618,7 @@ int anc_section_nv_write(uint32_t start_addr, uint8_t* ptr, uint32_t len, bool i
            __func__,
            start_addr);
 
-    AUD_FLASH_TRACE(1,"%s: write: 0x%x,0x%x", __func__, start_addr, len);
+    NV_SECTION_TRACE(1,"%s: write: 0x%x,0x%x", __func__, start_addr, len);
     sec_num = (len + s_size - 1) / s_size;
     for (int i = 0; i < sec_num; i++)
     {
@@ -647,13 +641,13 @@ int anc_section_nv_write(uint32_t start_addr, uint8_t* ptr, uint32_t len, bool i
 
             if (NORFLASH_API_OK == ret)
             {
-                AUD_FLASH_TRACE(1, "%s: norflash_api_write ok!", __func__);
+                NV_SECTION_TRACE(1, "%s: norflash_api_write ok!", __func__);
                 written_len += write_len;
                 break;
             }
             else if (NORFLASH_API_BUFFER_FULL == ret)
             {
-                AUD_FLASH_TRACE(1, "%s: buffer full! To flush it.", __func__);
+                NV_SECTION_TRACE(1, "%s: buffer full! To flush it.", __func__);
                 audio_section_pending_op(NORFLASH_API_MODULE_ID_ANC, NORFLASH_API_WRITTING);
             }
             else
@@ -662,7 +656,7 @@ int anc_section_nv_write(uint32_t start_addr, uint8_t* ptr, uint32_t len, bool i
             }
         } while (1);
     }
-    // AUD_FLASH_TRACE(1,"%s: write: 0x%x,0x%x done.", __func__, start_addr, len);
+    // NV_SECTION_TRACE(1,"%s: write: 0x%x,0x%x done.", __func__, start_addr, len);
     return 0;
 }
 
@@ -698,7 +692,7 @@ int audio_section_nv_erase(uint32_t start_addr, uint32_t len, bool is_async)
                                  s_size, is_async);
         if(ret != NORFLASH_API_OK)
         {
-            AUD_FLASH_TRACE(3, "%s:offset = 0x%x,ret = %d.", __func__, start_addr, ret);
+            NV_SECTION_TRACE(3, "%s:offset = 0x%x,ret = %d.", __func__, start_addr, ret);
             return ret;
         }
         start_addr += s_size;
@@ -730,7 +724,7 @@ int audio_section_nv_write(uint32_t start_addr, uint8_t* ptr, uint32_t len, bool
            __func__,
            start_addr);
 
-    AUD_FLASH_TRACE(1,"%s: write: 0x%x,0x%x", __func__, start_addr, len);
+    NV_SECTION_TRACE(1,"%s: write: 0x%x,0x%x", __func__, start_addr, len);
     sec_num = (len + s_size - 1) / s_size;
     for (int i = 0; i < sec_num; i++)
     {
@@ -753,13 +747,13 @@ int audio_section_nv_write(uint32_t start_addr, uint8_t* ptr, uint32_t len, bool
 
             if (NORFLASH_API_OK == ret)
             {
-                AUD_FLASH_TRACE(1, "%s: norflash_api_write ok!", __func__);
+                NV_SECTION_TRACE(1, "%s: norflash_api_write ok!", __func__);
                 written_len += write_len;
                 break;
             }
             else if (NORFLASH_API_BUFFER_FULL == ret)
             {
-                AUD_FLASH_TRACE(1, "%s: buffer full! To flush it.", __func__);
+                NV_SECTION_TRACE(1, "%s: buffer full! To flush it.", __func__);
                 audio_section_pending_op(NORFLASH_API_MODULE_ID_AUDIO, NORFLASH_API_WRITTING);
             }
             else
@@ -768,7 +762,7 @@ int audio_section_nv_write(uint32_t start_addr, uint8_t* ptr, uint32_t len, bool
             }
         } while (1);
     }
-    // AUD_FLASH_TRACE(1,"%s: write: 0x%x,0x%x done.", __func__, start_addr, len);
+    // NV_SECTION_TRACE(1,"%s: write: 0x%x,0x%x done.", __func__, start_addr, len);
     return 0;
 }
 

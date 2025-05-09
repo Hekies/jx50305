@@ -29,7 +29,8 @@
 #include "app_tws_ibrt_cmd_handler.h"
 #include "app_ibrt_internal.h"
 #include "earbud_ux_api.h"
-#include "app_tws_ctrl_thread.h"
+#include "bts_module_if.h"
+#include "bts_tws_conn.h"
 #endif
 #ifdef USE_BASIC_THREADS
 #include "app_thread.h"
@@ -40,20 +41,7 @@
                                MACROS
 --------------------------------------------------------------------*/
 // #define BT_SYNC_DEBUG_LEVEL
-#define BT_SYNC_INFO_LEVEL
-#ifdef BT_SYNC_DEBUG_LEVEL
-#define BT_SYNC_DBG                     TRACE
-#else
-#define BT_SYNC_DBG(...)                do{} while(0)
-#endif
 
-#ifdef BT_SYNC_INFO_LEVEL
-#define BT_SYNC_INFO                    TRACE
-#else
-#define BT_SYNC_INFO(...)               do{} while(0)
-#endif
-#define BT_SYNC_WARN                    TRACE
-#define BT_SYNC_ERROR                   TRACE
 
 /*--------------------------------------------------------------------
                          INTERNAL VARIABLES
@@ -123,7 +111,7 @@ static void app_bt_sync_dump_supervison(void)
     BT_SYNC_INSTANCE_T *p_work= bt_sync_env.workInstance;
 
     for (uint32_t i = 0; i < APP_BT_SYNC_CHANNEL_MAX; i++) {
-        BT_SYNC_DBG(1, "(d%d)bt_sync_dump, opCode:0x%x, chl:%d, msRemain:%u type:%d",
+        BT_SYNC_TRACE(1, "(d%d)bt_sync_dump, opCode:0x%x, chl:%d, msRemain:%u type:%d",
             i, p_work->triInfo.opCode, p_work->triInfo.triChl, p_work->msTillTimeout, p_work->syncType);
         p_work++;
     }
@@ -152,7 +140,7 @@ static void app_bt_sync_refresh_supervison_env(void)
 
         uint32_t passedMs = TICKS_TO_MS(passedTicks);
         if (passedMs > APP_BT_SYNC_SUPERVISON_TIMEOUT) {
-            BT_SYNC_WARN(1, "bt_sync_refresh_supervisor, passedMs:%d, cnt:%d", passedMs, totalCnt);
+            BT_SYNC_TRACE(1, "bt_sync_refresh_supervisor, passedMs:%d, cnt:%d", passedMs, totalCnt);
             passedMs = 0;
         }
 
@@ -165,7 +153,7 @@ static void app_bt_sync_refresh_supervison_env(void)
                     "(d%d)Supervisor timer missed,%d ms passed but the timeout is %d",
                     i, passedMs, p_work->msTillTimeout);
 
-                BT_SYNC_INFO(2, "(d%d)bt_sync_refresh_supervisor:%u-%u, idx:%d, cnt:%d", i,
+                BT_SYNC_TRACE(2, "(d%d)bt_sync_refresh_supervisor:%u-%u, idx:%d, cnt:%d", i,
                     p_work->msTillTimeout, passedMs, nearest_idx, totalCnt);
 
                 p_work->msTillTimeout -= passedMs;
@@ -188,7 +176,7 @@ static void app_bt_sync_refresh_supervison_env(void)
 static void app_bt_sync_remove_out_supervision(uint8_t index)
 {
     ASSERT(bt_sync_env.supervisorMask > 0, "bt_sync_remove_supervision, list empty");
-    BT_SYNC_INFO(1, "bt_sync_remove_supervision, bf:%d", bt_sync_env.supervisorMask);
+    BT_SYNC_TRACE(1, "bt_sync_rm_supervision, bf:0x%x", bt_sync_env.supervisorMask);
 
     osMutexWait(bt_sync_mutex_id, osWaitForever);
     bt_sync_env.supervisorMask &= ~(1 << index);
@@ -213,14 +201,14 @@ static void app_bt_sync_remove_out_supervision(uint8_t index)
 
 static void app_bt_sync_add_into_supervision_list(uint32_t opCode, uint8_t index)
 {
-    ASSERT(index < APP_BT_SYNC_CHANNEL_MAX, "(d%d)%s param wrong:%d", index, __func__, opCode);
+    ASSERT(index < APP_BT_SYNC_CHANNEL_MAX, "(d%d)%s supervisor full:%d", index, __func__, opCode);
 
     osMutexWait(bt_sync_mutex_id, osWaitForever);
 
     bt_sync_env.workInstance[index].msTillTimeout = APP_BT_SYNC_SUPERVISON_TIMEOUT;
     bt_sync_env.supervisorMask |= (1 << index);
 
-    BT_SYNC_INFO(1, "bt_sync_add_into_supervision_list, bf:%d", bt_sync_env.supervisorMask);
+    BT_SYNC_TRACE(1, "bt_sync_add_into_supervision_list, bf:%d", bt_sync_env.supervisorMask);
 
     // refresh supervisor environment firstly
     app_bt_sync_refresh_supervison_env();
@@ -233,40 +221,47 @@ static void app_bt_sync_add_into_supervision_list(uint32_t opCode, uint8_t index
 #ifdef USE_BASIC_THREADS
 static int app_bt_sync_handle(APP_MESSAGE_BODY *msg_body)
 {
+    // Validate input parameter
+    if (!msg_body) {
+        BT_SYNC_TRACE(1, "bt_sync_handle MSG NULL");
+        return -1;
+    }
     uint32_t index = msg_body->message_Param1;
     bool triResult = !!msg_body->message_Param0;
-    uint32_t opCode = 0xFFFF;
-    BT_SYNC_JOB_LIST_T *p_job_handler = NULL;
-    BT_SYNC_INSTANCE_T *p_work = NULL;
-    bool bShareStatus = false;
-
-    p_work = &(bt_sync_env.workInstance[index]);
-    opCode = p_work->triInfo.opCode;
-    p_job_handler = app_bt_sync_seek_job_handler(opCode);
-
-    BT_SYNC_INFO(4, "(d%d)bt_sync_handle, job:%p-%p Code:0x%x, result:%d",
-        index, p_work, p_job_handler, opCode, triResult);
-
-    if (p_work) {
-        if ((p_work->syncType == BT_SYNC_TYPE_NONE) || p_work->isAbandoned) {
-            // Process already
-            // IRQ happen -> BT SYNC thread blocked by highest priority thread
-            // -> Time out happen during block
-           return 0;
-        }
-
-        app_bt_sync_release_trigger_channel(p_work->triInfo.triChl);
-        app_bt_sync_remove_out_supervision(index);
-        bShareStatus = !!p_work->twsShareDone;
-        if (p_job_handler && p_job_handler->statusNotify)
-        {
-            p_job_handler->statusNotify(opCode, triResult, bShareStatus);
-        }
+    BT_SYNC_INSTANCE_T *p_work = &bt_sync_env.workInstance[index];
+    if ((index >= APP_BT_SYNC_CHANNEL_MAX) || !p_work) {
+        BT_SYNC_TRACE(1, "(d%d)bt_sync_handle invalid work", index);
+        return -2;
+    }
+    // Skip if already processed
+    if (p_work->syncType == BT_SYNC_TYPE_NONE) {
+        return -3;
     }
 
-    if ((triResult) && (p_job_handler) &&
-        (p_job_handler->syncCallback))
-    {
+    uint32_t opCode = p_work->triInfo.opCode;
+    BT_SYNC_JOB_LIST_T *p_job_handler = app_bt_sync_seek_job_handler(opCode);
+    bool isAbandoned = p_work->isAbandoned;
+
+    BT_SYNC_TRACE(4, "(d%d)bt_sync_handle, job:%p-%p Code:0x%x, result:%d",
+                index, p_work, p_job_handler, opCode, triResult);
+
+    // Release resources for ALL cases (including abandoned)
+    app_bt_sync_release_trigger_channel(p_work->triInfo.triChl);
+    app_bt_sync_remove_out_supervision(index);
+
+    // Skip notification if abandoned or opcode invalid or job handler is NULL
+    if (isAbandoned || (opCode >= APP_BT_SYNC_OP_MAX) || !p_job_handler) {
+        return -4;
+    }
+
+    // Status notification
+    if (p_job_handler && p_job_handler->statusNotify) {
+        const bool bShareStatus = !!p_work->twsShareDone;
+        p_job_handler->statusNotify(opCode, triResult, bShareStatus);
+    }
+
+    // Callback execution
+    if (triResult && p_job_handler && p_job_handler->syncCallback) {
         p_job_handler->syncCallback();
     }
 
@@ -275,10 +270,10 @@ static int app_bt_sync_handle(APP_MESSAGE_BODY *msg_body)
 
 static void app_bt_sync_supervision_timeout_handler(void const *param)
 {
-    uint32_t opCode = bt_sync_env.workInstance[bt_sync_env.nearest_idx].triInfo.opCode;
+    POSSIBLY_UNUSED uint32_t opCode = bt_sync_env.workInstance[bt_sync_env.nearest_idx].triInfo.opCode;
     uint32_t trigger_chl = bt_sync_env.nearest_idx + APP_BT_SYNC_CHANNEL_OFFSET;
 
-    BT_SYNC_WARN(2, "(d%d)bt_sync_timeout, opCode:%d", bt_sync_env.nearest_idx, opCode);
+    BT_SYNC_TRACE(2, "(d%d)bt_sync_timeout, opCode:%d", bt_sync_env.nearest_idx, opCode);
 
     hal_cmu_bt_trigger_set_handler((enum HAL_CMU_BT_TRIGGER_SRC_T)trigger_chl, NULL);
     APP_MESSAGE_BLOCK msg;
@@ -294,12 +289,12 @@ static void app_bt_sync_irq_handler(enum HAL_CMU_BT_TRIGGER_SRC_T src)
     uint32_t index = src - APP_BT_SYNC_CHANNEL_OFFSET;
     // sanity check
     if (index > APP_BT_SYNC_CHANNEL_MAX) {
-        BT_SYNC_ERROR(1, "(d%d)bt_sync_irq_handler, error", index);
+        BT_SYNC_TRACE(1, "(d%d)bt_sync_irq_handler, error", index);
         return;
     }
-    BT_SYNC_INSTANCE_T *p_work = &(bt_sync_env.workInstance[index]);
+    POSSIBLY_UNUSED BT_SYNC_INSTANCE_T *p_work = &(bt_sync_env.workInstance[index]);
 
-    BT_SYNC_INFO(3, "(d%d)bt_sync_irq_handler, src:%d opCode:0x%x",
+    BT_SYNC_TRACE(3, "(d%d)bt_sync_irq_handler, src:%d opCode:0x%x",
         index, src, p_work->triInfo.opCode);
 
     btdrv_syn_clr_trigger((uint8_t)src);
@@ -352,7 +347,7 @@ static int app_bt_sync_mailbox_free(BT_SYNC_MSG_BLOCK_T *msg_p)
 
     status = osMailFree(bt_sync_mailbox, msg_p);
     if (osOK != status) {
-        BT_SYNC_ERROR(1, "%s failed to free", __func__);
+        BT_SYNC_TRACE(1, "%s failed to free", __func__);
     }
     return (int)status;
 }
@@ -376,14 +371,14 @@ static int app_bt_sync_mailbox_put(BT_SYNC_MSG_BLOCK_T *msg_src)
     msg_p = (BT_SYNC_MSG_BLOCK_T *)osMailAlloc(bt_sync_mailbox, 0);
 
     if (!msg_p) {
-        BT_SYNC_ERROR(1, "%s failed to alloc", __func__);
+        BT_SYNC_TRACE(1, "%s failed to alloc", __func__);
         return -1;
     }
 
     *msg_p = *msg_src;
     status = osMailPut(bt_sync_mailbox, msg_p);
     if (osOK != status) {
-        BT_SYNC_ERROR(1, "%s failed(%d) to put", __func__, status);
+        BT_SYNC_TRACE(1, "%s failed(%d) to put", __func__, status);
     }
 
     return (int)status;
@@ -391,61 +386,64 @@ static int app_bt_sync_mailbox_put(BT_SYNC_MSG_BLOCK_T *msg_src)
 
 static void app_bt_sync_thread(void const *argument)
 {
-    while(1)
+    while (1)
     {
         BT_SYNC_MSG_BLOCK_T *msg_p = NULL;
-        uint32_t index = APP_BT_SYNC_INVALID_CHANNEL;
-        BT_SYNC_JOB_LIST_T *p_job_handler = NULL;
-        BT_SYNC_INSTANCE_T *p_work = NULL;
-        bool bShareStatus = false;
-        bool triResult = false;
-        uint32_t opCode = 0xFFFF;
 
-        if (!app_bt_sync_mailbox_get(&msg_p)) {
-            index = msg_p->workIdx;
-            triResult = !!msg_p->triResult;
+        if (app_bt_sync_mailbox_get(&msg_p)) {
+            continue;
+        }
 
-            app_bt_sync_mailbox_free(msg_p);
+        uint32_t index = msg_p->workIdx;
+        bool triResult = !!msg_p->triResult;
+        app_bt_sync_mailbox_free(msg_p);
 
-            p_work = &(bt_sync_env.workInstance[index]);
-            opCode = p_work->triInfo.opCode;
-            p_job_handler = app_bt_sync_seek_job_handler(opCode);
+        BT_SYNC_INSTANCE_T *p_work = &bt_sync_env.workInstance[index];
+        if ((index >= APP_BT_SYNC_CHANNEL_MAX) || !p_work) {
+            BT_SYNC_TRACE(1, "(d%d)bt_sync_thread invalid work", index);
+            continue;
+        }
 
-            BT_SYNC_INFO(4, "(d%d)bt_sync_thread, job:%p-%p code:0x%x",
-                index, p_work, p_job_handler, opCode);
+        // Skip if already processed
+        if (p_work->syncType == BT_SYNC_TYPE_NONE) {
+            continue;
+        }
 
-            if (p_work) {
-                if ((p_work->syncType == BT_SYNC_TYPE_NONE) || p_work->isAbandoned) {
-                    // Process already or has been abandoned
-                    // IRQ happen -> BT SYNC thread blocked by highest priority thread
-                    // -> Time out happen during block
-                    continue;
-                }
+        uint32_t opCode = p_work->triInfo.opCode;
+        BT_SYNC_JOB_LIST_T *p_job_handler = app_bt_sync_seek_job_handler(opCode);
+        bool isAbandoned = p_work->isAbandoned;
 
-                app_bt_sync_release_trigger_channel(p_work->triInfo.triChl);
-                app_bt_sync_remove_out_supervision(index);
-                bShareStatus = !!p_work->twsShareDone;
-                if (p_job_handler && p_job_handler->statusNotify)
-                {
-                    p_job_handler->statusNotify(opCode, triResult, bShareStatus);
-                }
-            }
+        BT_SYNC_TRACE(4, "(d%d)bt_sync_thread, job:%p-%p code:0x%x type:%d status:%d",
+            index, p_work, p_job_handler, opCode, p_work->syncType, triResult);
 
-            if ((triResult) && (p_job_handler) &&
-                (p_job_handler->syncCallback))
-            {
-                p_job_handler->syncCallback();
-            }
+        // Release resources for ALL cases (including abandoned)
+        app_bt_sync_release_trigger_channel(p_work->triInfo.triChl);
+        app_bt_sync_remove_out_supervision(index);
+
+        // Skip notification if abandoned or opcode invalid or job handler is NULL
+        if (isAbandoned || (opCode >= APP_BT_SYNC_OP_MAX) || !p_job_handler) {
+            continue;
+        }
+
+        // Notify status if handler exists
+        if (p_job_handler->statusNotify) {
+            const bool bShareStatus = !!p_work->twsShareDone;
+            p_job_handler->statusNotify(opCode, triResult, bShareStatus);
+        }
+
+        // Execute sync callback if conditions met
+        if (triResult && p_job_handler->syncCallback) {
+            p_job_handler->syncCallback();
         }
     }
 }
 
 static void app_bt_sync_supervision_timeout_handler(void const *param)
 {
-    uint32_t opCode = bt_sync_env.workInstance[bt_sync_env.nearest_idx].triInfo.opCode;
+    POSSIBLY_UNUSED uint32_t opCode = bt_sync_env.workInstance[bt_sync_env.nearest_idx].triInfo.opCode;
     uint32_t trigger_chl = bt_sync_env.nearest_idx + APP_BT_SYNC_CHANNEL_OFFSET;
 
-    BT_SYNC_WARN(2, "(d%d)bt_sync_timeout, opCode:%d", bt_sync_env.nearest_idx, opCode);
+    BT_SYNC_TRACE(2, "(d%d)bt_sync_timeout, opCode:%d", bt_sync_env.nearest_idx, opCode);
 
     hal_cmu_bt_trigger_set_handler((enum HAL_CMU_BT_TRIGGER_SRC_T)trigger_chl, NULL);
     BT_SYNC_MSG_BLOCK_T msg;
@@ -459,13 +457,13 @@ static void app_bt_sync_irq_handler(enum HAL_CMU_BT_TRIGGER_SRC_T src)
     uint32_t index = src - APP_BT_SYNC_CHANNEL_OFFSET;
     // sanity check
     if (index >= APP_BT_SYNC_CHANNEL_MAX) {
-        BT_SYNC_ERROR(1, "(d%d)bt_sync_irq_handler, error", index);
+        BT_SYNC_TRACE(1, "(d%d)bt_sync_irq_handler, error", index);
         return;
     }
 
-    BT_SYNC_INSTANCE_T *p_work = &(bt_sync_env.workInstance[index]);
+    POSSIBLY_UNUSED BT_SYNC_INSTANCE_T *p_work = &(bt_sync_env.workInstance[index]);
 
-    BT_SYNC_INFO(3, "(d%d)bt_sync_irq_handler, opCode:0x%x",
+    BT_SYNC_TRACE(3, "(d%d)bt_sync_irq_handler, opCode:0x%x",
         index, p_work->triInfo.opCode);
 
     btdrv_syn_clr_trigger((uint8_t)src);
@@ -505,7 +503,7 @@ static int app_bt_sync_module_init(void)
 
     if (!bt_sync_mutex_id || !bt_sync_mailbox ||
         !bt_sync_thread_tid || !bt_sync_supervision_timer_id) {
-        BT_SYNC_ERROR(4, "bt_sync_init, %p-%p-%p-%p", bt_sync_mutex_id,
+        BT_SYNC_TRACE(4, "bt_sync_init, %p-%p-%p-%p", bt_sync_mutex_id,
             bt_sync_mailbox, bt_sync_thread_tid, bt_sync_supervision_timer_id);
         return -1;
     }
@@ -521,10 +519,8 @@ static int app_bt_sync_module_init(void)
 void app_bt_sync_get_master_time_from_slave_time(uint32_t SlaveBtTicksUs,
     uint32_t* p_master_clk_cnt, uint16_t* p_master_bit_cnt)
 {
-    ibrt_ctrl_t *p_ibrt_ctrl = app_tws_ibrt_get_bt_ctrl_ctx();
-
     int32_t offset;
-    uint8_t link_id = btdrv_conhdl_to_linkid(p_ibrt_ctrl->tws_conhandle);
+    uint8_t link_id = btdrv_conhdl_to_linkid(bts_tws_if_get_tws_acl_handle());
     uint32_t slaveClockCnt;
     uint16_t finecnt;
     btdrv_reg_op_bts_to_bt_time(SlaveBtTicksUs, &slaveClockCnt, &finecnt);
@@ -544,10 +540,8 @@ void app_bt_sync_get_master_time_from_slave_time(uint32_t SlaveBtTicksUs,
 
 uint32_t app_bt_sync_get_slave_time_from_master_time(uint32_t master_clk_cnt, uint16_t master_bit_cnt)
 {
-    ibrt_ctrl_t *p_ibrt_ctrl = app_tws_ibrt_get_bt_ctrl_ctx();
-
     int32_t offset;
-    uint8_t link_id = btdrv_conhdl_to_linkid(p_ibrt_ctrl->tws_conhandle);
+    uint8_t link_id = btdrv_conhdl_to_linkid(bts_tws_if_get_tws_acl_handle());
 
     if (btdrv_is_link_index_valid(link_id))
     {
@@ -583,7 +577,7 @@ uint8_t app_bt_sync_get_available_trigger_channel(uint32_t opcode = APP_BT_SYNC_
         // The same opcode is already in the queue.
         if ((p_work->syncType != BT_SYNC_TYPE_NONE) && (opcode == p_work->triInfo.opCode))
         {
-            BT_SYNC_INFO(1,"bt_sync_get_ava_chl,find same job, chl:%d, policy:%d",
+            BT_SYNC_TRACE(1,"bt_sync_get_ava_chl,find same job, chl:%d, policy:%d",
                 p_work->triInfo.triChl, policy);
             if (APP_BT_SYNC_POLICY_UPDATE == policy) {
                 btdrv_syn_clr_trigger(p_work->triInfo.triChl);
@@ -613,7 +607,7 @@ uint8_t app_bt_sync_get_available_trigger_channel(uint32_t opcode = APP_BT_SYNC_
 
 exit:
     osMutexRelease(bt_sync_mutex_id);
-    BT_SYNC_INFO(2, "bt_sync_get_ava_chl, chl:%d, opcode:%d", chl, opcode);
+    BT_SYNC_TRACE(2, "bt_sync_get_ava_chl, chl:%d, opcode:%d", chl, opcode);
     return chl;
 }
 
@@ -625,7 +619,7 @@ void app_bt_sync_register_report_info_callback(APP_BT_SYNC_INFO_REPORT_T cb)
 void app_bt_sync_send_tws_cmd_done(uint8_t *ptrParam, uint16_t paramLen)
 {
     if (!ptrParam || (paramLen < sizeof(BT_SYNC_TRIGGER_INFO_T))) {
-        BT_SYNC_ERROR(1, "%s, len error:%d", __func__, paramLen);
+        BT_SYNC_TRACE(1, "%s, len error:%d", __func__, paramLen);
         return;
     }
 
@@ -644,11 +638,12 @@ void app_bt_sync_tws_cmd_handler(uint8_t *p_buff, uint16_t length)
 {
     uint32_t len_tri_info = sizeof(BT_SYNC_TRIGGER_INFO_T);
     if (!p_buff || (length < len_tri_info)) {
-        BT_SYNC_ERROR(1, "%s, len error:%d", __func__, length);
+        BT_SYNC_TRACE(1, "%s, len error:%d", __func__, length);
         return;
     }
 
     ibrt_ctrl_t *p_ibrt_ctrl = app_tws_ibrt_get_bt_ctrl_ctx();
+    uint16_t tws_conhandle = bts_tws_if_get_tws_acl_handle();
     uint32_t curr_ticks = 0;
     int ret = 0;
     uint32_t chnl = APP_BT_SYNC_INVALID_CHANNEL;
@@ -662,7 +657,7 @@ void app_bt_sync_tws_cmd_handler(uint8_t *p_buff, uint16_t length)
     }
 
     btRole = btif_me_get_remote_device_role(p_ibrt_ctrl->p_tws_remote_dev);
-    BT_SYNC_INFO(4, "bt_sync_tws_cmd_handler, opCode:%d role:%d tick:%u, chl:%d", p_shareInfo->trigger_info.opCode,
+    BT_SYNC_TRACE(4, "bt_sync_tws_cmd_handler, opCode:%d role:%d tick:%u, chl:%d", p_shareInfo->trigger_info.opCode,
         btRole, p_shareInfo->trigger_info.triTick, p_shareInfo->trigger_info.triChl);
 
     if (BTIF_BCR_SLAVE == btRole)
@@ -678,18 +673,18 @@ void app_bt_sync_tws_cmd_handler(uint8_t *p_buff, uint16_t length)
             */
             ret = app_bt_sync_module_init();
             if (ret) {
-                BT_SYNC_WARN(2, "bt_sync_tws_cmd_handler, init failed:%d", ret);
+                BT_SYNC_TRACE(2, "bt_sync_tws_cmd_handler, init failed:%d", ret);
                 ret = -1;
                 break;
             }
 
-            if (BT_INVALID_CONN_HANDLE == p_ibrt_ctrl->tws_conhandle) {
+            if (BT_INVALID_CONN_HANDLE == tws_conhandle) {
                 ret = -2;
                 break;
             }
 
-            curr_ticks = bt_syn_get_curr_ticks(p_ibrt_ctrl->tws_conhandle);
-            BT_SYNC_WARN(2, "bt_sync_tws_cmd_handler, curr tick:%u-%u", curr_ticks, p_shareInfo->trigger_info.triTick);
+            curr_ticks = bt_syn_get_curr_ticks(tws_conhandle);
+            BT_SYNC_TRACE(2, "bt_sync_tws_cmd_handler, curr tick:%u-%u", curr_ticks, p_shareInfo->trigger_info.triTick);
             if (curr_ticks >= p_shareInfo->trigger_info.triTick){
                 ret = -3;
                 break;
@@ -706,12 +701,12 @@ void app_bt_sync_tws_cmd_handler(uint8_t *p_buff, uint16_t length)
                 break;
             }
 
-            bt_syn_set_tg_ticks(p_shareInfo->trigger_info.triTick, p_ibrt_ctrl->tws_conhandle,
+            app_bt_sync_add_into_supervision_list(p_shareInfo->trigger_info.opCode, index);
+            bt_syn_set_tg_ticks(p_shareInfo->trigger_info.triTick, tws_conhandle,
                 BT_TRIG_SLAVE_ROLE, chnl, false);
             hal_cmu_bt_trigger_set_handler((enum HAL_CMU_BT_TRIGGER_SRC_T)chnl,
                 app_bt_sync_irq_handler);
             hal_cmu_bt_trigger_enable((enum HAL_CMU_BT_TRIGGER_SRC_T)chnl);
-            app_bt_sync_add_into_supervision_list(p_shareInfo->trigger_info.opCode, index);
         } while(0);
     }
     else if (BTIF_BCR_MASTER == btRole)
@@ -723,7 +718,7 @@ void app_bt_sync_tws_cmd_handler(uint8_t *p_buff, uint16_t length)
         ret = -5;
     }
 
-    BT_SYNC_INFO(1, "bt_sync_tws_cmd_handler, ret:%d", ret);
+    BT_SYNC_TRACE(1, "bt_sync_tws_cmd_handler, ret:%d", ret);
     return;
 }
 
@@ -747,12 +742,12 @@ void app_bt_sync_release_trigger_channel(uint8_t chnl)
     // sanity check
     if (index >= APP_BT_SYNC_CHANNEL_MAX) {
         osMutexRelease(bt_sync_mutex_id);
-        BT_SYNC_ERROR(1, "bt_sync_release_chl, chl(%d) error", chnl);
+        BT_SYNC_TRACE(1, "bt_sync_release_chl, chl(%d) error", chnl);
         return;
     }
 
     p_work = &bt_sync_env.workInstance[index];
-    BT_SYNC_INFO(1, "(d%d)bt_sync_release_chl, chl:%d type:%d, opcode:%d",
+    BT_SYNC_TRACE(1, "(d%d)bt_sync_release_chl, chl:%d type:%d, opcode:%d",
         index, chnl, p_work->syncType, p_work->triInfo.opCode);
     memset(p_work, 0x0, sizeof(BT_SYNC_INSTANCE_T));
     osMutexRelease(bt_sync_mutex_id);
@@ -762,6 +757,7 @@ bool app_bt_sync_enable(uint32_t opCode, uint8_t extra_len,
     uint8_t *p_extra_info, uint8_t policy = APP_BT_SYNC_POLICY_DEFAULT)
 {
     ibrt_ctrl_t *p_ibrt_ctrl = app_tws_ibrt_get_bt_ctrl_ctx();
+    uint16_t tws_conhandle = bts_tws_if_get_tws_acl_handle();
     BT_SYNC_SHARE_INFO_T share_info = {0};
     uint32_t tg_tick = 0;
     uint32_t curr_ticks = 0;
@@ -769,7 +765,6 @@ bool app_bt_sync_enable(uint32_t opCode, uint8_t extra_len,
     uint8_t btRole = BTIF_BCR_MASTER;
     uint32_t delayUs = 0;
     struct BT_DEVICE_T *p_device = NULL;
-    ibrt_mobile_info_t *p_mobile_info = NULL;
     bt_bdaddr_t *p_mobile_addr = NULL;
     bool mobileInSniff = false;
     int ret = 0;
@@ -796,7 +791,7 @@ bool app_bt_sync_enable(uint32_t opCode, uint8_t extra_len,
         * 4. Check to see if there is the same. If yes. then check policy
         *
         */
-        if (BT_INVALID_CONN_HANDLE == p_ibrt_ctrl->tws_conhandle) {
+        if (BT_INVALID_CONN_HANDLE == tws_conhandle) {
             ret = -2;
             break;
         }
@@ -840,31 +835,31 @@ bool app_bt_sync_enable(uint32_t opCode, uint8_t extra_len,
         {
             p_device = app_bt_get_device(i);
             p_mobile_addr = &p_device->remote;
-            p_mobile_info = app_ibrt_conn_get_mobile_info_by_addr(p_mobile_addr);
 
-            if ((NULL != p_mobile_info) && (IBRT_SNIFF_MODE == p_mobile_info->mobile_mode)) {
+            if (bts_bt_if_get_dev_link_mode(p_mobile_addr) == IBRT_SNIFF_MODE)
+            {
                 mobileInSniff = true;
-                app_tws_ibrt_exit_sniff_with_mobile(p_mobile_addr);
+                bts_bt_if_dev_link_exit_sniff_mode(p_mobile_addr);
                 break;
             }
         }
 
         if (mobileInSniff || (p_ibrt_ctrl->tws_mode == IBRT_SNIFF_MODE)) {
-            app_tws_ibrt_exit_sniff_with_tws();
+            bts_tws_if_tws_link_exit_sniff_mode();
             uint16_t twsSnifferInterval = btif_cmgr_get_cmgrhandler_sniff_interval(cmgrHandler);
-            BT_SYNC_INFO(2, "bt_sync_enable, in sniff mode,itv:%d-%d", twsSnifferInterval, mobileInSniff);
+            BT_SYNC_TRACE(2, "bt_sync_enable, in sniff mode,itv:%d-%d", twsSnifferInterval, mobileInSniff);
             delayUs = twsSnifferInterval * 1000 * 2;
         } else {
-            if (p_ibrt_ctrl->acl_interval < IBRT_UI_DEFAULT_POLL_INTERVAL) {
+            bts_tws_ctrl_t *p_tws_ctrl = bts_tws_get_ctrl();
+            if (p_tws_ctrl->acl_interval < IBRT_UI_DEFAULT_POLL_INTERVAL) {
                 delayUs = IBRT_UI_DEFAULT_POLL_INTERVAL * 625 * 4;
             } else {
-                delayUs = p_ibrt_ctrl->acl_interval * 625 * 4;
+                delayUs = p_tws_ctrl->acl_interval * 625 * 4;
             }
         }
 
-        if (bt_drv_reg_op_read_rssi_in_dbm(btif_me_get_remote_device_hci_handle(p_ibrt_ctrl->p_tws_remote_dev),
-            &link_agc_info)) {
-            BT_SYNC_DBG(1, "bt_sync_enable, TWS-RSSI:%d", link_agc_info.rssi);
+        if (bt_drv_reg_op_read_rssi_in_dbm(tws_conhandle, &link_agc_info)) {
+            BT_SYNC_TRACE(1, "bt_sync_enable, TWS-RSSI:%d", link_agc_info.rssi);
             if (link_agc_info.rssi < -90) {
                 delayUs *= 4;
             } else if (link_agc_info.rssi < -85) {
@@ -872,7 +867,7 @@ bool app_bt_sync_enable(uint32_t opCode, uint8_t extra_len,
             }
         }
 
-        curr_ticks = bt_syn_get_curr_ticks(p_ibrt_ctrl->tws_conhandle);
+        curr_ticks = bt_syn_get_curr_ticks(tws_conhandle);
         tg_tick = curr_ticks + US_TO_BTCLKS(delayUs);
         share_info.trigger_info.triTick = tg_tick;
 
@@ -892,24 +887,24 @@ cal_done:
                     (uint8_t *)&share_info, sizeof(BT_SYNC_TRIGGER_INFO_T) + extra_len);
 
         if (!result) {
+            app_bt_sync_add_into_supervision_list(opCode, index);
             if (BTIF_BCR_MASTER == btRole)
             {
                 BT_SYNC_INSTANCE_T *p_work = &bt_sync_env.workInstance[index];
                 p_work->triInfo.triTick = tg_tick;
-                BT_SYNC_INFO(4, "bt_sync_enable, triSrc:%d, curr tick:%u+delayUs:%d > tg_tick:%u, policy:%d",
+                BT_SYNC_TRACE(4, "bt_sync_enable, triSrc:%d, curr tick:%u+delayUs:%d > tg_tick:%u, policy:%d",
                     p_work->triInfo.triChl, curr_ticks, delayUs, tg_tick, policy);
 
                 /**
                 * Step5: enable BT STAMP
                 *
                 */
-                bt_syn_set_tg_ticks(tg_tick, p_ibrt_ctrl->tws_conhandle,
+                bt_syn_set_tg_ticks(tg_tick, tws_conhandle,
                     BT_TRIG_MASTER_ROLE, chnl, false);
                 hal_cmu_bt_trigger_set_handler((enum HAL_CMU_BT_TRIGGER_SRC_T)chnl,
                     app_bt_sync_irq_handler);
                 hal_cmu_bt_trigger_enable((enum HAL_CMU_BT_TRIGGER_SRC_T)chnl);
             }
-            app_bt_sync_add_into_supervision_list(opCode, index);
         } else {
             ret = -6;
         }
@@ -917,7 +912,7 @@ cal_done:
     } while(0);
 
 exit:
-    BT_SYNC_INFO(1, "bt_sync_enable, ret:%d chl:%d", ret, chnl);
+    BT_SYNC_TRACE(1, "bt_sync_enable, ret:%d chl:%d", ret, chnl);
     if (ret) {
         app_bt_sync_release_trigger_channel(chnl);
         return false;

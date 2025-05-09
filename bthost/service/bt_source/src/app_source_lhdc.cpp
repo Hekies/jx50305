@@ -90,9 +90,9 @@ bool a2dp_source_mcu_encode_lhdc_packet(a2dp_source_packet_t *source_packet)
     btif_a2dp_sbc_packet_t *sbcPacket = &source_packet->packet;
     uint8_t * packet_buffer = source_packet->buffer;
 
-    TRACE(0,"a2dp_source_encode_lhdc_packet");
+    DEBUG_INFO(0,"a2dp_source_encode_lhdc_packet");
 
-    if (streaming_a2dp_id == BT_SOURCE_DEVICE_INVALID_ID)
+    if (streaming_a2dp_id == BT_DEVICE_INVALID_ID)
     {
         return false;
     }
@@ -109,7 +109,7 @@ bool a2dp_source_mcu_encode_lhdc_packet(a2dp_source_packet_t *source_packet)
         if(a2dp_source_pcm_buffer_read((uint8_t *)a2dp_lhdc_transmit_buffer,A2DP_LHDC_TRANS_SIZE)==0){           
             memcpy(fake_sample,a2dp_lhdc_transmit_buffer,A2DP_LHDC_TRANS_SIZE);//len==256*2*2
             lhdc_enc_result_t res = lhdc_enc_encode(fake_sample, packet_buffer +  sizeof(uint16_t), &out_len, &out_frames);
-            TRACE(1,"res=%d",res);
+            DEBUG_INFO(1,"res=%d",res);
         }
         //int_unlock(lock);
     }while (!out_frames && !out_len);
@@ -122,7 +122,7 @@ bool a2dp_source_mcu_encode_lhdc_packet(a2dp_source_packet_t *source_packet)
         sbcPacket->data=&packet_buffer[2];
         sbcPacket->dataLen = out_len;
         sbcPacket->frameSize = out_len/frame_num;
-        TRACE(1,"%s %d",__func__,sbcPacket->dataLen);
+        DEBUG_INFO(1,"%s %d",__func__,sbcPacket->dataLen);
         //DUMP8("%02x ",sbcPacket->data,8);
         source_packet->codec_type = BT_A2DP_CODEC_TYPE_NON_A2DP;
         return true;
@@ -150,18 +150,18 @@ bool a2dp_source_encode_lhdc_packet(a2dp_source_packet_t *source_packet)
 void a2dp_source_lhdc_encoder_init(void)
 {
     //a2dp_source_sbc_init();
-    TRACE(1, "%s", __func__);
+    DEBUG_INFO(1, "%s", __func__);
 #if defined(A2DP_ENCODE_CP_ACCEL)
-    TRACE(1, "%s: Run CP", __func__);
+    DEBUG_INFO(1, "%s: Run CP", __func__);
     a2dp_encode_lhdc_cp_init();
 #else
     struct BT_SOURCE_DEVICE_T *curr_device = NULL;
-    TRACE(1, "%s: No CP", __func__);
+    DEBUG_INFO(1, "%s: No CP", __func__);
 
     if (need_init_encoder) {
         uint8_t device_id = app_bt_source_get_streaming_a2dp();
 
-        if (device_id == BT_SOURCE_DEVICE_INVALID_ID)
+        if (device_id == BT_DEVICE_INVALID_ID)
         {
             return;
         }
@@ -182,7 +182,7 @@ void a2dp_source_lhdc_encoder_init(void)
 
 void a2dp_source_lhdc_encoder_deinit(void)
 {
-    TRACE(1,"%s",__func__);
+    DEBUG_INFO(1,"%s",__func__);
 #if defined(A2DP_ENCODE_CP_ACCEL)
     a2dp_encode_lhdc_cp_deinit();
 #endif

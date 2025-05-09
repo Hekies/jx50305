@@ -32,7 +32,7 @@ static void trace_msg_handler(struct RMT_TRC_SERVER_CFG_T *cfg, struct RMT_TRC_C
     uint32_t len;
     int proc_len;
 
-    //TRACE(0, "Rx %s trace: %u", cfg->name, ctrl->seq_w);
+    //DRIVERS_TRACE(0, "Rx %s trace: %u", cfg->name, ctrl->seq_w);
 
     if (cfg->first_msg) {
         cfg->first_msg = false;
@@ -50,19 +50,19 @@ static void trace_msg_handler(struct RMT_TRC_SERVER_CFG_T *cfg, struct RMT_TRC_C
     ctrl->discard_cnt_r = discard_cnt_w;
 
     if (discard_cnt) {
-        TRACE(0, "*** WARNING: %s TRACE LOST %u", cfg->name, discard_cnt);
+        DRIVERS_TRACE(0, "*** WARNING: %s TRACE LOST %u", cfg->name, discard_cnt);
     }
 
     entry_rpos = ctrl->entry_rpos;
     entry_wpos = ctrl->entry_wpos;
     if (entry_rpos >= cfg->entry_total_cnt || entry_wpos >= cfg->entry_total_cnt) {
-        TRACE(0, "*** WARNING: %s Bad entry rpos=%u wpos=%u (should < %u)", cfg->name, entry_rpos, entry_wpos, cfg->entry_total_cnt);
+        DRIVERS_TRACE(0, "*** WARNING: %s Bad entry rpos=%u wpos=%u (should < %u)", cfg->name, entry_rpos, entry_wpos, cfg->entry_total_cnt);
         return;
     }
 
     trace_start = cfg->entry_start[entry_rpos];
     if (trace_start > cfg->buf_total_size) {
-        TRACE(0, "*** WARNING: %s Bad trace_start=%u (should <= %u) entry_rpos=%u", cfg->name, trace_start, cfg->buf_total_size, entry_rpos);
+        DRIVERS_TRACE(0, "*** WARNING: %s Bad trace_start=%u (should <= %u) entry_rpos=%u", cfg->name, trace_start, cfg->buf_total_size, entry_rpos);
         return;
     }
 
@@ -73,17 +73,17 @@ static void trace_msg_handler(struct RMT_TRC_SERVER_CFG_T *cfg, struct RMT_TRC_C
         }
         trace_end = cfg->entry_start[entry_rpos];
         if (trace_end > cfg->buf_total_size) {
-            TRACE(0, "*** WARNING: %s Bad trace_end=%u (should <= %u) entry_rpos=%u", cfg->name, trace_end, cfg->buf_total_size, entry_rpos);
+            DRIVERS_TRACE(0, "*** WARNING: %s Bad trace_end=%u (should <= %u) entry_rpos=%u", cfg->name, trace_end, cfg->buf_total_size, entry_rpos);
             return;
         }
         if (trace_end <= trace_start || trace_start >= cfg->buf_total_size) {
             // Trace starts from buffer head
-            // Client trace will never wrap buffer so that one invokation of TRACE_OUTPUT can process one trace.
+            // Client trace will never wrap buffer so that one invokation of NORM_LOG_RAW_OUTPUT can process one trace.
             trace_start = 0;
         }
         len = trace_end - trace_start;
         if (len) {
-            proc_len = TRACE_OUTPUT(cfg->buf_start + trace_start, len);
+            proc_len = NORM_LOG_RAW_OUTPUT(cfg->buf_start + trace_start, len);
             if (proc_len == 0) {
                 break;
             }
@@ -115,7 +115,7 @@ unsigned int rmt_trace_server_msg_handler(struct RMT_TRC_SERVER_CFG_T *cfg, cons
     case RMT_TRC_MSG_ID_CRASH_ASSERT_START:
     case RMT_TRC_MSG_ID_CRASH_FAULT_START:
     case RMT_TRC_MSG_ID_CRASH_END:
-        TRACE_FLUSH();
+        NORM_LOG_FLUSH();
         // FALL THROUGH
     case RMT_TRC_MSG_ID_TRACE:
         ctrl = (struct RMT_TRC_CTRL_T *)trc_msg->param;
@@ -136,11 +136,11 @@ void rmt_trace_server_dump(struct RMT_TRC_SERVER_CFG_T *cfg)
         .param = NULL,
     };
 
-    TRACE_IMM(0, " ");
-    TRACE_IMM(0, "--------------------------------");
-    TRACE_IMM(0, "Dump log for %s:", cfg->name);
-    TRACE_IMM(0, " ");
-    //TRACE_IMM(0, "(send_cb=%p ctrl=%p)", cfg->send_cb, cfg->ctrl);
+    DRIVERS_TRACE_IMM(0, " ");
+    DRIVERS_TRACE_IMM(0, "--------------------------------");
+    DRIVERS_TRACE_IMM(0, "Dump log for %s:", cfg->name);
+    DRIVERS_TRACE_IMM(0, " ");
+    //DRIVERS_TRACE_IMM(0, "(send_cb=%p ctrl=%p)", cfg->send_cb, cfg->ctrl);
 
     if (cfg->send_cb && cfg->ctrl) {
         cfg->send_cb(&trc_msg, sizeof(trc_msg), NULL);
@@ -152,9 +152,9 @@ void rmt_trace_server_dump(struct RMT_TRC_SERVER_CFG_T *cfg)
         }
     }
 
-    TRACE_IMM(0, " ");
-    TRACE_IMM(0, "--------------------------------");
-    TRACE_IMM(0, " ");
+    DRIVERS_TRACE_IMM(0, " ");
+    DRIVERS_TRACE_IMM(0, "--------------------------------");
+    DRIVERS_TRACE_IMM(0, " ");
 }
 
 static void rmt_trace_server_dump_callback(void)

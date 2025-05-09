@@ -22,6 +22,7 @@ endif
 ccflags-y += -DBLUETOOTH_BT_IMPL
 
 subdir-ccflags-y += \
+	-Imultimedia/inc \
 	-Iservices/overlay \
 	-Iservices/resources \
 	-Iservices/audio_bt \
@@ -32,6 +33,8 @@ subdir-ccflags-y += \
 	-Iapps/audioplayers/a2dp_decoder \
 	-Imultimedia/inc/audio/process/resample/include \
 	-Imultimedia/inc/audio/process/filters/include \
+	-Imultimedia/algorithm/inc/audio/process/resample/include \
+	-Imultimedia/algorithm/inc/audio/process/filters/include \
 	-Iservices/multimedia/audio/process/filters/include \
 	$(BES_MULTIMEDIA_INCLUDES) \
 	$(BLUETOOTH_ADAPTER_INCLUDES) \
@@ -56,6 +59,7 @@ subdir-ccflags-y += \
 	-Ithirdparty/audio_codec_lib/liblhdc-enc/inc \
 	-Ithirdparty/audio_codec_lib/liblhdcv5-enc/inc \
 	-Ithirdparty/audio_codec_lib/ldac/inc \
+	-Ithirdparty/audio_codec_lib/libmihc-enc/inc \
 	$(BES_MULTIMEDIA_INCLUDES) \
 	-Iplatform/drivers/cp_accel \
 	-Iservices/norflash_api \

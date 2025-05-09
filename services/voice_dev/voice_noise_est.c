@@ -54,7 +54,7 @@ extern void voice_algo_ext_buf_usage_end(const char *name);
 
 int32_t voice_noise_est_open(uint32_t frame_len, uint32_t bits)
 {
-    TRACE(3, "[%s] frame_len = %d, bits = %d", __func__, frame_len, bits);
+    VOICE_DEV_TRACE(3, "[%s] frame_len = %d, bits = %d", __func__, frame_len, bits);
 
     ASSERT((frame_len == FRAME_LEN) || (frame_len == FRAME_LEN_MAX), "[%s] frame_len(%d) is invalid", __func__, frame_len);
     ASSERT(bits == SAMPLE_BITS, "[%s] bits(%d) != SAMPLE_BITS", __func__, bits);
@@ -74,7 +74,7 @@ int32_t voice_noise_est_open(uint32_t frame_len, uint32_t bits)
 
 int32_t voice_noise_est_close(void)
 {
-    TRACE(1, "[%s]  ......", __func__);
+    VOICE_DEV_TRACE(1, "[%s]  ......", __func__);
 
     NoiseEstimator_destroy(noise_est_st);
 

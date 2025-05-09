@@ -38,11 +38,9 @@ bool app_btgatt_is_connected_by_conidx(uint8_t con_idx)
 
 void app_btgatt_client_create(const bt_bdaddr_t *remote)
 {
-    btif_remote_device_t * remdev = NULL;
-    remdev = app_bt_get_remote_dev_by_address(remote);
-    if (remdev)
+    if (remote)
     {
-        gatt_create_att_bearer(btif_me_get_remote_device_hci_handle(remdev));
+        gatt_create_att_bearer(btif_me_get_acl_conn_handle(remote));
     }
 }
 

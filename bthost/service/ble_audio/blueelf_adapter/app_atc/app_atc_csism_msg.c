@@ -37,7 +37,7 @@ static csism_info_user_config_cb app_atc_csism_user_config_cb = NULL;
 
 APP_ATC_CSISM_ENV_T app_atc_csism_env = {0};
 
-void app_atc_csism_cb_bond_data(uint8_t con_lid, uint8_t char_type_written, uint16_t cli_cfg_bf)
+static void app_atc_csism_cb_bond_data(uint8_t con_lid, uint8_t char_type_written, uint16_t cli_cfg_bf)
 {
     LOG_D("app_atc csism bond_data_ind con_lid= %d, set_lid = %d, cli_cfg_bf = %02x",
           con_lid, app_atc_csism_env.active_set_lid, cli_cfg_bf);
@@ -52,7 +52,7 @@ void app_atc_csism_cb_bond_data(uint8_t con_lid, uint8_t char_type_written, uint
     app_gaf_evt_report(APP_GAF_CSISM_BOND_DATA_IND, (void *)&bond_data, sizeof(bond_data));
 }
 
-void app_atc_csism_cb_char_val_sent(uint8_t con_lid, bool is_read_rsp, uint8_t char_type, const uint8_t *p_val_rsp)
+static void app_atc_csism_cb_char_val_sent(uint8_t con_lid, bool is_read_rsp, uint8_t char_type, const uint8_t *p_val_rsp)
 {
     LOG_D("app_atc csism val sent con_lid= %d, set_lid = %d",
           con_lid, app_atc_csism_env.active_set_lid);
@@ -82,24 +82,18 @@ void app_atc_csism_cb_char_val_sent(uint8_t con_lid, bool is_read_rsp, uint8_t c
     }
 }
 
-POSSIBLY_UNUSED void app_atc_csism_cb_ltk_get(uint8_t con_lid, uint16_t *status, uint8_t *ltk)
+static void app_atc_csism_cb_ltk_req(uint8_t con_lid)
 {
     ble_bdaddr_t remote_addr = {{0}};
     bool ret = app_ble_get_peer_solved_addr(con_lid, &remote_addr);
+    uint8_t ltk[GAP_KEY_LEN] = {0};
 
     if (ret == true)
     {
         ret = nv_record_ble_record_find_ltk(remote_addr.addr, ltk, 0);
     }
 
-    if (ret == false)
-    {
-        *status = BT_STS_NOT_FOUND;
-    }
-    else
-    {
-        *status = BT_STS_SUCCESS;
-    }
+    csism_atc_ltk_upper_cfm(con_lid, (ret == true) ? ltk : NULL);
 
     app_gaf_atc_csism_ltk_req_ind_t ltk_req =
     {
@@ -110,7 +104,7 @@ POSSIBLY_UNUSED void app_atc_csism_cb_ltk_get(uint8_t con_lid, uint16_t *status,
     app_gaf_evt_report(APP_GAF_CSISM_LTK_RI, (void *)&ltk_req, sizeof(ltk_req));
 }
 
-void app_atc_csism_cb_rsi_generated(uint16_t err_code, uint8_t *rsi)
+static void app_atc_csism_cb_rsi_generated(uint16_t err_code, uint8_t *rsi)
 {
     LOG_D("app_atc csism rsi_ind set_lid:%d", app_atc_csism_env.active_set_lid);
     DUMP8("%02x", rsi, CSIS_RSI_LEN);
@@ -125,7 +119,7 @@ void app_atc_csism_cb_rsi_generated(uint16_t err_code, uint8_t *rsi)
     app_gaf_evt_report(APP_GAF_CSISM_NEW_RSI_GENERATED_IND, (void *)&rsi_evt, sizeof(rsi_evt));
 }
 
-void app_atc_csism_cb_lock_state(uint8_t con_lid, bool lock)
+static void app_atc_csism_cb_lock_state(uint8_t con_lid, bool lock)
 {
     LOG_D("app_atc csism lock_ind, con_lid = %d, set_lid = %d, lock = %d, reason = %d",
           con_lid, app_atc_csism_env.active_set_lid, lock, 0xFF);
@@ -147,7 +141,7 @@ static const csism_atc_evt_cb_t csism_evt_cb =
     .cb_bond_data = app_atc_csism_cb_bond_data,
     .cb_val_sent = app_atc_csism_cb_char_val_sent,
     .cb_lock = app_atc_csism_cb_lock_state,
-    .cb_ltk_get = app_atc_csism_cb_ltk_get,
+    .cb_ltk_req = app_atc_csism_cb_ltk_req,
     .cb_rsi = app_atc_csism_cb_rsi_generated,
 };
 
@@ -167,7 +161,7 @@ int app_atc_csism_init(void)
         .lock_bf = 0,
         .rank = cfg_info.rank_index,
         .size = cfg_info.group_include_dev_nb,
-        .sirk_encrypt_needed = true,
+        .sirk_encrypt_needed = cfg_info.enc_sirk_present,
         .pref_mtu = GAF_PREFERRED_MTU,
     };
 
@@ -201,7 +195,21 @@ int app_atc_csism_set_sirk(uint8_t set_lid, uint8_t *sirk)
         return BT_STS_INVALID_PARM;
     }
 
-    return csism_atc_set_sirk(sirk);
+    return csism_atc_set_sirk(sirk, app_atc_csism_env.config_info[0].enc_sirk_present);
+}
+
+int app_atc_csism_set_sirk_encrypted(uint8_t set_lid, bool encrypted)
+{
+    if (app_atc_csism_env.active_set_lid != set_lid)
+    {
+        LOG_E("%s invalid set_lid = %d", __func__, set_lid);
+        return BT_STS_INVALID_PARM;
+    }
+
+    app_atc_csism_env.config_info[0].enc_sirk_present = encrypted;
+
+    return csism_atc_set_sirk(app_atc_csism_env.config_info[0].sirk_value,
+                              app_atc_csism_env.config_info[0].enc_sirk_present);
 }
 
 int app_atc_csism_update_rsi(uint8_t set_lid)

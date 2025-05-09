@@ -72,21 +72,8 @@ Audio Flow:
 #include "a2dp_decoder.h"
 #include "dynamic_eq.h"
 #include "app_bt_stream.h"
+#ifdef SDK_WITH_USER_PROGRAM
 #include "user_audio.h"
-
-#ifdef DOLBY_AUDIO_DAW_ENABLE
-#include "example.h"
-#include "lwh.h"
-#include "app_audio.h"
-#if defined(BOLBY_AUDIO_DAW_ENABLE)
-#define DOLBY_SIZE (1024*140)
-#elif defined(DOLBY_AUDIO_DAW1P6_ENABLE)
-#define DOLBY_SIZE (1024*44)
-#endif
-
-#if defined(DOLBY_AUDIO_DAW_ENABLE)//defined(DOLBY_AUDIO_ENABLE)
-#define MINI_SIZE (1024*0)
-#endif
 #endif
 
 // Enable this to test AUDIO_CUSTOM_EQ with audiotools,
@@ -118,7 +105,7 @@ Audio Flow:
 void *dirac_memory = NULL;
 
 void dirac_log_cb(const char *msg) {
-    TRACE(0, msg);
+    AUDIO_PROCESS_TRACE(0, msg);
 }
 
 dirac_channel_config_t get_dirac_channel_config() {
@@ -247,7 +234,7 @@ extern const DrcConfig audio_drc_cfg;
 extern const DrcConfig audio_drc_bass_cfg;
 extern const DrcConfig audio_drc_balance_cfg;
 extern const DrcConfig audio_drc_cfg_bypass;
-#endif /*SDK_WITH_USER_PROGRAM*/
+#endif
 #endif
 
 #ifdef __AUDIO_DYNAMIC_BOOST__
@@ -281,16 +268,6 @@ extern const BassEnhancerConfig audio_bass_enhancer_cfg;
 #define AUDIO_UPDATE_CFG
 #endif
 
-
-
-#if 1//def __AUDIO_DOBLY__
-#define AUDIO_DOBLEY_NEEDED_SIZE (0)
-#else
-//#define AUDIO_DOBLEY_NEEDED_SIZE (0)
-#endif
-
-
-
 #ifdef __AUDIO_DRC__
 #define AUDIO_DRC_NEEDED_SIZE (1024*13)
 #else
@@ -304,7 +281,8 @@ extern const BassEnhancerConfig audio_bass_enhancer_cfg;
 #endif
 
 #ifdef __AUDIO_DYNAMIC_EQ__
-#define AUDIO_DYNAMIC_EQ_NEEDED_SIZE (1024*11)
+// TWS 11K
+#define AUDIO_DYNAMIC_EQ_NEEDED_SIZE (1024*15)
 #else
 #define AUDIO_DYNAMIC_EQ_NEEDED_SIZE (0)
 #endif
@@ -347,21 +325,30 @@ extern const BassEnhancerConfig audio_bass_enhancer_cfg;
 StereoSurroundState * stereo_surround_st = NULL;
 #endif
 
-#define AUDIO_MEMORY_CUSTOMER_SIZE (1024*15)
 #define AUDIO_MEMORY_SIZE (AUDIO_DRC_NEEDED_SIZE + AUDIO_LIMITER_NEEDED_SIZE + AUDIO_REVERB_NEEDED_SIZE + \
                             AUDIO_STEREO_SORROUNDING_NEEDED_SIZE + AUDIO_BASS_ENHANCER_NEEDED_SIZE + \
-                            AUDIO_DYNAMIC_BOOST_NEEDED_SIZE + AUDIO_DYNAMIC_EQ_NEEDED_SIZE + AUDIO_DOBLEY_NEEDED_SIZE + \
-                            AUDIO_MEMORY_CUSTOMER_SIZE)
+                            AUDIO_DYNAMIC_BOOST_NEEDED_SIZE + AUDIO_DYNAMIC_EQ_NEEDED_SIZE)
 #ifdef DIRAC_AUDIO_ENABLE
 #define DIRAC_SIZE (1024*48)
 #undef AUDIO_MEMORY_SIZE
-#define AUDIO_MEMORY_SIZE (AUDIO_DRC_NEEDED_SIZE + AUDIO_LIMITER_NEEDED_SIZE + AUDIO_REVERB_NEEDED_SIZE + AUDIO_STEREO_SORROUNDING_NEEDED_SIZE + AUDIO_BASS_ENHANCER_NEEDED_SIZE + DIRAC_SIZE + + AUDIO_DYNAMIC_BOOST_NEEDED_SIZE + AUDIO_DYNAMIC_EQ_NEEDED_SIZE + AUDIO_DOBLEY_NEEDED_SIZE)
-
+#define AUDIO_MEMORY_SIZE (AUDIO_DRC_NEEDED_SIZE + AUDIO_LIMITER_NEEDED_SIZE + AUDIO_REVERB_NEEDED_SIZE + AUDIO_STEREO_SORROUNDING_NEEDED_SIZE + AUDIO_BASS_ENHANCER_NEEDED_SIZE + DIRAC_SIZE + + AUDIO_DYNAMIC_BOOST_NEEDED_SIZE + AUDIO_DYNAMIC_EQ_NEEDED_SIZE)
 #endif
-
 
 #define SPEECH_MEMORY_SIZE (AUDIO_STEREO_SORROUNDING_NEEDED_SIZE2)
 
+#ifdef BT_SERVICE_ENABLE
+#include "bts_module_if.h"
+#endif
+
+#ifdef DOLBY_AUDIO_ENABLE
+#include "example.h"
+#undef AUDIO_MEMORY_SIZE
+#define AUDIO_MEMORY_SIZE (AUDIO_DRC_NEEDED_SIZE + AUDIO_LIMITER_NEEDED_SIZE \
+                         + AUDIO_REVERB_NEEDED_SIZE + AUDIO_STEREO_SORROUNDING_NEEDED_SIZE \
+                         + AUDIO_BASS_ENHANCER_NEEDED_SIZE + + AUDIO_DYNAMIC_BOOST_NEEDED_SIZE \
+                         + AUDIO_DYNAMIC_EQ_NEEDED_SIZE \
+                         + (1024*29))
+#endif
 
 #if AUDIO_MEMORY_SIZE > 0
 #include "audio_memory.h"
@@ -682,31 +669,33 @@ static AUDIO_PROCESS_T audio_process = {
     .dynamic_eq_cfg = {
         .switch_on = 1,
         .debug = 0,
+        .offset = 3.9,
+        .gain = 0,
         .eq_num = 6,
         .dyeq_param_cfg = {
             {
                 .dyeq_eq_cfg = {IIR_TYPE_PEAK, 6.0,   100.0,   1.0},
-                .dyeq_drc_cfg = {-50.0,   2.0,   -70.0,   1.0,   -70.0,   1.0,   20.0,   200.0},
+                .dyeq_drc_cfg = {-50.0,   20.0,   200.0},
             },
             {
                 .dyeq_eq_cfg = {IIR_TYPE_PEAK, 0.0,   500.0,   1.0},
-                .dyeq_drc_cfg = {-50.0,   2.0,   -70.0,   1.0,   -70.0,   1.0,   20.0,   200.0},
+                .dyeq_drc_cfg = {-50.0,   20.0,   200.0},
             },
             {
                 .dyeq_eq_cfg = {IIR_TYPE_PEAK, 0.0,   2000.0,   1.0},
-                .dyeq_drc_cfg = {-50.0,   2.0,   -70.0,   1.0,   -70.0,   1.0,   20.0,   200.0},
+                .dyeq_drc_cfg = {-50.0,   20.0,   200.0},
             },
             {
                 .dyeq_eq_cfg = {IIR_TYPE_PEAK, 0.0,   4000.0,   1.0},
-                .dyeq_drc_cfg = {-50.0,   2.0,   -70.0,   1.0,   -70.0,   1.0,   20.0,   200.0},
+                .dyeq_drc_cfg = {-50.0,   20.0,   200.0},
             },
             {
                 .dyeq_eq_cfg = {IIR_TYPE_PEAK, 0.0,   6000.0,   1.0},
-                .dyeq_drc_cfg = {-50.0,   2.0,   -70.0,   1.0,   -70.0,   1.0,   20.0,   200.0},
+                .dyeq_drc_cfg = {-50.0,   20.0,   200.0},
             },
             {
                 .dyeq_eq_cfg = {IIR_TYPE_PEAK, 0.0,   8000.0,   1.0},
-                .dyeq_drc_cfg = {-50.0,   2.0,   -70.0,   1.0,   -70.0,   1.0,   20.0,   200.0},
+                .dyeq_drc_cfg = {-50.0,   20.0,   200.0},
             },
         }
     },
@@ -825,7 +814,7 @@ int audio_dynamic_boost_set_dynamic_level(int val)
     if(audio_process.dynamic_boost_st == NULL){
         return 0;
     }
-    TRACE(1,"[%s] %d", __func__, val);
+    AUDIO_PROCESS_TRACE(1,"[%s] %d", __func__, val);
 
     dynamic_boost_set_dynamic_level(audio_process.dynamic_boost_st, val);
     return 0;
@@ -833,7 +822,7 @@ int audio_dynamic_boost_set_dynamic_level(int val)
 
 int audio_dynamic_boost_switch(int val)
 {
-    TRACE(1,"[%s] %d", __func__, val);
+    AUDIO_PROCESS_TRACE(1,"[%s] %d", __func__, val);
     next_dynamic_boost_status = val;
 
     return 0;
@@ -850,10 +839,6 @@ int audio_dynamic_boost_set_new_customer_iir_eq(const IIR_CFG_T *customer_iir_cf
     return 0;
 }
 
-#endif
-
-#ifdef __AUDIO_DYNAMIC_EQ__
-static IIR_CFG_T g_audio_dynamcic_eq_iir_eq_running_cfg;
 #endif
 
 void audio_process_iir_eq_mix(IIR_CFG_T *iir_cfg_mix)
@@ -880,18 +865,6 @@ void audio_process_iir_eq_mix(IIR_CFG_T *iir_cfg_mix)
     }
 
     iir_cfg_mix.num += audio_eq_hw_dac_iir_adaptive_eq_cfg.num;
-#endif
-
-#ifdef __AUDIO_DYNAMIC_EQ__
-    iir_cfg_mix->gain0 += g_audio_dynamcic_eq_iir_eq_running_cfg.gain0;
-    iir_cfg_mix->gain1 += g_audio_dynamcic_eq_iir_eq_running_cfg.gain1;
-    ASSERT(iir_cfg_mix->num + g_audio_dynamcic_eq_iir_eq_running_cfg.num <= IIR_PARAM_NUM, 
-    "[%s] %d exceeds maximum EQ band number!", __func__, iir_cfg_mix->num + g_audio_dynamcic_eq_iir_eq_running_cfg.num);
-    for(int i = 0; i < g_audio_dynamcic_eq_iir_eq_running_cfg.num; i++) {
-        iir_cfg_mix->param[i + iir_cfg_mix->num] = g_audio_dynamcic_eq_iir_eq_running_cfg.param[i];
-    }
-
-    iir_cfg_mix->num += g_audio_dynamcic_eq_iir_eq_running_cfg.num;
 #endif
     // Add more IIR EQ MIX case
 }
@@ -978,7 +951,7 @@ int audio_eq_set_cfg(const FIR_CFG_T *fir_cfg,const IIR_CFG_T *iir_cfg,AUDIO_EQ_
                 enum AUD_SAMPRATE_T sample_rate_hw_dac_iir;
 #ifdef __AUDIO_RESAMPLE__
                 sample_rate_hw_dac_iir=hal_codec_get_real_sample_rate(audio_process.sample_rate,1);
-                TRACE(3,"audio_process.sample_rate:%d, sample_rate_hw_dac_iir: %d.", audio_process.sample_rate, sample_rate_hw_dac_iir);
+                AUDIO_PROCESS_TRACE(3,"audio_process.sample_rate:%d, sample_rate_hw_dac_iir: %d.", audio_process.sample_rate, sample_rate_hw_dac_iir);
 #else
                 sample_rate_hw_dac_iir=audio_process.sample_rate;
 #endif
@@ -999,7 +972,7 @@ int audio_eq_set_cfg(const FIR_CFG_T *fir_cfg,const IIR_CFG_T *iir_cfg,AUDIO_EQ_
 #else
                     hw_iir_cfg_dac = hw_codec_iir_get_cfg(sample_rate_hw_dac_iir,iir_cfg);
 #endif
-#elif defined(__AUDIO_DYNAMIC_EQ__) || (defined(__AUDIO_DYNAMIC_BOOST__) && defined(DYNAMIC_BOOST_USE_HW_EQ))
+#elif defined(__AUDIO_DYNAMIC_BOOST__) && defined(DYNAMIC_BOOST_USE_HW_EQ)
                     IIR_CFG_T iir_cfg_mix;
                     memcpy(&iir_cfg_mix, iir_cfg, sizeof(IIR_CFG_T));
                     audio_process_iir_eq_mix(&iir_cfg_mix);
@@ -1077,13 +1050,13 @@ static int32_t curr_virtual_bass_status = 0xff;
 static int32_t next_virtual_bass_status = 0xff;
 void audio_virtual_bass_switch(bool onoff)
 {
-    TRACE(1,"[%s] audio_virtual_bass_switch %d", __func__, onoff);
+    AUDIO_PROCESS_TRACE(1,"[%s] audio_virtual_bass_switch %d", __func__, onoff);
     next_virtual_bass_status = onoff;
 }
 
-void audio_virtual_bass_set_freq(int32_t val){
-    TRACE(0,"%s val = %d",__func__,val);
-    if(val == 1){
+void audio_virtual_bass_set_freq(bool onoff){
+    AUDIO_PROCESS_TRACE(0,"%s onoff = %d",__func__,onoff);
+    if(onoff == 1){
         stereo_surround_freq_controller(APP_SYSFREQ_104M);
     } else { // back to origin freq
         stereo_surround_freq_controller(APP_SYSFREQ_52M);
@@ -1102,26 +1075,17 @@ int audio_dynamic_eq_set_dynamic_level(float *val)
         return 0;
     }
 
-    TRACE(4,"[%s] %d, %d, %d", __func__, (int)val[0], (int)val[1], (int)val[2]);
+    AUDIO_PROCESS_TRACE(4,"[%s] %d, %d, %d", __func__, (int)val[0], (int)val[1], (int)val[2]);
     dynamic_eq_set_dynamic_level(audio_process.dynamic_eq_st, val);
     return 0;
 }
 
 int audio_dynamic_eq_switch(int val)
 {
-    TRACE(1,"[%s] %d", __func__, val);
+    AUDIO_PROCESS_TRACE(1,"[%s] %d", __func__, val);
     next_dynamic_eq_status = val;
     return 0;
 }
-
-static IIR_CFG_T customer_iir_cfg_for_dynamic_eq;
-
-int audio_dynamic_eq_set_new_customer_eq(const IIR_CFG_T *customer_iir_cfg)
-{
-    memcpy(&customer_iir_cfg_for_dynamic_eq, customer_iir_cfg, sizeof(IIR_CFG_T));
-    return 0;
-}
-
 #endif
 
 
@@ -1162,7 +1126,7 @@ int SRAM_TEXT_LOC audio_process_run(uint8_t *buf, uint32_t len)
 #ifdef AUDIO_BASS_ENHANCER_UPDATE_CFG
     if(audio_process.bass_enhancer_update)
     {
-        TRACE(1,"[%s] bass_enhancer_update: %d", __func__,audio_process.bass_enhancer_update);
+        AUDIO_PROCESS_TRACE(1,"[%s] bass_enhancer_update: %d", __func__,audio_process.bass_enhancer_update);
         bass_enhancer_set_cfg(audio_process.bass_st, &audio_process.bass_enhancer_cfg);
         audio_process.bass_enhancer_update =false;
     }
@@ -1173,7 +1137,7 @@ int SRAM_TEXT_LOC audio_process_run(uint8_t *buf, uint32_t len)
             bass_enhancer_switch(audio_process.bass_st, next_virtual_bass_status);
             curr_virtual_bass_status = next_virtual_bass_status;
         }else{
-            TRACE(0,"%s warning, BASS_ENHANCER is not created",__func__);
+            AUDIO_PROCESS_TRACE(0,"%s warning, BASS_ENHANCER is not created",__func__);
         }
     }
     bass_enhancer_process(audio_process.bass_st, buf, pcm_len);
@@ -1188,7 +1152,7 @@ int SRAM_TEXT_LOC audio_process_run(uint8_t *buf, uint32_t len)
 #ifdef VIRTUAL_SURROUND_UPDATE_CFG
     if(audio_process.virtual_surround_update)
     {
-        TRACE(1, "[%s] virtual_surround_update: %d", __func__, audio_process.virtual_surround_update);
+        AUDIO_PROCESS_TRACE(1, "[%s] virtual_surround_update: %d", __func__, audio_process.virtual_surround_update);
         stereo_surround_set_config(stereo_surround_st, &audio_process.virtual_surround_cfg);
         audio_process.virtual_surround_update = false;
     }
@@ -1203,7 +1167,7 @@ int SRAM_TEXT_LOC audio_process_run(uint8_t *buf, uint32_t len)
             stereo_surround_onoff(stereo_surround_st, next_surround_status);
             curr_surround_status = next_surround_status;
         } else {
-            TRACE(0,"%s warning, module is not created",__func__);
+            AUDIO_PROCESS_TRACE(0,"%s warning, module is not created",__func__);
         }
     }
     stereo_surround_preprocess(stereo_surround_st,buf,pcm_len);
@@ -1215,7 +1179,7 @@ int SRAM_TEXT_LOC audio_process_run(uint8_t *buf, uint32_t len)
 #ifdef AUDIO_DYNAMIC_BOOST_UPDATE_CFG
     if(audio_process.dynamic_boost_update)
     {
-        TRACE(1,"[%s] dynamic_boost_update: %d", __func__, audio_process.dynamic_boost_update);
+        AUDIO_PROCESS_TRACE(1,"[%s] dynamic_boost_update: %d", __func__, audio_process.dynamic_boost_update);
         dynamic_boost_set_config(audio_process.dynamic_boost_st, &audio_process.dynamic_boost_cfg);
         audio_process.dynamic_boost_update =false;
     }
@@ -1226,7 +1190,7 @@ int SRAM_TEXT_LOC audio_process_run(uint8_t *buf, uint32_t len)
             dynamic_boost_switch(audio_process.dynamic_boost_st, next_dynamic_boost_status);
             curr_dynamic_boost_status = next_dynamic_boost_status;
         }else{
-            TRACE(0,"%s warning, DYNAMIC_BOOST is not created",__func__);
+            AUDIO_PROCESS_TRACE(0,"%s warning, DYNAMIC_BOOST is not created",__func__);
         }
     }
 
@@ -1241,39 +1205,6 @@ int SRAM_TEXT_LOC audio_process_run(uint8_t *buf, uint32_t len)
 
         // merge customer eq cfg
         audio_eq_set_cfg(NULL, &customer_iir_cfg_for_dynamic_boost, customer_iir_type_for_dynamic_boost);
-    }
-#endif
-
-#ifdef __AUDIO_DYNAMIC_EQ__
-#ifdef AUDIO_DYNAMIC_EQ_UPDATE_CFG
-    if(audio_process.dynamic_eq_update)
-    {
-        TRACE(1,"[%s] dynamic_eq_update: %d", __func__, audio_process.dynamic_eq_update);
-        dynamic_eq_set_config(audio_process.dynamic_eq_st, &audio_process.dynamic_eq_cfg);
-        audio_process.dynamic_eq_update =false;
-    }
-#endif
-
-    if (next_dynamic_eq_status != curr_dynamic_eq_status) {
-        if(audio_process.dynamic_eq_st != NULL){
-            dynamic_eq_switch(audio_process.dynamic_eq_st, next_dynamic_eq_status);
-            curr_dynamic_eq_status = next_dynamic_eq_status;
-        }else{
-            TRACE(0,"%s warning, DYNAMIC EQ is not created",__func__);
-        }
-    }
-
-    int vol_level = app_bt_stream_local_volume_get();
-    dynamic_eq_process(audio_process.dynamic_eq_st, buf, pcm_len, vol_level);
-
-    // update eq cfg
-    if(dynamic_eq_get_eq_update_flag(audio_process.dynamic_eq_st) == 1) {
-        IIR_CFG_T * dynamic_eq_iir_eq_running_cfg = dynamic_eq_get_iir_eq_running_cfg(audio_process.dynamic_eq_st);
-        memcpy(&g_audio_dynamcic_eq_iir_eq_running_cfg, dynamic_eq_iir_eq_running_cfg, sizeof(IIR_CFG_T));
-        dynamic_eq_set_eq_update_flag(audio_process.dynamic_eq_st, 0);
-
-        // merge customer eq cfg
-        audio_eq_set_cfg(NULL, &customer_iir_cfg_for_dynamic_eq, AUDIO_EQ_TYPE_HW_DAC_IIR);
     }
 #endif
 
@@ -1315,6 +1246,28 @@ int SRAM_TEXT_LOC audio_process_run(uint8_t *buf, uint32_t len)
     audio_dump_clear_up();
     audio_dump_add_channel_data(0, dump_buf, 1024);
 
+#endif
+
+#ifdef __AUDIO_DYNAMIC_EQ__
+#ifdef AUDIO_DYNAMIC_EQ_UPDATE_CFG
+    if(audio_process.dynamic_eq_update)
+    {
+        AUDIO_PROCESS_TRACE(1,"[%s] dynamic_eq_update: %d", __func__, audio_process.dynamic_eq_update);
+        dynamic_eq_set_config(audio_process.dynamic_eq_st, &audio_process.dynamic_eq_cfg);
+        audio_process.dynamic_eq_update =false;
+    }
+#endif
+
+    if (next_dynamic_eq_status != curr_dynamic_eq_status) {
+        if(audio_process.dynamic_eq_st != NULL){
+            dynamic_eq_switch(audio_process.dynamic_eq_st, next_dynamic_eq_status);
+            curr_dynamic_eq_status = next_dynamic_eq_status;
+        }else{
+            AUDIO_PROCESS_TRACE(0,"%s warning, DYNAMIC EQ is not created",__func__);
+        }
+    }
+
+    dynamic_eq_process(audio_process.dynamic_eq_st, buf, pcm_len);
 #endif
 
     //int32_t s_time,e_time;
@@ -1383,8 +1336,8 @@ int SRAM_TEXT_LOC audio_process_run(uint8_t *buf, uint32_t len)
     }
 #else
 	drc_process(audio_process.drc_st, buf, pcm_len);
+#endif/*SDK_WITH_USER_PROGRAM*/
 #endif
-#endif /*SDK_WITH_USER_PROGRAM*/
 
     // int32_t m_time = hal_fast_sys_timer_get();
 #ifdef __AUDIO_LIMITER__
@@ -1455,8 +1408,9 @@ int SRAM_TEXT_LOC audio_process_run(uint8_t *buf, uint32_t len)
         ASSERT(0, "[%s] sw_ch_num(%d) or hw_ch_num(%d) is invalid", __FUNCTION__, audio_process.sw_ch_num, audio_process.hw_ch_num);
     }
 
-#ifdef DOLBY_AUDIO_DAW_ENABLE
-	dolby_audio_alog_process(buf, pcm_len);
+
+#ifdef DOLBY_AUDIO_ENABLE
+    // dolby_audio_alog_process(buf, pcm_len);
 #endif
 
 #ifdef SDK_WITH_USER_PROGRAM
@@ -1473,7 +1427,7 @@ int SRAM_TEXT_LOC audio_process_run(uint8_t *buf, uint32_t len)
 #endif
 
     //e_time = hal_fast_sys_timer_get();
-    //TRACE(4,"[%s] Sample len = %d, drc1 %d us, limiter %d us",
+    //AUDIO_PROCESS_TRACE(4,"[%s] Sample len = %d, drc1 %d us, limiter %d us",
     //    __func__, pcm_len, FAST_TICKS_TO_US(m_time - s_time), FAST_TICKS_TO_US(e_time - m_time));
 
 #ifdef DIRAC_AUDIO_ENABLE
@@ -1481,7 +1435,7 @@ int SRAM_TEXT_LOC audio_process_run(uint8_t *buf, uint32_t len)
     s_time1 = hal_fast_sys_timer_get();
     dirac_process(buf, pcm_len);
     e_time1 = hal_fast_sys_timer_get();
-    TRACE(4,"[%s] dirac time = %d us", __func__, FAST_TICKS_TO_US(e_time1 - s_time1));
+    AUDIO_PROCESS_TRACE(4,"[%s] dirac time = %d us", __func__, FAST_TICKS_TO_US(e_time1 - s_time1));
 #endif
 
     return 0;
@@ -1513,7 +1467,7 @@ int32_t audio_process_stereo_set_pitch(float pitch){
 
 extern void app_audio_set_a2dp_freq(uint32_t freq);
 int32_t audio_process_stereo_surround_onoff(int32_t onoff){
-    TRACE(0,"%s onoff = %d",__func__,onoff);
+    AUDIO_PROCESS_TRACE(0,"%s onoff = %d",__func__,onoff);
     next_surround_status = onoff;
     return 0;
 }
@@ -1521,7 +1475,7 @@ int32_t audio_process_stereo_surround_onoff(int32_t onoff){
 
 #if defined(__VIRTUAL_SURROUND__) || defined(__VIRTUAL_SURROUND_HWFIR__) || defined(__VIRTUAL_SURROUND_STEREO__)
 int32_t stereo_surround_set_freq(int onoff){
-    TRACE(0,"%s onoff = %d",__func__,onoff);
+    AUDIO_PROCESS_TRACE(0,"%s onoff = %d",__func__,onoff);
     if(onoff == 1){
         if(stereo_surround_is_ldac()){ // 96k to 208M
             stereo_surround_freq_controller(APP_SYSFREQ_208M);
@@ -1555,7 +1509,7 @@ int32_t stereo_surround_set_freq(int onoff){
 }
 #elif defined(__VIRTUAL_SURROUND_CP__)
 int32_t stereo_surround_set_freq(int onoff){
-    TRACE(0,"%s onoff = %d",__func__,onoff);
+    AUDIO_PROCESS_TRACE(0,"%s onoff = %d",__func__,onoff);
     if(onoff == 1){
         if(stereo_surround_is_ldac() == 0){ // aac sbc 44.1
             stereo_surround_freq_controller(APP_SYSFREQ_52M);
@@ -1584,7 +1538,7 @@ int32_t stereo_surround_set_freq(int onoff){
 
 int audio_process_open(enum AUD_SAMPRATE_T sample_rate, enum AUD_BITS_T sample_bits, enum AUD_CHANNEL_NUM_T sw_ch_num, enum AUD_CHANNEL_NUM_T hw_ch_num, int32_t frame_size, void *eq_buf, uint32_t len)
 {
-    TRACE(5,"[%s] sample_rate = %d, sample_bits = %d, sw_ch_num = %d, hw_ch_num = %d", __func__, sample_rate, sample_bits, sw_ch_num, hw_ch_num);
+    AUDIO_PROCESS_TRACE(5,"[%s] sample_rate = %d, sample_bits = %d, sw_ch_num = %d, hw_ch_num = %d", __func__, sample_rate, sample_bits, sw_ch_num, hw_ch_num);
 #ifdef AUDIO_PROCESS_DUMP
     audio_dump_init(1024, sizeof(short), 2);
 #endif
@@ -1617,7 +1571,7 @@ int audio_process_open(enum AUD_SAMPRATE_T sample_rate, enum AUD_BITS_T sample_b
     enum AUD_SAMPRATE_T sample_rate_hw_dac_iir;
 #ifdef __AUDIO_RESAMPLE__
     sample_rate_hw_dac_iir=hal_codec_get_real_sample_rate(audio_process.sample_rate,1);
-   TRACE(3,"audio_process.sample_rate:%d, sample_rate_hw_dac_iir: %d.", audio_process.sample_rate, sample_rate_hw_dac_iir);
+   AUDIO_PROCESS_TRACE(3,"audio_process.sample_rate:%d, sample_rate_hw_dac_iir: %d.", audio_process.sample_rate, sample_rate_hw_dac_iir);
 #else
     sample_rate_hw_dac_iir = audio_process.sample_rate;
 #endif
@@ -1665,6 +1619,7 @@ int audio_process_open(enum AUD_SAMPRATE_T sample_rate, enum AUD_BITS_T sample_b
 #endif
 
 #if AUDIO_MEMORY_SIZE > 0
+#ifdef SDK_WITH_USER_PROGRAM
     uint32 dynamic_memory_size = 0;
     if (audio_mode_running_get() == AUDIO_CODE_MODE_DOLBY) {
         dynamic_memory_size = 1024*40;
@@ -1677,18 +1632,7 @@ int audio_process_open(enum AUD_SAMPRATE_T sample_rate, enum AUD_BITS_T sample_b
     }
     syspool_get_buff(&audio_process.audio_heap, AUDIO_MEMORY_SIZE + dynamic_memory_size);
     audio_heap_init(audio_process.audio_heap, AUDIO_MEMORY_SIZE + dynamic_memory_size);
-#if 0
-	TRACE(1,"[audio_process] AUDIO_MEMORY_SIZE=%d ", AUDIO_MEMORY_SIZE);
-    TRACE(1,"[audio_process] AUDIO_DRC_NEEDED_SIZE=%d ", AUDIO_DRC_NEEDED_SIZE);
-    TRACE(1,"[audio_process] AUDIO_LIMITER_NEEDED_SIZE=%d ", AUDIO_LIMITER_NEEDED_SIZE);
-    TRACE(1,"[audio_process] AUDIO_REVERB_NEEDED_SIZE=%d ", AUDIO_REVERB_NEEDED_SIZE);
-    TRACE(1,"[audio_process] AUDIO_STEREO_SORROUNDING_NEEDED_SIZE=%d ", AUDIO_STEREO_SORROUNDING_NEEDED_SIZE);
-    TRACE(1,"[audio_process] AUDIO_BASS_ENHANCER_NEEDED_SIZE=%d ", AUDIO_BASS_ENHANCER_NEEDED_SIZE);
-    TRACE(1,"[audio_process] AUDIO_DYNAMIC_BOOST_NEEDED_SIZE=%d ", AUDIO_DYNAMIC_BOOST_NEEDED_SIZE);
-    TRACE(1,"[audio_process] AUDIO_DYNAMIC_EQ_NEEDED_SIZE=%d ", AUDIO_DYNAMIC_EQ_NEEDED_SIZE);
-    TRACE(1,"[audio_process] AUDIO_DOBLEY_NEEDED_SIZE=%d ", AUDIO_DOBLEY_NEEDED_SIZE);
-    TRACE(1,"[audio_process] AUDIO_MEMORY_CUSTOMER_SIZE=%d ", AUDIO_MEMORY_CUSTOMER_SIZE);
-#endif
+#endif /*SDK_WITH_USER_PROGRAM*/
 #endif
 
 #if SPEECH_MEMORY_SIZE > 0
@@ -1723,8 +1667,8 @@ int audio_process_open(enum AUD_SAMPRATE_T sample_rate, enum AUD_BITS_T sample_b
 #endif
 #endif
 
-#ifdef DOLBY_AUDIO_DAW_ENABLE
-    dolby_audio_init(sample_rate);
+#ifdef DOLBY_AUDIO_ENABLE
+    // dolby_audio_init(sample_rate);
 #endif
 
 #ifdef __AUDIO_DRC__
@@ -1809,21 +1753,6 @@ int audio_process_open(enum AUD_SAMPRATE_T sample_rate, enum AUD_BITS_T sample_b
 #ifdef AUDIO_DYNAMIC_EQ_UPDATE_CFG
     audio_process.dynamic_eq_update = false;
 #endif
-
-    dynamic_eq_set_customer_volume_table_type(audio_process.dynamic_eq_st, TGT_VOLUME_LEVEL_MAX);
-
-#ifndef __HW_DAC_IIR_EQ_PROCESS__
-        ASSERT(0, "[%s] HW_DAC_IIR_EQ_PROCESS must be enabled!", __func__);
-#else
-#ifdef AUDIO_EQ_HW_DAC_IIR_UPDATE_CFG
-        IIR_CFG_T *customer_iir_eq_cfg = &audio_process.hw_dac_iir_cfg;
-#else
-        const IIR_CFG_T *customer_iir_eq_cfg = audio_eq_hw_dac_iir_cfg_list[0];
-#endif
-#endif
-
-    dynamic_eq_set_new_eq_compensation(audio_process.dynamic_eq_st,customer_iir_eq_cfg);
-    audio_dynamic_eq_set_new_customer_eq(customer_iir_eq_cfg);
 #endif
 
 #ifdef DYNAMIC_BOOST_DUMP
@@ -1941,13 +1870,13 @@ int audio_process_open(enum AUD_SAMPRATE_T sample_rate, enum AUD_BITS_T sample_b
     // get dirac size and allocate memory
     size_t dirac_size = dirac_get_size(&dirac_config);
     // med_heap_doesn't actually give you the full requested size, so request some extra
-    TRACE(2,"[%s] dirac_get_size = %d", __func__, dirac_size);
+    AUDIO_PROCESS_TRACE(2,"[%s] dirac_get_size = %d", __func__, dirac_size);
 #if 0
     const size_t extra = 100;
     static uint8_t *g_medMemPool = NULL;
 /*     if(dirac_size < 0)
     {
-        TRACE(2,"[%s] dirac_size ##############", __func__);
+        AUDIO_PROCESS_TRACE(2,"[%s] dirac_size ##############", __func__);
         dirac_size = 50*1024;
     } */
     syspool_get_buff(&g_medMemPool, dirac_size + extra);
@@ -1957,7 +1886,7 @@ int audio_process_open(enum AUD_SAMPRATE_T sample_rate, enum AUD_BITS_T sample_b
     dirac_memory = (void *)audio_calloc(sizeof(void) , dirac_size);
 #endif
     dirac_create(&dirac_config, dirac_memory);
-    TRACE(0,"dirac init");
+    AUDIO_PROCESS_TRACE(0,"dirac init");
 #endif
 
 	return 0;
@@ -2054,21 +1983,21 @@ int audio_process_close(void)
     audio_free(dirac_memory);
 #endif
 
-#ifdef DOLBY_AUDIO_DAW_ENABLE//DOLBY_AUDIO_ENABLE
-	dolby_audio_deinit();
+#ifdef DOLBY_AUDIO_ENABLE
+    dolby_audio_deinit();
 #endif
 
 #if AUDIO_MEMORY_SIZE > 0
     size_t total = 0, used = 0, max_used = 0;
     audio_memory_info(&total, &used, &max_used);
-    TRACE(3,"AUDIO MALLOC MEM: total - %d, used - %d, max_used - %d.", total, used, max_used);
+    AUDIO_PROCESS_TRACE(3,"AUDIO MALLOC MEM: total - %d, used - %d, max_used - %d.", total, used, max_used);
     ASSERT(used == 0, "[%s] used != 0", __func__);
 #endif
 
 #if SPEECH_MEMORY_SIZE > 0
     size_t total_speech = 0, used_speech = 0, max_used_speech = 0;
     med_memory_info(&total_speech, &used_speech, &max_used_speech);
-    TRACE(3,"SPEECH MALLOC MEM: total - %d, used - %d, max_used - %d.", total_speech, used_speech, max_used_speech);
+    AUDIO_PROCESS_TRACE(3,"SPEECH MALLOC MEM: total - %d, used - %d, max_used - %d.", total_speech, used_speech, max_used_speech);
     ASSERT(used_speech == 0, "[%s] used != 0", __func__);
 #endif
 
@@ -2105,7 +2034,7 @@ int audio_process_close(void)
 void audio_eq_merge_custom_eq(IIR_CFG_T *cfg, IIR_CFG_T *custom_cfg, const IIR_CFG_T *design_cfg)
 {
     if (custom_cfg->num + design_cfg->num > IIR_PARAM_NUM) {
-        TRACE(0, "[%s] custom eq num(%d) exceed max avaliable num(%d)",
+        AUDIO_PROCESS_TRACE(0, "[%s] custom eq num(%d) exceed max avaliable num(%d)",
             __FUNCTION__, custom_cfg->num, IIR_PARAM_NUM - design_cfg->num);
         return;
     }
@@ -2132,12 +2061,12 @@ void audio_eq_merge_custom_eq(IIR_CFG_T *cfg, IIR_CFG_T *custom_cfg, const IIR_C
 
     float design_headroom = -design_cfg->gain0 - LIN2DB(design_peak);
 
-    TRACE(3, "design idx = %d(e-3), design peak = %d(e-3), f0 = %d(e-3)\n", (int)(design_peak_idx*1000), (int)(design_peak*1000), (int)(design_peak_idx / nfft * fs * 1000));
+    AUDIO_PROCESS_TRACE(3, "design idx = %d(e-3), design peak = %d(e-3), f0 = %d(e-3)\n", (int)(design_peak_idx*1000), (int)(design_peak*1000), (int)(design_peak_idx / nfft * fs * 1000));
 
     float peak_idx = 0;
     float peak = iir_cfg_find_peak(audio_process.sample_rate, cfg, nfft, &peak_idx, audio_process.work_buffer);
 
-    TRACE(3, "idx = %d(e-3), peak = %d(e-3), f0 = %d(e-3)\n", (int)(peak_idx*1000), (int)(peak*1000), (int)(peak_idx / nfft * fs * 1000));
+    AUDIO_PROCESS_TRACE(3, "idx = %d(e-3), peak = %d(e-3), f0 = %d(e-3)\n", (int)(peak_idx*1000), (int)(peak*1000), (int)(peak_idx / nfft * fs * 1000));
 
     // update master gain
     float peak_dB = LIN2DB(peak);
@@ -2147,7 +2076,7 @@ void audio_eq_merge_custom_eq(IIR_CFG_T *cfg, IIR_CFG_T *custom_cfg, const IIR_C
     float custom_peak_idx = 0;
     float custom_peak = iir_cfg_find_peak(audio_process.sample_rate, custom_cfg, nfft, &custom_peak_idx, audio_process.work_buffer);
 
-    TRACE(3, "design idx = %d(e-3), design peak = %d(e-3), f0 = %d(e-3)\n", (int)(custom_peak_idx*1000), (int)(custom_peak*1000), (int)(custom_peak_idx / nfft * fs * 1000));
+    AUDIO_PROCESS_TRACE(3, "design idx = %d(e-3), design peak = %d(e-3), f0 = %d(e-3)\n", (int)(custom_peak_idx*1000), (int)(custom_peak*1000), (int)(custom_peak_idx / nfft * fs * 1000));
 
     // update master gain
     cfg->gain0 = design_cfg->gain0;
@@ -2165,13 +2094,13 @@ void audio_eq_merge_custom_eq(IIR_CFG_T *cfg, IIR_CFG_T *custom_cfg, const IIR_C
 #if defined(AUDIO_EQ_TUNING)
 int audio_ping_callback(uint8_t *buf, uint32_t len)
 {
-    //TRACE(0,"");
+    //AUDIO_PROCESS_TRACE(0,"");
     return 0;
 }
 
 int audio_anc_switch_callback(uint8_t *buf, uint32_t len)
 {
-    TRACE(0, "[%s] len = %d, sizeof(uint32_t) = %d", __func__, len, sizeof(uint32_t));
+    AUDIO_PROCESS_TRACE(0, "[%s] len = %d, sizeof(uint32_t) = %d", __func__, len, sizeof(uint32_t));
 
     if (len != sizeof(uint32_t)) {
         return 1;
@@ -2181,13 +2110,13 @@ int audio_anc_switch_callback(uint8_t *buf, uint32_t len)
     uint32_t mode = *((uint32_t *)buf);
 
     if (mode < APP_ANC_MODE_QTY) {
-        TRACE(0, "[%s] mode: %d", __func__, mode);
+        AUDIO_PROCESS_TRACE(0, "[%s] mode: %d", __func__, mode);
         app_anc_switch(mode);
     } else {
-        TRACE(0, "[%s] WARNING: mode(%d) >= APP_ANC_MODE_QTY", __func__, mode);
+        AUDIO_PROCESS_TRACE(0, "[%s] WARNING: mode(%d) >= APP_ANC_MODE_QTY", __func__, mode);
     }
 #else
-    TRACE(0, "[%s] WARNING: ANC_APP is disabled", __func__);
+    AUDIO_PROCESS_TRACE(0, "[%s] WARNING: ANC_APP is disabled", __func__);
 #endif
 
     return 0;
@@ -2197,7 +2126,7 @@ int audio_anc_switch_callback(uint8_t *buf, uint32_t len)
 #ifndef USB_AUDIO_APP
 int audio_eq_sw_iir_callback(uint8_t *buf, uint32_t  len)
 {
-    TRACE(3,"[%s] len = %d, sizeof(struct) = %d", __func__, len, sizeof(IIR_CFG_T));
+    AUDIO_PROCESS_TRACE(3,"[%s] len = %d, sizeof(struct) = %d", __func__, len, sizeof(IIR_CFG_T));
 
     if (len != sizeof(IIR_CFG_T))
     {
@@ -2205,12 +2134,12 @@ int audio_eq_sw_iir_callback(uint8_t *buf, uint32_t  len)
     }
 
     memcpy(&audio_process.sw_iir_cfg, buf, sizeof(IIR_CFG_T));
-    TRACE(3,"band num:%d gain0:%d, gain1:%d",
+    AUDIO_PROCESS_TRACE(3,"band num:%d gain0:%d, gain1:%d",
                                                 (int32_t)audio_process.sw_iir_cfg.num,
                                                 (int32_t)(audio_process.sw_iir_cfg.gain0*10),
                                                 (int32_t)(audio_process.sw_iir_cfg.gain1*10));
     for (uint8_t i = 0; i<audio_process.sw_iir_cfg.num; i++){
-        TRACE(5,"band num:%d type %d gain:%d fc:%d q:%d", i,
+        AUDIO_PROCESS_TRACE(5,"band num:%d type %d gain:%d fc:%d q:%d", i,
 			                           (int32_t)(audio_process.sw_iir_cfg.param[i].type),
                                                 (int32_t)(audio_process.sw_iir_cfg.param[i].gain*10),
                                                 (int32_t)(audio_process.sw_iir_cfg.param[i].fc*10),
@@ -2239,11 +2168,11 @@ int audio_eq_sw_iir_callback(uint8_t *buf, uint32_t  len)
 
     // rx_iir_cfg = (IIR_CFG_T *)buf;
 
-    // TRACE(3,"[%s] left gain = %f, right gain = %f", __func__, rx_iir_cfg->gain0, rx_iir_cfg->gain1);
+    // AUDIO_PROCESS_TRACE(3,"[%s] left gain = %f, right gain = %f", __func__, rx_iir_cfg->gain0, rx_iir_cfg->gain1);
 
     // for(int i=0; i<rx_iir_cfg->num; i++)
     // {
-    //     TRACE(5,"[%s] iir[%d] gain = %f, f = %f, Q = %f", __func__, i, rx_iir_cfg->param[i].gain, rx_iir_cfg->param[i].fc, rx_iir_cfg->param[i].Q);
+    //     AUDIO_PROCESS_TRACE(5,"[%s] iir[%d] gain = %f, f = %f, Q = %f", __func__, i, rx_iir_cfg->param[i].gain, rx_iir_cfg->param[i].fc, rx_iir_cfg->param[i].Q);
     // }
 
     // audio_eq_set_cfg(NULL,(const IIR_CFG_T *)rx_iir_cfg,AUDIO_EQ_TYPE_SW_IIR);
@@ -2258,7 +2187,7 @@ int audio_eq_sw_iir_callback(uint8_t *buf, uint32_t  len)
 #ifdef AUDIO_EQ_HW_FIR_UPDATE_CFG
 int audio_eq_hw_fir_callback(uint8_t *buf, uint32_t  len)
 {
-    TRACE(3,"[%s] len = %d, sizeof(struct) = %d", __func__, len, sizeof(FIR_CFG_T));
+    AUDIO_PROCESS_TRACE(3,"[%s] len = %d, sizeof(struct) = %d", __func__, len, sizeof(FIR_CFG_T));
 
     if (len != sizeof(FIR_CFG_T))
     {
@@ -2269,9 +2198,9 @@ int audio_eq_hw_fir_callback(uint8_t *buf, uint32_t  len)
 
     rx_fir_cfg = (FIR_CFG_T *)buf;
 
-    TRACE(3,"[%s] left gain = %d, right gain = %d", __func__, rx_fir_cfg->gain0, rx_fir_cfg->gain1);
+    AUDIO_PROCESS_TRACE(3,"[%s] left gain = %d, right gain = %d", __func__, rx_fir_cfg->gain0, rx_fir_cfg->gain1);
 
-    TRACE(6,"[%s] len = %d, coef: %d, %d......%d, %d", __func__, rx_fir_cfg->len, rx_fir_cfg->coef[0], rx_fir_cfg->coef[1], rx_fir_cfg->coef[rx_fir_cfg->len-2], rx_fir_cfg->coef[rx_fir_cfg->len-1]);
+    AUDIO_PROCESS_TRACE(6,"[%s] len = %d, coef: %d, %d......%d, %d", __func__, rx_fir_cfg->len, rx_fir_cfg->coef[0], rx_fir_cfg->coef[1], rx_fir_cfg->coef[rx_fir_cfg->len-2], rx_fir_cfg->coef[rx_fir_cfg->len-1]);
 
     rx_fir_cfg->gain0 = 6;
     rx_fir_cfg->gain1 = 6;
@@ -2294,19 +2223,19 @@ int audio_eq_hw_fir_callback(uint8_t *buf, uint32_t  len)
 #ifdef AUDIO_DRC_UPDATE_CFG
 int audio_drc_callback(uint8_t *buf, uint32_t  len)
 {
-	TRACE(3,"[%s] len = %d, sizeof(struct) = %d", __func__, len, sizeof(DrcConfig));
+	AUDIO_PROCESS_TRACE(3,"[%s] len = %d, sizeof(struct) = %d", __func__, len, sizeof(DrcConfig));
 
     if (len != sizeof(DrcConfig))
     {
-        TRACE(1,"[%s] WARNING: Length is different", __func__);
+        AUDIO_PROCESS_TRACE(1,"[%s] WARNING: Length is different", __func__);
 
         return 1;
     }
 
     if (audio_process.drc_st == NULL)
     {
-        TRACE(1,"[%s] WARNING: audio_process.limiter_st = NULL", __func__);
-        TRACE(1,"[%s] WARNING: Please Play music, then tuning Limiter", __func__);
+        AUDIO_PROCESS_TRACE(1,"[%s] WARNING: audio_process.limiter_st = NULL", __func__);
+        AUDIO_PROCESS_TRACE(1,"[%s] WARNING: Please Play music, then tuning Limiter", __func__);
 
         return 2;
     }
@@ -2321,7 +2250,7 @@ int audio_drc_callback(uint8_t *buf, uint32_t  len)
 #ifdef AUDIO_DYNAMIC_BOOST_UPDATE_CFG
 int audio_dynamic_boost_callback(uint8_t *buf, uint32_t  len)
 {
-    TRACE(3,"[%s] len = %d, sizeof(struct) = %d", __func__, len, sizeof(DynamicBoostConfig));
+    AUDIO_PROCESS_TRACE(3,"[%s] len = %d, sizeof(struct) = %d", __func__, len, sizeof(DynamicBoostConfig));
 
     if (len != sizeof(DynamicBoostConfig))
     {
@@ -2331,7 +2260,7 @@ int audio_dynamic_boost_callback(uint8_t *buf, uint32_t  len)
     memcpy(&audio_process.dynamic_boost_cfg, buf, sizeof(DynamicBoostConfig));
     audio_process.dynamic_boost_update = true;
 
-    TRACE(10,"debug: %d ,freq: %d, order: %d, CT: %d ,CS*10: %d, WT: %d, WS*10: %d, ET: %d, ES*10: %d,makeup_gain: %d",
+    AUDIO_PROCESS_TRACE(10,"debug: %d ,freq: %d, order: %d, CT: %d ,CS*10: %d, WT: %d, WS*10: %d, ET: %d, ES*10: %d,makeup_gain: %d",
                 (int32_t)(audio_process.dynamic_boost_cfg.debug),
                 (int32_t)(audio_process.dynamic_boost_cfg.xover_freq[0] ),
                 (int32_t)(audio_process.dynamic_boost_cfg.order),
@@ -2344,12 +2273,12 @@ int audio_dynamic_boost_callback(uint8_t *buf, uint32_t  len)
                 (int32_t)(audio_process.dynamic_boost_cfg.makeup_gain));
 
     for (uint8_t i = 0; i<audio_process.dynamic_boost_cfg.eq_num; i++){
-        TRACE(3,"freq: %d , Q*100: %d , gain: %d",
+        AUDIO_PROCESS_TRACE(3,"freq: %d , Q*100: %d , gain: %d",
                 (int32_t)(audio_process.dynamic_boost_cfg.boost_eq[i].freq),
                 (int32_t)(audio_process.dynamic_boost_cfg.boost_eq[i].Q*100),
                 (int32_t)(audio_process.dynamic_boost_cfg.boost_eq[i].gain));
     }
-    TRACE(1,"[%s] !!! dynamic_boost_update: %d", __func__,audio_process.dynamic_boost_update);
+    AUDIO_PROCESS_TRACE(1,"[%s] !!! dynamic_boost_update: %d", __func__,audio_process.dynamic_boost_update);
     return 0;
 }
 #endif
@@ -2357,7 +2286,7 @@ int audio_dynamic_boost_callback(uint8_t *buf, uint32_t  len)
 #ifdef AUDIO_DYNAMIC_EQ_UPDATE_CFG
 int audio_dynamic_eq_callback(uint8_t *buf, uint32_t  len)
 {
-    TRACE(3,"[%s] len = %d, sizeof(struct) = %d", __func__, len, sizeof(DynamicEqConfig));
+    AUDIO_PROCESS_TRACE(3,"[%s] len = %d, sizeof(struct) = %d", __func__, len, sizeof(DynamicEqConfig));
 
     if (len != sizeof(DynamicEqConfig))
     {
@@ -2368,11 +2297,11 @@ int audio_dynamic_eq_callback(uint8_t *buf, uint32_t  len)
     audio_process.dynamic_eq_update = true;
     audio_process.dynamic_eq_cfg.debug = audio_dynamic_eq_cfg.debug;
 
-    TRACE(3,"switch_on: %d, debug: %d, eq_num: %d",audio_process.dynamic_eq_cfg.switch_on, 
+    AUDIO_PROCESS_TRACE(3,"switch_on: %d, debug: %d, eq_num: %d",audio_process.dynamic_eq_cfg.switch_on, 
             audio_process.dynamic_eq_cfg.debug, audio_process.dynamic_eq_cfg.eq_num);
 
     for (uint8_t i = 0; i < audio_process.dynamic_eq_cfg.eq_num; i++) {
-        TRACE(3,"gain: %d , fc: %d , Q*100: %d",
+        AUDIO_PROCESS_TRACE(3,"gain: %d , fc: %d , Q*100: %d",
                 (int32_t)(audio_process.dynamic_eq_cfg.dyeq_param_cfg[i].dyeq_eq_cfg.gain),
                 (int32_t)(audio_process.dynamic_eq_cfg.dyeq_param_cfg[i].dyeq_eq_cfg.fc),
                 (int32_t)(audio_process.dynamic_eq_cfg.dyeq_param_cfg[i].dyeq_eq_cfg.Q*100));
@@ -2381,7 +2310,7 @@ int audio_dynamic_eq_callback(uint8_t *buf, uint32_t  len)
     int onoff = audio_process.dynamic_eq_cfg.switch_on;
     audio_dynamic_eq_switch(onoff);
 
-    TRACE(1,"[%s] !!! dynamic_eq_update: %d", __func__,audio_process.dynamic_eq_update);
+    AUDIO_PROCESS_TRACE(1,"[%s] !!! dynamic_eq_update: %d", __func__,audio_process.dynamic_eq_update);
     return 0;
 }
 #endif
@@ -2389,19 +2318,19 @@ int audio_dynamic_eq_callback(uint8_t *buf, uint32_t  len)
 #ifdef AUDIO_LIMITER_UPDATE_CFG
 int audio_limiter_callback(uint8_t *buf, uint32_t  len)
 {
-	TRACE(3,"[%s] len = %d, sizeof(struct) = %d", __func__, len, sizeof(LimiterConfig));
+	AUDIO_PROCESS_TRACE(3,"[%s] len = %d, sizeof(struct) = %d", __func__, len, sizeof(LimiterConfig));
 
     if (len != sizeof(LimiterConfig))
     {
-        TRACE(1,"[%s] WARNING: Length is different", __func__);
+        AUDIO_PROCESS_TRACE(1,"[%s] WARNING: Length is different", __func__);
 
         return 1;
     }
 
     if (audio_process.limiter_st == NULL)
     {
-        TRACE(1,"[%s] WARNING: audio_process.limiter_st = NULL", __func__);
-        TRACE(1,"[%s] WARNING: Please Play music, then tuning Limiter", __func__);
+        AUDIO_PROCESS_TRACE(1,"[%s] WARNING: audio_process.limiter_st = NULL", __func__);
+        AUDIO_PROCESS_TRACE(1,"[%s] WARNING: Please Play music, then tuning Limiter", __func__);
 
         return 2;
     }
@@ -2416,11 +2345,11 @@ int audio_limiter_callback(uint8_t *buf, uint32_t  len)
 #ifdef AUDIO_HW_LIMITER_UPDATE_CFG
 int audio_hw_limiter_callback(uint8_t *buf, uint32_t  len)
 {
-	TRACE(3,"[%s] len = %d, sizeof(struct) = %d", __func__, len, sizeof(struct_psap_cfg));
+	AUDIO_PROCESS_TRACE(3,"[%s] len = %d, sizeof(struct) = %d", __func__, len, sizeof(struct_psap_cfg));
 
     if (len != sizeof(struct_psap_cfg))
     {
-        TRACE(1,"[%s] WARNING: Length is different", __func__);
+        AUDIO_PROCESS_TRACE(1,"[%s] WARNING: Length is different", __func__);
 
         return 1;
     }
@@ -2435,19 +2364,19 @@ int audio_hw_limiter_callback(uint8_t *buf, uint32_t  len)
 #ifdef AUDIO_BASS_ENHANCER_UPDATE_CFG
 int audio_bass_enhancer_callback(uint8_t *buf, uint32_t len)
 {
-    TRACE(3, "[%s] len = %d, sizeof(struct) = %d", __FUNCTION__, len, sizeof(BassEnhancerConfig));
+    AUDIO_PROCESS_TRACE(3, "[%s] len = %d, sizeof(struct) = %d", __FUNCTION__, len, sizeof(BassEnhancerConfig));
 
     if (len != sizeof(BassEnhancerConfig))
     {
-        TRACE(1, "[%s] WARNING: length is different", __FUNCTION__);
-        DUMP8("0x%x, ", buf, len);
+        AUDIO_PROCESS_TRACE(1, "[%s] WARNING: length is different", __FUNCTION__);
+        AUDIO_PROCESS_DUMP8("0x%x, ", buf, len);
         return 1;
     }
 
     if (audio_process.bass_st == NULL)
     {
-        TRACE(1, "[%s] WARNING: audio_process.bass_st = NULL", __FUNCTION__);
-        TRACE(1, "[%s] WARNING: Please Play music, then tuning bass_enhancer", __FUNCTION__);
+        AUDIO_PROCESS_TRACE(1, "[%s] WARNING: audio_process.bass_st = NULL", __FUNCTION__);
+        AUDIO_PROCESS_TRACE(1, "[%s] WARNING: Please Play music, then tuning bass_enhancer", __FUNCTION__);
 
         return 2;
     }
@@ -2464,19 +2393,19 @@ int audio_bass_enhancer_callback(uint8_t *buf, uint32_t len)
 #ifdef VIRTUAL_SURROUND_UPDATE_CFG
 int audio_virtual_surround_callback(uint8_t *buf, uint32_t len)
 {
-    TRACE(3, "[%s] len = %d, sizeof(struct) = %d", __FUNCTION__, len, sizeof(VirtualSurroundConfig));
+    AUDIO_PROCESS_TRACE(3, "[%s] len = %d, sizeof(struct) = %d", __FUNCTION__, len, sizeof(VirtualSurroundConfig));
 
     if (len != sizeof(VirtualSurroundConfig))
     {
-        TRACE(1, "[%s] WARNING: length is different", __FUNCTION__);
-        DUMP8("0x%x, ", buf, len);
+        AUDIO_PROCESS_TRACE(1, "[%s] WARNING: length is different", __FUNCTION__);
+        AUDIO_PROCESS_DUMP8("0x%x, ", buf, len);
         return 1;
     }
 
     if (stereo_surround_st == NULL)
     {
-        TRACE(1, "[%s] WARNING: stereo_surround_st = NULL", __FUNCTION__);
-        TRACE(1, "[%s] WARNING: Please Play music, then tuning virtual surround", __FUNCTION__);
+        AUDIO_PROCESS_TRACE(1, "[%s] WARNING: stereo_surround_st = NULL", __FUNCTION__);
+        AUDIO_PROCESS_TRACE(1, "[%s] WARNING: Please Play music, then tuning virtual surround", __FUNCTION__);
 
         return 2;
     }
@@ -2493,19 +2422,19 @@ int audio_virtual_surround_callback(uint8_t *buf, uint32_t len)
 #ifdef AUDIO_REVERB_UPDATE_CFG
 int audio_reverb_callback(uint8_t *buf, uint32_t len)
 {
-    TRACE(3, "[%s] len = %d, sizeof(struct) = %d", __FUNCTION__, len, sizeof(ReverbConfig));
+    AUDIO_PROCESS_TRACE(3, "[%s] len = %d, sizeof(struct) = %d", __FUNCTION__, len, sizeof(ReverbConfig));
 
     if (len != sizeof(ReverbConfig))
     {
-        TRACE(1, "[%s] WARNING: length is different", __FUNCTION__);
-        DUMP8("0x%x, ", buf, len);
+        AUDIO_PROCESS_TRACE(1, "[%s] WARNING: length is different", __FUNCTION__);
+        AUDIO_PROCESS_DUMP8("0x%x, ", buf, len);
         return 1;
     }
 
     if (audio_process.reverb_st == NULL)
     {
-        TRACE(1, "[%s] WARNING: audio_process.reverb_st = NULL", __FUNCTION__);
-        TRACE(1, "[%s] WARNING: Please Play music, then tuning Reverb", __FUNCTION__);
+        AUDIO_PROCESS_TRACE(1, "[%s] WARNING: audio_process.reverb_st = NULL", __FUNCTION__);
+        AUDIO_PROCESS_TRACE(1, "[%s] WARNING: Please Play music, then tuning Reverb", __FUNCTION__);
 
         return 2;
     }
@@ -2520,14 +2449,14 @@ int audio_reverb_callback(uint8_t *buf, uint32_t len)
 #if defined(__IIR_EQ_PROCESS_LR_2CH__)
 int audio_eq_iir_channel_select_callback(uint8_t *buf, uint32_t len)
 {
-    TRACE(3,"[%s] len = %d, sizeof(struct) = %d", __func__, len, sizeof(int));
+    AUDIO_PROCESS_TRACE(3,"[%s] len = %d, sizeof(struct) = %d", __func__, len, sizeof(int));
     if (len != sizeof(int))
     {
         return 1;
     }
 
     iir_channel_status = *(int *)buf;
-    TRACE(3,"[%s] iir_channel_status = %d !", __func__, iir_channel_status);
+    AUDIO_PROCESS_TRACE(3,"[%s] iir_channel_status = %d !", __func__, iir_channel_status);
 
     return 0;
 }
@@ -2539,7 +2468,7 @@ int audio_eq_iir_channel_select_callback(uint8_t *buf, uint32_t len)
 #endif
 int audio_eq_hw_dac_iir_callback(uint8_t *buf, uint32_t  len)
 {
-    TRACE(3,"[%s] len = %d, sizeof(struct) = %d", __func__, len, sizeof(IIR_CFG_T));
+    AUDIO_PROCESS_TRACE(3,"[%s] len = %d, sizeof(struct) = %d", __func__, len, sizeof(IIR_CFG_T));
 
     if (len != sizeof(IIR_CFG_T))
     {
@@ -2547,7 +2476,7 @@ int audio_eq_hw_dac_iir_callback(uint8_t *buf, uint32_t  len)
     }
 
 #if defined(__IIR_EQ_PROCESS_LR_2CH__)
-    TRACE(3,"[%s] iir_channel_status = %d !", __func__, iir_channel_status);    // L -> 1 ; R -> 2 ; stereo -> 3
+    AUDIO_PROCESS_TRACE(3,"[%s] iir_channel_status = %d !", __func__, iir_channel_status);    // L -> 1 ; R -> 2 ; stereo -> 3
     if (iir_channel_status == IIR_CHANNEL_SELECT_LCHNL)
 #endif
     {
@@ -2557,12 +2486,12 @@ int audio_eq_hw_dac_iir_callback(uint8_t *buf, uint32_t  len)
         memcpy(&audio_process.hw_dac_iir_cfg, buf, sizeof(IIR_CFG_T));
 #endif
 
-        TRACE(0, "LCHNL num: %d, gain0: %d, gain1: %d",
+        AUDIO_PROCESS_TRACE(0, "LCHNL num: %d, gain0: %d, gain1: %d",
                                                     (int32_t)audio_process.hw_dac_iir_cfg.num,
                                                     (int32_t)(audio_process.hw_dac_iir_cfg.gain0*10),
                                                     (int32_t)(audio_process.hw_dac_iir_cfg.gain1*10));
         for (uint8_t i = 0; i<audio_process.hw_dac_iir_cfg.num; i++){
-            TRACE(0, "[%d] type: %d, gain: %d, fc: %d, q: %d", i,
+            AUDIO_PROCESS_TRACE(0, "[%d] type: %d, gain: %d, fc: %d, q: %d", i,
                                                     (int32_t)(audio_process.hw_dac_iir_cfg.param[i].type),
                                                     (int32_t)(audio_process.hw_dac_iir_cfg.param[i].gain*10),
                                                     (int32_t)(audio_process.hw_dac_iir_cfg.param[i].fc*10),
@@ -2575,12 +2504,12 @@ int audio_eq_hw_dac_iir_callback(uint8_t *buf, uint32_t  len)
 #else
         memcpy(&audio_process.hw_dac_iir_cfg2, buf, sizeof(IIR_CFG_T));
 #endif
-        TRACE(0, "RCHNL num: %d, gain0: %d, gain1: %d",
+        AUDIO_PROCESS_TRACE(0, "RCHNL num: %d, gain0: %d, gain1: %d",
                                                     (int32_t)audio_process.hw_dac_iir_cfg2.num,
                                                     (int32_t)(audio_process.hw_dac_iir_cfg2.gain0*10),
                                                     (int32_t)(audio_process.hw_dac_iir_cfg2.gain1*10));
         for (uint8_t i = 0; i<audio_process.hw_dac_iir_cfg2.num; i++){
-            TRACE(0, "[%d] type: %d, gain: %d, fc: %d, q: %d", i,
+            AUDIO_PROCESS_TRACE(0, "[%d] type: %d, gain: %d, fc: %d, q: %d", i,
                                                     (int32_t)(audio_process.hw_dac_iir_cfg2.param[i].type),
                                                     (int32_t)(audio_process.hw_dac_iir_cfg2.param[i].gain*10),
                                                     (int32_t)(audio_process.hw_dac_iir_cfg2.param[i].fc*10),
@@ -2595,31 +2524,31 @@ int audio_eq_hw_dac_iir_callback(uint8_t *buf, uint32_t  len)
         memcpy(&audio_process.hw_dac_iir_cfg2, buf, sizeof(IIR_CFG_T));
 #endif
 
-        TRACE(0, "LCHNL num: %d, gain0: %d, gain1: %d",
+        AUDIO_PROCESS_TRACE(0, "LCHNL num: %d, gain0: %d, gain1: %d",
                                                     (int32_t)audio_process.hw_dac_iir_cfg.num,
                                                     (int32_t)(audio_process.hw_dac_iir_cfg.gain0*10),
                                                     (int32_t)(audio_process.hw_dac_iir_cfg.gain1*10));
         for (uint8_t i = 0; i<audio_process.hw_dac_iir_cfg.num; i++){
-            TRACE(0, "[%d] type: %d, gain: %d, fc: %d, q: %d", i,
+            AUDIO_PROCESS_TRACE(0, "[%d] type: %d, gain: %d, fc: %d, q: %d", i,
                                                     (int32_t)(audio_process.hw_dac_iir_cfg.param[i].type),
                                                     (int32_t)(audio_process.hw_dac_iir_cfg.param[i].gain*10),
                                                     (int32_t)(audio_process.hw_dac_iir_cfg.param[i].fc*10),
                                                     (int32_t)(audio_process.hw_dac_iir_cfg.param[i].Q*10));
         }
 
-        TRACE(0, "RCHNL num: %d, gain0: %d, gain1: %d",
+        AUDIO_PROCESS_TRACE(0, "RCHNL num: %d, gain0: %d, gain1: %d",
                                                     (int32_t)audio_process.hw_dac_iir_cfg2.num,
                                                     (int32_t)(audio_process.hw_dac_iir_cfg2.gain0*10),
                                                     (int32_t)(audio_process.hw_dac_iir_cfg2.gain1*10));
         for (uint8_t i = 0; i<audio_process.hw_dac_iir_cfg2.num; i++){
-            TRACE(0, "[%d] type: %d, gain: %d, fc: %d, q: %d", i,
+            AUDIO_PROCESS_TRACE(0, "[%d] type: %d, gain: %d, fc: %d, q: %d", i,
                                                     (int32_t)(audio_process.hw_dac_iir_cfg2.param[i].type),
                                                     (int32_t)(audio_process.hw_dac_iir_cfg2.param[i].gain*10),
                                                     (int32_t)(audio_process.hw_dac_iir_cfg2.param[i].fc*10),
                                                     (int32_t)(audio_process.hw_dac_iir_cfg2.param[i].Q*10));
         }
     } else {
-        TRACE(3,"[ERR] Invalid iir_channel_status = %d !", iir_channel_status);
+        AUDIO_PROCESS_TRACE(3,"[ERR] Invalid iir_channel_status = %d !", iir_channel_status);
 #endif
     }
 
@@ -2629,7 +2558,7 @@ int audio_eq_hw_dac_iir_callback(uint8_t *buf, uint32_t  len)
         enum AUD_SAMPRATE_T sample_rate_hw_dac_iir;
 #ifdef __AUDIO_RESAMPLE__
         sample_rate_hw_dac_iir=hal_codec_get_real_sample_rate(audio_process.sample_rate,1);
-        TRACE(3,"audio_process.sample_rate:%d, sample_rate_hw_dac_iir: %d.", audio_process.sample_rate, sample_rate_hw_dac_iir);
+        AUDIO_PROCESS_TRACE(3,"audio_process.sample_rate:%d, sample_rate_hw_dac_iir: %d.", audio_process.sample_rate, sample_rate_hw_dac_iir);
 #else
         sample_rate_hw_dac_iir = audio_process.sample_rate;
 #endif
@@ -2660,10 +2589,6 @@ int audio_eq_hw_dac_iir_callback(uint8_t *buf, uint32_t  len)
 #endif
 #endif
 
-#ifdef __AUDIO_DYNAMIC_EQ__
-    dynamic_eq_set_new_eq_compensation(audio_process.dynamic_eq_st,&audio_process.hw_dac_iir_cfg);
-#endif
-
     return 0;
 }
 #endif
@@ -2672,7 +2597,7 @@ int audio_eq_hw_dac_iir_callback(uint8_t *buf, uint32_t  len)
 #ifdef AUDIO_EQ_HW_IIR_UPDATE_CFG
 int audio_eq_hw_iir_callback(uint8_t *buf, uint32_t  len)
 {
-    TRACE(3,"[%s] len = %d, sizeof(struct) = %d", __func__, len, sizeof(IIR_CFG_T));
+    AUDIO_PROCESS_TRACE(3,"[%s] len = %d, sizeof(struct) = %d", __func__, len, sizeof(IIR_CFG_T));
 
     if (len != sizeof(IIR_CFG_T))
     {
@@ -2680,14 +2605,14 @@ int audio_eq_hw_iir_callback(uint8_t *buf, uint32_t  len)
     }
 
     memcpy(&audio_process.hw_iir_cfg, buf, sizeof(IIR_CFG_T));
-    TRACE(3,"band num:%d gain0:%d, gain1:%d",
+    AUDIO_PROCESS_TRACE(3,"band num:%d gain0:%d, gain1:%d",
                                                 (int32_t)audio_process.hw_iir_cfg.num,
                                                 (int32_t)(audio_process.hw_iir_cfg.gain0*10),
                                                 (int32_t)(audio_process.hw_iir_cfg.gain1*10));
 
     for (uint8_t i = 0; i<audio_process.hw_iir_cfg.num; i++)
     {
-        TRACE(5,"band num:%d type %d gain:%d fc:%d q:%d", i,
+        AUDIO_PROCESS_TRACE(5,"band num:%d type %d gain:%d fc:%d q:%d", i,
 			                                    (int32_t)(audio_process.hw_iir_cfg.param[i].type),
                                                 (int32_t)(audio_process.hw_iir_cfg.param[i].gain*10),
                                                 (int32_t)(audio_process.hw_iir_cfg.param[i].fc*10),
@@ -2720,14 +2645,14 @@ int audio_eq_usb_iir_callback(uint8_t *buf, uint32_t  len)
 {
 	IIR_CFG_T* cur_cfg;
 
-	TRACE(2,"usb_iir_cb: len=[%d - %d]", len, sizeof(IIR_CFG_T));
+	AUDIO_PROCESS_TRACE(2,"usb_iir_cb: len=[%d - %d]", len, sizeof(IIR_CFG_T));
 
 	if (len != sizeof(IIR_CFG_T)) {
         return 1;
     }
 
 	cur_cfg = (IIR_CFG_T*)buf;
-	TRACE(2,"-> sample_rate[%d], num[%d]", /*cur_cfg->samplerate,*/ audio_process.sample_rate, cur_cfg->num);
+	AUDIO_PROCESS_TRACE(2,"-> sample_rate[%d], num[%d]", /*cur_cfg->samplerate,*/ audio_process.sample_rate, cur_cfg->num);
 
 #if defined(AUDIO_EQ_SW_IIR_UPDATE_CFG)
 	audio_process.sw_iir_cfg.gain0 = cur_cfg->gain0;
@@ -2750,14 +2675,14 @@ int audio_eq_usb_iir_callback(uint8_t *buf, uint32_t  len)
 	} else {
 		audio_process.hw_dac_iir_cfg.num = cur_cfg->num;
 	}
-    TRACE(1,"-> hw_dac_iir_num[%d]", audio_process.hw_dac_iir_cfg.num);
+    AUDIO_PROCESS_TRACE(1,"-> hw_dac_iir_num[%d]", audio_process.hw_dac_iir_cfg.num);
 #endif
 
 #if defined(AUDIO_EQ_SW_IIR_UPDATE_CFG)
 	audio_process.sw_iir_cfg.num = cur_cfg->num - audio_process.hw_dac_iir_cfg.num;
-    TRACE(1,"-> sw_iir_num[%d]", audio_process.sw_iir_cfg.num);
+    AUDIO_PROCESS_TRACE(1,"-> sw_iir_num[%d]", audio_process.sw_iir_cfg.num);
 #endif
-	//TRACE(2,"-> iir_num[%d - %d]", audio_process.hw_dac_iir_cfg.num, audio_process.sw_iir_cfg.num);
+	//AUDIO_PROCESS_TRACE(2,"-> iir_num[%d - %d]", audio_process.hw_dac_iir_cfg.num, audio_process.sw_iir_cfg.num);
 
 #if defined(AUDIO_EQ_HW_DAC_IIR_UPDATE_CFG)
 	if (audio_process.hw_dac_iir_cfg.num) {
@@ -2807,7 +2732,7 @@ void audio_eq_usb_eq_update (void)
                     enum AUD_SAMPRATE_T sample_rate_hw_dac_iir;
 #ifdef __AUDIO_RESAMPLE__
                     sample_rate_hw_dac_iir=hal_codec_get_real_sample_rate(audio_process.sample_rate,1);
-                    TRACE(3,"audio_process.sample_rate:%d, sample_rate_hw_dac_iir: %d.", audio_process.sample_rate, sample_rate_hw_dac_iir);
+                    AUDIO_PROCESS_TRACE(3,"audio_process.sample_rate:%d, sample_rate_hw_dac_iir: %d.", audio_process.sample_rate, sample_rate_hw_dac_iir);
 #else
                     sample_rate_hw_dac_iir = audio_process.sample_rate;
 #endif
@@ -2830,7 +2755,7 @@ void audio_eq_usb_eq_update (void)
 		audio_process.update_cfg = false;
 
 /*
-		TRACE(4,"USB EQ Update: en[%d-%d], num[%d-%d]",
+		AUDIO_PROCESS_TRACE(4,"USB EQ Update: en[%d-%d], num[%d-%d]",
 				audio_process.hw_dac_iir_enable, audio_process.sw_iir_enable,
 				audio_process.hw_dac_iir_cfg.num, audio_process.sw_iir_cfg.num);
 */
@@ -2868,7 +2793,7 @@ int audio_cmd_callback(uint8_t *buf, uint32_t len)
 
     type = buf[0];
 
-    TRACE(2,"%s type: %d", __func__, type);
+    AUDIO_PROCESS_TRACE(2,"%s type: %d", __func__, type);
     switch (type) {
         case CMD_TYPE_QUERY_DUT_EQ_INFO:
             info.type = CMD_TYPE_QUERY_DUT_EQ_INFO;
@@ -2896,7 +2821,7 @@ int audio_cmd_callback(uint8_t *buf, uint32_t len)
 #ifdef AUDIO_SECTION_ENABLE
 int audio_cfg_burn_callback(uint8_t *buf, uint32_t  len)
 {
-    TRACE(3,"[%s] len = %d, sizeof(struct) = %d", __func__, len, sizeof_audio_cfg());
+    AUDIO_PROCESS_TRACE(3,"[%s] len = %d, sizeof(struct) = %d", __func__, len, sizeof_audio_cfg());
 
     if (len != sizeof_audio_cfg())
     {
@@ -2908,12 +2833,12 @@ int audio_cfg_burn_callback(uint8_t *buf, uint32_t  len)
 
     if(res)
     {
-        TRACE(2,"[%s] ERROR: res = %d", __func__, res);
+        AUDIO_PROCESS_TRACE(2,"[%s] ERROR: res = %d", __func__, res);
         res += 100;
     }
     else
     {
-        TRACE(1,"[%s] Store audio cfg into audio section!!!", __func__);
+        AUDIO_PROCESS_TRACE(1,"[%s] Store audio cfg into audio section!!!", __func__);
     }
 
     return res;
@@ -2940,7 +2865,7 @@ void audio_get_eq_para(int *para_buf, uint8_t cfg_flag)
     iir_num -= 1;
 #endif
     for(int i=0;i<iir_num;i++)
-        TRACE(1,"gain_buf[%d]=%de-2",i,(int)(gain_buf[i]*100));
+        AUDIO_PROCESS_TRACE(1,"gain_buf[%d]=%de-2",i,(int)(gain_buf[i]*100));
 
 #if SWIIR_MOD==HEARING_MOD_VAL || HWIIR_MOD==HEARING_MOD_VAL
 #if defined(__SW_IIR_EQ_PROCESS__) || defined(__HW_DAC_IIR_EQ_PROCESS__)
@@ -2958,7 +2883,7 @@ void audio_get_eq_para(int *para_buf, uint8_t cfg_flag)
     float default_iir_gain1 = iir_default_cfg->gain1;
     float gain_tmp0 = default_iir_gain0;
     float gain_tmp1 = default_iir_gain1;
-    TRACE(3,"default IIR band num:%d gain0:%d, gain1:%d",
+    AUDIO_PROCESS_TRACE(3,"default IIR band num:%d gain0:%d, gain1:%d",
                                     default_iir_num,
                                     (int32_t)default_iir_gain0,
                                     (int32_t)default_iir_gain1);
@@ -2992,13 +2917,13 @@ void audio_get_eq_para(int *para_buf, uint8_t cfg_flag)
         band_idx++;
     }
 
-    TRACE(3,"band num:%d gain0:%d, gain1:%d",
+    AUDIO_PROCESS_TRACE(3,"band num:%d gain0:%d, gain1:%d",
                                             (int32_t)audio_process.hear_iir_cfg.num,
                                             (int32_t)(audio_process.hear_iir_cfg.gain0),
                                             (int32_t)(audio_process.hear_iir_cfg.gain1));
     for (uint8_t i = default_iir_num; i<audio_process.hear_iir_cfg.num; i++)
     {
-        TRACE(5,"band num:%d type %d gain:%de-3 fc:%d q:%de-3", i,
+        AUDIO_PROCESS_TRACE(5,"band num:%d type %d gain:%de-3 fc:%d q:%de-3", i,
                                             (int32_t)(audio_process.hear_iir_cfg.param[i].type),
                                             (int32_t)(audio_process.hear_iir_cfg.param[i].gain*1000),
                                             (int32_t)(audio_process.hear_iir_cfg.param[i].fc),
@@ -3011,7 +2936,7 @@ void audio_get_eq_para(int *para_buf, uint8_t cfg_flag)
     default_iir_gain1 = iir_default_cfg_2->gain1;
     gain_tmp0 = default_iir_gain0;
     gain_tmp1 = default_iir_gain1;
-    TRACE(3,"default IIR band num:%d gain0:%d, gain1:%d",
+    AUDIO_PROCESS_TRACE(3,"default IIR band num:%d gain0:%d, gain1:%d",
                                     default_iir_num_2,
                                     (int32_t)default_iir_gain0,
                                     (int32_t)default_iir_gain1);
@@ -3045,13 +2970,13 @@ void audio_get_eq_para(int *para_buf, uint8_t cfg_flag)
         band_idx++;
     }
 
-    TRACE(3,"band num:%d gain0:%d, gain1:%d",
+    AUDIO_PROCESS_TRACE(3,"band num:%d gain0:%d, gain1:%d",
                                             (int32_t)audio_process.hear_iir_cfg_2.num,
                                             (int32_t)(audio_process.hear_iir_cfg_2.gain0),
                                             (int32_t)(audio_process.hear_iir_cfg_2.gain1));
     for (uint8_t i = default_iir_num_2; i<audio_process.hear_iir_cfg_2.num; i++)
     {
-        TRACE(5,"band num:%d type %d gain:%de-3 fc:%d q:%de-3", i,
+        AUDIO_PROCESS_TRACE(5,"band num:%d type %d gain:%de-3 fc:%d q:%de-3", i,
                                             (int32_t)(audio_process.hear_iir_cfg_2.param[i].type),
                                             (int32_t)(audio_process.hear_iir_cfg_2.param[i].gain*1000),
                                             (int32_t)(audio_process.hear_iir_cfg_2.param[i].fc),
@@ -3060,9 +2985,9 @@ void audio_get_eq_para(int *para_buf, uint8_t cfg_flag)
 #endif //__IIR_EQ_PROCESS_LR_2CH__
 
     for(int i=0;i<6;i++)
-        TRACE(1,"hear_iir_coef[%d]=%de-3",i,(int)(hear_iir_coef[i]*1000));
+        AUDIO_PROCESS_TRACE(1,"hear_iir_coef[%d]=%de-3",i,(int)(hear_iir_coef[i]*1000));
 
-    TRACE(1,"hear_level=%d",get_hear_level());
+    AUDIO_PROCESS_TRACE(1,"hear_level=%d",get_hear_level());
 
     if(1 == hear_cfg_update_flg)
     {
@@ -3071,13 +2996,13 @@ void audio_get_eq_para(int *para_buf, uint8_t cfg_flag)
         memcpy(&audio_process.hear_iir_cfg_update_2, &audio_process.hear_iir_cfg_2, sizeof(IIR_CFG_T));
 #endif
 
-        TRACE(3,"update band num:%d gain0:%d, gain1:%d",
+        AUDIO_PROCESS_TRACE(3,"update band num:%d gain0:%d, gain1:%d",
                                                 (int32_t)audio_process.hear_iir_cfg_update.num,
                                                 (int32_t)(audio_process.hear_iir_cfg_update.gain0),
                                                 (int32_t)(audio_process.hear_iir_cfg_update.gain1));
         for (uint8_t i = default_iir_num; i<audio_process.hear_iir_cfg_update.num; i++)
         {
-            TRACE(5,"update band num:%d type %d gain:%de-3 fc:%d q:%de-3", i,
+            AUDIO_PROCESS_TRACE(5,"update band num:%d type %d gain:%de-3 fc:%d q:%de-3", i,
                                                 (int32_t)(audio_process.hear_iir_cfg_update.param[i].type),
                                                 (int32_t)(audio_process.hear_iir_cfg_update.param[i].gain*1000),
                                                 (int32_t)(audio_process.hear_iir_cfg_update.param[i].fc),
@@ -3085,13 +3010,13 @@ void audio_get_eq_para(int *para_buf, uint8_t cfg_flag)
         }
 
 #if defined(__IIR_EQ_PROCESS_LR_2CH__)
-        TRACE(3,"update band num:%d gain0:%d, gain1:%d",
+        AUDIO_PROCESS_TRACE(3,"update band num:%d gain0:%d, gain1:%d",
                                                 (int32_t)audio_process.hear_iir_cfg_update_2.num,
                                                 (int32_t)(audio_process.hear_iir_cfg_update_2.gain0),
                                                 (int32_t)(audio_process.hear_iir_cfg_update_2.gain1));
         for (uint8_t i = default_iir_num_2; i<audio_process.hear_iir_cfg_update_2.num; i++)
         {
-            TRACE(5,"update band num:%d type %d gain:%de-3 fc:%d q:%de-3", i,
+            AUDIO_PROCESS_TRACE(5,"update band num:%d type %d gain:%de-3 fc:%d q:%de-3", i,
                                                 (int32_t)(audio_process.hear_iir_cfg_update_2.param[i].type),
                                                 (int32_t)(audio_process.hear_iir_cfg_update_2.param[i].gain*1000),
                                                 (int32_t)(audio_process.hear_iir_cfg_update_2.param[i].fc),
@@ -3106,9 +3031,9 @@ void audio_get_eq_para(int *para_buf, uint8_t cfg_flag)
     float fir_scale_db = 0.0;
     //For large gain in low freq
     float gain_tmp = -22;
-    TRACE(2,"[%s],gain_tmp0=%d",__func__,(int)(gain_tmp));
+    AUDIO_PROCESS_TRACE(2,"[%s],gain_tmp0=%d",__func__,(int)(gain_tmp));
     for(int i=0;i<iir_num;i++)
-        TRACE(2,"gain_buf[%d]=%de-2",i,(int)(gain_buf[i]*100));
+        AUDIO_PROCESS_TRACE(2,"gain_buf[%d]=%de-2",i,(int)(gain_buf[i]*100));
 
     //Get buffer from system pool
 #ifdef HEARING_USE_STATIC_RAM
@@ -3121,12 +3046,12 @@ void audio_get_eq_para(int *para_buf, uint8_t cfg_flag)
 
     HearFir2State* hear_st = HearFir2_create(44100);
     fir_scale_db = HearFir2_process(hear_st, fir_filter,gain_buf);
-    TRACE(1,"fir_scale = %de-2",(int)(fir_scale_db*100));
+    AUDIO_PROCESS_TRACE(1,"fir_scale = %de-2",(int)(fir_scale_db*100));
     HearFir2_destroy(hear_st);
     //Free buffer
     size_t total = 0, used = 0, max_used = 0;
     speech_memory_info(&total, &used, &max_used);
-    TRACE(3,"HEAP INFO: total=%d, used=%d, max_used=%d", total, used, max_used);
+    AUDIO_PROCESS_TRACE(3,"HEAP INFO: total=%d, used=%d, max_used=%d", total, used, max_used);
     ASSERT(used == 0, "[%s] used != 0", __func__);
 
     if(1 == hear_cfg_update_flg)
@@ -3143,7 +3068,7 @@ void audio_get_eq_para(int *para_buf, uint8_t cfg_flag)
         }
     }
     float fir_scale_val = hear_val2db(fir_scale_db);
-    TRACE(1,"fir_scale_val = %de-2",(int)(fir_scale_val*100));
+    AUDIO_PROCESS_TRACE(1,"fir_scale_val = %de-2",(int)(fir_scale_val*100));
     for(int i=0;i<384;i++)
     {
         fir_filter[i] = fir_filter[i] * fir_scale_val;
@@ -3312,7 +3237,7 @@ int audio_process_init(void)
 
 POSSIBLY_UNUSED int32_t audio_eq_set_onoff(int32_t onoff, AUDIO_EQ_TYPE_T audio_eq_type)
 {
-    TRACE(3,"[audio_eq_set_onoff] onoff:%d audio_eq_type:%d",onoff,audio_eq_type);
+    AUDIO_PROCESS_TRACE(3,"[audio_eq_set_onoff] onoff:%d audio_eq_type:%d",onoff,audio_eq_type);
     if (onoff) {
         //open
         const IIR_CFG_T* audio_eq_iir_cfg_default = NULL;

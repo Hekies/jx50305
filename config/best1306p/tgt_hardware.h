@@ -66,7 +66,7 @@ extern const struct HAL_IOMUX_PIN_FUNCTION_MAP cfg_pinmux_uart[2];
 extern const uint16_t CFG_HW_ADCKEY_MAP_TABLE[CFG_HW_ADCKEY_NUMBER];
 
 #define BTA_AV_CO_SBC_MAX_BITPOOL  39
-#define MAX_AAC_BITRATE (128*1024)
+#define MAX_AAC_BITRATE (256*1024)
 
 //gpiokey define
 #ifdef IS_MULTI_AI_ENABLED
@@ -131,7 +131,11 @@ extern const struct HAL_KEY_GPIOKEY_CFG_T cfg_hw_gpio_key_cfg[CFG_HW_GPIOKEY_NUM
 #define ANC_VMIC_CFG                        (AUD_VMIC_MAP_VMIC2)
 
 // audio codec
+#if defined(SDK_WITH_USER_PROGRAM)
 #define CFG_HW_AUD_INPUT_PATH_NUM           (8)
+#else
+#define CFG_HW_AUD_INPUT_PATH_NUM           (6)
+#endif
 extern const struct AUD_IO_PATH_CFG_T cfg_audio_input_path_cfg[CFG_HW_AUD_INPUT_PATH_NUM];
 
 //tws&stereo select : tws use ch0 , stereo use ch0|ch1
@@ -141,7 +145,7 @@ extern const struct AUD_IO_PATH_CFG_T cfg_audio_input_path_cfg[CFG_HW_AUD_INPUT_
 #ifdef SDK_WITH_USER_PROGRAM
 #define CFG_HW_AUD_OUTPUT_PATH_SPEAKER_DEV  (AUD_CHANNEL_MAP_CH0 | AUD_CHANNEL_MAP_CH1)
 #else
-#define CFG_HW_AUD_OUTPUT_PATH_SPEAKER_DEV  (AUD_CHANNEL_MAP_CH0 )
+#define CFG_HW_AUD_OUTPUT_PATH_SPEAKER_DEV  (AUD_CHANNEL_MAP_CH0)
 #endif /*SDK_WITH_USER_PROGRAM*/
 #endif
 
@@ -183,7 +187,6 @@ typedef struct
 #ifdef BOX_V3_BASEUS
     bool baseus_box_tws_pair;
 #endif /*BOX_V3_BASEUS*/
-    int dolby_dec;
 #ifdef CYWEE_ALGO
     int cywee_security_state;
 #endif
@@ -191,7 +194,6 @@ typedef struct
 
 extern APP_COMMON_VALUE user_best_ibrt_struct;
 #endif
-
 #ifdef __cplusplus
 }
 #endif

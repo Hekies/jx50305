@@ -26,12 +26,12 @@
 #include "bt_svc_lea_bc_source_api.h"
 #include "bt_svc_lea_bc_assistant_api.h"
 #include "bt_svc_lea_bc_delegator_api.h"
+#include "bts_lea_callback_handler.h"
 
 /******************************macro defination*****************************/
 
 /******************************type defination******************************/
 
 /****************************function declearation**************************/
-
 
 #endif //__BT_SVC_LEA_API_H__

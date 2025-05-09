@@ -1,7 +1,6 @@
 #ifdef MODULE_UX_KEY
 #include <string.h>
 #include "stdio.h"
-#include "app_tws_ibrt_trace.h"
 #include "apps.h"
 #include "besbt.h"
 #include "app_bt.h"
@@ -999,7 +998,7 @@ int user_key_common_handle(APP_KEY_STATUS *status, void *param)
             TRACE(2, "do not allow longpress to pair by timeout 60s");
         }
     }else if (status->event == APP_KEY_EVENT_INITLONGLONGPRESS) {
-        if (app_tws_ibrt_tws_link_connected()) {
+        if (bts_tws_if_is_tws_link_connected()) {
             g_user_key_press_info.local_is_press_10s = true;
             app_ibrt_customif_factory_reset_cmd_send((uint8_t *)&(g_user_key_press_info.local_is_press_10s), 1);
             user_timer_ctrl_stop((uint32_t)user_key_factory_reset);

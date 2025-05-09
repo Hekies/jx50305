@@ -52,7 +52,6 @@
 #include "app_hfp_ag.h"
 #endif
 
-#include "besbt_cfg.h"
 #include "app_bt_func.h"
 #ifdef BT_USB_AUDIO_DUAL_MODE
 #include "btusb_audio.h"
@@ -73,11 +72,15 @@
 
 #if defined(IBRT)
 #include "app_ibrt_internal.h"
-#include "app_tws_ibrt_cmd_sync_hfp_status.h"
+#include "bts_ibrt_profile_cmd_handler.h"
 #include "besaud_api.h"
 #include "app_tws_profile_sync.h"
-#include "app_tws_ctrl_thread.h"
-#include "app_tws_besaud.h"
+#include "app_tws_ibrt_cmd_handler.h"
+#include "bts_bt_conn.h"
+#include "bts_bt_if.h"
+#include "bts_ibrt_conn.h"
+#include "bts_tws_if.h"
+#include "bts_core_if.h"
 #endif
 
 #include "bt_drv_reg_op.h"
@@ -174,11 +177,6 @@ osTimerId   app_hfp_audio_closed_delay_resume_ble_adv_timer_id = NULL;
 
 static uint8_t report_battery_level = 0xff;
 
-WEAK void app_bt_audio_check_hf_pause_a2dp_timer_handler(void const *param)
-{
-
-}
-
 WEAK void app_bt_delay_send_hfp_hold_callback(void const *param)
 {
  
@@ -201,9 +199,9 @@ void app_bt_audio_hfp_recon_timeout_handler(void const *param)
     if(curr_device && curr_device->acl_is_connected && (curr_device->hf_conn_flag == false))
     {
 #if defined(IBRT_UI)
-        if (app_ibrt_conn_get_mobile_conn_state(&(curr_device->remote)) == IBRT_CONN_ACL_DISCONNECTING)
+        if (bts_bt_conn_get_dev_acl_state(&(curr_device->remote)) == IBRT_CONN_ACL_DISCONNECTING)
         {
-            TRACE(2,"(d%x) acl disconnecting not reconnect hfp", curr_device->device_id);
+            DEBUG_INFO(2,"(d%x) acl disconnecting not reconnect hfp", curr_device->device_id);
         }
         else
 #endif // IBRT_UI
@@ -354,15 +352,16 @@ int app_hfp_battery_report(uint8_t level)
     uint8_t i;
     int nRet = 0;
 
-    if (level > 10)
+    if (level>9)
         return -1;
 
+    bthost_cfg_t* bt_host_cfg = bt_host_get_cfg();
     for(i=0; i<BT_DEVICE_NUM; i++)
     {
         chan = app_bt_get_device(i)->hf_channel;
         if (btif_get_hf_chan_state(chan) == BT_HFP_CHAN_STATE_OPEN)
         {
-            if (!besbt_cfg.apple_hf_at_support || btif_hf_is_hf_indicators_support(chan))
+            if (!bt_host_cfg->apple_hf_at_support || btif_hf_is_hf_indicators_support(chan))
             {
                 if (app_bt_get_device(i)->battery_level != level)
                 {
@@ -404,6 +403,8 @@ int app_hfp_battery_report(uint8_t level)
 
 void app_bt_hf_report_batt_level(btif_hf_channel_t* chan_h, uint8_t level)
 {
+    bthost_cfg_t* bt_host_cfg = bt_host_get_cfg();
+
     if (!chan_h || btif_get_hf_chan_state(chan_h) != BT_HFP_CHAN_STATE_OPEN)
     {
         return;
@@ -419,7 +420,7 @@ void app_bt_hf_report_batt_level(btif_hf_channel_t* chan_h, uint8_t level)
     level = level / 10;
     level = level > 9 ? 9 : level;
 
-    if (besbt_cfg.apple_hf_at_support)
+    if (bt_host_cfg->apple_hf_at_support)
     {
         btif_hf_batt_report(chan_h, level); //iphoneaccev battery range 0~9
         return;
@@ -486,8 +487,8 @@ void app_hfp_send_call_hold_request(uint8_t device_id, btif_hf_hold_call_t actio
     if (curr_device)
     {
 #ifdef IBRT_UI
-        if (tws_besaud_is_connected() &&
-            (IBRT_SLAVE == app_tws_get_ibrt_role(&curr_device->remote)))
+        if (bes_bt_tws_besaud_is_connected() &&
+            (IBRT_SLAVE == bts_bt_sink_conn_get_ibrt_role(&curr_device->remote)))
         {
             app_hfp_hold_call_t hfp_hold_call;
             hfp_hold_call.action = action;
@@ -835,10 +836,8 @@ static void hfp_connected_ind_handler(uint8_t device_id, btif_hf_channel_t* chan
 
     bt_audio_event_handler(device_id, APP_BT_AUDIO_EVENT_HFP_SERVICE_CONNECTED, 0);
 
-#if defined(IBRT) && defined(IBRT_UI)
-    app_ibrt_clear_profile_connect_protect(device_id, APP_IBRT_HFP_PROFILE_ID);
-    app_ibrt_clear_profile_disconnect_protect(device_id, APP_IBRT_HFP_PROFILE_ID);
-#endif
+    app_bt_rs_profile_protect_ind(device_id, APP_IBRT_HFP_PROFILE_ID, false, true);
+    app_bt_rs_profile_protect_ind(device_id, APP_IBRT_HFP_PROFILE_ID, false, false);
 
     btif_hf_get_remote_bdaddr(chan, &peer_addr);
     param.p.service_connected.device_id = device_id;
@@ -866,7 +865,7 @@ static void hfp_disconnected_ind_handler(uint8_t device_id, btif_hf_channel_t* c
     struct BT_DEVICE_T *curr_device = app_bt_get_device(device_id);
     uint32_t sco_is_connected = (curr_device->hf_audio_state == BT_HFP_AUDIO_CON);
 
-    TRACE(2,"(d%x) ::HF_EVENT_SERVICE_DISCONNECTED reason=%x\n", device_id, ctx->disc_reason);
+    DEBUG_INFO(2,"(d%x) ::HF_EVENT_SERVICE_DISCONNECTED reason=%x\n", device_id, ctx->disc_reason);
 
     btif_hf_set_negotiated_codec(chan, BT_HFP_SCO_CODEC_CVSD);
     curr_device->hf_conn_flag = 0;
@@ -879,10 +878,8 @@ static void hfp_disconnected_ind_handler(uint8_t device_id, btif_hf_channel_t* c
 
     bt_audio_event_handler(device_id, APP_BT_AUDIO_EVENT_HFP_SERVICE_DISCONNECTED, sco_is_connected);
 
-#if defined(IBRT) && defined(IBRT_UI)
-    app_ibrt_clear_profile_connect_protect(device_id, APP_IBRT_HFP_PROFILE_ID);
-    app_ibrt_clear_profile_disconnect_protect(device_id, APP_IBRT_HFP_PROFILE_ID);
-#endif
+    app_bt_rs_profile_protect_ind(device_id, APP_IBRT_HFP_PROFILE_ID, false, true);
+    app_bt_rs_profile_protect_ind(device_id, APP_IBRT_HFP_PROFILE_ID, false, false);
 
     param.p.service_disconnected.device_id = device_id;
     param.p.service_disconnected.channel   = chan;
@@ -953,7 +950,7 @@ static void hfp_call_ind_handler(uint8_t device_id, btif_hf_channel_t* chan, str
     bt_audio_event_handler(device_id, APP_BT_AUDIO_EVENT_HFP_CALL_IND, prev_hf_call);
     if(prev_hf_call == BT_HFP_CALL_ACTIVE && hfp_current_is_idle_state(device_id))
     {
-        TRACE(2,"d%x%s hungup call", device_id, __func__);
+        DEBUG_INFO(2,"d%x%s hungup call", device_id, __func__);
         bt_audio_event_handler(device_id, APP_BT_AUDIO_EVENT_HUNGUP_ACTIVE_CALL, 0);
     }
 }
@@ -976,13 +973,16 @@ static void hfp_callsetup_ind_handler(uint8_t device_id, btif_hf_channel_t* chan
 
     if(BT_HFP_CALL_SETUP_OUT == ctx->call_setup || BT_HFP_CALL_SETUP_ALERT == ctx->call_setup)
     {
+        //some phones do not support AT+CLCC,and device will wait phone' reply for 3s, so sass switch time out
+#ifndef SASS_ENABLED
         app_hf_send_current_call_at_commond(chan);
         osTimerStart(curr_device->clcc_timer, APP_BT_HFP_GET_CLCC_TIMEOUT);
         DEBUG_INFO(0,"###check virtual call send CLCC");
+#endif
     }
     //call is alert so remember this time
     if(curr_device->hfchan_callSetup == BT_HFP_CALL_SETUP_ALERT) {
-        TRACE(1,"HF CALLSETUP TIME=%d",hal_sys_timer_get());
+        DEBUG_INFO(1,"HF CALLSETUP TIME=%d",hal_sys_timer_get());
         //curr_device->hf_callsetup_alert_time = hal_sys_timer_get();
     }
 
@@ -999,7 +999,7 @@ static void hfp_callsetup_ind_handler(uint8_t device_id, btif_hf_channel_t* chan
     bt_audio_event_handler(device_id, APP_BT_AUDIO_EVENT_HFP_CALLSETUP_IND, prev_hf_callsetup);
     if(prev_hf_callsetup == BT_HFP_CALL_SETUP_NONE && hfp_current_is_idle_state(device_id))
     {
-        TRACE(2,"d%x%s hungup inconming call", device_id, __func__);
+        DEBUG_INFO(2,"d%x%s hungup inconming call", device_id, __func__);
         bt_audio_event_handler(device_id, APP_BT_AUDIO_EVENT_HUNGUP_INCOMING_CALL, 0);
     }
 }
@@ -1061,13 +1061,13 @@ static void hfp_current_call_state_handler(uint8_t device_id, btif_hf_channel_t*
         ret = strstr(curr_device->card_number.number, ctx->call_number);
         if (ret)
         {
-            TRACE(0, "callnumber is card number, virtual_call!!!");
+            DEBUG_INFO(0, "callnumber is card number, virtual_call!!!");
             btif_hf_set_virtual_call_enable(chan);
         }
         ret = strstr(ctx->call_number, curr_device->card_number.number);
         if (ret)
         {
-            TRACE(0, "callnumber is card number 01, virtual_call!!!");
+            DEBUG_INFO(0, "callnumber is card number 01, virtual_call!!!");
             btif_hf_set_virtual_call_enable(chan);
         }
     }
@@ -1195,7 +1195,7 @@ static void hfp_audio_disconnected_handler(uint8_t device_id, btif_hf_channel_t*
        callsetup status will be reported after call rejected or answered. */
     //curr_device->hfchan_callSetup = BT_HFP_CALL_SETUP_NONE;
 
-    bt_audio_event_handler(device_id, APP_BT_AUDIO_EVENT_HFP_SCO_DISCONNECTED, 0);
+    bt_audio_event_handler(device_id, APP_BT_AUDIO_EVENT_HFP_SCO_DISCONNECTED, ctx->disc_reason);
 
     param.p.audio_disconnected.device_id = device_id;
     param.p.audio_disconnected.channel   = chan;
@@ -1258,9 +1258,6 @@ void app_hfp_mute_upstream(uint8_t devId, bool isMute)
 static void app_hfp_audio_closed_delay_resume_ble_adv_timer_cb(void const *n)
 {
 #ifdef __IAG_BLE_INCLUDE__
-#ifdef SDK_WITH_USER_PROGRAM
-    TRACE(0, "BLE_ADV app_hfp_audio_closed_delay_resume_ble_adv_timer_cb");
-#endif
     bes_ble_gap_refresh_adv_state(BLE_ADVERTISING_INTERVAL);
 #endif
 }
@@ -1330,7 +1327,7 @@ void app_hfp_event_callback(uint8_t device_id, btif_hf_channel_t* chan, struct h
     }
 
     struct BT_DEVICE_T* curr_device = app_bt_get_device(device_id);
-    ASSERT(device_id < BT_DEVICE_NUM && curr_device->hf_channel == chan, "hfp device channel must match");
+    ASSERT(device_id < BT_DEVICE_NUM && curr_device->hf_channel == chan, "hfp device channel must match %d %p %p", device_id, curr_device->hf_channel, chan);
 
     DEBUG_INFO(3,"(d%x) %s event %d", device_id, __func__, ctx->event);
     switch(ctx->event) {
@@ -1472,9 +1469,7 @@ void app_hfp_event_callback(uint8_t device_id, btif_hf_channel_t* chan, struct h
 
     hfcall_next_sta_handler(device_id, ctx->event);
 
-#if defined(IBRT)
-    app_tws_ibrt_profile_callback(device_id, BTIF_APP_HFP_PROFILE_ID,(void *)chan, (void *)ctx,&curr_device->remote);
-#endif
+    app_bt_notify_profile_evt_callback(device_id, BTIF_APP_HFP_PROFILE_ID,(void *)chan, (void *)ctx,&curr_device->remote);
 
 #if defined(IBRT)
     if (ctx->event == BTIF_HF_EVENT_SERVICE_MOCK_CONNECTED)
@@ -1687,14 +1682,20 @@ void btapp_hfp_report_speak_gain_handler(void)
     btif_link_mode_t mode = BTIF_BLM_SNIFF_MODE;
     btif_hf_channel_t* chan;
 
-    for(i = 0; i < BT_DEVICE_NUM; i++) {
-        remDev = (btif_remote_device_t *)btif_hf_cmgr_get_remote_device(app_bt_get_device(i)->hf_channel);
+    for(i = 0; i < BT_DEVICE_NUM; i++)
+    {
+        chan = app_bt_get_device(i)->hf_channel;
+        if (!chan)
+        {
+            continue; // If this is marked_as_source, and we dont support AG, its chan may be NULL;
+        }
+
+        remDev = (btif_remote_device_t *)btif_hf_cmgr_get_remote_device(chan);
         if (remDev){
             mode = btif_me_get_current_mode(remDev);
         } else {
             mode = BTIF_BLM_SNIFF_MODE;
         }
-        chan = app_bt_get_device(i)->hf_channel;
         DEBUG_INFO(2,"d%x report hfp volume:%d", i, mode == BTIF_BLM_ACTIVE_MODE);
         if ((btif_get_hf_chan_state(chan) == BT_HFP_CHAN_STATE_OPEN) && (mode == BTIF_BLM_ACTIVE_MODE) &&
              app_bt_audio_get_curr_playing_sco() == i)
@@ -1743,21 +1744,21 @@ void app_hfp_sco_request_handler(uint8_t device_id, const uint8_t *remote)
     if (btif_sco_get_conn_number() >= 1)
     {
         DEBUG_INFO(0,"#User reject sco request!");
-        btif_sco_connect_resp(device_id, 0);
+        bes_bt_sco_response(device_id, 0);
         return;
     }
 #elif defined(IBRT_UI)
     if (btif_sco_get_conn_number() >= 2)
     {
         DEBUG_INFO(0,"#User reject sco request!");
-        btif_sco_connect_resp(device_id, 0);
+        bes_bt_sco_response(device_id, 0);
         return;
     }
 
     if(!app_ui_incoming_sco_req_callback(device_id, (void *)remote))
     {
         DEBUG_INFO(0,"#User reject sco request!");
-        btif_sco_connect_resp(device_id, 0);
+        bes_bt_sco_response(device_id, 0);
         return;
     }
 #endif
@@ -1766,16 +1767,16 @@ void app_hfp_sco_request_handler(uint8_t device_id, const uint8_t *remote)
     switch (accept_result)
     {
         case APP_BT_SCO_ACCEPT_REQUEST:
-            btif_sco_connect_resp(device_id, 1);
+            bes_bt_sco_response(device_id, 1);
             break;
         case APP_BT_SCO_REJECT_REQUEST:
-            btif_sco_connect_resp(device_id, 0);
+            bes_bt_sco_response(device_id, 0);
             break;
         case APP_BT_SCO_LET_UPPER_LAYER_HANDLE:
             DEBUG_WARNING(1, "sco request let upper layer handle");
             break;
         default:
-            btif_sco_connect_resp(device_id, 0);
+            bes_bt_sco_response(device_id, 0);
             break;
     }
 }
@@ -1805,7 +1806,7 @@ void  app_hfp_sco_connected_handler(uint8_t device_id, const uint8_t *remote, ui
     ctx.sco_codec = codec_type;
 
 #ifdef BT_HFP_AG_ROLE
-    if (btif_get_hf_is_ag_role(curr_device->hf_channel))
+    if (btif_hfp_get_role(device_id) == HFP_ROLE_AG)
     {
         app_hfp_ag_event_callback(device_id, curr_device->hf_channel, &ctx);
     }
@@ -1818,6 +1819,7 @@ void  app_hfp_sco_connected_handler(uint8_t device_id, const uint8_t *remote, ui
 
 void app_hfp_sco_connect_fail_handler(uint8_t device_id, const uint8_t *remote, uint8_t status)
 {
+    uint8_t connected_codec = 0xFF;
     struct hfp_context ctx = {0};
     struct BT_DEVICE_T* curr_device = app_bt_get_device(device_id);
     hfp_set_sco_state_param_t set_sco_state = {0};
@@ -1846,6 +1848,7 @@ void app_hfp_sco_connect_fail_handler(uint8_t device_id, const uint8_t *remote, 
     set_sco_state.device_id = device_id;
     set_sco_state.remote = (struct bdaddr_t *)remote;
     set_sco_state.connected = 0;
+    set_sco_state.connected_codec = &connected_codec;
     btif_hf_set_sco_path_status(&set_sco_state);
 
     // report user sco info
@@ -1854,7 +1857,7 @@ void app_hfp_sco_connect_fail_handler(uint8_t device_id, const uint8_t *remote, 
     memcpy(&ctx.remote_dev_bdaddr.address, remote, 6);
     ctx.sco_con_fail_reason = status;
 #ifdef BT_HFP_AG_ROLE
-    if (btif_get_hf_is_ag_role(curr_device->hf_channel))
+    if (btif_hfp_get_role(device_id) == HFP_ROLE_AG)
     {
         app_hfp_ag_event_callback(device_id, curr_device->hf_channel, &ctx);
     }
@@ -1865,8 +1868,9 @@ void app_hfp_sco_connect_fail_handler(uint8_t device_id, const uint8_t *remote, 
     }
 }
 
-void app_hfp_sco_disconnected_handler(uint8_t device_id, const uint8_t *remote, uint16_t conn_hdl)
+void app_hfp_sco_disconnected_handler(uint8_t device_id, const uint8_t *remote, uint16_t conn_hdl, uint8_t reason)
 {
+    uint8_t connected_codec = 0xFF;
     struct hfp_context ctx = {0};
     struct BT_DEVICE_T* curr_device = app_bt_get_device(device_id);
     hfp_set_sco_state_param_t set_sco_state = {0};
@@ -1880,14 +1884,16 @@ void app_hfp_sco_disconnected_handler(uint8_t device_id, const uint8_t *remote, 
     set_sco_state.device_id = device_id;
     set_sco_state.remote = (struct bdaddr_t *)remote;
     set_sco_state.connected = 0;
+    set_sco_state.connected_codec = &connected_codec;
     btif_hf_set_sco_path_status(&set_sco_state);
 
     // report user sco info
     ctx.event = BTIF_HF_EVENT_AUDIO_DISCONNECTED;
     ctx.status = BT_STS_SUCCESS;
+    ctx.disc_reason = reason;
     memcpy(&ctx.remote_dev_bdaddr.address, remote, 6);
 #ifdef BT_HFP_AG_ROLE
-    if (btif_get_hf_is_ag_role(curr_device->hf_channel))
+    if (btif_hfp_get_role(device_id) == HFP_ROLE_AG)
     {
         app_hfp_ag_event_callback(device_id, curr_device->hf_channel, &ctx);
     }
@@ -1919,19 +1925,16 @@ void app_hfp_sco_data_rx_handler(uint8_t dev_id, uint16_t sco_hdl, uint8_t ps_fl
 }
 
 #ifdef IBRT
-#if defined(IBRT_UI)
-extern "C" bool app_ibrt_conn_is_ibrt_connected(const bt_bdaddr_t *addr);
-#endif
 
 static bool app_hfp_is_current_ibrt_slave_role(void *addr)
 {
-    if(app_tws_ibrt_tws_link_connected())
+    if(bts_tws_if_is_tws_link_connected())
     {
         if (
 #if defined(IBRT_UI)
-            app_ibrt_conn_is_ibrt_connected((bt_bdaddr_t *)addr) &&
+            bts_ibrt_conn_is_ibrt_connected((bt_bdaddr_t *)addr) &&
 #endif
-            app_tws_get_ibrt_role((bt_bdaddr_t *)addr) == 1)
+            bts_bt_sink_conn_get_ibrt_role((bt_bdaddr_t *)addr) == 1)
         {
             DEBUG_INFO(0,"app_hfp_is_current_ibrt_slave_role: current_role=IBRT_SLAVE");
             return true;
@@ -1949,35 +1952,37 @@ static bool app_hfp_is_current_ibrt_slave_role(void *addr)
 
 static bool g_hfp_is_inited = false;
 
-void app_hfp_init(void)
+void app_hfp_common_init(void)
 {
-#ifdef IBRT
-    btif_hfp_register_peer_sco_codec_receive_handler(app_hfp_receive_peer_sco_codec);
-#endif
-
-    btif_hfp_initialize();
-
-#ifdef IBRT
-    btif_register_tws_current_ibrt_slave_role_callback(app_hfp_is_current_ibrt_slave_role);
-#endif
-
     if (g_hfp_is_inited)
     {
         return;
     }
-
     g_hfp_is_inited = true;
 
-    if (besbt_cfg.bt_sink_enable)
+    for (int i = 0; i < BT_DEVICE_NUM; i += 1)
     {
-        for (uint8_t i = 0; i < BT_DEVICE_NUM; i++) {
+        btif_hf_init_channel(btif_hfp_get_channel(i));
+    }
+}
+
+void app_hfp_init(void)
+{
+#ifdef IBRT
+    btif_hfp_register_peer_sco_codec_receive_handler(app_hfp_receive_peer_sco_codec);
+    btif_register_tws_current_ibrt_slave_role_callback(app_hfp_is_current_ibrt_slave_role);
+#endif
+
+    bthost_cfg_t* bt_host_cfg = bt_host_get_cfg();
+    if (bt_host_cfg->bt_sink_enable)
+    {
+        btif_hfp_initialize();
+        app_hfp_common_init();
+        for (uint8_t i = 0; i < BT_DEVICE_NUM; i++)
+        {
             struct BT_DEVICE_T* curr_device = app_bt_get_device(i);
-            curr_device->hf_channel = btif_hf_alloc_channel();
+            curr_device->hf_channel = btif_hfp_get_channel(i);
             curr_device->profile_mgr.chan = curr_device->hf_channel;
-            if (!curr_device->hf_channel) {
-                ASSERT(0, "Serious error: cannot alloc hf channel\n");
-            }
-            btif_hf_init_channel(curr_device->hf_channel);
             curr_device->hfchan_call = 0;
             curr_device->hfchan_callSetup = 0;
             curr_device->hf_callheld = 0;
@@ -2060,14 +2065,6 @@ void app_pts_hf_acs_bi_13_i_set_disable(void)
     bt_drv_reg_op_set_ibrt_auto_accept_sco(1);
 }
 
-void app_pts_hf_acs_bv_09_i_set_enable(void)
-{
-    besbt_cfg.hfp_hf_pts_acs_bv_09_i = true;
-}
-void app_pts_hf_acs_bv_09_i_set_disable(void)
-{
-    besbt_cfg.hfp_hf_pts_acs_bv_09_i = false;
-}
 void app_pts_hf_create_service_link(bt_bdaddr_t *btaddr)
 {
     btif_hf_create_service_link(btaddr);
@@ -2313,11 +2310,11 @@ bool app_ibrt_if_is_hfp_status_sync_from_master(uint8_t deviceId)
     struct BT_DEVICE_T *curr_device = app_bt_get_device(deviceId);
     if (curr_device && curr_device->acl_is_connected)
     {
-        if (tws_besaud_is_connected() &&
-            IBRT_SLAVE == app_tws_get_ibrt_role(&curr_device->remote))
+        if (bes_bt_tws_besaud_is_connected() &&
+            IBRT_SLAVE == bts_bt_sink_conn_get_ibrt_role(&curr_device->remote))
         {
             ibrt_mobile_info_t* mobileInfo =
-                app_ibrt_conn_get_mobile_info_by_addr(&curr_device->remote);
+                bts_bt_sink_conn_get_mobile_info_by_addr(&curr_device->remote);
             if (mobileInfo && (mobileInfo->is_waiting_for_hfp_status_from_master))
             {
                 return false;
@@ -2335,7 +2332,7 @@ void app_hfp_restore_master_local_volume(void)
     if (BT_DEVICE_INVALID_ID != curr_sco_device)
     {
         struct BT_DEVICE_T *curr_device = app_bt_get_device(curr_sco_device);
-        if (app_tws_ibrt_mobile_link_connected(&curr_device->remote)
+        if (bts_bt_conn_dev_acl_link_connected(&curr_device->remote)
            && app_audio_adm_call_stream_is_active(curr_sco_device))
         {
             uint8_t localHfpVol = hfp_volume_local_get((enum BT_DEVICE_ID_T)curr_sco_device);
@@ -2369,6 +2366,11 @@ uint8_t btapp_hfp_need_mute(void)
 bool btapp_hfp_mic_need_skip_frame(void)
 {
     return false;
+}
+
+uint8_t hfp_volume_local_get(int id)
+{
+    return 0;
 }
 
 void hfp_volume_local_set(int id, uint8_t vol)

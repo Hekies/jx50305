@@ -24,8 +24,9 @@ typedef struct {
     uint32_t cuur_buf_pos;
 }audio_test_pcmpatten_t;
 
+#ifdef SDK_WITH_USER_PROGRAM
 int set_audioloop(bool on, enum APP_SYSFREQ_FREQ_T freq,uint8_t loop);
-
+#endif
 int app_factorymode_audioloop(bool on, enum APP_SYSFREQ_FREQ_T freq);
 
 int app_factorymode_output_pcmpatten(audio_test_pcmpatten_t *pcmpatten, uint8_t *buf, uint32_t len);

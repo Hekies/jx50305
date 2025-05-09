@@ -6,21 +6,19 @@ obj_cpp := $(patsubst $(cur_dir)%,%,$(wildcard $(cur_dir)src/*.cpp))
 
 src_obj := $(obj_c:.c=.o) $(obj_s:.S=.o) $(obj_cpp:.cpp=.o)
 
-OTA_LIB_NAME := lib_ota
+GEN_LIB_NAME := lib_ota
 
 ifeq ($(IBRT), 1)
-OTA_LIB_NAME := $(OTA_LIB_NAME)_ibrt
+GEN_LIB_NAME := $(GEN_LIB_NAME)_ibrt
 else
-OTA_LIB_NAME := $(OTA_LIB_NAME)_stereo
+GEN_LIB_NAME := $(GEN_LIB_NAME)_stereo
 endif
 
-ifeq ($(BLE), 1)
-OTA_LIB_NAME := $(OTA_LIB_NAME)_ble
-endif
+root_dir := $(abspath $(dir $(realpath $(firstword $(MAKEFILE_LIST))))/..)
+sinclude $(root_dir)/config/lib.mk
+$(GEN_LIB_NAME)-y := $(src_obj)
 
-$(OTA_LIB_NAME)-y := $(src_obj)
-
-obj-y += $(OTA_LIB_NAME).a
+obj-y += $(GEN_LIB_NAME).a
 
 export WIN_PLAT := n
 ifeq ($(OS),Windows_NT)
@@ -62,7 +60,7 @@ subdir-ccflags-y += \
     -Iservices/ota/bes_ota/inc \
     -Iservices/audio_bt \
     -Iutils/boot_struct \
-    -Iutils/crc32 \
+    -Iutils/crc \
     -Iutils/hwtimer_list \
     -Iutils/heap \
     -Iutils/cqueue \
@@ -90,6 +88,5 @@ endif
 subdir-ccflags-y += -Iservices/ota/ai_ota
 #endif
 
-ifeq ($(SDK_WITH_USER_PROGRAM),1)
-ccflags-y += -Iapps/user/ux/ux_app
-endif
+subdir-ccflags-y += \
+    -Iapps/user/ux/ux_app

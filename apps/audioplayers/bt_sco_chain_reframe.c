@@ -32,13 +32,8 @@
 // #define ASSERT_QUEUE_STATUS
 // #define BT_SCO_CHAIN_REFRAME_AUDIO_DUMP
 
-#define _MIPS_LOG(str, ...)        TR_CRITICAL(TR_MOD(AUD), str, ##__VA_ARGS__)
-#define BT_SCO_CHAIN_LOG_I(str, ...)        TR_INFO(TR_MOD(AUD), "[BT_SCO_CHAIN]" str, ##__VA_ARGS__)
 #if defined(_REFRAME_DEBUG)
-#define BT_SCO_CHAIN_LOG_D(str, ...)        TR_DEBUG(TR_MOD(AUD), "[BT_SCO_CHAIN]" str, ##__VA_ARGS__)
 static uint32_t g_debug_index = 0;
-#else
-#define BT_SCO_CHAIN_LOG_D(str, ...)
 #endif
 
 #define SAMPLE_RATE             (16000)
@@ -150,7 +145,7 @@ static int32_t _write_input_queue(_PCM_T *pcm_buf[], uint32_t frame_len)
     ASSERT(g_in_queue_len + frame_len <= QUEUE_BUF_PCM_NUM, "[%s] queue overflow!", __func__);
 #else
     if (g_in_queue_len + frame_len > QUEUE_BUF_PCM_NUM) {
-        TRACE(0, "[%s] WARNING: queue overflow!", __func__);
+        AUDIOPLAYERS_TRACE(0, "[%s] WARNING: queue overflow!", __func__);
         return -1;
     }
 #endif
@@ -162,7 +157,7 @@ static int32_t _write_input_queue(_PCM_T *pcm_buf[], uint32_t frame_len)
     g_in_queue_len += frame_len;
     _reframe_unlock();
 
-    BT_SCO_CHAIN_LOG_D("[%s] Size: %d", __func__, g_in_queue_len);
+    AUDIOPLAYERS_TRACE(0,"[%s] Size: %d", __func__, g_in_queue_len);
 
     return 0;
 }
@@ -186,7 +181,7 @@ static int32_t _read_input_queue(_PCM_T *pcm_buf[], uint32_t frame_len)
     }
     _reframe_unlock();
 
-    BT_SCO_CHAIN_LOG_D("[%s] Size: %d", __func__, g_in_queue_len);
+    AUDIOPLAYERS_TRACE(0,"[%s] Size: %d", __func__, g_in_queue_len);
 
     return ret;
 }
@@ -197,7 +192,7 @@ static int32_t _write_output_queue(_PCM_T *pcm_buf, uint32_t frame_len)
     ASSERT(g_out_queue_len + frame_len <= QUEUE_BUF_PCM_NUM, "[%s] queue overflow!", __func__);
 #else
     if (g_out_queue_len + frame_len > QUEUE_BUF_PCM_NUM) {
-        TRACE(0, "[%s] WARNING: queue overflow!", __func__);
+        AUDIOPLAYERS_TRACE(0, "[%s] WARNING: queue overflow!", __func__);
         return -1;
     }
 #endif
@@ -207,7 +202,7 @@ static int32_t _write_output_queue(_PCM_T *pcm_buf, uint32_t frame_len)
     g_out_queue_len += frame_len;
     _reframe_unlock();
 
-    BT_SCO_CHAIN_LOG_D("[%s] Size: %d", __func__, g_out_queue_len);
+    AUDIOPLAYERS_TRACE(0,"[%s] Size: %d", __func__, g_out_queue_len);
 
     return 0;
 }
@@ -218,7 +213,7 @@ static int32_t _read_output_queue(_PCM_T *pcm_buf, uint32_t frame_len)
     ASSERT(g_out_queue_len >= frame_len, "[%s] queue underflow! Try to increase PRE_CACHE_OUT_PCM(+ IO_FRAME_LEN)", __func__);
 #else
     if (g_out_queue_len < frame_len) {
-        TRACE(0, "[%s] WARNING: queue underflow! Try to increase PRE_CACHE_OUT_PCM(+ IO_FRAME_LEN)", __func__);
+        AUDIOPLAYERS_TRACE(0, "[%s] WARNING: queue underflow! Try to increase PRE_CACHE_OUT_PCM(+ IO_FRAME_LEN)", __func__);
         speech_set_pcm(pcm_buf, 0, frame_len);
         return -1;
     }
@@ -230,7 +225,7 @@ static int32_t _read_output_queue(_PCM_T *pcm_buf, uint32_t frame_len)
     g_out_queue_len -= frame_len;
     _reframe_unlock();
 
-    BT_SCO_CHAIN_LOG_D("[%s] Size: %d", __func__, g_out_queue_len);
+    AUDIOPLAYERS_TRACE(0,"[%s] Size: %d", __func__, g_out_queue_len);
 
     return 0;
 }
@@ -266,15 +261,15 @@ static void _reframe_thread(void const *argument)
         evt = osSignalWait(0x0, osWaitForever);
         signals = evt.value.signals;
         
-        // BT_SCO_CHAIN_LOG_D("[%s] status = %x, signals = %d", __func__, evt.status, evt.value.signals);
+        // AUDIOPLAYERS_TRACE(0,"[%s] status = %x, signals = %d", __func__, evt.status, evt.value.signals);
 
         if (evt.status == osEventSignal) {
-            // BT_SCO_CHAIN_LOG_D("signal = %ld", signals);
+            // AUDIOPLAYERS_TRACE(0,"signal = %ld", signals);
             if (signals & (1 << REFRAME_SIGNAL_WRITE)) {
                 while (1) {
                     if (!_read_input_queue(g_process_buf, PROCESS_FRAME_LEN) &&
                         (_get_out_pcm_data_len() + PROCESS_FRAME_LEN <=  QUEUE_BUF_PCM_NUM)) {
-                        BT_SCO_CHAIN_LOG_D("RUN Start ...");
+                        AUDIOPLAYERS_TRACE(0,"RUN Start ...");
 #if defined(_CALCULATE_MIPS)
                         calculate_mips_run_start(false);
 #endif
@@ -317,7 +312,7 @@ static void _reframe_thread(void const *argument)
                         break;
                     }
                 }
-                BT_SCO_CHAIN_LOG_D("RUN End ...");
+                AUDIOPLAYERS_TRACE(0,"RUN End ...");
             }
         } else {
             ASSERT(0, "[%s] ERROR: evt.status = %d", __func__, evt.status);
@@ -331,7 +326,7 @@ int32_t bt_sco_chain_reframe_open(uint32_t tx_sample_rate, uint32_t tx_frame_len
     ASSERT(tx_sample_rate == SAMPLE_RATE, "[%s] tx_sample_rate(%d) != SAMPLE_RATE", __func__, tx_sample_rate);
     ASSERT(tx_frame_len == IO_FRAME_LEN, "[%s] tx_frame_len(%d) != IO_FRAME_LEN", __func__, tx_frame_len);
 
-    BT_SCO_CHAIN_LOG_I("[%s] ...", __func__);
+    AUDIOPLAYERS_TRACE(0,"[%s] ...", __func__);
 
 #if defined(SCO_CP_ACCEL)
     sco_cp_init(PROCESS_FRAME_LEN, REFRAME_CHANNEL_QTY);
@@ -374,7 +369,7 @@ int32_t bt_sco_chain_reframe_open(uint32_t tx_sample_rate, uint32_t tx_frame_len
 
 int32_t bt_sco_chain_reframe_close(void)
 {
-    BT_SCO_CHAIN_LOG_I("[%s] ...", __func__);
+    AUDIOPLAYERS_TRACE(0,"[%s] ...", __func__);
 
 #if defined(_CALCULATE_MIPS)
     calculate_mips_destroy();
@@ -415,7 +410,7 @@ int32_t bt_sco_chain_reframe_tx_process(void *in_buf[], uint32_t frame_len, void
     ASSERT(out_buf != NULL, "[%s] out_buf == NULL", __func__);
 
 #if defined(_REFRAME_DEBUG)
-    BT_SCO_CHAIN_LOG_D("[REFRAME] %d: frame_len = %d", g_debug_index++, frame_len);
+    AUDIOPLAYERS_TRACE(0,"[REFRAME] %d: frame_len = %d", g_debug_index++, frame_len);
 #endif
 
 #if 1
@@ -454,7 +449,7 @@ static void calculate_mips_create(void)
     ASSERT(create_flag == 0, "[%s] calculate mips has been created", __func__);
 
     cpu_freq = hal_sys_timer_calc_cpu_freq(100, 0) / 1000000;
-    _MIPS_LOG("[%s] sys freq calc : %d M", __func__, cpu_freq);
+    AUDIOPLAYERS_TRACE(0,"[%s] sys freq calc : %d M", __func__, cpu_freq);
 
     mips_log_cnt = 0;
 
@@ -487,9 +482,9 @@ static void calculate_mips_run_end(bool cp)
 
         used_mips = used_us * cpu_freq / period_us;
 
-        // TRACE(0, "[%s] CP: Usage: %d / %d (us).", __func__, used_us, period_us);
+        // AUDIOPLAYERS_TRACE(0, "[%s] CP: Usage: %d / %d (us).", __func__, used_us, period_us);
         if (mips_log_cnt == MIPS_LOG_PRINT_MS / ((PROCESS_FRAME_LEN * 1000) /SAMPLE_RATE)) {
-            _MIPS_LOG("[%s] CP: Usage: %d (MIPS).", __func__, used_mips);
+            AUDIOPLAYERS_TRACE(0,"[%s] CP: Usage: %d (MIPS).", __func__, used_mips);
             mips_log_cnt = 0;
         }
     } else {
@@ -497,9 +492,9 @@ static void calculate_mips_run_end(bool cp)
 
         used_mips = used_us * cpu_freq / period_us;
 
-        // TRACE(0, "[%s] Main: Usage: %d / %d (us).", __func__, used_us, period_us);
+        // AUDIOPLAYERS_TRACE(0, "[%s] Main: Usage: %d / %d (us).", __func__, used_us, period_us);
         if (mips_log_cnt == MIPS_LOG_PRINT_MS / ((PROCESS_FRAME_LEN * 1000) /SAMPLE_RATE) ) {
-            _MIPS_LOG("[%s] Main: Usage: %d (MIPS).", __func__, used_mips);
+            AUDIOPLAYERS_TRACE(0,"[%s] Main: Usage: %d (MIPS).", __func__, used_mips);
             mips_log_cnt = 0;
         }  
     }

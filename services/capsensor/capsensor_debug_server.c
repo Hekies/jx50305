@@ -30,25 +30,25 @@
 #if defined(CHIP_SUBSYS_SENS)
 void app_send_spp_capsensor_test_data(uint8_t * ptr, uint16_t len)
 {
-    //TRACE(2, "%s  send capsensor test %d", __func__, len);
+    //CAPSENSOR_TRACE(2, "%s  send capsensor test %d", __func__, len);
     app_core_bridge_send_cmd(MCU_SENSOR_HUB_TASK_CMD_SPP_CAPSENSOR_TEST, ptr, len);
 }
 
 static void app_sensor_hub_spp_capsensor_test_cmd_received_handler(uint8_t* ptr, uint16_t len)
 {
-    //TRACE(2, "%s receive sensor hub data len %d", __func__, len);
+    //CAPSENSOR_TRACE(2, "%s receive sensor hub data len %d", __func__, len);
     capsensor_check_mem_data_flag_set(ptr);
 }
 
 static void app_sensor_hub_spp_transmit_capsensor_test_cmd_handler(uint8_t* ptr, uint16_t len)
 {
-    //TRACE(2, "%s len %d", __func__, len);
+    //CAPSENSOR_TRACE(2, "%s len %d", __func__, len);
     app_core_bridge_send_data_without_waiting_rsp(MCU_SENSOR_HUB_TASK_CMD_SPP_CAPSENSOR_TEST, ptr, len);
 }
 
 static void app_sensor_hub_spp_capsensor_test_tx_done_handler(uint16_t cmdCode, uint8_t* ptr, uint16_t len)
 {
-    //TRACE(2, "%s cmdCode 0x%x", __func__, cmdCode);
+    //CAPSENSOR_TRACE(2, "%s cmdCode 0x%x", __func__, cmdCode);
 }
 
 CORE_BRIDGE_TASK_COMMAND_TO_ADD(MCU_SENSOR_HUB_TASK_CMD_SPP_CAPSENSOR_TEST,
@@ -72,13 +72,13 @@ static uint32_t capsensor_dump_flag = false;
 
 void capsensor_check_mem_data_flag_set(uint8_t* data)
 {
-    TRACE(1, "receive capsensor set dump flag %d", *data);
+    CAPSENSOR_TRACE(1, "receive capsensor set dump flag %d", *data);
     capsensor_dump_flag = *data;
 }
 
 void spp_server_recv_data_callback(uint8_t *data, uint16_t data_len)
 {
-    // TRACE(0, "spp_server_recv_data_callback");
+    // CAPSENSOR_TRACE(0, "spp_server_recv_data_callback");
     if(data_len < 16)
     {
         return;
@@ -113,7 +113,7 @@ void capsensor_spp_send_data(uint8_t *data, uint16_t data_len)
 #endif
 }
 
-static uint32_t chan_and_data[CAP_CHNUM*2+13] = {0};
+static uint32_t chan_and_data[CAP_CHNUM*2+18] = {0};
 void capsensor_check_mem_data(struct capsensor_sample_data * data, int len, uint8_t m_touch_event, int16_t* m_touch_pos)
 {
     uint8_t i = 0;
@@ -148,6 +148,9 @@ void capsensor_check_mem_data(struct capsensor_sample_data * data, int len, uint
 #endif
     }
 
+    int capsensor_diff[5] = {0};
+    capsensor_get_diff(&capsensor_diff[0], &capsensor_diff[1], &capsensor_diff[2], &capsensor_diff[3], &capsensor_diff[4]);
+
     chan_and_data[CAP_CHNUM*2 + 5] = m_touch_event;
     chan_and_data[CAP_CHNUM*2 + 6] = m_touch_pos[0];
     chan_and_data[CAP_CHNUM*2 + 7] = m_touch_pos[1];
@@ -156,23 +159,28 @@ void capsensor_check_mem_data(struct capsensor_sample_data * data, int len, uint
     chan_and_data[CAP_CHNUM*2 + 10] = m_touch_pos[4];
     chan_and_data[CAP_CHNUM*2 + 11] = m_touch_pos[5];
     chan_and_data[CAP_CHNUM*2 + 12] = m_touch_pos[6];
+    chan_and_data[CAP_CHNUM*2 + 13] = capsensor_diff[0];
+    chan_and_data[CAP_CHNUM*2 + 14] = capsensor_diff[1];
+    chan_and_data[CAP_CHNUM*2 + 15] = capsensor_diff[2];
+    chan_and_data[CAP_CHNUM*2 + 16] = capsensor_diff[3];
+    chan_and_data[CAP_CHNUM*2 + 17] = capsensor_diff[4];
 
     // for(i = 0; i < CAP_CHNUM*2+13; i++)
     // {
-    //     TRACE(0, "chan_and_data[%d]=%d", i, chan_and_data[i]);
+    //     CAPSENSOR_TRACE(0, "chan_and_data[%d]=%d", i, chan_and_data[i]);
     // }
 
     if(capsensor_dump_flag)
     {
-        // TRACE(0, "capsensor_dump_flag =1, app_tota_send_data");
-        capsensor_spp_send_data((uint8_t *)chan_and_data, CAP_CHNUM*8 + 52);
+        // CAPSENSOR_TRACE(0, "capsensor_dump_flag =1, app_tota_send_data");
+        capsensor_spp_send_data((uint8_t *)chan_and_data, CAP_CHNUM*8 + 72);
     }
 }
 
 void app_spp_capsensor_server(void)
 {
     app_spp_server_init(&app_spp_server_cb);
-    TRACE(0, "app_spp_server_init success");
+    CAPSENSOR_TRACE(0, "app_spp_server_init success");
 }
 
 #endif

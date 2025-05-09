@@ -35,7 +35,7 @@ static void gpu_test_thread(void const *argument)
     gpu_test();
     while(1){
 
-        TRACE(3,"gpu test thread\n");
+        DRIVERS_TRACE(3,"gpu test thread\n");
         osDelay(1000);
     }
 }
@@ -48,7 +48,7 @@ static int start_gpu_test(void)
     thread_tid = osThreadCreate(osThread(gpu_test_thread), NULL);
 
     if (thread_tid == NULL)  {
-        TRACE(0,"Failed to Create gpu test thread\n");
+        DRIVERS_TRACE(0,"Failed to Create gpu test thread\n");
         return 0;
     }
     return 0;
@@ -60,7 +60,7 @@ static void lcdc_test_thread(void const *argument)
 {
     fb_lcdc_test();
     while(1){
-        TRACE(3,"lcdc test thread\n");
+        DRIVERS_TRACE(3,"lcdc test thread\n");
         osDelay(1000);
     }
 }
@@ -73,7 +73,7 @@ static int start_lcdc_test(void)
     thread_tid = osThreadCreate(osThread(lcdc_test_thread), NULL);
 
     if (thread_tid == NULL)  {
-        TRACE(0,"Failed to Create lcdc test thread\n");
+        DRIVERS_TRACE(0,"Failed to Create lcdc test thread\n");
         return 0;
     }
     return 0;
@@ -86,7 +86,7 @@ static void dma2d_test_thread(void const *argument)
 {
     fb_dma2d_test();
     while(1){
-        TRACE(3,"dma2d test thread\n");
+        DRIVERS_TRACE(3,"dma2d test thread\n");
         osDelay(2000);
     }
 }
@@ -99,7 +99,7 @@ static int start_dma2d_test(void)
     thread_tid = osThreadCreate(osThread(dma2d_test_thread), NULL);
 
     if (thread_tid == NULL)  {
-        TRACE(0,"Failed to Create dma2d test thread\n");
+        DRIVERS_TRACE(0,"Failed to Create dma2d test thread\n");
         return 0;
     }
     return 0;
@@ -121,7 +121,7 @@ int gra_test_main(void)
     osDelay(100);
     start_dma2d_test();
     while(1){
-        TRACE(3, "%s %d ", __func__, __LINE__);
+        DRIVERS_TRACE(3, "%s %d ", __func__, __LINE__);
         osDelay(1000);
     }
 

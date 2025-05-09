@@ -62,7 +62,7 @@ uint8_t tota_ble_get_conidx(void);
 
 /**/
 bool app_tota_send(uint8_t * pdata, uint16_t dataLen, APP_TOTA_CMD_CODE_E opCode );
-bool app_tota_send_data(APP_TOTA_CMD_CODE_E opCode, uint8_t * data, uint32_t dataLen);
+bool app_tota_v2_send_data(APP_TOTA_CMD_CODE_E opCode, uint8_t * data, uint32_t dataLen);
 bool app_tota_send_rsp(APP_TOTA_CMD_CODE_E rsp_opCode, APP_TOTA_CMD_RET_STATUS_E rsp_status, uint8_t * pdata, uint16_t dataLen);
 
 void tota_printf(const char * format, ...);

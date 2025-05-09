@@ -61,7 +61,7 @@ typedef void (*pacc_cb_chan_capa_record_value_evt)(uint8_t con_lid, uint8_t num_
                                                    uint32_t channel_type, const pacs_chan_capa_desc_u *p_desc, uint16_t err_code);
 /// Callback for pacc pref aud cfg value received or read
 typedef void (*pacc_cb_pref_aud_cfg_record_value_evt)(uint8_t con_lid, uint8_t num_record, uint8_t record_lid,
-                                                      uint16_t use_case_id, const pacs_pref_aud_cfg_ptr_t *p_pref_aud_cfg, uint16_t err_code);
+                                                      uint16_t use_case_id, const pacs_pref_aud_cfg_data_set_ptr_t *p_pref_aud_cfg, uint16_t err_code);
 /// Callback for pacc pac set record value received or read
 typedef void (*pacc_cb_pac_record_value_evt)(uint8_t con_lid, uint8_t direction, uint8_t pac_lid, uint8_t num_record,
                                              uint8_t rec_lid, const pacc_pac_set_record_t *pac_record, uint16_t err_code);

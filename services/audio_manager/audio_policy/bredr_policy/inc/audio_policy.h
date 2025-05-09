@@ -217,6 +217,8 @@ bool app_bt_audio_both_profile_exchanged(void);
 
 bool app_bt_audio_handle_peer_focus_info(uint8_t *buff, uint16_t length);
 
+bool app_bt_audio_handle_peer_focus_info_rsp(uint8_t *buff, uint16_t length);
+
 uint8 app_bt_audio_a2dp_close_req_allow(uint8_t device_id);
 
 void app_bt_audio_switch_a2dp_cmp_cb_init(void (*a2dp_switch_cb)(uint8_t device_id));

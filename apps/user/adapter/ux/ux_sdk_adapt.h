@@ -4,6 +4,7 @@
 #include <stdio.h>
 #include "app_tws_ibrt.h"
 #include "app_ibrt_middleware.h"
+#include "bts_core_type.h"
 
 #ifdef __cplusplus
 extern "C" {

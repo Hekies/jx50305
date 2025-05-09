@@ -129,6 +129,31 @@ void app_ble_wireless_trans_cli_register_callback(void *callback);
 uint8_t app_ble_wireless_trans_cli_send_attr0_data_handler(uint16_t connhdl, const uint8_t *value, uint16_t len);
 #endif
 
+#ifdef BLE_WIFI_SRV_ENABLED
+typedef struct {
+    uint8_t event;
+    uint8_t conidx;
+    uint8_t* data;
+    uint16_t len;
+} __attribute__((packed)) ble_wifi_param_u;
+
+enum BLE_WIFI_EVENT_TYPE_E
+{
+    BLE_WIFI_SRV_CONN = 1,
+
+    BLE_WIFI_SRV_DISCONN,
+    BLE_WIFI_SRV_MTU,
+    BLE_WIFI_SRV_RX,
+    BLE_WIFI_SRV_SENDDONE,
+    BLE_WIFI_SRV_EVENT_NUM,
+};
+
+typedef void(*ble_wifi_event_cb)(ble_wifi_param_u *para_p);
+void bes_ble_wifi_srv_register_event_cb(ble_wifi_event_cb callback);
+void bes_ble_wifi_srv_send_data_via_notification(uint8_t conidx, uint8_t *data, uint16_t len);
+#endif
+
+
 #ifdef __cplusplus
 }
 #endif

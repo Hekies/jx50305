@@ -44,8 +44,6 @@ bool bt_is_in_pairing_mode(void);
 bool bt_enter_bt_pair_is_allowed(void);
 TWS_ROLE_TYPE_T bt_get_tws_role(void);
 btif_connection_role_t bt_get_local_tws_role(void);
-bool bt_ibrt_conn_is_ibrt_master(const bt_bdaddr_t* addr);
-bool bt_ibrt_conn_is_ibrt_slave(const bt_bdaddr_t* addr);
 bool bt_get_ibrt_conn_is_slave_for_a2dp(void);
 bool bt_get_ibrt_is_role_switch_on(void);
 BT_STATUS_TYPE_T bt_get_bt_status(void);
@@ -95,7 +93,9 @@ void bt_change_mode(bool connect_type);
 void bt_choice_mobile_connect(const bt_bdaddr_t* bt_addr, uint8_t try_count);
 void bt_disconnet_moblie_device(const bt_bdaddr_t* remote_addr);
 void bt_update_battery_level(uint8_t level);
+#ifndef PRODUCT_PM136
 bool bt_get_ble_gatt_connect(void);
+#endif
 bool bt_is_a2dp_connected_already(void);
 bool bt_is_hfp_connected_already(void);
 uint8_t bt_a2dp_volume_get(void);
@@ -110,8 +110,8 @@ int bt_ibrt_nvrecord_get_mobile_record(void);
 uint8_t ux_bt_at_get_mobile_record(void);
 void ux_bt_at_get_mobile_address(uint8_t num, bt_bdaddr_t *address);
 void bt_hfp_send_at_cmd(const char *cmd);
-bool bt_get_ble_condix_connect(uint8_t condix);
 #ifndef PRODUCT_PM136
+bool bt_get_ble_condix_connect(uint8_t condix);
 bool bt_get_sync_audio_mismatch_onprocess_flag(void);
 #endif
 #ifdef SDK_WITH_USER_PROGRAM

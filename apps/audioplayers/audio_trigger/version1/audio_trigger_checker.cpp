@@ -9,6 +9,10 @@
 #include "a2dp_decoder.h"
 #if defined(IBRT)
 #include "app_ibrt_internal.h"
+#include "bts_tws_if.h"
+#if defined(BT_SVC_MODULE_IBRT_ENABLED)
+#include "bts_ibrt_tws_switch.h"
+#endif
 #endif
 
 #define APP_BT_STREAM_TRIGGER_TIMEROUT (2000)
@@ -26,19 +30,19 @@ osTimerId app_bt_stream_trigger_timeout_id = NULL;
 
 static void app_bt_stream_trigger_timeout_cb(void const *n)
 {
-    TRACE_AUD_STREAM_I("[STRM_TRIG][CHK]timeout_cb\n");
+    AUDIOPLAYERS_TRACE(0,"[STRM_TRIG][CHK]timeout_cb\n");
     a2dp_audio_retrigger_set_on_process(false);
     app_sysfreq_req(APP_SYSFREQ_USER_TRIGGER, APP_SYSFREQ_32K);
     if (app_bt_stream_isrun(APP_BT_STREAM_A2DP_SBC)){
-        TRACE_AUD_STREAM_I("[STRM_TRIG][CHK]-->A2DP_SBC\n");
+        AUDIOPLAYERS_TRACE(0,"[STRM_TRIG][CHK]-->A2DP_SBC\n");
 #if defined(IBRT)
-        app_tws_ibrt_request_modify_tws_bandwidth(TWS_TIMING_CONTROL_USER_FAST_COMMUNICATION, false);
+        bts_tws_if_request_modify_tws_bandwidth(TWS_TIMING_CONTROL_USER_FAST_COMMUNICATION, false);
         app_ibrt_if_force_audio_retrigger(RETRIGGER_BY_TRIGGER_FAIL);
 #else
         app_audio_sendrequest_param(APP_BT_STREAM_A2DP_SBC, (uint8_t)APP_BT_SETTING_RESTART, 0, 0);
 #endif
     }else if (app_bt_stream_isrun(APP_BT_STREAM_HFP_PCM)){
-        TRACE_AUD_STREAM_I("[STRM_TRIG][CHK]-->HFP_PCM\n");
+        AUDIOPLAYERS_TRACE(0,"[STRM_TRIG][CHK]-->HFP_PCM\n");
 #ifndef HFP_AG_TEST
         app_audio_sendrequest(APP_BT_STREAM_HFP_PCM, (uint8_t)APP_BT_SETTING_RESTART, 0);
 #endif
@@ -65,7 +69,7 @@ int app_bt_stream_trigger_checker_handler(uint32_t trigger_checker)
             }
         }
         if (trigger_ok){
-            TRACE_AUD_STREAM_I("[STRM_TRIG][CHK] ok\n");
+            AUDIOPLAYERS_TRACE(0,"[STRM_TRIG][CHK] ok\n");
             if (app_bt_stream_trigger_checker_trigok_fn){
                 app_bt_stream_trigger_checker_trigok_fn(trigger_checker);
             }
@@ -94,9 +98,9 @@ int app_bt_stream_trigger_checker_init(void)
 
 int app_bt_stream_trigger_checker_start(void)
 {
-    TRACE_AUD_STREAM_I("%s", __func__);
-#ifdef IBRT
-    app_ibrt_set_audio_trigger_protect();
+    AUDIOPLAYERS_TRACE(0,"%s", __func__);
+#ifdef BT_SVC_MODULE_IBRT_ENABLED
+    bts_ibrt_set_audio_trigger_protect();
 #endif
     app_bt_stream_trigger_checker = 0;
     app_bt_stream_trigger_enable = true;
@@ -106,9 +110,9 @@ int app_bt_stream_trigger_checker_start(void)
 
 int app_bt_stream_trigger_checker_stop(void)
 {
-    TRACE_AUD_STREAM_I("%s", __func__);
-#ifdef IBRT
-    app_ibrt_clear_audio_trigger_protect();
+    AUDIOPLAYERS_TRACE(0,"%s", __func__);
+#ifdef BT_SVC_MODULE_IBRT_ENABLED
+    bts_ibrt_clear_audio_trigger_protect();
 #endif
     app_bt_stream_trigger_enable = false;
     app_bt_stream_trigger_checker = 0;

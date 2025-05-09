@@ -34,7 +34,7 @@ static unsigned int msg_test_rx_handler(const void *data, unsigned int len)
     const uint8_t *rdata = data;
 
     TR_INFO(0, "RX=%u", len);
-    DUMP8("%02X ", data, len);
+    SENSOR_HUB_DUMP8("%02X ", data, len);
 
     if (len > sizeof(tx_buf[0])) {
         tx_len = sizeof(tx_buf[0]);
@@ -59,7 +59,7 @@ static unsigned int msg_test_rx_handler(const void *data, unsigned int len)
 static void msg_test_tx_handler(const void *data, unsigned int len)
 {
     TR_INFO(0, "TX=%u", len);
-    DUMP8("%02X ", data, len);
+    SENSOR_HUB_DUMP8("%02X ", data, len);
 }
 
 void mcu2sens_msg_test(void)

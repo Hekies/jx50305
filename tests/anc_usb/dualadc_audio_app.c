@@ -57,15 +57,15 @@ static void get_mic_data_max(short *buf, uint32_t len)
             min1 = buf[i+1];
         }
     }
-    //TRACE(6,"min0 = %d, max0 = %d, diff0 = %d, min1 = %d, max1 = %d, diff1 = %d", min0, max0, max0 - min0, min1, max1, max1 - min1);
-    TRACE(2,"diff0 = %d,  diff1 = %d", max0 - min0, max1 - min1);
+    //ANC_USB_TRACE(6,"min0 = %d, max0 = %d, diff0 = %d, min1 = %d, max1 = %d, diff1 = %d", min0, max0, max0 - min0, min1, max1, max1 - min1);
+    ANC_USB_TRACE(2,"diff0 = %d,  diff1 = %d", max0 - min0, max1 - min1);
 }
 */
 
 static uint32_t dualadc_audio_data_playback(uint8_t *buf, uint32_t len)
 {
 
-TRACE(0,"play");
+ANC_USB_TRACE(0,"play");
 #if 0
     uint32_t stime;
     uint32_t pos;
@@ -77,7 +77,7 @@ TRACE(0,"play");
     }
     stime = hal_sys_timer_get();
 
-    TRACE(4,"%s irqDur:%d Len:%d pos:%d", __func__, TICKS_TO_MS(stime - preIrqTime), len, pos);
+    ANC_USB_TRACE(4,"%s irqDur:%d Len:%d pos:%d", __func__, TICKS_TO_MS(stime - preIrqTime), len, pos);
 
     preIrqTime = stime;
 #endif
@@ -146,7 +146,7 @@ static const float DEN[MWSPT_NSEC][3] = {
 static uint32_t dualadc_audio_data_capture(uint8_t *buf, uint32_t len)
 {
 
-TRACE(0,"capture");
+ANC_USB_TRACE(0,"capture");
 
 
 
@@ -313,7 +313,7 @@ TRACE(0,"capture");
     }
     stime = hal_sys_timer_get();
 
-    TRACE(4,"%s irqDur:%d Len:%d pos:%d", __func__, TICKS_TO_MS(stime - preIrqTime), len, pos);
+    ANC_USB_TRACE(4,"%s irqDur:%d Len:%d pos:%d", __func__, TICKS_TO_MS(stime - preIrqTime), len, pos);
 
     preIrqTime = stime;
 #endif
@@ -336,7 +336,7 @@ void dualadc_audio_app(bool on)
     else
         isRun=on;
 
-    TRACE(2,"%s: on=%d", __FUNCTION__, on);
+    ANC_USB_TRACE(2,"%s: on=%d", __FUNCTION__, on);
 
 
     sample_rate_play = AUD_SAMPRATE_192000;

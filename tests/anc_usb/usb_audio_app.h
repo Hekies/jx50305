@@ -96,6 +96,8 @@ struct USB_AUDIO_SOURCE_EVENT_CALLBACK_T {
 
 void usb_audio_source_config_init(const struct USB_AUDIO_SOURCE_EVENT_CALLBACK_T *cb_list);
 
+enum AUD_BITS_T usb_audio_get_sample_bits(void);
+
 #ifdef __cplusplus
 }
 #endif

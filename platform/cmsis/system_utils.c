@@ -174,7 +174,7 @@ void customer_load_sram_ram_text_data_init_offset_reset(void)
 void customer_load_sram_ram_text_init_with_offset(uint32_t text_start[],uint32_t text_end[],uint32_t len)
 {
     uint32_t *dst, *src;
-    // TRACE(1,"offset dst: 0x%02x 0x%02x 0x%02x in:0x%02x 0x%02x 0x%02x ",(uint32_t)__load_sram_text_start__,(uint32_t)load_sram_text_offset,(uint32_t)(__load_sram_text_start__ + load_sram_text_offset),
+    // CMSIS_TRACE(1,"offset dst: 0x%02x 0x%02x 0x%02x in:0x%02x 0x%02x 0x%02x ",(uint32_t)__load_sram_text_start__,(uint32_t)load_sram_text_offset,(uint32_t)(__load_sram_text_start__ + load_sram_text_offset),
     //         (uint32_t)text_start,(uint32_t)text_end,len);
     for (dst = __customer_load_sram_text_start__ + customer_load_sram_text_offset, src = text_start;
             src < text_end;
@@ -238,7 +238,7 @@ void customer_load_sram_ram_text_memcpy_with_offset(uint32_t src_start[],uint32_
 
 {
     uint32_t *dst, *src;
-//     TRACE(1,"offset dst: 0x%02x 0x%02x 0x%02x in:0x%02x 0x%02x 0x%02x ",(uint32_t)dst_start,(uint32_t)cusotmer_load_sram_memcpy_offset,(uint32_t)(dst_start + cusotmer_load_sram_memcpy_offset),
+//     CMSIS_TRACE(1,"offset dst: 0x%02x 0x%02x 0x%02x in:0x%02x 0x%02x 0x%02x ",(uint32_t)dst_start,(uint32_t)cusotmer_load_sram_memcpy_offset,(uint32_t)(dst_start + cusotmer_load_sram_memcpy_offset),
 //             (uint32_t)src_start,(uint32_t)src_end,src_len*sizeof(4));
     for (dst = dst_start + cusotmer_load_sram_memcpy_offset, src = src_start;
             src < src_end;
@@ -249,7 +249,7 @@ void customer_load_sram_ram_text_memcpy_with_offset(uint32_t src_start[],uint32_
     cusotmer_load_sram_memcpy_offset += src_len;
 
     if((uint32_t)dst_start + cusotmer_load_sram_memcpy_offset*sizeof(int) > (uint32_t)dst_end){
-        TRACE(1,"%s",__func__);
+        CMSIS_TRACE(1,"%s",__func__);
         ASSERT(0,"LR 0x%02x info: 0x%02x 0x%02x 0x%02x 0x%02x 0x%02x",(uint32_t)__builtin_return_address(0),(uint32_t)dst_start,(uint32_t)dst_end,
                 (uint32_t)src_start,(uint32_t)src_end,src_len*sizeof(int));
     }

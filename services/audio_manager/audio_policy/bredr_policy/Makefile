@@ -30,32 +30,29 @@ ccflags-y += \
 	$(BLE_APP_INCLUDES) \
 	$(BLE_STACK_INCLUDES) \
 	$(BT_SERVICE_UX_INCLUDES) \
-	-Iservices/multimedia/speech/inc \
+	-Imultimedia/inc \
+	-Imultimedia/inc/speech/inc \
 	-Iservices/bone_sensor \
 	-Iservices/overlay \
 	-Ithirdparty/tile/tile_common/tile_storage \
 	-Iservices/resources \
-	-Iservices/multimedia/rbcodec \
-	-Iservices/multimedia/audio/process/resample/include \
-	-Iservices/multimedia/audio/process/filters/include \
-	-Iservices/multimedia/audio/process/drc/include \
-	-Iservices/multimedia/audio/process/anc/include \
-	-Iservices/multimedia/audio/process/sidetone/include \
-	-Iservices/multimedia/audio/process/adj_mc/inc \
+	-Imultimedia/rbcodec \
+	-Imultimedia/inc/audio/process/resample/include \
+	-Imultimedia/inc/audio/process/filters/include \
+	-Imultimedia/inc/audio/process/drc/include \
+	-Imultimedia/inc/audio/process/anc/include \
+	-Imultimedia/inc/audio/process/sidetone/include \
+	-Imultimedia/inc/audio/process/adj_mc/inc\
 	-Iservices/nv_section/aud_section \
 	-Iservices/nv_section/userdata_section \
 	-Iservices/nv_section/include \
-	-Iservices/voicepath/$(VOICE_DATAPATH_TYPE) \
-	-Iservices/voicepath/gsound/gsound_target \
-	-Iservices/voicepath/gsound/gsound_custom/inc \
-	-Iservices/voicepath/gsound/gsound_target_api_read_only \
 	-Iplatform/drivers/uarthci \
 	-Iplatform/drivers/ana \
 	-Iplatform/cmsis \
 	-Iplatform/drivers/bt \
 	-Iutils/cqueue \
 	-Iutils/heap \
-	-Iutils/crc16 \
+	-Iutils/crc \
 	-Iutils/hsm \
 	-Iservices/audioflinger \
 	-Iutils/lockcqueue \
@@ -71,7 +68,6 @@ ccflags-y += \
 	-Iapps/common \
 	-Iapps/factory \
 	-Iutils/hwtimer_list \
-	-Iservices/voicepath \
 	-Ithirdparty/userapi \
 	-Ithirdparty/audio_codec_lib/liblhdc-dec/inc \
 	-Iservices/ai_voice/manager \

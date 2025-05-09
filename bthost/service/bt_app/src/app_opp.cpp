@@ -27,7 +27,6 @@
 #include "btapp.h"
 #include "app_bt.h"
 #include "apps.h"
-#include "besbt_cfg.h"
 #include "app_bt_func.h"
 #include "app_bt_cmd.h"
 #include "app_opp.h"
@@ -137,54 +136,54 @@ static uint8 app_bt_opp_callback(uint8_t device_id, struct btif_opp_channel_t *o
     if (device_id == BT_DEVICE_INVALID_ID && parm->event == OPP_CHANNEL_CLOSED)
     {
         // opp profile is closed due to acl created fail
-        TRACE(2,"%s CHANNEL_CLOSED acl created error %02x", __func__, parm->error_code);
+        DEBUG_INFO(2,"%s CHANNEL_CLOSED acl created error %02x", __func__, parm->error_code);
         return ret;
     }
     switch (parm->event)
     {
         case OPP_OBEX_CONNECTED:
-            TRACE(2,"(d%x) %s OBEX_CONNECTED", device_id, __func__);
+            DEBUG_INFO(2,"(d%x) %s OBEX_CONNECTED", device_id, __func__);
             break;
         case OPP_CHANNEL_OPENED:
-            TRACE(2,"(d%x) %s CHANNEL_OPENED", device_id, __func__);
+            DEBUG_INFO(2,"(d%x) %s CHANNEL_OPENED", device_id, __func__);
             break;
         case OPP_CHANNEL_CLOSED:
-            TRACE(3,"(d%x) %s CHANNEL_CLOSED %02x", device_id, __func__, parm->error_code);
+            DEBUG_INFO(3,"(d%x) %s CHANNEL_CLOSED %02x", device_id, __func__, parm->error_code);
             break;
         case OPP_RECEIVED_PUT_RSP:
-            TRACE(3,"(d%x) %s REV OPP_RECEIVED_PUT_RSP error_code=%d", device_id, __func__, parm->error_code);
+            DEBUG_INFO(3,"(d%x) %s REV OPP_RECEIVED_PUT_RSP error_code=%d", device_id, __func__, parm->error_code);
             app_bt_pts_opp_object_status_mgr();
             break;
         case OPP_RECEIVED_GET_RSP:
-            TRACE(5,"(d%x) %s REV OPP_RECEIVED_GET_RSP error_code=%d body=%p len=%d",
+            DEBUG_INFO(5,"(d%x) %s REV OPP_RECEIVED_GET_RSP error_code=%d body=%p len=%d",
                     device_id, __func__, parm->error_code,
                     parm->pull_context->body_data, parm->pull_context->body_data_length);
             break;
         case OPP_PULL_BUSINESS_VCARD_DONE:
-            TRACE(2,"(d%x) %s OPP_PULL_BUSINESS_VCARD_DONE", device_id, __func__);
+            DEBUG_INFO(2,"(d%x) %s OPP_PULL_BUSINESS_VCARD_DONE", device_id, __func__);
             break;
         case OPP_PUSH_EXCHANGE_DONE:
-            TRACE(2,"(d%x) %s OPP_PUSH_EXCHANGE_DONE", device_id, __func__);
+            DEBUG_INFO(2,"(d%x) %s OPP_PUSH_EXCHANGE_DONE", device_id, __func__);
             break;
         case OPP_PUSH_OBJECT_DONE:
-            TRACE(3,"(d%x) %s OPP_PUSH_OBJECT_DONE error_code=%d", device_id, __func__, parm->error_code);
+            DEBUG_INFO(3,"(d%x) %s OPP_PUSH_OBJECT_DONE error_code=%d", device_id, __func__, parm->error_code);
             app_bt_pts_opp_object_status_mgr();
             break;
          case OPP_RECEIVED_PUT_REQ:
-            TRACE(3,"(d%x) %s REV OPP_RECEIVED_PUT_REQ object_type %s", device_id, __func__,
+            DEBUG_INFO(3,"(d%x) %s REV OPP_RECEIVED_PUT_REQ object_type %s", device_id, __func__,
                 (const char*)parm->put_req->object_type ? (const char*)parm->put_req->object_type : "");
-            TRACE(3,"(d%x) %s REV OPP_RECEIVED_PUT_REQ unicode_name=%s", device_id, __func__,
+            DEBUG_INFO(3,"(d%x) %s REV OPP_RECEIVED_PUT_REQ unicode_name=%s", device_id, __func__,
                 (const char*)parm->put_req->unicode_name ? (const char*)parm->put_req->unicode_name : "");
             app_bt_opp_send_obex_abort_req(opp_channel);
             break;
         case OPP_RECEIVED_GET_REQ:
-            TRACE(3,"(d%x) %s REV OPP_RECEIVED_GET_REQ object_type=%s", device_id, __func__,
+            DEBUG_INFO(3,"(d%x) %s REV OPP_RECEIVED_GET_REQ object_type=%s", device_id, __func__,
                 (const char*)parm->pull_req->object_type ? (const char*)parm->pull_req->object_type : "");
-            TRACE(3,"(d%x) %s REV OPP_RECEIVED_GET_REQ unicode_name=%s", device_id, __func__,
+            DEBUG_INFO(3,"(d%x) %s REV OPP_RECEIVED_GET_REQ unicode_name=%s", device_id, __func__,
                 (const char*)parm->pull_req->unicode_name ? (const char*)parm->pull_req->unicode_name : "");
             break;
         default:
-            TRACE(3,"(d%x) %s invalid event %d", device_id, __func__, parm->event);
+            DEBUG_INFO(3,"(d%x) %s invalid event %d", device_id, __func__, parm->event);
             break;
     }
     return ret;
@@ -220,7 +219,7 @@ void app_bt_connect_opp_profile(bt_bdaddr_t *bdaddr)
 
     remote = *bdaddr;
 
-    TRACE(7, "%s address %02x:%02x:%02x:%02x:%02x:%02x", __func__,
+    DEBUG_INFO(7, "%s address %02x:%02x:%02x:%02x:%02x:%02x", __func__,
         remote.address[0], remote.address[1], remote.address[2],
         remote.address[3], remote.address[4], remote.address[5]);
 
@@ -229,7 +228,7 @@ void app_bt_connect_opp_profile(bt_bdaddr_t *bdaddr)
 
 void app_bt_disconnect_opp_profile(struct btif_opp_channel_t *opp_channel)
 {
-    TRACE(2, "%s opp_channel=%p", __func__, opp_channel);
+    DEBUG_INFO(2, "%s opp_channel=%p", __func__, opp_channel);
     app_bt_start_custom_function_in_bt_thread((uint32_t)opp_channel, (uint32_t)NULL, (uint32_t)btif_opp_disconnect);
 }
 
@@ -274,12 +273,12 @@ bool app_bt_opp_add_to_push_object_list(struct btif_opp_channel_t *opp_channel, 
 {
     if (!opp_channel)
     {
-        TRACE(2, "%s:add fail, channel is not connected,opp_channel=%p", __func__, opp_channel);
+        DEBUG_INFO(2, "%s:add fail, channel is not connected,opp_channel=%p", __func__, opp_channel);
         return false;
     }
 
     struct btif_opp_push_param_t opp_push_param = {0};
-    TRACE(3, "%s:enter to object len=%d is_final_put_req=%d", __func__, obejct_info->body_length, is_final_put_req);
+    DEBUG_INFO(3, "%s:enter to object len=%d is_final_put_req=%d", __func__, obejct_info->body_length, is_final_put_req);
 
     if (obejct_info->object_name)
     {
@@ -308,7 +307,7 @@ bool app_bt_opp_add_to_push_object_list(struct btif_opp_channel_t *opp_channel, 
     opp_push_param.is_final_put_req = is_final_put_req;
     app_bt_opp_add_push_object_count(opp_channel, obejct_info->body_length);
     /*****************used deal upper fragment push object,here is not used set defual value*******************/
-    TRACE(2, "%s:add to object len=%d is_final_put_req=%d", __func__, obejct_info->body_length, is_final_put_req);
+    DEBUG_INFO(2, "%s:add to object len=%d is_final_put_req=%d", __func__, obejct_info->body_length, is_final_put_req);
 
     return btif_opp_add_to_push_object_list(opp_channel, &opp_push_param);
 }
@@ -317,7 +316,7 @@ void app_bt_opp_push_object(struct btif_opp_channel_t *opp_channel, bool once_mu
 {
     if (!opp_channel)
     {
-        TRACE(2, "%s:push fail, opp_channel=%p", __func__, opp_channel);
+        DEBUG_INFO(2, "%s:push fail, opp_channel=%p", __func__, opp_channel);
         return;
     }
     if (btif_opp_is_connected(opp_channel))
@@ -326,7 +325,7 @@ void app_bt_opp_push_object(struct btif_opp_channel_t *opp_channel, bool once_mu
     }
     else
     {
-        TRACE(1, "%s:fail channel not is connected!", __func__);
+        DEBUG_INFO(1, "%s:fail channel not is connected!", __func__);
     }
 }
 
@@ -334,7 +333,7 @@ void app_bt_opp_send_pull_rsp_object(struct btif_opp_channel_t *opp_channel, str
 {
     if (!opp_channel)
     {
-        TRACE(2, "%s:push fail, opp_channel=%p", __func__, opp_channel);
+        DEBUG_INFO(2, "%s:push fail, opp_channel=%p", __func__, opp_channel);
         return;
     }
     if (btif_opp_is_connected(opp_channel))
@@ -343,7 +342,7 @@ void app_bt_opp_send_pull_rsp_object(struct btif_opp_channel_t *opp_channel, str
     }
     else
     {
-        TRACE(1, "%s:fail channel not is connected!", __func__);
+        DEBUG_INFO(1, "%s:fail channel not is connected!", __func__);
     }
 }
 
@@ -354,13 +353,13 @@ void app_bt_opp_set_srm_in_wait(struct btif_opp_channel_t *opp_channel, bool wai
 
 void app_bt_opp_send_obex_disc_req(struct btif_opp_channel_t *opp_channel)
 {
-    TRACE(2, "%s opp_channel=%p", __func__, opp_channel);
+    DEBUG_INFO(2, "%s opp_channel=%p", __func__, opp_channel);
     app_bt_start_custom_function_in_bt_thread((uint32_t)opp_channel, (uint32_t)NULL, (uint32_t)btif_opp_send_obex_disconnect_req);
 }
 
 void app_bt_opp_send_obex_abort_req(struct btif_opp_channel_t *opp_channel)
 {
-    TRACE(2, "%s opp_channel=%p", __func__, opp_channel);
+    DEBUG_INFO(2, "%s opp_channel=%p", __func__, opp_channel);
     app_bt_start_custom_function_in_bt_thread((uint32_t)opp_channel, (uint32_t)NULL, (uint32_t)btif_opp_send_abort_req);
 }
 
@@ -368,7 +367,7 @@ static struct btif_opp_channel_t *app_bt_opp_get_channel(void)
 {
     struct BT_DEVICE_T *curr_device = NULL;
     curr_device = app_bt_get_device(BT_DEVICE_ID_1);
-    TRACE(3, "%s curr_device = %p  opp_channel = %p", __func__, curr_device, curr_device->opp_channel);
+    DEBUG_INFO(3, "%s curr_device = %p  opp_channel = %p", __func__, curr_device, curr_device->opp_channel);
     return curr_device->opp_channel;
 }
 
@@ -414,7 +413,7 @@ static void app_bt_pts_opp_push_vcard_object(const char* param, uint32_t len)
     struct app_opp_object_info_t obejct_info = {0};
     if (app_bt_opp_add_to_push_object_init(opp_channel) == false)
     {
-        TRACE(1, "%s app_bt_opp_add_to_push_object_init fail!", __func__);
+        DEBUG_INFO(1, "%s app_bt_opp_add_to_push_object_init fail!", __func__);
         return;
     }
 
@@ -428,7 +427,7 @@ static void app_bt_pts_opp_push_vcard_object(const char* param, uint32_t len)
 
     if (app_bt_opp_add_to_push_object_list(opp_channel, &obejct_info, true) == false)
     {
-        TRACE(1, "%s app_bt_opp_add_to_push_object_list fail!", __func__);
+        DEBUG_INFO(1, "%s app_bt_opp_add_to_push_object_list fail!", __func__);
         return;
     }
 
@@ -445,7 +444,7 @@ static void app_bt_pts_opp_push_vcard_object2(const char* param, uint32_t len)
     struct app_opp_object_info_t obejct_info = {0};
     if (app_bt_opp_add_to_push_object_init(opp_channel) == false)
     {
-        TRACE(1, "%s app_bt_opp_add_to_push_object_init fail!", __func__);
+        DEBUG_INFO(1, "%s app_bt_opp_add_to_push_object_init fail!", __func__);
         return;
     }
 
@@ -459,7 +458,7 @@ static void app_bt_pts_opp_push_vcard_object2(const char* param, uint32_t len)
 
     if (app_bt_opp_add_to_push_object_list(opp_channel, &obejct_info, true) == false)
     {
-        TRACE(1, "%s app_bt_opp_add_to_push_object_list fail!", __func__);
+        DEBUG_INFO(1, "%s app_bt_opp_add_to_push_object_list fail!", __func__);
         return;
     }
 
@@ -475,10 +474,10 @@ static void app_bt_pts_opp_push_two_vcard_on_single_put_operation(const char* pa
 
     struct btif_opp_channel_t *opp_channel = app_bt_opp_get_channel();
     struct app_opp_object_info_t obejct_info = {0};
-    TRACE(1, "%s", __func__);
+    DEBUG_INFO(1, "%s", __func__);
     if (app_bt_opp_add_to_push_object_init(opp_channel) == false)
     {
-        TRACE(1, "%s app_bt_opp_add_to_push_object_init fail!", __func__);
+        DEBUG_INFO(1, "%s app_bt_opp_add_to_push_object_init fail!", __func__);
         return;
     }
     obejct_info.object_name = OPP_PUSH_VCARD1_NAME;
@@ -491,7 +490,7 @@ static void app_bt_pts_opp_push_two_vcard_on_single_put_operation(const char* pa
 
     if (app_bt_opp_add_to_push_object_list(opp_channel, &obejct_info, false) == false)
     {
-        TRACE(1, "%s app_bt_opp_add_to_push_object_list fail!", __func__);
+        DEBUG_INFO(1, "%s app_bt_opp_add_to_push_object_list fail!", __func__);
         return;
     }
     pts_test_status = OPP_PTS_PUSH_TWO_VCARD_OBJECT_START;
@@ -516,7 +515,7 @@ static void app_bt_pts_opp_push_two_vcard_on_single_put_operation_countinue(cons
     obejct_info.body_length = sizeof(pts_vcard1_content);
     if (app_bt_opp_add_to_push_object_list(opp_channel, &obejct_info, true) == false)
     {
-        TRACE(1, "%s app_bt_opp_add_to_push_object_list fail!", __func__);
+        DEBUG_INFO(1, "%s app_bt_opp_add_to_push_object_list fail!", __func__);
         return;
     }
     pts_test_status = OPP_PTS_PUSH_TWO_VCARD_OBJECT_END;
@@ -532,10 +531,10 @@ static void app_bt_pts_opp_push_both_vcard_on_once_put(const char* param, uint32
 
     struct btif_opp_channel_t *opp_channel = app_bt_opp_get_channel();
     struct app_opp_object_info_t obejct_info = {0};
-    TRACE(1, "%s", __func__);
+    DEBUG_INFO(1, "%s", __func__);
     if (app_bt_opp_add_to_push_object_init(opp_channel) == false)
     {
-        TRACE(1, "%s app_bt_opp_add_to_push_object_init fail!", __func__);
+        DEBUG_INFO(1, "%s app_bt_opp_add_to_push_object_init fail!", __func__);
         return;
     }
     obejct_info.object_name = OPP_PUSH_VCARD1_NAME;
@@ -568,7 +567,7 @@ static void app_bt_pts_opp_push_vcal_object(const char* param, uint32_t len)
     struct app_opp_object_info_t obejct_info = {0};
     if (app_bt_opp_add_to_push_object_init(opp_channel) == false)
     {
-        TRACE(1, "%s app_bt_opp_add_to_push_object_init fail!", __func__);
+        DEBUG_INFO(1, "%s app_bt_opp_add_to_push_object_init fail!", __func__);
         return;
     }
 
@@ -582,7 +581,7 @@ static void app_bt_pts_opp_push_vcal_object(const char* param, uint32_t len)
 
     if (app_bt_opp_add_to_push_object_list(opp_channel, &obejct_info, true) == false)
     {
-        TRACE(1, "%s app_bt_opp_add_to_push_object_list fail!", __func__);
+        DEBUG_INFO(1, "%s app_bt_opp_add_to_push_object_list fail!", __func__);
         return;
     }
 
@@ -599,7 +598,7 @@ static void app_bt_pts_opp_push_vcal_object2(const char* param, uint32_t len)
     struct app_opp_object_info_t obejct_info = {0};
     if (app_bt_opp_add_to_push_object_init(opp_channel) == false)
     {
-        TRACE(1, "%s app_bt_opp_add_to_push_object_init fail!", __func__);
+        DEBUG_INFO(1, "%s app_bt_opp_add_to_push_object_init fail!", __func__);
         return;
     }
 
@@ -613,7 +612,7 @@ static void app_bt_pts_opp_push_vcal_object2(const char* param, uint32_t len)
 
     if (app_bt_opp_add_to_push_object_list(opp_channel, &obejct_info, true) == false)
     {
-        TRACE(1, "%s app_bt_opp_add_to_push_object_list fail!", __func__);
+        DEBUG_INFO(1, "%s app_bt_opp_add_to_push_object_list fail!", __func__);
         return;
     }
 
@@ -629,10 +628,10 @@ static void app_bt_pts_opp_push_two_vcal_on_single_put_operation(const char* par
 
     struct btif_opp_channel_t *opp_channel = app_bt_opp_get_channel();
     struct app_opp_object_info_t obejct_info = {0};
-    TRACE(1, "%s", __func__);
+    DEBUG_INFO(1, "%s", __func__);
     if (app_bt_opp_add_to_push_object_init(opp_channel) == false)
     {
-        TRACE(1, "%s app_bt_opp_add_to_push_object_init fail!", __func__);
+        DEBUG_INFO(1, "%s app_bt_opp_add_to_push_object_init fail!", __func__);
         return;
     }
     obejct_info.object_name = OPP_PUSH_VCAL1_NAME;
@@ -645,7 +644,7 @@ static void app_bt_pts_opp_push_two_vcal_on_single_put_operation(const char* par
 
     if (app_bt_opp_add_to_push_object_list(opp_channel, &obejct_info, false) == false)
     {
-        TRACE(1, "%s app_bt_opp_add_to_push_object_list fail!", __func__);
+        DEBUG_INFO(1, "%s app_bt_opp_add_to_push_object_list fail!", __func__);
         return;
     }
     pts_test_status = OPP_PTS_PUSH_TWO_VCAL_OBJECT_START;
@@ -670,7 +669,7 @@ static void app_bt_pts_opp_push_two_vcal_on_single_put_operation_countinue(const
     obejct_info.body_length = sizeof(pts_vcal1_content);
     if (app_bt_opp_add_to_push_object_list(opp_channel, &obejct_info, true) == false)
     {
-        TRACE(1, "%s app_bt_opp_add_to_push_object_list fail!", __func__);
+        DEBUG_INFO(1, "%s app_bt_opp_add_to_push_object_list fail!", __func__);
         return;
     }
     pts_test_status = OPP_PTS_PUSH_TWO_VCAL_OBJECT_END;
@@ -686,10 +685,10 @@ static void app_bt_pts_opp_push_both_vcal_on_once_object(const char* param, uint
 
     struct btif_opp_channel_t *opp_channel = app_bt_opp_get_channel();
     struct app_opp_object_info_t obejct_info = {0};
-    TRACE(1, "%s", __func__);
+    DEBUG_INFO(1, "%s", __func__);
     if (app_bt_opp_add_to_push_object_init(opp_channel) == false)
     {
-        TRACE(1, "%s app_bt_opp_add_to_push_object_init fail!", __func__);
+        DEBUG_INFO(1, "%s app_bt_opp_add_to_push_object_init fail!", __func__);
         return;
     }
     obejct_info.object_name = OPP_PUSH_VCAL1_NAME;
@@ -722,7 +721,7 @@ static void app_bt_pts_opp_push_vmsg_object(const char* param, uint32_t len)
     struct app_opp_object_info_t obejct_info = {0};
     if (app_bt_opp_add_to_push_object_init(opp_channel) == false)
     {
-        TRACE(1, "%s app_bt_opp_add_to_push_object_init fail!", __func__);
+        DEBUG_INFO(1, "%s app_bt_opp_add_to_push_object_init fail!", __func__);
         return;
     }
 
@@ -736,7 +735,7 @@ static void app_bt_pts_opp_push_vmsg_object(const char* param, uint32_t len)
 
     if (app_bt_opp_add_to_push_object_list(opp_channel, &obejct_info, true) == false)
     {
-        TRACE(1, "%s app_bt_opp_add_to_push_object_list fail!", __func__);
+        DEBUG_INFO(1, "%s app_bt_opp_add_to_push_object_list fail!", __func__);
         return;
     }
 
@@ -753,7 +752,7 @@ static void app_bt_pts_opp_push_vmsg_object2(const char* param, uint32_t len)
     struct app_opp_object_info_t obejct_info = {0};
     if (app_bt_opp_add_to_push_object_init(opp_channel) == false)
     {
-        TRACE(1, "%s app_bt_opp_add_to_push_object_init fail!", __func__);
+        DEBUG_INFO(1, "%s app_bt_opp_add_to_push_object_init fail!", __func__);
         return;
     }
 
@@ -767,7 +766,7 @@ static void app_bt_pts_opp_push_vmsg_object2(const char* param, uint32_t len)
 
     if (app_bt_opp_add_to_push_object_list(opp_channel, &obejct_info, true) == false)
     {
-        TRACE(1, "%s app_bt_opp_add_to_push_object_list fail!", __func__);
+        DEBUG_INFO(1, "%s app_bt_opp_add_to_push_object_list fail!", __func__);
         return;
     }
 
@@ -783,10 +782,10 @@ static void app_bt_pts_opp_push_two_vmsg_on_single_put_operation(const char* par
 
     struct btif_opp_channel_t *opp_channel = app_bt_opp_get_channel();
     struct app_opp_object_info_t obejct_info = {0};
-    TRACE(1, "%s", __func__);
+    DEBUG_INFO(1, "%s", __func__);
     if (app_bt_opp_add_to_push_object_init(opp_channel) == false)
     {
-        TRACE(1, "%s app_bt_opp_add_to_push_object_init fail!", __func__);
+        DEBUG_INFO(1, "%s app_bt_opp_add_to_push_object_init fail!", __func__);
         return;
     }
     obejct_info.object_name = OPP_PUSH_VMSG1_NAME;
@@ -799,7 +798,7 @@ static void app_bt_pts_opp_push_two_vmsg_on_single_put_operation(const char* par
 
     if (app_bt_opp_add_to_push_object_list(opp_channel, &obejct_info, false) == false)
     {
-        TRACE(1, "%s app_bt_opp_add_to_push_object_list fail!", __func__);
+        DEBUG_INFO(1, "%s app_bt_opp_add_to_push_object_list fail!", __func__);
         return;
     }
     pts_test_status = OPP_PTS_PUSH_TWO_VMSG_OBJECT_START;
@@ -824,7 +823,7 @@ static void app_bt_pts_opp_push_two_vmsg_on_single_put_operation_countinue(const
     obejct_info.body_length = sizeof(pts_msg1_content);
     if (app_bt_opp_add_to_push_object_list(opp_channel, &obejct_info, true) == false)
     {
-        TRACE(1, "%s app_bt_opp_add_to_push_object_list fail!", __func__);
+        DEBUG_INFO(1, "%s app_bt_opp_add_to_push_object_list fail!", __func__);
         return;
     }
     pts_test_status = OPP_PTS_PUSH_TWO_VMSG_OBJECT_END;
@@ -840,10 +839,10 @@ static void app_bt_pts_opp_push_both_vmsg_on_once_object(const char* param, uint
 
     struct btif_opp_channel_t *opp_channel = app_bt_opp_get_channel();
     struct app_opp_object_info_t obejct_info = {0};
-    TRACE(1, "%s", __func__);
+    DEBUG_INFO(1, "%s", __func__);
     if (app_bt_opp_add_to_push_object_init(opp_channel) == false)
     {
-        TRACE(1, "%s app_bt_opp_add_to_push_object_init fail!", __func__);
+        DEBUG_INFO(1, "%s app_bt_opp_add_to_push_object_init fail!", __func__);
         return;
     }
     obejct_info.object_name = OPP_PUSH_VMSG1_NAME;
@@ -876,7 +875,7 @@ static void app_bt_pts_opp_push_vnt_object(const char* param, uint32_t len)
     struct app_opp_object_info_t obejct_info = {0};
     if (app_bt_opp_add_to_push_object_init(opp_channel) == false)
     {
-        TRACE(1, "%s app_bt_opp_add_to_push_object_init fail!", __func__);
+        DEBUG_INFO(1, "%s app_bt_opp_add_to_push_object_init fail!", __func__);
         return;
     }
 
@@ -890,7 +889,7 @@ static void app_bt_pts_opp_push_vnt_object(const char* param, uint32_t len)
 
     if (app_bt_opp_add_to_push_object_list(opp_channel, &obejct_info, true) == false)
     {
-        TRACE(1, "%s app_bt_opp_add_to_push_object_list fail!", __func__);
+        DEBUG_INFO(1, "%s app_bt_opp_add_to_push_object_list fail!", __func__);
         return;
     }
 
@@ -907,7 +906,7 @@ static void app_bt_pts_opp_push_vnt_object2(const char* param, uint32_t len)
     struct app_opp_object_info_t obejct_info = {0};
     if (app_bt_opp_add_to_push_object_init(opp_channel) == false)
     {
-        TRACE(1, "%s app_bt_opp_add_to_push_object_init fail!", __func__);
+        DEBUG_INFO(1, "%s app_bt_opp_add_to_push_object_init fail!", __func__);
         return;
     }
 
@@ -921,7 +920,7 @@ static void app_bt_pts_opp_push_vnt_object2(const char* param, uint32_t len)
 
     if (app_bt_opp_add_to_push_object_list(opp_channel, &obejct_info, true) == false)
     {
-        TRACE(1, "%s app_bt_opp_add_to_push_object_list fail!", __func__);
+        DEBUG_INFO(1, "%s app_bt_opp_add_to_push_object_list fail!", __func__);
         return;
     }
 
@@ -937,10 +936,10 @@ static void app_bt_pts_opp_push_two_vnt_on_single_put_operation(const char* para
 
     struct btif_opp_channel_t *opp_channel = app_bt_opp_get_channel();
     struct app_opp_object_info_t obejct_info = {0};
-    TRACE(1, "%s", __func__);
+    DEBUG_INFO(1, "%s", __func__);
     if (app_bt_opp_add_to_push_object_init(opp_channel) == false)
     {
-        TRACE(1, "%s app_bt_opp_add_to_push_object_init fail!", __func__);
+        DEBUG_INFO(1, "%s app_bt_opp_add_to_push_object_init fail!", __func__);
         return;
     }
     obejct_info.object_name = OPP_PUSH_VNT1_NAME;
@@ -953,7 +952,7 @@ static void app_bt_pts_opp_push_two_vnt_on_single_put_operation(const char* para
 
     if (app_bt_opp_add_to_push_object_list(opp_channel, &obejct_info, false) == false)
     {
-        TRACE(1, "%s app_bt_opp_add_to_push_object_list fail!", __func__);
+        DEBUG_INFO(1, "%s app_bt_opp_add_to_push_object_list fail!", __func__);
         return;
     }
     pts_test_status = OPP_PTS_PUSH_TWO_VNT_OBJECT_START;
@@ -978,7 +977,7 @@ static void app_bt_pts_opp_push_two_vnt_on_single_put_operation_countinue(const 
     obejct_info.body_length = sizeof(pts_note1_content);
     if (app_bt_opp_add_to_push_object_list(opp_channel, &obejct_info, true) == false)
     {
-        TRACE(1, "%s app_bt_opp_add_to_push_object_list fail!", __func__);
+        DEBUG_INFO(1, "%s app_bt_opp_add_to_push_object_list fail!", __func__);
         return;
     }
     pts_test_status = OPP_PTS_PUSH_TWO_VNT_OBJECT_END;
@@ -994,10 +993,10 @@ static void app_bt_pts_opp_push_both_vnt_on_once_object(const char* param, uint3
 
     struct btif_opp_channel_t *opp_channel = app_bt_opp_get_channel();
     struct app_opp_object_info_t obejct_info = {0};
-    TRACE(1, "%s", __func__);
+    DEBUG_INFO(1, "%s", __func__);
     if (app_bt_opp_add_to_push_object_init(opp_channel) == false)
     {
-        TRACE(1, "%s app_bt_opp_add_to_push_object_init fail!", __func__);
+        DEBUG_INFO(1, "%s app_bt_opp_add_to_push_object_init fail!", __func__);
         return;
     }
     obejct_info.object_name = OPP_PUSH_VNT1_NAME;
@@ -1028,10 +1027,10 @@ static void app_bt_pts_opp_push_1kfile_start_object(const char* param, uint32_t 
     }
     struct btif_opp_channel_t *opp_channel = app_bt_opp_get_channel();
     struct app_opp_object_info_t obejct_info = {0};
-    TRACE(1, "%s", __func__);
+    DEBUG_INFO(1, "%s", __func__);
     if (app_bt_opp_add_to_push_object_init(opp_channel) == false)
     {
-        TRACE(1, "%s app_bt_opp_add_to_push_object_init fail!", __func__);
+        DEBUG_INFO(1, "%s app_bt_opp_add_to_push_object_init fail!", __func__);
         return;
     }
 
@@ -1045,7 +1044,7 @@ static void app_bt_pts_opp_push_1kfile_start_object(const char* param, uint32_t 
 
     if (app_bt_opp_add_to_push_object_list(opp_channel, &obejct_info, true) == false)
     {
-        TRACE(1, "%s app_bt_opp_add_to_push_object_list fail!", __func__);
+        DEBUG_INFO(1, "%s app_bt_opp_add_to_push_object_list fail!", __func__);
         return;
     }
 
@@ -1060,10 +1059,10 @@ static void app_bt_pts_opp_push_unsupport_object(const char* param, uint32_t len
     }
     struct btif_opp_channel_t *opp_channel = app_bt_opp_get_channel();
     struct app_opp_object_info_t obejct_info = {0};
-    TRACE(1, "%s", __func__);
+    DEBUG_INFO(1, "%s", __func__);
     if (app_bt_opp_add_to_push_object_init(opp_channel) == false)
     {
-        TRACE(1, "%s app_bt_opp_add_to_push_object_init fail!", __func__);
+        DEBUG_INFO(1, "%s app_bt_opp_add_to_push_object_init fail!", __func__);
         return;
     }
 
@@ -1077,7 +1076,7 @@ static void app_bt_pts_opp_push_unsupport_object(const char* param, uint32_t len
 
     if (app_bt_opp_add_to_push_object_list(opp_channel, &obejct_info, true) == false)
     {
-        TRACE(1, "%s app_bt_opp_add_to_push_object_list fail!", __func__);
+        DEBUG_INFO(1, "%s app_bt_opp_add_to_push_object_list fail!", __func__);
         return;
     }
 
@@ -1113,7 +1112,7 @@ static void app_bt_pts_opp_object_status_mgr(const char* param, uint32_t len)
             pts_test_status = OPP_PTS_IDLE;
             break;
         default:
-            TRACE(3," %s invalid pts_test_status %d", __func__, pts_test_status);
+            DEBUG_INFO(3," %s invalid pts_test_status %d", __func__, pts_test_status);
             break;
     }
 }
@@ -1141,10 +1140,10 @@ static void app_bt_pts_opp_exchange_vcard_object(const char* param, uint32_t len
 
     struct btif_opp_channel_t *opp_channel = app_bt_opp_get_channel();
     struct app_opp_object_info_t obejct_info = {0};
-    TRACE(1, "%s", __func__);
+    DEBUG_INFO(1, "%s", __func__);
     if (app_bt_opp_add_to_push_object_init(opp_channel) == false)
     {
-        TRACE(1, "%s app_bt_opp_add_to_push_object_init fail!", __func__);
+        DEBUG_INFO(1, "%s app_bt_opp_add_to_push_object_init fail!", __func__);
         return;
     }
 
@@ -1158,7 +1157,7 @@ static void app_bt_pts_opp_exchange_vcard_object(const char* param, uint32_t len
 
     if (app_bt_opp_add_to_push_object_list(opp_channel, &obejct_info, true) == false)
     {
-        TRACE(1, "%s app_bt_opp_add_to_push_object_list fail!", __func__);
+        DEBUG_INFO(1, "%s app_bt_opp_add_to_push_object_list fail!", __func__);
         return;
     }
     app_bt_opp_exchang_object(opp_channel, NULL);

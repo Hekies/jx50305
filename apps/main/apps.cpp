@@ -54,14 +54,14 @@
 #include "app_hfp.h"
 #include "bt_if.h"
 #include "intersyshci.h"
-#include "earbud_ux_api.h"
 #include "bt_app_api.h"
-
+#include "app_tws_ibrt_cmd_handler.h"
+#ifdef DOLBY_AUDIO_ENABLE
 #include "lwh.h"
-
+#endif/*DOLBY_AUDIO_ENABLE*/
 #if defined(SPEECH_TX_THIRDPARTY_SNDP)
 #include "Soundplus_adapter.h"
-#endif
+#endif/*SPEECH_TX_THIRDPARTY_SNDP*/
 
 #ifdef SUPPORT_SINGLE_WIRE_COM
 #include "communication_svr.h"
@@ -82,12 +82,12 @@
 #endif
 #endif
 
-#ifdef __IAG_BLE_INCLUDE__
-#include "bluetooth_ble_api.h"
+#ifdef PRESSURE_ENABLE
+#include "app_pressure.h"
 #endif
 
-#ifdef APP_BT_SPEAKER
-#include "btspeaker_main.h"
+#ifdef __IAG_BLE_INCLUDE__
+#include "bluetooth_ble_api.h"
 #endif
 
 #ifdef BLE_BIS_TRANSPORT
@@ -172,14 +172,13 @@ extern void app_bis_selfscan_cmd_init(void);
 #include "app_ibrt_internal.h"
 #include "app_ibrt_customif_ui.h"
 #include "app_ibrt_voice_report.h"
-
+#include "bts_core_if.h"
+#include "bts_tws_if.h"
 #if defined(IBRT_UI)
+#include "earbud_ux_api.h"
 #include "app_tws_ibrt_ui_test.h"
 #include "app_ibrt_tws_ext_cmd.h"
-#include "app_tws_ibrt_conn_api.h"
-#include "app_custom_api.h"
 #include "app_ibrt_auto_test.h"
-#include "app_tws_ctrl_thread.h"
 #endif
 #endif
 
@@ -190,6 +189,10 @@ extern void app_bis_selfscan_cmd_init(void);
 #ifdef SPOT_ENABLED
 #include "nvrecord_fp_account_key.h"
 #include "pmu.h"
+#endif
+
+#ifdef FINDMY_ENABLED
+#include "findmy.h"
 #endif
 
 #ifdef ANC_APP
@@ -308,11 +311,6 @@ extern "C" void mcpp_srv_open(void);
 #include "gfps.h"
 #endif
 
-#ifdef A2DP_LDAC_ON
-#include "user_audio.h"
-#include "system.h"
-#endif
-
 #ifdef AUDIO_DEBUG
 extern "C" int speech_tuning_init(void);
 #endif
@@ -351,8 +349,9 @@ extern "C" int32_t voice_dev_init(void);
 #include "rate_test_demo.h"
 #endif
 
-#define APP_SIGNAL_POWERON        0x2
-#define APP_SIGNAL_BT_HOST_READY  0x3
+#ifdef DOLBY_AUDIO_ENABLE
+#include "example.h"
+#endif
 
 #ifdef SDK_WITH_USER_PROGRAM
 #include "ux_tone.h"
@@ -363,11 +362,14 @@ extern "C" int32_t voice_dev_init(void);
 #include "ux_bt.h"
 #include "ux_key.h"
 #include "device_adapter.h"
+#include "audio_policy.h"
+#include "ux_sdk_adapt.h"
+#include "user_audio.h"
+#include "system.h"
 #endif
 
-#ifdef PRODUCT_PM136
-#include "audio_policy.h"
-#endif
+#define APP_SIGNAL_POWERON        0x2
+#define APP_SIGNAL_BT_HOST_READY  0x3
 
 #define APP_BATTERY_LEVEL_LOWPOWERTHRESHOLD (1)
 #define POWERON_PRESSMAXTIME_THRESHOLD_MS  (5000)
@@ -419,7 +421,7 @@ static uint8_t app_status_indication_init(void)
 }
 #endif
 
-#if defined(__BTIF_EARPHONE__)
+#if defined(APP_10_SECOND_TIMER_EN)
 
 typedef void (*APP_10_SECOND_TIMER_CB_T)(void);
 
@@ -458,7 +460,7 @@ void app_exit_fastpairing_mode(void)
 #ifdef GFPS_ENABLED
     if (gfps_is_in_fastpairing_mode())
     {
-        TRACE(0,"[FP]exit fast pair mode");
+        MAIN_TRACE(0,"[FP]exit fast pair mode");
         app_stop_10_second_timer(APP_FASTPAIR_LASTING_TIMER_ID);
         gfps_exit_fastpairing_mode();
     }
@@ -533,7 +535,7 @@ void CloseEarphone(void)
 {
 #ifdef SDK_WITH_USER_PROGRAM
     return;
-#endif
+#endif/*SDK_WITH_USER_PROGRAM*/
 #ifdef SLIM_BTC_ONLY
 
 #else
@@ -553,20 +555,61 @@ void CloseEarphone(void)
     activeSourceCons = btif_me_get_source_activeCons();
 
     if(activeCons == 0 && activeSourceCons == 0) {
-        TRACE(0,"!!!CloseEarphone\n");
+        MAIN_TRACE(0,"!!!CloseEarphone\n");
         app_shutdown();
     }
 #endif /* BLE_ONLY_ENABLED */
 
 #endif
 }
-#endif /* #if defined(__BTIF_EARPHONE__) && defined(__BTIF_AUTOPOWEROFF__) */
+#endif /* #if defined(APP_10_SECOND_TIMER_EN) && defined(__BTIF_AUTOPOWEROFF__) */
+
+static int app_bth_event_callback(const bt_bdaddr_t *bd_addr, BT_EVENT_T event, BT_CALLBACK_PARAM_T param)
+{
+    switch (event)
+    {
+        case BT_EVENT_ACL_OPENED:
+        case BT_EVENT_ACL_CLOSED:
+        {
+#if defined(__BTIF_AUTOPOWEROFF__)  && !defined(FPGA)
+            uint8_t active_cons = 0;
+#ifndef BLE_ONLY_ENABLED
+            active_cons = bes_bt_get_active_cons();
+#endif
+            if (active_cons == 0)
+            {
+                app_start_10_second_timer(APP_POWEROFF_TIMER_ID);
+            }
+            else
+            {
+                app_stop_10_second_timer(APP_POWEROFF_TIMER_ID);
+            }
+#endif
+        } break;
+        case BT_EVENT_ACCESS_CHANGE:
+        {
+            if(param.bt.access_change->access_mode == BT_ACCESS_GENERAL_ACCESSIBLE)
+            {
+                app_status_indication_set(APP_STATUS_INDICATION_BOTHSCAN);
+            }
+            else
+            {
+                app_status_indication_set(APP_STATUS_INDICATION_PAGESCAN);
+            }
+        } break;
+        default:
+            break;
+    }
+
+    return 0;
+}
+
 
 extern "C" int signal_send_to_main_thread(uint32_t signals);
 static uint8_t stack_ready_flag = 0;
 void app_notify_stack_ready(void)
 {
-    TRACE(2,"app_notify_stack_ready!");
+    MAIN_TRACE(2,"app_notify_stack_ready!");
 
     signal_send_to_main_thread(APP_SIGNAL_BT_HOST_READY);
     stack_ready_flag = 1;
@@ -612,17 +655,12 @@ uint8_t *app_spp_debug_cmd_process(uint8_t *cmd, uint16_t len, uint16_t *out_len
         return hal_cmd_debug_process(cmd, len, out_len);
 #endif
     } else {
-        TRACE(1, "[%s] Invalid cmd:", __func__);
-        DUMP8("%02x ", cmd, len);
+        MAIN_TRACE(1, "[%s] Invalid cmd:", __func__);
+        MAIN_DUMP8("%02x ", cmd, len);
         return NULL;
     }
 }
 #endif
-
-static void app_stack_ready_cb(void)
-{
-    TRACE(0,"stack init done");
-}
 
 #ifdef MEDIA_PLAYER_SUPPORT
 
@@ -635,7 +673,7 @@ int app_voice_stop(APP_STATUS_INDICATION_T status, uint8_t device_id)
 {
     AUD_ID_ENUM id = MAX_RECORD_NUM;
 
-    TRACE(2,"%s %d", __func__, status);
+    MAIN_TRACE(2,"%s %d", __func__, status);
 
     if (status == APP_STATUS_INDICATION_FIND_MY_BUDS)
         id = AUDIO_ID_FIND_MY_BUDS;
@@ -649,7 +687,7 @@ int app_voice_stop(APP_STATUS_INDICATION_T status, uint8_t device_id)
 
 static void app_poweron_normal(APP_KEY_STATUS *status, void *param)
 {
-    TRACE(3,"%s %d,%d",__func__, status->code, status->event);
+    MAIN_TRACE(3,"%s %d,%d",__func__, status->code, status->event);
     g_pwron_case = APP_POWERON_CASE_NORMAL;
 
     signal_send_to_main_thread(APP_SIGNAL_POWERON);
@@ -658,7 +696,7 @@ static void app_poweron_normal(APP_KEY_STATUS *status, void *param)
 #if !defined(BLE_ONLY_ENABLED)
 static void app_poweron_scan(APP_KEY_STATUS *status, void *param)
 {
-    TRACE(3,"%s %d,%d",__func__, status->code, status->event);
+    MAIN_TRACE(3,"%s %d,%d",__func__, status->code, status->event);
     g_pwron_case = APP_POWERON_CASE_BOTHSCAN;
 
     signal_send_to_main_thread(APP_SIGNAL_POWERON);
@@ -669,7 +707,7 @@ static void app_poweron_scan(APP_KEY_STATUS *status, void *param)
 #if !defined(BLE_ONLY_ENABLED)
 static void app_poweron_factorymode(APP_KEY_STATUS *status, void *param)
 {
-    TRACE(3,"%s %d,%d",__func__, status->code, status->event);
+    MAIN_TRACE(3,"%s %d,%d",__func__, status->code, status->event);
     hal_sw_bootmode_clear(HAL_SW_BOOTMODE_REBOOT);
     app_factorymode_enter();
 }
@@ -678,14 +716,14 @@ static void app_poweron_factorymode(APP_KEY_STATUS *status, void *param)
 
 void app_enter_signalingtest_mode(void)
 {
-    TRACE(0, "APP: enter signaling test");
+    MAIN_TRACE(0, "APP: enter signaling test");
     hal_sw_bootmode_set(HAL_SW_BOOTMODE_TEST_MODE|HAL_SW_BOOTMODE_TEST_SIGNALINGMODE);
     app_reset();
 }
 
 void app_enter_non_signalingtest_mode(void)
 {
-    TRACE(0, "APP: enter non-signaling test");
+    MAIN_TRACE(0, "APP: enter non-signaling test");
     hal_sw_bootmode_set(HAL_SW_BOOTMODE_TEST_MODE|HAL_SW_BOOTMODE_TEST_NOSIGNALINGMODE);
     app_reset();
 }
@@ -693,7 +731,7 @@ void app_enter_non_signalingtest_mode(void)
 static bool g_pwron_finished = false;
 static void app_poweron_finished(APP_KEY_STATUS *status, void *param)
 {
-    TRACE(3,"%s %d,%d",__func__, status->code, status->event);
+    MAIN_TRACE(3,"%s %d,%d",__func__, status->code, status->event);
     g_pwron_finished = true;
     signal_send_to_main_thread(APP_SIGNAL_POWERON);
 }
@@ -738,7 +776,7 @@ void app_bt_key_enter_tota_mode(APP_KEY_STATUS *status, void *param)
 static void app_poweron_key_init(void)
 {
     uint8_t i = 0;
-    TRACE(1,"%s",__func__);
+    MAIN_TRACE(1,"%s",__func__);
 
     for (i = 0; i< ARRAY_SIZE(pwron_key_handle_cfg); i++){
         app_key_handle_registration(&pwron_key_handle_cfg[i]);
@@ -747,33 +785,32 @@ static void app_poweron_key_init(void)
 
 static uint8_t app_poweron_wait_case(void)
 {
-    uint32_t stime = 0, etime = 0;
+    POSSIBLY_UNUSED uint32_t stime = 0, etime = 0;
 
 #ifdef __POWERKEY_CTRL_ONOFF_ONLY__
     g_pwron_case = APP_POWERON_CASE_NORMAL;
 #else
-    TRACE(1,"poweron_wait_case enter:%d", g_pwron_case);
+    MAIN_TRACE(1,"poweron_wait_case enter:%d", g_pwron_case);
     if (g_pwron_case == APP_POWERON_CASE_INVALID){
         stime = hal_sys_timer_get();
         osSignalWait(APP_SIGNAL_POWERON, POWERON_PRESSMAXTIME_THRESHOLD_MS);
         etime = hal_sys_timer_get();
     }
-    TRACE(2,"powon raw case:%d time:%d", g_pwron_case, TICKS_TO_MS(etime - stime));
+    MAIN_TRACE(2,"powon raw case:%d time:%d", g_pwron_case, TICKS_TO_MS(etime - stime));
 #endif
     return g_pwron_case;
-
 }
 #endif
 
 static void POSSIBLY_UNUSED app_wait_stack_ready(void)
 {
-    uint32_t stime, etime;
+    POSSIBLY_UNUSED uint32_t stime, etime;
     stime = hal_sys_timer_get();
     osSignalWait(APP_SIGNAL_BT_HOST_READY, osWaitForever);
     etime = hal_sys_timer_get();
-    TRACE(1,"app_wait_stack_ready: wait:%d ms", TICKS_TO_MS(etime - stime));
-
-    app_stack_ready_cb();
+    MAIN_TRACE(1,"app_wait_stack_ready: wait:%d ms", TICKS_TO_MS(etime - stime));
+    MAIN_TRACE(0,"stack init done");
+    bt_add_event_callback(app_bth_event_callback, BT_EVENT_MASK_LINK_GROUP);
 }
 
 extern "C" int system_shutdown(void);
@@ -802,7 +839,7 @@ int app_shutdown(void)
         pmu_rtc_enable();
         uint32_t poweroff_time = pmu_rtc_get();
         nv_record_fp_update_poweroff_time(poweroff_time);
-        TRACE(1,"shut down poweroff_time is %u", poweroff_time);
+        MAIN_TRACE(1,"shut down poweroff_time is %u", poweroff_time);
         pmu_rtc_set_irq_handler(pmu_rtc_alarm_handler_dummy);
         pmu_rtc_set_alarm(poweroff_time + SPOT_POWER_OFF_TIME_MINUTES*60);
     }
@@ -816,14 +853,14 @@ int app_shutdown(void)
 
         pmu_rtc_calendar_alarm_irq_handler_set(pmu_rtc_alarm_handler_dummy);
         pmu_rtc_calendar_get(&alarm_cal);
-        TRACE(0, "get rtc: %d/%02d/%02d %02d:%02d:%02d week:%d",
+        MAIN_TRACE(0, "get rtc: %d/%02d/%02d %02d:%02d:%02d week:%d",
             alarm_cal.year, alarm_cal.month, alarm_cal.day, alarm_cal.hour, alarm_cal.minute, alarm_cal.second, alarm_cal.week);
         unix = rtc_calendar_to_unix(&alarm_cal);
         nv_record_fp_update_poweroff_time(unix);
         unix += SPOT_POWER_OFF_TIME_MINUTES*60;
-        TRACE(1,"shut down poweroff_time is %u", unix);
+        MAIN_TRACE(1,"shut down poweroff_time is %u", unix);
         rtc_unix_to_calendar(&unix, &alarm_cal);
-        TRACE(0, "set alarm: %d/%02d/%02d %02d:%02d:%02d week:%d",
+        MAIN_TRACE(0, "set alarm: %d/%02d/%02d %02d:%02d:%02d week:%d",
             alarm_cal.year, alarm_cal.month, alarm_cal.day, alarm_cal.hour, alarm_cal.minute, alarm_cal.second, alarm_cal.week);
         pmu_rtc_calendar_pwron_enable(true);
         pmu_rtc_calendar_alarm_set(&alarm_cal);
@@ -837,7 +874,7 @@ int app_shutdown(void)
 
 int app_reset(void)
 {
-    TRACE(0, "Retention bit when reset happens is 0x%x", hal_sw_bootmode_get());
+    MAIN_TRACE(0, "Retention bit when reset happens is 0x%x", hal_sw_bootmode_get());
     system_reset();
     return 0;
 }
@@ -879,7 +916,7 @@ void app_start_ota_language_reset(void)
 
 void app_bt_key_shutdown(APP_KEY_STATUS *status, void *param)
 {
-    TRACE(3,"%s %d,%d",__func__, status->code, status->event);
+    MAIN_TRACE(3,"%s %d,%d",__func__, status->code, status->event);
 #ifdef __POWERKEY_CTRL_ONOFF_ONLY__
     hal_sw_bootmode_clear(HAL_SW_BOOTMODE_REBOOT);
     app_reset();
@@ -890,7 +927,7 @@ void app_bt_key_shutdown(APP_KEY_STATUS *status, void *param)
 
 void app_bt_key_enter_testmode(APP_KEY_STATUS *status, void *param)
 {
-    TRACE(1,"%s\n",__FUNCTION__);
+    MAIN_TRACE(1,"%s\n",__FUNCTION__);
 
     if(app_status_indication_get() == APP_STATUS_INDICATION_BOTHSCAN){
 #ifdef __FACTORY_MODE_SUPPORT__
@@ -901,7 +938,7 @@ void app_bt_key_enter_testmode(APP_KEY_STATUS *status, void *param)
 
 void app_bt_key_enter_nosignal_mode(APP_KEY_STATUS *status, void *param)
 {
-    TRACE(1,"%s\n",__FUNCTION__);
+    MAIN_TRACE(1,"%s\n",__FUNCTION__);
     if(app_status_indication_get() == APP_STATUS_INDICATION_BOTHSCAN){
 #ifdef __FACTORY_MODE_SUPPORT__
         app_factorymode_bt_nosignalingtest(status, param);
@@ -913,7 +950,7 @@ void app_bt_key_enter_nosignal_mode(APP_KEY_STATUS *status, void *param)
 #define PRESS_KEY_TO_ENTER_OTA_REPEAT_CNT    ((PRESS_KEY_TO_ENTER_OTA_INTERVEL - 2000) / 500)
 void app_otaMode_enter(APP_KEY_STATUS *status, void *param)
 {
-    TRACE(1,"%s",__func__);
+    MAIN_TRACE(1,"%s",__func__);
 
     hal_norflash_disable_protection(HAL_FLASH_ID_0);
 
@@ -934,7 +971,7 @@ extern "C" void sys_otaMode_enter()
 #ifdef __USB_COMM__
 void app_usb_cdc_comm_key_handler(APP_KEY_STATUS *status, void *param)
 {
-    TRACE(3,"%s %d,%d", __func__, status->code, status->event);
+    MAIN_TRACE(3,"%s %d,%d", __func__, status->code, status->event);
     hal_sw_bootmode_clear(HAL_SW_BOOTMODE_REBOOT);
     hal_sw_bootmode_set(HAL_SW_BOOTMODE_CDC_COMM);
     pmu_usb_config(PMU_USB_CONFIG_TYPE_DEVICE);
@@ -948,7 +985,7 @@ void app_usb_cdc_comm_key_handler(APP_KEY_STATUS *status, void *param)
 
 void app_dfu_key_handler(APP_KEY_STATUS *status, void *param)
 {
-    TRACE(1,"%s ",__func__);
+    MAIN_TRACE(1,"%s ",__func__);
     hal_sw_bootmode_clear(0xffffffff);
     hal_sw_bootmode_set(HAL_SW_BOOTMODE_FORCE_USB_DLD | HAL_SW_BOOTMODE_SKIP_FLASH_BOOT);
     pmu_usb_config(PMU_USB_CONFIG_TYPE_DEVICE);
@@ -964,7 +1001,7 @@ void app_ota_key_handler(APP_KEY_STATUS *status, void *param)
     static uint32_t time = hal_sys_timer_get();
     static uint16_t cnt = 0;
 
-    TRACE(3,"%s %d,%d",__func__, status->code, status->event);
+    MAIN_TRACE(3,"%s %d,%d",__func__, status->code, status->event);
 
     if (TICKS_TO_MS(hal_sys_timer_get() - time) > 600) // 600 = (repeat key intervel)500 + (margin)100
         cnt = 0;
@@ -979,12 +1016,12 @@ void app_ota_key_handler(APP_KEY_STATUS *status, void *param)
 }
 extern "C" void app_bt_key(APP_KEY_STATUS *status, void *param)
 {
-    TRACE(3,"%s %d,%d",__func__, status->code, status->event);
+    MAIN_TRACE(3,"%s %d,%d",__func__, status->code, status->event);
 #define DEBUG_CODE_USE 0
     switch(status->event)
     {
         case APP_KEY_EVENT_CLICK:
-            TRACE(0,"first blood!");
+            MAIN_TRACE(0,"first blood!");
 #if DEBUG_CODE_USE
             if (status->code == APP_KEY_CODE_PWR)
             {
@@ -1010,7 +1047,7 @@ extern "C" void app_bt_key(APP_KEY_STATUS *status, void *param)
 #endif
             break;
         case APP_KEY_EVENT_DOUBLECLICK:
-            TRACE(0,"double kill");
+            MAIN_TRACE(0,"double kill");
 #if DEBUG_CODE_USE
             if (status->code == APP_KEY_CODE_PWR)
             {
@@ -1025,7 +1062,7 @@ extern "C" void app_bt_key(APP_KEY_STATUS *status, void *param)
 #endif
 			break;
         case APP_KEY_EVENT_TRIPLECLICK:
-            TRACE(0,"triple kill");
+            MAIN_TRACE(0,"triple kill");
             if (status->code == APP_KEY_CODE_PWR)
             {
 #ifndef BT_BUILD_WITH_CUSTOMER_HOST
@@ -1048,10 +1085,10 @@ extern "C" void app_bt_key(APP_KEY_STATUS *status, void *param)
             }
             break;
         case APP_KEY_EVENT_ULTRACLICK:
-            TRACE(0,"ultra kill");
+            MAIN_TRACE(0,"ultra kill");
             break;
         case APP_KEY_EVENT_RAMPAGECLICK:
-            TRACE(0,"rampage kill!you are crazy!");
+            MAIN_TRACE(0,"rampage kill!you are crazy!");
             break;
 
         case APP_KEY_EVENT_UP:
@@ -1073,10 +1110,10 @@ extern "C" void app_bt_key(APP_KEY_STATUS *status, void *param)
 extern bool app_rbcodec_check_hfp_active(void );
 void app_switch_player_key(APP_KEY_STATUS *status, void *param)
 {
-    TRACE(3,"%s %d,%d",__func__, status->code, status->event);
+    MAIN_TRACE(3,"%s %d,%d",__func__, status->code, status->event);
 
     if(!rb_ctl_is_init_done()) {
-        TRACE(0,"rb ctl not init done");
+        MAIN_TRACE(0,"rb ctl not init done");
         return ;
     }
 
@@ -1090,7 +1127,7 @@ void app_switch_player_key(APP_KEY_STATUS *status, void *param)
     if(app_rbplay_mode_switch()) {
 #ifdef PRODUCT_PM136
         media_PlayAudio(AUD_ID_POWER_ON_DU, 0);
-#else        
+#else
         media_PlayAudio(AUD_ID_POWER_ON, 0);
 #endif
         app_rbcodec_ctr_play_onoff(true);
@@ -1098,7 +1135,7 @@ void app_switch_player_key(APP_KEY_STATUS *status, void *param)
         app_rbcodec_ctr_play_onoff(false);
 #ifdef PRODUCT_PM136
         media_PlayAudio(AUD_ID_POWER_OFF_DU, 0);
-#else  
+#else
         media_PlayAudio(AUD_ID_POWER_OFF, 0);
 #endif
     }
@@ -1107,97 +1144,11 @@ void app_switch_player_key(APP_KEY_STATUS *status, void *param)
 }
 #endif
 
-void app_voice_assistant_key(APP_KEY_STATUS *status, void *param)
-{
-    TRACE(2,"%s event %d", __func__, status->event);
-#if defined(BISTO_ENABLED) || defined(__AI_VOICE__)
-    if (app_ai_manager_is_in_multi_ai_mode())
-    {
-        if (app_ai_manager_spec_get_status_is_in_invalid()) {
-            TRACE(0,"AI feature has been diabled");
-            return;
-        }
-
-#ifdef MAI_TYPE_REBOOT_WITHOUT_OEM_APP
-        if (app_ai_manager_get_spec_update_flag()) {
-            TRACE(0,"device reboot is ongoing...");
-            return;
-        }
-#endif
-
-        if (app_ai_manager_is_need_reboot())
-        {
-            TRACE(1, "%s ai need to reboot", __func__);
-            return;
-        }
-
-        if(app_ai_manager_voicekey_is_enable()) {
-            if (AI_SPEC_GSOUND == app_ai_manager_get_current_spec()) {
-#ifdef BISTO_ENABLED
-	            gsound_custom_actions_handle_key(status, param);
-#endif
-            } else if(AI_SPEC_INIT != app_ai_manager_get_current_spec()) {
-                app_ai_key_event_handle(status, 0);
-            }
-        }
-    }
-    else
-    {
-	    app_ai_key_event_handle(status, 0);
-#ifdef BISTO_ENABLED
-	    gsound_custom_actions_handle_key(status, param);
-#endif
-    }
-#endif
-}
-
-#ifdef IS_MULTI_AI_ENABLED
-void app_voice_gva_onoff_key(APP_KEY_STATUS *status, void *param)
-{
-    uint8_t current_ai_spec = app_ai_manager_get_current_spec();
-
-    TRACE(2,"%s current_ai_spec %d", __func__, current_ai_spec);
-    if (current_ai_spec == AI_SPEC_INIT)
-    {
-        app_ai_manager_enable(true, AI_SPEC_GSOUND);
-    }
-    else if(current_ai_spec == AI_SPEC_GSOUND)
-    {
-        app_ai_manager_enable(false, AI_SPEC_GSOUND);
-    }
-    else if(current_ai_spec == AI_SPEC_AMA)
-    {
-        app_ai_manager_switch_spec(AI_SPEC_GSOUND);
-    }
-    bes_ble_gap_refresh_adv_state(BLE_ADVERTISING_INTERVAL);
-}
-
-void app_voice_ama_onoff_key(APP_KEY_STATUS *status, void *param)
-{
-    uint8_t current_ai_spec = app_ai_manager_get_current_spec();
-
-    TRACE(2,"%s current_ai_spec %d", __func__, current_ai_spec);
-    if (current_ai_spec == AI_SPEC_INIT)
-    {
-        app_ai_manager_enable(true, AI_SPEC_AMA);
-    }
-    else if(current_ai_spec == AI_SPEC_AMA)
-    {
-        app_ai_manager_enable(false, AI_SPEC_AMA);
-    }
-    else if(current_ai_spec == AI_SPEC_GSOUND)
-    {
-        app_ai_manager_switch_spec(AI_SPEC_AMA);
-    }
-    bes_ble_gap_refresh_adv_state(BLE_ADVERTISING_INTERVAL);
-}
-#endif
-
 #if defined(BT_USB_AUDIO_DUAL_MODE_TEST) && defined(BT_USB_AUDIO_DUAL_MODE)
 extern "C" void test_btusb_switch(void);
 void app_btusb_audio_dual_mode_test(APP_KEY_STATUS *status, void *param)
 {
-    TRACE(0,"test_btusb_switch");
+    MAIN_TRACE(0,"test_btusb_switch");
     test_btusb_switch();
 }
 #endif
@@ -1217,7 +1168,7 @@ void dirac_audio_onoff(APP_KEY_STATUS *status, void *param)
     dirac_onoff_sta = !dirac_onoff_sta;
     dirac_set_enable(dirac_onoff_sta);
 
-    TRACE(0,"%s = %d", __func__, dirac_onoff_sta);
+    MAIN_TRACE(0,"%s = %d", __func__, dirac_onoff_sta);
 }
 #endif
 
@@ -1303,19 +1254,19 @@ const APP_KEY_HANDLE  app_key_handle_cfg[] = {
 #if defined( __BT_ANC_KEY__)&&defined(ANC_APP)
 	{{APP_KEY_CODE_PWR,APP_KEY_EVENT_CLICK},"bt anc key",app_anc_key, NULL},
 #endif
-#if defined(VOICE_DATAPATH) || defined(__AI_VOICE__)
-    {{APP_KEY_CODE_GOOGLE, APP_KEY_EVENT_FIRST_DOWN}, "google assistant key", app_voice_assistant_key, NULL},
+#ifdef __AI_VOICE__
+    {{APP_KEY_CODE_GOOGLE, APP_KEY_EVENT_FIRST_DOWN}, "google assistant key", app_ai_manager_key_event_handle, NULL},
 #if defined(IS_GSOUND_BUTTION_HANDLER_WORKAROUND_ENABLED) || defined(PUSH_AND_HOLD_ENABLED) || defined(__TENCENT_VOICE__)
-    {{APP_KEY_CODE_GOOGLE, APP_KEY_EVENT_UP}, "google assistant key", app_voice_assistant_key, NULL},
+    {{APP_KEY_CODE_GOOGLE, APP_KEY_EVENT_UP}, "google assistant key", app_ai_manager_key_event_handle, NULL},
 #endif
-    {{APP_KEY_CODE_GOOGLE, APP_KEY_EVENT_UP_AFTER_LONGPRESS}, "google assistant key", app_voice_assistant_key, NULL},
-    {{APP_KEY_CODE_GOOGLE, APP_KEY_EVENT_LONGPRESS}, "google assistant key", app_voice_assistant_key, NULL},
-    {{APP_KEY_CODE_GOOGLE, APP_KEY_EVENT_CLICK}, "google assistant key", app_voice_assistant_key, NULL},
-    {{APP_KEY_CODE_GOOGLE, APP_KEY_EVENT_DOUBLECLICK}, "google assistant key", app_voice_assistant_key, NULL},
+    {{APP_KEY_CODE_GOOGLE, APP_KEY_EVENT_UP_AFTER_LONGPRESS}, "google assistant key", app_ai_manager_key_event_handle, NULL},
+    {{APP_KEY_CODE_GOOGLE, APP_KEY_EVENT_LONGPRESS}, "google assistant key", app_ai_manager_key_event_handle, NULL},
+    {{APP_KEY_CODE_GOOGLE, APP_KEY_EVENT_CLICK}, "google assistant key", app_ai_manager_key_event_handle, NULL},
+    {{APP_KEY_CODE_GOOGLE, APP_KEY_EVENT_DOUBLECLICK}, "google assistant key", app_ai_manager_key_event_handle, NULL},
 #endif
 #ifdef IS_MULTI_AI_ENABLED
-    {{APP_KEY_CODE_FN13, APP_KEY_EVENT_CLICK}, "gva on-off key", app_voice_gva_onoff_key, NULL},
-    {{APP_KEY_CODE_FN14, APP_KEY_EVENT_CLICK}, "ama on-off key", app_voice_ama_onoff_key, NULL},
+    {{APP_KEY_CODE_FN13, APP_KEY_EVENT_CLICK}, "gva on-off key", app_ai_manager_gva_onoff_key, NULL},
+    {{APP_KEY_CODE_FN14, APP_KEY_EVENT_CLICK}, "ama on-off key", app_ai_manager_ama_onoff_key, NULL},
 #endif
 #if defined(BT_USB_AUDIO_DUAL_MODE_TEST) && defined(BT_USB_AUDIO_DUAL_MODE)
     {{APP_KEY_CODE_FN15, APP_KEY_EVENT_CLICK}, "btusb mode switch key.", app_btusb_audio_dual_mode_test, NULL},
@@ -1338,14 +1289,16 @@ const APP_KEY_HANDLE  app_key_handle_cfg[] = {
     {{APP_KEY_CODE_NONE ,APP_KEY_EVENT_NONE},"none function key",app_bt_key, NULL},
 #endif
 
-    {{APP_KEY_CODE_GOOGLE, APP_KEY_EVENT_FIRST_DOWN}, "google assistant key", app_voice_assistant_key, NULL},
+#ifdef __AI_VOICE__
+    {{APP_KEY_CODE_GOOGLE, APP_KEY_EVENT_FIRST_DOWN}, "google assistant key", app_ai_manager_key_event_handle, NULL},
 #if defined(IS_GSOUND_BUTTION_HANDLER_WORKAROUND_ENABLED) || defined(PUSH_AND_HOLD_ENABLED)
-    {{APP_KEY_CODE_GOOGLE, APP_KEY_EVENT_UP}, "google assistant key", app_voice_assistant_key, NULL},
+    {{APP_KEY_CODE_GOOGLE, APP_KEY_EVENT_UP}, "google assistant key", app_ai_manager_key_event_handle, NULL},
 #endif
-    {{APP_KEY_CODE_GOOGLE, APP_KEY_EVENT_UP_AFTER_LONGPRESS}, "google assistant key", app_voice_assistant_key, NULL},
-    {{APP_KEY_CODE_GOOGLE, APP_KEY_EVENT_LONGPRESS}, "google assistant key", app_voice_assistant_key, NULL},
-    {{APP_KEY_CODE_GOOGLE, APP_KEY_EVENT_CLICK}, "google assistant key", app_voice_assistant_key, NULL},
-    {{APP_KEY_CODE_GOOGLE, APP_KEY_EVENT_DOUBLECLICK}, "google assistant key", app_voice_assistant_key, NULL},
+    {{APP_KEY_CODE_GOOGLE, APP_KEY_EVENT_UP_AFTER_LONGPRESS}, "google assistant key", app_ai_manager_key_event_handle, NULL},
+    {{APP_KEY_CODE_GOOGLE, APP_KEY_EVENT_LONGPRESS}, "google assistant key", app_ai_manager_key_event_handle, NULL},
+    {{APP_KEY_CODE_GOOGLE, APP_KEY_EVENT_CLICK}, "google assistant key", app_ai_manager_key_event_handle, NULL},
+    {{APP_KEY_CODE_GOOGLE, APP_KEY_EVENT_DOUBLECLICK}, "google assistant key", app_ai_manager_key_event_handle, NULL},
+#endif
 };
 #endif
 #endif
@@ -1356,7 +1309,7 @@ void app_key_init(void)
     app_tws_ibrt_raw_ui_test_key_init();
 #else
     uint8_t i = 0;
-    TRACE(1,"%s",__func__);
+    MAIN_TRACE(1,"%s",__func__);
 
     app_key_handle_clear();
     for (i = 0; i < ARRAY_SIZE(app_key_handle_cfg); i++) {
@@ -1376,7 +1329,7 @@ void app_key_init_on_charging(void)
 #endif
     };
 
-    TRACE(1,"%s",__func__);
+    MAIN_TRACE(1,"%s",__func__);
     for (i = 0; i < ARRAY_SIZE(key_cfg); i++) {
         app_key_handle_registration(&key_cfg[i]);
     }
@@ -1391,7 +1344,11 @@ bool app_is_power_off_in_progress(void)
 int app_deinit(int deinit_case)
 {
     int nRet = 0;
-    TRACE(2,"%s case:%d",__func__, deinit_case);
+    MAIN_TRACE(2,"%s case:%d",__func__, deinit_case);
+
+#ifdef FINDMY_ENABLED
+    findmy_power_off();
+#endif
 
 #if defined(SENSOR_HUB) && !defined(__NuttX__) && !defined(SPEECH_ALGO_DSP_SENS)
 #ifdef SENSORHUB_START_WHEN_MAIN_MCU_ON
@@ -1450,7 +1407,6 @@ int app_deinit(int deinit_case)
 #ifdef MEDIA_PLAYER_SUPPORT
 #ifdef SDK_WITH_USER_PROGRAM
         media_PlayAudio(AUD_ID_POWER_OFF_DU, 0);
-        //ux_tone_power_off_process();
 #else
         media_PlayAudio_standalone_locally(AUD_ID_POWER_OFF, 0);
 #endif
@@ -1482,7 +1438,7 @@ int app_init(void)
 {
     int nRet = 0;
     //uint8_t pwron_case = APP_POWERON_CASE_INVALID;
-    TRACE(1,"%s",__func__);
+    MAIN_TRACE(1,"%s",__func__);
     app_poweroff_flag = 0;
 
 #ifdef APP_TRACE_RX_ENABLE
@@ -1510,7 +1466,7 @@ int app_init(void)
 {
     int nRet = 0;
     //uint8_t pwron_case = APP_POWERON_CASE_INVALID;
-    TRACE(1,"%s",__func__);
+    MAIN_TRACE(1,"%s",__func__);
     app_poweroff_flag = 0;
 
 #ifdef APP_TRACE_RX_ENABLE
@@ -1606,31 +1562,24 @@ void app_user_bt_volume_up(void)
 {
 	uint8_t device_id = app_bt_audio_get_device_for_user_action();
 	HFCALL_MACHINE_ENUM hfcall_machine = app_get_hfcall_machine();
-	if (hfcall_machine == HFCALL_MACHINE_CURRENT_IDLE || hfcall_machine == HFCALL_MACHINE_CURRENT_IDLE_ANOTHER_IDLE)
-	{
-		TRACE(0,"set a2dp volume up");
-        if (!app_audio_manager_a2dp_is_active(device_id))
-        {
+	if (hfcall_machine == HFCALL_MACHINE_CURRENT_IDLE || \
+        hfcall_machine == HFCALL_MACHINE_CURRENT_IDLE_ANOTHER_IDLE) {
+        MAIN_TRACE(0,"set a2dp volume up");
+        if (!app_audio_manager_a2dp_is_active(device_id)) {
             app_ibrt_if_set_local_volume_up();
-        }
-        else
-        {
+        } else {
             uint8_t a2dp_local_vol = a2dp_volume_local_get(device_id);
             a2dp_local_vol ++;
             if (a2dp_local_vol >= TGT_VOLUME_LEVEL_MAX) {
                 a2dp_local_vol = TGT_VOLUME_LEVEL_MAX;
-            }
-            else
-            {
+            } else {
                 media_PlayAudio(AUD_ID_BT_VOL_UP, 0); 
             }
             a2dp_volume_set_local_vol(device_id, a2dp_local_vol);
             btapp_a2dp_report_speak_gain();
         }
-	}
-	else
-	{
-		TRACE(0,"set hfp volume up");
+	} else {
+		MAIN_TRACE(0,"set hfp volume up");
 		uint8_t hfp_local_vol = hfp_volume_local_get(device_id);
 		hfp_local_vol ++;
         if (hfp_local_vol == TGT_VOLUME_LEVEL_9) {
@@ -1638,9 +1587,7 @@ void app_user_bt_volume_up(void)
         }
         if (hfp_local_vol >= TGT_VOLUME_LEVEL_MAX) {
 			hfp_local_vol = TGT_VOLUME_LEVEL_MAX;
-		} 
-        else
-        {
+		} else {
             media_PlayAudio(AUD_ID_BT_VOL_UP, 0); 
         }
         hfp_update_local_volume(device_id, hfp_local_vol);
@@ -1652,15 +1599,12 @@ void app_user_bt_volume_down(void)
 {
     uint8_t device_id = app_bt_audio_get_device_for_user_action();
 	HFCALL_MACHINE_ENUM hfcall_machine = app_get_hfcall_machine();
-	if (hfcall_machine == HFCALL_MACHINE_CURRENT_IDLE || hfcall_machine == HFCALL_MACHINE_CURRENT_IDLE_ANOTHER_IDLE)
-	{
-		TRACE(0,"set a2dp volume down");	
-        if (!app_audio_manager_a2dp_is_active(device_id))
-        {
+	if (hfcall_machine == HFCALL_MACHINE_CURRENT_IDLE || \
+        hfcall_machine == HFCALL_MACHINE_CURRENT_IDLE_ANOTHER_IDLE) {
+        MAIN_TRACE(0,"set a2dp volume down");	
+        if (!app_audio_manager_a2dp_is_active(device_id)) {
             app_ibrt_if_set_local_volume_down();
-        }
-        else
-        {
+        } else {
             uint8_t a2dp_local_vol = a2dp_volume_local_get(device_id);
             if (a2dp_local_vol)
             {
@@ -1668,23 +1612,17 @@ void app_user_bt_volume_down(void)
             }
             if (a2dp_local_vol <= TGT_VOLUME_LEVEL_MUTE || a2dp_local_vol > TGT_VOLUME_LEVEL_MAX) {
                 a2dp_local_vol = TGT_VOLUME_LEVEL_MUTE;
-            }
-            else
-            {
+            } else {
                 media_PlayAudio(AUD_ID_BT_VOL_DOWN, 0);
             }
             a2dp_volume_set_local_vol(device_id, a2dp_local_vol);
             btapp_a2dp_report_speak_gain();
         }
-
-	}
-	else
-	{
-		TRACE(0,"set hfp volume down");
+	} else {
+		MAIN_TRACE(0,"set hfp volume down");
 		uint8_t hfp_local_vol = hfp_volume_local_get(device_id);
-		TRACE(0,"set hfp volume down hfp_volume_local_get %d", hfp_local_vol);
-		if (hfp_local_vol)
-        {
+		MAIN_TRACE(0,"set hfp volume down hfp_volume_local_get %d", hfp_local_vol);
+		if (hfp_local_vol) {
             hfp_local_vol --;
             if (hfp_local_vol == TGT_VOLUME_LEVEL_9) {
                 hfp_local_vol--;
@@ -1693,12 +1631,10 @@ void app_user_bt_volume_down(void)
         if (hfp_local_vol <= TGT_VOLUME_LEVEL_1 || hfp_local_vol > TGT_VOLUME_LEVEL_MAX) {
 			hfp_local_vol = TGT_VOLUME_LEVEL_1;
 			media_PlayAudio(AUD_ID_BT_VOL_MIN, 0);
-		}
-        else
-        {
+		} else {
             media_PlayAudio(AUD_ID_BT_VOL_DOWN, 0);
         }
-		TRACE(0,"set hfp volume down %d", hfp_local_vol);
+		MAIN_TRACE(0,"set hfp volume down %d", hfp_local_vol);
         hfp_update_local_volume(device_id, hfp_local_vol);
 		btapp_hfp_report_speak_gain();
 	}
@@ -1706,16 +1642,15 @@ void app_user_bt_volume_down(void)
 
 void app_ibrt_sync_volume_info(void)
 {
-    if(app_tws_ibrt_tws_link_connected())
-    {
+    if (bts_tws_if_is_tws_link_connected()) {
         TWS_VOLUME_SYNC_INFO_T_V2 ibrt_volume_req;
 		uint8_t device_id = app_bt_audio_get_device_for_user_action();
-		if(app_bt_get_remote_device_address(device_id) !=NULL){
+		if (app_bt_get_remote_device_address(device_id) != NULL) {
 			memcpy(ibrt_volume_req.remote.address, app_bt_get_remote_device_address(device_id), 6);
 		}		
         ibrt_volume_req.a2dp_local_volume = a2dp_volume_local_get(device_id);
         ibrt_volume_req.hfp_local_volume = hfp_volume_local_get(device_id);
-        TRACE(2, "%s, sync a2dp_vol: %d, hfp_vol: %d", __func__, ibrt_volume_req.a2dp_local_volume, ibrt_volume_req.hfp_local_volume);
+        MAIN_TRACE(2, "%s, sync a2dp_vol: %d, hfp_vol: %d", __func__, ibrt_volume_req.a2dp_local_volume, ibrt_volume_req.hfp_local_volume);
         tws_ctrl_send_cmd(APP_TWS_CMD_SYNC_VOLUME_INFO,(uint8_t*)&ibrt_volume_req, sizeof(ibrt_volume_req));
     }
 }
@@ -1742,7 +1677,7 @@ bool app_usbaudio_mode_on(void)
 
 void app_usb_key(APP_KEY_STATUS *status, void *param)
 {
-    TRACE(3,"%s %d,%d",__func__, status->code, status->event);
+    MAIN_TRACE(3,"%s %d,%d",__func__, status->code, status->event);
 
 }
 
@@ -1755,7 +1690,7 @@ const APP_KEY_HANDLE  app_usb_handle_cfg[] = {
 void app_usb_key_init(void)
 {
     uint8_t i = 0;
-    TRACE(1,"%s",__func__);
+    MAIN_TRACE(1,"%s",__func__);
     for (i = 0; i < ARRAY_SIZE(app_usb_handle_cfg); i++) {
         app_key_handle_registration(&app_usb_handle_cfg[i]);
     }
@@ -1800,46 +1735,31 @@ WEAK void app_ibrt_handler_before_starting_ibrt_functionality(void)
 
 void app_ibrt_init(void)
 {
+    bthost_cfg_t* bt_host_cfg = bt_host_get_cfg();
+
 #ifdef BT_BUILD_WITH_CUSTOMER_HOST
     return;
 #endif
-    if (app_bt_sink_is_enabled())
+    if (bt_host_cfg->bt_sink_enable)
     {
 #if defined(IBRT)
-        ibrt_config_t config;
+        ibrt_config_t config = {0};
         app_tws_ibrt_init();
-        app_tws_ibrt_init_default_tws_bandwidth_config(
-            IBRT_TWS_LINK_DEFAULT_DURATION,
-            IBRT_UI_DEFAULT_POLL_INTERVAL,
-            IBRT_UI_DEFAULT_POLL_INTERVAL_IN_SCO);
-        app_tws_ibrt_request_modify_tws_bandwidth(TWS_TIMING_CONTROL_USER_DEFAULT, true);
-
-//todo: adapte in ibrt_ui_v2
-#ifdef IBRT_SEARCH_UI
-        app_tws_ibrt_start(&config, true);
-        app_ibrt_search_ui_init(false,APP_UI_EV_NONE);
-#else
-        app_tws_ibrt_start(&config, false);
-#endif
-
 #if defined(IBRT_UI)
-#ifdef MEDIA_PLAYER_SUPPORT
-        tws_ctrl_register_send_status_callback(audio_prompt_req_send_failed_cb);
-#endif
+#ifdef IBRT_SEARCH_UI
+        app_ibrt_search_ui_config_load(&config);
+#else
         app_ibrt_ui_v2_test_config_load(&config);
+#endif
         hal_trace_global_tag_register(app_ibrt_middleware_fill_debug_info);
         app_ibrt_internal_register_ibrt_cbs();
         app_ibrt_tws_ext_cmd_init();
         app_ibrt_if_init_newly_paired_mobile_callback();
         app_ibrt_if_init_newly_paired_tws_callback();
-        app_custom_ui_bt_ctx_init();
         app_ibrt_conn_init();
-        app_ibrt_conn_check_allow_role_switch_handler_cb_register(app_ibrt_middleware_checker_allow_role_switch_handler);
         app_ibrt_auto_test_init();
-#ifdef CODEC_ERROR_HANDLING
-        af_register_enter_abnormal_state_callback(app_ibrt_conn_codec_error_handler);
-#endif
-#ifdef SEARCH_UI_COMPATIBLE_UI_V2
+
+#ifdef IBRT_SEARCH_UI
         app_tws_ibrt_start(&config,true);
 #else
         app_tws_ibrt_start(&config,false);
@@ -1850,10 +1770,7 @@ void app_ibrt_init(void)
 #if defined(IBRT_UI)
         app_ui_init();
         app_ibrt_customif_ui_start();
-#ifdef APP_BT_SPEAKER
-        app_speaker_init();
-#endif
-#ifdef SEARCH_UI_COMPATIBLE_UI_V2
+#ifdef IBRT_SEARCH_UI
         app_ibrt_search_ui_init(false,APP_UI_EV_NONE);
 #endif
 #endif
@@ -1905,27 +1822,11 @@ void app_ibrt_init(void)
 #endif
 }
 
-void app_walkie_talkie_mode_init()
+void app_earbud_mode_init()
 {
 #ifdef __IAG_BLE_INCLUDE__
-#ifdef BLE_WALKIE_TALKIE
-    app_walkie_talkie_init();
-    wt_test_uart_cmd_init();
-#endif
-#endif //__IAG_BLE_INCLUDE__
-}
-
-void app_earbud_mode_init(nvrec_appmode_e mode)
-{
-#ifdef __IAG_BLE_INCLUDE__
-#if BLE_AUDIO_ENABLED
-    ble_audio_core_init(mode);
-#endif
 #ifdef IBRT
     bes_ble_gap_force_switch_adv(BLE_SWITCH_USER_IBRT, true);
-#ifdef IBRT_UI
-    app_custom_ui_bt_ctx_init();
-#endif // #ifdef IBRT_UI
 #endif // #ifdef IBRT
 #if !(BLE_AUDIO_ENABLED)
     bes_ble_gap_stub_user_init();
@@ -1937,30 +1838,53 @@ void app_earbud_mode_init(nvrec_appmode_e mode)
 #else
     app_ibrt_init();
 #endif
+}
 
-#ifdef BT_SERVICE_ENABLE
-    bt_svc_base_init();
+void app_default_mode_init()
+{
+#if BLE_AUDIO_ENABLED
+    if (ble_audio_is_ux_mobile())
+    {
+#if defined(BLE_USB_AUDIO_SUPPORT) && defined(IBRT_UI)
+    app_tws_ibrt_ui_cmd_init();
 #endif
+    }
+    else
+#endif
+    {
+        app_earbud_mode_init();
+    }
 }
 
 int app_bluetooth_application_init()
 {
     nvrec_appmode_e mode = nv_record_appmode_get();
 
-    TRACE(0, "%s: mode %d", __func__, mode);
+    MAIN_TRACE(0, "%s: mode %d", __func__, mode);
 
+#if defined(BT_SVC_FW_PRODUCT_DONGLE)
+    mode = NV_APP_DONGLE;
+#endif
+
+#ifdef WIRELESS_MIC
+    app_wireless_mic_init();
+    mode = NV_APP_DONGLE;
+#endif
+
+#ifdef BT_SERVICE_ENABLE
+    bt_service_init(mode);
+#endif
     switch (mode)
     {
-        case NV_APP_EARBUDS_MONO:
-        case NV_APP_EARBUDS_STEREO_ONE_CIS:
-        case NV_APP_EARBUDS_STEREO_TWO_CIS:
-        case NV_APP_HEADSET_STEREO_ONE_CIS:
-        case NV_APP_HEADSET_STEREO_TWO_CIS:
-            app_earbud_mode_init(mode);
-            break;
         case NV_APP_WALKIE_TALKIE:
-            app_walkie_talkie_mode_init();
-            break;
+        {
+#ifdef __IAG_BLE_INCLUDE__
+#ifdef BLE_WALKIE_TALKIE
+            app_walkie_talkie_init();
+            wt_test_uart_cmd_init();
+#endif
+#endif //__IAG_BLE_INCLUDE__
+        } break;
         default:
             break;
     }
@@ -1976,7 +1900,7 @@ int app_switch_mode(int mode, bool reboot)
 {
     if (nv_record_appmode_get() == mode)
     {
-        TRACE(0, "Already in mode=%d", mode);
+        MAIN_TRACE(0, "Already in mode=%d", mode);
         return -1;
     }
     nv_record_appmode_set((nvrec_appmode_e)mode);
@@ -2003,7 +1927,7 @@ static void app_tell_battery_info_handler(uint8_t *batteryValueCount,
 
     // TODO: add the charger case's battery level
 #if defined(IBRT) && !defined(FREEMAN_ENABLED_STERO)
-    if (app_tws_ibrt_tws_link_connected())
+    if (bts_tws_if_is_tws_link_connected())
     {
         *batteryValueCount = 3;
     }
@@ -2015,7 +1939,7 @@ static void app_tell_battery_info_handler(uint8_t *batteryValueCount,
     *batteryValueCount = 1;
 #endif
 
-    TRACE(2,"%s,*batteryValueCount is %d",__func__,*batteryValueCount);
+    MAIN_TRACE(2,"%s,*batteryValueCount is %d",__func__,*batteryValueCount);
     if (1 == *batteryValueCount)
     {
         batteryValue[0] = ((app_battery_current_level()+1) * 10) | (status << 7);
@@ -2057,7 +1981,7 @@ osTimerDef (APP_STAYING_AT_HIGHEST_FREQ_AFTER_BOOT_UP_TIMEOUT_TIMER, app_staying
 static osTimerId app_staying_at_highest_freq_timeout_timer_id = NULL;
 static void app_staying_at_highest_freq_timeout_timer_cb(void const *n)
 {
-    TRACE(1,"%s", __func__);
+    MAIN_TRACE(1,"%s", __func__);
     app_sysfreq_req(APP_SYSFREQ_USER_RIGHT_AFTER_BOOTUP, APP_SYSFREQ_32K);
 }
 
@@ -2103,7 +2027,6 @@ static void audio_ldac_switch_delay_set(void)
 }
 #endif
 
-//extern int dlb_setup_succeeded(void);
 extern "C" void lwh_static_init(void);
 extern "C" int dlb_setup_succeeded(void);
 
@@ -2112,6 +2035,9 @@ int app_init(void)
     app_sysfreq_req(APP_SYSFREQ_USER_APP_INIT, APP_SYSFREQ_208M);
 #ifdef SDK_WITH_USER_PROGRAM
     uint8_t is_poweron_reboot = 0;
+#endif
+#ifdef DOLBY_AUDIO_ENABLE
+    int dolby_dec = 0;
 #endif
     int nRet = 0;
     struct nvrecord_env_t *nvrecord_env;
@@ -2133,30 +2059,30 @@ osPriority formerPriority = osThreadGetPriority(app_thread_id);
 
 
 #ifndef RAM_NV_RECORD
-    TRACE(0,"please check all sections sizes and heads is correct ........");
-    TRACE(2,"__prompt_start: %p length: 0x%x", __prompt_start, PROMPT_SECTION_SIZE);
-    TRACE(2,"__hotword_model_start: %p length: 0x%x", __hotword_model_start, HOTWORD_SECTION_SIZE);
-    TRACE(2,"__coredump_section_start: %p length: 0x%x", __coredump_section_start, CORE_DUMP_SECTION_SIZE);
-    TRACE(2,"__ota_upgrade_log_start: %p length: 0x%x", __ota_upgrade_log_start, OTA_UPGRADE_SECTION_SIZE);
-    TRACE(2,"__log_dump_start: %p length: 0x%x", __log_dump_start, LOG_DUMP_SECTION_SIZE);
-    TRACE(2,"__crash_dump_start: %p length: 0x%x", __crash_dump_start, CRASH_DUMP_SECTION_SIZE);
-    TRACE(2,"__custom_parameter_start: %p length: 0x%x", __custom_parameter_start, CUSTOM_PARAMETER_SECTION_SIZE);
-    TRACE(2,"__lhdc_license_start: %p length: 0x%x", __lhdc_license_start, LHDC_LICENSE_SECTION_SIZE);
-    TRACE(2,"__userdata_start: %p length: 0x%x", __userdata_start, USERDATA_SECTION_SIZE*2);
-    TRACE(2,"__aud_start: %p length: 0x%x", __aud_start, AUD_SECTION_SIZE);
-    TRACE(2,"__anc_start: %p length: 0x%x", __anc_start, ANC_SECTION_SIZE);
-    TRACE(2,"__factory_start: %p length: 0x%x", __factory_start, FACTORY_SECTION_SIZE);
+    MAIN_TRACE(0,"please check all sections sizes and heads is correct ........");
+    MAIN_TRACE(2,"__prompt_start: %p length: 0x%x", __prompt_start, PROMPT_SECTION_SIZE);
+    MAIN_TRACE(2,"__hotword_model_start: %p length: 0x%x", __hotword_model_start, HOTWORD_SECTION_SIZE);
+    MAIN_TRACE(2,"__coredump_section_start: %p length: 0x%x", __coredump_section_start, CORE_DUMP_SECTION_SIZE);
+    MAIN_TRACE(2,"__ota_upgrade_log_start: %p length: 0x%x", __ota_upgrade_log_start, OTA_UPGRADE_SECTION_SIZE);
+    MAIN_TRACE(2,"__log_dump_start: %p length: 0x%x", __log_dump_start, LOG_DUMP_SECTION_SIZE);
+    MAIN_TRACE(2,"__crash_dump_start: %p length: 0x%x", __crash_dump_start, CRASH_DUMP_SECTION_SIZE);
+    MAIN_TRACE(2,"__custom_parameter_start: %p length: 0x%x", __custom_parameter_start, CUSTOM_PARAMETER_SECTION_SIZE);
+    MAIN_TRACE(2,"__lhdc_license_start: %p length: 0x%x", __lhdc_license_start, LHDC_LICENSE_SECTION_SIZE);
+    MAIN_TRACE(2,"__userdata_start: %p length: 0x%x", __userdata_start, USERDATA_SECTION_SIZE*2);
+    MAIN_TRACE(2,"__aud_start: %p length: 0x%x", __aud_start, AUD_SECTION_SIZE);
+    MAIN_TRACE(2,"__anc_start: %p length: 0x%x", __anc_start, ANC_SECTION_SIZE);
+    MAIN_TRACE(2,"__factory_start: %p length: 0x%x", __factory_start, FACTORY_SECTION_SIZE);
 #if defined(SPEECH_TX_THIRDPARTY_SNDP)
-    TRACE(2,"__license_start: %p length: 0x%x", __license_start, LICENSE_SECTION_SIZE);
+    MAIN_TRACE(2,"__license_start: %p length: 0x%x", __license_start, LICENSE_SECTION_SIZE);
 #endif/*SPEECH_TX_THIRDPARTY_SNDP*/
 #if defined(CYWEE_ALGO)
-    TRACE(2,"__cywee_license_start: %p length: 0x%x", __cywee_license_start, CYWEE_LICENSE_SECTION_SIZE);
+    MAIN_TRACE(2,"__cywee_license_start: %p length: 0x%x", __cywee_license_start, CYWEE_LICENSE_SECTION_SIZE);
 #endif
 #endif
 #if defined(CHIP_BEST1501P)
-    TRACE(0,"app_init 0x%02x \n",pmu_ntc_temperature_reference_get());
+    MAIN_TRACE(0,"app_init 0x%02x \n",pmu_ntc_temperature_reference_get());
 #else
-    TRACE(0,"app_init\n");
+    MAIN_TRACE(0,"app_init\n");
 #endif
 
 #ifdef USE_TRACE_ID
@@ -2167,8 +2093,8 @@ osPriority formerPriority = osThreadGetPriority(app_thread_id);
     uint8_t flash_unique_id[HAL_NORFLASH_UNIQUE_ID_LEN] = {0};
 
     hal_norflash_get_unique_id(HAL_FLASH_ID_0, flash_unique_id, ARRAY_SIZE(flash_unique_id));
-    TRACE(0,"GET_FLASH_UNIQUE_ID:");
-    DUMP8("%02X ", flash_unique_id, ARRAY_SIZE(flash_unique_id));
+    MAIN_TRACE(0,"GET_FLASH_UNIQUE_ID:");
+    MAIN_DUMP8("%02X ", flash_unique_id, ARRAY_SIZE(flash_unique_id));
 #endif
 
 #ifdef APP_TRACE_RX_ENABLE
@@ -2218,7 +2144,7 @@ osPriority formerPriority = osThreadGetPriority(app_thread_id);
 #endif
 
 #if defined(MCU_HIGH_PERFORMANCE_MODE)
-    TRACE(1,"sys freq calc : %d\n", hal_sys_timer_calc_cpu_freq(5, 0));
+    MAIN_TRACE(1,"sys freq calc : %d\n", hal_sys_timer_calc_cpu_freq(5, 0));
 #endif
 
     list_init();
@@ -2235,7 +2161,7 @@ osPriority formerPriority = osThreadGetPriority(app_thread_id);
 
 #ifdef SDK_WITH_USER_PROGRAM
     app_user_init();
-#endif /* SDK_WITH_USER_PROGRAM */
+#endif
 
 #if defined(SPEECH_TX_THIRDPARTY_SNDP)
     nv_license_init();
@@ -2253,7 +2179,7 @@ osPriority formerPriority = osThreadGetPriority(app_thread_id);
 
     if (hal_sw_bootmode_get() & HAL_SW_BOOTMODE_REBOOT_FROM_CRASH){
         hal_sw_bootmode_clear(HAL_SW_BOOTMODE_REBOOT_FROM_CRASH);
-        TRACE_IMM(0,"Crash happened!!!");
+        MAIN_TRACE_IMM(0,"Crash happened!!!");
     #ifdef VOICE_DATAPATH
         gsound_dump_set_flag(true);
     #endif
@@ -2263,21 +2189,21 @@ osPriority formerPriority = osThreadGetPriority(app_thread_id);
         hal_sw_bootmode_clear(HAL_SW_BOOTMODE_REBOOT);
         pwron_case = APP_POWERON_CASE_REBOOT;
         need_check_key = false;
-        TRACE_IMM(0,"Initiative REBOOT happens!!!");
+        MAIN_TRACE_IMM(0,"Initiative REBOOT happens!!!");
     }
 
     if (hal_sw_bootmode_get() & HAL_SW_BOOTMODE_TEST_MODE){
         hal_sw_bootmode_clear(HAL_SW_BOOTMODE_TEST_MODE);
         pwron_case = APP_POWERON_CASE_TEST;
         need_check_key = false;
-        TRACE(0,"To enter test mode!!!");
+        MAIN_TRACE(0,"To enter test mode!!!");
     }
 
 #ifdef TOTA_FACTORY_USED
     if (hal_sw_bootmode_get() & HAL_SW_BOOTMODE_TOTA_REBOOT) {
         hal_sw_bootmode_clear(HAL_SW_BOOTMODE_TOTA_REBOOT);
         set_in_tota_mode(true);
-        TRACE(0,"To enter TOTA mode!!!");
+        MAIN_TRACE(0,"To enter TOTA mode!!!");
     }
 #endif
 
@@ -2294,20 +2220,21 @@ osPriority formerPriority = osThreadGetPriority(app_thread_id);
 #ifdef APP_CHIP_BRIDGE_MODULE
     app_chip_bridge_init();
 #endif
+
 #ifdef SDK_WITH_USER_PROGRAM
 #ifndef USER_STEREO_CFG
-	if (hal_sw_bootmode_get() & HAL_SW_BOOTMODE_RESET_FREE_MAN ){
-		hal_sw_bootmode_clear(HAL_SW_BOOTMODE_RESET_FREE_MAN);
-		pwron_case = APP_POWERON_CASE_FREEMAN;
-		need_check_key = false;
-		is_poweron_reboot = 1;
-		TRACE(0,"freeman mode");
-	}
+    if (hal_sw_bootmode_get() & HAL_SW_BOOTMODE_RESET_FREE_MAN ){
+        hal_sw_bootmode_clear(HAL_SW_BOOTMODE_RESET_FREE_MAN);
+        pwron_case = APP_POWERON_CASE_FREEMAN;
+        need_check_key = false;
+        is_poweron_reboot = 1;
+        MAIN_TRACE(0,"freeman mode");
+    }
 #endif
 #endif
 
     nRet = app_battery_open();
-    TRACE(1,"BATTERY %d",nRet);
+    MAIN_TRACE(1,"BATTERY %d",nRet);
     if (pwron_case != APP_POWERON_CASE_TEST){
         switch (nRet) {
             case APP_BATTERY_OPEN_MODE_NORMAL:
@@ -2315,7 +2242,7 @@ osPriority formerPriority = osThreadGetPriority(app_thread_id);
                 break;
             case APP_BATTERY_OPEN_MODE_CHARGING:
                 app_status_indication_set(APP_STATUS_INDICATION_CHARGING);
-                TRACE(0,"CHARGING!");
+                MAIN_TRACE(0,"CHARGING!");
                 app_battery_start();
 
                 app_key_open(false);
@@ -2328,7 +2255,7 @@ osPriority formerPriority = osThreadGetPriority(app_thread_id);
 #endif
                 break;
             case APP_BATTERY_OPEN_MODE_CHARGING_PWRON:
-                TRACE(0,"CHARGING PWRON!");
+                MAIN_TRACE(0,"CHARGING PWRON!");
 #ifdef IBRT_SEARCH_UI
                 is_charging_poweron=true;
 #endif
@@ -2351,7 +2278,7 @@ osPriority formerPriority = osThreadGetPriority(app_thread_id);
     }
 
     if (app_key_open(need_check_key)){
-        TRACE(0,"PWR KEY DITHER!");
+        MAIN_TRACE(0,"PWR KEY DITHER!");
         nRet = -1;
         goto exit;
     }
@@ -2376,6 +2303,11 @@ osPriority formerPriority = osThreadGetPriority(app_thread_id);
 #ifdef CAPSENSOR_ENABLE
     app_mcu_core_capsensor_init();
 #endif
+
+#ifdef PRESSURE_ENABLE
+    app_mcu_core_pressure_init();
+#endif
+
 
 #ifdef BISTO_ENABLED
     nv_record_gsound_rec_init();
@@ -2466,6 +2398,10 @@ osPriority formerPriority = osThreadGetPriority(app_thread_id);
 #endif
 #endif
 
+#ifdef __AI_VOICE__
+    app_ai_init();
+#endif
+
     // TODO: freddie->unify all of the OTA modules
 #if defined(BES_OTA)
     bes_ota_init_handler();
@@ -2528,27 +2464,12 @@ osPriority formerPriority = osThreadGetPriority(app_thread_id);
 #endif
 
     if (pwron_case != APP_POWERON_CASE_TEST) {
-        #ifdef __HOST_GEN_FULL_ECDH_KEY__
-        app_bt_start_custom_function_in_bt_thread((uint32_t)0,
-            0, (uint32_t)bt_generate_full_ecdh_key_pair);
-        #else
-        app_bt_start_custom_function_in_bt_thread((uint32_t)0,
-            0, (uint32_t)bt_generate_ecdh_key_pair);
-        #endif
-
         app_wait_stack_ready();
 
         osThreadSetPriority(app_thread_id, formerPriority);
 
         bt_drv_config_after_hci_reset();
 
-        #ifdef __HOST_GEN_FULL_ECDH_KEY__
-        app_bt_start_custom_function_in_bt_thread((uint32_t)0,
-        0, (uint32_t)bt_apply_full_ecdh_key_pair);
-        #else
-        app_bt_start_custom_function_in_bt_thread((uint32_t)0,
-        0, (uint32_t)bt_apply_ecdh_key_pair);
-        #endif
         app_staying_at_highest_freq_timeout_timer_start();
 
 #if defined(SENSOR_HUB) && !defined(__NuttX__) && !defined(SPEECH_ALGO_DSP_SENS)
@@ -2556,7 +2477,6 @@ osPriority formerPriority = osThreadGetPriority(app_thread_id);
         app_sensor_hub_init();
 #endif
 #endif
-
 
 #ifndef BT_BUILD_WITH_CUSTOMER_HOST
         app_bt_start_custom_function_in_bt_thread((uint32_t)0,
@@ -2576,17 +2496,17 @@ osPriority formerPriority = osThreadGetPriority(app_thread_id);
 #endif
 #endif
 
-    TRACE(1,"\n\n\nbt_stack_init_done:%d\n\n\n", pwron_case);
+    MAIN_TRACE(1,"\n\n\nbt_stack_init_done:%d\n\n\n", pwron_case);
 
     app_application_ready_to_start_callback();
 #ifdef SDK_WITH_USER_PROGRAM
-    if (hal_sw_bootmode_get() & HAL_SW_BOOTMODE_REBOOT_TWS_ON){
-        TRACE(0,"%s:USER_BOX_CMD_MOBILE_PAIRING",__func__);
+    if (hal_sw_bootmode_get() & HAL_SW_BOOTMODE_REBOOT_TWS_ON) {
+        MAIN_TRACE(0, "%s:USER_BOX_CMD_MOBILE_PAIRING", __func__);
         hal_sw_bootmode_clear(HAL_SW_BOOTMODE_REBOOT_TWS_ON);
         app_bt_start_custom_function_in_bt_thread((uint32_t)0,
             0, (uint32_t)ux_bt_open_box_event);
     }
-#endif /* SDK_WITH_USER_PROGRAM */
+#endif
     if (pwron_case == APP_POWERON_CASE_REBOOT){
 
         app_status_indication_set(APP_STATUS_INDICATION_POWERON);
@@ -2597,7 +2517,6 @@ osPriority formerPriority = osThreadGetPriority(app_thread_id);
         media_PlayAudio(AUD_ID_POWER_ON, 0);
 #endif
 #endif
-
 #ifndef BT_BUILD_WITH_CUSTOMER_HOST
         app_bt_sleep_init();
 
@@ -2616,17 +2535,13 @@ osPriority formerPriority = osThreadGetPriority(app_thread_id);
         {
             if(IBRT_UNKNOW == nvrecord_env->ibrt_mode.mode)
             {
-                TRACE(0,"power on unknow mode");
+                MAIN_TRACE(0,"power on unknow mode");
                 app_ibrt_enter_limited_mode();
             }
             else
             {
-                TRACE(1,"power on %d fetch out", nvrecord_env->ibrt_mode.mode);
-#ifdef SEARCH_UI_COMPATIBLE_UI_V2
+                MAIN_TRACE(1,"power on %d fetch out", nvrecord_env->ibrt_mode.mode);
                 app_ibrt_if_event_entry(APP_UI_EV_UNDOCK);
-#else
-                app_ibrt_ui_event_entry(IBRT_FETCH_OUT_EVENT);
-#endif
             }
         }
 #endif
@@ -2634,14 +2549,13 @@ osPriority formerPriority = osThreadGetPriority(app_thread_id);
         bes_bt_me_write_access_mode(BTIF_BAM_NOT_ACCESSIBLE,1);
 #endif
 #endif
-
 #ifdef SDK_WITH_USER_PROGRAM
         user_key_function_init();
 #else
         app_key_init();
 #endif
         app_battery_start();
-#if defined(__BTIF_EARPHONE__) && defined(__BTIF_AUTOPOWEROFF__)
+#if defined(APP_10_SECOND_TIMER_EN) && defined(__BTIF_AUTOPOWEROFF__)
         app_start_10_second_timer(APP_POWEROFF_TIMER_ID);
 #endif
 
@@ -2658,7 +2572,7 @@ osPriority formerPriority = osThreadGetPriority(app_thread_id);
         app_thirdparty_specific_lib_event_handle(THIRDPARTY_FUNC_NO3,THIRDPARTY_START, AI_SPEC_INIT);
 #endif
 #endif
-#if defined( __BTIF_EARPHONE__) && defined(__BTIF_BT_RECONNECT__)
+#if defined( APP_10_SECOND_TIMER_EN) && defined(__BTIF_BT_RECONNECT__)
 #if defined(FREEMAN_ENABLED_STERO)
         osDelay(100);
         app_bt_profile_connect_manager_opening_reconnect();
@@ -2680,7 +2594,7 @@ osPriority formerPriority = osThreadGetPriority(app_thread_id);
 #ifdef __WATCHER_DOG_RESET__
         app_wdt_close();
 #endif
-        TRACE(0,"!!!!!ENGINEER_MODE!!!!!\n");
+        MAIN_TRACE(0,"!!!!!ENGINEER_MODE!!!!!\n");
         nRet = 0;
         app_nvrecord_rebuild();
         app_factorymode_key_init();
@@ -2709,14 +2623,14 @@ osPriority formerPriority = osThreadGetPriority(app_thread_id);
         else
         {
 #ifdef SDK_WITH_USER_PROGRAM
-            if(is_poweron_reboot == 1)
+            if (is_poweron_reboot == 1)
                 pwron_case = APP_POWERON_CASE_FREEMAN;
             else
 #endif
             pwron_case = APP_POWERON_CASE_NORMAL;
         }
         if (pwron_case != APP_POWERON_CASE_INVALID && pwron_case != APP_POWERON_CASE_DITHERING){
-            TRACE(1,"power on case:%d\n", pwron_case);
+            MAIN_TRACE(1,"power on case:%d\n", pwron_case);
             nRet = 0;
 #ifndef __POWERKEY_CTRL_ONOFF_ONLY__
             app_status_indication_set(APP_STATUS_INDICATION_INITIAL);
@@ -2749,9 +2663,9 @@ osPriority formerPriority = osThreadGetPriority(app_thread_id);
             switch (pwron_case) {
 #ifdef SDK_WITH_USER_PROGRAM
                 case APP_POWERON_CASE_FREEMAN:
-					TRACE(0,"APP_POWERON_CASE_FREEMAN");
-					app_ibrt_if_enter_freeman_pairing();
-					break;
+                    MAIN_TRACE(0,"APP_POWERON_CASE_FREEMAN");
+                    app_ibrt_if_enter_freeman_pairing();
+                    break;
 #endif
                 case APP_POWERON_CASE_CALIB:
                     break;
@@ -2761,7 +2675,7 @@ osPriority formerPriority = osThreadGetPriority(app_thread_id);
                     media_PlayAudio(AUD_ID_BT_PAIR_ENABLE, 0);
 #endif
 #ifndef BT_BUILD_WITH_CUSTOMER_HOST
-#if defined( __BTIF_EARPHONE__)
+#if defined(APP_10_SECOND_TIMER_EN)
 #if defined(IBRT)
 #ifdef IBRT_SEARCH_UI
                     if(false==is_charging_poweron)
@@ -2786,32 +2700,26 @@ osPriority formerPriority = osThreadGetPriority(app_thread_id);
                     break;
                 case APP_POWERON_CASE_NORMAL:
 #ifndef BT_BUILD_WITH_CUSTOMER_HOST
-#if defined( __BTIF_EARPHONE__ ) && !defined(__EARPHONE_STAY_BOTH_SCAN__)
+#if defined(APP_10_SECOND_TIMER_EN) && !defined(__EARPHONE_STAY_BOTH_SCAN__)
 #if defined(IBRT)
 #ifdef IBRT_SEARCH_UI
                     if(is_charging_poweron==false)
                     {
                         if(IBRT_UNKNOW == nvrecord_env->ibrt_mode.mode)
                         {
-                            TRACE(0,"power on unknow mode");
+                            MAIN_TRACE(0,"power on unknow mode");
                             app_ibrt_enter_limited_mode();
                         }
                         else
                         {
-                            TRACE(1,"power on %d fetch out", nvrecord_env->ibrt_mode.mode);
-#ifdef SEARCH_UI_COMPATIBLE_UI_V2
+                            MAIN_TRACE(1,"power on %d fetch out", nvrecord_env->ibrt_mode.mode);
                             app_ibrt_if_event_entry(APP_UI_EV_UNDOCK);
-#else
-                            app_ibrt_ui_event_entry(IBRT_FETCH_OUT_EVENT);
-#endif
-
-
                         }
                     }
 #elif defined(IS_MULTI_AI_ENABLED)
                     //when ama and bisto switch, earphone need reconnect with peer, master need reconnect with phone
                     //app_ibrt_ui_event_entry(IBRT_OPEN_BOX_EVENT);
-                    //TRACE(1,"ibrt_ui_log:power on %d fetch out", nvrecord_env->ibrt_mode.mode);
+                    //MAIN_TRACE(1,"ibrt_ui_log:power on %d fetch out", nvrecord_env->ibrt_mode.mode);
                     //app_ibrt_ui_event_entry(IBRT_FETCH_OUT_EVENT);
 #endif
 #else
@@ -2825,7 +2733,7 @@ osPriority formerPriority = osThreadGetPriority(app_thread_id);
                 default:
                     app_status_indication_set(APP_STATUS_INDICATION_PAGESCAN);
 #ifndef BT_BUILD_WITH_CUSTOMER_HOST
-#if defined( __BTIF_EARPHONE__) && defined(__BTIF_BT_RECONNECT__) && defined(FREEMAN_ENABLED_STERO)
+#if defined(APP_10_SECOND_TIMER_EN) && defined(__BTIF_BT_RECONNECT__) && defined(FREEMAN_ENABLED_STERO)
                     osDelay(100);
                     app_bt_profile_connect_manager_opening_reconnect();
 #endif
@@ -2844,12 +2752,12 @@ osPriority formerPriority = osThreadGetPriority(app_thread_id);
 #endif
             }
 #ifdef SDK_WITH_USER_PROGRAM
-        user_key_function_init();
+            user_key_function_init();
 #else
-        app_key_init();
+            app_key_init();
 #endif
             app_battery_start();
-#if defined(__BTIF_EARPHONE__) && defined(__BTIF_AUTOPOWEROFF__)
+#if defined(APP_10_SECOND_TIMER_EN) && defined(__BTIF_AUTOPOWEROFF__)
             app_start_10_second_timer(APP_POWEROFF_TIMER_ID);
 #endif
 #ifdef __THIRDPARTY
@@ -2874,14 +2782,14 @@ exit:
     bt_init_state_set();
 #endif
 #ifdef DOLBY_AUDIO_ENABLE
-	lwh_static_init();
-    user_best_ibrt_struct.dolby_dec = dlb_setup_succeeded();
-    TRACE(2,"[DOLBY]%s, dlb_setup_succeeded = %d", __func__, user_best_ibrt_struct.dolby_dec);
+    lwh_static_init();
+    dolby_dec = dlb_setup_succeeded();
+    MAIN_TRACE(2,"[DOLBY]%s, dlb_setup_succeeded = %d", __func__, dolby_dec);
 #endif
 #ifdef MSD_MODE
     if (pwron_case == APP_BATTERY_OPEN_MODE_CHARGING_PWRON)
     {
-        TRACE(1, "usbstorage_init !\n");
+        MAIN_TRACE(1, "usbstorage_init !\n");
         usbstorage_init();
     }
 #endif
@@ -2892,7 +2800,7 @@ exit:
 
 #ifdef BT_USB_AUDIO_DUAL_MODE
     btusb_init();
-    TRACE(1,"usb_plugin=%d",usb_plugin);
+    MAIN_TRACE(1,"usb_plugin=%d",usb_plugin);
 #if defined(APP_USB_A2DP_SOURCE)
     btusb_switch(BTUSB_MODE_USB);
 #else
@@ -2924,8 +2832,12 @@ exit:
     app_secure_nse_init();
 #endif
 
+#ifdef DOLBY_AUDIO_ENABLE
+    dolby_lwh_init();
+#endif
+
     app_sysfreq_req(APP_SYSFREQ_USER_APP_INIT, APP_SYSFREQ_32K);
-        
+
 #if defined(PRODUCT_PM136) && defined(A2DP_LDAC_ON)
     if (audio_ldac_switch_get()) {
         user_timer_ctrl_stop((uint32_t)audio_ldac_switch_delay_set);
@@ -2946,9 +2858,20 @@ exit:
         //do nothing 
     }
 #endif
-    
+
     return nRet;
 }
+
+#if defined(DOLBY_AUDIO_ENABLE)
+bool algo_role_get(void)
+{
+    if (bts_core_get_ui_role() == IBRT_MASTER)
+        return false;
+    else
+        return true;
+}
+#endif
+
 
 #ifdef SPECIFIC_FREQ_POWER_CONSUMPTION_MEASUREMENT_ENABLE
 
@@ -3004,23 +2927,23 @@ static void power_consumption_thread(const void *arg)
 
     if (APP_SYSFREQ_26M == testFreq)
     {
-        TRACE(0, "Test power consumption at sys Freq 24Mhz.");
+        MAIN_TRACE(0, "Test power consumption at sys Freq 24Mhz.");
     }
     else if (APP_SYSFREQ_52M == testFreq)
     {
-        TRACE(0, "Test power consumption at sys Freq 48Mhz.");
+        MAIN_TRACE(0, "Test power consumption at sys Freq 48Mhz.");
     }
     else if (APP_SYSFREQ_78M == testFreq)
     {
-        TRACE(0, "Test power consumption at sys Freq 72Mhz.");
+        MAIN_TRACE(0, "Test power consumption at sys Freq 72Mhz.");
     }
     else if (APP_SYSFREQ_104M == testFreq)
     {
-        TRACE(0, "Test power consumption at sys Freq 96Mhz.");
+        MAIN_TRACE(0, "Test power consumption at sys Freq 96Mhz.");
     }
     else if (APP_SYSFREQ_208M == testFreq)
     {
-        TRACE(0, "Test power consumption at sys Freq 192Mhz.");
+        MAIN_TRACE(0, "Test power consumption at sys Freq 192Mhz.");
     }
 
     app_sysfreq_req(APP_SYSFREQ_USER_APP_15,
@@ -3042,18 +2965,18 @@ int app_init_btc(void)
     int nRet = 0;
     POSSIBLY_UNUSED uint8_t pwron_case = APP_POWERON_CASE_INVALID;
 
-    TRACE(0,"please check all sections sizes and heads is correct ........");
-    TRACE(2,"__coredump_section_start: %p length: 0x%x", __coredump_section_start, CORE_DUMP_SECTION_SIZE);
-    TRACE(2,"__ota_upgrade_log_start: %p length: 0x%x", __ota_upgrade_log_start, OTA_UPGRADE_SECTION_SIZE);
-    TRACE(2,"__log_dump_start: %p length: 0x%x", __log_dump_start, LOG_DUMP_SECTION_SIZE);
-    TRACE(2,"__crash_dump_start: %p length: 0x%x", __crash_dump_start, CRASH_DUMP_SECTION_SIZE);
-    TRACE(2,"__custom_parameter_start: %p length: 0x%x", __custom_parameter_start, CUSTOM_PARAMETER_SECTION_SIZE);
-    TRACE(2,"__lhdc_license_start: %p length: 0x%x", __lhdc_license_start, LHDC_LICENSE_SECTION_SIZE);
-    TRACE(2,"__userdata_start: %p length: 0x%x", __userdata_start, USERDATA_SECTION_SIZE*2);
-    TRACE(2,"__aud_start: %p length: 0x%x", __aud_start, AUD_SECTION_SIZE);
-    TRACE(2,"__factory_start: %p length: 0x%x", __factory_start, FACTORY_SECTION_SIZE);
+    MAIN_TRACE(0,"please check all sections sizes and heads is correct ........");
+    MAIN_TRACE(2,"__coredump_section_start: %p length: 0x%x", __coredump_section_start, CORE_DUMP_SECTION_SIZE);
+    MAIN_TRACE(2,"__ota_upgrade_log_start: %p length: 0x%x", __ota_upgrade_log_start, OTA_UPGRADE_SECTION_SIZE);
+    MAIN_TRACE(2,"__log_dump_start: %p length: 0x%x", __log_dump_start, LOG_DUMP_SECTION_SIZE);
+    MAIN_TRACE(2,"__crash_dump_start: %p length: 0x%x", __crash_dump_start, CRASH_DUMP_SECTION_SIZE);
+    MAIN_TRACE(2,"__custom_parameter_start: %p length: 0x%x", __custom_parameter_start, CUSTOM_PARAMETER_SECTION_SIZE);
+    MAIN_TRACE(2,"__lhdc_license_start: %p length: 0x%x", __lhdc_license_start, LHDC_LICENSE_SECTION_SIZE);
+    MAIN_TRACE(2,"__userdata_start: %p length: 0x%x", __userdata_start, USERDATA_SECTION_SIZE*2);
+    MAIN_TRACE(2,"__aud_start: %p length: 0x%x", __aud_start, AUD_SECTION_SIZE);
+    MAIN_TRACE(2,"__factory_start: %p length: 0x%x", __factory_start, FACTORY_SECTION_SIZE);
 
-    TRACE(0,"app_init\n");
+    MAIN_TRACE(0,"app_init\n");
     nv_record_init();
     factory_section_init();
 
@@ -3087,13 +3010,13 @@ int app_init_btc(void)
     if (hal_sw_bootmode_get() & HAL_SW_BOOTMODE_REBOOT){
         hal_sw_bootmode_clear(HAL_SW_BOOTMODE_REBOOT);
         pwron_case = APP_POWERON_CASE_REBOOT;
-        TRACE(0,"Initiative REBOOT happens!!!");
+        MAIN_TRACE(0,"Initiative REBOOT happens!!!");
     }
 
     if (hal_sw_bootmode_get() & HAL_SW_BOOTMODE_TEST_MODE){
         hal_sw_bootmode_clear(HAL_SW_BOOTMODE_TEST_MODE);
         pwron_case = APP_POWERON_CASE_TEST;
-        TRACE(0,"To enter test mode!!!");
+        MAIN_TRACE(0,"To enter test mode!!!");
     }
 
     hal_sw_bootmode_set(HAL_SW_BOOTMODE_REBOOT);
@@ -3109,7 +3032,7 @@ int app_init_btc(void)
 #ifdef __WATCHER_DOG_RESET__
     //    app_wdt_close();
 #endif
-        TRACE(0,"!!!!!ENGINEER_MODE!!!!!\n");
+        MAIN_TRACE(0,"!!!!!ENGINEER_MODE!!!!!\n");
         nRet = 0;
 
     //    app_factorymode_key_init();
@@ -3133,7 +3056,7 @@ exit:
 int app_deinit_btc(int deinit_case)
 {
     int nRet = 0;
-    TRACE(2,"%s case:%d",__func__, deinit_case);
+    MAIN_TRACE(2,"%s case:%d",__func__, deinit_case);
 
     if (!deinit_case){
 

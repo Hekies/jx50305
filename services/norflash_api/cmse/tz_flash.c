@@ -22,12 +22,6 @@
 #include "hal_dma.h"
 #include "user_secure_boot.h"
 
-#if 0
-#define SEC_FLASH_TRACE  TRACE
-#else
-#define SEC_FLASH_TRACE(...)
-#endif
-
 static uint32_t _flash_total_size;
 static uint32_t _flash_block_size;
 static uint32_t _flash_sector_size;
@@ -109,18 +103,18 @@ SRAM_TEXT_LOC static void _flash_remap_pre(enum HAL_FLASH_ID_T id, uint32_t addr
     check_result = _flash_remap_addr_check(id, addr, len, &_remap_id);
     if(check_result == REMAP_ADDR_CHECK_IN)
     {
-        SEC_FLASH_TRACE(3,"%s: INSIDE, _remap_id = %d.",__func__, _remap_id);
+        NORFLASH_API_TRACE(3,"%s: INSIDE, _remap_id = %d.",__func__, _remap_id);
         _remap_status = hal_norflash_get_remap_status(id, _remap_id);
         if(!_remap_status)
         {
-            SEC_FLASH_TRACE(3,"%s: remap_status not enabled.",__func__);
+            NORFLASH_API_TRACE(3,"%s: remap_status not enabled.",__func__);
             ret = hal_norflash_enable_remap(id, _remap_id);
             ASSERT(ret == HAL_NORFLASH_OK, "%s: Failed to enable remap, ret = %d",
                 __func__, ret);
         }
         else
         {
-            SEC_FLASH_TRACE(3,"%s: remap_status enabled.",__func__);
+            NORFLASH_API_TRACE(3,"%s: remap_status enabled.",__func__);
             ret = hal_norflash_disable_remap(id, _remap_id);
             ASSERT(ret == HAL_NORFLASH_OK, "%s: Failed to disable remap, ret = %d",
                 __func__, ret);
@@ -131,7 +125,7 @@ SRAM_TEXT_LOC static void _flash_remap_pre(enum HAL_FLASH_ID_T id, uint32_t addr
     else if(check_result == REMAP_ADDR_CHECK_OUT)
     {
         _remap_id = HAL_NORFLASH_REMAP_ID_QTY;
-        SEC_FLASH_TRACE(3,"%s: OUTSIDE.",__func__);
+        NORFLASH_API_TRACE(3,"%s: OUTSIDE.",__func__);
     }
     else
     {
@@ -148,19 +142,19 @@ SRAM_TEXT_LOC static void _flash_remap_post(enum HAL_FLASH_ID_T id)
     {
         return;
     }
-    SEC_FLASH_TRACE(3,"%s: _remap_id = %d.", __func__, _remap_id);
+    NORFLASH_API_TRACE(3,"%s: _remap_id = %d.", __func__, _remap_id);
     if(_remap_id < HAL_NORFLASH_REMAP_ID_QTY)
     {
         if(!_remap_status)
         {
-            SEC_FLASH_TRACE(3,"%s: remap_status not enabled.", __func__);
+            NORFLASH_API_TRACE(3,"%s: remap_status not enabled.", __func__);
             ret = hal_norflash_enable_remap(id, _remap_id);
             ASSERT(ret == HAL_NORFLASH_OK, "%s: Failed to enable remap, ret = %d",
                 __func__, ret);
         }
         else
         {
-            SEC_FLASH_TRACE(3,"%s: remap_status enabled.",__func__);
+            NORFLASH_API_TRACE(3,"%s: remap_status enabled.",__func__);
             ret = hal_norflash_disable_remap(id, _remap_id);
             ASSERT(ret == HAL_NORFLASH_OK, "%s: Failed to disable remap, ret = %d",
                 __func__, ret);
@@ -175,7 +169,7 @@ SRAM_TEXT_LOC static int _flash_remap_config(enum HAL_FLASH_ID_T id, enum HAL_NO
 {
     enum HAL_NORFLASH_RET_T ret = HAL_NORFLASH_OK;
 
-    SEC_FLASH_TRACE(3,"%s: remap_id = %d, addr = 0x%x, len = 0x%x, remap_offset = 0x%x.",
+    NORFLASH_API_TRACE(3,"%s: remap_id = %d, addr = 0x%x, len = 0x%x, remap_offset = 0x%x.",
                        __func__, remap_id, addr, len, remap_offset);
     if(id != HAL_FLASH_ID_0)
     {
@@ -188,23 +182,23 @@ SRAM_TEXT_LOC static int _flash_remap_config(enum HAL_FLASH_ID_T id, enum HAL_NO
 
     if(!hal_norflash_get_remap_status(id, remap_id))
     {
-        SEC_FLASH_TRACE(3,"%s: remap status is disable.",__func__);
+        NORFLASH_API_TRACE(3,"%s: remap status is disable.",__func__);
         ret = hal_norflash_config_remap(id, remap_id, addr, len, remap_offset);
         if(ret)
         {
-            SEC_FLASH_TRACE(0, "%s: Failed to config remap(%d, 0x%x,0x%x,0x%x) total_size = 0x%x, ret = %d",
+            NORFLASH_API_TRACE(0, "%s: Failed to config remap(%d, 0x%x,0x%x,0x%x) total_size = 0x%x, ret = %d",
                               __func__, remap_id, addr, len, remap_offset,
                               hal_norflash_get_flash_total_size(id),
                               ret);
         }
         else
         {
-            SEC_FLASH_TRACE(3,"%s: remap config done", __func__);
+            NORFLASH_API_TRACE(3,"%s: remap config done", __func__);
         }
     }
     else
     {
-        SEC_FLASH_TRACE(3,"%s: remap status is enable", __func__);
+        NORFLASH_API_TRACE(3,"%s: remap status is enable", __func__);
     }
 
     return (int)ret;
@@ -223,22 +217,22 @@ SRAM_TEXT_LOC static uint32_t _flash_remap_get_real_addr(enum HAL_FLASH_ID_T id,
     check_result = _flash_remap_addr_check(id, addr, len, &remap_id);
     if(check_result == REMAP_ADDR_CHECK_IN)
     {
-        SEC_FLASH_TRACE(3,"%s: INSIDE, remap_id = %d.",__func__, remap_id);
+        NORFLASH_API_TRACE(3,"%s: INSIDE, remap_id = %d.",__func__, remap_id);
         if(!hal_norflash_get_remap_status(id, remap_id))
         {
-            SEC_FLASH_TRACE(3,"%s: remap_status not enabled.",__func__);
+            NORFLASH_API_TRACE(3,"%s: remap_status not enabled.",__func__);
             return addr + flash_remap_cfg[remap_id].remap_offset;
         }
         else
         {
-            SEC_FLASH_TRACE(3,"%s: remap_status enabled.",__func__);
+            NORFLASH_API_TRACE(3,"%s: remap_status enabled.",__func__);
             return addr;
         }
 
     }
     else if(check_result == REMAP_ADDR_CHECK_OUT)
     {
-        SEC_FLASH_TRACE(3,"%s: OUTSIDE, remap_id = %d.",__func__, remap_id);
+        NORFLASH_API_TRACE(3,"%s: OUTSIDE, remap_id = %d.",__func__, remap_id);
         return addr;
     }
     else
@@ -292,7 +286,7 @@ SRAM_TEXT_LOC static void _bp_init_2m_128m(enum HAL_FLASH_ID_T id, uint32_t tota
     {
         multi = multi >> (total_size/0x2000000);
     }
-    // SEC_FLASH_TRACE(1, "%s: total_size = 0x%x, mults = 0x%x", __func__, total_size, mults);
+    // NORFLASH_API_TRACE(1, "%s: total_size = 0x%x, mults = 0x%x", __func__, total_size, mults);
 #if defined(FLASH1_CTRL_BASE) && defined(USE_MULTI_FLASH)
     if(id == HAL_FLASH_ID_0)
     {
@@ -526,7 +520,7 @@ SRAM_TEXT_LOC static void _bp_init_256m(enum HAL_FLASH_ID_T id, uint32_t total_s
 
     multi = 0x1 << ((total_size/(0x800000)) % 2000000);
 
-    // SEC_FLASH_TRACE(1, "%s: total_size = 0x%x, mults = 0x%x", __func__, total_size, mults);
+    // NORFLASH_API_TRACE(1, "%s: total_size = 0x%x, mults = 0x%x", __func__, total_size, mults);
 #if defined(FLASH1_CTRL_BASE) && defined(USE_MULTI_FLASH)
     if(id == HAL_FLASH_ID_0)
     {
@@ -638,7 +632,7 @@ SRAM_TEXT_LOC static void _bp_init_puya256m(enum HAL_FLASH_ID_T id, uint32_t tot
     base_shift = 0x02;
     multi = 0x1 << ((total_size/(0x800000)) % 2000000);
 
-    // SEC_FLASH_TRACE(1, "%s: total_size = 0x%x, mults = 0x%x", __func__, total_size, mults);
+    // NORFLASH_API_TRACE(1, "%s: total_size = 0x%x, mults = 0x%x", __func__, total_size, mults);
 #if defined(FLASH1_CTRL_BASE) && defined(USE_MULTI_FLASH)
     if(id == HAL_FLASH_ID_0)
     {
@@ -799,7 +793,7 @@ SRAM_TEXT_LOC static void _bp_init_gd256m_with_cmp(enum HAL_FLASH_ID_T id, uint3
     base_shift = 0x10;
     multi = 0x1 << ((total_size/(0x800000)) % 2000000);
 
-    // SEC_FLASH_TRACE(1, "%s: total_size = 0x%x, mults = 0x%x", __func__, total_size, mults);
+    // NORFLASH_API_TRACE(1, "%s: total_size = 0x%x, mults = 0x%x", __func__, total_size, mults);
 #if defined(FLASH1_CTRL_BASE) && defined(USE_MULTI_FLASH)
     if(id == HAL_FLASH_ID_0)
     {
@@ -1063,7 +1057,7 @@ SRAM_TEXT_LOC static void _bp_init_gd25d20_40(enum HAL_FLASH_ID_T id, uint32_t t
 
     multi = 0x1 << ((total_size/(0x800000)) % 2000000);
 
-    // SEC_FLASH_TRACE(1, "%s: total_size = 0x%x, mults = 0x%x", __func__, total_size, mults);
+    // NORFLASH_API_TRACE(1, "%s: total_size = 0x%x, mults = 0x%x", __func__, total_size, mults);
 #if defined(FLASH1_CTRL_BASE) && defined(USE_MULTI_FLASH)
     if(id == HAL_FLASH_ID_0)
     {
@@ -1139,7 +1133,7 @@ SRAM_TEXT_LOC static void _bp_init_xt25q08b(enum HAL_FLASH_ID_T id, uint32_t tot
 
     multi = 0x1 << ((total_size/(0x800000)) % 2000000);
 
-    // SEC_FLASH_TRACE(1, "%s: total_size = 0x%x, mults = 0x%x", __func__, total_size, mults);
+    // NORFLASH_API_TRACE(1, "%s: total_size = 0x%x, mults = 0x%x", __func__, total_size, mults);
 #if defined(FLASH1_CTRL_BASE) && defined(USE_MULTI_FLASH)
     if(id == HAL_FLASH_ID_0)
     {
@@ -1369,7 +1363,7 @@ SRAM_TEXT_LOC static void _protection_part(enum HAL_FLASH_ID_T id, uint32_t star
         }
     }
 
-    SEC_FLASH_TRACE(2,"%s: w: (0x%x -- 0x%x) bp: 0x%x(0x%x -- 0x%x).",
+    NORFLASH_API_TRACE(2,"%s: w: (0x%x -- 0x%x) bp: 0x%x(0x%x -- 0x%x).",
            __func__,
            addr, addr + size,
            bp,
@@ -1447,14 +1441,14 @@ SRAM_TEXT_LOC int sec_flash_init(enum HAL_FLASH_ID_T id)
     ret = hal_norflash_get_size(id, &_flash_total_size, &_flash_block_size, &_flash_sector_size, NULL);
     if(ret != HAL_NORFLASH_OK)
     {
-        SEC_FLASH_TRACE(1, "%s: get size fail!, ret = %d", __func__, (int)ret);
+        NORFLASH_API_TRACE(1, "%s: get size fail!, ret = %d", __func__, (int)ret);
         return 1;
     }
 
     ret = hal_norflash_get_dual_chip_mode(id, &_dual_enable, NULL);
     if(ret != HAL_NORFLASH_OK)
     {
-        SEC_FLASH_TRACE(1, "%s: get dual chip mode fail!, ret = %d", __func__, (int)ret);
+        NORFLASH_API_TRACE(1, "%s: get dual chip mode fail!, ret = %d", __func__, (int)ret);
         return 2;
     }
 
@@ -1473,7 +1467,7 @@ SRAM_TEXT_LOC int sec_flash_init(enum HAL_FLASH_ID_T id)
 #endif
 
 #ifdef FLASH_REMAP
-    SEC_FLASH_TRACE(1, "%s OTA_CODE_OFFSET = 0x%x, OTA_REMAP_OFFSET = 0x%x", __func__, OTA_CODE_OFFSET, OTA_REMAP_OFFSET);
+    NORFLASH_API_TRACE(1, "%s OTA_CODE_OFFSET = 0x%x, OTA_REMAP_OFFSET = 0x%x", __func__, OTA_CODE_OFFSET, OTA_REMAP_OFFSET);
     _flash_remap_config(HAL_FLASH_ID_0, HAL_NORFLASH_REMAP_ID_TZ, OTA_CODE_OFFSET, OTA_REMAP_OFFSET, OTA_REMAP_OFFSET);
     // TODO: set mults-flash-remap.
 #endif
@@ -1497,7 +1491,7 @@ SRAM_TEXT_LOC int sec_flash_erase(enum HAL_FLASH_ID_T id, uint32_t addr, uint32_
     offs = (addr & (_flash_total_size - 1));
     if(((addr & (_flash_sector_size - 1)) == 0 && (len & (_flash_sector_size - 1)) != 0))
     {
-        SEC_FLASH_TRACE(0,
+        NORFLASH_API_TRACE(0,
             "%s: No sec size alignment! addr = 0x%x, len = 0x%x",
             __func__,
             addr,
@@ -1505,7 +1499,7 @@ SRAM_TEXT_LOC int sec_flash_erase(enum HAL_FLASH_ID_T id, uint32_t addr, uint32_
         s_ret = 1;
         goto _func_fail;
     }
-    SEC_FLASH_TRACE(1, "%s: id = %d addr = 0x%x, len = 0x%x",
+    NORFLASH_API_TRACE(1, "%s: id = %d addr = 0x%x, len = 0x%x",
           __func__, id, addr, len);
 
     // erase pre-sectors.
@@ -1518,12 +1512,12 @@ SRAM_TEXT_LOC int sec_flash_erase(enum HAL_FLASH_ID_T id, uint32_t addr, uint32_
         s_len = len;
     }
 
-    SEC_FLASH_TRACE(1, "%s: pre sectors erase: start_addr = 0x%x, s_len = 0x%x",
+    NORFLASH_API_TRACE(1, "%s: pre sectors erase: start_addr = 0x%x, s_len = 0x%x",
           __func__, start_addr, s_len);
 
     for(i = 0; i < s_len/_flash_sector_size; i++)
     {
-         SEC_FLASH_TRACE(1,"%s: pre sector(0x%x) erase", __func__, start_addr);
+         NORFLASH_API_TRACE(1,"%s: pre sector(0x%x) erase", __func__, start_addr);
          lock = int_lock_global();
         _protection_part(id, start_addr, _flash_sector_size);
         _FLASH_REMAP_PRE(id, start_addr,_flash_sector_size);
@@ -1536,13 +1530,13 @@ SRAM_TEXT_LOC int sec_flash_erase(enum HAL_FLASH_ID_T id, uint32_t addr, uint32_
         do{
             if (HAL_NORFLASH_OK == ret)
             {
-                SEC_FLASH_TRACE(1,"%s: ok!", __func__);
+                NORFLASH_API_TRACE(1,"%s: ok!", __func__);
                 _protection_all(id);
                 break;
             }
             else if (HAL_NORFLASH_SUSPENDED == ret)
             {
-                SEC_FLASH_TRACE(1,"Flash suspend.");
+                NORFLASH_API_TRACE(1,"Flash suspend.");
                 lock = int_lock_global();
                 _FLASH_REMAP_PRE(id, start_addr,_flash_sector_size);
                 ret = hal_norflash_erase_resume(id, suspend);
@@ -1551,7 +1545,7 @@ SRAM_TEXT_LOC int sec_flash_erase(enum HAL_FLASH_ID_T id, uint32_t addr, uint32_
             }
             else
             {
-                SEC_FLASH_TRACE(1, "pre sector erase failed. ret=%d, start_addr:0x%x, addr:0x%x, s_size: 0x%x",
+                NORFLASH_API_TRACE(1, "pre sector erase failed. ret=%d, start_addr:0x%x, addr:0x%x, s_size: 0x%x",
                         ret, start_addr, addr, _flash_sector_size);
                 s_ret = 2;
                 goto _func_fail;
@@ -1562,11 +1556,11 @@ SRAM_TEXT_LOC int sec_flash_erase(enum HAL_FLASH_ID_T id, uint32_t addr, uint32_
 
     // erase blocks.
     b_len = ((len - s_len)/_flash_block_size)*_flash_block_size ;
-    SEC_FLASH_TRACE(1, "%s: blocks erase: start_addr = 0x%x, b_len = 0x%x",
+    NORFLASH_API_TRACE(1, "%s: blocks erase: start_addr = 0x%x, b_len = 0x%x",
           __func__, start_addr, b_len);
     for(i = 0; i < b_len/_flash_block_size; i++)
     {
-        SEC_FLASH_TRACE(1,"%s: sector(0x%x) erase", __func__, start_addr);
+        NORFLASH_API_TRACE(1,"%s: sector(0x%x) erase", __func__, start_addr);
         lock = int_lock_global();
          _protection_part(id, start_addr, _flash_block_size);
         _FLASH_REMAP_PRE(id, start_addr,_flash_block_size);
@@ -1580,13 +1574,13 @@ SRAM_TEXT_LOC int sec_flash_erase(enum HAL_FLASH_ID_T id, uint32_t addr, uint32_
         do {
             if (HAL_NORFLASH_OK == ret)
             {
-                SEC_FLASH_TRACE(1,"%s: block(0x%x) erase ok!", __func__, start_addr);
+                NORFLASH_API_TRACE(1,"%s: block(0x%x) erase ok!", __func__, start_addr);
                 _protection_all(id);
                 break;
             }
             else if (HAL_NORFLASH_SUSPENDED == ret)
             {
-                SEC_FLASH_TRACE(1,"Flash suspend.");
+                NORFLASH_API_TRACE(1,"Flash suspend.");
                 lock = int_lock_global();
                 _FLASH_REMAP_PRE(id, start_addr,_flash_block_size);
                 ret = hal_norflash_erase_resume(id, suspend);
@@ -1595,7 +1589,7 @@ SRAM_TEXT_LOC int sec_flash_erase(enum HAL_FLASH_ID_T id, uint32_t addr, uint32_
             }
             else
             {
-                SEC_FLASH_TRACE(0, "block erase failed. ret=%d, start_addr:0x%x, addr:0x%x, b_size: 0x%x",
+                NORFLASH_API_TRACE(0, "block erase failed. ret=%d, start_addr:0x%x, addr:0x%x, b_size: 0x%x",
                        ret, start_addr, addr, _flash_block_size);
                 s_ret = 3;
                 goto _func_fail;
@@ -1606,11 +1600,11 @@ SRAM_TEXT_LOC int sec_flash_erase(enum HAL_FLASH_ID_T id, uint32_t addr, uint32_
 
     // erase post sectors.
     s_len = len - s_len - b_len;
-    SEC_FLASH_TRACE(1, "%s: post sectors erase: start_addr = 0x%x, s_len = 0x%x",
+    NORFLASH_API_TRACE(1, "%s: post sectors erase: start_addr = 0x%x, s_len = 0x%x",
           __func__, start_addr, s_len);
     for(i = 0; i < s_len/_flash_sector_size; i++)
     {
-        SEC_FLASH_TRACE(1,"%s: sector(0x%x) erase", __func__, start_addr);
+        NORFLASH_API_TRACE(1,"%s: sector(0x%x) erase", __func__, start_addr);
         lock = int_lock_global();
         _protection_part(id, start_addr, _flash_sector_size);
         _FLASH_REMAP_PRE(id, start_addr,_flash_sector_size);
@@ -1624,13 +1618,13 @@ SRAM_TEXT_LOC int sec_flash_erase(enum HAL_FLASH_ID_T id, uint32_t addr, uint32_
         do {
             if (HAL_NORFLASH_OK == ret)
             {
-                SEC_FLASH_TRACE(1,"%s: sector(0x%x) erase ok!", __func__, start_addr);
+                NORFLASH_API_TRACE(1,"%s: sector(0x%x) erase ok!", __func__, start_addr);
                  _protection_all(id);
                 break;
             }
             else if (HAL_NORFLASH_SUSPENDED == ret)
             {
-                SEC_FLASH_TRACE(1,"Flash suspend.");
+                NORFLASH_API_TRACE(1,"Flash suspend.");
                 lock = int_lock_global();
                 _FLASH_REMAP_PRE(id, start_addr,_flash_sector_size);
                 ret = hal_norflash_erase_resume(id, suspend);
@@ -1640,7 +1634,7 @@ SRAM_TEXT_LOC int sec_flash_erase(enum HAL_FLASH_ID_T id, uint32_t addr, uint32_
             }
             else
             {
-                SEC_FLASH_TRACE(0, "post sector erase failed. ret=%d, start_addr:0x%x, addr:0x%x, s_size: 0x%x",
+                NORFLASH_API_TRACE(0, "post sector erase failed. ret=%d, start_addr:0x%x, addr:0x%x, s_size: 0x%x",
                        ret, start_addr, addr, _flash_sector_size);
                 s_ret = 4;
                 goto _func_fail;
@@ -1649,12 +1643,12 @@ SRAM_TEXT_LOC int sec_flash_erase(enum HAL_FLASH_ID_T id, uint32_t addr, uint32_
         start_addr += _flash_sector_size;
     }
 
-    // SEC_FLASH_TRACE(1,"%s: erase: 0x%x,0x%x, time= %d(ms)done",
+    // NORFLASH_API_TRACE(1,"%s: erase: 0x%x,0x%x, time= %d(ms)done",
     //     __func__, addr, len, TICKS_TO_MS(hal_sys_timer_get() - start_time));
     return 0;
 
 _func_fail:
-    SEC_FLASH_TRACE(1,"%s: erase: 0x%x,0x%x failed, s_ret = %d",
+    NORFLASH_API_TRACE(1,"%s: erase: 0x%x,0x%x failed, s_ret = %d",
         __func__, addr, len, s_ret);
     return s_ret;
 }
@@ -1673,7 +1667,7 @@ SRAM_TEXT_LOC int sec_flash_program(enum HAL_FLASH_ID_T id,
 
     start_addr = addr;
 
-    SEC_FLASH_TRACE(1, "%s id = %d, addr = 0x%x, len = %d, suspend = %d", __func__, id, addr, len, suspend);
+    NORFLASH_API_TRACE(1, "%s id = %d, addr = 0x%x, len = %d, suspend = %d", __func__, id, addr, len, suspend);
 
     while(written_len < len)
     {
@@ -1694,14 +1688,14 @@ SRAM_TEXT_LOC int sec_flash_program(enum HAL_FLASH_ID_T id,
 
             if (HAL_NORFLASH_OK == ret)
             {
-                SEC_FLASH_TRACE(1,"%s: write(0x%x, 0x%x) ok!", __func__, start_addr + written_len, write_len);
+                NORFLASH_API_TRACE(1,"%s: write(0x%x, 0x%x) ok!", __func__, start_addr + written_len, write_len);
                  _protection_all(id);
                 written_len += write_len;
                 break;
             }
             else if (HAL_NORFLASH_SUSPENDED == ret)
             {
-                SEC_FLASH_TRACE(1,"%s:buffer full! To flush it.", __func__);
+                NORFLASH_API_TRACE(1,"%s:buffer full! To flush it.", __func__);
                 lock = int_lock_global();
                 _FLASH_REMAP_PRE(id, start_addr + written_len,  write_len);
                 ret = hal_norflash_write_resume(id, suspend);
@@ -1710,13 +1704,13 @@ SRAM_TEXT_LOC int sec_flash_program(enum HAL_FLASH_ID_T id,
             }
             else
             {
-                SEC_FLASH_TRACE(1, "%s: write failed. ret = %d", __func__, ret);
+                NORFLASH_API_TRACE(1, "%s: write failed. ret = %d", __func__, ret);
                 goto _func_fail;
             }
         } while (1);
     }
 
-    SEC_FLASH_TRACE(1,"%s: write: 0x%x,0x%x done.", __func__, start_addr, len);
+    NORFLASH_API_TRACE(1,"%s: write: 0x%x,0x%x done.", __func__, start_addr, len);
     return 0;
 
 _func_fail:
@@ -1734,12 +1728,12 @@ SRAM_TEXT_LOC int sec_flash_read(enum HAL_FLASH_ID_T id,
     uint32_t lock;
 
     start_addr = addr;
-    SEC_FLASH_TRACE(1, "%s id = %d, addr = 0x%x, len = %d", __func__, id, addr, len);
+    NORFLASH_API_TRACE(1, "%s id = %d, addr = 0x%x, len = %d", __func__, id, addr, len);
 
     while(has_read_len < len)
     {
         read_len = _get_opera_size(start_addr, len, has_read_len, _flash_sector_size);
-        SEC_FLASH_TRACE(1, "%s read addr = 0x%x, len = 0x%x", __func__, start_addr + has_read_len, read_len);
+        NORFLASH_API_TRACE(1, "%s read addr = 0x%x, len = 0x%x", __func__, start_addr + has_read_len, read_len);
 
         lock = int_lock_global();
         _FLASH_REMAP_PRE(id, start_addr + has_read_len,  read_len);
@@ -1788,7 +1782,7 @@ bool sec_flash_check_signature(enum HAL_FLASH_ID_T id, uint32_t addr, uint32_t l
     start_addr = (real_addr & (_flash_total_size-1));
 #endif
 
-    SEC_FLASH_TRACE(1, "%s id = %d, addr = 0x%x, len = %d", __func__, id, start_addr, len);
+    NORFLASH_API_TRACE(1, "%s id = %d, addr = 0x%x, len = %d", __func__, id, start_addr, len);
     ret = user_secure_boot_ota_check(start_addr);
 
     return ret == 0;

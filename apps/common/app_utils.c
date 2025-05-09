@@ -167,12 +167,12 @@ static int app_qosfreq_req(enum APP_SYSFREQ_USER_T user, enum APP_SYSFREQ_FREQ_T
 
     if (i >= ARRAY_SIZE(freq_map)) {
         qos_freq_num = (HAL_CMU_FREQ_QTY - 1);
-        TRACE(0, "WARNING: required sysfreq exceed");
+        COMMON_TRACE(0, "WARNING: required sysfreq exceed");
         // ASSERT(0, "can not find actual freq");
     }
 
     user = APP_SYSFREQ_USER_QOS;
-    //TRACE(2, "User %d require sysfreq %d", user, qos_freq_num);
+    //COMMON_TRACE(2, "User %d require sysfreq %d", user, qos_freq_num);
     ret = hal_sysfreq_req((enum HAL_SYSFREQ_USER_T)user, (enum HAL_CMU_FREQ_T)qos_freq_num);
 
     int_unlock(lock);

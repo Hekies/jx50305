@@ -111,13 +111,13 @@ void bes_bt_tws_ibrt_mock_a2dp_callback(uint8_t device_id, const bt_bdaddr_t *re
 
 void bes_bt_tws_ibrt_mock_avrcp_callback(uint8_t device_id, const bt_bdaddr_t *remote, const avrcp_callback_parms_t *parms);
 
-uint32_t bes_bt_tws_a2dp_get_ibrt_session(uint8_t device_id);
+uint32_t bta_tws_a2dp_get_ibrt_session(uint8_t device_id);
 
-int bes_bt_tws_a2dp_set_ibrt_session(uint8_t session, uint8_t device_id);
+int bta_tws_a2dp_set_ibrt_session(uint8_t session, uint8_t device_id);
 
-int bes_bt_tws_ibrt_a2dp_sync_get_status(uint8_t device_id, ibrt_a2dp_status_t *a2dp_status);
+int bta_tws_ibrt_a2dp_sync_get_status(uint8_t device_id, ibrt_a2dp_status_t *a2dp_status);
 
-int bes_bt_tws_ibrt_a2dp_sync_set_status(uint8_t device_id, ibrt_a2dp_status_t *a2dp_status);
+int bta_tws_ibrt_a2dp_sync_set_status(uint8_t device_id, ibrt_a2dp_status_t *a2dp_status);
 
 #ifdef BT_HFP_SUPPORT
 void bes_bt_tws_ibrt_register_sco_link(uint8_t device_id, bt_bdaddr_t *remote);

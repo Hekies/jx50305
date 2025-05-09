@@ -737,7 +737,6 @@ bool ota_process_verify(void);
 bool ota_process_apply(void);
 bool ota_process_reset_env(void);
 #endif
-
 #ifdef __cplusplus
 }
 #endif

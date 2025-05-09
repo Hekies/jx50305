@@ -11,10 +11,10 @@ ccflags-y := \
 	-Iutils/uarthci \
 	-Iutils/cqueue \
 	-Iplatform/drivers/codec  \
-	-Iservices/multimedia/audio/process/floatlimiter/include \
+	-Imultimedia/inc/audio/process/floatlimiter/include \
 	-Iplatform/drivers/ana \
-	-Iservices/multimedia/audio/process/filters/cfg \
-	-Iservices/multimedia/audio/process/filters/include
+	-Imultimedia/inc/audio/process/filters/cfg \
+	-Imultimedia/inc/audio/process/filters/include
 
 ifeq ($(DMA_RPC_CLI),1)
 ccflags-y += -Iplatform/drivers/stream_dma_rpc

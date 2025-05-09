@@ -21,7 +21,6 @@
 #include "bt.h"
 #include "earbud_ux_api.h"
 #include "app_bt.h"
-#include "app_tws_ibrt_conn_api.h"
 #include "app_tws_ibrt.h"
 #include "besaud_api.h"
 #include "hal_trace.h"
@@ -37,6 +36,12 @@
 #include "app_ui_api.h"
 #include "app_hfp.h"
 #include "audio_trigger_a2dp.h"
+#include "bts_core_if.h"
+#include "bts_tws_if.h"
+#include "bts_bt_if.h"
+#include "bts_ibrt_if.h"
+#include "bts_core_if.h"
+#include "bts_bt_conn.h"
 extern HFCALL_MACHINE_ENUM app_get_hfcall_machine(void);
 
 #ifndef USER_STEREO_CFG
@@ -67,6 +72,7 @@ bool bt_init_state_get(void)
     return bt_init_state;
 }
 
+#ifndef PRODUCT_PM136
 bool bt_get_ble_gatt_connect(void)
 {
 	if(bes_ble_gap_is_connection_on(0) == false && bes_ble_gap_is_connection_on(1) == false 
@@ -76,6 +82,8 @@ bool bt_get_ble_gatt_connect(void)
 	}
 	return true;
 }
+
+
 
 bool bt_get_ble_condix_connect(uint8_t condix)
 {
@@ -87,7 +95,7 @@ bool bt_get_ble_condix_connect(uint8_t condix)
 		return bes_ble_gap_is_connection_on(condix);
 	}
 }
-
+#endif
 
 #ifndef USER_STEREO_CFG
 
@@ -290,9 +298,9 @@ void bt_enter_wear_off_event(void)
 
 TWS_ROLE_TYPE_T bt_get_tws_role(void)
 {
-    if (app_ui_get_current_role() == IBRT_MASTER) {
+    if (bts_core_get_ui_role() == IBRT_MASTER) {
         return TWS_MASTER_ROLE;
-    } else if (app_ui_get_current_role() == IBRT_SLAVE) {
+    } else if (bts_core_get_ui_role() == IBRT_SLAVE) {
         return TWS_SLAVE_ROLE;
     } else {
         return TWS_UNKNOW_ROLE;
@@ -301,31 +309,19 @@ TWS_ROLE_TYPE_T bt_get_tws_role(void)
 
 btif_connection_role_t bt_get_local_tws_role(void)
 {
-    return app_tws_ibrt_get_local_tws_role();
+    return bts_tws_if_get_local_tws_role();
 }
 
-bool bt_ibrt_conn_is_ibrt_master(const bt_bdaddr_t* addr)
-{
-    if (addr == NULL) {
-        return false;
-    }
-    return app_ibrt_conn_is_ibrt_master(addr);
-}
 
-bool bt_ibrt_conn_is_ibrt_slave(const bt_bdaddr_t* addr)
-{
-    if (addr == NULL) {
-        return false;
-    }
-    return app_ibrt_conn_is_ibrt_slave(addr);
-}
+
 
 bool bt_get_ibrt_conn_is_slave_for_a2dp(void)
 {
     uint8_t device_id = app_bt_audio_get_curr_a2dp_device();
     struct BT_DEVICE_T *curr_device = app_bt_get_device(device_id);
 
-    if (app_ibrt_conn_is_ibrt_slave(&curr_device->remote)) {
+    // 需要测试验证是否需要修改
+    if (bts_ibrt_if_is_ibrt_link_connected(&curr_device->remote)) {
         return true;
     }
 
@@ -334,27 +330,24 @@ bool bt_get_ibrt_conn_is_slave_for_a2dp(void)
 
 bool bt_get_ibrt_is_role_switch_on(void)
 {
-    return app_ibrt_if_is_tws_role_switch_on();
+    return app_ibrt_if_is_tws_role_switching();
 }
 
 BT_STATUS_TYPE_T bt_get_bt_status(void)
 {
-    ibrt_mobile_info_t *p_mobile_info = app_ibrt_conn_get_mobile_info_ext();
+    ibrt_mobile_info_t *p_mobile_info = bts_bt_sink_conn_get_mobile_info_ext();
 
     if (app_ibrt_if_is_earbud_in_pairing_mode() || app_ui_is_enter_pairing_mode()) {
         return BT_PAIRING_STATUS;
-    } else if (app_ibrt_conn_any_mobile_connected() || app_tws_ibrt_slave_ibrt_link_connected((&p_mobile_info->mobile_addr))) {
+    } else if (bts_bt_if_has_any_dev_link_connected() || bts_ibrt_if_is_ibrt_link_connected((&p_mobile_info->mobile_addr))) {
         return BT_CONNECTED_STATUS;
-    }
-    else if (app_ibrt_conn_is_tws_in_pairing_state()) {
-        return TWS_PAIRING_STATUS;
     }
     return BT_IDLE_STATUS;
 }
 
 int ux_bt_at_get_bt_status(void)
 {
-    ibrt_mobile_info_t *p_mobile_info = app_ibrt_conn_get_mobile_info_ext();
+    ibrt_mobile_info_t *p_mobile_info = bts_bt_sink_conn_get_mobile_info_ext();
 
     if (app_ibrt_if_is_earbud_in_pairing_mode() || app_ui_is_enter_pairing_mode()) {
         if(bt_ibrt_nvrecord_get_mobile_record() == 0) {
@@ -362,7 +355,7 @@ int ux_bt_at_get_bt_status(void)
         }
         return 1;
     } 
-    else if (app_ibrt_conn_any_mobile_connected() || app_tws_ibrt_slave_ibrt_link_connected((&p_mobile_info->mobile_addr))) {
+    else if (bts_bt_if_has_any_dev_link_connected() || bts_ibrt_if_is_ibrt_link_connected((&p_mobile_info->mobile_addr))) {
         return 2;
     }
     return 0;
@@ -382,9 +375,9 @@ void ux_bt_at_get_mobile_address(uint8_t num, bt_bdaddr_t *address)
 
 bool bt_get_bt_connect_status(void)
 {
-    ibrt_mobile_info_t *p_mobile_info = app_ibrt_conn_get_mobile_info_ext();
+    ibrt_mobile_info_t *p_mobile_info = bts_bt_sink_conn_get_mobile_info_ext();
 
-    if (app_ibrt_conn_any_mobile_connected() || app_tws_ibrt_slave_ibrt_link_connected((&p_mobile_info->mobile_addr))) {
+    if (bts_bt_if_has_any_dev_link_connected() || bts_ibrt_if_is_ibrt_link_connected((&p_mobile_info->mobile_addr))) {
         return true;
     }
 
@@ -430,7 +423,8 @@ void bt_clear_all_device_record(uint8_t mode)
 	for (int i = 0; i < BT_DEVICE_NUM; ++i) {
 		curr_device = app_bt_get_device(i);
 		if (curr_device->acl_is_connected) {
-			app_tws_ibrt_disconnect_connection(app_bt_get_remote_dev_by_handle(curr_device->acl_conn_hdl));
+            //需要测试验证是否需要修改
+			bts_bt_sink_conn_disconnect_connection(app_bt_get_remote_dev_by_handle(curr_device->acl_conn_hdl));
 		}
 	}
 #ifdef GFPS_ENABLED
@@ -455,12 +449,12 @@ void bt_clear_all_device_record(uint8_t mode)
 
 uint8_t bt_conn_get_ui_role(void)
 {
-    return app_ibrt_conn_get_ui_role();
+    return bts_core_get_ui_role();
 }
 
 bool bt_get_ibrt_tws_link_connected(void)
 {
-    return app_tws_ibrt_tws_link_connected();
+    return bts_tws_if_is_tws_link_connected();
 }
 
 bool bt_get_call_is_idle(void)
@@ -486,12 +480,13 @@ uint8_t bt_get_local_volume(void)
     return local_volume;
 }
 
+//需要测试验证是否需要修改
 void bt_ibrt_middleware_set_side(bool is_right)
 {
     if (is_right) {
-        app_ibrt_middleware_set_side(EAR_SIDE_RIGHT);
+        bts_tws_if_set_local_side(EAR_SIDE_RIGHT);
     } else {
-        app_ibrt_middleware_set_side(EAR_SIDE_LEFT);
+        bts_tws_if_set_local_side(EAR_SIDE_LEFT);
     }
 }
 
@@ -499,7 +494,7 @@ void bt_disconnect_inactive_device(void)
 {
     bt_bdaddr_t mobile_addr_list[BT_DEVICE_NUM];
     struct BT_DEVICE_T* active_device = NULL;
-    uint8_t connected_mobile_num = app_ibrt_conn_get_connected_mobile_list(mobile_addr_list);
+    uint8_t connected_mobile_num = bts_bt_if_get_dev_connected_list(mobile_addr_list);
     uint8_t active_device_id = app_audio_adm_get_bt_active_device();
 
     TRACE(0,"%s ---->connected_mobile_num=%d active_device_id=%d",__func__,connected_mobile_num, active_device_id);
@@ -605,7 +600,7 @@ void bt_update_battery_level(uint8_t level)
 bool bt_is_a2dp_connected_already(void)
 {
     bt_bdaddr_t mobile_addr_list[BT_DEVICE_NUM];
-    uint8_t connected_mobile_num = app_ibrt_conn_get_connected_mobile_list(mobile_addr_list);
+    uint8_t connected_mobile_num = bts_bt_if_get_dev_connected_list(mobile_addr_list);
     
     TRACE(0,"%s ---->connected_mobile_num[%d]",__func__,connected_mobile_num);
 
@@ -622,7 +617,7 @@ bool bt_is_a2dp_connected_already(void)
 bool bt_is_hfp_connected_already(void)
 {
     bt_bdaddr_t mobile_addr_list[BT_DEVICE_NUM];
-    uint8_t connected_mobile_num = app_ibrt_conn_get_connected_mobile_list(mobile_addr_list);
+    uint8_t connected_mobile_num = bts_bt_if_get_dev_connected_list(mobile_addr_list);
     
     TRACE(0,"%s ---->connected_mobile_num[%d]",__func__,connected_mobile_num);
 

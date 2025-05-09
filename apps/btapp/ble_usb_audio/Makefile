@@ -18,8 +18,8 @@ subdir-ccflags-y += \
     -Iservices/audio_process \
     -Iapps/audioplayers \
     -Iapps/audioplayers/a2dp_decoder \
-    -Iservices/multimedia/audio/process/resample/include \
-    -Iservices/multimedia/audio/process/filters/include \
+    -Imultimedia/inc/audio/process/resample/include \
+    -Imultimedia/inc/audio/process/filters/include \
     $(BLUETOOTH_ADAPTER_INCLUDES) \
     $(BT_SERVICE_UX_INCLUDES) \
     -I$(BLE_GAF_CORE_DIR_PATH)/inc \

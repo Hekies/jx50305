@@ -27,7 +27,11 @@ extern "C" {
 #else
 #define CAP_SAMP_FS          50  /* ms */
 #endif
+#ifdef SDK_WITH_USER_PROGRAM
 #define CAP_CHNUM            2   /* channel numbers, CAP_USED_TOUCH_NUM+CAP_USED_WEAR_NUM */
+#else
+#define CAP_CHNUM            5   /* channel numbers, CAP_USED_TOUCH_NUM+CAP_USED_WEAR_NUM */
+#endif
 #define CAP_REPNUM           1   /* rep numbers */
 #define CAP_CLK_DIV          20  /* clk_samp_fs = clk/(CAP_CLK_DIV+2): 591K = 13M/(CAP_CLK_DIV + 2) */
 

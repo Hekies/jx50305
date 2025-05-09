@@ -314,7 +314,7 @@ static uint8_t app_ble_customif_resolving_list_fill_callback(void)
 void app_ble_customif_init(void)
 {
 #ifdef IS_BLE_CUSTOM_IF_ENABLED
-    TRACE(0, "%s", __func__);
+    DEBUG_INFO(0, "%s", __func__);
     app_ble_core_register_global_handler_ind(app_ble_customif_global_handler_ind);
 #endif
     app_ble_resolving_list_fill_callback_register(app_ble_customif_resolving_list_fill_callback);
@@ -327,9 +327,6 @@ void app_ble_start_connectable_adv_by_custom_adv(uint16_t advInterval)
 
 void app_ble_refresh_adv_state_by_custom_adv(uint16_t advInterval)
 {
-#ifdef SDK_WITH_USER_PROGRAM
-    TRACE(0, "BLE_ADV app_ble_refresh_adv_state_by_custom_adv");
-#endif
     app_ble_refresh_adv_state_generic();
 }
 
@@ -338,7 +335,7 @@ static CUSTOMER_ADV_PARAM_T customer_adv_param[BLE_ADV_ACTIVITY_USER_NUM];
 CUSTOMER_ADV_PARAM_T * app_ble_custom_adv_param_ptr(BLE_ADV_ACTIVITY_USER_E actv_user)
 {
     if (actv_user >= BLE_ADV_ACTIVITY_USER_NUM) {
-        TRACE(4, "%s actv_user shouled be less than %d ", __func__, BLE_ADV_ACTIVITY_USER_NUM);
+        DEBUG_INFO(4, "%s actv_user shouled be less than %d ", __func__, BLE_ADV_ACTIVITY_USER_NUM);
         return NULL;
     }
 
@@ -388,7 +385,7 @@ void app_ble_custom_adv_write_data(BLE_ADV_ACTIVITY_USER_E user_index,
 {
     CUSTOMER_ADV_PARAM_T *custom = NULL;
 
-    TRACE(0, "%s user %d, ADV ADDR TYPE %d", __func__, user_index, type);
+    DEBUG_INFO(0, "%s user %d, ADV ADDR TYPE %d", __func__, user_index, type);
 
     if (local_addr)
     {
@@ -468,21 +465,34 @@ void app_ble_custom_adv_write_data(BLE_ADV_ACTIVITY_USER_E user_index,
     }
 }
 
+void app_ble_custom_adv_set_filter_policy(BLE_ADV_ACTIVITY_USER_E user_index, uint8_t filter_policy)
+{
+    CUSTOMER_ADV_PARAM_T *custom = NULL;
+
+    DEBUG_INFO(0, "%s user %d, filter policy %d", __func__, user_index, filter_policy);
+
+    if (user_index >= BLE_ADV_ACTIVITY_USER_NUM)
+    {
+        return;
+    }
+
+    custom = customer_adv_param + user_index;
+
+    custom->filter_pol = filter_policy;
+}
+
 void app_ble_custom_adv_start(BLE_ADV_ACTIVITY_USER_E user_index)
 {
-    TRACE(0, "%s user %d", __func__, user_index);
+    DEBUG_INFO(0, "%s user %d", __func__, user_index);
     customer_adv_param[user_index].user_enable = true;
     app_ble_start_connectable_adv_by_custom_adv(BLE_ADVERTISING_INTERVAL);
 }
 
 void app_ble_custom_adv_stop(BLE_ADV_ACTIVITY_USER_E user_index)
 {
-    TRACE(0, "%s user %d", __func__, user_index);
+    DEBUG_INFO(0, "%s user %d", __func__, user_index);
     customer_adv_param[user_index].user_enable = false;
     app_ble_disable_advertising(BLE_CUSTOMER0_ADV_HANDLE + user_index);
-#ifdef SDK_WITH_USER_PROGRAM
-    TRACE(0, "BLE_ADV app_ble_custom_adv_stop user %d", user_index);
-#endif
     app_ble_refresh_adv_state_generic();
 }
 
@@ -516,14 +526,18 @@ static bool app_custom_adv_activity_prepare(BLE_ADV_ACTIVITY_USER_E user_index, 
 #if defined(IBRT)
     if (!app_ble_check_ibrt_allow_adv(0))
     {
-        TRACE(0,"[%s] DISALLOW ADV",__func__);
+        DEBUG_INFO(0,"[%s] DISALLOW ADV",__func__);
         return false;
     }
 #endif
 
     adv->user = USER_BLE_CUSTOMER_0 + (user_index - BLE_ADV_ACTIVITY_USER_0);
 
-    if (gap_filter_list_user_item_exist(BLE_WHITE_LIST_USER_MOBILE) || gap_filter_list_user_item_exist(BLE_WHITE_LIST_USER_TWS))
+    if (custom->filter_pol != 0)
+    {
+        adv->adv_param.policy = custom->filter_pol;
+    }
+    else if (gap_filter_list_user_item_exist(BLE_WHITE_LIST_USER_MOBILE) || gap_filter_list_user_item_exist(BLE_WHITE_LIST_USER_TWS))
     {
         adv->adv_param.policy = GAP_ADV_ACCEPT_ALL_CONN_SCAN_REQS_IN_LIST;
     }

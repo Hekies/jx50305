@@ -105,6 +105,14 @@ uint8_t bt_svc_lea_bc_src_linein_stream_start();
 
 uint8_t bt_svc_lea_bc_src_linein_stream_stop();
 
+uint8_t bt_svc_lea_bc_src_smf_src_stream_start();
+
+uint8_t bt_svc_lea_bc_src_smf_src_stream_stop();
+
+void bt_svc_lea_bc_src_smf_src_stream_init(uint8_t mode);
+
+void bt_svc_lea_bc_src_smf_src_stream_deinit();
+
 void bt_svc_lea_bc_src_bt_src_output_stop(void);
 
 void bt_svc_lea_bc_src_start_bt_src(void);

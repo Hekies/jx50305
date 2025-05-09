@@ -20,15 +20,15 @@
 
 static void app_walkie_talkie_speech_btn_down(APP_KEY_STATUS *status, void *param)
 {
-    TRACE(3,"%s %d,%d",__func__, status->code, status->event);
-    TRACE(0,"W-T-KBD:Long press to speech");
+    BTAPP_TRACE(3,"%s %d,%d",__func__, status->code, status->event);
+    BTAPP_TRACE(0,"W-T-KBD:Long press to speech");
     app_walkie_talkie_handle_event(WT_TALK_BTN_DOWN);
 }
 
 static void app_walkie_talkie_speech_btn_up(APP_KEY_STATUS *status, void *param)
 {
-    TRACE(3,"%s %d,%d",__func__, status->code, status->event);
-    TRACE(0,"W-T-KBD:Long press to release speech");
+    BTAPP_TRACE(3,"%s %d,%d",__func__, status->code, status->event);
+    BTAPP_TRACE(0,"W-T-KBD:Long press to release speech");
     app_walkie_talkie_handle_event(WT_TALK_BTN_UP);
 }
 
@@ -40,7 +40,7 @@ static const APP_KEY_HANDLE wt_key_handle_cfg[] = {
 void app_walkie_talkie_key_init(void)
 {
     uint8_t i = 0;
-    TRACE(1,"W-T-KBD:%s",__func__);
+    BTAPP_TRACE(1,"W-T-KBD:%s",__func__);
 
     for (i = 0; i< ARRAY_SIZE(wt_key_handle_cfg); i++)
     {

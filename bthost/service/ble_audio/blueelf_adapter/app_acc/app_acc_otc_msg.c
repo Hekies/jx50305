@@ -25,6 +25,7 @@
  ****************************************************************************************
  */
 #if BLE_AUDIO_ENABLED
+#if (APP_GAF_OTC_ENABLE)
 #include "bluetooth.h"
 
 #include "app_gaf.h"
@@ -429,6 +430,7 @@ int app_acc_otc_coc_release(uint8_t con_lid)
     return 0;
 }
 
+#endif
 #endif
 
 /// @} APP

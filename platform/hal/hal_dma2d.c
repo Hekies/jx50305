@@ -1112,7 +1112,7 @@ void hal_dma2d_vsync_porch_set(uint8_t action, uint32_t lwidth, uint8_t flayers2
 #endif
     width += 0x100;
 
-    TRACE(3, "%s lwidth:%d delayw:0x%x", __func__, lwidth ,width);
+    HAL_TRACE(3, "%s lwidth:%d delayw:0x%x", __func__, lwidth ,width);
     putreg32((0x501000 | (width & 0xfff)), DMA2D_STBY_VSYNCCR);
 
 }

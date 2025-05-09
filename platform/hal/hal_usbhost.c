@@ -51,7 +51,6 @@
 
 #define HAL_USBHOST_TIMEOUT_TICKS               MS_TO_TICKS(200)
 
-#define USBHOST_TRACE(n, mask, str, ...)        { if (usbhost_trmask & (1 << mask)) { TRACE(n, str, ##__VA_ARGS__); } }
 #define USBHOST_FUNC_ENTRY_TRACE(mask)          { if (usbhost_trmask & (1 << mask)) { FUNC_ENTRY_TRACE(); } }
 
 enum HAL_USBHOST_CHAN_STATE_T {
@@ -109,7 +108,7 @@ void hal_usbhost_halt_chan(uint8_t chan)
 {
     uint32_t mask;
 
-    USBHOST_TRACE(2,17, "%s: %d", __FUNCTION__, chan);
+    HAL_TRACE(17, "%s: %d", __FUNCTION__, chan);
 
     if (chan >= MAX_CHAN_NUM) {
         return;
@@ -268,7 +267,7 @@ void hal_usbhost_port_reset(uint32_t ms)
 {
     int lock;
 
-    USBHOST_TRACE(2,14, "%s: %d", __FUNCTION__, ms);
+    HAL_TRACE(14, "%s: %d", __FUNCTION__, ms);
 
     lock = int_lock();
     usbc->HPRT = (usbc->HPRT & ~HAL_USBC_HPRT_WC_MASK) | USBC_HPRT_PRTRST;
@@ -325,7 +324,7 @@ int hal_usbhost_get_chan(uint8_t *chan)
     }
     int_unlock(lock);
 
-    USBHOST_TRACE(2,13, "%s: %d", __FUNCTION__, i);
+    HAL_TRACE(13, "%s: %d", __FUNCTION__, i);
 
     if (i == MAX_CHAN_NUM) {
         return 1;
@@ -336,7 +335,7 @@ int hal_usbhost_get_chan(uint8_t *chan)
     ASSERT(usbhost_timer[i] == NULL, "%s: Prev hwtimer not released: 0x%08x", __FUNCTION__, (uint32_t)usbhost_timer[i]);
     usbhost_timer[i] = hwtimer_alloc(hal_usbhost_timeout, (void *)(uint32_t)i);
     if (usbhost_timer[i] == NULL) {
-        USBHOST_TRACE(2,0, "%s: WARNING: Failed to alloc hwtimer for chan=%d", __FUNCTION__, i);
+        HAL_TRACE(0, "%s: WARNING: Failed to alloc hwtimer for chan=%d", __FUNCTION__, i);
         // Continue even if usbhost_timer is null
     }
 
@@ -345,7 +344,7 @@ int hal_usbhost_get_chan(uint8_t *chan)
 
 int hal_usbhost_free_chan(uint8_t chan)
 {
-    USBHOST_TRACE(2,12, "%s: %d", __FUNCTION__, chan);
+    HAL_TRACE(12, "%s: %d", __FUNCTION__, chan);
 
     if (chan >= MAX_CHAN_NUM) {
         return 1;
@@ -362,7 +361,7 @@ int hal_usbhost_free_chan(uint8_t chan)
 
 int hal_usbhost_init_chan(uint8_t chan, const struct HAL_USBHOST_CHAN_TYPE_T *type)
 {
-    USBHOST_TRACE(7,11, "%s: chan=%d mps=%d ep=%d in=%d type=%d addr=%d",
+    HAL_TRACE(11, "%s: chan=%d mps=%d ep=%d in=%d type=%d addr=%d",
         __FUNCTION__, chan, type->mps, type->ep_num, type->ep_in, type->ep_type, type->dev_addr);
 
     if (chan >= MAX_CHAN_NUM) {
@@ -411,7 +410,7 @@ int hal_usbhost_init_chan(uint8_t chan, const struct HAL_USBHOST_CHAN_TYPE_T *ty
 
 int hal_usbhost_update_chan_dev_addr(uint8_t chan, uint8_t dev_addr)
 {
-    USBHOST_TRACE(3,10, "%s: chan=%d dev_addr=%d", __FUNCTION__, chan, dev_addr);
+    HAL_TRACE(10, "%s: chan=%d dev_addr=%d", __FUNCTION__, chan, dev_addr);
 
     if (chan >= MAX_CHAN_NUM) {
         return 1;
@@ -431,7 +430,7 @@ int hal_usbhost_update_chan_dev_addr(uint8_t chan, uint8_t dev_addr)
 
 int hal_usbhost_update_chan_mps(uint8_t chan, uint16_t mps)
 {
-    USBHOST_TRACE(3,9, "%s: chan=%d mps=%d", __FUNCTION__, chan, mps);
+    HAL_TRACE(9, "%s: chan=%d mps=%d", __FUNCTION__, chan, mps);
 
     if (chan >= MAX_CHAN_NUM) {
         return 1;
@@ -457,7 +456,7 @@ int hal_usbhost_start_xfer(uint8_t chan, const struct HAL_USBHOST_XFER_T *xfer)
     enum HAL_USBHOST_PID_TYPE_T pid;
     uint8_t multi_cnt;
 
-    USBHOST_TRACE(5,7, "%s: chan=%d size=%u mc=%d pid=%d",
+    HAL_TRACE(7, "%s: chan=%d size=%u mc=%d pid=%d",
         __FUNCTION__, chan, xfer->size, xfer->multi_cnt, xfer->pid);
 
     if (chan >= MAX_CHAN_NUM) {
@@ -553,7 +552,7 @@ static void hal_usbhost_setup_xfer_handler(uint8_t chan, uint8_t *buf, uint32_t 
         goto _exit;
     }
 
-    USBHOST_TRACE(5,6, "%s: chan=%d cur=%d next=%d error=%d",
+    HAL_TRACE(6, "%s: chan=%d cur=%d next=%d error=%d",
         __FUNCTION__, chan, cur_setup_stage, setup_xfer.next_stage, error);
 
     handler_stage = setup_xfer.next_stage;
@@ -583,7 +582,7 @@ static void hal_usbhost_setup_xfer_handler(uint8_t chan, uint8_t *buf, uint32_t 
         case HAL_USBHOST_SETUP_STATUS_OUT:
             if (cur_setup_stage == HAL_USBHOST_SETUP_DATA_IN) {
                 if (setup_xfer.setup_pkt.wLength != len) {
-                    USBHOST_TRACE(2,0, "Invalid setup data length: %d expect=%d", len, setup_xfer.setup_pkt.wLength);
+                    HAL_TRACE(0, "Invalid setup data length: %d expect=%d", len, setup_xfer.setup_pkt.wLength);
                     // Update received len
                     setup_xfer.setup_pkt.wLength = len;
                 }
@@ -641,7 +640,7 @@ int hal_usbhost_start_setup_xfer(const struct HAL_USBHOST_SETUP_XFER_T *setup, u
     int ret;
     struct HAL_USBHOST_XFER_T xfer;
 
-    USBHOST_TRACE(7,6, "%s: out=%d in=%d type=0x%02x req=0x%02x wlen=%d next_stage=%d",
+    HAL_TRACE(6, "%s: out=%d in=%d type=0x%02x req=0x%02x wlen=%d next_stage=%d",
         __FUNCTION__, setup->chan_out, setup->chan_in, setup->setup_pkt.bmRequestType,
         setup->setup_pkt.bRequest, setup->setup_pkt.wLength, setup->next_stage);
 
@@ -779,7 +778,7 @@ static void hal_usbhost_port_handler(void)
     // USBC_HPRT_PRTENA also controls the port status
     usbc->HPRT = prt & ~(USBC_HPRT_PRTENA | USBC_HPRT_PRTSUSP);
 
-    USBHOST_TRACE(2,4, "%s: 0x%08x", __FUNCTION__, prt);
+    HAL_TRACE(4, "%s: 0x%08x", __FUNCTION__, prt);
 
     if (prt & USBC_HPRT_PRTCONNDET) {
         if (port_handler) {
@@ -828,7 +827,7 @@ static void hal_usbhost_retry_chan(uint8_t chan, uint32_t size)
 {
     uint32_t pkt_cnt;
 
-    USBHOST_TRACE(3,20, "%s: chan=%d size=%u", __FUNCTION__, chan, size);
+    HAL_TRACE(20, "%s: chan=%d size=%u", __FUNCTION__, chan, size);
 
 #if 0
     if (chan_desc[chan].state != HAL_USBHOST_CHAN_XFER) {
@@ -903,7 +902,7 @@ static void hal_usbhost_chan_n_handler(uint8_t chan)
     HAL_USBHOST_XFER_COMPL_HANDLER handler;
     uint8_t *buf;
 
-    USBHOST_TRACE(2,3, "%s: %d", __FUNCTION__, chan);
+    HAL_TRACE(3, "%s: %d", __FUNCTION__, chan);
 
     raw_irq = usbc->HCSR[chan].HCINTn;
     if (raw_irq & USBC_HCINTN_AHBERR) {
@@ -919,7 +918,7 @@ static void hal_usbhost_chan_n_handler(uint8_t chan)
 
     xfer = hal_usbhost_get_xfer_size(chan, (raw_irq & USBC_HCINTN_XFERCOMPL));
 
-    USBHOST_TRACE(4,18, "%s: chan=%d HCINTn=0x%08x xfer=%u", __FUNCTION__, chan, raw_irq, xfer);
+    HAL_TRACE(18, "%s: chan=%d HCINTn=0x%08x xfer=%u", __FUNCTION__, chan, raw_irq, xfer);
 
     error = HAL_USBHOST_XFER_ERR_QTY;
 
@@ -978,7 +977,7 @@ static void hal_usbhost_chan_n_handler(uint8_t chan)
     if (error == HAL_USBHOST_XFER_ERR_QTY) {
         // Unknown IRQ
         usbc->HCSR[chan].HCINTMSKn &= ~irq;
-        USBHOST_TRACE(3,19, "%s: Got unknown IRQ chan=%d irq=0x%08x", __FUNCTION__, chan, irq);
+        HAL_TRACE(19, "%s: Got unknown IRQ chan=%d irq=0x%08x", __FUNCTION__, chan, irq);
     } else {
         // Stop xfer timer
         hwtimer_stop(usbhost_timer[chan]);
@@ -1023,7 +1022,7 @@ static void hal_usbhost_irq_handler(void)
 
     status &= (usbc->GINTMSK & (USBC_PRTINT | USBC_HCHINT | USBC_DISCONNINT));
 
-    USBHOST_TRACE(2,1, "%s: 0x%08x", __FUNCTION__, status);
+    HAL_TRACE(1, "%s: 0x%08x", __FUNCTION__, status);
 
     if (status & USBC_DISCONNINT) {
         hal_usbhost_disconn_handler();
@@ -1044,7 +1043,7 @@ static void hal_usbhost_timeout(void *param)
     HAL_USBHOST_XFER_COMPL_HANDLER handler;
     uint8_t *buf;
 
-    USBHOST_TRACE(2,21, "%s: %d", __FUNCTION__, chan);
+    HAL_TRACE(21, "%s: %d", __FUNCTION__, chan);
 
     if (chan_desc[chan].state != HAL_USBHOST_CHAN_XFER) {
         return;
@@ -1068,7 +1067,7 @@ static void hal_usbhost_timeout(void *param)
 #ifdef PMU_USB_PIN_CHECK
 static void hal_usbhost_pin_status_change(enum PMU_USB_PIN_CHK_STATUS_T status)
 {
-    USBHOST_TRACE(2,24, "%s: %d", __FUNCTION__, status);
+    HAL_TRACE(24, "%s: %d", __FUNCTION__, status);
 
     if (plug_handler) {
         if (status == PMU_USB_PIN_CHK_DEV_CONN) {

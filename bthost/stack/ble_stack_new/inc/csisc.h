@@ -49,7 +49,7 @@ typedef void (*csisc_cb_cfg_evt)(uint8_t con_lid, uint8_t set_lid, uint8_t char_
 typedef void (*csisc_cb_value_evt)(uint8_t con_lid, uint8_t set_lid, uint8_t char_type,
                                    const uint8_t *data, uint16_t len, uint16_t err_code);
 /// Callback for csisc sirk decrypt get ltk
-typedef void (*csisc_cb_get_ltk)(uint8_t con_lid, uint16_t *status, uint8_t *ltk);
+typedef void (*csisc_cb_ltk_request)(uint8_t con_lid, uint8_t set_lid);
 /// Callback for csisc rsi resolved
 typedef void (*csisc_cb_rsi_resolved)(uint8_t con_lid, uint8_t set_lid, uint16_t err_code,
                                       const uint8_t *p_rsi);
@@ -72,7 +72,7 @@ typedef struct csisc_evt_cb
     /// Callback function called when a value is received with status
     csisc_cb_value_evt cb_char_value;
     /// Callback function called when a sirk need to be decrpted using ltk
-    csisc_cb_get_ltk cb_ltk;
+    csisc_cb_ltk_request cb_ltk_request;
     /// Callback function called when a rsi is resolved
     csisc_cb_rsi_resolved cb_rsi_resolved;
     /// Callback function called when prf status event generated
@@ -156,15 +156,15 @@ int csisc_character_cccd_write(uint8_t con_lid, uint8_t set_lid, uint8_t char_ty
 int csisc_set_lock_value(uint8_t con_lid, uint8_t set_lid, bool lock);
 
 /**
- * @brief CSIS client sirk decryption
- *
+ * @brief Upper confirm the ltk request from encrypted sirk decyption
+ * 
  * @param  con_lid     Connecton local index
  * @param  set_lid     Set local index
- * @param  p_enc_sirk  Encrypted SIRK to be decrypted
- *
+ * @param[in] p_ltk    LTK value
+ * 
  * @return int         status
  */
-int csisc_sirk_decryption_function(uint8_t con_lid, uint8_t set_lid, const uint8_t *p_enc_sirk);
+int csisc_ltk_request_upper_cfm(uint8_t con_lid, uint8_t set_lid, const uint8_t *p_ltk);
 
 /**
  * @brief CSIS client RSI resolve use sirk provided

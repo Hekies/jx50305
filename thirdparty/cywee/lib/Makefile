@@ -54,6 +54,8 @@ subdir-ccflags-y +=  \
     -Iservices/audio_manager\
     -Iapps/user/bt\
     -Iservices/norflash_api\
+    -Iservices/btservice/module/common/inc\
+    -Iservices/btservice/module/bt/if\
     -Ibthost/adapter/inc
 
 ccflags-y +=  \

@@ -125,7 +125,7 @@ static int spp_ota_callback(const bt_bdaddr_t *remote, bt_spp_event_t event, bt_
     bes_ota_event_param_t otaParam;
     otaParam.pathType = DATA_PATH_SPP;
 
-    TRACE(0,"[%s] %x",__func__, event);
+    OTA_TRACE(0,"[%s] %x",__func__, event);
     switch(event) {
     case BT_SPP_EVENT_OPENED: {
         ota.ota_spp_dev = param->spp_chan;
@@ -156,18 +156,18 @@ static int spp_ota_callback(const bt_bdaddr_t *remote, bt_spp_event_t event, bt_
 
 void app_ota_spp_send_data(uint8_t *ptrData, uint16_t length)
 {
-    // TRACE(0,"[%s] %d",__func__, ota.isConnected);
-    // DUMP8("%x ",ptrData,length);
+    // OTA_TRACE(0,"[%s] %d",__func__, ota.isConnected);
+    // OTA_DUMP8("%x ",ptrData,length);
     if (!ota.isConnected) {
         return;
     }
 
-    bt_spp_write(ota.ota_spp_dev->rfcomm_handle, ptrData, length);
+    bta_spp_write(ota.ota_spp_dev->rfcomm_handle, ptrData, length);
 }
 
 void ota_disconnect(void)
 {
-    LOG_D("%s %d ",__func__,__LINE__);
+    OTA_TRACE(0,"%s %d ",__func__,__LINE__);
 
     if (DATA_PATH_SPP != app_ota_get_connected_type())
     {
@@ -176,7 +176,7 @@ void ota_disconnect(void)
 
     if (ota.ota_spp_dev)
     {
-        bt_spp_disconnect(ota.ota_spp_dev->rfcomm_handle, BTIF_BEC_LOCAL_TERMINATED);
+        bta_spp_disconnect(ota.ota_spp_dev->rfcomm_handle, BTIF_BEC_LOCAL_TERMINATED);
     }
 
     return;
@@ -184,13 +184,13 @@ void ota_disconnect(void)
 
 void app_ota_spp_init(void)
 {
-    TRACE(0,"[%s]",__func__);
+    OTA_TRACE(0,"[%s]",__func__);
 
-    bt_spp_create_port(RFCOMM_CHANNEL_BES_OTA, OtaSppSdpAttributes, ARRAY_SIZE(OtaSppSdpAttributes));
+    bta_spp_create_port(RFCOMM_CHANNEL_BES_OTA, OtaSppSdpAttributes, ARRAY_SIZE(OtaSppSdpAttributes));
 
-    bt_spp_set_callback(RFCOMM_CHANNEL_BES_OTA, OTA_SPP_RECV_BUFFER_SIZE, spp_ota_callback, NULL);
+    bta_spp_set_callback(RFCOMM_CHANNEL_BES_OTA, OTA_SPP_RECV_BUFFER_SIZE, spp_ota_callback, NULL);
 
-    bt_spp_listen(RFCOMM_CHANNEL_BES_OTA, false, NULL);
+    bta_spp_listen(RFCOMM_CHANNEL_BES_OTA, false, NULL);
 
-    ota.ota_spp_dev = bt_spp_create_channel(BT_DEVICE_ID_1, RFCOMM_CHANNEL_BES_OTA);
+    ota.ota_spp_dev = bta_spp_create_channel(BT_DEVICE_ID_1, RFCOMM_CHANNEL_BES_OTA);
 }

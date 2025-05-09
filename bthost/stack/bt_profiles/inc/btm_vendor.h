@@ -52,9 +52,11 @@ extern "C" {
 
 #define HCI_DBG_STOP_MULTI_POINT_IBRT_CMD_OPCODE                         0xFCBF
 
-#define HCI_LE_SET_TX_PWR_CMD_OPCODE                                  0xFC1A
+#define HCI_LE_SET_TX_PWR_CMD_OPCODE                                     0xFC1A
 
 #define HCI_DBG_IBRT_UPDATE_TIME_SLICE_CMD_OPCODE                        0xFD00
+
+#define HCI_DBG_IBRT_SET_AVDTP_CHANNEL_ID_CMD_OPCODE                     0xFE00
 
 /*
  * Walkie talkie related HCI opcode macro definitions
@@ -67,6 +69,16 @@ extern "C" {
 #define HCI_DBG_ADD_DEV_TO_MESH_LIST_CMD_OPCODE                          0xFDE2
 
 #define HCI_DBG_RMV_DEV_FROM_MESH_LIST_CMD_OPCODE                        0xFDE3
+
+/*
+ * BT Calibration related HCI opcode macro definitions
+ */
+#define HCI_DBG_VCO_TEST_CMD_OPCODE                                      0xFCAA
+
+#define HCI_DBG_SET_XTAL_CMOM_CMD_OPCODE                                 0xFCAD
+
+#define HCI_DBG_SET_IOT_TX_PWR_IDX_OPCODE                                0xFDFC
+
 
 /* vendor event */
 #define HCI_EV_VENDOR_EVENT                                              (0xFF)
@@ -176,6 +188,12 @@ struct hci_dbg_ibrt_update_time_slice_struct
     struct link_env link_env[0];
 } __attribute__((packed));
 
+struct hci_set_avdtp_channel_id
+{
+    uint16 mobile_conhdl;
+    uint16_t avdtp_media_channel_id;
+} __attribute__ ((packed));
+
 struct hci_le_set_tx_power
 {
     uint16_t connhdl;
@@ -262,6 +280,47 @@ struct hci_change_device_to_ml
 } __attribute__ ((packed));
 
 
+/*
+ * BT Calibration related data structure
+ */
+
+struct hci_set_vco_test
+{
+    uint8 vco_tone_channel;
+    uint8 vco_tone_start;
+} __attribute__ ((packed));
+
+struct hci_set_vco_test_ret_param
+{
+    uint8 error_code;
+} __attribute__ ((packed));
+
+struct hci_set_xtal_cmom
+{
+    uint16 xtal_cap;
+    uint8 xtal_cap_save;
+} __attribute__ ((packed));
+
+struct hci_set_xtal_cmom_ret_param
+{
+    uint16 xtal_cap_from_nv;
+    uint8 error_code;
+} __attribute__ ((packed));
+
+struct hci_vs_set_iot_tx_pwr_idx_cmd
+{
+    uint8_t  iot_type;
+    int8_t   pwr_idx;
+    uint16_t con_hdl;
+    uint32_t RFU;
+} __attribute__ ((packed));
+
+struct hci_vs_set_iot_tx_pwr_idx_cmd_ret_param
+{
+    uint8 error_code;
+} __attribute__ ((packed));
+
+
 /******************************************************************************************
  *HCI cmd apis
 ******************************************************************************************/
@@ -296,6 +355,8 @@ int8 btlib_hcicmd_get_slave_mobile_rssi(uint16_t conn_handle);
 int8 btlib_hcicmd_set_link_lbrt_enable(uint16 conn_handle, uint8 enable);
 
 int8 btlib_hcicmd_dbg_ibrt_update_time_slice(uint8_t nb, struct link_env* multi_ibrt);
+
+int8 btlib_hcicmd_vendor_set_avdtp_chan_cmd(uint16_t mobile_conhdl, uint16_t avdtp_media_chann_id);
 
 int8 btlib_hcicmd_set_le_tx_pwr(uint16_t connhdl, int8_t tx_pwr);
 
@@ -367,6 +428,20 @@ void btm_tx_data_complete_time_ind(btm_tx_data_delay_monitor_t *monitor, int n);
 void btm_register_mesh_list_report(void (*cb)(uint16_t opcode, uint8_t status, uint8_t size));
 
 void btm_process_cmd_complete_mesh_list(uint16_t opcode, uint8_t* data);
+
+/*
+ * BT Calibration related commands API
+ */
+int8 btlib_hcicmd_transmit_carrier_wave_test(uint8 vco_tone_channel, uint8 vco_tone_start);
+
+int8 btlib_hcicmd_set_xtal_cmom(uint16 xtal_cap, uint8 xtal_cap_save);
+
+int8 btlib_hcicmd_vs_set_iot_tx_pwr_idx(uint8_t iot_type, int8_t pwr_idx, uint16_t con_hdl, uint32_t RFU);
+
+void btm_process_cmd_complete_bt_calib_ret(uint16 opcode, uint8* data);
+
+void btm_register_bt_calibration_event_cb(void (*cb)(uint16_t opcode, uint8_t *data));
+
 #ifdef __cplusplus
 }
 #endif

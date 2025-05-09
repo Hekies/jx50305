@@ -25,6 +25,8 @@
 	#else
 #define HEAP_SECTION_SIZE			0x20000
 	#endif
+#elif defined FINDMY_ENABLED
+#define HEAP_SECTION_SIZE			0x2000
 #else
 #define HEAP_SECTION_SIZE			0x1000
 #endif
@@ -374,6 +376,7 @@ SECTIONS
 		. = ALIGN(4);;
 	} > RAM
 #endif
+
 	.userdata_pool (NOLOAD) :
 	{
 		*(.userdata_pool)
@@ -471,13 +474,13 @@ SECTIONS
 		/* BEST1501 SAU set FLASH_BASE region as nonsecure region becase of the SAU region number limitation,
 		CPU can't access FLASH_BASE region in secure state, so the text should be located in SRAM */
 #if (defined(CMSE_RAM_RAMX_LEND_NSE))
-	#if !defined(DLB_SEC_BOOT_LIB)
+	#if !defined(DLB_SEC_LOAD_DEMO)
 		EXCLUDE_FILE(*:rsa_test.o *:user_secure_boot.o *:crypt_lib.o *:bin_aes_crypt.o *:parser.o)
 	#else
 		EXCLUDE_FILE(	
-						*:dlb_sec_boot.a 
-						*:1.o 
-						*:user_secure_boot.o 
+						*:dlb_sec_boot.a
+						*:1.o
+						*:user_secure_boot.o
 						*:bin_aes_crypt.o 
 						*:parser.o
 						//*:crypt_lib.o 
@@ -573,7 +576,7 @@ SECTIONS
 						*:version.o)
 	#endif
 #elif defined(CMSE_CRYPT_TEST_DEMO)
-	#if !defined(DLB_SEC_BOOT_LIB)
+	#if !defined(DLB_SEC_LOAD_DEMO)
 		EXCLUDE_FILE(*:rsa_test.o)
 	#else
 		EXCLUDE_FILE(*:dlb_sec_boot.a *:1.o)
@@ -633,14 +636,14 @@ SECTIONS
 		/* BEST1501 SAU set FLASH_BASE region as nonsecure region becase of the SAU region number limitation,
 		CPU can't access FLASH_BASE region in secure state, so the data and rodata should be located in SRAM */
 #if (defined(CMSE_RAM_RAMX_LEND_NSE))
-	#if !defined(DLB_SEC_BOOT_LIB)
+	#if !defined(DLB_SEC_LOAD_DEMO)
 		EXCLUDE_FILE(*:rsa_test.o *:user_secure_boot.o *:crypt_lib.o *:bin_aes_crypt.o *:parser.o)
 	#else
-		EXCLUDE_FILE(	
-						*:dlb_sec_boot.a 
-						*:1.o 
+		EXCLUDE_FILE(
+						*:dlb_sec_boot.a
+						*:1.o
 						*:user_secure_boot.o
-						*:bin_aes_crypt.o 
+						*:bin_aes_crypt.o
 						*:parser.o 
 						//*:crypt_lib.o 
 						*:ssl_ticket.o
@@ -735,7 +738,7 @@ SECTIONS
 						*:version.o)
 	#endif
 #elif defined(CMSE_CRYPT_TEST_DEMO)
-	#if !defined(DLB_SEC_BOOT_LIB)
+	#if !defined(DLB_SEC_LOAD_DEMO)
 		EXCLUDE_FILE(*:rsa_test.o)
 	#else
 		EXCLUDE_FILE(*:dlb_sec_boot.a *:1.o)
@@ -806,10 +809,12 @@ SECTIONS
 	.sram_text (RAM_TO_RAMX(__sram_text_data_start__)) : AT (__sram_text_data_start_flash__)
 	{
 		__sram_text_start__ = .;
+#ifdef SNDP_TX_AI_ENABLE
 		*:cmsis_dsp.o(.text*)
 		*:_arm_addsubsf3.o(.text*)
 		*:_aeabi_ldivmod.o(.text*)
 		*:_udivmoddi4.o(.text*)
+#endif
 #ifdef RTOS_IN_RAM
 		*:rtos_lib.o(.text*)
 #endif
@@ -858,10 +863,11 @@ SECTIONS
 		*:_arm_muldivdf3.o(.text*)
 		*:_arm_fixunsdfsi.o(.text*)
 #endif
-
 #if defined(XIAOMI_TX_3MIC_ENABLE)
 		/* for SCO_CP_ACCEL=1 */
-
+#ifndef SNDP_TX_AI_ENABLE
+		*:cmsis_dsp.o(.text*)
+#endif
 		*libm.a:(.text*)
 		*libgcc.a(.text*)
 		*libc_nano.a(.text*)
@@ -883,6 +889,7 @@ SECTIONS
 
 #endif
 		*:speech_win.o(.text*)
+
 #if defined(ARM_CMSE) || defined(ARM_CMNS_OTA)
 		*:norflash_api.o(.text*)
 #endif
@@ -906,7 +913,9 @@ SECTIONS
 		: AT (__sram_data_start_flash__)
 	{
 		__sram_data_start__ = .;
+#ifdef SNDP_TX_AI_ENABLE
 		*:cmsis_dsp.o(.data* .rodata*)
+#endif
 #ifdef RTOS_IN_RAM
 		*:rtos_lib.o(.data* .rodata*)
 #endif
@@ -937,7 +946,9 @@ SECTIONS
 #endif
 #if defined(XIAOMI_TX_3MIC_ENABLE)
 		/* for SCO_CP_ACCEL=1 */
-
+#ifndef SNDP_TX_AI_ENABLE
+		*:cmsis_dsp.o(.rodata*)
+#endif
 		*libm.a:(.rodata*)
 		*libgcc.a(.rodata*)
 		*libc_nano.a(.rodata*)
@@ -1116,9 +1127,12 @@ SECTIONS
 		*:system_ARMCM.o(.text*)
 #endif
 #if defined(__VIRTUAL_SURROUND__) || defined(__VIRTUAL_SURROUND_STEREO__)
-
+#ifndef SNDP_TX_AI_ENABLE
+			*:cmsis_dsp.o(.text.arm_copy_f32)
+#endif
 #endif
 #if defined(__VIRTUAL_SURROUND_CP__)
+			*:cmsis_dsp.o(.text.arm_copy_f32)
 			*:virtual_surround_process.o(.text*)
 #endif
 #if defined(VOICE_ALGO_CP_ACCEL)
@@ -1406,6 +1420,7 @@ SECTIONS
 		*:beco.o(.text*)
 		*:fastmath_approx.o(.text*)
 #endif
+		*:cmsis_dsp.o(.text.arm_scale_f32)
 #if 0
 		*:frame_resize.o(.text*)
 		*:buffer_manager.o(.text*)
@@ -1502,107 +1517,107 @@ SECTIONS
 		{
 			LONG(0);
 #if defined(SNDP_TX_AI_ENABLE)
-*:cnn.o(.text*)
-*:cnn_sandwich.o(.text*)
-*:nn_utils.o(.text*)
-*:nn_quant.o(.text*)
-*:nn_lstm.o(.text*)
-*:nn_stream_f32.o(.text*)
-*:nn_mha.o(.text*)
-*:nn_transformer.o(.text*)
-*:nn_mha_attention.o(.text*)
-*:nn_elu_f32.o(.text*)
-*:nn_tanh_f32.o(.text*)
-*:nn_elu_16x16.o(.text*)
-*:nn_sigmoid.o(.text*)
-*:nn_tanh_16x16.o(.text*)
-*:nn_activation_lut.o(.text*)
-*:nn_relu_f32.o(.text*)
-*:nn_relu_16x16.o(.text*)
-*:nn_elu.o(.text*)
-*:nn_tanh.o(.text*)
-*:nn_sigmoid_f32.o(.text*)
-*:nn_relu.o(.text*)
-*:nn_sigmoid_16x16.o(.text*)
-*:nn_elementwise_mul.o(.text*)
-*:nn_elementwise_add.o(.text*)
-*:nn_scale_f32.o(.text*)
-*:nn_elementwise_mul_broadcast_c_16x16x16.o(.text*)
-*:nn_elementwise_mul_16x16x16.o(.text*)
-*:nn_elementwise_add_16x16x16.o(.text*)
-*:nn_elementwise_mul_broadcast_c_f32.o(.text*)
-*:nn_elementwise_mul_f32.o(.text*)
-*:nn_elementwise_add_f32.o(.text*)
-*:nn_elementwise_mul_broadcast_c.o(.text*)
-*:nn_concatenate.o(.text*)
-*:nn_concatenate_axis_c_16x16x16.o(.text*)
-*:nn_concatenate_axis_c_f32.o(.text*)
-*:nn_depthwise_conv_f32_ch_mul_eq_1.o(.text*)
-*:nn_DepthwiseTransposeConv1d_HWC_16x16x16_opt_kernel3x3_opt.o(.text*)
-*:nn_depthwise_conv_16x8x16_ch_mul_eq_1.o(.text*)
-*:nn_convolve_1x1_f32.o(.text*)
-*:nn_convolve_1x1_16x8x16.o(.text*)
-*:nn_depthwise_conv_16x8x16_ch_mul_eq_1_opt.o(.text*)
-*:nn_depthwise_conv_16x16x16_ch_mul_eq_2.o(.text*)
-*:nn_DepthwiseTransposeConv1d_HWC_16x8x16_opt_kernel3x3.o(.text*)
-*:nn_convolve_1x1_16x8x16_opt.o(.text*)
-*:nn_sep_conv.o(.text*)
-*:nn_DepthwiseTransposeConv1d_HWC_16x8x16_opt_kernel3x3_opt.o(.text*)
-*:nn_depthwise_conv.o(.text*)
-*:nn_convolve_f32.o(.text*)
-*:nn_depthwise_conv_f32_ch_mul_eq_2.o(.text*)
-*:nn_convolve_1x1.o(.text*)
-*:nn_depthwise_conv_16x8x16_ch_mul_eq_2.o(.text*)
-*:nn_DepthwiseTransposeConv1d_HWC_float_opt.o(.text*)
-*:nn_TransposeConv1d_HWC_float_opt.o(.text*)
-*:nn_conv_transpose.o(.text*)
-*:nn_depthwise_conv_transpose.o(.text*)
-*:nn_depthwise_conv_16x16x16_ch_mul_eq_1.o(.text*)
-*:nn_depthwise_conv_16x8x16_ch_mul_eq_2_opt.o(.text*)
-*:nn_convolve_1x1_16x16x16.o(.text*)
-*:nn_DepthwiseTransposeConv1d_HWC_float_opt_kernel3x3.o(.text*)
-*:nn_sep_conv_transpose.o(.text*)
-*:nn_convolve.o(.text*)
-*:nn_DepthwiseTransposeConv1d_HWC_16x8x16_opt.o(.text*)
-*:nn_depthwise_conv_f32.o(.text*)
-*:nn_fully_connected_f32.o(.text*)
-*:nn_fully_connected_16x8x16.o(.text*)
-*:nn_fully_connected_16x8x16_opt.o(.text*)
-*:nn_fully_connected.o(.text*)
-*:nn_fully_connected_16x16x16.o(.text*)
-*:nn_mat_mult_16x16x16.o(.text*)
-*:nn_mat_mult_16x16x16_opt.o(.text*)
-*:nn_mat_mult_f32.o(.text*)
-*:nn_batchnorm.o(.text*)
-*:nn_layernorm_16x16x16.o(.text*)
-*:nn_layernorm_f32.o(.text*)
-*:nn_batchnorm_16x16x16.o(.text*)
-*:nn_batchnorm_f32.o(.text*)
-*:nn_layernorm.o(.text*)
-*:nn_average_pooling_s16.o(.text*)
-*:nn_average_pooling.o(.text*)
-*:nn_average_pooling_f32.o(.text*)
-*:nn_softmax_16x16.o(.text*)
-*:nn_softmax.o(.text*)
-*:nn_softmax_f32.o(.text*)
-*:Sndp_FdBQT.o(.text*)
-*:e109_se_bt63_enc_att_sandwich_float_dataflow.o(.text*)
-*:e109_se_bt63_enc_att_sandwich_ARM_CMSIS_DENSE_OPT_float_dataflow.o(.text*)
-*:e109_se_bt63_enc_att_sandwich_FLT_params.o(.text*)
-*:e109_se_bt63_enc_att_sandwich_ARM_CMSIS_DENSE_OPT_params.o(.text*)
-*:e109_se_bt63_enc_att_sandwich_FLT.o(.text*)
-*:e109_se_bt63_enc_att_sandwich_ARM_CMSIS_DENSE_OPT.o(.text*)
-*:e122_se_bt31_enc_att_sandwich_FXD_ARM_CMSIS_DENSE_OPT.o(.text*)
-*:e122_se_bt31_enc_att_sandwich_float_dataflow_params.o(.text*)
-*:e122_se_bt31_enc_att_sandwich_float_dataflow.o(.text*)
-*:e109_se_bt63_enc_att_sandwich_ARM_CMSIS_DENSE_OPT_float_dataflow_params.o(.text*)
-*:e122_se_bt31_enc_att_sandwich_MIX_ARM_CMSIS_DENSE_OPT_float_dataflow.o(.text*)
-*:e122_se_bt31_enc_att_sandwich_FLT_params.o(.text*)
-*:e122_se_bt31_enc_att_sandwich_MIX_ARM_CMSIS_DENSE_OPT_float_dataflow_params.o(.text*)
-*:e122_se_bt31_enc_att_sandwich_FXD_ARM_CMSIS_DENSE_OPT_params_hifi.o(.text*)
-*:e122_se_bt31_enc_att_sandwich_FLT.o(.text*)
-*:e109_se_bt63_enc_att_sandwich_float_dataflow_params.o(.text*)
-*:e122_se_bt31_enc_att_sandwich_FXD_ARM_CMSIS_DENSE_OPT_hifi.o(.text*)
+			*:cnn.o(.text*)
+			*:cnn_sandwich.o(.text*)
+			*:nn_utils.o(.text*)
+			*:nn_quant.o(.text*)
+			*:nn_lstm.o(.text*)
+			*:nn_stream_f32.o(.text*)
+			*:nn_mha.o(.text*)
+			*:nn_transformer.o(.text*)
+			*:nn_mha_attention.o(.text*)
+			*:nn_elu_f32.o(.text*)
+			*:nn_tanh_f32.o(.text*)
+			*:nn_elu_16x16.o(.text*)
+			*:nn_sigmoid.o(.text*)
+			*:nn_tanh_16x16.o(.text*)
+			*:nn_activation_lut.o(.text*)
+			*:nn_relu_f32.o(.text*)
+			*:nn_relu_16x16.o(.text*)
+			*:nn_elu.o(.text*)
+			*:nn_tanh.o(.text*)
+			*:nn_sigmoid_f32.o(.text*)
+			*:nn_relu.o(.text*)
+			*:nn_sigmoid_16x16.o(.text*)
+			*:nn_elementwise_mul.o(.text*)
+			*:nn_elementwise_add.o(.text*)
+			*:nn_scale_f32.o(.text*)
+			*:nn_elementwise_mul_broadcast_c_16x16x16.o(.text*)
+			*:nn_elementwise_mul_16x16x16.o(.text*)
+			*:nn_elementwise_add_16x16x16.o(.text*)
+			*:nn_elementwise_mul_broadcast_c_f32.o(.text*)
+			*:nn_elementwise_mul_f32.o(.text*)
+			*:nn_elementwise_add_f32.o(.text*)
+			*:nn_elementwise_mul_broadcast_c.o(.text*)
+			*:nn_concatenate.o(.text*)
+			*:nn_concatenate_axis_c_16x16x16.o(.text*)
+			*:nn_concatenate_axis_c_f32.o(.text*)
+			*:nn_depthwise_conv_f32_ch_mul_eq_1.o(.text*)
+			*:nn_DepthwiseTransposeConv1d_HWC_16x16x16_opt_kernel3x3_opt.o(.text*)
+			*:nn_depthwise_conv_16x8x16_ch_mul_eq_1.o(.text*)
+			*:nn_convolve_1x1_f32.o(.text*)
+			*:nn_convolve_1x1_16x8x16.o(.text*)
+			*:nn_depthwise_conv_16x8x16_ch_mul_eq_1_opt.o(.text*)
+			*:nn_depthwise_conv_16x16x16_ch_mul_eq_2.o(.text*)
+			*:nn_DepthwiseTransposeConv1d_HWC_16x8x16_opt_kernel3x3.o(.text*)
+			*:nn_convolve_1x1_16x8x16_opt.o(.text*)
+			*:nn_sep_conv.o(.text*)
+			*:nn_DepthwiseTransposeConv1d_HWC_16x8x16_opt_kernel3x3_opt.o(.text*)
+			*:nn_depthwise_conv.o(.text*)
+			*:nn_convolve_f32.o(.text*)
+			*:nn_depthwise_conv_f32_ch_mul_eq_2.o(.text*)
+			*:nn_convolve_1x1.o(.text*)
+			*:nn_depthwise_conv_16x8x16_ch_mul_eq_2.o(.text*)
+			*:nn_DepthwiseTransposeConv1d_HWC_float_opt.o(.text*)
+			*:nn_TransposeConv1d_HWC_float_opt.o(.text*)
+			*:nn_conv_transpose.o(.text*)
+			*:nn_depthwise_conv_transpose.o(.text*)
+			*:nn_depthwise_conv_16x16x16_ch_mul_eq_1.o(.text*)
+			*:nn_depthwise_conv_16x8x16_ch_mul_eq_2_opt.o(.text*)
+			*:nn_convolve_1x1_16x16x16.o(.text*)
+			*:nn_DepthwiseTransposeConv1d_HWC_float_opt_kernel3x3.o(.text*)
+			*:nn_sep_conv_transpose.o(.text*)
+			*:nn_convolve.o(.text*)
+			*:nn_DepthwiseTransposeConv1d_HWC_16x8x16_opt.o(.text*)
+			*:nn_depthwise_conv_f32.o(.text*)
+			*:nn_fully_connected_f32.o(.text*)
+			*:nn_fully_connected_16x8x16.o(.text*)
+			*:nn_fully_connected_16x8x16_opt.o(.text*)
+			*:nn_fully_connected.o(.text*)
+			*:nn_fully_connected_16x16x16.o(.text*)
+			*:nn_mat_mult_16x16x16.o(.text*)
+			*:nn_mat_mult_16x16x16_opt.o(.text*)
+			*:nn_mat_mult_f32.o(.text*)
+			*:nn_batchnorm.o(.text*)
+			*:nn_layernorm_16x16x16.o(.text*)
+			*:nn_layernorm_f32.o(.text*)
+			*:nn_batchnorm_16x16x16.o(.text*)
+			*:nn_batchnorm_f32.o(.text*)
+			*:nn_layernorm.o(.text*)
+			*:nn_average_pooling_s16.o(.text*)
+			*:nn_average_pooling.o(.text*)
+			*:nn_average_pooling_f32.o(.text*)
+			*:nn_softmax_16x16.o(.text*)
+			*:nn_softmax.o(.text*)
+			*:nn_softmax_f32.o(.text*)
+			*:Sndp_FdBQT.o(.text*)
+			*:e109_se_bt63_enc_att_sandwich_float_dataflow.o(.text*)
+			*:e109_se_bt63_enc_att_sandwich_ARM_CMSIS_DENSE_OPT_float_dataflow.o(.text*)
+			*:e109_se_bt63_enc_att_sandwich_FLT_params.o(.text*)
+			*:e109_se_bt63_enc_att_sandwich_ARM_CMSIS_DENSE_OPT_params.o(.text*)
+			*:e109_se_bt63_enc_att_sandwich_FLT.o(.text*)
+			*:e109_se_bt63_enc_att_sandwich_ARM_CMSIS_DENSE_OPT.o(.text*)
+			*:e122_se_bt31_enc_att_sandwich_FXD_ARM_CMSIS_DENSE_OPT.o(.text*)
+			*:e122_se_bt31_enc_att_sandwich_float_dataflow_params.o(.text*)
+			*:e122_se_bt31_enc_att_sandwich_float_dataflow.o(.text*)
+			*:e109_se_bt63_enc_att_sandwich_ARM_CMSIS_DENSE_OPT_float_dataflow_params.o(.text*)
+			*:e122_se_bt31_enc_att_sandwich_MIX_ARM_CMSIS_DENSE_OPT_float_dataflow.o(.text*)
+			*:e122_se_bt31_enc_att_sandwich_FLT_params.o(.text*)
+			*:e122_se_bt31_enc_att_sandwich_MIX_ARM_CMSIS_DENSE_OPT_float_dataflow_params.o(.text*)
+			*:e122_se_bt31_enc_att_sandwich_FXD_ARM_CMSIS_DENSE_OPT_params_hifi.o(.text*)
+			*:e122_se_bt31_enc_att_sandwich_FLT.o(.text*)
+			*:e109_se_bt63_enc_att_sandwich_float_dataflow_params.o(.text*)
+			*:e122_se_bt31_enc_att_sandwich_FXD_ARM_CMSIS_DENSE_OPT_hifi.o(.text*)
 
 			*:sndp_constant_tables_tws.o(.text*)
 			*:Sndp_FdBNlms_CStep.o(.text*)
@@ -1678,15 +1693,28 @@ SECTIONS
 #ifndef KARAOKE_ALGO_NS
 			*:cmsis_fftwrap.o(.text*)
 #if !defined(GLOBAL_SRAM_CMSIS_FFT)
-
+#ifndef SNDP_TX_AI_ENABLE
+			*:cmsis_dsp.o(.text.arm_radix8_butterfly_f32)
+			*:cmsis_dsp.o(.text.arm_cfft_radix8by2_f32)
+			*:cmsis_dsp.o(.text.arm_cfft_radix8by4_f32)
+			*:cmsis_dsp.o(.text.arm_cfft_f32)
+			*:cmsis_dsp.o(.text.stage_rfft_f32)
+			*:cmsis_dsp.o(.text.merge_rfft_f32)
+			*:cmsis_dsp.o(.text.arm_rfft_fast_f32)
+#endif
 #endif
 #endif
 #ifndef KARAOKE_ALGO_EQ
-#if !defined(__VIRTUAL_SURROUND__)
-
+#ifndef SNDP_TX_AI_ENABLE
+			*:cmsis_dsp.o(.text.arm_power_f32)
 #endif
-#ifndef AUDIO_BASS_ENHANCER
-
+#if !defined(__VIRTUAL_SURROUND__)
+			*:cmsis_dsp.o(.text.arm_copy_f32)
+#endif
+#if !defined(AUDIO_BASS_ENHANCER) && !defined(AUDIO_DYNAMIC_EQ)
+#ifndef SNDP_TX_AI_ENABLE
+			*:cmsis_dsp.o(.text.arm_biquad_cascade_df1_ex_f32)
+#endif
 #endif
 #endif
 
@@ -1778,7 +1806,20 @@ SECTIONS
 			*:fastmath_approx.o(.text*)
 			*:arm_nn_activations_q15.o(.text*)
 			*:arm_nntables.o(.text*)
-
+#ifndef SNDP_TX_AI_ENABLE
+			*:cmsis_dsp.o(.text.arm_scale_q15)
+			*:cmsis_dsp.o(.text.arm_mat_trans_q15)
+			*:cmsis_dsp.o(.text.arm_add_q15)
+			*:cmsis_dsp.o(.text.arm_mult_q15)
+			*:cmsis_dsp.o(.text.arm_offset_q15)
+			*:cmsis_dsp.o(.text.arm_negate_q15)
+			*:cmsis_dsp.o(.text.arm_scale_f32)
+			*:cmsis_dsp.o(.text.arm_mean_f32)
+			*:cmsis_dsp.o(.text.arm_cmplx_mag_f32)
+			*:cmsis_dsp.o(.text.arm_dot_prod_f32)
+			*:cmsis_dsp.o(.text.arm_add_f32)
+			*:cmsis_dsp.o(.text.arm_fill_f32)
+#endif
 #endif
 
 #if defined(SPEECH_TX_NS4) || defined(SPEECH_TX_2MIC_NS4) || defined(SPEECH_TX_AEC2FLOAT)
@@ -1806,7 +1847,10 @@ SECTIONS
 			*:arm_convolve_1x1_HWC_q15_q7_q31.o(.text*)
 			*:arm_depthwise_transposed_conv2x4_q15_q7.o(.text*)
 			*:arm_fully_connected_q15_q7_q31.o(.text*)
-
+#ifndef SNDP_TX_AI_ENABLE
+			*:cmsis_dsp.o(.text.arm_mat_trans_q15)
+			*:cmsis_dsp.o(.text.arm_mat_inverse_f64)
+#endif
 			*:arm_depthwise_transposedconv_2x4_q15_q7.o(.text*)
 			*:echo_suppression_core.o(.text*)
 			*:coherence.o(.text*)
@@ -1819,7 +1863,9 @@ SECTIONS
 			*:coherence.o(.text*)
 			*:echo_suppression_core.o(.text*)
 			*:wind_detection.o(.text*)
-
+#ifndef SNDP_TX_AI_ENABLE
+			*:cmsis_dsp.o(.text.arm_scale_f32)
+#endif
 			*:floatlimiter.o(.text.ApplyFloatLimiter)
 #endif
 #if defined(SPEECH_TX_2MIC_NS8)
@@ -1831,9 +1877,14 @@ SECTIONS
 			*:echo_suppression_core.o(.text*)
 			*:spectral_wdrc.o(.text*)
 			*:wind_detection.o(.text*)
-
+#ifndef SNDP_TX_AI_ENABLE
+			*:cmsis_dsp.o(.text.arm_scale_f32)
+#endif
 			*:floatlimiter.o(.text.ApplyFloatLimiter)
-	
+#ifndef SNDP_TX_AI_ENABLE
+			*:cmsis_dsp.o(.text.arm_fill_q31)
+			*:cmsis_dsp.o(.text.arm_absmax_f32)
+#endif
 #endif
 #ifndef KARAOKE_ALGO_NS
 			*:cmsis_fftwrap.o(.text*)
@@ -1886,7 +1937,10 @@ SECTIONS
 			*:rls.o(.text*)
 			*:wind_detection_in_3mic.o(.text*)
 			*:spectral_wdrc.o(.text*)
-
+#ifndef SNDP_TX_AI_ENABLE
+			*:cmsis_dsp.o(.text.arm_scale_f32)
+			*:cmsis_dsp.o(.text.arm_fill_q31)
+#endif
 #if !defined(AUDIO_LIMITER)
 			*:floatlimiter.o(.text.ApplyFloatLimiter)
 #endif
@@ -1897,7 +1951,7 @@ SECTIONS
 #if defined(SPEECH_TX_COMPEXP)&& !defined(AUDIO_ADJ_EQ)
 			*:compexp.o(.text*)
 #endif
-#if (defined(SPEECH_TX_EQ) || defined(SPEECH_RX_EQ) || defined(SPEECH_CODEC_FIXED_SAMPLE_RATE)) && !defined(KARAOKE_ALGO_EQ) && !defined(AUDIO_BASS_ENHANCER)
+#if (defined(SPEECH_TX_EQ) || defined(SPEECH_RX_EQ) || defined(SPEECH_CODEC_FIXED_SAMPLE_RATE)) && !defined(KARAOKE_ALGO_EQ) && !defined(AUDIO_BASS_ENHANCER) && !defined(AUDIO_DYNAMIC_EQ)
 			*:speech_eq.o(.text*)
 			*:speech_arm_eq.o(.text*)
 			*:arm_biquad_cascade_df1_f32.o(.text*)
@@ -2047,11 +2101,7 @@ SECTIONS
 			*:aac_dec.o(.text*)
 			*:aac_api.o(.text*)
 #endif
-			*:a2dp_decoder_aac_lc.o(.text*.*a2dp_audio_aac_lc_decoder_init*)
-			*:a2dp_decoder_aac_lc.o(.text*.*a2dp_audio_aac_lc_decoder_reinit*)
-			*:a2dp_decoder_aac_lc.o(.text*.*a2dp_audio_aac_lc_channel_select*)
-			*:a2dp_decoder_aac_lc.o(.text*.*aac_malloc*)
-			*:a2dp_decoder_aac_lc.o(.text*.*aac_free*)
+			*:a2dp_decoder_aac_lc.o(.text*)
 #endif
 			*(.overlay_a2dp_aac*)
 			*(.overlay_text4)
@@ -2341,107 +2391,107 @@ SECTIONS
 			/* Explicitly place 4 bytes at section start to avoid "section type changed to PROGBITS" warnings */
 			LONG(0);
 #if defined(SNDP_TX_AI_ENABLE)
-*:cnn.o(.data* .rodata*)
-*:cnn_sandwich.o(.data* .rodata*)
-*:nn_utils.o(.data* .rodata*)
-*:nn_quant.o(.data* .rodata*)
-*:nn_lstm.o(.data* .rodata*)
-*:nn_stream_f32.o(.data* .rodata*)
-*:nn_mha.o(.data* .rodata*)
-*:nn_transformer.o(.data* .rodata*)
-*:nn_mha_attention.o(.data* .rodata*)
-*:nn_elu_f32.o(.data* .rodata*)
-*:nn_tanh_f32.o(.data* .rodata*)
-*:nn_elu_16x16.o(.data* .rodata*)
-*:nn_sigmoid.o(.data* .rodata*)
-*:nn_tanh_16x16.o(.data* .rodata*)
-*:nn_activation_lut.o(.data* .rodata*)
-*:nn_relu_f32.o(.data* .rodata*)
-*:nn_relu_16x16.o(.data* .rodata*)
-*:nn_elu.o(.data* .rodata*)
-*:nn_tanh.o(.data* .rodata*)
-*:nn_sigmoid_f32.o(.data* .rodata*)
-*:nn_relu.o(.data* .rodata*)
-*:nn_sigmoid_16x16.o(.data* .rodata*)
-*:nn_elementwise_mul.o(.data* .rodata*)
-*:nn_elementwise_add.o(.data* .rodata*)
-*:nn_scale_f32.o(.data* .rodata*)
-*:nn_elementwise_mul_broadcast_c_16x16x16.o(.data* .rodata*)
-*:nn_elementwise_mul_16x16x16.o(.data* .rodata*)
-*:nn_elementwise_add_16x16x16.o(.data* .rodata*)
-*:nn_elementwise_mul_broadcast_c_f32.o(.data* .rodata*)
-*:nn_elementwise_mul_f32.o(.data* .rodata*)
-*:nn_elementwise_add_f32.o(.data* .rodata*)
-*:nn_elementwise_mul_broadcast_c.o(.data* .rodata*)
-*:nn_concatenate.o(.data* .rodata*)
-*:nn_concatenate_axis_c_16x16x16.o(.data* .rodata*)
-*:nn_concatenate_axis_c_f32.o(.data* .rodata*)
-*:nn_depthwise_conv_f32_ch_mul_eq_1.o(.data* .rodata*)
-*:nn_DepthwiseTransposeConv1d_HWC_16x16x16_opt_kernel3x3_opt.o(.data* .rodata*)
-*:nn_depthwise_conv_16x8x16_ch_mul_eq_1.o(.data* .rodata*)
-*:nn_convolve_1x1_f32.o(.data* .rodata*)
-*:nn_convolve_1x1_16x8x16.o(.data* .rodata*)
-*:nn_depthwise_conv_16x8x16_ch_mul_eq_1_opt.o(.data* .rodata*)
-*:nn_depthwise_conv_16x16x16_ch_mul_eq_2.o(.data* .rodata*)
-*:nn_DepthwiseTransposeConv1d_HWC_16x8x16_opt_kernel3x3.o(.data* .rodata*)
-*:nn_convolve_1x1_16x8x16_opt.o(.data* .rodata*)
-*:nn_sep_conv.o(.data* .rodata*)
-*:nn_DepthwiseTransposeConv1d_HWC_16x8x16_opt_kernel3x3_opt.o(.data* .rodata*)
-*:nn_depthwise_conv.o(.data* .rodata*)
-*:nn_convolve_f32.o(.data* .rodata*)
-*:nn_depthwise_conv_f32_ch_mul_eq_2.o(.data* .rodata*)
-*:nn_convolve_1x1.o(.data* .rodata*)
-*:nn_depthwise_conv_16x8x16_ch_mul_eq_2.o(.data* .rodata*)
-*:nn_DepthwiseTransposeConv1d_HWC_float_opt.o(.data* .rodata*)
-*:nn_TransposeConv1d_HWC_float_opt.o(.data* .rodata*)
-*:nn_conv_transpose.o(.data* .rodata*)
-*:nn_depthwise_conv_transpose.o(.data* .rodata*)
-*:nn_depthwise_conv_16x16x16_ch_mul_eq_1.o(.data* .rodata*)
-*:nn_depthwise_conv_16x8x16_ch_mul_eq_2_opt.o(.data* .rodata*)
-*:nn_convolve_1x1_16x16x16.o(.data* .rodata*)
-*:nn_DepthwiseTransposeConv1d_HWC_float_opt_kernel3x3.o(.data* .rodata*)
-*:nn_sep_conv_transpose.o(.data* .rodata*)
-*:nn_convolve.o(.data* .rodata*)
-*:nn_DepthwiseTransposeConv1d_HWC_16x8x16_opt.o(.data* .rodata*)
-*:nn_depthwise_conv_f32.o(.data* .rodata*)
-*:nn_fully_connected_f32.o(.data* .rodata*)
-*:nn_fully_connected_16x8x16.o(.data* .rodata*)
-*:nn_fully_connected_16x8x16_opt.o(.data* .rodata*)
-*:nn_fully_connected.o(.data* .rodata*)
-*:nn_fully_connected_16x16x16.o(.data* .rodata*)
-*:nn_mat_mult_16x16x16.o(.data* .rodata*)
-*:nn_mat_mult_16x16x16_opt.o(.data* .rodata*)
-*:nn_mat_mult_f32.o(.data* .rodata*)
-*:nn_batchnorm.o(.data* .rodata*)
-*:nn_layernorm_16x16x16.o(.data* .rodata*)
-*:nn_layernorm_f32.o(.data* .rodata*)
-*:nn_batchnorm_16x16x16.o(.data* .rodata*)
-*:nn_batchnorm_f32.o(.data* .rodata*)
-*:nn_layernorm.o(.data* .rodata*)
-*:nn_average_pooling_s16.o(.data* .rodata*)
-*:nn_average_pooling.o(.data* .rodata*)
-*:nn_average_pooling_f32.o(.data* .rodata*)
-*:nn_softmax_16x16.o(.data* .rodata*)
-*:nn_softmax.o(.data* .rodata*)
-*:nn_softmax_f32.o(.data* .rodata*)
-*:Sndp_FdBQT.o(.data* .rodata*)
-*:e109_se_bt63_enc_att_sandwich_float_dataflow.o(.data* .rodata*)
-*:e109_se_bt63_enc_att_sandwich_ARM_CMSIS_DENSE_OPT_float_dataflow.o(.data* .rodata*)
-*:e109_se_bt63_enc_att_sandwich_FLT_params.o(.data* .rodata*)
-*:e109_se_bt63_enc_att_sandwich_ARM_CMSIS_DENSE_OPT_params.o(.data* .rodata*)
-*:e109_se_bt63_enc_att_sandwich_FLT.o(.data* .rodata*)
-*:e109_se_bt63_enc_att_sandwich_ARM_CMSIS_DENSE_OPT.o(.data* .rodata*)
-*:e122_se_bt31_enc_att_sandwich_FXD_ARM_CMSIS_DENSE_OPT.o(.data* .rodata*)
-*:e122_se_bt31_enc_att_sandwich_float_dataflow_params.o(.data* .rodata*)
-*:e122_se_bt31_enc_att_sandwich_float_dataflow.o(.data* .rodata*)
-*:e109_se_bt63_enc_att_sandwich_ARM_CMSIS_DENSE_OPT_float_dataflow_params.o(.data* .rodata*)
-*:e122_se_bt31_enc_att_sandwich_MIX_ARM_CMSIS_DENSE_OPT_float_dataflow.o(.data* .rodata*)
-*:e122_se_bt31_enc_att_sandwich_FLT_params.o(.data* .rodata*)
-*:e122_se_bt31_enc_att_sandwich_MIX_ARM_CMSIS_DENSE_OPT_float_dataflow_params.o(.data* .rodata*)
-*:e122_se_bt31_enc_att_sandwich_FXD_ARM_CMSIS_DENSE_OPT_params_hifi.o(.data* .rodata*)
-*:e122_se_bt31_enc_att_sandwich_FLT.o(.data* .rodata*)
-*:e109_se_bt63_enc_att_sandwich_float_dataflow_params.o(.data* .rodata*)
-*:e122_se_bt31_enc_att_sandwich_FXD_ARM_CMSIS_DENSE_OPT_hifi.o(.data* .rodata*)
+			*:cnn.o(.data* .rodata*)
+			*:cnn_sandwich.o(.data* .rodata*)
+			*:nn_utils.o(.data* .rodata*)
+			*:nn_quant.o(.data* .rodata*)
+			*:nn_lstm.o(.data* .rodata*)
+			*:nn_stream_f32.o(.data* .rodata*)
+			*:nn_mha.o(.data* .rodata*)
+			*:nn_transformer.o(.data* .rodata*)
+			*:nn_mha_attention.o(.data* .rodata*)
+			*:nn_elu_f32.o(.data* .rodata*)
+			*:nn_tanh_f32.o(.data* .rodata*)
+			*:nn_elu_16x16.o(.data* .rodata*)
+			*:nn_sigmoid.o(.data* .rodata*)
+			*:nn_tanh_16x16.o(.data* .rodata*)
+			*:nn_activation_lut.o(.data* .rodata*)
+			*:nn_relu_f32.o(.data* .rodata*)
+			*:nn_relu_16x16.o(.data* .rodata*)
+			*:nn_elu.o(.data* .rodata*)
+			*:nn_tanh.o(.data* .rodata*)
+			*:nn_sigmoid_f32.o(.data* .rodata*)
+			*:nn_relu.o(.data* .rodata*)
+			*:nn_sigmoid_16x16.o(.data* .rodata*)
+			*:nn_elementwise_mul.o(.data* .rodata*)
+			*:nn_elementwise_add.o(.data* .rodata*)
+			*:nn_scale_f32.o(.data* .rodata*)
+			*:nn_elementwise_mul_broadcast_c_16x16x16.o(.data* .rodata*)
+			*:nn_elementwise_mul_16x16x16.o(.data* .rodata*)
+			*:nn_elementwise_add_16x16x16.o(.data* .rodata*)
+			*:nn_elementwise_mul_broadcast_c_f32.o(.data* .rodata*)
+			*:nn_elementwise_mul_f32.o(.data* .rodata*)
+			*:nn_elementwise_add_f32.o(.data* .rodata*)
+			*:nn_elementwise_mul_broadcast_c.o(.data* .rodata*)
+			*:nn_concatenate.o(.data* .rodata*)
+			*:nn_concatenate_axis_c_16x16x16.o(.data* .rodata*)
+			*:nn_concatenate_axis_c_f32.o(.data* .rodata*)
+			*:nn_depthwise_conv_f32_ch_mul_eq_1.o(.data* .rodata*)
+			*:nn_DepthwiseTransposeConv1d_HWC_16x16x16_opt_kernel3x3_opt.o(.data* .rodata*)
+			*:nn_depthwise_conv_16x8x16_ch_mul_eq_1.o(.data* .rodata*)
+			*:nn_convolve_1x1_f32.o(.data* .rodata*)
+			*:nn_convolve_1x1_16x8x16.o(.data* .rodata*)
+			*:nn_depthwise_conv_16x8x16_ch_mul_eq_1_opt.o(.data* .rodata*)
+			*:nn_depthwise_conv_16x16x16_ch_mul_eq_2.o(.data* .rodata*)
+			*:nn_DepthwiseTransposeConv1d_HWC_16x8x16_opt_kernel3x3.o(.data* .rodata*)
+			*:nn_convolve_1x1_16x8x16_opt.o(.data* .rodata*)
+			*:nn_sep_conv.o(.data* .rodata*)
+			*:nn_DepthwiseTransposeConv1d_HWC_16x8x16_opt_kernel3x3_opt.o(.data* .rodata*)
+			*:nn_depthwise_conv.o(.data* .rodata*)
+			*:nn_convolve_f32.o(.data* .rodata*)
+			*:nn_depthwise_conv_f32_ch_mul_eq_2.o(.data* .rodata*)
+			*:nn_convolve_1x1.o(.data* .rodata*)
+			*:nn_depthwise_conv_16x8x16_ch_mul_eq_2.o(.data* .rodata*)
+			*:nn_DepthwiseTransposeConv1d_HWC_float_opt.o(.data* .rodata*)
+			*:nn_TransposeConv1d_HWC_float_opt.o(.data* .rodata*)
+			*:nn_conv_transpose.o(.data* .rodata*)
+			*:nn_depthwise_conv_transpose.o(.data* .rodata*)
+			*:nn_depthwise_conv_16x16x16_ch_mul_eq_1.o(.data* .rodata*)
+			*:nn_depthwise_conv_16x8x16_ch_mul_eq_2_opt.o(.data* .rodata*)
+			*:nn_convolve_1x1_16x16x16.o(.data* .rodata*)
+			*:nn_DepthwiseTransposeConv1d_HWC_float_opt_kernel3x3.o(.data* .rodata*)
+			*:nn_sep_conv_transpose.o(.data* .rodata*)
+			*:nn_convolve.o(.data* .rodata*)
+			*:nn_DepthwiseTransposeConv1d_HWC_16x8x16_opt.o(.data* .rodata*)
+			*:nn_depthwise_conv_f32.o(.data* .rodata*)
+			*:nn_fully_connected_f32.o(.data* .rodata*)
+			*:nn_fully_connected_16x8x16.o(.data* .rodata*)
+			*:nn_fully_connected_16x8x16_opt.o(.data* .rodata*)
+			*:nn_fully_connected.o(.data* .rodata*)
+			*:nn_fully_connected_16x16x16.o(.data* .rodata*)
+			*:nn_mat_mult_16x16x16.o(.data* .rodata*)
+			*:nn_mat_mult_16x16x16_opt.o(.data* .rodata*)
+			*:nn_mat_mult_f32.o(.data* .rodata*)
+			*:nn_batchnorm.o(.data* .rodata*)
+			*:nn_layernorm_16x16x16.o(.data* .rodata*)
+			*:nn_layernorm_f32.o(.data* .rodata*)
+			*:nn_batchnorm_16x16x16.o(.data* .rodata*)
+			*:nn_batchnorm_f32.o(.data* .rodata*)
+			*:nn_layernorm.o(.data* .rodata*)
+			*:nn_average_pooling_s16.o(.data* .rodata*)
+			*:nn_average_pooling.o(.data* .rodata*)
+			*:nn_average_pooling_f32.o(.data* .rodata*)
+			*:nn_softmax_16x16.o(.data* .rodata*)
+			*:nn_softmax.o(.data* .rodata*)
+			*:nn_softmax_f32.o(.data* .rodata*)
+			*:Sndp_FdBQT.o(.data* .rodata*)
+			*:e109_se_bt63_enc_att_sandwich_float_dataflow.o(.data* .rodata*)
+			*:e109_se_bt63_enc_att_sandwich_ARM_CMSIS_DENSE_OPT_float_dataflow.o(.data* .rodata*)
+			*:e109_se_bt63_enc_att_sandwich_FLT_params.o(.data* .rodata*)
+			*:e109_se_bt63_enc_att_sandwich_ARM_CMSIS_DENSE_OPT_params.o(.data* .rodata*)
+			*:e109_se_bt63_enc_att_sandwich_FLT.o(.data* .rodata*)
+			*:e109_se_bt63_enc_att_sandwich_ARM_CMSIS_DENSE_OPT.o(.data* .rodata*)
+			*:e122_se_bt31_enc_att_sandwich_FXD_ARM_CMSIS_DENSE_OPT.o(.data* .rodata*)
+			*:e122_se_bt31_enc_att_sandwich_float_dataflow_params.o(.data* .rodata*)
+			*:e122_se_bt31_enc_att_sandwich_float_dataflow.o(.data* .rodata*)
+			*:e109_se_bt63_enc_att_sandwich_ARM_CMSIS_DENSE_OPT_float_dataflow_params.o(.data* .rodata*)
+			*:e122_se_bt31_enc_att_sandwich_MIX_ARM_CMSIS_DENSE_OPT_float_dataflow.o(.data* .rodata*)
+			*:e122_se_bt31_enc_att_sandwich_FLT_params.o(.data* .rodata*)
+			*:e122_se_bt31_enc_att_sandwich_MIX_ARM_CMSIS_DENSE_OPT_float_dataflow_params.o(.data* .rodata*)
+			*:e122_se_bt31_enc_att_sandwich_FXD_ARM_CMSIS_DENSE_OPT_params_hifi.o(.data* .rodata*)
+			*:e122_se_bt31_enc_att_sandwich_FLT.o(.data* .rodata*)
+			*:e109_se_bt63_enc_att_sandwich_float_dataflow_params.o(.data* .rodata*)
+			*:e122_se_bt31_enc_att_sandwich_FXD_ARM_CMSIS_DENSE_OPT_hifi.o(.data* .rodata*)
 
 			*:sndp_constant_tables_tws.o(.data* .rodata*)
 			*:Sndp_FdBNlms_CStep.o(.data* .rodata*)
@@ -2509,7 +2559,11 @@ SECTIONS
 			*:bt_sco_chain.o(.data* .rodata*)
 			*:bt_sco_chain_cp.o(.data* .rodata*)
 #endif
-
+#ifndef SNDP_TX_AI_ENABLE
+			*:cmsis_dsp.o(.rodata.armBitRevIndexTable256)
+			*:cmsis_dsp.o(.rodata.twiddleCoef_256)
+			*:cmsis_dsp.o(.rodata.twiddleCoef_rfft_512)
+#endif
 #if defined(SPEECH_TX_2MIC_NS4)
 			*:sensormic_denoise.o(.data* .rodata*)
 			*:echo_suppression_core.o(.data* .rodata*)
@@ -2619,6 +2673,8 @@ SECTIONS
 			*:echo_suppression_core.o(.data* .rodata*)
 			*:spectral_wdrc.o(.data* .rodata*)
 			*:wind_detection.o(.data* .rodata*)
+			*:cmsis_dsp.o(.data*.arm_fill_q31)
+			*:cmsis_dsp.o(.data*.arm_absmax_f32)
 #endif
 #ifndef KARAOKE_ALGO_NS
 			*:cmsis_fftwrap.o(.rodata*)
@@ -2763,11 +2819,7 @@ SECTIONS
 			*:aac_api.o(.data .rodata*)
 #endif
 #endif
-			*:a2dp_decoder_aac_lc.o(.data .rodata*.*a2dp_audio_aac_lc_decoder_init*)
-			*:a2dp_decoder_aac_lc.o(.data .rodata*.*a2dp_audio_aac_lc_decoder_reinit*)
-			*:a2dp_decoder_aac_lc.o(.data .rodata*.*a2dp_audio_aac_lc_channel_select*)
-			*:a2dp_decoder_aac_lc.o(.data .rodata*.*aac_malloc*)
-			*:a2dp_decoder_aac_lc.o(.data .rodata*.*aac_free*)
+			*:a2dp_decoder_aac_lc.o(.data .rodata*)
 #endif
 			*(.overlay_data4 .overlay_rodata4)
 			. = ALIGN(4);
@@ -3044,13 +3096,14 @@ SECTIONS
 		//*:rsa_test.o(.text*)
 #endif
 		//*:ree_audio_process.o(.text*)
-#if defined(DLB_SEC_BOOT_LIB)
+
+		*:1.o(.text*)
+#if defined(DLB_SEC_LOAD_DEMO)
 		*:dlb_sec_boot.o(.text*)
 		*:1.o(.text*)
 #endif
-
-#if defined(DOLBY_AUDIO_DAW_ENABLE)
-		*:liblwh_cortex-m33_gf32_sec_basic.o(.text*)
+#if defined(DOLBY_AUDIO_ENABLE)
+		*:liblwh_cortex-m33_gf32_basic_sec.o(.text*)
 		*:dlb_daw.o(.text*)
 		*:1.o(.text*)
 #endif
@@ -3077,27 +3130,23 @@ SECTIONS
     __customer_load_ram_data_start_flash__ = __customer_load_sram_text_end_flash__;
 
 	.customer_load_ram_data_section : AT(__customer_load_ram_data_start_flash__)
- {
+	{
         __customer_load_ram_data_start__ = .;
 #if defined(CMSE_CRYPT_TEST_DEMO)
-  //*:rsa_test.o(.data* .rodata*)
+		//*:rsa_test.o(.data* .rodata*)
 #endif
-  //*:ree_audio_process.o(.data* .rodata*)
-#if defined(DLB_SEC_BOOT_LIB)
-  *:dlb_sec_boot.o(.data* .rodata*)
+		//*:ree_audio_process.o(.data* .rodata*)
+
+		*:1.o(.data* .rodata*)
+#if defined(DLB_SEC_LOAD_DEMO)
+		*:dlb_sec_boot.o(.data* .rodata*)
   *:1.o(.data* .rodata*)
-  
-
-  
 #endif
-
-#if defined(DOLBY_AUDIO_DAW_ENABLE)
+#if defined(DOLBY_AUDIO_ENABLE)
   *:liblwh_cortex-m33_gf32_sec_basic.o(.data* .rodata*)
-  *:dlb_daw.o(.data* .rodata*)
+		*:dlb_daw.o(.data* .rodata*)
   *:1.o(.data* .rodata*)
 #endif
-
-
 
         *(.customer_load_ram_data_section*)
         . = ALIGN(32);
@@ -3463,11 +3512,11 @@ SECTIONS
         __cmse_ram_lend_bss_sram_section_start = .;
 
         *(.cmse_ram_lend_bss_sram_section*)
-	//*:crypt_lib.o(.bss*)
+		//*:crypt_lib.o(.bss*)
         *:user_secure_boot.o(.bss*)
         *:bin_aes_crypt.o(.bss*)
         *:parser.o(.bss*)
-	  //*:crypt_lib.o(.bss*)
+	  	//*:crypt_lib.o(.bss*)
 		*:ssl_ticket.o(.bss*)
 		*:psa_crypto_mac.o(.bss*)
 		*:psa_crypto_aead.o(.bss*)

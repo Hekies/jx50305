@@ -43,7 +43,7 @@
  *  memset(data, 0xcc, 1024);
  *  hal_norflash_write(HAL_I2C_ID_0, 0, data, 1024);
  *  for (i = 0; i < 10; ++i) {
- *      TRACE(2,"[0x%x] - 0x%x\n", 0x08000000 + i, *((volatile uint8_t *)(0x08000000 + i)));
+ *      HAL_TRACE(2,"[0x%x] - 0x%x\n", 0x08000000 + i, *((volatile uint8_t *)(0x08000000 + i)));
  *  }
 */
 

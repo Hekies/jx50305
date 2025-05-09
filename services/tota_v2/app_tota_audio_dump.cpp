@@ -42,14 +42,14 @@ static const app_tota_callback_func_t s_func = {
 
 void app_tota_audio_dump_init()
 {
-    TOTA_LOG_DBG(1, "[%s] ...", __func__);
+    TOTA_V2_TRACE(1, "[%s] ...", __func__);
 
     app_tota_callback_module_register(APP_TOTA_AUDIO_DUMP, &s_func);
 }
 
 static void _tota_audio_dump_connected(void)
 {
-    TOTA_LOG_DBG(1, "[%s] ...", __func__);
+    TOTA_V2_TRACE(1, "[%s] ...", __func__);
 #ifdef _TOTA_AUDIO_DUMP_DEBUG
     test_init();
 #endif
@@ -57,13 +57,13 @@ static void _tota_audio_dump_connected(void)
 
 static void _tota_audio_dump_disconnected(void)
 {
-    TOTA_LOG_DBG(1, "[%s] ...", __func__);
+    TOTA_V2_TRACE(1, "[%s] ...", __func__);
 }
 
 /*-----------------------------------------------------------------------------*/
 void app_tota_audio_dump_start()
 {
-    TOTA_LOG_DBG(1, "[%s] ...", __func__);
+    TOTA_V2_TRACE(1, "[%s] ...", __func__);
 
     app_tota_stream_data_start();
     app_tota_audio_dump_flush();
@@ -71,14 +71,14 @@ void app_tota_audio_dump_start()
 
 void app_tota_audio_dump_stop()
 {
-    TOTA_LOG_DBG(1, "[%s] ...", __func__);
+    TOTA_V2_TRACE(1, "[%s] ...", __func__);
 
     app_tota_stream_data_end();
 }
 
 void app_tota_audio_dump_flush()
 {
-    TOTA_LOG_DBG(1, "[%s] ...", __func__);
+    TOTA_V2_TRACE(1, "[%s] ...", __func__);
 
     app_tota_stream_data_flush();
 }
@@ -94,17 +94,17 @@ static void _audio_dump_control(APP_TOTA_CMD_CODE_E funcCode, uint8_t* ptrParam,
     switch (funcCode)
     {
     case OP_TOTA_AUDIO_DUMP_START:
-        TOTA_LOG_DBG(0, "tota_audio_dump start");
+        TOTA_V2_TRACE(0, "tota_audio_dump start");
         app_tota_audio_dump_start();
         break;
         
     case OP_TOTA_AUDIO_DUMP_STOP:
-        TOTA_LOG_DBG(0, "tota_audio_dump stop");
+        TOTA_V2_TRACE(0, "tota_audio_dump stop");
         app_tota_audio_dump_stop();
         break;
         
     case OP_TOTA_AUDIO_DUMP_CONTROL:
-        TOTA_LOG_DBG(0, "tota_audio_dump contorl");
+        TOTA_V2_TRACE(0, "tota_audio_dump contorl");
         // TODO: Can get or set info
         app_tota_send_rsp(funcCode, TOTA_NO_ERROR, (uint8_t *)".pcm", sizeof(".pcm"));
         break;

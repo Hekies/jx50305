@@ -54,7 +54,7 @@ static int voice_sbc_init_encoder(void)
 
     voice_sbc_frame_len = btif_sbc_frame_len(&(voice_sbc_encoder.streamInfo));
 
-    TRACE(1,"frame len is %d", voice_sbc_frame_len);
+    APP_AI_TRACE(1,"frame len is %d", voice_sbc_frame_len);
     return 0;
 }
 
@@ -122,8 +122,8 @@ uint32_t voice_sbc_encode(uint8_t *input, uint32_t inputBytes, uint32_t* purchas
                                         output, &outputSbcBytes, 0xFFFF) ;
     }
 
-    //TRACE(2,"Encode %d bytes PCM data into %d bytes SBC data.", inputBytes, outputSbcBytes);
-    //TRACE(1,"Consumed PCM data %d bytes", bytes_encoded);
+    //APP_AI_TRACE(2,"Encode %d bytes PCM data into %d bytes SBC data.", inputBytes, outputSbcBytes);
+    //APP_AI_TRACE(1,"Consumed PCM data %d bytes", bytes_encoded);
 
     *purchasedBytes = bytes_encoded;
     
@@ -167,9 +167,9 @@ get_again:
     ret = btif_sbc_decode_frames(&voice_sbc_decoder, (unsigned char *)e1, len1, &byte_decode,
                 &voice_PcmDecData, expectedOutputSize-pcm_offset, voice_sbc_eq_band_gain);
 
-    TRACE(4,"len1 %d byte_decode %d expectedOutputSize %d pcm_offset %d",
+    APP_AI_TRACE(4,"len1 %d byte_decode %d expectedOutputSize %d pcm_offset %d",
         len1, byte_decode, expectedOutputSize, pcm_offset);
-    TRACE(1,"voice_PcmDecData.dataLen %d", voice_PcmDecData.dataLen);
+    APP_AI_TRACE(1,"voice_PcmDecData.dataLen %d", voice_PcmDecData.dataLen);
 
     DeCQueue(encodedDataQueue, 0, byte_decode);
     
@@ -185,7 +185,7 @@ get_again:
     }
     
 exit:
-    TRACE(1,"Get pcm data size %d", pcm_offset);
+    APP_AI_TRACE(1,"Get pcm data size %d", pcm_offset);
     return pcm_offset;
 }
 

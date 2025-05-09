@@ -188,7 +188,7 @@ static int calc_sub_region_size(uint32_t fr_start)
     sz = 1 << lsb_bit;
     if (sz < 0x80) {
         /*cortex-m4 doesn't support sub region size less than 128 */
-        TRACE(1,"no mpu region for fram start %x", fr_start);
+        CMSIS_TRACE(1,"no mpu region for fram start %x", fr_start);
         return -1;
     }
     if (sz > 0x4000)
@@ -252,8 +252,8 @@ static int mpu_fram_protect_armv7(uint32_t fr_start, uint32_t fr_end)
     rg_sz = sub_rg_sz * 8;
     /*now we just protect two region */
     if (fr_sz > (rg_sz * 2)) {
-        TRACE(0,"Warning fram is too big, mpu can not protect so much");
-        TRACE(2,"region_sz %x, fram size %x", rg_sz, fr_sz);
+        CMSIS_TRACE(0,"Warning fram is too big, mpu can not protect so much");
+        CMSIS_TRACE(2,"region_sz %x, fram size %x", rg_sz, fr_sz);
     }
 
     /*aliged the region start to region size according to cortext m4 spec*/
@@ -397,7 +397,7 @@ int mpu_fram_test(void)
     uint32_t test_start =  ram_start - 1024;
 
     for (int i = 0; i < 1024; i++) {
-        TRACE(1,"test_start %x", test_start);
+        CMSIS_TRACE(1,"test_start %x", test_start);
         *(volatile uint32_t *)test_start = 0x1;
         test_start += 128;
     }
@@ -406,7 +406,7 @@ int mpu_fram_test(void)
     uint32_t ram_end = RAMX_TO_RAM(ramx_end);
     uint32_t test_end =  ram_end + 1024;
     for (int i = 0; i < 1024; i++) {
-        TRACE(1,"test_end %x", test_end);
+        CMSIS_TRACE(1,"test_end %x", test_end);
         *(volatile uint32_t *)test_end = 0x1;
         test_end -= 128;
     }

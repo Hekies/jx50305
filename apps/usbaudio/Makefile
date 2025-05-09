@@ -21,16 +21,17 @@ obj-y := $(obj-y:.S=.o)
 
 ccflags-y +=  \
 	-Iutils/boot_struct \
-	-Iutils/crc32 \
+	-Iutils/crc \
 	-Iutils/hexdump \
 	-Iutils/hwtimer_list \
 	-Iplatform/drivers/usb/usb_dev/inc	\
 	-Iplatform/drivers/ana \
-	-Iservices/multimedia/audio/process/adp/include \
-	-Iservices/multimedia/audio/process/anc/include \
-	-Iservices/multimedia/audio/process/filters/include \
-	-Iservices/multimedia/audio/process/resample/include \
-	-Iservices/multimedia/speech/inc \
+	-Imultimedia/inc/audio/process/adp/include \
+	-Imultimedia/inc/audio/process/anc/include \
+	-Imultimedia/inc/audio/process/filters/include \
+	-Imultimedia/inc/audio/process/resample/include \
+	-Imultimedia/inc \
+	-Imultimedia/inc/speech/inc \
 	-Iservices/audio_process \
 	-Iservices/nv_section/aud_section \
 	-Iservices/nv_section/include \

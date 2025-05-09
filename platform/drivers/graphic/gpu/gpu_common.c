@@ -68,12 +68,12 @@ int gpu_lcdc_display(vg_lite_buffer_t * buffer)
 
     vg_lite_finish();
     TC_END
-    GPU_REP("CALCULATE BLIT COST TIME######");
+    DRIVERS_TRACE(0,"CALCULATE BLIT COST TIME######");
     TC_REP(test_blit);
 
-    GPU_REP("###Render size: stride %d  %d x %d\n", sram_fb.stride,sram_fb.width, sram_fb.height);
+    DRIVERS_TRACE(0,"###Render size: stride %d  %d x %d\n", sram_fb.stride,sram_fb.width, sram_fb.height);
     cpu_gpu_data_cache_invalid(sram_fb.memory, sram_fb.height*sram_fb.stride);
-    GPU_REP("****%s %d fb: %p", __func__, __LINE__, sram_fb.memory);
+    DRIVERS_TRACE(0,"****%s %d fb: %p", __func__, __LINE__, sram_fb.memory);
 #if 1//dsi    
     fb_lcdc_display_buffer_test(NULL);//if use gpu mem copy,no need cpu copy
 #else//qspi rgb 565
@@ -154,20 +154,20 @@ void gpu_save_cmdbuffer(char * name)
          fclose(fp);
     }
  #else
-         TRACE(3," \\\\ tsb size:%d \r\n ",vg_lite_get_tsbuffer_size());
-         TRACE(3,"\\\\ cbaddr:%p cbsize:%d \r\n ", data, bytes + 8);
-         TRACE(3,"%s", "__aligned(64) uint32_t cmd_buffer[]={ \r\n ");
+         DRIVERS_TRACE(3," \\\\ tsb size:%d \r\n ",vg_lite_get_tsbuffer_size());
+         DRIVERS_TRACE(3,"\\\\ cbaddr:%p cbsize:%d \r\n ", data, bytes + 8);
+         DRIVERS_TRACE(3,"%s", "__aligned(64) uint32_t cmd_buffer[]={ \r\n ");
 
          for (int i = 0; i < itme ; i++){
-         TRACE(3,"%x, \r\n ", *(data + i));
+         DRIVERS_TRACE(3,"%x, \r\n ", *(data + i));
          }
 
          /*append end cmd*/
-         TRACE(3,"%x, \r\n ", 0);
+         DRIVERS_TRACE(3,"%x, \r\n ", 0);
 
-         TRACE(3, "%x \r\n", 0);
+         DRIVERS_TRACE(3, "%x \r\n", 0);
 
-         TRACE(3,"%s", "};\r\n");
+         DRIVERS_TRACE(3,"%s", "};\r\n");
  #endif
 
 }

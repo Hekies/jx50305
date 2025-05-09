@@ -44,7 +44,7 @@ ccflags-y := \
     -I$(obj)/../../nv_section/userdata_section \
     -I$(obj)/../../nv_section/include \
     -I$(obj)/../platform/cmsis/inc \
-    -Iutils/crc32 \
+    -Iutils/crc \
     $(BLUETOOTH_ADAPTER_INCLUDES) \
     $(BT_SERVICE_UX_INCLUDES) \
     -Iutils/hexdump \
@@ -57,8 +57,6 @@ ccflags-y := \
     -Iutils/heap \
     -Iservices/norflash_api \
     -Iservices/nv_setion/userdata_section \
-    -Iservices/voicepath/gsound/gsound_target_api_read_only \
-    -Iservices/voicepath/gsound/gsound_custom/inc \
     -Iplatform/drivers/norflash \
     -Iplatform/hal \
     -Iplatform/cmsis/inc \
@@ -76,15 +74,32 @@ ifeq ($(FLASH_SUSPEND),1)
 ccflags-y += -DFLASH_SUSPEND
 endif
 
+ifeq ($(BISTO_ENABLE),1)
+ccflags-y += \
+    -Iservices/ai_voice/protocol/gva/gsound_target_api_read_only \
+    -Iservices/ai_voice/protocol/gva/gsound_custom/inc
+endif
+
 export NV_RECORD_FLUSH_EXECUTION_INTERVAL_MS ?= 1200000
 ccflags-y += -DNV_RECORD_FLUSH_EXECUTION_INTERVAL_MS=$(NV_RECORD_FLUSH_EXECUTION_INTERVAL_MS)
 
 export NV_RECORD_ASYNC_FLUSH_CONFIRM_TIME_MS ?= 5000
 ccflags-y += -DNV_RECORD_ASYNC_FLUSH_CONFIRM_TIME_MS=$(NV_RECORD_ASYNC_FLUSH_CONFIRM_TIME_MS)
 
-# bit0:multipoint support; bit1:leaudio support
-export NV_DEFAULT_EVN_TWS_CONN_MODE ?= 3
-KBUILD_CPPFLAGS += -DNV_DEFAULT_EVN_TWS_CONN_MODE=$(NV_DEFAULT_EVN_TWS_CONN_MODE)
+# bit0-3:multipoint support; bit4-7:leaudio support
+
+# support two bt connections by default
+ifndef BT_MULTIPOINT_NUMBER
+BT_MULTIPOINT_NUMBER := 2
+endif
+
+ifeq ($(BLE_AUDIO_ENABLED),1)
+export NV_DEFAULT_EVN_LEA_ENABLED ?= 0x10
+else
+export NV_DEFAULT_EVN_LEA_ENABLED ?= 0
+endif
+
+KBUILD_CPPFLAGS += -DNV_DEFAULT_EVN_TWS_CONN_MODE=$(shell echo $$(($(BT_MULTIPOINT_NUMBER) + $(NV_DEFAULT_EVN_LEA_ENABLED))))
 
 ifeq ($(NORFLASH_API_FLUSH_IN_SLEEP_HOOK),1)
 ccflags-y += -DNORFLASH_API_FLUSH_IN_SLEEP_HOOK
@@ -103,8 +118,13 @@ ifeq ($(PROMPT_IN_FLASH),1)
 AFLAGS_prompt.o += -Wa,-Iconfig/_default_cfg_src_/res/prompt_package
 endif
 
+ifeq ($(FINDMY_ENABLE),1)
+ccflags-y += \
+    -Ithirdparty/ios-find-my/inc \
+    -Iutils/kfifo
+endif
+
 ifeq ($(SDK_WITH_USER_PROGRAM),1)
-subdir-ccflags-y += \
-    -Iapps/user/app_user \
+ccflags-y += \
     -Iapps/user/ux
 endif

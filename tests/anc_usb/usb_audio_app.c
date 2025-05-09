@@ -163,9 +163,9 @@ static struct USB_AUDIO_SOURCE_EVENT_CALLBACK_T usb_audio_source_cb_list;
 #endif
 
 #ifdef TIMER1_BASE
-#define TRACE_TIME(n,s, ...)            TRACE(n,"[%u] " s, FAST_TICKS_TO_US(hal_fast_sys_timer_get()), ##__VA_ARGS__)
+#define ANC_USB_TRACE(n,s, ...)            ANC_USB_TRACE(n,"[%u] " s, FAST_TICKS_TO_US(hal_fast_sys_timer_get()), ##__VA_ARGS__)
 #else
-#define TRACE_TIME(n,s, ...)            TRACE(n,"[%X] " s, hal_sys_timer_get(), ##__VA_ARGS__)
+#define ANC_USB_TRACE(n,s, ...)            ANC_USB_TRACE(n,"[%X] " s, hal_sys_timer_get(), ##__VA_ARGS__)
 #endif
 
 #define USB_AUDIO_CPU_WAKE_USER         HAL_CPU_WAKE_LOCK_USER_3
@@ -796,6 +796,11 @@ static enum AUD_BITS_T sample_size_to_enum_playback(uint32_t size)
     return 0;
 }
 
+enum AUD_BITS_T usb_audio_get_sample_bits(void)
+{
+    return sample_size_to_enum_playback(sample_size_play);
+}
+
 static enum AUD_BITS_T sample_size_to_enum_capture(uint32_t size)
 {
     if (size == 2) {
@@ -1014,7 +1019,7 @@ static void record_conflict(int conflicted)
         if (conflict_cnt >= CONFLICT_CMD_TRIG_COUNT) {
             interval = hal_sys_timer_get() - conflict_time;
             if (interval < CONFLICT_CMD_TRIG_INTERVAL) {
-                //TRACE(2,"RESET CODEC: conflict cnt=%u interval=%u ms", conflict_cnt, TICKS_TO_MS(interval));
+                //ANC_USB_TRACE(2,"RESET CODEC: conflict cnt=%u interval=%u ms", conflict_cnt, TICKS_TO_MS(interval));
                 reset = true;
             }
             conflict_cnt = 0;
@@ -1029,7 +1034,7 @@ static void record_conflict(int conflicted)
             if (conflict_cnt) {
                 interval = hal_sys_timer_get() - nonconflict_time;
                 if (interval >= CONFLICT_STATE_RESET_INTERVAL) {
-                    //TRACE(2,"RESET CONFLICT STATE: conflict cnt=%u nonconflict interval=%u ms", conflict_cnt, TICKS_TO_MS(interval));
+                    //ANC_USB_TRACE(2,"RESET CONFLICT STATE: conflict cnt=%u nonconflict interval=%u ms", conflict_cnt, TICKS_TO_MS(interval));
                     conflict_cnt = 0;
                 }
             }
@@ -1148,7 +1153,7 @@ uint32_t usb_audio_set_eq(AUDIO_EQ_TYPE_T audio_eq_type,uint8_t index)
     const FIR_CFG_T *fir_cfg=NULL;
     const IIR_CFG_T *iir_cfg=NULL;
 
-    TRACE(3,"[%s]audio_eq_type=%d,index=%d", __func__, audio_eq_type,index);
+    ANC_USB_TRACE(3,"[%s]audio_eq_type=%d,index=%d", __func__, audio_eq_type,index);
 
 #if defined(__SW_IIR_EQ_PROCESS__) || defined(__HW_FIR_EQ_PROCESS__)|| defined(__HW_DAC_IIR_EQ_PROCESS__)|| defined(__HW_IIR_EQ_PROCESS__)
     switch (audio_eq_type)
@@ -1158,7 +1163,7 @@ uint32_t usb_audio_set_eq(AUDIO_EQ_TYPE_T audio_eq_type,uint8_t index)
         {
             if(index >= EQ_SW_IIR_LIST_NUM)
             {
-                TRACE(2,"[%s] index[%d] > EQ_SW_IIR_LIST_NUM", __func__, index);
+                ANC_USB_TRACE(2,"[%s] index[%d] > EQ_SW_IIR_LIST_NUM", __func__, index);
                 return 1;
             }
 
@@ -1172,7 +1177,7 @@ uint32_t usb_audio_set_eq(AUDIO_EQ_TYPE_T audio_eq_type,uint8_t index)
         {
             if(index >= EQ_HW_FIR_LIST_NUM)
             {
-                TRACE(2,"[%s] index[%d] > EQ_HW_FIR_LIST_NUM", __func__, index);
+                ANC_USB_TRACE(2,"[%s] index[%d] > EQ_HW_FIR_LIST_NUM", __func__, index);
                 return 1;
             }
 
@@ -1186,7 +1191,7 @@ uint32_t usb_audio_set_eq(AUDIO_EQ_TYPE_T audio_eq_type,uint8_t index)
         {
             if(index >= EQ_HW_DAC_IIR_LIST_NUM)
             {
-                TRACE(2,"[%s] index[%d] > EQ_HW_DAC_IIR_LIST_NUM", __func__, index);
+                ANC_USB_TRACE(2,"[%s] index[%d] > EQ_HW_DAC_IIR_LIST_NUM", __func__, index);
                 return 1;
             }
 
@@ -1200,7 +1205,7 @@ uint32_t usb_audio_set_eq(AUDIO_EQ_TYPE_T audio_eq_type,uint8_t index)
         {
             if(index >= EQ_HW_IIR_LIST_NUM)
             {
-                TRACE(2,"[%s] index[%d] > EQ_HW_IIR_LIST_NUM", __func__, index);
+                ANC_USB_TRACE(2,"[%s] index[%d] > EQ_HW_IIR_LIST_NUM", __func__, index);
                 return 1;
             }
 
@@ -1229,7 +1234,7 @@ static void set_codec_config_status(enum CODEC_CONFIG_LOCK_USER_T user, bool loc
 
 static void usb_audio_codec_mute(enum CODEC_MUTE_USER_T user)
 {
-    TRACE(3,"%s: user=%d map=0x%02X", __FUNCTION__, user, mute_user_map);
+    ANC_USB_TRACE(3,"%s: user=%d map=0x%02X", __FUNCTION__, user, mute_user_map);
 
     if (user >= CODEC_MUTE_USER_QTY || mute_user_map == 0) {
         af_stream_mute(USB_AUD_STREAM_ID, AUD_STREAM_PLAYBACK, true);
@@ -1244,7 +1249,7 @@ static void usb_audio_codec_unmute(enum CODEC_MUTE_USER_T user)
     uint8_t old_map;
     STATIC_ASSERT(sizeof(old_map) * 8 >= CODEC_MUTE_USER_QTY, "old_map size too small");
 
-    TRACE(3,"%s: user=%d map=0x%02X", __FUNCTION__, user, mute_user_map);
+    ANC_USB_TRACE(3,"%s: user=%d map=0x%02X", __FUNCTION__, user, mute_user_map);
 
     old_map = mute_user_map;
 
@@ -1275,7 +1280,7 @@ static uint32_t audio_mc_data_playback(uint8_t *buf, uint32_t mc_len_bytes)
     //uint32_t begin_time;
     //uint32_t end_time;
     //begin_time = hal_sys_timer_get();
-    //TRACE(1,"cancel: %d",begin_time);
+    //ANC_USB_TRACE(1,"cancel: %d",begin_time);
 
     float left_gain;
     float right_gain;
@@ -1285,10 +1290,10 @@ static uint32_t audio_mc_data_playback(uint8_t *buf, uint32_t mc_len_bytes)
 
     hal_codec_get_dac_gain(&left_gain,&right_gain);
 
-    //TRACE(1,"playback_samplerate_ratio:  %d",playback_samplerate_ratio);
+    //ANC_USB_TRACE(1,"playback_samplerate_ratio:  %d",playback_samplerate_ratio);
 
-    //TRACE(1,"left_gain:  %d",(int)(left_gain*(1<<12)));
-    //TRACE(1,"right_gain: %d",(int)(right_gain*(1<<12)));
+    //ANC_USB_TRACE(1,"left_gain:  %d",(int)(left_gain*(1<<12)));
+    //ANC_USB_TRACE(1,"right_gain: %d",(int)(right_gain*(1<<12)));
 
     playback_len_bytes=mc_len_bytes/playback_samplerate_ratio;
 
@@ -1432,7 +1437,7 @@ static uint32_t audio_mc_data_playback(uint8_t *buf, uint32_t mc_len_bytes)
     }
 
     //end_time = hal_sys_timer_get();
-    //TRACE(2,"%s:run time: %d", __FUNCTION__, end_time-begin_time);
+    //ANC_USB_TRACE(2,"%s:run time: %d", __FUNCTION__, end_time-begin_time);
 
     return 0;
 }
@@ -1651,11 +1656,11 @@ _invalid_play:
     int_unlock(lock);
 
     if (conflicted) {
-        TRACE(4,"playback: Error: rpos=%u goes beyond wpos=%u with usb_len=%u. Reset to %u", saved_old_rpos, wpos, usb_len, old_rpos);
+        ANC_USB_TRACE(4,"playback: Error: rpos=%u goes beyond wpos=%u with usb_len=%u. Reset to %u", saved_old_rpos, wpos, usb_len, old_rpos);
     }
 #ifdef USB_AUDIO_MULTIFUNC
     if (conflicted2) {
-        TRACE(4,"playback: Error: rpos2=%u goes beyond wpos2=%u with usb_len=%u. Reset to %u", saved_old_rpos2, wpos2, usb_len, old_rpos2);
+        ANC_USB_TRACE(4,"playback: Error: rpos2=%u goes beyond wpos2=%u with usb_len=%u. Reset to %u", saved_old_rpos2, wpos2, usb_len, old_rpos2);
     }
 #endif
 
@@ -1672,10 +1677,10 @@ _invalid_play:
             old_rpos2 = -1;
             wpos2 = -1;
         }
-        TRACE_TIME(8,"playback: rpos=%d/%d usb_len=%d wpos=%d/%d play_pos=%d len=%d hw_play_pos=%d", old_rpos, old_rpos2, usb_len,
+        ANC_USB_TRACE(8,"playback: rpos=%d/%d usb_len=%d wpos=%d/%d play_pos=%d len=%d hw_play_pos=%d", old_rpos, old_rpos2, usb_len,
             wpos, wpos2, play_pos, len, hw_play_pos);
 #else
-        TRACE_TIME(6,"playback: rpos=%d usb_len=%d wpos=%d play_pos=%d len=%d hw_play_pos=%d", old_rpos, usb_len,
+        ANC_USB_TRACE(6,"playback: rpos=%d usb_len=%d wpos=%d play_pos=%d len=%d hw_play_pos=%d", old_rpos, usb_len,
             wpos, play_pos, len, hw_play_pos);
 #endif
     }
@@ -2212,7 +2217,7 @@ _conv_end:
         if (nr_cont_cnt >= NOISE_REDUCTION_MATCH_CNT &&
                 !nr_active && noise_reduction_cmd != NOISE_REDUCTION_CMD_FIRE) {
             if (cur_time - last_nr_restore_time >= NOISE_REDUCTION_INTERVAL) {
-                TRACE(8,"\nFire noise reduction: cur0=%u/%u cur1=%u/%u prev0=%u/%u prev1=%u/%u\n",
+                ANC_USB_TRACE(8,"\nFire noise reduction: cur0=%u/%u cur1=%u/%u prev0=%u/%u prev1=%u/%u\n",
                     cur_zero_diff[0][0], cur_zero_diff[0][1], cur_zero_diff[1][0], cur_zero_diff[1][1],
                     prev_zero_diff[0][0], prev_zero_diff[0][1], prev_zero_diff[1][0], prev_zero_diff[1][1]);
                 noise_reduction_cmd = NOISE_REDUCTION_CMD_FIRE;
@@ -2221,7 +2226,7 @@ _conv_end:
         }
     } else {
         if (nr_active && noise_reduction_cmd != NOISE_REDUCTION_CMD_RESTORE) {
-            TRACE(8,"\nRestore noise reduction: cur0=%u/%u cur1=%u/%u prev0=%u/%u prev1=%u/%u\n",
+            ANC_USB_TRACE(8,"\nRestore noise reduction: cur0=%u/%u cur1=%u/%u prev0=%u/%u prev1=%u/%u\n",
                 cur_zero_diff[0][0], cur_zero_diff[0][1], cur_zero_diff[1][0], cur_zero_diff[1][1],
                 prev_zero_diff[0][0], prev_zero_diff[0][1], prev_zero_diff[1][0], prev_zero_diff[1][1]);
             noise_reduction_cmd = NOISE_REDUCTION_CMD_RESTORE;
@@ -2253,7 +2258,7 @@ _conv_end:
 #if (VERBOSE_TRACE & (1 << 1))
     {
         int hw_play_pos = af_stream_get_cur_dma_pos(USB_AUD_STREAM_ID, AUD_STREAM_PLAYBACK);
-        TRACE_TIME(2,"playbackEnd: playback_pos=%u hw_play_pos=%d", playback_pos, hw_play_pos);
+        ANC_USB_TRACE(2,"playbackEnd: playback_pos=%u hw_play_pos=%d", playback_pos, hw_play_pos);
     }
 #endif
 
@@ -2370,11 +2375,11 @@ _invalid_cap:
     int_unlock(lock);
 
     if (conflicted) {
-        TRACE(4,"capture: Error: wpos=%u goes beyond rpos=%u with usb_len=%u. Reset to %u", saved_old_wpos, rpos, usb_len, old_wpos);
+        ANC_USB_TRACE(4,"capture: Error: wpos=%u goes beyond rpos=%u with usb_len=%u. Reset to %u", saved_old_wpos, rpos, usb_len, old_wpos);
     }
 
 #if (VERBOSE_TRACE & (1 << 2))
-    TRACE_TIME(5,"capture: wpos=%u usb_len=%u rpos=%u cap_pos=%u len=%u", old_wpos, usb_len, rpos, buf + len - capture_buf, len);
+    ANC_USB_TRACE(5,"capture: wpos=%u usb_len=%u rpos=%u cap_pos=%u len=%u", old_wpos, usb_len, rpos, buf + len - capture_buf, len);
 #endif
 
     if (codec_cap_seq != usb_send_seq) {
@@ -2481,7 +2486,7 @@ _invalid_cap:
             }
 
 #if (VERBOSE_TRACE & (1 << 3))
-            TRACE(5,"cap_resample: new_wpos=%u, in: %u -> %u, out: %u -> %u", new_wpos, io.in_size, in_size, io.out_size, out_size);
+            ANC_USB_TRACE(5,"cap_resample: new_wpos=%u, in: %u -> %u, out: %u -> %u", new_wpos, io.in_size, in_size, io.out_size, out_size);
 #endif
 
             dst_buf_start = usb_send_buf;
@@ -2530,8 +2535,8 @@ _invalid_cap:
 
         uint32_t step;
 
-        //TRACE(3,"%s - %d, %d", __func__, BufSrc[0], BufSrc[1]);
-        //TRACE(2,"%s - %d", __func__, TICKS_TO_MS(cur_time));
+        //ANC_USB_TRACE(3,"%s - %d, %d", __func__, BufSrc[0], BufSrc[1]);
+        //ANC_USB_TRACE(2,"%s - %d", __func__, TICKS_TO_MS(cur_time));
 
         if (sample_rate_cap == 384000 || sample_rate_cap == 352800) {
             step = 2;
@@ -2810,7 +2815,7 @@ _invalid_cap:
             }
 
 #if (VERBOSE_TRACE & (1 << 3))
-            TRACE(5,"cap_resample: new_wpos=%u, in: %u -> %u, out: %u -> %u", new_wpos, io.in_size, in_size, io.out_size, out_size);
+            ANC_USB_TRACE(5,"cap_resample: new_wpos=%u, in: %u -> %u, out: %u -> %u", new_wpos, io.in_size, in_size, io.out_size, out_size);
 #endif
         }
 #endif
@@ -2842,7 +2847,7 @@ _conv_end:
     int_unlock(lock);
 
 #if (VERBOSE_TRACE & (1 << 4))
-    TRACE_TIME(0,"captureEnd");
+    ANC_USB_TRACE(0,"captureEnd");
 #endif
 
     return 0;
@@ -2859,7 +2864,7 @@ static void update_playback_sync_info(void)
     playback_info.diff_target = usb_audio_sync_normalize_diff(-playback_info.diff_target, playback_info.samp_cnt);
 #endif
 
-    TRACE(4,"%s: rate=%u cnt=%u (%u)", __FUNCTION__, playback_info.samp_rate, playback_info.samp_cnt, usb_recv_size);
+    ANC_USB_TRACE(4,"%s: rate=%u cnt=%u (%u)", __FUNCTION__, playback_info.samp_rate, playback_info.samp_cnt, usb_recv_size);
 }
 
 static void update_capture_sync_info(void)
@@ -2873,7 +2878,7 @@ static void update_capture_sync_info(void)
     capture_info.diff_target = usb_audio_sync_normalize_diff(capture_info.diff_target, capture_info.samp_cnt);
 #endif
 
-    TRACE(4,"%s: rate=%u cnt=%u (%u)", __FUNCTION__, capture_info.samp_rate, capture_info.samp_cnt, usb_send_size);
+    ANC_USB_TRACE(4,"%s: rate=%u cnt=%u (%u)", __FUNCTION__, capture_info.samp_rate, capture_info.samp_cnt, usb_send_size);
 }
 
 static int usb_audio_open_codec_stream(enum AUD_STREAM_T stream, enum AUDIO_STREAM_REQ_USER_T user)
@@ -2881,7 +2886,7 @@ static int usb_audio_open_codec_stream(enum AUD_STREAM_T stream, enum AUDIO_STRE
     int ret = 0;
     struct AF_STREAM_CONFIG_T stream_cfg;
 
-    TRACE(4,"%s: stream=%d user=%d map=0x%x", __FUNCTION__, stream, user, codec_stream_map[stream][AUDIO_STREAM_OPENED]);
+    ANC_USB_TRACE(4,"%s: stream=%d user=%d map=0x%x", __FUNCTION__, stream, user, codec_stream_map[stream][AUDIO_STREAM_OPENED]);
 
     if (user >= AUDIO_STREAM_REQ_USER_QTY || codec_stream_map[stream][AUDIO_STREAM_OPENED] == 0) {
         memset(&stream_cfg, 0, sizeof(stream_cfg));
@@ -2928,7 +2933,7 @@ static int usb_audio_open_codec_stream(enum AUD_STREAM_T stream, enum AUDIO_STRE
 #ifdef BLE_AUDIO_USE_TWO_CHANNEL_SINK_FOR_DONGLE
             stream_cfg.channel_map = (enum AUD_CHANNEL_MAP_T)(AUD_CHANNEL_MAP_CH0 | AUD_CHANNEL_MAP_CH1);
 #endif
-            //TRACE(3,"[%s] sample_rate: %d, bits = %d", __func__, stream_cfg.sample_rate, stream_cfg.bits);
+            //ANC_USB_TRACE(3,"[%s] sample_rate: %d, bits = %d", __func__, stream_cfg.sample_rate, stream_cfg.bits);
 
             ret = af_stream_open(USB_AUD_STREAM_ID, AUD_STREAM_PLAYBACK, &stream_cfg);
 
@@ -2981,7 +2986,7 @@ static int usb_audio_open_codec_stream(enum AUD_STREAM_T stream, enum AUDIO_STRE
 
             stream_cfg.data_size = playback_size*playback_samplerate_ratio;
 
-            //TRACE(3,"[%s] sample_rate: %d, bits = %d", __func__, stream_cfg.sample_rate, stream_cfg.bits);
+            //ANC_USB_TRACE(3,"[%s] sample_rate: %d, bits = %d", __func__, stream_cfg.sample_rate, stream_cfg.bits);
 
             ret = af_stream_open(AUD_STREAM_ID_2, AUD_STREAM_PLAYBACK, &stream_cfg);
             ASSERT(ret == 0, "af_stream_open playback failed: %d", ret);
@@ -3018,7 +3023,7 @@ static int usb_audio_open_codec_stream(enum AUD_STREAM_T stream, enum AUDIO_STRE
             stream_cfg.data_ptr = capture_buf;
             stream_cfg.data_size = capture_size;
 
-            //TRACE(4,"[%s] sample_rate: %d, bits = %d, ch_num = %d", __func__, stream_cfg.sample_rate, stream_cfg.bits, stream_cfg.channel_num);
+            //ANC_USB_TRACE(4,"[%s] sample_rate: %d, bits = %d, ch_num = %d", __func__, stream_cfg.sample_rate, stream_cfg.bits, stream_cfg.channel_num);
 
             ret = af_stream_open(USB_AUD_STREAM_ID, AUD_STREAM_CAPTURE, &stream_cfg);
             ASSERT(ret == 0, "af_stream_open catpure failed: %d", ret);
@@ -3036,7 +3041,7 @@ static int usb_audio_close_codec_stream(enum AUD_STREAM_T stream, enum AUDIO_STR
 {
     int ret = 0;
 
-    TRACE(4,"%s: stream=%d user=%d map=0x%x", __FUNCTION__, stream, user, codec_stream_map[stream][AUDIO_STREAM_OPENED]);
+    ANC_USB_TRACE(4,"%s: stream=%d user=%d map=0x%x", __FUNCTION__, stream, user, codec_stream_map[stream][AUDIO_STREAM_OPENED]);
 
     if (user < AUDIO_STREAM_REQ_USER_QTY) {
         codec_stream_map[stream][AUDIO_STREAM_OPENED] &= ~(1 << user);
@@ -3061,7 +3066,7 @@ static int usb_audio_open_eq(void)
 {
     int ret = 0;
 
-    TRACE(4,"[%s] EQ: sample_rate_recv=%d, sample_rate_play=%d, sample_bits=%d", __func__,
+    ANC_USB_TRACE(4,"[%s] EQ: sample_rate_recv=%d, sample_rate_play=%d, sample_bits=%d", __func__,
         sample_rate_recv, sample_rate_play, sample_size_to_enum_playback(sample_size_play));
 
 #if defined(__SW_IIR_EQ_PROCESS__) || defined(__HW_FIR_EQ_PROCESS__) || defined(__HW_IIR_EQ_PROCESS__) || defined(__HW_DAC_IIR_EQ_PROCESS__)
@@ -3069,7 +3074,7 @@ static int usb_audio_open_eq(void)
     enum AUD_CHANNEL_NUM_T chan_num = chan_num_to_enum(CHAN_NUM_PLAYBACK);
     ret = audio_process_open(sample_rate_play, sample_bits, chan_num, chan_num, playback_eq_size/chan_num/2, playback_eq_buf, playback_eq_size);
 
-    //TRACE(1,"audio_process_open: %d", ret);
+    //ANC_USB_TRACE(1,"audio_process_open: %d", ret);
 
 #ifdef __SW_IIR_EQ_PROCESS__
     usb_audio_set_eq(AUDIO_EQ_TYPE_SW_IIR,usb_audio_get_eq_index(AUDIO_EQ_TYPE_SW_IIR,0));
@@ -3111,7 +3116,7 @@ static int usb_audio_start_codec_stream(enum AUD_STREAM_T stream, enum AUDIO_STR
 {
     int ret = 0;
 
-    TRACE(4,"%s: stream=%d user=%d map=0x%x", __FUNCTION__, stream, user, codec_stream_map[stream][AUDIO_STREAM_STARTED]);
+    ANC_USB_TRACE(4,"%s: stream=%d user=%d map=0x%x", __FUNCTION__, stream, user, codec_stream_map[stream][AUDIO_STREAM_STARTED]);
 
     if (user >= AUDIO_STREAM_REQ_USER_QTY || codec_stream_map[stream][AUDIO_STREAM_STARTED] == 0) {
         reset_conflict();
@@ -3199,7 +3204,7 @@ static int usb_audio_stop_codec_stream(enum AUD_STREAM_T stream, enum AUDIO_STRE
 {
     int ret = 0;
 
-    TRACE(4,"%s: stream=%d user=%d map=0x%x", __FUNCTION__, stream, user, codec_stream_map[stream][AUDIO_STREAM_STARTED]);
+    ANC_USB_TRACE(4,"%s: stream=%d user=%d map=0x%x", __FUNCTION__, stream, user, codec_stream_map[stream][AUDIO_STREAM_STARTED]);
 
     if (user < AUDIO_STREAM_REQ_USER_QTY) {
         codec_stream_map[stream][AUDIO_STREAM_STARTED] &= ~(1 << user);
@@ -3267,7 +3272,7 @@ static int usb_audio_start_usb_stream(enum AUD_STREAM_T stream)
 
         ret = usb_audio_start_recv(usb_recv_buf, usb_recv_wpos, usb_recv_size);
         if (ret == 1) {
-            TRACE(0,"usb_audio_start_recv failed: usb not configured");
+            ANC_USB_TRACE(0,"usb_audio_start_recv failed: usb not configured");
         } else {
             ASSERT(ret == 0, "usb_audio_start_recv failed: %d", ret);
         }
@@ -3290,7 +3295,7 @@ static int usb_audio_start_usb_stream(enum AUD_STREAM_T stream)
 
         ret = usb_audio_start_send(usb_send_buf, usb_send_rpos, usb_send_size);
         if (ret == 1) {
-            TRACE(0,"usb_audio_start_send failed: usb not configured");
+            ANC_USB_TRACE(0,"usb_audio_start_send failed: usb not configured");
         } else {
             ASSERT(ret == 0, "usb_audio_start_send failed: %d", ret);
         }
@@ -3364,7 +3369,7 @@ static void usb_audio_enqueue_cmd(uint32_t data)
     mark = safe_queue_watermark(&cmd_queue);
     if (mark > cmd_watermark) {
         cmd_watermark = mark;
-        TRACE(2,"%s: new watermark %u", __FUNCTION__, mark);
+        ANC_USB_TRACE(2,"%s: new watermark %u", __FUNCTION__, mark);
     }
 
 #ifdef BT_USB_AUDIO_DUAL_MODE
@@ -3407,7 +3412,7 @@ static void enqueue_unique_cmd_with_opp(enum AUDIO_CMD_T cmd, uint8_t seq, uint8
     usb_audio_enqueue_cmd(MAKE_QUEUE_DATA(cmd, seq, arg));
 
     if (dup) {
-        TRACE(2,"%s: Remove old duplicate cmd %d", __FUNCTION__, cmd);
+        ANC_USB_TRACE(2,"%s: Remove old duplicate cmd %d", __FUNCTION__, cmd);
     }
 }
 
@@ -3431,7 +3436,7 @@ static void enqueue_unique_cmd_arg(enum AUDIO_CMD_T cmd, uint8_t seq, uint8_t ar
     if (enqueue) {
         usb_audio_enqueue_cmd(cur);
     } else {
-        TRACE(2,"%s: Skip duplicate cmd %d", __FUNCTION__, cmd);
+        ANC_USB_TRACE(2,"%s: Skip duplicate cmd %d", __FUNCTION__, cmd);
     }
 }
 
@@ -3486,7 +3491,7 @@ static void usb_audio_playback_start(enum USB_AUDIO_ITF_CMD_T cmd)
 #ifdef USB_AUDIO_UAC2
 #ifdef KEEP_SAME_LATENCY
         usb_recv_size = calc_usb_recv_size(new_sample_rate_recv, new_sample_size_recv);
-        TRACE(2,"%s: Set usb_recv_size=%u", __FUNCTION__, usb_recv_size);
+        ANC_USB_TRACE(2,"%s: Set usb_recv_size=%u", __FUNCTION__, usb_recv_size);
 #endif
 
         usb_audio_start_usb_stream(AUD_STREAM_PLAYBACK);
@@ -3565,7 +3570,7 @@ static void usb_audio_capture_start(enum USB_AUDIO_ITF_CMD_T cmd)
 
 static void usb_audio_mute_control(uint32_t mute)
 {
-    TRACE(1,"MUTE CTRL: %u", mute);
+    ANC_USB_TRACE(1,"MUTE CTRL: %u", mute);
 
     new_mute_state = mute;
 #ifdef USB_AUDIO_MULTIFUNC
@@ -3580,7 +3585,7 @@ static void usb_audio_mute_control(uint32_t mute)
 
 static void usb_audio_cap_mute_control(uint32_t mute)
 {
-    TRACE(1,"CAP MUTE CTRL: %u", mute);
+    ANC_USB_TRACE(1,"CAP MUTE CTRL: %u", mute);
 
     new_cap_mute_state = mute;
     usb_audio_enqueue_cmd(AUDIO_CMD_CAP_MUTE_CTRL);
@@ -3594,7 +3599,7 @@ static void usb_audio_vol_control(uint32_t percent)
         new_playback_vol = MIN_VOLUME_VAL + (percent * (MAX_VOLUME_VAL - MIN_VOLUME_VAL) + 50) / 100;
     }
 
-    TRACE(2,"VOL CTRL: percent=%u new_playback_vol=%u", percent, new_playback_vol);
+    ANC_USB_TRACE(2,"VOL CTRL: percent=%u new_playback_vol=%u", percent, new_playback_vol);
 
 #ifdef USB_AUDIO_MULTIFUNC
     new_playback_coef = playback_gain_to_float(new_playback_vol);
@@ -3619,7 +3624,7 @@ static void usb_audio_cap_vol_control(uint32_t percent)
         new_capture_vol = MIN_CAP_VOLUME_VAL + (percent * (MAX_CAP_VOLUME_VAL - MIN_CAP_VOLUME_VAL) + 50) / 100;
     }
 
-    TRACE(2,"CAP VOL CTRL: percent=%u new_capture_vol=%u", percent, new_capture_vol);
+    ANC_USB_TRACE(2,"CAP VOL CTRL: percent=%u new_capture_vol=%u", percent, new_capture_vol);
 
     usb_audio_enqueue_cmd(AUDIO_CMD_SET_CAP_VOLUME);
 }
@@ -3679,7 +3684,7 @@ static void usb_audio_tune_rate(enum AUD_STREAM_T stream, float ratio)
             ratio + rate_tune_ratio[AUD_STREAM_CAPTURE] * ratio;
     }
 
-    TRACE(4,"%s[%u]: ratio=%d resample_ratio=%d", __FUNCTION__, stream, FLOAT_TO_PPB_INT(ratio),
+    ANC_USB_TRACE(4,"%s[%u]: ratio=%d resample_ratio=%d", __FUNCTION__, stream, FLOAT_TO_PPB_INT(ratio),
         update_cap ? FLOAT_TO_PPB_INT(rate_tune_ratio[stream]) : FLOAT_TO_PPB_INT(rate_tune_ratio[AUD_STREAM_PLAYBACK]));
 
 #ifdef NO_TUNE_RATE
@@ -3722,15 +3727,15 @@ static void usb_audio_data_recv_handler(const struct USB_AUDIO_XFER_INFO_T *info
     }
     if (usb_recv_err_cnt && cur_time - last_usb_recv_err_time >= USB_XFER_ERR_REPORT_INTERVAL) {
         if (info->cur_compl_err || info->next_xfer_err) {
-            TRACE(2,"recv: ERROR: cur_err=%d next_err=%d", info->cur_compl_err, info->next_xfer_err);
+            ANC_USB_TRACE(2,"recv: ERROR: cur_err=%d next_err=%d", info->cur_compl_err, info->next_xfer_err);
         }
-        TRACE(3,"recv: ERROR-CNT: err=%u ok=%u in %u ms", usb_recv_err_cnt, usb_recv_ok_cnt, TICKS_TO_MS(USB_XFER_ERR_REPORT_INTERVAL));
+        ANC_USB_TRACE(3,"recv: ERROR-CNT: err=%u ok=%u in %u ms", usb_recv_err_cnt, usb_recv_ok_cnt, TICKS_TO_MS(USB_XFER_ERR_REPORT_INTERVAL));
         usb_recv_err_cnt = 0;
     }
 
     if (usb_recv_buf <= data && data <= usb_recv_buf + usb_recv_size) {
         if (data != usb_recv_buf + usb_recv_wpos) {
-            TRACE(3,"recv: WARNING: Invalid wpos=0x%x data=%p recv_buf=%p. IRQ missing?", usb_recv_wpos, data, usb_recv_buf);
+            ANC_USB_TRACE(3,"recv: WARNING: Invalid wpos=0x%x data=%p recv_buf=%p. IRQ missing?", usb_recv_wpos, data, usb_recv_buf);
             usb_recv_wpos = data - usb_recv_buf;
         }
     }
@@ -3819,7 +3824,7 @@ static void usb_audio_data_recv_handler(const struct USB_AUDIO_XFER_INFO_T *info
             usb_audio_set_recv_pos(new_wpos);
 #endif
 
-            TRACE(4,"recv: Error: wpos=%u goes beyond rpos=%u with len=%u. Reset to %u", saved_old_wpos, rpos, size, old_wpos);
+            ANC_USB_TRACE(4,"recv: Error: wpos=%u goes beyond rpos=%u with len=%u. Reset to %u", saved_old_wpos, rpos, size, old_wpos);
         }
         record_conflict(conflicted);
     }
@@ -3829,7 +3834,7 @@ static void usb_audio_data_recv_handler(const struct USB_AUDIO_XFER_INFO_T *info
 #if (VERBOSE_TRACE & (1 << 5))
     {
         int hw_play_pos = af_stream_get_cur_dma_pos(USB_AUD_STREAM_ID, AUD_STREAM_PLAYBACK);
-        TRACE_TIME(5,"recv: wpos=%u size=%u rpos=%u playback_pos=%u hw_play_pos=%d", old_wpos, size,
+        ANC_USB_TRACE(5,"recv: wpos=%u size=%u rpos=%u playback_pos=%u hw_play_pos=%d", old_wpos, size,
             rpos, playback_pos, hw_play_pos);
     }
 #endif
@@ -3877,7 +3882,7 @@ static void usb_audio_data_recv_handler(const struct USB_AUDIO_XFER_INFO_T *info
             usb_audio_tune_rate(AUD_STREAM_PLAYBACK, ratio);
         }
     } else {
-        //TRACE(2,"recv_hdlr: recv_samp=0x%08x play_samp=0x%08x", recv_samp, play_samp);
+        //ANC_USB_TRACE(2,"recv_hdlr: recv_samp=0x%08x play_samp=0x%08x", recv_samp, play_samp);
     }
 
 #ifdef DSD_SUPPORT
@@ -3981,9 +3986,9 @@ static void usb_audio_data_send_handler(const struct USB_AUDIO_XFER_INFO_T *info
     }
     if (usb_send_err_cnt && cur_time - last_usb_send_err_time >= USB_XFER_ERR_REPORT_INTERVAL) {
         if (info->cur_compl_err || info->next_xfer_err) {
-            TRACE(2,"send: ERROR: cur_err=%d next_err=%d", info->cur_compl_err, info->next_xfer_err);
+            ANC_USB_TRACE(2,"send: ERROR: cur_err=%d next_err=%d", info->cur_compl_err, info->next_xfer_err);
         }
-        TRACE(3,"send: ERROR-CNT: err=%u ok=%u in %u ms", usb_send_err_cnt, usb_send_ok_cnt, TICKS_TO_MS(USB_XFER_ERR_REPORT_INTERVAL));
+        ANC_USB_TRACE(3,"send: ERROR-CNT: err=%u ok=%u in %u ms", usb_send_err_cnt, usb_send_ok_cnt, TICKS_TO_MS(USB_XFER_ERR_REPORT_INTERVAL));
         usb_send_err_cnt = 0;
     }
 
@@ -4001,7 +4006,7 @@ static void usb_audio_data_send_handler(const struct USB_AUDIO_XFER_INFO_T *info
     if (usb_send_buf <= data && data <= usb_send_buf + usb_send_size) {
         if (data != usb_send_buf + usb_send_rpos) {
             if (usb_send_valid == 0 && info->pool_enabled && info->data != usb_send_buf + usb_send_rpos) {
-                TRACE(3,"send: WARNING: Invalid rpos=0x%x data=%p send_buf=%p. IRQ missing?", usb_send_rpos, data, usb_send_buf);
+                ANC_USB_TRACE(3,"send: WARNING: Invalid rpos=0x%x data=%p send_buf=%p. IRQ missing?", usb_send_rpos, data, usb_send_buf);
             }
             usb_send_rpos = data - usb_send_buf;
         }
@@ -4115,7 +4120,7 @@ static void usb_audio_data_send_handler(const struct USB_AUDIO_XFER_INFO_T *info
             usb_audio_set_send_pos(new_rpos);
 #endif
 
-            TRACE(4,"send: Error: rpos=%u goes beyond wpos=%u with len=%u. Reset to %u", saved_old_rpos, wpos, size, old_rpos);
+            ANC_USB_TRACE(4,"send: Error: rpos=%u goes beyond wpos=%u with len=%u. Reset to %u", saved_old_rpos, wpos, size, old_rpos);
         }
         record_conflict(conflicted);
     }
@@ -4123,7 +4128,7 @@ static void usb_audio_data_send_handler(const struct USB_AUDIO_XFER_INFO_T *info
     usb_send_rpos = new_rpos;
 
 #if (VERBOSE_TRACE & (1 << 6))
-    TRACE_TIME(3,"send: rpos=%u size=%u wpos=%u", old_rpos, size, wpos);
+    ANC_USB_TRACE(3,"send: rpos=%u size=%u wpos=%u", old_rpos, size, wpos);
 #endif
 
     if (conflicted) {
@@ -4175,7 +4180,7 @@ static void usb_audio_data_send_handler(const struct USB_AUDIO_XFER_INFO_T *info
             usb_audio_tune_rate(AUD_STREAM_CAPTURE, ratio);
         }
     } else {
-        //TRACE(2,"send_hdlr: send_samp=0x%08x cap_samp=0x%08x", send_samp, cap_samp);
+        //ANC_USB_TRACE(2,"send_hdlr: send_samp=0x%08x cap_samp=0x%08x", send_samp, cap_samp);
     }
 }
 
@@ -4236,7 +4241,7 @@ static void usb_audio_playback2_start(enum USB_AUDIO_ITF_CMD_T cmd)
 
             ret = usb_audio_start_recv2(usb_recv2_buf, usb_recv2_wpos, usb_recv2_size);
             if (ret == 1) {
-                TRACE(0,"usb_audio_start_recv2 failed: usb not configured");
+                ANC_USB_TRACE(0,"usb_audio_start_recv2 failed: usb not configured");
             } else {
                 ASSERT(ret == 0, "usb_audio_start_recv2 failed: %d", ret);
             }
@@ -4253,7 +4258,7 @@ static void usb_audio_playback2_start(enum USB_AUDIO_ITF_CMD_T cmd)
 
 static void usb_audio_mute2_control(uint32_t mute)
 {
-    TRACE(1,"MUTE2 CTRL: %u", mute);
+    ANC_USB_TRACE(1,"MUTE2 CTRL: %u", mute);
 
     new_mute2_state = mute;
     if (mute) {
@@ -4274,7 +4279,7 @@ static void usb_audio_vol2_control(uint32_t percent)
 
     new_playback2_coef = playback_gain_to_float(new_playback2_vol);
 
-    TRACE(2,"VOL2 CTRL: percent=%u new_playback_vol=%u", percent, new_playback2_vol);
+    ANC_USB_TRACE(2,"VOL2 CTRL: percent=%u new_playback_vol=%u", percent, new_playback2_vol);
 }
 
 static uint32_t usb_audio_get_vol2_percent(void)
@@ -4320,15 +4325,15 @@ static void usb_audio_data_recv2_handler(const struct USB_AUDIO_XFER_INFO_T *inf
     }
     if (usb_recv2_err_cnt && cur_time - last_usb_recv2_err_time >= USB_XFER_ERR_REPORT_INTERVAL) {
         if (info->cur_compl_err || info->next_xfer_err) {
-            TRACE(2,"recv2: ERROR: cur_err=%d next_err=%d", info->cur_compl_err, info->next_xfer_err);
+            ANC_USB_TRACE(2,"recv2: ERROR: cur_err=%d next_err=%d", info->cur_compl_err, info->next_xfer_err);
         }
-        TRACE(3,"recv2: ERROR-CNT: err=%u ok=%u in %u ms", usb_recv2_err_cnt, usb_recv2_ok_cnt, TICKS_TO_MS(USB_XFER_ERR_REPORT_INTERVAL));
+        ANC_USB_TRACE(3,"recv2: ERROR-CNT: err=%u ok=%u in %u ms", usb_recv2_err_cnt, usb_recv2_ok_cnt, TICKS_TO_MS(USB_XFER_ERR_REPORT_INTERVAL));
         usb_recv2_err_cnt = 0;
     }
 
     if (usb_recv2_buf <= data && data <= usb_recv2_buf + usb_recv2_size) {
         if (data != usb_recv2_buf + usb_recv2_wpos) {
-            TRACE(3,"recv2: WARNING: Invalid wpos=0x%x data=%p recv2_buf=%p. IRQ missing?", usb_recv2_wpos, data, usb_recv2_buf);
+            ANC_USB_TRACE(3,"recv2: WARNING: Invalid wpos=0x%x data=%p recv2_buf=%p. IRQ missing?", usb_recv2_wpos, data, usb_recv2_buf);
             usb_recv2_wpos = data - usb_recv2_buf;
         }
     }
@@ -4415,7 +4420,7 @@ static void usb_audio_data_recv2_handler(const struct USB_AUDIO_XFER_INFO_T *inf
             usb_audio_set_recv2_pos(new_wpos);
 #endif
 
-            TRACE(4,"recv2: Error: wpos=%u goes beyond rpos=%u with len=%u. Reset to %u", saved_old_wpos, rpos, size, old_wpos);
+            ANC_USB_TRACE(4,"recv2: Error: wpos=%u goes beyond rpos=%u with len=%u. Reset to %u", saved_old_wpos, rpos, size, old_wpos);
         }
         record_conflict(conflicted);
     }
@@ -4425,7 +4430,7 @@ static void usb_audio_data_recv2_handler(const struct USB_AUDIO_XFER_INFO_T *inf
 #if (VERBOSE_TRACE & (1 << 5))
     {
         int hw_play_pos = af_stream_get_cur_dma_pos(USB_AUD_STREAM_ID, AUD_STREAM_PLAYBACK);
-        TRACE_TIME(5,"recv2: wpos=%u size=%u rpos=%u playback_pos=%u hw_play_pos=%d", old_wpos, size,
+        ANC_USB_TRACE(5,"recv2: wpos=%u size=%u rpos=%u playback_pos=%u hw_play_pos=%d", old_wpos, size,
             rpos, playback_pos, hw_play_pos);
     }
 #endif
@@ -4478,7 +4483,7 @@ static void usb_audio_data_recv2_handler(const struct USB_AUDIO_XFER_INFO_T *inf
             usb_audio_tune_rate(AUD_STREAM_PLAYBACK, ratio);
         }
     } else {
-        //TRACE(2,"recv_hdlr: recv_samp=0x%08x play_samp=0x%08x", recv_samp, play_samp);
+        //ANC_USB_TRACE(2,"recv_hdlr: recv_samp=0x%08x play_samp=0x%08x", recv_samp, play_samp);
     }
 }
 #endif
@@ -4602,7 +4607,7 @@ static void usb_audio_set_recv_rate(enum AUD_SAMPRATE_T rate)
 {
 #ifndef USB_AUDIO_UAC2
     if (playback_itf_set == 0) {
-        TRACE(1,"\nWARNING: Set recv rate while itf not set: %d\n", rate);
+        ANC_USB_TRACE(1,"\nWARNING: Set recv rate while itf not set: %d\n", rate);
         return;
     }
 #endif
@@ -4613,13 +4618,13 @@ static void usb_audio_set_recv_rate(enum AUD_SAMPRATE_T rate)
         recv_state = AUDIO_ITF_STATE_STOPPED;
     }
 
-    TRACE(3,"%s: Change recv sample rate from %u to %u", __FUNCTION__, sample_rate_recv, rate);
+    ANC_USB_TRACE(3,"%s: Change recv sample rate from %u to %u", __FUNCTION__, sample_rate_recv, rate);
 
     new_sample_rate_recv = rate;
 
 #ifdef KEEP_SAME_LATENCY
     usb_recv_size = calc_usb_recv_size(new_sample_rate_recv, new_sample_size_recv);
-    TRACE(2,"%s: Set usb_recv_size=%u", __FUNCTION__, usb_recv_size);
+    ANC_USB_TRACE(2,"%s: Set usb_recv_size=%u", __FUNCTION__, usb_recv_size);
 #endif
 
     if (playback_itf_set) {
@@ -4638,7 +4643,7 @@ static void usb_audio_set_send_rate(enum AUD_SAMPRATE_T rate)
 {
 #ifndef USB_AUDIO_UAC2
     if (capture_itf_set == 0) {
-        TRACE(1,"\nWARNING: Set send rate while itf not set: %d\n", rate);
+        ANC_USB_TRACE(1,"\nWARNING: Set send rate while itf not set: %d\n", rate);
         return;
     }
 #endif
@@ -4649,13 +4654,13 @@ static void usb_audio_set_send_rate(enum AUD_SAMPRATE_T rate)
         send_state = AUDIO_ITF_STATE_STOPPED;
     }
 
-    TRACE(3,"%s: Change send sample rate from %u to %u", __FUNCTION__, sample_rate_send, rate);
+    ANC_USB_TRACE(3,"%s: Change send sample rate from %u to %u", __FUNCTION__, sample_rate_send, rate);
 
     new_sample_rate_send = rate;
 
 #ifdef KEEP_SAME_LATENCY
     usb_send_size = calc_usb_send_size(new_sample_rate_send);
-    TRACE(2,"%s: Set usb_send_size=%u", __FUNCTION__, usb_send_size);
+    ANC_USB_TRACE(2,"%s: Set usb_send_size=%u", __FUNCTION__, usb_send_size);
 #endif
 
     if (capture_itf_set) {
@@ -4673,7 +4678,7 @@ static void usb_audio_set_send_rate(enum AUD_SAMPRATE_T rate)
 
 static void usb_audio_state_control(enum USB_AUDIO_STATE_EVENT_T event, uint32_t param)
 {
-    TRACE(3,"%s: %d (%u)", __FUNCTION__, event, param);
+    ANC_USB_TRACE(3,"%s: %d (%u)", __FUNCTION__, event, param);
 
     if (event == USB_AUDIO_STATE_RESET || event == USB_AUDIO_STATE_DISCONNECT || event == USB_AUDIO_STATE_CONFIG) {
         usb_audio_reset_usb_stream_state(true);
@@ -4772,8 +4777,8 @@ static void usb_audio_acquire_freq(void)
 #endif
 
     hal_sysfreq_req(HAL_SYSFREQ_USER_APP_2, freq);
-    //TRACE(2,"[%s] app_sysfreq_req %d", __FUNCTION__, freq);
-    //TRACE(2,"[%s] sys freq calc : %d\n", __FUNCTION__, hal_sys_timer_calc_cpu_freq(5, 0));
+    //ANC_USB_TRACE(2,"[%s] app_sysfreq_req %d", __FUNCTION__, freq);
+    //ANC_USB_TRACE(2,"[%s] sys freq calc : %d\n", __FUNCTION__, hal_sys_timer_calc_cpu_freq(5, 0));
 }
 
 static void usb_audio_release_freq(void)
@@ -4812,7 +4817,7 @@ static void capture_stream_resample_config(void)
 #ifndef __AUDIO_RESAMPLE__
     if (cap_rate == sample_rate_send) {
         if (resample_cap_enabled) {
-            TRACE(1,"!!! %s: Disable capture resample", __FUNCTION__);
+            ANC_USB_TRACE(1,"!!! %s: Disable capture resample", __FUNCTION__);
 
             audio_resample_ex_close(resample_id);
             resample_cap_enabled = false;
@@ -4857,7 +4862,7 @@ static void capture_stream_resample_config(void)
             cfg.buf = resample_history_buf;
             cfg.size = resample_history_size;
 
-            TRACE(3,"!!! %s: Enable capture resample %u => %u", __FUNCTION__, cap_rate, sample_rate_send);
+            ANC_USB_TRACE(3,"!!! %s: Enable capture resample %u => %u", __FUNCTION__, cap_rate, sample_rate_send);
 
             ret = audio_resample_ex_open(&cfg, &resample_id);
             ASSERT(ret == RESAMPLE_STATUS_OK, "%s: Failed to init resample: %d", __FUNCTION__, ret);
@@ -4911,7 +4916,7 @@ static void usb_audio_term_streams(enum AUDIO_STREAM_REQ_USER_T user)
 #if defined(ANDROID_ACCESSORY_SPEC) || defined(CFG_MIC_KEY)
 static void hid_data_send_handler(enum USB_AUDIO_HID_EVENT_T event, int error)
 {
-    TRACE(2,"HID SENT: event=0x%04x error=%d", event, error);
+    ANC_USB_TRACE(2,"HID SENT: event=0x%04x error=%d", event, error);
 }
 #endif
 
@@ -5175,7 +5180,7 @@ static void POSSIBLY_UNUSED usb_audio_update_codec_stream(enum AUD_STREAM_T stre
 #ifdef AUDIO_PLAYBACK_24BIT
         if (sample_rate_recv == new_recv_rate && sample_size_recv != new_recv_size) {
             // No codec change. Only a change in usb sample size
-            TRACE(3,"%s:1: Update recv sample size from %u to %u", __FUNCTION__, sample_size_recv, new_recv_size);
+            ANC_USB_TRACE(3,"%s:1: Update recv sample size from %u to %u", __FUNCTION__, sample_size_recv, new_recv_size);
             sample_size_recv = new_recv_size;
             update_playback_sync_info();
             goto _done_rate_size_check;
@@ -5193,7 +5198,7 @@ static void POSSIBLY_UNUSED usb_audio_update_codec_stream(enum AUD_STREAM_T stre
         if (sample_rate_play == play_rate) {
             if (sample_size_recv == new_recv_size) {
                 // No codec change. Only a change in usb sample rate
-                TRACE(3,"%s:1: Update recv sample rate from %u to %u", __FUNCTION__, sample_rate_recv, new_recv_rate);
+                ANC_USB_TRACE(3,"%s:1: Update recv sample rate from %u to %u", __FUNCTION__, sample_rate_recv, new_recv_rate);
                 sample_rate_recv = new_recv_rate;
                 update_playback_sync_info();
                 goto _done_rate_size_check;
@@ -5231,7 +5236,7 @@ static void POSSIBLY_UNUSED usb_audio_update_codec_stream(enum AUD_STREAM_T stre
         cap_rate = calc_cap_sample_rate(new_send_rate, play_rate);
         if (sample_rate_cap == cap_rate) {
             // No codec change. Only a change in usb sample rate
-            TRACE(3,"%s:1: Update send sample rate from %u to %u", __FUNCTION__, sample_rate_send, new_send_rate);
+            ANC_USB_TRACE(3,"%s:1: Update send sample rate from %u to %u", __FUNCTION__, sample_rate_send, new_send_rate);
             sample_rate_send = new_send_rate;
             update_capture_sync_info();
             goto _done_rate_size_check;
@@ -5271,22 +5276,22 @@ _done_rate_size_check:;
     if (update_play) {
 #ifdef USB_AUDIO_DYN_CFG
         if (sample_rate_recv != new_recv_rate) {
-            TRACE(3,"%s:2: Update recv sample rate from %u to %u", __FUNCTION__, sample_rate_recv, new_recv_rate);
+            ANC_USB_TRACE(3,"%s:2: Update recv sample rate from %u to %u", __FUNCTION__, sample_rate_recv, new_recv_rate);
             sample_rate_recv = new_recv_rate;
         }
         if (sample_rate_play != play_rate) {
-            TRACE(3,"%s:2: Update play sample rate from %u to %u", __FUNCTION__, sample_rate_play, play_rate);
+            ANC_USB_TRACE(3,"%s:2: Update play sample rate from %u to %u", __FUNCTION__, sample_rate_play, play_rate);
             sample_rate_play = play_rate;
         }
         if (sample_size_recv != new_recv_size) {
-            TRACE(3,"%s:2: Update recv sample size from %u to %u", __FUNCTION__, sample_size_recv, new_recv_size);
+            ANC_USB_TRACE(3,"%s:2: Update recv sample size from %u to %u", __FUNCTION__, sample_size_recv, new_recv_size);
             sample_size_recv = new_recv_size;
 #ifndef AUDIO_PLAYBACK_24BIT
             uint8_t old_play_size;
 
             old_play_size = sample_size_play;
             sample_size_play = (new_recv_size == 2) ? 2 : 4;
-            TRACE(3,"%s:2: Update play sample size from %u to %u", __FUNCTION__, old_play_size, sample_size_play);
+            ANC_USB_TRACE(3,"%s:2: Update play sample size from %u to %u", __FUNCTION__, old_play_size, sample_size_play);
 #endif
         }
 #endif
@@ -5305,7 +5310,7 @@ _done_rate_size_check:;
                 playback_size *= ((dsd_saved_sample_size + 1) / 2);
                 sample_size_play = dsd_saved_sample_size;
             }
-            TRACE(4,"%s:2: CODEC_DSD=%u update play sample size from %u to %u", __FUNCTION__, codec_dsd_enabled, old_play_size, sample_size_play);
+            ANC_USB_TRACE(4,"%s:2: CODEC_DSD=%u update play sample size from %u to %u", __FUNCTION__, codec_dsd_enabled, old_play_size, sample_size_play);
 #endif
         }
 #endif
@@ -5313,11 +5318,11 @@ _done_rate_size_check:;
     if (update_cap) {
 #ifdef USB_AUDIO_DYN_CFG
         if (sample_rate_send != new_send_rate) {
-            TRACE(3,"%s:2: Update send sample rate from %u to %u", __FUNCTION__, sample_rate_send, new_send_rate);
+            ANC_USB_TRACE(3,"%s:2: Update send sample rate from %u to %u", __FUNCTION__, sample_rate_send, new_send_rate);
             sample_rate_send = new_send_rate;
         }
         if (sample_rate_cap != cap_rate) {
-            TRACE(3,"%s:2: Update cap sample rate from %u to %u", __FUNCTION__, sample_rate_cap, cap_rate);
+            ANC_USB_TRACE(3,"%s:2: Update cap sample rate from %u to %u", __FUNCTION__, sample_rate_cap, cap_rate);
             sample_rate_cap = cap_rate;
         }
 #endif
@@ -5671,7 +5676,7 @@ static void usb_audio_cmd_usb_state(enum AUDIO_CMD_T cmd)
 
 static void usb_audio_cmd_recv_pause(uint8_t seq)
 {
-    TRACE(3,"%s: Recv pause: seq=%u usb_recv_seq=%u", __FUNCTION__, seq, usb_recv_seq);
+    ANC_USB_TRACE(3,"%s: Recv pause: seq=%u usb_recv_seq=%u", __FUNCTION__, seq, usb_recv_seq);
 
     if (seq == usb_recv_seq) {
         usb_audio_cmd_stop_play();
@@ -5681,7 +5686,7 @@ static void usb_audio_cmd_recv_pause(uint8_t seq)
 
 static void usb_audio_cmd_recv_continue(uint8_t seq)
 {
-    TRACE(3,"%s: Recv continue: seq=%u usb_recv_seq=%u", __FUNCTION__, seq, usb_recv_seq);
+    ANC_USB_TRACE(3,"%s: Recv continue: seq=%u usb_recv_seq=%u", __FUNCTION__, seq, usb_recv_seq);
 
     if (seq == usb_recv_seq && playback_paused) {
         start_play(seq);
@@ -5694,7 +5699,7 @@ static void usb_audio_cmd_set_playback_rate(uint8_t seq, uint8_t index)
 {
 #ifndef USB_AUDIO_UAC2
     if (seq != usb_recv_seq) {
-        TRACE(3,"%s: Bad seq: seq=%u usb_recv_seq=%u", __FUNCTION__, seq, usb_recv_seq);
+        ANC_USB_TRACE(3,"%s: Bad seq: seq=%u usb_recv_seq=%u", __FUNCTION__, seq, usb_recv_seq);
         return;
     }
 #endif
@@ -5710,7 +5715,7 @@ static void usb_audio_cmd_set_capture_rate(uint8_t seq, uint8_t index)
 {
 #ifndef USB_AUDIO_UAC2
     if (seq != usb_send_seq) {
-        TRACE(3,"%s: Bad seq: seq=%u usb_send_seq=%u", __FUNCTION__, seq, usb_send_seq);
+        ANC_USB_TRACE(3,"%s: Bad seq: seq=%u usb_send_seq=%u", __FUNCTION__, seq, usb_send_seq);
         return;
     }
 #endif
@@ -5725,7 +5730,7 @@ static void usb_audio_cmd_set_capture_rate(uint8_t seq, uint8_t index)
 
 static void usb_audio_cmd_reset_codec(void)
 {
-    TRACE(1,"%s: RESET CODEC", __FUNCTION__);
+    ANC_USB_TRACE(1,"%s: RESET CODEC", __FUNCTION__);
 
     // Regarding PLL reconfiguration, stream stop and start are enough.
     // Complete DAC/ADC reset (including analog parts) can be achieved by
@@ -5777,7 +5782,7 @@ static void usb_audio_cmd_noise_gating(void)
     noise_gating_cmd = NOISE_GATING_CMD_NULL;
     int_unlock(lock);
 
-    TRACE(3,"%s: cmd=%d map=0x%02X", __FUNCTION__, cmd, mute_user_map);
+    ANC_USB_TRACE(3,"%s: cmd=%d map=0x%02X", __FUNCTION__, cmd, mute_user_map);
 
     if (cmd == NOISE_GATING_CMD_MUTE) {
         if ((mute_user_map & (1 << CODEC_MUTE_USER_NOISE_GATING)) == 0) {
@@ -5813,7 +5818,7 @@ static void usb_audio_cmd_noise_reduction(void)
     noise_reduction_cmd = NOISE_REDUCTION_CMD_NULL;
     int_unlock(lock);
 
-    TRACE(2,"%s: cmd=%d", __FUNCTION__, cmd);
+    ANC_USB_TRACE(2,"%s: cmd=%d", __FUNCTION__, cmd);
 
     if (cmd == NOISE_REDUCTION_CMD_FIRE) {
         nr_active = true;
@@ -5875,7 +5880,7 @@ static void usb_audio_cmd_tune_rate(enum AUD_STREAM_T stream)
 static void usb_audio_cmd_set_dsd_cfg(void)
 {
     if (codec_dsd_enabled != usb_dsd_enabled) {
-        TRACE(3,"%s: %d => %d", __FUNCTION__, codec_dsd_enabled, usb_dsd_enabled);
+        ANC_USB_TRACE(3,"%s: %d => %d", __FUNCTION__, codec_dsd_enabled, usb_dsd_enabled);
         usb_audio_update_codec_stream(AUD_STREAM_PLAYBACK);
     }
 }
@@ -5889,7 +5894,7 @@ static void test_cmd_perf_test_power(void)
         perft_power_type = 0;
     }
 
-    TRACE(2,"%s: %d", __FUNCTION__, perft_power_type);
+    ANC_USB_TRACE(2,"%s: %d", __FUNCTION__, perft_power_type);
 
     af_codec_set_perf_test_power(perft_power_type);
 }
@@ -5900,7 +5905,7 @@ static void test_cmd_pa_on_off(void)
 {
     pa_on_off_muted = !pa_on_off_muted;
 
-    TRACE(2,"%s: %d", __FUNCTION__, pa_on_off_muted);
+    ANC_USB_TRACE(2,"%s: %d", __FUNCTION__, pa_on_off_muted);
 
     if (pa_on_off_muted) {
         usb_audio_codec_mute(CODEC_MUTE_USER_ALL);
@@ -5926,7 +5931,7 @@ static void usb_audio_cmd_handler(void *param)
         cmd = EXTRACT_CMD(data);
         seq = EXTRACT_SEQ(data);
         arg = EXTRACT_ARG(data);
-        TRACE(4,"%s: cmd=%d seq=%d arg=%d", __FUNCTION__, cmd, seq, arg);
+        ANC_USB_TRACE(4,"%s: cmd=%d seq=%d arg=%d", __FUNCTION__, cmd, seq, arg);
 
         switch (cmd) {
         case AUDIO_CMD_START_PLAY:
@@ -6199,7 +6204,7 @@ void usb_audio_app(bool on)
     else
         isRun=on;
 
-    TRACE(2,"%s: on=%d", __FUNCTION__, on);
+    ANC_USB_TRACE(2,"%s: on=%d", __FUNCTION__, on);
 
     if (on) {
         usb_audio_acquire_freq();
@@ -6227,10 +6232,10 @@ void usb_audio_app(bool on)
 #endif
 #endif
 
-        TRACE(3,"CODEC playback sample: rate=%u size=%u chan=%u", sample_rate_play, sample_size_play, CHAN_NUM_PLAYBACK);
-        TRACE(3,"CODEC capture sample: rate=%u size=%u chan=%u", sample_rate_cap, sample_size_cap, CHAN_NUM_CAPTURE);
-        TRACE(2,"USB recv sample: rate=%u size=%u", sample_rate_recv, sample_size_recv);
-        TRACE(2,"USB send sample: rate=%u size=%u", sample_rate_send, sample_size_send);
+        ANC_USB_TRACE(3,"CODEC playback sample: rate=%u size=%u chan=%u", sample_rate_play, sample_size_play, CHAN_NUM_PLAYBACK);
+        ANC_USB_TRACE(3,"CODEC capture sample: rate=%u size=%u chan=%u", sample_rate_cap, sample_size_cap, CHAN_NUM_CAPTURE);
+        ANC_USB_TRACE(2,"USB recv sample: rate=%u size=%u", sample_rate_recv, sample_size_recv);
+        ANC_USB_TRACE(2,"USB send sample: rate=%u size=%u", sample_rate_send, sample_size_send);
 
         usb_audio_init_streams(AUDIO_STREAM_REQ_USB);
 
@@ -6259,7 +6264,7 @@ static void app_key_trace(uint32_t line, enum HAL_KEY_CODE_T code,
                           enum HAL_KEY_EVENT_T event, enum USB_AUDIO_HID_EVENT_T uevt, int state)
 {
 #ifdef KEY_TRACE
-    TRACE(5,"APPKEY/%u: code=%d event=%d uevt=%s state=%d",
+    ANC_USB_TRACE(5,"APPKEY/%u: code=%d event=%d uevt=%s state=%d",
         line, code, event, usb_audio_get_hid_event_name(uevt), state);
 #endif
 }
@@ -6349,7 +6354,7 @@ void usb_audio_eq_loop(void)
     if(anc_status_record != anc_status&&eq_opened == 1)
     {
         anc_status_record = anc_status;
-        TRACE(2,"[%s]anc_status = %d", __func__, anc_status);
+        ANC_USB_TRACE(2,"[%s]anc_status = %d", __func__, anc_status);
 #ifdef __SW_IIR_EQ_PROCESS__
         usb_audio_set_eq(AUDIO_EQ_TYPE_SW_IIR,usb_audio_get_eq_index(AUDIO_EQ_TYPE_SW_IIR,anc_status));
 #endif

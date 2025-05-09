@@ -54,10 +54,14 @@
 #ifdef PRODUCT_PM136
 #include "system.h"
 #include "nvrecord_bt.h"
-#include "app_tws_ibrt_conn_api.h"
 #include "app_tws_ibrt_core_type.h"
 #include "app_thread.h"
 #endif
+#include "bts_core_if.h"
+#include "bts_bt_conn.h"
+#include "bts_ibrt_if.h"
+#include "bts_tws_if.h"
+#include "bts_bt_if.h"
 static uint32_t g_ear_event = UX_INVALID_EVENT;
 static tws_role_change_state role_change_state = TWS_ROLE_IDLE;
 
@@ -413,7 +417,7 @@ void ux_check_service_disconnect_timeout_handle(void)
     TRACE(0,"ux_check_service_disconnect_timeout_handle");
     if(service_disconnect_flag == true)
     {
-        if(app_tws_ibrt_mobile_link_connected(NULL))
+        if(bts_bt_if_is_dev_link_connected(NULL))
         {
             service_disconnect_flag = false;
             service_disconnect_time_count = 0;
@@ -425,7 +429,7 @@ void ux_check_service_disconnect_timeout_handle(void)
             if(service_disconnect_time_count >= 60)
             {
                 service_disconnect_time_count = 0;
-                if (bt_ibrt_nvrecord_get_mobile_record() != 0 && !app_tws_ibrt_mobile_link_connected(NULL))//如果有配对记录但是没有和手机连接 
+                if (bt_ibrt_nvrecord_get_mobile_record() != 0 && !bts_bt_if_is_dev_link_connected(NULL))//如果有配对记录但是没有和手机连接 
                 {
                     ux_bt_enter_bt_pair_event();
                     service_disconnect_flag = false;
@@ -457,7 +461,7 @@ void ux_bt_auto_poweroff_check_event(void)
     ux_check_service_disconnect_timeout_handle();
 #endif
     //未连接未佩戴未充电
-    if ((!app_tws_ibrt_mobile_link_connected(NULL) && !app_tws_ibrt_slave_ibrt_link_connected(NULL)) && \
+    if ((!bts_bt_if_is_dev_link_connected(NULL) && !bts_ibrt_if_is_ibrt_link_connected(NULL)) && \
         (!ux_get_ear_wear_local_state()) && (get_vbus_status() == false)) {
         auto_poweroff_check_cnt++;
         if (auto_poweroff_check_cnt >= UX_BT_AUTO_POWEROFF_CHECK_CNT) {
@@ -554,7 +558,7 @@ static void user_open_box_reconnect_timeout_handler(void const *param)
 {
     TRACE(0,"user_open_box_reconnect_timeout_handler");
     //如果有配对记录，但是没有和手机连接
-    if (bt_ibrt_nvrecord_get_mobile_record() != 0 && !app_tws_ibrt_mobile_link_connected(NULL)) {
+    if (bt_ibrt_nvrecord_get_mobile_record() != 0 && !bts_bt_if_is_dev_link_connected(NULL)) {
         ux_bt_enter_bt_pair_event();
     }
 
@@ -950,84 +954,48 @@ bool ux_bt_get_at_set_bt_name_flag(void)
 
 user_app_ux_status_e bt_work_status(void)
 {
-    if(app_tws_ibrt_tws_link_connected())
-    {
-        if(TWS_MASTER_ROLE == bt_get_tws_role())
-        {
-            if(ux_btapp_has_mobile_link_connected())
-            {
-                if(ux_btapp_hfp_incoming_calls())
-                {
+    if (bts_tws_if_is_tws_link_connected()) {
+        if (TWS_MASTER_ROLE == bt_get_tws_role()) {
+            if (ux_btapp_has_mobile_link_connected()) {
+                if (ux_btapp_hfp_incoming_calls()) {
                     return APP_UX_STATUS_INCOMMING;
-                }
-                else if(ux_btapp_hfp_is_sco_active())
-                {
+                } else if(ux_btapp_hfp_is_sco_active()) {
                     return APP_UX_STATUS_CALLING;
-                }
-                else if(ux_btapp_a2dp_is_music_ongoing())
-                {                        
+                } else if(ux_btapp_a2dp_is_music_ongoing()) {                        
                     return APP_UX_STATUS_PLAYING;
-                }
-                else
-                {
+                } else {
                     return APP_UX_STATUS_IDLE;
                 }
+            } else {   
+                return APP_UX_STATUS_NOT_READY;
             }
-            else
-            {   
+        } else {
+            if (ux_btapp_has_snoop_link_connected()) {
+                if (ux_btapp_hfp_incoming_calls()) {
+                    return APP_UX_STATUS_INCOMMING;
+                } else if(ux_btapp_hfp_is_sco_active()) {
+                    return APP_UX_STATUS_CALLING;
+                } else if(ux_btapp_a2dp_is_music_ongoing()) {                        
+                    return APP_UX_STATUS_PLAYING;
+                } else {
+                    return APP_UX_STATUS_IDLE;
+                }
+            } else {   
                 return APP_UX_STATUS_NOT_READY;
             }
         }
-        else
-        {
-            if(ux_btapp_has_snoop_link_connected())
-            {
-                if(ux_btapp_hfp_incoming_calls())
-                {
-                    return APP_UX_STATUS_INCOMMING;
-                }
-                else if(ux_btapp_hfp_is_sco_active())
-                {
-                    return APP_UX_STATUS_CALLING;
-                }
-                else if(ux_btapp_a2dp_is_music_ongoing())
-                {                        
-                    return APP_UX_STATUS_PLAYING;
-                }
-                else
-                {
-                    return APP_UX_STATUS_IDLE;
-                }
-            }
-            else
-            {   
-                return APP_UX_STATUS_NOT_READY;
-            }
-        }
-    }
-    else
-    {
-        if(ux_btapp_has_mobile_link_connected())
-        {
-            if(ux_btapp_hfp_incoming_calls())
-            {
+    } else {
+        if (ux_btapp_has_mobile_link_connected()) {
+            if (ux_btapp_hfp_incoming_calls()) {
                 return APP_UX_STATUS_INCOMMING;
-            }
-            else if(ux_btapp_hfp_is_sco_active())
-            {
+            } else if(ux_btapp_hfp_is_sco_active()) {
                 return APP_UX_STATUS_CALLING;
-            }
-            else if(ux_btapp_a2dp_is_music_ongoing())
-            {                        
+            } else if(ux_btapp_a2dp_is_music_ongoing()) {                        
                 return APP_UX_STATUS_PLAYING;
-            }
-            else
-            {
+            } else {
                 return APP_UX_STATUS_IDLE;
             }
-        }
-        else
-        {   
+        } else {   
             return APP_UX_STATUS_NOT_READY;
         }
     }

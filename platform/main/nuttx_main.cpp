@@ -153,7 +153,7 @@ EXTERN_C void a7_dsp_boot(void);
 /* Note: irq is disabled when bes_chip_init_early*/
 EXTERN_C void bes_chip_init_early()
 {
-    //TRACE(0, "bes_chip_init_early done:%d",is_chip_init_early_done);
+    //MAIN_TRACE(0, "bes_chip_init_early done:%d",is_chip_init_early_done);
     if (is_chip_init_early_done)
         return;
     //hal_iomux_set_analog_i2c();
@@ -198,7 +198,7 @@ EXTERN_C void bes_chip_init_early()
 #if (defined(PSRAM_ENABLE) || defined(PSRAMUHS_ENABLE)) && defined(PSRAM_INIT_CHECK)
     hal_wdt_stop(HAL_WDT_ID_0);
 #endif
-    //TRACE(0, "bes_chip_init_early done:%d",is_chip_init_early_done);
+    //MAIN_TRACE(0, "bes_chip_init_early done:%d",is_chip_init_early_done);
 }
 
 EXTERN_C void nuttx_norflash_get_size(void);
@@ -210,7 +210,7 @@ EXTERN_C bool is_wifi_test_inprocess;
 
 EXTERN_C void bes_chip_flash_init()
 {
-    TRACE(0, "bes_chip_flash_init");
+    MAIN_TRACE(0, "bes_chip_flash_init");
 #if defined(CONFIG_MTD)
     hal_norflash_show_id_state(HAL_FLASH_ID_0, true);
 
@@ -220,9 +220,9 @@ EXTERN_C void bes_chip_flash_init()
     uint32_t actualFlashSize = hal_norflash_get_flash_total_size(HAL_FLASH_ID_0);
     if (FLASH_SIZE > actualFlashSize)
     {
-        TRACE_IMM(0,"Wrong FLASH_SIZE defined in target.mk!");
-        TRACE_IMM(2,"FLASH_SIZE is defined as 0x%x while the actual chip flash size is 0x%lx!", FLASH_SIZE, actualFlashSize);
-        TRACE_IMM(1,"Please change the FLASH_SIZE in common.mk to 0x%lx to enable the OTA feature.", actualFlashSize);
+        MAIN_TRACE_IMM(0,"Wrong FLASH_SIZE defined in target.mk!");
+        MAIN_TRACE_IMM(2,"FLASH_SIZE is defined as 0x%x while the actual chip flash size is 0x%lx!", FLASH_SIZE, actualFlashSize);
+        MAIN_TRACE_IMM(1,"Please change the FLASH_SIZE in common.mk to 0x%lx to enable the OTA feature.", actualFlashSize);
         ASSERT(false, " ");
     }
 
@@ -241,9 +241,9 @@ EXTERN_C void bes_chip_flash_init()
     uint32_t actualFlashSize = hal_norflash_get_flash_total_size(HAL_FLASH_ID_0);
     if (FLASH_SIZE > actualFlashSize)
     {
-        TRACE_IMM(0,"Wrong FLASH_SIZE defined in target.mk!");
-        TRACE_IMM(2,"FLASH_SIZE is defined as 0x%x while the actual chip flash size is 0x%lx!", FLASH_SIZE, actualFlashSize);
-        TRACE_IMM(1,"Please change the FLASH_SIZE in common.mk to 0x%lx to enable the OTA feature.", actualFlashSize);
+        MAIN_TRACE_IMM(0,"Wrong FLASH_SIZE defined in target.mk!");
+        MAIN_TRACE_IMM(2,"FLASH_SIZE is defined as 0x%x while the actual chip flash size is 0x%lx!", FLASH_SIZE, actualFlashSize);
+        MAIN_TRACE_IMM(1,"Please change the FLASH_SIZE in common.mk to 0x%lx to enable the OTA feature.", actualFlashSize);
         ASSERT(false, " ");
     }
     norflash_api_init();
@@ -260,7 +260,7 @@ EXTERN_C void bes_chip_init_later()
         hal_trace_open(HAL_TRACE_TRANSPORT_NULL);
 #endif
 #endif
-    TRACE(0, "bes_chip_init_later");
+    MAIN_TRACE(0, "bes_chip_init_later");
     //random_open();
     srand(hal_sys_timer_get());
 #if !defined(SUBSYS_FLASH_BOOT)
@@ -496,7 +496,7 @@ EXTERN_C void btdrv_reg_op_config_coex_mode(uint8_t mode);
 */
 static void POSSIBLY_UNUSED config_coex_mode(uint8_t mode)
 {
-    TRACE(0, "config_coex_mode %d", mode);
+    MAIN_TRACE(0, "config_coex_mode %d", mode);
     /* set bt traffic ignore pta, should be set after bt drv started */
     btdrv_reg_op_config_coex_mode(mode);
 }
@@ -515,13 +515,13 @@ static void POSSIBLY_UNUSED coex_mode_evt_handler(WIFI_USER_EVT_ID evt_id, void 
 void static freq_check(HAL_CMU_FREQ_T init_freq)
 {
     //hal_sysfreq_req(HAL_SYSFREQ_USER_APP_0, HAL_CMU_FREQ_208M);
-    //TRACE(1,"sys freq calc 208: %d\n", hal_sys_timer_calc_cpu_freq(5, 0));
+    //MAIN_TRACE(1,"sys freq calc 208: %d\n", hal_sys_timer_calc_cpu_freq(5, 0));
     //hal_sysfreq_req(HAL_SYSFREQ_USER_APP_0, HAL_CMU_FREQ_104M);
-    //TRACE(1,"sys freq calc 104: %d\n", hal_sys_timer_calc_cpu_freq(5, 0));
+    //MAIN_TRACE(1,"sys freq calc 104: %d\n", hal_sys_timer_calc_cpu_freq(5, 0));
     //hal_sysfreq_req(HAL_SYSFREQ_USER_APP_0, HAL_CMU_FREQ_52M);
-    //TRACE(1,"sys freq calc 52: %d\n", hal_sys_timer_calc_cpu_freq(5, 0));
+    //MAIN_TRACE(1,"sys freq calc 52: %d\n", hal_sys_timer_calc_cpu_freq(5, 0));
     //hal_sysfreq_req(HAL_SYSFREQ_USER_APP_0, HAL_CMU_FREQ_26M);
-    //TRACE(1,"sys freq calc 26: %d\n", hal_sys_timer_calc_cpu_freq(5, 0));
+    //MAIN_TRACE(1,"sys freq calc 26: %d\n", hal_sys_timer_calc_cpu_freq(5, 0));
     //hal_sysfreq_req(HAL_SYSFREQ_USER_APP_0, HAL_CMU_FREQ_208M);
     //hal_sysfreq_req(HAL_SYSFREQ_USER_APP_0, HAL_CMU_FREQ_32K);
 }
@@ -544,7 +544,7 @@ EXTERN_C int bes_main(void)
     init_freq = HAL_CMU_FREQ_390M;
 #endif
     hal_sysfreq_req(HAL_SYSFREQ_USER_INIT, init_freq);
-    TRACE(1,"sys freq calc : %ld\n", hal_sys_timer_calc_cpu_freq(5, 0));
+    MAIN_TRACE(1,"sys freq calc : %ld\n", hal_sys_timer_calc_cpu_freq(5, 0));
 #endif
 
 #if defined(CONFIG_USE_BES_BT_STACK)
@@ -676,7 +676,7 @@ EXTERN_C int system_shutdown(void)
     osThreadSetPriority(main_thread_tid, osPriorityRealtime);
     osSignalSet(main_thread_tid, 0x4);
     while (1) {
-        TRACE(0, "system_shutdown");
+        MAIN_TRACE(0, "system_shutdown");
         osDelay(1000);
     }
     return 0;
@@ -853,18 +853,18 @@ int verify_tee_image(void)
     const unsigned char *message = (const unsigned char *) &(secure_boot_struct_app->norflash_cfg);
     const uint32_t mlen = secure_boot_struct_app->code_sig_struct.code_size;
 
-    TRACE(0, "norflash_cfg %p", message);
-    TRACE(0, "signature %p", signature);
-    TRACE(0, "code_size %ld", mlen);
-    TRACE(0, "signature size %d", MAX_SIG_LEN);
+    MAIN_TRACE(0, "norflash_cfg %p", message);
+    MAIN_TRACE(0, "signature %p", signature);
+    MAIN_TRACE(0, "code_size %ld", mlen);
+    MAIN_TRACE(0, "signature size %d", MAX_SIG_LEN);
 
     time = hal_fast_sys_timer_get();
 
     ret = RSA_verify(0, key, signature, MAX_SIG_LEN, message, mlen);
     if (ret != 1)
-        TRACE(0, "RSA verify fail");
+        MAIN_TRACE(0, "RSA verify fail");
 
-    TRACE(0, "RSA verify done. msg_len:%ld, time:%ld us", mlen, FAST_TICKS_TO_US(hal_fast_sys_timer_get()-time));
+    MAIN_TRACE(0, "RSA verify done. msg_len:%ld, time:%ld us", mlen, FAST_TICKS_TO_US(hal_fast_sys_timer_get()-time));
     return ret;
 }
 #endif
@@ -874,7 +874,7 @@ int verify_tee_image(void)
     {
         if (verify_tee_image() != 1)
             return;
-        TRACE_IMM(0, "security enabled, verify tee image successfully");
+        MAIN_TRACE_IMM(0, "security enabled, verify tee image successfully");
     }
 #endif
 
@@ -930,9 +930,9 @@ EXTERN_C void bes_call_nonse(void)
     NonSecure_ResetHandler = (funcptr_void)((uint32_t)(&((struct boot_struct_t *)ns_app_start_addr)->hdr + 1));
 #endif
     if (0){//*(uint32_t *)ns_app_start_addr != BOOT_MAGIC_NUMBER) {
-        TRACE(0, "nonsec image(0x%08lx) magic(0x%08lx) error", ns_app_start_addr, *(uint32_t *)ns_app_start_addr);
+        MAIN_TRACE(0, "nonsec image(0x%08lx) magic(0x%08lx) error", ns_app_start_addr, *(uint32_t *)ns_app_start_addr);
     } else {
-        TRACE(0, "Call nonsec App. start addr:0x%08lx", ns_app_start_addr);
+        MAIN_TRACE(0, "Call nonsec App. start addr:0x%08lx", ns_app_start_addr);
         /* Start non-secure state software application */
 #if 0//def DEBUG
         cmse_set_ns_start_flag(true);

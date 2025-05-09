@@ -41,7 +41,7 @@ static int app_mailbox_init(void)
 {
     app_mailbox = osMailCreate(osMailQ(app_mailbox), NULL);
     if (app_mailbox == NULL)  {
-        TRACE(0,"Failed to Create app_mailbox\n");
+        COMMON_TRACE(0,"Failed to Create app_mailbox\n");
         return -1;
     }
     return 0;
@@ -57,12 +57,12 @@ int app_mailbox_put(APP_MESSAGE_BLOCK* msg_src)
 
     if (!msg_p){
         osEvent evt;
-        TRACE_IMM(0,"osMailAlloc error dump");
+        COMMON_TRACE_IMM(0,"osMailAlloc error dump");
         for (uint8_t i=0; i<APP_MAILBOX_MAX; i++){
             evt = osMailGet(app_mailbox, 0);
             if (evt.status == osEventMail) {
 #if defined(USE_BASIC_THREADS)
-                TRACE_IMM(9,"cnt:%d mod:%d level:%d src:%08x tim:%d id:%8x ptr:%08x para:%08x/%08x/%08x/%08x",
+                COMMON_TRACE_IMM(9,"cnt:%d mod:%d level:%d src:%08x tim:%d id:%8x ptr:%08x para:%08x/%08x/%08x/%08x",
                             i,
                             ((APP_MESSAGE_BLOCK *)(evt.value.p))->mod_id,
                             ((APP_MESSAGE_BLOCK *)(evt.value.p))->mod_level,
@@ -75,7 +75,7 @@ int app_mailbox_put(APP_MESSAGE_BLOCK* msg_src)
                             ((APP_MESSAGE_BLOCK *)(evt.value.p))->msg_body.message_Param2,
                             (uint32_t)((APP_MESSAGE_BLOCK *)(evt.value.p))->msg_body.message_Param3);
 #else
-                TRACE_IMM(9,"cnt:%d mod:%d src:%08x tim:%d id:%8x ptr:%08x para:%08x/%08x/%08x",
+                COMMON_TRACE_IMM(9,"cnt:%d mod:%d src:%08x tim:%d id:%8x ptr:%08x para:%08x/%08x/%08x",
                             i,
                             ((APP_MESSAGE_BLOCK *)(evt.value.p))->mod_id,
                             ((APP_MESSAGE_BLOCK *)(evt.value.p))->src_thread,
@@ -87,11 +87,11 @@ int app_mailbox_put(APP_MESSAGE_BLOCK* msg_src)
                             ((APP_MESSAGE_BLOCK *)(evt.value.p))->msg_body.message_Param2);
 #endif
             }else{
-                TRACE_IMM(2,"cnt:%d %d", i, evt.status);
+                COMMON_TRACE_IMM(2,"cnt:%d %d", i, evt.status);
                 break;
             }
         }
-        TRACE_IMM(0,"osMailAlloc error dump end");
+        COMMON_TRACE_IMM(0,"osMailAlloc error dump end");
     }
 
     ASSERT(msg_p, "osMailAlloc error");
@@ -168,7 +168,7 @@ static void app_thread(void const *argument)
                         ret = mod_handler[msg_p->mod_id](&(msg_p->msg_body));
                     }
                     if (ret)
-                        TRACE(2,"%s, mod_handler[%d] ret=%d", __func__, msg_p->mod_id, ret);
+                        COMMON_TRACE(2,"%s, mod_handler[%d] ret=%d", __func__, msg_p->mod_id, ret);
                 }
             }
             app_mailbox_free(msg_p);
@@ -183,7 +183,7 @@ int app_os_init(void)
 
     app_thread_tid = osThreadCreate(osThread(app_thread), NULL);
     if (app_thread_tid == NULL)  {
-        TRACE(0,"Failed to Create app_thread\n");
+        COMMON_TRACE(0,"Failed to Create app_thread\n");
         return 0;
     }
     return 0;

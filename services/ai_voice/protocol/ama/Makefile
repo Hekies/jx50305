@@ -16,11 +16,13 @@ obj_c += $(patsubst $(cur_dir)%,%,$(wildcard $(cur_dir)ama_gatt_v2/*.c))
 
 src_obj := $(obj_c:.c=.o) $(obj_s:.S=.o) $(obj_cpp:.cpp=.o)
 
-AMA_LIB_NAME := lib_ama
+GEN_LIB_NAME := lib_ama
+root_dir := $(abspath $(dir $(realpath $(firstword $(MAKEFILE_LIST))))/..)
+sinclude $(root_dir)/config/lib.mk
 
-$(AMA_LIB_NAME)-y := $(src_obj)
+$(GEN_LIB_NAME)-y := $(src_obj)
 
-obj-y :=  $(AMA_LIB_NAME).a
+obj-y :=  $(GEN_LIB_NAME).a
 
 AMA_BLE_INCLUDES += \
               -Iservices/ai_voice/protocol/ama/ama_gatt_v2
@@ -44,11 +46,11 @@ ccflags-y +=  -Iapps/main \
               -Iservices/ai_voice/codec/opus121/include \
               -Iservices/ai_voice/transport \
               -Iservices/ai_voice/manager \
-              -Iservices/app_ai/voice_sbc \
+              -Iservices/ai_voice/codec/sbc \
               -Iservices/app_ai/inc \
               -Iservices/bt_app \
               -Iservices/bt_app/a2dp_codecs/include \
               -Iservices/resources \
               -Iutils/cqueue \
-              -Iutils/crc32 \
+              -Iutils/crc \
               -Iutils/heap

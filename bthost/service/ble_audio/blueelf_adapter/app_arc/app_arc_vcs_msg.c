@@ -92,8 +92,12 @@ int app_arc_vcs_init(void)
     vcs_cfg_t vcs_init_cfg =
     {
         .pref_mtu = GAF_PREFERRED_MTU,
+#if (ARC_AICS_ENABLE)
         .include_aics_num = 0,
+#endif
+#if (ARC_VOCS_ENABLE)
         .include_vocs_num = 0,
+#endif
         .vol_step = APP_ARC_VCS_DFT_STEP_SIZE,
     };
 

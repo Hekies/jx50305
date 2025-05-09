@@ -485,7 +485,7 @@ static void app_bap_bc_scan_cb_pa_big_info_recv(uint16_t pa_sync_hdl, const bap_
 
 static void app_bap_bc_scan_cb_pa_sync_term(uint16_t pa_sync_hdl, uint16_t err_code)
 {
-    LOG_I("%s err_code = %d, pa_sync_hdl = 0x%x", __func__, err_code, pa_sync_hdl);
+    LOG_I("%s err_code = %x, pa_sync_hdl = 0x%x", __func__, err_code, pa_sync_hdl);
 
     app_gaf_bap_bc_scan_pa_report_info_t *pa_info = app_bap_bc_scan_get_exist_pa_info_by_hdl(pa_sync_hdl);
 
@@ -745,6 +745,7 @@ int app_bap_bc_scan_pa_sync_with_to(app_gaf_bap_adv_id_t *adv_id, uint16_t sync_
         return BT_STS_NOT_READY;
     }
 
+    app_gaf_cmp_evt_t event = {0};
     bap_bc_pa_addr_t pa_addr = *(bap_bc_pa_addr_t *)adv_id;
 
     uint16_t status = bap_bc_scan_sync_pa(&pa_addr, p_app_bc_scan_env->sync_param.skip, p_app_bc_scan_env->sync_param.sync_to_10ms, sync_to_10ms);
@@ -752,9 +753,10 @@ int app_bap_bc_scan_pa_sync_with_to(app_gaf_bap_adv_id_t *adv_id, uint16_t sync_
     if (status == BT_STS_SUCCESS)
     {
         app_bap_bc_scan_set_sync_state(APP_GAF_BAP_BC_SCAN_STATE_SYNCHRONIZING);
-
-        app_gaf_evt_report(APP_BAP_BC_SCAN_STATE_SYNCHRONIZING_IND, NULL, 0);
     }
+
+    event.status = status;
+    app_gaf_evt_report(APP_BAP_BC_SCAN_STATE_SYNCHRONIZING_IND, (uint8_t *)&event, sizeof(event));
 
     return status;
 }

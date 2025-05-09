@@ -61,7 +61,7 @@ int32_t app_anc_table_init(void)
     // Check whether app_anc_coef_index_cfg is not initialized completely.
     uint32_t index_cfg_num = sizeof(app_anc_coef_index_cfg_t) / sizeof(uint32_t);
 
-    TRACE(0, "[%s] index_cfg_num: %d", __func__, index_cfg_num);
+    ANC_TRACE(0, "[%s] index_cfg_num: %d", __func__, index_cfg_num);
 
     for (uint32_t mode = 0; mode < APP_ANC_MODE_QTY; mode++) {
         uint32_t valid_index_num = 0;

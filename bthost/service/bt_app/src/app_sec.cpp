@@ -63,7 +63,7 @@ static void pair_handler_func(enum pair_event event, void *data)
     enum pair_event app_pair_evt = PAIR_EVENT_COMPLETE;
     bt_pair_state_change_cb_t cb = NULL;
 
-    TRACE(1,"!!!pair_handler_func event:%d\n", event);
+    DEBUG_INFO(1,"!!!pair_handler_func event:%d\n", event);
 
     switch(event) {
     case PAIRING_OK:

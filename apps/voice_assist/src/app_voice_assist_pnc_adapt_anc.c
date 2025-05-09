@@ -26,13 +26,13 @@
  }
 int32_t app_voice_assist_pnc_adapt_anc_open(void)
 {
-    TRACE(0, "[%s] pnc adapt anc start stream", __func__);
+    VOICE_ASSIST_TRACE(0, "[%s] pnc adapt anc start stream", __func__);
     app_anc_assist_open(ANC_ASSIST_USER_PNC_ADAPT_ANC);
     return 0;
 }
 int32_t app_voice_assist_pnc_adapt_anc_close(void)
 {
-    TRACE(0, "[%s] pnc adapt anc close stream", __func__);
+    VOICE_ASSIST_TRACE(0, "[%s] pnc adapt anc close stream", __func__);
     app_anc_assist_close(ANC_ASSIST_USER_PNC_ADAPT_ANC);
     return 0;
 }

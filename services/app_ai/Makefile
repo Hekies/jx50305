@@ -6,14 +6,6 @@ obj_cpp := $(patsubst $(cur_dir)%,%,$(wildcard $(cur_dir)*.cpp))
 
 obj_cpp += $(patsubst $(cur_dir)%,%,$(wildcard $(cur_dir)src/*.cpp))
 
-ifeq ($(BISTO_ENABLE),0)
-obj_cpp += $(patsubst $(cur_dir)%,%,$(wildcard $(cur_dir)voice_sbc/*.cpp))
-else
-ifneq ($(filter 1, $(SMART_VOICE) $(BIXBY_VOICE)),)
-obj_cpp += $(patsubst $(cur_dir)%,%,$(wildcard $(cur_dir)voice_sbc/*.cpp))
-endif
-endif
-
 obj-y := $(obj_c:.c=.o) $(obj_s:.S=.o) $(obj_cpp:.cpp=.o)
 
 subdir-ccflags-y += -Iapps/audioplayers \
@@ -33,22 +25,25 @@ subdir-ccflags-y += -Iapps/audioplayers \
                     -Iservices/audio_dump/include \
                     -Iservices/audio_manager \
                     -Iservices/app_ai/inc \
+                    $(BLE_APP_INCLUDES) \
                     $(BLUETOOTH_ADAPTER_INCLUDES) \
                     $(BT_SERVICE_UX_INCLUDES) \
-                    -Iservices/multimedia/speech/inc \
+                	-Imultimedia/inc \
+                    -Imultimedia/inc/speech/inc \
                     $(BES_MULTIMEDIA_INCLUDES) \
                     -Iservices/norflash_api \
                     -Iservices/ibrt_ui/inc \
                     -Iservices/resources \
                     -Iservices/through_put \
-                    -Iservices/voicepath \
-                    -Iservices/voicepath/gsound/gsound_custom/inc \
-                    -Iservices/voicepath/gsound/gsound_target \
-                    -Iservices/voicepath/gsound/gsound_target_api_read_only \
+                    -Iservices/ai_voice/protocol/gva \
+                    -Iservices/ai_voice/protocol/gva/gsound_custom/inc \
+                    -Iservices/ai_voice/protocol/gva/gsound_target \
+                    -Iservices/ai_voice/protocol/gva/gsound_target_api_read_only \
                     -Ithirdparty/userapi \
                     -Iapps/earbuds/conn \
                     -Iutils/cqueue \
-                    -Iutils/heap
+                    -Iutils/heap \
+                    -Iutils/hsm
 
 ifeq ($(BIXBY_VOICE),1)
 subdir-ccflags-y += \

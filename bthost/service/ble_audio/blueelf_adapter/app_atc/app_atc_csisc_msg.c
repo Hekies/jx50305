@@ -143,24 +143,18 @@ static void app_atc_csisc_cb_value_evt(uint8_t con_lid, uint8_t set_lid, uint8_t
 }
 
 /// Callback for csisc sirk decrypt get ltk
-static void app_atc_csisc_cb_get_ltk(uint8_t con_lid, uint16_t *status, uint8_t *ltk)
+static void app_atc_csisc_cb_ltk_request(uint8_t con_lid, uint8_t set_lid)
 {
     ble_bdaddr_t remote_addr = {{0}};
     bool ret = app_ble_get_peer_solved_addr(con_lid, &remote_addr);
+    uint8_t ltk[GAP_KEY_LEN] = {0};
 
     if (ret == true)
     {
         ret = nv_record_ble_record_find_ltk(remote_addr.addr, ltk, 0);
     }
 
-    if (ret == false)
-    {
-        *status = BT_STS_NOT_FOUND;
-    }
-    else
-    {
-        *status = BT_STS_SUCCESS;
-    }
+    csisc_ltk_request_upper_cfm(con_lid, set_lid, (ret == true) ? ltk : NULL);
 }
 
 /// Callback for csisc rsi resolved
@@ -191,7 +185,7 @@ const csisc_evt_cb_t csisc_evt_cb =
     .cb_cfg_value = app_atc_csisc_cb_cfg_evt,
     .cb_char_value = app_atc_csisc_cb_value_evt,
     .cb_discovery_cmp = app_atc_csisc_cb_discovery_cmp_evt,
-    .cb_ltk = app_atc_csisc_cb_get_ltk,
+    .cb_ltk_request = app_atc_csisc_cb_ltk_request,
     .cb_rsi_resolved = app_atc_csisc_cb_rsi_resolved,
     .cb_set_cfg_cmp = app_atc_csisc_cb_set_cfg_cmp_evt,
     .cb_set_lock_val_cmp = app_atc_csisc_cb_set_lock_cmp_evt,

@@ -109,8 +109,8 @@ int32_t anc_assist_mic_reset(void)
 	all_mic_cfg 	= anc_mic_cfg;
 	all_mic_ch_num 	= anc_mic_ch_num;
 
-	TRACE(4, "[%s] CH MAP: 0x%x", __func__, anc_mic_cfg);
-	TRACE(4, "[%s] CH NUM: %d", __func__, anc_mic_ch_num);
+	ANC_TRACE(4, "[%s] CH MAP: 0x%x", __func__, anc_mic_cfg);
+	ANC_TRACE(4, "[%s] CH NUM: %d", __func__, anc_mic_ch_num);
 
 	// TODO: Check ANC VMIC includes other VMIC
 
@@ -273,9 +273,9 @@ int32_t anc_assist_mic_parser_index(enum AUD_IO_PATH_T path)
 		mic_cfg >>= 1;
 	}
 
-	TRACE(7, "[%s] MIC INDEX: ff_l: %d, ff_r: %d, fb_l: %d, fb_r: %d",
+	ANC_TRACE(7, "[%s] MIC INDEX: ff_l: %d, ff_r: %d, fb_l: %d, fb_r: %d",
 		__func__, ff_l_mic_index, ff_r_mic_index, fb_l_mic_index, fb_r_mic_index );
-	TRACE(7, "[%s] MIC INDEX: talk_l: %d, talk_r: %d, ref_l: %d, ref_r: %d",
+	ANC_TRACE(7, "[%s] MIC INDEX: talk_l: %d, talk_r: %d, ref_l: %d, ref_r: %d",
 		__func__, talk_l_mic_index, talk_r_mic_index, ref_l_mic_index, ref_r_mic_index);
 
 	return 0;
@@ -291,8 +291,8 @@ int32_t anc_assist_mic_set_app_cfg(enum AUD_IO_PATH_T path)
 	all_mic_cfg = anc_mic_cfg | app_mic_cfg;
 	all_mic_ch_num = codec_dev_get_mic_map_ch_num(all_mic_cfg);
 
-	TRACE(3, "[%s] CH NUM: app: %d, all: %d", __func__, app_mic_ch_num, all_mic_ch_num);
-	TRACE(3, "[%s] CH MAP: app: 0x%x, all: 0x%x", __func__, app_mic_cfg, all_mic_cfg);
+	ANC_TRACE(3, "[%s] CH NUM: app: %d, all: %d", __func__, app_mic_ch_num, all_mic_ch_num);
+	ANC_TRACE(3, "[%s] CH MAP: app: 0x%x, all: 0x%x", __func__, app_mic_cfg, all_mic_cfg);
 
 	return 0;
 }
@@ -308,8 +308,8 @@ int32_t anc_assist_mic_set_anc_cfg(enum AUD_IO_PATH_T path)
 	all_mic_cfg = anc_mic_cfg | app_mic_cfg;
 	all_mic_ch_num = codec_dev_get_mic_map_ch_num(all_mic_cfg);
 
-	TRACE(3, "[%s] CH NUM: anc: %d, all: %d", __func__, anc_mic_ch_num, all_mic_ch_num);
-	TRACE(3, "[%s] CH MAP: anc: 0x%x, all: 0x%x", __func__, anc_mic_cfg, all_mic_cfg);
+	ANC_TRACE(3, "[%s] CH NUM: anc: %d, all: %d", __func__, anc_mic_ch_num, all_mic_ch_num);
+	ANC_TRACE(3, "[%s] CH MAP: anc: 0x%x, all: 0x%x", __func__, anc_mic_cfg, all_mic_cfg);
 
 	return 0;
 }
@@ -431,8 +431,8 @@ int32_t anc_assist_mic_update_anc_cfg(AncAssistConfig *cfg, ThirdpartyAssistConf
 	all_mic_cfg = anc_mic_cfg | app_mic_cfg;
 	all_mic_ch_num = codec_dev_get_mic_map_ch_num(all_mic_cfg);
 
-	TRACE(3, "[%s] CH NUM: anc: %d, all: %d", __func__, anc_mic_ch_num, all_mic_ch_num);
-	TRACE(3, "[%s] CH MAP: anc: 0x%x, all: 0x%x", __func__, anc_mic_cfg, all_mic_cfg);
+	ANC_TRACE(3, "[%s] CH NUM: anc: %d, all: %d", __func__, anc_mic_ch_num, all_mic_ch_num);
+	ANC_TRACE(3, "[%s] CH MAP: anc: 0x%x, all: 0x%x", __func__, anc_mic_cfg, all_mic_cfg);
 
 	return 0;
 }

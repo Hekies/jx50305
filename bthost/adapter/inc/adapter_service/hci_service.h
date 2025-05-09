@@ -107,7 +107,7 @@ struct hci_le_callback_t {
     void (*le_acl_tx_done)(uint16_t connhdl);
     void (*rx_le_acl_data)(uint16_t connhdl_flags, const uint8_t *l2cap_hdr_ptr, uint16_t data_len);
     void (*rx_le_evt_data)(struct hci_evt_packet_t *evt_packet);
-#ifdef BLE_ISO_ENABLED
+#ifdef ISO_BEARER_SUPPORT
     void *(*iso_rx_alloc)(uint32_t);
     void (*iso_rx_free)(void *);
     bool (*rx_iso_ready)(void);
@@ -257,7 +257,7 @@ typedef struct hci_global_t {
     /**
      * iso rx
      */
-#ifdef BLE_ISO_ENABLED
+#ifdef ISO_BEARER_SUPPORT
     struct single_link_head_t iso_rx_list;
     uint16_t rx_iso_host_alloced_max;
 #endif
@@ -332,7 +332,7 @@ typedef struct hci_global_t {
     /**
      * iso tx fc
      */
-#ifdef BLE_ISO_ENABLED
+#ifdef ISO_BEARER_SUPPORT
     bool iso_tx_wait_controller_cmpl;
     struct single_link_head_t iso_tx_list;
     uint16_t tx_iso_host_alloced_max;
@@ -374,7 +374,7 @@ void hci_free_le_acl_rx_buffer(uint8_t *l2cap_hdr_ptr);
 int hci_count_free_le_tx_buff(void);
 #endif
 
-#ifdef BLE_ISO_ENABLED
+#ifdef ISO_BEARER_SUPPORT
 int hci_get_iso_free_packet_num();
 bt_status_t hci_send_iso_packet(struct hci_tx_iso_desc_t *tx_iso_desc);
 gaf_media_data_t *hci_get_iso_rx_packet(uint16_t connhdl);

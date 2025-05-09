@@ -45,11 +45,11 @@ extern "C" {
 #define BT54_VERSION                      (13)
 
 #ifndef ASSERT_ERR
-#define ASSERT_ERR(cond)                             { if (!(cond)) { BT_DRV_TRACE(2,"line is %d file is %s", __LINE__, __FILE__); } }
+#define ASSERT_ERR(cond)                             { if (!(cond)) { DRIVERS_TRACE(2,"line is %d file is %s", __LINE__, __FILE__); } }
 #endif
 
 #define BT_DRV_REG_OP_ENTER()    do{ uint32_t stime, spent_time; stime= hal_sys_timer_get();
-#define BT_DRV_REG_OP_EXIT()     spent_time = TICKS_TO_US(hal_sys_timer_get()-stime);if (spent_time>1000)TRACE(2,"%s exit, %dus",__func__, spent_time);}while(0);
+#define BT_DRV_REG_OP_EXIT()     spent_time = TICKS_TO_US(hal_sys_timer_get()-stime);if (spent_time>1000)DRIVERS_TRACE(2,"%s exit, %dus",__func__, spent_time);}while(0);
 
 #define BTPCM_MASTER_MODE  (0)
 #define BTPCM_SLAVE_MODE   (1)
@@ -141,6 +141,10 @@ extern "C" {
 #define GET_32BIT_2BYTE(value) ((uint8_t)((value >> 16) & 0xFF))
 
 #define GET_32BIT_3BYTE(value) ((uint8_t)((value >> 24) & 0xFF))
+
+#define GET_16BIT_0BYTE(value) ((uint8_t)(value & 0xFF))
+
+#define GET_16BIT_1BYTE(value) ((uint8_t)((value >> 8) & 0xFF))
 /*
  * ENUMERATION
  ****************************************************************************************

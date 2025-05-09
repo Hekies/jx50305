@@ -302,21 +302,21 @@ static const gatt_attribute_t g_ble_hid_attr_list[] = {
 #endif
 };
 
-static bool hogpd_report_read_ind_handler(ble_hid_svc_t *hid, const uint8_t *character, uint8_t report_idx, void *read_ctx)
+static bool hogpd_report_read_ind_handler(ble_hid_svc_t *hid, const uint8_t *character, uint8_t report_idx, uint16_t connhdl, uint32_t token)
 {
     if (character == g_ble_hid_boot_keyboard_input_report)
     {
-        gatts_write_read_rsp_data(read_ctx, (uint8_t *)&hid->inst.keyboard_boot_input, sizeof(hid_keyboard_boot_input_report_t));
+        gatts_send_read_rsp(connhdl, token, 0, (uint8_t *)&hid->inst.keyboard_boot_input, sizeof(hid_keyboard_boot_input_report_t));
         return true;
     }
     else if (character == g_ble_hid_boot_keyboard_output_report)
     {
-        gatts_write_read_rsp_data(read_ctx, (uint8_t *)&hid->inst.keyboard_boot_output, sizeof(hid_keyboard_boot_output_report_t));
+        gatts_send_read_rsp(connhdl, token, 0, (uint8_t *)&hid->inst.keyboard_boot_output, sizeof(hid_keyboard_boot_output_report_t));
         return true;
     }
     else if (character == g_ble_hid_boot_mouse_input_report)
     {
-        gatts_write_read_rsp_data(read_ctx, (uint8_t *)&hid->inst.mouse_boot_input, sizeof(hid_mouse_boot_input_report_t));
+        gatts_send_read_rsp(connhdl, token, 0, (uint8_t *)&hid->inst.mouse_boot_input, sizeof(hid_mouse_boot_input_report_t));
         return true;
     }
 
@@ -338,17 +338,17 @@ static bool hogpd_report_read_ind_handler(ble_hid_svc_t *hid, const uint8_t *cha
             dest_remote[3] = remote.address[2];
             dest_remote[4] = remote.address[1];
             dest_remote[5] = remote.address[0];
-            gatts_write_read_rsp_data(read_ctx, desc_feature, sizeof(desc_feature));
+            gatts_send_read_rsp(connhdl, token, 0, desc_feature, sizeof(desc_feature));
             return true;
         }
         else if (report_idx == HOGP_REPORT_INDEX_SENSOR_STATE_FEATURE)
         {
-            gatts_write_read_rsp_data(read_ctx, &hid->inst.sensor_state_feature, 1);
+            gatts_send_read_rsp(connhdl, token, 0, &hid->inst.sensor_state_feature, 1);
             return true;
         }
         else if (report_idx == HOGP_REPORT_INDEX_SENSOR_VALUE_INPUT)
         {
-            gatts_write_read_rsp_data(read_ctx, (uint8_t *)&hid->inst.sensor_report, sizeof(struct bt_hid_sensor_report_t));
+            gatts_send_read_rsp(connhdl, token, 0, (uint8_t *)&hid->inst.sensor_report, sizeof(struct bt_hid_sensor_report_t));
             return true;
         }
     }
@@ -377,7 +377,7 @@ static bool hogpd_report_write_ind_handler(ble_hid_svc_t *hid, gatt_server_char_
             uint8_t sensor_reporting_state = (sensor_state & 0x01) ? true : false;
             uint8_t sensor_interval = 10 + ((sensor_state & 0xfc) >> 2);
             hid->inst.sensor_state_feature = sensor_state;
-            TRACE(0, "hogp head tracker state: sesnor power %d reporting %d interval %d ms",
+            DEBUG_INFO(0, "hogp head tracker state: sesnor power %d reporting %d interval %d ms",
                 sensor_power_state, sensor_reporting_state, sensor_interval);
             return true;
         }
@@ -437,7 +437,7 @@ static int ble_hid_server_callback(gatt_svc_t *svc, gatt_server_event_t event, g
             {
                 if (report_index < hid->inst.report_cfg->nb_report)
                 {
-                    gatts_write_read_rsp_data(p->ctx, hid->inst.report_cfg->report_map, hid->inst.report_cfg->report_map_len);
+                    gatts_send_read_rsp(p->conn->connhdl, p->token, 0, hid->inst.report_cfg->report_map, hid->inst.report_cfg->report_map_len);
                     return true;
                 }
                 else
@@ -447,12 +447,12 @@ static int ble_hid_server_callback(gatt_svc_t *svc, gatt_server_event_t event, g
             }
             else if (p->character == g_ble_hid_protocol_mode)
             {
-                gatts_write_read_rsp_data(p->ctx, &hid->inst.proto_mode, 1);
+                gatts_send_read_rsp(p->conn->connhdl, p->token, 0, &hid->inst.proto_mode, 1);
                 return true;
             }
             else
             {
-                if (hogpd_report_read_ind_handler(hid, p->character, report_index, p->ctx))
+                if (hogpd_report_read_ind_handler(hid, p->character, report_index, p->conn->connhdl, p->token))
                 {
                     return true;
                 }
@@ -498,7 +498,7 @@ static int ble_hid_server_callback(gatt_svc_t *svc, gatt_server_event_t event, g
                     gatt_rrcd_value_t value;
                     value.report_id = hid->inst.report_cfg->report_id[report_index];
                     value.report_type = hid->inst.report_cfg->report_type[report_index];
-                    gatts_write_read_rsp_data(p->ctx, (uint8_t *)&value, sizeof(gatt_rrcd_value_t));
+                    gatts_send_read_rsp(p->conn->connhdl, p->token, 0, (uint8_t *)&value, sizeof(gatt_rrcd_value_t));
                     return true;
                 }
             }
@@ -524,7 +524,7 @@ static int ble_hid_server_callback(gatt_svc_t *svc, gatt_server_event_t event, g
             }
 
             cccd_config = co_host_to_uint16_le(cccd_config);
-            gatts_write_read_rsp_data(p->ctx, (uint8_t *)&cccd_config, sizeof(uint16_t));
+            gatts_send_read_rsp(p->conn->connhdl, p->token, 0, (uint8_t *)&cccd_config, sizeof(uint16_t));
             return true;
         }
         case GATT_SERV_EVENT_DESC_WRITE:
@@ -637,7 +637,13 @@ static void ble_hid_device_send_boot_report(uint8_t hid_inst_id, const uint8_t *
         return;
     }
 
-    gatts_send_notification(gap_conn_bf(conidx), character, report, len);
+    gatt_char_notify_t val_ntf=
+    {
+        .character = character,
+        .service = g_ble_hid_service,
+    };
+
+    gatts_send_value_notification(gap_conn_bf(conidx), &val_ntf, report, len);
 }
 
 bt_status_t ble_hid_send_boot_mouse_report(const hid_mouse_boot_input_report_t *report)

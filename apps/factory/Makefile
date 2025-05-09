@@ -14,7 +14,7 @@ ccflags-y +=  \
     -Iservices/audio_bt \
     -Iservices/resources \
     -Iservices/overlay \
-    -Iservices/multimedia/algorithm/fft/include \
+    -Imultimedia/inc/algorithm/fft/include \
     -Iapps/key \
     -Iplatform/drivers/bt \
     -Iplatform/drivers/ana \
@@ -23,8 +23,12 @@ ccflags-y +=  \
     -Iutils/cqueue \
     -Iservices/nv_section/factory_section \
     -Iinclude/ \
-    -Iservices/app_ai/inc \
+    -Iservices/app_ai/inc
+
+ifeq ($(SDK_WITH_USER_PROGRAM),1)
+ccflags-y += \
     -Iapps/user/app_user
+endif
 
 ifeq ($(BLE_AUDIO_ENABLED),1)
 ccflags-y += \

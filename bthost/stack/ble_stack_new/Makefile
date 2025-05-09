@@ -20,44 +20,38 @@ obj_c += $(patsubst $(cur_dir)%,%,$(wildcard $(cur_dir)gaf/gmap/*.c))
 endif
 endif
 
-ifeq ($(BLE_ISO_ENABLED),1)
+ifeq ($(ISO_BEARER_SUPPORT),1)
 obj_c += $(patsubst $(cur_dir)%,%,$(wildcard $(cur_dir)iso/iso.c))
 endif
 
-BTBLE_LIB_NAME := $(CHIP)_libble_stack_new
+GEN_LIB_NAME := $(CHIP)_libble_stack_new
 
 ifeq ($(HFP_1_9_ENABLE), 1)
-BTBLE_LIB_NAME := $(BTBLE_LIB_NAME)_sbc_enc
-endif
-
-ifeq ($(USE_TRACE_ID), 1)
-BTBLE_LIB_NAME := $(BTBLE_LIB_NAME)_log_compressed
+GEN_LIB_NAME := $(GEN_LIB_NAME)_sbc_enc
 endif
 
 ifeq ($(BLE_AUDIO_ENABLED), 1)
-BTBLE_LIB_NAME := $(BTBLE_LIB_NAME)_aob
+GEN_LIB_NAME := $(GEN_LIB_NAME)_aob
 endif
 
 ifeq ($(LC3PLUS_SUPPORT),1)
-BTBLE_LIB_NAME := $(BTBLE_LIB_NAME)_lc3plus
+GEN_LIB_NAME := $(GEN_LIB_NAME)_lc3plus
 endif
 
 ifeq ($(AOB_MOBILE_ENABLED), 1)
 ifeq ($(BLE_USB_AUDIO_SUPPORT), 1)
-BTBLE_LIB_NAME := $(BTBLE_LIB_NAME)_usb_dongle
+GEN_LIB_NAME := $(GEN_LIB_NAME)_usb_dongle
 endif
-endif
-
-ifeq ($(GATT_OVER_BR_EDR), 1)
-BTBLE_LIB_NAME := $(BTBLE_LIB_NAME)_btgatt
 endif
 
 ifeq ($(ARM_CMNS), 1)
-BTBLE_LIB_NAME := $(BTBLE_LIB_NAME)_ARM_CMNS
+GEN_LIB_NAME := $(GEN_LIB_NAME)_ARM_CMNS
 endif
 
-$(BTBLE_LIB_NAME)-y := $(obj_c:.c=.o)
-obj-y := $(BTBLE_LIB_NAME).a
+root_dir := $(abspath $(dir $(realpath $(firstword $(MAKEFILE_LIST))))/..)
+sinclude $(root_dir)/config/lib.mk
+$(GEN_LIB_NAME)-y := $(obj_c:.c=.o)
+obj-y := $(GEN_LIB_NAME).a
 
 CFLAGS_besble.o += -DBESLIB_INFO=$(BESLIB_INFO)
 

@@ -165,7 +165,7 @@ static int a2dp_cp_sbc_mcu_decode(uint8_t *buffer, uint32_t buffer_bytes)
     out_frame_len = sizeof(*p_out_info) + buffer_bytes;
     ret = a2dp_cp_decoder_init(out_frame_len, cp_buffer_frames_max * 2);
     if (ret){
-        TRACE_A2DP_DECODER_W("[SBC][INIT] cp_decoder_init() failed: ret=%d", ret);
+        AUDIOPLAYERS_TRACE(0,"[SBC][INIT] cp_decoder_init() failed: ret=%d", ret);
         set_cp_reset_flag(true);
         return A2DP_DECODER_DECODE_ERROR;
     }
@@ -180,7 +180,7 @@ static int a2dp_cp_sbc_mcu_decode(uint8_t *buffer, uint32_t buffer_bytes)
         in_info.chnl_sel = a2dp_audio_context_p->chnl_sel;
         ret = a2dp_cp_put_in_frame(&in_info, sizeof(in_info), sbc_decoder_frame->sbc_buffer, sbc_decoder_frame->sbc_buffer_len);
         if (ret) {
-            TRACE_A2DP_DECODER_D("[MCU][SBC] piff !!!!!!ret: %d ", ret);
+            //AUDIOPLAYERS_TRACE(0,"[MCU][SBC] piff !!!!!!ret: %d ", ret);
             break;
         }
         check_sum = a2dp_audio_decoder_internal_check_sum_generate(
@@ -191,7 +191,7 @@ static int a2dp_cp_sbc_mcu_decode(uint8_t *buffer, uint32_t buffer_bytes)
     ret = a2dp_cp_get_full_out_frame((void **)&out, &out_len);
     if (ret) {
         if (!get_in_cp_frame_cnt()){
-            TRACE_A2DP_DECODER_I("[MCU][SBC] cp cache underflow list:%d in_cp:%d",a2dp_audio_list_length(list), get_in_cp_frame_cnt());
+            AUDIOPLAYERS_TRACE(0,"[MCU][SBC] cp cache underflow list:%d in_cp:%d",a2dp_audio_list_length(list), get_in_cp_frame_cnt());
             return A2DP_DECODER_CACHE_UNDERFLOW_ERROR;
         }
         if (!a2dp_audio_sysfreq_boost_running()){
@@ -206,7 +206,7 @@ static int a2dp_cp_sbc_mcu_decode(uint8_t *buffer, uint32_t buffer_bytes)
             if (ret) {
                 if (delayCount >= 3)
                 {
-                    TRACE_A2DP_DECODER_I("[MCU][SBC] cp cache underflow list:%d in_cp:%d",a2dp_audio_list_length(list), get_in_cp_frame_cnt());
+                    AUDIOPLAYERS_TRACE(0,"[MCU][SBC] cp cache underflow list:%d in_cp:%d",a2dp_audio_list_length(list), get_in_cp_frame_cnt());
                     a2dp_cp_sbc_after_cache_underflow();
                     return A2DP_DECODER_CACHE_UNDERFLOW_ERROR;
                 }
@@ -222,13 +222,13 @@ static int a2dp_cp_sbc_mcu_decode(uint8_t *buffer, uint32_t buffer_bytes)
     }
 
     if (out_len == 0) {
-        TRACE_A2DP_DECODER_I("[MCU][SBC]  olz!!!%d ",__LINE__);
+        AUDIOPLAYERS_TRACE(0,"[MCU][SBC]  olz!!!%d ",__LINE__);
         memset(buffer, 0, buffer_bytes);
         a2dp_cp_consume_full_out_frame();
         return A2DP_DECODER_NO_ERROR;
     }
     if(out_len != out_frame_len){
-         TRACE_A2DP_DECODER_I("[MCU][SBC] Bad out len %u (should be %u)", out_len, out_frame_len);
+         AUDIOPLAYERS_TRACE(0,"[MCU][SBC] Bad out len %u (should be %u)", out_len, out_frame_len);
          set_cp_reset_flag(true);
          return A2DP_DECODER_DECODE_ERROR;
     }
@@ -251,14 +251,14 @@ static int a2dp_cp_sbc_mcu_decode(uint8_t *buffer, uint32_t buffer_bytes)
         memcpy(buffer, p_out_info + 1, p_out_info->pcm_len);
         dec_ret = A2DP_DECODER_NO_ERROR;
     } else {
-        TRACE_A2DP_DECODER_I("[MCU][SBC] line:%d cp decoder error  !!!!!!", __LINE__);
+        AUDIOPLAYERS_TRACE(0,"[MCU][SBC] line:%d cp decoder error  !!!!!!", __LINE__);
         set_cp_reset_flag(true);
         return A2DP_DECODER_DECODE_ERROR;
     }
 
     ret = a2dp_cp_consume_full_out_frame();
     if(ret){
-        TRACE_A2DP_DECODER_I("[MCU][SBC] cp_consume_full_out_frame failed: ret=%d",  ret);
+        AUDIOPLAYERS_TRACE(0,"[MCU][SBC] cp_consume_full_out_frame failed: ret=%d",  ret);
         set_cp_reset_flag(true);
         return A2DP_DECODER_DECODE_ERROR;
     }
@@ -294,7 +294,7 @@ static int a2dp_cp_sbc_cp_decode(void)
 #if defined(A2DP_SBC_PLC_CALC_MIPS)
     cp_decode_ticks = hal_fast_sys_timer_get();
     cp_decode_us = FAST_TICKS_TO_US(cp_decode_ticks - cp_decode_ticks_pre);
-    TRACE(0,"[%s] cp decode period = %d", __func__, cp_decode_us);
+    AUDIOPLAYERS_TRACE(0,"[%s] cp decode period = %d", __func__, cp_decode_us);
     cp_decode_ticks_pre = cp_decode_ticks;
 #endif
     int ret = 0;
@@ -395,7 +395,7 @@ static int a2dp_cp_sbc_cp_decode(void)
                             } else {
                                 a2dp_plc_good_frame(sbc_plc_state0, decoded_buf, decoded_buf, cos_buf, SBC_SMOOTH_LENGTH, ch_num, chnl_sel - 2);
                             }
-                            // TRACE(0,"[%s] PLC good frame len %d %d", __func__, pcm_data->valid_size, decoded_offset);
+                            // AUDIOPLAYERS_TRACE(0,"[%s] PLC good frame len %d %d", __func__, pcm_data->valid_size, decoded_offset);
                         }
 #endif
                         break;
@@ -425,9 +425,9 @@ static int a2dp_cp_sbc_cp_decode(void)
             #if defined(A2DP_SBC_PLC_CALC_MIPS)
                 bad_end_ticks = hal_fast_sys_timer_get();
                 bad_used_us = FAST_TICKS_TO_US(bad_end_ticks - bad_start_ticks);
-                TRACE(0,"[%s] plc bad frame period = %d", __func__, bad_used_us);
+                AUDIOPLAYERS_TRACE(0,"[%s] plc bad frame period = %d", __func__, bad_used_us);
             #endif
-                TRACE(0,"[%s] PLC bad frame len %d", __func__, frame_len);
+                AUDIOPLAYERS_TRACE(0,"[%s] PLC bad frame len %d", __func__, frame_len);
                 pcm_data->valid_size += frame_len;
             }
 #endif
@@ -491,14 +491,14 @@ static int a2dp_audio_sbc_list_checker(void)
         }
     }while(node);
 
-    TRACE_A2DP_DECODER_I("[SBC][INIT] cnt:%d list:%d", cnt, a2dp_audio_list_length(list));
+    AUDIOPLAYERS_TRACE(0,"[SBC][INIT] cnt:%d list:%d", cnt, a2dp_audio_list_length(list));
 
     return 0;
 }
 
 int a2dp_audio_sbc_init(A2DP_AUDIO_OUTPUT_CONFIG_T *config, void *context)
 {
-    TRACE_A2DP_DECODER_I("[SBC][INIT]");
+    AUDIOPLAYERS_TRACE(0,"[SBC][INIT]");
 
     a2dp_audio_context_p = (A2DP_AUDIO_CONTEXT_T *)context;
 #if !defined(BT_DONT_PLAY_MUTE_WHEN_A2DP_STUCK_PATCH)
@@ -539,7 +539,7 @@ int a2dp_audio_sbc_init(A2DP_AUDIO_OUTPUT_CONFIG_T *config, void *context)
     a2dp_plc_init(sbc_plc_state0, A2DP_PLC_CODEC_TYPE_SBC);
     if(a2dp_audio_context_p->chnl_sel == 0) {
         sbc_plc_state1 = (struct PLC_State*)a2dp_audio_heap_malloc(sizeof(struct PLC_State));
-        a2dp_plc_init(sbc_plc_state0, A2DP_PLC_CODEC_TYPE_SBC);
+        a2dp_plc_init(sbc_plc_state1, A2DP_PLC_CODEC_TYPE_SBC);
     }
 #endif
 
@@ -568,7 +568,7 @@ int a2dp_audio_sbc_deinit(void)
         a2dp_audio_heap_free(sbc_plc_state1);
     }
 #endif
-    TRACE_A2DP_DECODER_I("[SBC][DEINIT]");
+    AUDIOPLAYERS_TRACE(0,"[SBC][DEINIT]");
 
     return A2DP_DECODER_NO_ERROR;
 }
@@ -595,7 +595,7 @@ int a2dp_audio_sbc_mcu_decode_frame(uint8_t *buffer, uint32_t buffer_bytes)
     pcm_data->valid_size = 0;
     pcm_data->buffer_size = buffer_bytes;
 
-    TRACE_A2DP_DECODER_D("[MCU][SBC] size:%d", a2dp_audio_list_length(list));
+    AUDIOPLAYERS_TRACE(0,"[MCU][SBC] size:%d", a2dp_audio_list_length(list));
     for (pcm_output_byte = 0; pcm_output_byte<buffer_bytes; pcm_output_byte += frame_pcmbyte){
         node = a2dp_audio_list_begin(list);
 
@@ -607,8 +607,8 @@ int a2dp_audio_sbc_mcu_decode_frame(uint8_t *buffer, uint32_t buffer_bytes)
             sbc_data.valid_size = sbc_decoder_frame->sbc_buffer_len;
             a2dp_audio_sbc_channel_select(a2dp_audio_context_p->chnl_sel);
             ret = sbc_decoder_process_frame(sbc_decoder, &sbc_data, pcm_data);
-            int used = sbc_data.buffer_size - sbc_data.valid_size;
-            TRACE_A2DP_DECODER_D("[MCU][SBC] seq:%d/%d/%d len:%d ret:%d used:%d",
+            POSSIBLY_UNUSED int used = sbc_data.buffer_size - sbc_data.valid_size;
+            AUDIOPLAYERS_TRACE(0,"[MCU][SBC] seq:%d/%d/%d len:%d ret:%d used:%d",
                                   sbc_decoder_frame->curSubSequenceNumber,
                                   sbc_decoder_frame->totalSubSequenceNumber,
                                   sbc_decoder_frame->sequenceNumber,
@@ -635,11 +635,11 @@ int a2dp_audio_sbc_mcu_decode_frame(uint8_t *buffer, uint32_t buffer_bytes)
             {
                 case BT_STS_SUCCESS:
                     if (pcm_data->valid_size != buffer_bytes){
-                        TRACE_A2DP_DECODER_W("[MCU][SBC] WARNING pcm buff mismatch %d/%d", pcm_data->valid_size, buffer_bytes);
+                        AUDIOPLAYERS_TRACE(0,"[MCU][SBC] WARNING pcm buff mismatch %d/%d", pcm_data->valid_size, buffer_bytes);
                     }
                     if (pcm_data->valid_size == buffer_bytes){
                         if (pcm_output_byte+frame_pcmbyte != buffer_bytes){
-                            TRACE_A2DP_DECODER_W("[MCU][SBC]WARNING loop not break %d/%d frame_pcm:%d", pcm_output_byte, buffer_bytes, frame_pcmbyte);
+                            AUDIOPLAYERS_TRACE(0,"[MCU][SBC]WARNING loop not break %d/%d frame_pcm:%d", pcm_output_byte, buffer_bytes, frame_pcmbyte);
                             goto exit;
                         }
                     }
@@ -656,7 +656,7 @@ int a2dp_audio_sbc_mcu_decode_frame(uint8_t *buffer, uint32_t buffer_bytes)
                     goto exit;
             }
         }else{
-            TRACE_A2DP_DECODER_W("[MCU][SBC] A2DP PACKET CACHE UNDERFLOW");
+            AUDIOPLAYERS_TRACE(0,"[MCU][SBC] A2DP PACKET CACHE UNDERFLOW");
             ret = BT_STS_FAILED;
             cache_underflow = true;
             goto exit;
@@ -665,7 +665,7 @@ int a2dp_audio_sbc_mcu_decode_frame(uint8_t *buffer, uint32_t buffer_bytes)
     }
 exit:
     if (cache_underflow){
-        TRACE_A2DP_DECODER_W("[MCU][SBC] A2DP PACKET CACHE UNDERFLOW need add some process");
+        AUDIOPLAYERS_TRACE(0,"[MCU][SBC] A2DP PACKET CACHE UNDERFLOW need add some process");
         a2dp_audio_sbc_lastframe_info.undecode_frames = 0;
         a2dp_audio_sbc_lastframe_info.check_sum = 0;
         a2dp_audio_decoder_internal_lastframe_info_set(&a2dp_audio_sbc_lastframe_info);
@@ -708,7 +708,7 @@ int a2dp_audio_sbc_decode_frame(uint8_t *buffer, uint32_t buffer_bytes)
 
 int a2dp_audio_sbc_preparse_packet(btif_media_header_t * header, uint8_t *buffer, uint32_t buffer_bytes)
 {
-    uint16_t bytes_parsed = 0;
+    POSSIBLY_UNUSED uint16_t bytes_parsed = 0;
     uint32_t frame_num = 0;
     uint8_t *parser_p = buffer;
 
@@ -722,8 +722,8 @@ int a2dp_audio_sbc_preparse_packet(btif_media_header_t * header, uint8_t *buffer
     sbc_stream_info_t info;
     memset(&info, 0, sizeof(sbc_stream_info_t));
     if (*parser_p != 0x9c){
-        TRACE_A2DP_DECODER_I("[SBC][PRE] ERROR SBC FRAME !!! frame_num:%d", frame_num);
-        DUMP8("%02x ", parser_p, 12);
+        AUDIOPLAYERS_TRACE(0,"[SBC][PRE] ERROR SBC FRAME !!! frame_num:%d", frame_num);
+        AUDIOPLAYERS_DUMP8("%02x ", parser_p, 12);
     }else{
         sbc_frame_t sbc_data;
         sbc_data.sbc_data = parser_p;
@@ -732,13 +732,13 @@ int a2dp_audio_sbc_preparse_packet(btif_media_header_t * header, uint8_t *buffer
         sbc_decoder_parser_frame(a2dp_audio_sbc_decoder_preparse, &sbc_data);
         bytes_parsed = sbc_data.buffer_size - sbc_data.valid_size;
         sbc_decoder_get_stream_info(a2dp_audio_sbc_decoder_preparse, &info);
-        TRACE_A2DP_DECODER_I("[SBC][PRE] seq:%d tStmp:%08x smpR:%d ch:%d len:%d",
+        AUDIOPLAYERS_TRACE(0,"[SBC][PRE] seq:%d tStmp:%08x smpR:%d ch:%d len:%d",
                              header->sequenceNumber,
                              header->timestamp,
                              info.sample_rate,
                              info.channel_mode,
                              info.pcm_samples);
-        TRACE_A2DP_DECODER_I("[SBC][PRE] frmN:%d par:%d/%d", frame_num, buffer_bytes, bytes_parsed);
+        AUDIOPLAYERS_TRACE(0,"[SBC][PRE] frmN:%d par:%d/%d", frame_num, buffer_bytes, bytes_parsed);
 
         a2dp_audio_sbc_lastframe_info.sequenceNumber = header->sequenceNumber;
         a2dp_audio_sbc_lastframe_info.timestamp = header->timestamp;
@@ -796,9 +796,9 @@ static int a2dp_audio_sbc_packet_recover_find_missing(btif_media_header_t *sbc_d
 #if defined(A2DP_SBC_PLC_ENABLED)
         a2dp_audio_sysfreq_boost_start(diff_seq*3);
 #endif
-        TRACE_A2DP_DECODER_W("[SBC][INPUT][PLC] seq:%d/%d stmp:%d/%d", sbc_decoder_frame->sequenceNumber, sbc_decoder_last_valid_frame.sequenceNumber,
+        AUDIOPLAYERS_TRACE(0,"[SBC][INPUT][PLC] seq:%d/%d stmp:%d/%d", sbc_decoder_frame->sequenceNumber, sbc_decoder_last_valid_frame.sequenceNumber,
                                                                                   sbc_decoder_frame->timestamp, sbc_decoder_last_valid_frame.timestamp);
-        TRACE_A2DP_DECODER_W("[SBC][INPUT][PLC] diff_seq:%d diff_stmp:%d missing:%d", diff_seq, diff_timestamp, need_recover_pkt);
+        AUDIOPLAYERS_TRACE(0,"[SBC][INPUT][PLC] diff_seq:%d diff_stmp:%d missing:%d", diff_seq, diff_timestamp, need_recover_pkt);
     }
 
     return need_recover_pkt;
@@ -856,12 +856,12 @@ int a2dp_audio_sbc_packet_adjust(a2dp_audio_sbc_decoder_frame_t *sbc_decoder_fra
                 if(a2dp_audio_list_remove(list, frame_p2))
                 {
                     a2dp_audio_context_p->adjust_frame_cnt_after_no_cache++;
-                    TRACE_A2DP_DECODER_W("[SBC][INPUT][ADJUST] a2dp_audio_context_p->adjust_frame_cnt_after_no_cache=%d\n",a2dp_audio_context_p->adjust_frame_cnt_after_no_cache);
+                    AUDIOPLAYERS_TRACE(0,"[SBC][INPUT][ADJUST] a2dp_audio_context_p->adjust_frame_cnt_after_no_cache=%d\n",a2dp_audio_context_p->adjust_frame_cnt_after_no_cache);
                 }
             }
             else
             {
-                TRACE_A2DP_DECODER_W("[SBC][INPUT][ADJUST] try next time to a2dp_audio_list_remove front of list !");
+                AUDIOPLAYERS_TRACE(0,"[SBC][INPUT][ADJUST] try next time to a2dp_audio_list_remove front of list !");
             }
         }
     }
@@ -884,7 +884,7 @@ int a2dp_audio_sbc_packet_adjust(a2dp_audio_sbc_decoder_frame_t *sbc_decoder_fra
                     if(a2dp_audio_list_prepend(list, frame_p2))
                     {
                         a2dp_audio_context_p->adjust_frame_cnt_after_no_cache--;
-                        TRACE_A2DP_DECODER_W("[SBC][INPUT][ADJUST] a2dp_audio_context.adjust_frame_cnt_after_no_cache=%d\n",
+                        AUDIOPLAYERS_TRACE(0,"[SBC][INPUT][ADJUST] a2dp_audio_context.adjust_frame_cnt_after_no_cache=%d\n",
                             a2dp_audio_context_p->adjust_frame_cnt_after_no_cache);
                     }
                 }
@@ -918,8 +918,8 @@ static int a2dp_audio_sbc_store_packet(btif_media_header_t * header, uint8_t *bu
     frame_num = *parser_p;
 
     if (!frame_num){
-        TRACE_A2DP_DECODER_W("[SBC][INPUT] ERROR SBC FRAME !!! frame_num:%d", frame_num);
-        DUMP8("%02x ", parser_p, 12);
+        AUDIOPLAYERS_TRACE(0,"[SBC][INPUT] ERROR SBC FRAME !!! frame_num:%d", frame_num);
+        AUDIOPLAYERS_DUMP8("%02x ", parser_p, 12);
         return A2DP_DECODER_DECODE_ERROR;
     }
 
@@ -939,8 +939,8 @@ static int a2dp_audio_sbc_store_packet(btif_media_header_t * header, uint8_t *bu
                 bytes_parsed = sbc_data.buffer_size - sbc_data.valid_size;
                 if (ret != SBC_OK){
                     bytes_parsed = frame_len;
-                    TRACE_A2DP_DECODER_W("[SBC][INPUT] ERROR SBC FRAME PARSER !!!");
-                    DUMP8("%02x ", parser_p+i, 12);
+                    AUDIOPLAYERS_TRACE(0,"[SBC][INPUT] ERROR SBC FRAME PARSER !!!");
+                    AUDIOPLAYERS_DUMP8("%02x ", parser_p+i, 12);
                     find_err = true;
                     break;
                 }
@@ -969,14 +969,14 @@ static int a2dp_audio_sbc_store_packet(btif_media_header_t * header, uint8_t *bu
                     break;
                 }
             }else{
-                TRACE_A2DP_DECODER_W("[SBC][INPUT] ERROR SBC FRAME !!!");
-                DUMP8("%02x ", parser_p+i, 12);
+                AUDIOPLAYERS_TRACE(0,"[SBC][INPUT] ERROR SBC FRAME !!!");
+                AUDIOPLAYERS_DUMP8("%02x ", parser_p+i, 12);
                 find_err = true;
                 break;
             }
         }
         if (find_err){
-            TRACE_A2DP_DECODER_W("[SBC][INPUT] FIND ERR !!!");
+            AUDIOPLAYERS_TRACE(0,"[SBC][INPUT] FIND ERR !!!");
             for (i = 0; i<frame_list_idx; i++){
                 a2dp_audio_sbc_subframe_free(frame_list[i]);
             }
@@ -992,7 +992,7 @@ static int a2dp_audio_sbc_store_packet(btif_media_header_t * header, uint8_t *bu
             nRet = A2DP_DECODER_NO_ERROR;
         }
     }else{
-        TRACE_A2DP_DECODER_W("[SBC][INPUT] OVERFLOW list:%d,want_insert=%d,limit=%d", a2dp_audio_list_length(list), frame_num, sbc_mtu_limiter);
+        AUDIOPLAYERS_TRACE(0,"[SBC][INPUT] OVERFLOW list:%d,want_insert=%d,limit=%d", a2dp_audio_list_length(list), frame_num, sbc_mtu_limiter);
         nRet = A2DP_DECODER_MTU_LIMTER_ERROR;
     }
 
@@ -1055,7 +1055,7 @@ int a2dp_audio_sbc_discards_packet(uint32_t packets)
         nRet = A2DP_DECODER_NO_ERROR;
     }
 exit:
-    TRACE_A2DP_DECODER_I("[SBC][DISCARDS] packets:%d nRet:%d", packets, nRet);
+    AUDIOPLAYERS_TRACE(0,"[SBC][DISCARDS] packets:%d nRet:%d", packets, nRet);
     return nRet;
 }
 
@@ -1114,11 +1114,11 @@ int a2dp_audio_sbc_synchronize_packet(A2DP_AUDIO_SYNCFRAME_INFO_T *sync_info, ui
     node = a2dp_audio_list_begin(list);
     if (node){
         sbc_decoder_frame = (a2dp_audio_sbc_decoder_frame_t *)a2dp_audio_list_node(node);
-        TRACE_A2DP_DECODER_I("[MCU][SYNC][SBC] sync pkt nRet:%d SEQ:%d timestamp:%d %d/%d",
+        AUDIOPLAYERS_TRACE(0,"[MCU][SYNC][SBC] sync pkt nRet:%d SEQ:%d timestamp:%d %d/%d",
                                                       nRet, sbc_decoder_frame->sequenceNumber, sbc_decoder_frame->timestamp,
                                                       sbc_decoder_frame->curSubSequenceNumber, sbc_decoder_frame->totalSubSequenceNumber);
     }else{
-        TRACE_A2DP_DECODER_I("[MCU][SYNC][SBC] sync pkt nRet:%d", nRet);
+        AUDIOPLAYERS_TRACE(0,"[MCU][SYNC][SBC] sync pkt nRet:%d", nRet);
     }
 
     return nRet;
@@ -1142,7 +1142,7 @@ int a2dp_audio_sbc_synchronize_dest_packet_mut(uint16_t packet_mut)
         }while(a2dp_audio_list_length(list) > packet_mut);
     }
 
-    TRACE_A2DP_DECODER_I("[MCU][SYNC][SBC] dest pkt list:%d", a2dp_audio_list_length(list));
+    AUDIOPLAYERS_TRACE(0,"[MCU][SYNC][SBC] dest pkt list:%d", a2dp_audio_list_length(list));
 
     return A2DP_DECODER_NO_ERROR;
 }
@@ -1155,7 +1155,7 @@ int a2dp_audio_sbc_convert_list_to_samples(uint32_t *samples)
     list_len = a2dp_audio_list_length(list);
     *samples = SBC_LIST_SAMPLES*list_len;
 
-    TRACE_A2DP_DECODER_I("[MCU][SBC] list:%d samples:%d", list_len, *samples);
+    AUDIOPLAYERS_TRACE(0,"[MCU][SBC] list:%d samples:%d", list_len, *samples);
 
     return A2DP_DECODER_NO_ERROR;
 }

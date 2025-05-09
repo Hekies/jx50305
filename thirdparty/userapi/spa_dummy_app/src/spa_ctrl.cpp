@@ -50,7 +50,7 @@ int spa_ctrl_create(data_info_body_t * info, ext_alloc_func_t  alloc, const spa_
 
         g_spa_ctrl_st_ptr->inited = true;
     }
-    SPA_LOG_I("%s end",__func__);
+    USERAPI_TRACE(0,"%s end",__func__);
     return 0;
 }
 
@@ -90,7 +90,7 @@ int spa_ctrl_update_sens_data(unsigned char * ptr, int data_src)
         if((_debug_info->call_cnt_rcv_sens % SPA_LOG_STATISTIC_TRACE_CNT_INTERVAL_) == 0){
             _debug_info->call_tm_rcv_sens = hal_fast_sys_timer_get();
 
-            SPA_LOG_I("[Update:] %s sens rcv %d tm %d",__func__,_debug_info->call_cnt_rcv_sens,
+            USERAPI_TRACE(0,"[Update:] %s sens rcv %d tm %d",__func__,_debug_info->call_cnt_rcv_sens,
                 _debug_info->call_tm_rcv_sens);
 
             /**
@@ -107,7 +107,7 @@ int spa_ctrl_update_sens_data(unsigned char * ptr, int data_src)
         if((_debug_info->call_cnt_rcv_relay % SPA_LOG_STATISTIC_TRACE_CNT_INTERVAL_) == 0){
             _debug_info->call_tm_rcv_relay = hal_fast_sys_timer_get();
 
-            SPA_LOG_I("[Update:] %s relay rcv %d tm %d",__func__,_debug_info->call_cnt_rcv_relay,
+            USERAPI_TRACE(0,"[Update:] %s relay rcv %d tm %d",__func__,_debug_info->call_cnt_rcv_relay,
                 _debug_info->call_tm_rcv_relay);
 
             /**
@@ -164,7 +164,7 @@ int spa_ctrl_proc(unsigned char * data_ptr, int data_size, data_info_t *data_inf
         _debug_info->call_cnt_snd_relay++;
         /* relay trace info update*/
 
-        SPA_LOG_I("[Update:] %s relay snd %d tm %d",__func__,_debug_info->call_cnt_snd_relay,
+        USERAPI_TRACE(0,"[Update:] %s relay snd %d tm %d",__func__,_debug_info->call_cnt_snd_relay,
             _debug_info->call_tm_snd_relay);
 
         if((_debug_info->call_cnt_snd_relay % SPA_LOG_STATISTIC_TRACE_CNT_INTERVAL_) == 0){
@@ -182,7 +182,7 @@ int spa_ctrl_proc(unsigned char * data_ptr, int data_size, data_info_t *data_inf
         if((_debug_info->call_cnt_snd_aud % SPA_LOG_STATISTIC_TRACE_CNT_INTERVAL_) == 0){
             _debug_info->call_tm_snd_aud = hal_fast_sys_timer_get();
 
-            SPA_LOG_I("[Update:] %s audio snd %d tm %d",__func__,_debug_info->call_cnt_snd_aud,
+            USERAPI_TRACE(0,"[Update:] %s audio snd %d tm %d",__func__,_debug_info->call_cnt_snd_aud,
                  _debug_info->call_tm_snd_aud);
         }
 

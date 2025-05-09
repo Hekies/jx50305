@@ -210,13 +210,29 @@ static bool app_datapath_server_get_tx_ntf_en_by_conidx(uint8_t conidx)
 void app_datapath_server_send_data_via_notification(uint8_t conidx, uint8_t* data, uint32_t len)
 {
     uint8_t con_idx = gap_zero_based_conidx_to_ble_conidx(conidx);
-    gatts_send_notification(gap_conn_bf(con_idx), g_ble_datapath_tx_character, data, (uint16_t)len);
+
+    gatt_char_notify_t val_ntf=
+    {
+        .character = g_ble_datapath_tx_character,
+        .service = g_ble_datapath_service,
+        // To validate dummy callback
+        .dummy = (uint32_t *)(uint32_t)data[0],
+    };
+
+    gatts_send_value_notification(gap_conn_bf(con_idx), &val_ntf, data, (uint16_t)len);
 }
 
 void app_datapath_server_send_data_via_indication(uint8_t conidx, uint8_t* data, uint32_t len)
 {
     uint8_t con_idx = gap_zero_based_conidx_to_ble_conidx(conidx);
-    gatts_send_indication(gap_conn_bf(con_idx), g_ble_datapath_tx_character, data, (uint16_t)len);
+
+    gatt_char_notify_t val_ind=
+    {
+        .character = g_ble_datapath_tx_character,
+        .service = g_ble_datapath_service,
+    };
+
+    gatts_send_value_indication(gap_conn_bf(con_idx), &val_ind, data, (uint16_t)len);
 }
 
 
@@ -257,7 +273,7 @@ static void app_datapath_server_connected(uint8_t conidx, uint16_t connhdl)
         return;
     }
 
-    TRACE(0,"app datapath server connected.");
+    DEBUG_INFO(0,"app datapath server connected.");
 
     app_datapath_server_register_tx_ntf_cccd_by_conidx(conidx, true);
 
@@ -278,7 +294,7 @@ static void app_datapath_server_disconnected(uint8_t con_idx, uint16_t connhdl)
 
     if (app_datapath_server_free_con_info_by_conidx(conidx) == BT_STS_SUCCESS)
     {
-        TRACE(0,"app datapath server dis-connected.");
+        DEBUG_INFO(0,"app datapath server dis-connected.");
 
         tx_done_callback = NULL;
     }
@@ -312,8 +328,10 @@ static void app_datapath_server_tx_ccc_changed(uint8_t con_idx, uint16_t connhdl
     }
 }
 
-static void app_datapath_server_tx_data_sent(uint8_t con_idx, uint16_t connhdl)
+static void app_datapath_server_tx_data_sent(uint8_t con_idx, uint16_t connhdl, const uint32_t *dummy)
 {
+    DEBUG_INFO(0, "%s dummy = %d", __func__, (uint32_t)dummy);
+
     if (NULL != tx_done_callback)
     {
         tx_done_callback();
@@ -341,7 +359,7 @@ static void app_datapath_server_rx_data_received(uint8_t con_idx, uint16_t connh
         app_datapath_server_send_data_via_notification(conidx, (uint8_t *)data, len);
     }
 
-    TRACE(2,"%s length %d", __func__, len);
+    DEBUG_INFO(2,"%s length %d", __func__, len);
 
     uint8_t cmd = *data;
 
@@ -373,17 +391,17 @@ static void app_datapath_server_rx_data_received(uint8_t con_idx, uint16_t connh
 static void app_datapath_server_read_latest_cmd_received(uint8_t conidx, uint16_t connhdl, uint32_t token)
 {
     uint8_t latest_cmd = app_datapath_server_get_latest_recv_cmd_by_conidx(conidx);
-    gatts_send_defer_read_rsp(connhdl, token, 0, (uint8_t *)&latest_cmd, sizeof(latest_cmd));
+    gatts_send_read_rsp(connhdl, token, 0, (uint8_t *)&latest_cmd, sizeof(latest_cmd));
 }
 
 static void ble_datapath_send_desc_read_response(uint16_t connhdl, uint32_t token, bool is_tx_desc)
 {
     uint8_t *buf = is_tx_desc ? (uint8_t *)custom_tx_desc : (uint8_t *)custom_rx_desc;
     uint16_t size = is_tx_desc ? sizeof(custom_tx_desc) : sizeof(custom_rx_desc);
-    gatts_send_defer_read_rsp(connhdl, token, 0, buf, size);
+    gatts_send_read_rsp(connhdl, token, 0, buf, size);
 }
 
-static int ble_datapath_server_callback(gatt_svc_t *svc, gatt_server_event_t event, gatt_server_callback_param_t param)
+static bool ble_datapath_server_callback(gatt_svc_t *svc, gatt_server_event_t event, gatt_server_callback_param_t param)
 {
     uint8_t conidx = gap_zero_based_conidx(svc->con_idx);
 
@@ -398,8 +416,8 @@ static int ble_datapath_server_callback(gatt_svc_t *svc, gatt_server_event_t eve
             }
             app_datapath_server_rx_data_received(svc->con_idx, svc->connhdl, p->value, p->value_len);
             // Here for validate async call write rsp
-            bt_thread_call_func_3(gatts_send_defer_write_rsp, bt_fixed_param(svc->connhdl),
-                                                                bt_fixed_param(p->ctx->token),
+            bt_thread_call_func_3(gatts_send_write_rsp, bt_fixed_param(svc->connhdl),
+                                                                bt_fixed_param(p->token),
                                                                 bt_fixed_param(0));
             return true;
         }
@@ -415,7 +433,7 @@ static int ble_datapath_server_callback(gatt_svc_t *svc, gatt_server_event_t eve
             bt_thread_call_func_3(app_datapath_server_read_latest_cmd_received,
                                                                 bt_fixed_param(conidx),
                                                                 bt_fixed_param(svc->connhdl),
-                                                                bt_fixed_param(p->ctx->token));
+                                                                bt_fixed_param(p->token));
             return true;
         }
         case GATT_SERV_EVENT_DESC_WRITE:
@@ -429,15 +447,16 @@ static int ble_datapath_server_callback(gatt_svc_t *svc, gatt_server_event_t eve
             }
             app_datapath_server_tx_ccc_changed(svc->con_idx, svc->connhdl, notify_enabled);
             // Here for validate async call write rsp
-            bt_thread_call_func_3(gatts_send_defer_write_rsp, bt_fixed_param(svc->connhdl),
-                                                                bt_fixed_param(p->ctx->token),
+            bt_thread_call_func_3(gatts_send_write_rsp, bt_fixed_param(svc->connhdl),
+                                                                bt_fixed_param(p->token),
                                                                 bt_fixed_param(0));
             return true;
         }
         case GATT_SERV_EVENT_NTF_TX_DONE:
         case GATT_SERV_EVENT_INDICATE_CFM:
         {
-            app_datapath_server_tx_data_sent(svc->con_idx, svc->connhdl);
+            gatt_server_indicate_cfm_t *p = param.confirm;
+            app_datapath_server_tx_data_sent(svc->con_idx, svc->connhdl, p->dummy);
             break;
         }
         case GATT_SERV_EVENT_MTU_CHANGED:
@@ -459,7 +478,7 @@ static int ble_datapath_server_callback(gatt_svc_t *svc, gatt_server_event_t eve
             {
                 uint16_t cccd_config = co_host_to_uint16_le(
                 app_datapath_server_get_tx_ntf_en_by_conidx(conidx) ? 0x0001 : 0x0000);
-                gatts_write_read_rsp_data(p->ctx, (uint8_t *)&cccd_config, sizeof(cccd_config));
+                gatts_send_read_rsp(p->conn->connhdl, p->token, 0, (uint8_t *)&cccd_config, sizeof(cccd_config));
                 return true;
             }
 
@@ -467,7 +486,7 @@ static int ble_datapath_server_callback(gatt_svc_t *svc, gatt_server_event_t eve
             // Here for validate async call read rsp
             bt_thread_call_func_3(ble_datapath_send_desc_read_response,
                                                         bt_fixed_param(svc->connhdl),
-                                                        bt_fixed_param(p->ctx->token),
+                                                        bt_fixed_param(p->token),
                                                         bt_fixed_param(is_tx_desc));
             return true;
         }
@@ -533,7 +552,7 @@ uint32_t ble_datapath_save_ctx(uint8_t conidx, uint8_t *buf, uint32_t buf_len)
     uint16_t offset = 0;
     uint8_t idx = 0;
 
-    TRACE(1, "%s conidx:%d", __func__, conidx);
+    DEBUG_INFO(1, "%s conidx:%d", __func__, conidx);
 
     if (conidx >= BLE_CONNECTION_MAX)
     {
@@ -542,7 +561,7 @@ uint32_t ble_datapath_save_ctx(uint8_t conidx, uint8_t *buf, uint32_t buf_len)
 
     if (buf_len < sizeof(uint8_t))
     {
-        TRACE(1, "%s no more ctx buf:%d", __func__, buf_len);
+        DEBUG_INFO(1, "%s no more ctx buf:%d", __func__, buf_len);
         return offset;
     }
 
@@ -585,7 +604,7 @@ uint32_t ble_datapath_restore_ctx(uint8_t conidx, uint8_t *buf, uint32_t buf_len
     uint8_t cmd_code = 0;
     uint8_t con_idx = 0;
 
-    TRACE(1, "%s conidx:%d", __func__, conidx);
+    DEBUG_INFO(1, "%s conidx:%d", __func__, conidx);
 
     if (conidx >= BLE_CONNECTION_MAX)
     {
@@ -594,7 +613,7 @@ uint32_t ble_datapath_restore_ctx(uint8_t conidx, uint8_t *buf, uint32_t buf_len
 
     if (buf_len < sizeof(uint8_t))
     {
-        TRACE(1, "%s no more ctx buf:%d", __func__, buf_len);
+        DEBUG_INFO(1, "%s no more ctx buf:%d", __func__, buf_len);
         return offset;
     }
 
@@ -657,5 +676,4 @@ void app_datapath_server_send_data_via_notification_for_app(uint8_t conidx, uint
     // gatts_send_notification(gap_conn_bf(conidx), g_ble_datapath_tx_character, data, (uint16_t)len);
 }
 #endif
-
 #endif /* CFG_APP_DATAPATH_SERVER */

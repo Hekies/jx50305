@@ -23,7 +23,6 @@
 #include "bluetooth_bt_api.h"
 #include "btapp.h"
 #include "app_tws_ibrt.h"
-#include "app_tws_ibrt_conn.h"
 #include "app_ibrt_middleware.h"
 #include "app_user.h"
 #include "app_ui_api.h"

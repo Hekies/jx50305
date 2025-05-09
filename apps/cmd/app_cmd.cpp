@@ -22,12 +22,10 @@
 #include "hal_cmd.h"
 #include "hal_trace.h"
 #include "audio_process.h"
-
-#define APP_CMD_TRACE(s,...) TRACE(s, ##__VA_ARGS__)
 	
 int cmd_event_process(hal_cmd_rx_status_t status)
 {
-	APP_CMD_TRACE(1,"%s",__func__);
+	CMD_TRACE(1,"%s",__func__);
     APP_MESSAGE_BLOCK msg;
     msg.mod_id = APP_MODULE_CMD;
 #if defined(USE_BASIC_THREADS)
@@ -48,7 +46,7 @@ static int app_cmd_handle_process(APP_MESSAGE_BODY *msg_body)
 
 void app_cmd_open(void)
 {
-	APP_CMD_TRACE(1,"%s",__func__);
+	CMD_TRACE(1,"%s",__func__);
 
     app_set_threadhandle(APP_MODULE_CMD, app_cmd_handle_process);
 	hal_cmd_set_callback(cmd_event_process);
@@ -58,7 +56,7 @@ void app_cmd_open(void)
 
 void app_cmd_close(void)
 {
-	APP_CMD_TRACE(1,"%s",__func__);
+	CMD_TRACE(1,"%s",__func__);
     hal_cmd_close();
     app_set_threadhandle(APP_MODULE_CMD, NULL);
     return;

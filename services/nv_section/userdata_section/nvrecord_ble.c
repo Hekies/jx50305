@@ -35,15 +35,9 @@
 #include "bes_aob_api.h"
 #endif
 
-#define ble_nv_debug
-#ifdef ble_nv_debug
-#define ble_trace TRACE
-#else
-#define ble_trace
+#ifdef FINDMY_ENABLED
+#include "findmy.h"
 #endif
-
-#define CRASH_DUMP_DEBUG_TRACE(attr, str, ...)  \
-    TRACE(((attr) | TR_ATTR_NO_ID), str, ##__VA_ARGS__)
 
 extern void srand (unsigned int seed);
 extern int rand(void);
@@ -57,13 +51,13 @@ uint8_t* nvrecord_find_arbitrary_peer_ble_device_address(void)
 
     if(NULL == find_ptr)
     {
-        ble_trace(1, "%s", __func__);
+        NV_SECTION_TRACE(1, "%s", __func__);
         return NULL;
     }
 
     if (0 == find_ptr->saved_list_num)
     {
-        TRACE(3,"%s Find Failed, ptr:%x, list_num:%d", __func__, (uint32_t)find_ptr, find_ptr->saved_list_num);
+        NV_SECTION_TRACE(3,"%s Find Failed, ptr:%x, list_num:%d", __func__, (uint32_t)find_ptr, find_ptr->saved_list_num);
         return NULL;
     }
 
@@ -73,7 +67,7 @@ uint8_t* nvrecord_find_arbitrary_peer_ble_device_address(void)
         //find a arbitrary peer device address that is different from local device address in nvrecord.
         if (memcmp(find_ptr->ble_nv[find_index].pairingInfo.peer_addr.addr, find_ptr->self_info.ble_addr, BLE_ADDR_SIZE))
         {
-            ble_trace(2,"%s Find Device Successfully", __func__);
+            NV_SECTION_TRACE(2,"%s Find Device Successfully", __func__);
             bleDeviecAddress = find_ptr->ble_nv[find_index].pairingInfo.peer_addr.addr;
             break;
         }
@@ -130,7 +124,7 @@ static uint8_t blerec_specific_value_prepare(const BleDevicePairingInfo *param_r
     NV_RECORD_PAIRED_BLE_DEV_INFO_T *dest_ptr;
 
     dest_ptr = nvrecord_ble_p;
-    TRACE(3,"%s start search addr %p  list_num=%d", __func__, dest_ptr, dest_ptr->saved_list_num);
+    NV_SECTION_TRACE(3,"%s start search addr %p  list_num=%d", __func__, dest_ptr, dest_ptr->saved_list_num);
 
     if (dest_ptr->saved_list_num > 0)
     {
@@ -140,7 +134,7 @@ static uint8_t blerec_specific_value_prepare(const BleDevicePairingInfo *param_r
             {
                 if (!memcmp(( uint8_t * )param_rec, ( uint8_t * )&dest_ptr->ble_nv[i].pairingInfo, sizeof(BleDevicePairingInfo)))
                 {
-                    ble_trace(0,"The new coming BLE device info is the same as the recorded.");
+                    NV_SECTION_TRACE(0,"The new coming BLE device info is the same as the recorded.");
                     return NV_BLE_DONT_UPDATE;
                 }
                 uint32_t lock = nv_record_pre_write_operation();
@@ -260,6 +254,36 @@ bool nv_record_get_ble_pairing_info_through_list_index(uint8_t listIndex, BleDev
     memcpy(blePairInfo, &(nvrecord_ble_p->ble_nv[listIndex].pairingInfo), sizeof(BleDevicePairingInfo));
 
     return true;
+}
+
+bool nv_record_update_ltk_through_addr(uint8_t *pBdAddr, uint8_t *ltk)
+{
+    if (NULL == pBdAddr || NULL == ltk)
+    {
+        NV_SECTION_TRACE(0, "%s Bad input !!!", __func__);
+        return false;
+    }
+    uint8_t nv_ble_list_num = nvrecord_ble_p->saved_list_num;
+    if (0 == nv_ble_list_num)
+    {
+        NV_SECTION_TRACE(0, "%s Record is NULL !!!", __func__);
+        return false;
+    }
+    for (uint8_t i = 0; i < nv_ble_list_num; ++i)
+    {
+        if (!memcmp(nvrecord_ble_p->ble_nv[i].pairingInfo.peer_addr.addr, pBdAddr, BLE_ADDR_SIZE))
+        {
+            uint32_t lock = nv_record_pre_write_operation();
+            memcpy(nvrecord_ble_p->ble_nv[i].pairingInfo.LTK, ltk, BLE_LTK_SIZE);
+            nv_record_post_write_operation(lock);
+            nv_record_update_runtime_userdata();
+            nv_record_execute_async_flush();
+            nv_recored_blerec_dump();
+            return true;
+        }
+    }
+    NV_SECTION_TRACE(0, "%s No such record !!!", __func__);
+    return false;
 }
 
 void nv_record_blerec_get_local_irk(uint8_t *pIrk)
@@ -412,19 +436,19 @@ void nv_recored_blerec_dump()
 {
     for (uint8_t k = 0; k < nvrecord_ble_p->saved_list_num; k++)
     {
-        TRACE(0,"=========================================");
-        TRACE(1,"Num %d BLE record:", k);
-        TRACE(0,"BLE addr:");
-        DUMP8("%02x ", ( uint8_t * )nvrecord_ble_p->ble_nv[k].pairingInfo.peer_addr.addr, BT_ADDR_OUTPUT_PRINT_NUM);
-        TRACE(1,"BLE addr type %d", nvrecord_ble_p->ble_nv[k].pairingInfo.peer_addr.addr_type);
-        TRACE(0,"BLE bond bf %02x enc_key_size %d", nvrecord_ble_p->ble_nv[k].pairingInfo.bond_info_bf,
+        NV_SECTION_TRACE(0,"=========================================");
+        NV_SECTION_TRACE(1,"Num %d BLE record:", k);
+        NV_SECTION_TRACE(0,"BLE addr:");
+        NV_SECTION_DUMP8("%02x ", ( uint8_t * )nvrecord_ble_p->ble_nv[k].pairingInfo.peer_addr.addr, BT_ADDR_OUTPUT_PRINT_NUM);
+        NV_SECTION_TRACE(1,"BLE addr type %d", nvrecord_ble_p->ble_nv[k].pairingInfo.peer_addr.addr_type);
+        NV_SECTION_TRACE(0,"BLE bond bf %02x enc_key_size %d", nvrecord_ble_p->ble_nv[k].pairingInfo.bond_info_bf,
               nvrecord_ble_p->ble_nv[k].pairingInfo.enc_key_size);
-        TRACE(1,"NV EDIV %d and random is:", nvrecord_ble_p->ble_nv[k].pairingInfo.EDIV);
-        DUMP8("%02x ", ( uint8_t * )nvrecord_ble_p->ble_nv[k].pairingInfo.RANDOM, BLE_ENC_RANDOM_SIZE);
-        TRACE(0,"NV LTK:");
-        DUMP8("%02x ", ( uint8_t * )nvrecord_ble_p->ble_nv[k].pairingInfo.LTK, BLE_LTK_SIZE);
-        TRACE(0,"NV irk:");
-        DUMP8("%02x ", ( uint8_t * )nvrecord_ble_p->ble_nv[k].pairingInfo.IRK, BLE_IRK_SIZE);
+        NV_SECTION_TRACE(1,"NV EDIV %d and random is:", nvrecord_ble_p->ble_nv[k].pairingInfo.EDIV);
+        NV_SECTION_DUMP8("%02x ", ( uint8_t * )nvrecord_ble_p->ble_nv[k].pairingInfo.RANDOM, BLE_ENC_RANDOM_SIZE);
+        NV_SECTION_TRACE(0,"NV LTK:");
+        NV_SECTION_DUMP8("%02x ", ( uint8_t * )nvrecord_ble_p->ble_nv[k].pairingInfo.LTK, BLE_LTK_SIZE);
+        NV_SECTION_TRACE(0,"NV irk:");
+        NV_SECTION_DUMP8("%02x ", ( uint8_t * )nvrecord_ble_p->ble_nv[k].pairingInfo.IRK, BLE_IRK_SIZE);
     }
 }
 
@@ -530,7 +554,7 @@ int nv_record_ble_gatt_cache_add(const BLE_ADDR_INFO_T *p_addr, uint8_t cache_se
         {
             // This call store service character cache
             found->client_cache = *((gattc_client_cache_t *)client_cache);
-            TRACE(3,"%s add ble gatt cache success, seq:%d index:%d, list_num:%d",
+            NV_SECTION_TRACE(3,"%s add ble gatt cache success, seq:%d index:%d, list_num:%d",
                                             __func__, cache_seq, i, BLE_GATT_CACHE_NUM);
         }
     }
@@ -570,7 +594,7 @@ int nv_record_ble_gatt_cache_del(const BLE_ADDR_INFO_T *p_addr)
 
     if (found != NULL)
     {
-        TRACE(3,"%s del ble gatt cache success, index:%d, list_num:%d", __func__,
+        NV_SECTION_TRACE(3,"%s del ble gatt cache success, index:%d, list_num:%d", __func__,
                                                         i, BLE_GATT_CACHE_NUM);
         memset(found, 0, sizeof(*found));
     }
@@ -622,7 +646,7 @@ int nv_record_ble_server_cache_add(const BLE_ADDR_INFO_T *p_addr, const void *se
 
         if (!memcmp(&paired_info->peer_addr, p_addr, sizeof(BLE_ADDR_INFO_T)))
         {
-            TRACE(3,"%s add ble server cache success, index:%d, list_num:%d", __func__,
+            NV_SECTION_TRACE(3,"%s add ble server cache success, index:%d, list_num:%d", __func__,
                                                         num, nvrecord_ble_p->saved_list_num);
             paired_info->server_cache = *(gattc_server_cache_t *)server_cache;
             break;
@@ -655,7 +679,7 @@ int nv_record_ble_server_cache_del(const BLE_ADDR_INFO_T *p_addr)
 
         if (!memcmp(&paired_info->peer_addr, p_addr, sizeof(BLE_ADDR_INFO_T)))
         {
-            TRACE(3,"%s del ble server cache success, index:%d, list_num:%d", __func__,
+            NV_SECTION_TRACE(3,"%s del ble server cache success, index:%d, list_num:%d", __func__,
                                                         num, nvrecord_ble_p->saved_list_num);
             paired_info->server_cache = empty_cache;
             break;
@@ -695,7 +719,7 @@ int nv_record_blerec_add(const BleDevicePairingInfo *param_rec)
 
         nv_record_update_runtime_userdata();
         // nv_record_execute_async_flush();
-        TRACE(2,"%s CURRENT BLE LIST NUM=%d", __func__, nvrecord_ble_p->saved_list_num);
+        NV_SECTION_TRACE(2,"%s CURRENT BLE LIST NUM=%d", __func__, nvrecord_ble_p->saved_list_num);
     }
 
 #ifdef ble_nv_debug
@@ -731,16 +755,17 @@ bool nv_record_ble_record_find_ltk(uint8_t *pBdAddr, uint8_t *ltk, uint16_t ediv
 {
     NV_RECORD_PAIRED_BLE_DEV_INFO_T *find_ptr = nvrecord_ble_p;
     uint8_t *pFoundLtk = NULL;
+    bool ret = false;
 
     if(NULL == find_ptr)
     {
-        ble_trace(1, "%s", __func__);
+        NV_SECTION_TRACE(1, "%s", __func__);
         return false;
     }
 
     if (0 == find_ptr->saved_list_num)
     {
-        TRACE(3,"%s find LTK failed, ptr:%p, list_num:%d", __func__,
+        NV_SECTION_TRACE(3,"%s find LTK failed, ptr:%p, list_num:%d", __func__,
             find_ptr, find_ptr->saved_list_num);
         return false;
     }
@@ -758,14 +783,26 @@ bool nv_record_ble_record_find_ltk(uint8_t *pBdAddr, uint8_t *ltk, uint16_t ediv
             }
 
             if (pFoundLtk != NULL) {
-                ble_trace(2,"%s FIND LTK IN NV SUCCESS", __func__);
-                DUMP8("%02x ", pFoundLtk, BLE_LTK_SIZE);
-                memcpy(ltk, pFoundLtk, BLE_LTK_SIZE);
-                return true;
+                break;
             }
         }
     }
-    return false;
+
+#ifdef FINDMY_ENABLED
+    if (pFoundLtk == NULL && ediv == 0)
+    {
+        pFoundLtk = findmy_get_curr_ltk();
+    }
+#endif
+
+    if (pFoundLtk != NULL) {
+        NV_SECTION_TRACE(2,"%s FIND LTK IN NV SUCCESS", __func__);
+        NV_SECTION_DUMP8("%02x ", pFoundLtk, BLE_LTK_SIZE);
+        memcpy(ltk, pFoundLtk, BLE_LTK_SIZE);
+        ret = true;
+    }
+
+    return ret;
 }
 
 uint8_t *nv_record_ble_record_find_device_security_info_through_static_bd_addr(uint8_t* pBdAddr)
@@ -774,13 +811,13 @@ uint8_t *nv_record_ble_record_find_device_security_info_through_static_bd_addr(u
 
     if(NULL == find_ptr)
     {
-        ble_trace(1, "%s", __func__);
+        NV_SECTION_TRACE(1, "%s", __func__);
         return NULL;
     }
 
     if (0 == find_ptr->saved_list_num)
     {
-        TRACE(3,"%s Find Failed, ptr:%x, list_num:%d", __func__, (uint32_t)find_ptr, find_ptr->saved_list_num);
+        NV_SECTION_TRACE(3,"%s Find Failed, ptr:%x, list_num:%d", __func__, (uint32_t)find_ptr, find_ptr->saved_list_num);
         return NULL;
     }
 
@@ -789,7 +826,7 @@ uint8_t *nv_record_ble_record_find_device_security_info_through_static_bd_addr(u
     {
         if (!memcmp(find_ptr->ble_nv[find_index].pairingInfo.peer_addr.addr, pBdAddr, BLE_ADDR_SIZE))
         {
-            ble_trace(2,"%s Find Successfully %p", __func__, find_ptr->ble_nv[find_index].pairingInfo.LTK);
+            NV_SECTION_TRACE(2,"%s Find Successfully %p", __func__, find_ptr->ble_nv[find_index].pairingInfo.LTK);
             deviecSecurityInfo = &(find_ptr->ble_nv[find_index].pairingInfo);
         }
     }
@@ -821,19 +858,19 @@ bool nv_record_ble_read_addr_resolv_supp_via_bdaddr(uint8_t *pBdAddr, bool *issu
 
     if ((!find_ptr) || (0 == find_ptr->saved_list_num)) //BES intentional code.
     {
-        TRACE(3, "%s find data failed, ptr:%p", __func__, find_ptr);
+        NV_SECTION_TRACE(3, "%s find data failed, ptr:%p", __func__, find_ptr);
         return false;
     }
 
-    ble_trace(2,"%s,ptr=%p,num=%d", __func__, find_ptr, find_ptr->saved_list_num);
-    DUMP8("%02x ", pBdAddr, BLE_ADDR_SIZE);
+    NV_SECTION_TRACE(2,"%s,ptr=%p,num=%d", __func__, find_ptr, find_ptr->saved_list_num);
+    NV_SECTION_DUMP8("%02x ", pBdAddr, BLE_ADDR_SIZE);
 
     for (uint8_t find_index = 0; find_index < find_ptr->saved_list_num; find_index++)
     {
         if (!memcmp(find_ptr->ble_nv[find_index].pairingInfo.peer_addr.addr, pBdAddr, BLE_ADDR_SIZE))
         {
            *issupport = get_bit(find_ptr->ble_nv[find_index].pairingInfo.bond_info_bf, BONDED_WITH_IRK_DISTRIBUTED);
-            ble_trace(2,"%s READ ADDR_RESOLV_SUPP IN NV SUCCESS support:%d", __func__, *issupport);
+            NV_SECTION_TRACE(2,"%s READ ADDR_RESOLV_SUPP IN NV SUCCESS support:%d", __func__, *issupport);
             return true;
         }
     }
@@ -847,12 +884,12 @@ bool nv_record_ble_write_addr_resolv_supp_via_bdaddr(uint8_t *pBdAddr, bool issu
 
     if ((NULL == find_ptr) || (0 == find_ptr->saved_list_num))  //BES intentional code.
     {
-        TRACE(3,"%s find data failed, ptr:%p", __func__, find_ptr);
+        NV_SECTION_TRACE(3,"%s find data failed, ptr:%p", __func__, find_ptr);
         return false;
     }
 
-    ble_trace(2,"%s,ptr=%p,num=%d,issupport=%d", __func__, find_ptr, find_ptr->saved_list_num, issupport);
-    DUMP8("%02x ", pBdAddr, BLE_ADDR_SIZE);
+    NV_SECTION_TRACE(2,"%s,ptr=%p,num=%d,issupport=%d", __func__, find_ptr, find_ptr->saved_list_num, issupport);
+    NV_SECTION_DUMP8("%02x ", pBdAddr, BLE_ADDR_SIZE);
 
     for (uint8_t find_index = 0; find_index < find_ptr->saved_list_num; find_index++)
     {
@@ -869,7 +906,7 @@ bool nv_record_ble_write_addr_resolv_supp_via_bdaddr(uint8_t *pBdAddr, bool issu
                 clr_bit(find_ptr->ble_nv[find_index].pairingInfo.bond_info_bf, BONDED_WITH_IRK_DISTRIBUTED);
             }
             nv_record_post_write_operation(lock);
-            ble_trace(2,"%s WRITE ADDR_RESOLV_SUPP IN NV SUCCESS support:%d", __func__, issupport);
+            NV_SECTION_TRACE(2,"%s WRITE ADDR_RESOLV_SUPP IN NV SUCCESS support:%d", __func__, issupport);
             // nv_record_execute_async_flush();
             return true;
         }
@@ -884,7 +921,7 @@ bool nv_record_ble_read_volume_via_bdaddr(uint8_t *pBdAddr, uint8_t *vol)
 
     if ((!find_ptr) || (0 == find_ptr->saved_list_num))
     {
-        TRACE(3, "%s find data failed, ptr:%p", __func__, find_ptr);
+        NV_SECTION_TRACE(3, "%s find data failed, ptr:%p", __func__, find_ptr);
         return false;
     }
 
@@ -893,7 +930,7 @@ bool nv_record_ble_read_volume_via_bdaddr(uint8_t *pBdAddr, uint8_t *vol)
         if (!memcmp(find_ptr->ble_nv[find_index].pairingInfo.peer_addr.addr, pBdAddr, BLE_ADDR_SIZE))
         {
             *vol = find_ptr->ble_nv[find_index].volume;
-            ble_trace(2,"%s READ VOLUME IN NV SUCCESS vol:%d", __func__, *vol);
+            NV_SECTION_TRACE(2,"%s READ VOLUME IN NV SUCCESS vol:%d", __func__, *vol);
             return true;
         }
     }
@@ -907,7 +944,7 @@ bool nv_record_ble_write_volume_via_bdaddr(uint8_t *pBdAddr, uint8_t vol)
 
     if ((NULL == find_ptr) || (0 == find_ptr->saved_list_num))
     {
-        TRACE(3,"%s find data failed, ptr:%p", __func__, find_ptr);
+        NV_SECTION_TRACE(3,"%s find data failed, ptr:%p", __func__, find_ptr);
         return false;
     }
 
@@ -917,7 +954,7 @@ bool nv_record_ble_write_volume_via_bdaddr(uint8_t *pBdAddr, uint8_t vol)
         {
             uint32_t lock = nv_record_pre_write_operation();
             find_ptr->ble_nv[find_index].volume = vol;
-            ble_trace(2,"%s WRITE VOLUME IN NV SUCCESS vol:%d", __func__, vol);
+            NV_SECTION_TRACE(2,"%s WRITE VOLUME IN NV SUCCESS vol:%d", __func__, vol);
 
             nv_record_post_write_operation(lock);
 #ifndef FPGA
@@ -1002,8 +1039,8 @@ void nv_record_ble_delete_all_entry(void)
 #ifdef TWS_SYSTEM_ENABLED
 static bool tws_use_same_ble_addr(uint8_t *peer_ble_addr)
 {
-    TRACE(1,"[%s] peer addr:", __func__);
-    DUMP8("%x ", peer_ble_addr, BTIF_BD_ADDR_SIZE);
+    NV_SECTION_TRACE(1,"[%s] peer addr:", __func__);
+    NV_SECTION_DUMP8("%x ", peer_ble_addr, BTIF_BD_ADDR_SIZE);
 
     NV_EXTENSION_RECORD_T *pNvExtRec = nv_record_get_extension_entry_ptr();
 
@@ -1030,7 +1067,7 @@ void nv_record_extension_update_tws_ble_info(NV_RECORD_PAIRED_BLE_DEV_INFO_T *in
     {
         if (memcmp(&pNvExtRec->ble_pair_info.self_info, &info->self_info, sizeof(BLE_BASIC_INFO_T)))
         {
-            TRACE(0,"save the peer ble info to self_info");
+            NV_SECTION_TRACE(0,"save the peer ble info to self_info");
 
             memcpy(&pNvExtRec->ble_pair_info.self_info, &info->self_info, sizeof(BLE_BASIC_INFO_T));
             nv_record_extension_update();
@@ -1040,7 +1077,7 @@ void nv_record_extension_update_tws_ble_info(NV_RECORD_PAIRED_BLE_DEV_INFO_T *in
 
     if (memcmp(&pNvExtRec->tws_info.ble_info, &info->self_info, sizeof(BLE_BASIC_INFO_T)))
     {
-        TRACE(0,"save the peer ble info to tws_info");
+        NV_SECTION_TRACE(0,"save the peer ble info to tws_info");
 
         memcpy(&pNvExtRec->tws_info.ble_info, &info->self_info, sizeof(BLE_BASIC_INFO_T));
         nv_record_extension_update();
@@ -1055,15 +1092,15 @@ void nv_record_extension_update_tws_ble_info(NV_RECORD_PAIRED_BLE_DEV_INFO_T *in
         nv_record_flash_flush();
     }
 
-    TRACE(0,"peer addr:");
-    DUMP8("0x%02x ", pNvExtRec->tws_info.ble_info.ble_addr,BTIF_BD_ADDR_SIZE);
-    TRACE(0,"peer irk");
-    DUMP8("0x%02x ", pNvExtRec->tws_info.ble_info.ble_irk, BLE_IRK_SIZE);
+    NV_SECTION_TRACE(0,"peer addr:");
+    NV_SECTION_DUMP8("0x%02x ", pNvExtRec->tws_info.ble_info.ble_addr,BTIF_BD_ADDR_SIZE);
+    NV_SECTION_TRACE(0,"peer irk");
+    NV_SECTION_DUMP8("0x%02x ", pNvExtRec->tws_info.ble_info.ble_irk, BLE_IRK_SIZE);
 }
 
 void nv_record_tws_exchange_ble_info(void)
 {
-    TRACE(1,"[%s]+++", __func__);
+    NV_SECTION_TRACE(1,"[%s]+++", __func__);
 #ifdef FPGA
     return;
 #endif
@@ -1077,13 +1114,13 @@ void nv_record_tws_exchange_ble_info(void)
 
     if (tws_use_same_ble_addr(pNvExtRec->tws_info.ble_info.ble_addr))
     {
-        TRACE(0,"tws use same ble addr");
+        NV_SECTION_TRACE(0,"tws use same ble addr");
         return;
     }
 
     if (!memcmp(pNvExtRec->tws_info.ble_info.ble_addr, INVALID_ADDR, BTIF_BD_ADDR_SIZE))
     {
-        TRACE(0,"don't have tws ble addr");
+        NV_SECTION_TRACE(0,"don't have tws ble addr");
         return;
     }
 
@@ -1095,16 +1132,16 @@ void nv_record_tws_exchange_ble_info(void)
     memcpy(temp_ble_irk, pNvExtRec->ble_pair_info.self_info.ble_irk, BLE_IRK_SIZE);
     memcpy(pNvExtRec->ble_pair_info.self_info.ble_irk, pNvExtRec->tws_info.ble_info.ble_irk, BLE_IRK_SIZE);
     memcpy(pNvExtRec->tws_info.ble_info.ble_irk, temp_ble_irk, BLE_IRK_SIZE);
-    TRACE(0,"current local ble irk:");
-    DUMP8("0x%02x ", pNvExtRec->ble_pair_info.self_info.ble_irk, BLE_IRK_SIZE);
+    NV_SECTION_TRACE(0,"current local ble irk:");
+    NV_SECTION_DUMP8("0x%02x ", pNvExtRec->ble_pair_info.self_info.ble_irk, BLE_IRK_SIZE);
 #else
     uint8_t temp_ble_addr[BTIF_BD_ADDR_SIZE];
     memcpy(temp_ble_addr, pNvExtRec->ble_pair_info.self_info.ble_addr, BTIF_BD_ADDR_SIZE);
     memcpy(pNvExtRec->ble_pair_info.self_info.ble_addr, pNvExtRec->tws_info.ble_info.ble_addr, BTIF_BD_ADDR_SIZE);
     memcpy(pNvExtRec->tws_info.ble_info.ble_addr, temp_ble_addr, BTIF_BD_ADDR_SIZE);
     memcpy(bt_get_ble_local_address(), pNvExtRec->ble_pair_info.self_info.ble_addr, BTIF_BD_ADDR_SIZE);
-    TRACE(0,"current local ble addr:");
-    DUMP8("0x%02x ", pNvExtRec->ble_pair_info.self_info.ble_addr, BTIF_BD_ADDR_SIZE);
+    NV_SECTION_TRACE(0,"current local ble addr:");
+    NV_SECTION_DUMP8("0x%02x ", pNvExtRec->ble_pair_info.self_info.ble_addr, BTIF_BD_ADDR_SIZE);
 
     bt_set_ble_local_address(pNvExtRec->ble_pair_info.self_info.ble_addr);
 #endif
@@ -1114,18 +1151,18 @@ void nv_record_tws_exchange_ble_info(void)
     /// enable the MPU protection after the write operation
     nv_record_post_write_operation(lock);
 
-    TRACE(1,"[%s]---", __func__);
+    NV_SECTION_TRACE(1,"[%s]---", __func__);
 }
 
 uint8_t *nv_record_tws_get_self_ble_info(void)
 {
-    TRACE(1,"[%s]+++", __func__);
+    NV_SECTION_TRACE(1,"[%s]+++", __func__);
     NV_EXTENSION_RECORD_T *pNvExtRec = nv_record_get_extension_entry_ptr();
 
-    TRACE(0,"current local ble addr:");
-    DUMP8("0x%02x ", pNvExtRec->ble_pair_info.self_info.ble_addr, BTIF_BD_ADDR_SIZE);
+    NV_SECTION_TRACE(0,"current local ble addr:");
+    NV_SECTION_DUMP8("0x%02x ", pNvExtRec->ble_pair_info.self_info.ble_addr, BTIF_BD_ADDR_SIZE);
 
-    TRACE(1,"[%s]---", __func__);
+    NV_SECTION_TRACE(1,"[%s]---", __func__);
     return pNvExtRec->ble_pair_info.self_info.ble_addr;
 }
 #endif
@@ -1149,8 +1186,8 @@ static void function_h6_calc_linkKey(uint8_t *ilk, uint8_t *pBdAddr) //BR/EDR li
         tmpLinkKey[i] = LinkKey[LINKKEYLEN - (i + 1)];
     }
 
-    TRACE(0, "tmpLinkKey:");
-    DUMP8("%02x ", ( uint8_t * )tmpLinkKey, 16);
+    NV_SECTION_TRACE(0, "tmpLinkKey:");
+    NV_SECTION_DUMP8("%02x ", ( uint8_t * )tmpLinkKey, 16);
 
     btif_device_record_t record;
     bt_status_t status = BT_STS_FAILED;
@@ -1160,7 +1197,7 @@ static void function_h6_calc_linkKey(uint8_t *ilk, uint8_t *pBdAddr) //BR/EDR li
 
     status = ddbif_add_record(&record);
     if (status != BT_STS_SUCCESS) {
-        TRACE(0, "save link key fail");
+        NV_SECTION_TRACE(0, "save link key fail");
     }
     else
     {
@@ -1180,8 +1217,8 @@ static void function_calc_ilk(uint8_t *ltk, uint8_t *ilk, bool ct2)
         tmpLtk[i]  = ltk[BLE_LTK_SIZE - (i + 1)];
     }
 
-    TRACE(1, "%s,CT2:%d, tmpLtk:", __func__, ct2);
-    DUMP8("%02x ", (uint8_t *)tmpLtk, BLE_LTK_SIZE);
+    NV_SECTION_TRACE(1, "%s,CT2:%d, tmpLtk:", __func__, ct2);
+    NV_SECTION_DUMP8("%02x ", (uint8_t *)tmpLtk, BLE_LTK_SIZE);
 
     if (ct2) {
         // both devices set CT2 = 1, ILK = h7(SALT,LTK)
@@ -1219,11 +1256,11 @@ void nv_record_bleaudio_init(void)
         nvrecord_bleaudio_p = &(nvrecord_extension_p->ble_audio_dev_info);
         bool use_custom_sirk = bes_ble_aob_csip_is_use_custom_sirk();
         bool sirk_full_ff =(!memcmp(nvrecord_bleaudio_p->sirk, INVALID_SIRK_F, 16));
-        TRACE(0,"%s sirk:", __func__);
-        DUMP8("%02x ", nvrecord_bleaudio_p->sirk, 16);
+        NV_SECTION_TRACE(0,"%s sirk:", __func__);
+        NV_SECTION_DUMP8("%02x ", nvrecord_bleaudio_p->sirk, 16);
         if ((!memcmp(nvrecord_bleaudio_p->sirk, INVALID_SIRK, 16))||sirk_full_ff)
         {
-            TRACE(0, "init csip sirk value");
+            NV_SECTION_TRACE(0, "init csip sirk value");
             if (!use_custom_sirk)
             {
                 uint32_t generatedSeed = hal_sys_timer_get();
@@ -1272,25 +1309,25 @@ void nv_record_blerec_crash_dump(void)
 
     NV_EXTENSION_RECORD_T *pNvExtRec = nv_record_get_extension_entry_ptr();
 
-    CRASH_DUMP_DEBUG_TRACE(0,"tws peer ble addr:");
-    DUMP8("0x%02x ", pNvExtRec->tws_info.ble_info.ble_addr,BTIF_BD_ADDR_SIZE);
-    CRASH_DUMP_DEBUG_TRACE(0,"tws peer ble irk:");
-    DUMP8("0x%02x ", pNvExtRec->tws_info.ble_info.ble_irk, BLE_IRK_SIZE);
-    CRASH_DUMP_DEBUG_TRACE(0,"local ble irk:");
-    DUMP8("0x%02x ", pNvExtRec->ble_pair_info.self_info.ble_addr,BTIF_BD_ADDR_SIZE);
-    CRASH_DUMP_DEBUG_TRACE(0,"local ble irk:");
-    DUMP8("0x%02x ", pNvExtRec->ble_pair_info.self_info.ble_irk, BLE_IRK_SIZE);
+    NV_SECTION_TRACE(0,"tws peer ble addr:");
+    NV_SECTION_DUMP8("0x%02x ", pNvExtRec->tws_info.ble_info.ble_addr,BTIF_BD_ADDR_SIZE);
+    NV_SECTION_TRACE(0,"tws peer ble irk:");
+    NV_SECTION_DUMP8("0x%02x ", pNvExtRec->tws_info.ble_info.ble_irk, BLE_IRK_SIZE);
+    NV_SECTION_TRACE(0,"local ble irk:");
+    NV_SECTION_DUMP8("0x%02x ", pNvExtRec->ble_pair_info.self_info.ble_addr,BTIF_BD_ADDR_SIZE);
+    NV_SECTION_TRACE(0,"local ble irk:");
+    NV_SECTION_DUMP8("0x%02x ", pNvExtRec->ble_pair_info.self_info.ble_irk, BLE_IRK_SIZE);
 
     if(pNvExtRec->ble_pair_info.saved_list_num > 0)
     {
         for(i = 0; i < pNvExtRec->ble_pair_info.saved_list_num; i++)
         {
-            CRASH_DUMP_DEBUG_TRACE(0,"peer paired ble addr type %d addr:", pNvExtRec->ble_pair_info.ble_nv[i].peer_addr.addr_type);
-            DUMP8("0x%02x ", pNvExtRec->ble_pair_info.ble_nv[i].pairingInfo.peer_bleAddr,BT_ADDR_OUTPUT_PRINT_NUM);
-            CRASH_DUMP_DEBUG_TRACE(0,"peer paired ble LK:");
-            DUMP8("0x%02x ", pNvExtRec->ble_pair_info.ble_nv[i].pairingInfo.LTK,BLE_LTK_SIZE);
-            CRASH_DUMP_DEBUG_TRACE(0,"tws peer ble irk:");
-            DUMP8("0x%02x ", pNvExtRec->ble_pair_info.ble_nv[i].pairingInfo.IRK, BLE_IRK_SIZE);
+            NV_SECTION_TRACE(0,"peer paired ble addr type %d addr:", pNvExtRec->ble_pair_info.ble_nv[i].peer_addr.addr_type);
+            NV_SECTION_DUMP8("0x%02x ", pNvExtRec->ble_pair_info.ble_nv[i].pairingInfo.peer_bleAddr,BT_ADDR_OUTPUT_PRINT_NUM);
+            NV_SECTION_TRACE(0,"peer paired ble LK:");
+            NV_SECTION_DUMP8("0x%02x ", pNvExtRec->ble_pair_info.ble_nv[i].pairingInfo.LTK,BLE_LTK_SIZE);
+            NV_SECTION_TRACE(0,"tws peer ble irk:");
+            NV_SECTION_DUMP8("0x%02x ", pNvExtRec->ble_pair_info.ble_nv[i].pairingInfo.IRK, BLE_IRK_SIZE);
         }
     }
 

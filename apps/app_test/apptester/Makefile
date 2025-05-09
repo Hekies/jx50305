@@ -16,11 +16,12 @@ subdir-ccflags-y += \
 	-Iutils/cqueue \
 	-Iplatform/drivers/ana \
 	-Iservices/audio_process \
-	-Iservices/multimedia/rbcodec/inc \
-	-Iservices/multimedia/audio/process/anc/include \
-	-Iservices/multimedia/audio/process/filters/include \
-	-Iservices/multimedia/audio/process/resample/include \
-	-Iservices/multimedia/speech/inc \
+	-Imultimedia/rbcodec/inc \
+	-Imultimedia/inc/audio/process/anc/include \
+	-Imultimedia/inc/audio/process/filters/include \
+	-Imultimedia/inc/audio/process/resample/include \
+	-Imultimedia/inc \
+	-Imultimedia/inc/speech/inc \
     -Iservices/nv_section/include \
     -Iservices/nv_section/aud_section \
 	-Iplatform/drivers/usb/usb_dev/inc \

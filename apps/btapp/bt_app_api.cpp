@@ -44,9 +44,10 @@ int bt_app_init(void)
 #endif
 
 #ifdef APP_KEY_ENABLE
+#ifndef BLE_ONLY_ENABLED
     app_key_handle_init();
 #endif
-
+#endif
     return 0;
 }
 

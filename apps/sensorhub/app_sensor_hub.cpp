@@ -78,13 +78,13 @@ static void app_core_bridge_print_cmdcode(uint16_t cmdCode, uint16_t seq,uint8_t
     if (CORE_BRIDGE_CMD_CODE(CORE_BRIDGE_CMD_GROUP_TASK, MCU_SENSOR_HUB_TASK_CMD_RSP)
         != cmdCode)
     {
-        TRACE(1,"core bridge:-------TRS: cmdcode=%s seq = %d ------->", \
+        SENSORHUB_TRACE(1,"core bridge:-------TRS: cmdcode=%s seq = %d ------->", \
               pInstance->log_cmd_code_str,seq);
     }
     else
     {
         uint16_t responsedCmd = ((p_buff[1] << 8) | p_buff[0]);
-        TRACE(1,"core bridge:transmit RSP to cmdcode=0x%x seq = %d", responsedCmd,seq);
+        SENSORHUB_TRACE(1,"core bridge:transmit RSP to cmdcode=0x%x seq = %d", responsedCmd,seq);
     }
 }
 
@@ -111,13 +111,13 @@ static void app_core_bridge_transmit_data(
 
     app_core_bridge_print_cmdcode(cmdcode, dataPacket.cmdseq,p_buff);
 #ifdef SENSOR_HUB_CORE_BRIDGE_RAW_LOG_DUMP_EN
-    DUMP8("%02x ", (uint8_t*)(&dataPacket), length + sizeof(dataPacket.cmdcode) + sizeof(dataPacket.cmdseq));
+    SENSORHUB_DUMP8("%02x ", (uint8_t*)(&dataPacket), length + sizeof(dataPacket.cmdcode) + sizeof(dataPacket.cmdseq));
 #endif
     //uint32_t currentMs = hal_sys_timer_get();
 
     osSemaphoreWait(app_core_bridge_wait_tx_done_id, osWaitForever);
 
-    //TRACE(0, "tx cost %d", hal_sys_timer_get()-currentMs);
+    //SENSORHUB_TRACE(0, "tx cost %d", hal_sys_timer_get()-currentMs);
 
     if (pCmdInstance->app_core_bridge_transmisson_done_handler)
     {
@@ -185,8 +185,8 @@ void app_core_bridge_send_data_with_waiting_rsp(uint16_t cmdcode, uint8_t *p_buf
 
     if ((0 == returnValue) || (-1 == returnValue))
     {
-        TRACE(2,"%s err = %d",__func__,returnValue);
-        TRACE(2,"core bridge:wait rsp to cmdcode=%s timeout(%d)", \
+        SENSORHUB_TRACE(2,"%s err = %d",__func__,returnValue);
+        SENSORHUB_TRACE(2,"core bridge:wait rsp to cmdcode=%s timeout(%d)", \
               pInstance->log_cmd_code_str, \
               (etime-stime)/16000);
 
@@ -218,7 +218,7 @@ unsigned int app_core_bridge_data_received(const void* data, unsigned int len)
         }
         else
         {
-            TRACE(1,"core bridge:%s cmd not handled",__func__);
+            SENSORHUB_TRACE(1,"core bridge:%s cmd not handled",__func__);
         }
     }
     else
@@ -247,15 +247,15 @@ static void app_core_bridge_rx_handler(uint8_t* p_data_buff, uint16_t length)
         
         if (MCU_SENSOR_HUB_TASK_CMD_RSP != pDataPacket->cmdcode)
         {
-            TRACE(0,"core bridge:<-----------RCV:cmdcode=%s seq = %d len=%d-------", \
+            SENSORHUB_TRACE(0,"core bridge:<-----------RCV:cmdcode=%s seq = %d len=%d-------", \
                   pInstance->log_cmd_code_str, pDataPacket->cmdseq ,length);
         }else{
-            TRACE(2,"core bridge:<-----------RCV_RSP: cmdcode=%s seq = %d len %d-------", \
+            SENSORHUB_TRACE(2,"core bridge:<-----------RCV_RSP: cmdcode=%s seq = %d len %d-------", \
                  pInstance->log_cmd_code_str,pDataPacket->cmdseq,length);
         }
 
 #ifdef SENSOR_HUB_CORE_BRIDGE_RAW_LOG_DUMP_EN
-        DUMP8("%02x ", p_data_buff, length);
+        SENSORHUB_DUMP8("%02x ", p_data_buff, length);
 #endif
         if (pInstance->cmdhandler)
         {
@@ -263,7 +263,7 @@ static void app_core_bridge_rx_handler(uint8_t* p_data_buff, uint16_t length)
         }
         else
         {
-            TRACE(1,"core bridge:%s cmd not handled",__func__);
+            SENSORHUB_TRACE(1,"core bridge:%s cmd not handled",__func__);
         }
     }
     else
@@ -406,17 +406,17 @@ static int32_t app_core_bridge_tx_mailbox_put(APP_CORE_BRIDGE_TX_MAILBOX_PARAM_T
 
     if (!msg_p){
 
-        TRACE_IMM(0, "core bridge mailbox alloc error dump");
+        SENSORHUB_TRACE_IMM(0, "core bridge mailbox alloc error dump");
         for (uint8_t i=0; i<APP_CORE_BRIDGE_TX_MAILBOX_MAX; i++){
             app_core_bridge_tx_mailbox_raw(&msg_p);
             app_core_bridge_task_cmd_instance_t* cmdEntry;
             cmdEntry = app_core_bridge_get_task_cmd_entry(msg_p->cmdCode);
 
-            TRACE(3, "ctrl_mailbox:DUMP: cmdcode=%s", \
+            SENSORHUB_TRACE(3, "ctrl_mailbox:DUMP: cmdcode=%s", \
                   cmdEntry->log_cmd_code_str);
         }
-        TRACE_IMM(0,"core bridge mailbox Alloc error dump end");
-        TRACE_IMM(0,"core bridge mailbox reAlloc New");
+        SENSORHUB_TRACE_IMM(0,"core bridge mailbox Alloc error dump end");
+        SENSORHUB_TRACE_IMM(0,"core bridge mailbox reAlloc New");
         msg_p = (APP_CORE_BRIDGE_TX_MAILBOX_PARAM_T*)osMailAlloc(app_core_bridge_tx_mailbox_id, 0);
     }
 
@@ -438,7 +438,7 @@ static int32_t app_core_bridge_tx_mailbox_init(void)
         app_core_bridge_tx_mailbox_id = osMailCreate(osMailQ(app_core_bridge_tx_mailbox), NULL);
         if (NULL == app_core_bridge_tx_mailbox_id)
         {
-            TRACE(1, "Failed to Create core bridge mailbox\n");
+            SENSORHUB_TRACE(1, "Failed to Create core bridge mailbox\n");
             return -1;
         }
     }
@@ -601,10 +601,10 @@ static void app_core_bridge_send_cmd_rsp_handler(uint8_t *p_buff, uint16_t lengt
 
     cmdEntry = app_core_bridge_get_task_cmd_entry(*(uint16_t *)p_buff);
 
-    TRACE(2,"core bridge:-------TRS RSP to cmdcode=%s seq = %d------->", \
+    SENSORHUB_TRACE(2,"core bridge:-------TRS RSP to cmdcode=%s seq = %d------->", \
           cmdEntry->log_cmd_code_str,cmddata.cmdseq);
 #ifdef SENSOR_HUB_CORE_BRIDGE_RAW_LOG_DUMP_EN
-    DUMP8("%02x ", (uint8_t*)&cmddata, length + sizeof(cmddata.cmdseq) + sizeof(cmddata.cmdcode));
+    SENSORHUB_DUMP8("%02x ", (uint8_t*)&cmddata, length + sizeof(cmddata.cmdseq) + sizeof(cmddata.cmdcode));
 #endif
     osSemaphoreWait(app_core_bridge_wait_tx_done_id, osWaitForever);
 }
@@ -616,7 +616,7 @@ static void app_core_bridge_cmd_rsp_handler(uint8_t *p_buff, uint16_t length)
     app_core_bridge_task_cmd_instance_t* pInstance =
                 app_core_bridge_get_task_cmd_entry(rspcode);
 
-     TRACE(2,"core bridge:<-----------RCV_RSP: cmdcode=%s-------", \
+     SENSORHUB_TRACE(2,"core bridge:<-----------RCV_RSP: cmdcode=%s-------", \
           pInstance->log_cmd_code_str);
 
     uint32_t timeout_ms = pInstance->wait_rsp_timeout_ms;
@@ -632,7 +632,7 @@ static void app_core_bridge_cmd_rsp_handler(uint8_t *p_buff, uint16_t length)
     }
     else
     {
-        TRACE(0,"ibrt_ui_log:rsp no handler");
+        SENSORHUB_TRACE(0,"ibrt_ui_log:rsp no handler");
     }
 }
 

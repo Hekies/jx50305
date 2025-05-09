@@ -126,14 +126,13 @@ static const struct HAL_UART_CFG_T hal_cmd_cfg = {
 };
 #endif
 
-#define HAL_CMD_TRACE   TRACE
 
 static int hal_cmd_list_register(const char *name, hal_cmd_callback_t callback);
 
 #ifdef __PC_CMD_UART__
 void hal_cmd_break_irq_handler (void)
 {
-    HAL_CMD_TRACE(1,"%s", __func__);
+    HAL_TRACE(1,"%s", __func__);
 
     // gElCtx.sync_step = EL_SYNC_ERROR;
 
@@ -145,7 +144,7 @@ void hal_cmd_dma_rx_irq_handler(uint32_t xfer_size, int dma_error, union HAL_UAR
     //	uint8_t type	= gpElUartCtx->rx_buf[EL_TYPE_OFFSET];
     //	uint8_t len		= gpElUartCtx->rx_buf[EL_LEN_OFFSET];
     //	uint8_t cmd	= gpElUartCtx->rx_buf[EL_CMD_OFFSET];
-    HAL_CMD_TRACE(5,"%s: xfer_size[%d], dma_error[%x], status[%x], rx_status[%d]",
+    HAL_TRACE(5,"%s: xfer_size[%d], dma_error[%x], status[%x], rx_status[%d]",
             __func__, xfer_size, dma_error, status.reg, hal_cmd.rx_status);
 
     if (status.BE) {
@@ -176,7 +175,7 @@ void hal_cmd_dma_rx_irq_handler(uint32_t xfer_size, int dma_error, union HAL_UAR
 int hal_cmd_init(void)
 {
 #ifdef __PC_CMD_UART__
-    HAL_CMD_TRACE(1,"[%s]", __func__);
+    HAL_TRACE(1,"[%s]", __func__);
     hal_iomux_set_uart0();
 #endif
 
@@ -262,7 +261,7 @@ static int hal_cmd_send(void)
 
     ret = hal_uart_dma_send(HAL_CMD_ID, hal_cmd.tx_buf, hal_cmd.tx_len, NULL, NULL);
 
-    HAL_CMD_TRACE(4,"%s: %d - %d - %d", __func__, hal_cmd.tx_len, hal_cmd.uart_work, ret);
+    HAL_TRACE(4,"%s: %d - %d - %d", __func__, hal_cmd.tx_len, hal_cmd.uart_work, ret);
 
     return ret;
 }
@@ -289,7 +288,7 @@ static int hal_cmd_rx_process(void)
 {
     int ret = -1;
 
-    HAL_CMD_TRACE(1,"[%s] start...", __func__);
+    HAL_TRACE(1,"[%s] start...", __func__);
 
     ret = hal_cmd_list_process(hal_cmd.rx_buf);
 
@@ -309,7 +308,7 @@ static int hal_cmd_tx_process_impl(void)
 {
     int ret = -1;
 
-    HAL_CMD_TRACE(1,"[%s] start...", __func__);
+    HAL_TRACE(1,"[%s] start...", __func__);
 
 #if 0
     // Test loop
@@ -319,7 +318,7 @@ static int hal_cmd_tx_process_impl(void)
 
 #if 1
     hal_cmd.tx_len = sizeof(hal_cmd.res);
-    TRACE(5,"[%s] len : %d, %c, %d, %s", __func__, hal_cmd.tx_len, hal_cmd.res.prefix, hal_cmd.res.crc, hal_cmd.res.name);
+    HAL_TRACE(5,"[%s] len : %d, %c, %d, %s", __func__, hal_cmd.tx_len, hal_cmd.res.prefix, hal_cmd.res.crc, hal_cmd.res.name);
     memcpy(hal_cmd.tx_buf, &hal_cmd.res, hal_cmd.tx_len);
 
     if (hal_cmd.res_payload.len) {
@@ -365,7 +364,7 @@ int hal_cmd_run (hal_cmd_rx_status_t status)
 
     // if(curr_time_ms - pre_time_ms > 1000)
     // {
-    //     HAL_CMD_TRACE(1,"[%s] start...", __func__);
+    //     HAL_TRACE(1,"[%s] start...", __func__);
     //     pre_time_ms = curr_time_ms;
     // }
 
@@ -396,10 +395,10 @@ static int hal_cmd_list_get_id(const char *name)
         }
     }
 
-    TRACE(2,"[%s] rx = %s", __func__, name);
+    HAL_TRACE(2,"[%s] rx = %s", __func__, name);
     for(int i=0;i<hal_cmd.list_num;i++)
     {
-        TRACE(3,"[%s] list[%d] = %s", __func__, i, hal_cmd.list[i].name);
+        HAL_TRACE(3,"[%s] list[%d] = %s", __func__, i, hal_cmd.list[i].name);
     }
     return -1;
 }
@@ -410,7 +409,7 @@ static int hal_cmd_list_add(const char *name, hal_cmd_callback_t callback)
     {
         if(strlen(name) > HAL_CMD_NAME_SIZE)
         {
-            TRACE(1,"[%s] cmd name is too long", __func__);
+            HAL_TRACE(1,"[%s] cmd name is too long", __func__);
             return -1;
         }
         strcpy(hal_cmd.list[hal_cmd.list_num].name, name);
@@ -445,22 +444,22 @@ static int hal_cmd_list_register(const char *name, hal_cmd_callback_t callback)
 static int hal_cmd_list_parse(const uint8_t *buf, hal_cmd_cfg_t *cfg)
 {
     cfg->prefix = *((uint32_t *)buf);
-    HAL_CMD_TRACE(2,"[%s] PREFIX = %c", __func__, cfg->prefix);
+    HAL_TRACE(2,"[%s] PREFIX = %c", __func__, cfg->prefix);
     buf += HAL_CMD_PREFIX_SIZE;
     hal_cmd.res.prefix = cfg->prefix;
 
     cfg->crc = *((uint32_t *)buf);
-    HAL_CMD_TRACE(2,"[%s] crc = %d", __func__, cfg->crc);
+    HAL_TRACE(2,"[%s] crc = %d", __func__, cfg->crc);
     buf += HAL_CMD_CRC_SIZE;
     hal_cmd.res.crc = cfg->crc;
 
     cfg->name = (char *)buf;
-    HAL_CMD_TRACE(2,"[%s] NAME = %s", __func__, cfg->name);
+    HAL_TRACE(2,"[%s] NAME = %s", __func__, cfg->name);
     buf += HAL_CMD_NAME_SIZE;
     memcpy(hal_cmd.res.name, cfg->name, HAL_CMD_NAME_SIZE);
 
     cfg->len = *((uint32_t *)buf);
-    HAL_CMD_TRACE(2,"[%s] LEN = %d", __func__, cfg->len);
+    HAL_TRACE(2,"[%s] LEN = %d", __func__, cfg->len);
     buf += HAL_CMD_LEN_SIZE;
 
     cfg->data = (uint8_t *)buf;
@@ -479,13 +478,13 @@ int hal_cmd_list_process(const uint8_t *buf)
     id = hal_cmd_list_get_id(cfg.name);
 
     if(id == -1) {
-        TRACE(2,"[%s] %s is invalid", __func__, cfg.name);
+        HAL_TRACE(2,"[%s] %s is invalid", __func__, cfg.name);
         ret = -2;
     } else {
         if(hal_cmd.list[id].callback) {
             ret = hal_cmd.list[id].callback(cfg.data, cfg.len);
         } else {
-            TRACE(2,"[%s] %s has not callback", __func__, hal_cmd.list[id].name);
+            HAL_TRACE(2,"[%s] %s has not callback", __func__, hal_cmd.list[id].name);
             ret = -3;
         }
     }
@@ -509,8 +508,8 @@ uint8_t *hal_cmd_debug_process(uint8_t *cmd, uint16_t len, uint16_t *out_len)
 {
     hal_cmd_list_process(cmd);
     hal_cmd_tx_process(&cmd, out_len);
-    TRACE(0, "[%s] ret_len: %d", __func__, *out_len);
-    DUMP8("%02x ", cmd, *out_len);
+    HAL_TRACE(0, "[%s] ret_len: %d", __func__, *out_len);
+    HAL_DUMP8("%02x ", cmd, *out_len);
 
     return cmd;
 }

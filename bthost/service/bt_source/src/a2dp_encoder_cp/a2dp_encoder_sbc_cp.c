@@ -122,7 +122,7 @@ int a2dp_encode_sbc_cp_init(void)
             if (cnt == 10 * 200) {     // 200ms
                 ASSERT(0, "[%s] ERROR: Can not init cp!!!", __func__);
             } else {
-                TRACE(1, "[%s] Wait CP init done...%d(ms)", __func__, cnt/10);
+                DEBUG_INFO(1, "[%s] Wait CP init done...%d(ms)", __func__, cnt/10);
             }
         }
     }
@@ -130,7 +130,7 @@ int a2dp_encode_sbc_cp_init(void)
     ret = a2dp_encode_cp_frame_init(A2DP_CODEC_DATA_SIZE, 10);//sbc encode len 575
 
     if (ret){
-        TRACE(1,"[MCU]cp_decoder_init failed: ret=%d", ret);
+        DEBUG_INFO(1,"[MCU]cp_decoder_init failed: ret=%d", ret);
         a2dp_encode_set_cp_reset_flag(true);
         return -1;
     }
@@ -152,8 +152,8 @@ int a2dp_encode_sbc_cp_init(void)
 #else
 
     uint8_t device_id = app_bt_source_get_streaming_a2dp();
-    
-    if (device_id == BT_SOURCE_DEVICE_INVALID_ID)
+
+    if (device_id == BT_DEVICE_INVALID_ID)
     {
         return false;
     }
@@ -165,7 +165,7 @@ int a2dp_encode_sbc_cp_init(void)
     sbc_encoder.streamInfo.numChannels = curr_device->base_device->a2dp_channel_num;
     sbc_encoder.streamInfo.sampleFreq = app_a2dp_source_samplerate_2_sbcenc_type(curr_device->aud_sample_rate);
 #endif
-    return 0;       
+    return 0;
 }
 
 
@@ -199,19 +199,19 @@ bool a2dp_source_cp_encode_sbc_packet(a2dp_source_packet_t *source_packet)//save
     ret = a2dp_encode_cp_put_in_frame((void *)in_data, in_data_len); //save line data to CP IN CACHE
     if(ret!=0)
     {
-        TRACE(1,"[MCU][SBC] piff !!!!!!ret: %d ", ret);
+        DEBUG_INFO(1,"[MCU][SBC] piff !!!!!!ret: %d ", ret);
     }
 
     ret = a2dp_encode_cp_get_full_out_frame((void **)&out_buffer, &out_data_len);
     if(ret)
     {
-        TRACE(0,"[MCU][SBC ENC] cp cache underflow");
+        DEBUG_INFO(0,"[MCU][SBC ENC] cp cache underflow");
         int_unlock(lock);
         return 0;
     }
     
     if (out_data_len == 0) {
-        TRACE(0,"[MCU][SBC ENC]  olz!!!");
+        DEBUG_INFO(0,"[MCU][SBC ENC]  olz!!!");
         packet->dataLen = 0;
         packet->frameSize = 0;
         a2dp_encode_cp_consume_full_out_frame();
@@ -228,7 +228,7 @@ bool a2dp_source_cp_encode_sbc_packet(a2dp_source_packet_t *source_packet)//save
     ret=a2dp_encode_cp_consume_full_out_frame();
     
     if(ret){
-        TRACE(0,"[MCU][SBC ENC] cp_consume_full_out_frame failed");
+        DEBUG_INFO(0,"[MCU][SBC ENC] cp_consume_full_out_frame failed");
         a2dp_encode_set_cp_reset_flag(true);
         int_unlock(lock);
         return 0;

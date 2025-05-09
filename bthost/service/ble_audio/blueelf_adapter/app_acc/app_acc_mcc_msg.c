@@ -234,6 +234,16 @@ static void app_acc_mcc_cb_set_cfg_cmp(uint8_t con_lid, uint8_t media_lid, uint8
 #if (APP_ACC_MCC_DISCOVERY_ONLY_FIND_CHAR)
     app_mcc_continue_set_cfg(con_lid, media_lid, (char_type + 1));
 #endif
+
+    app_gaf_acc_mcc_cmp_evt_t set_cfg_cmp =
+    {
+        .con_lid = con_lid,
+        .media_lid = media_lid,
+        .u.char_type = char_type,
+        .result = (uint8_t)err_code,
+    };
+
+    app_gaf_evt_report(APP_GAF_MCC_SET_CFG_CMP_IND, (void *)&set_cfg_cmp, sizeof(app_gaf_acc_mcc_cmp_evt_t));
 }
 
 static void app_acc_mcc_cb_set_char_val_cmp(uint8_t con_lid, uint8_t media_lid,

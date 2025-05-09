@@ -103,7 +103,7 @@ typedef void (*bt_pair_state_change_cb_t)(bt_bdaddr_t* addr, uint32_t para);
 typedef void (*bt_sink_event_global_cb_t)(const btif_event_t * event);
 typedef void (*bt_audio_coex_event_cb_t)(bt_bdaddr_t* addr, enum app_bt_audio_event_t event, uint32_t data);
 
-void app_bt_reconnect_a2dp_profile(const bt_bdaddr_t *mobile_addr);
+void app_bt_reconnect_a2dp_profile(const bt_bdaddr_t *mobile_addr, enum A2DP_ROLE role_expected);
 void app_bt_reconnect_hfp_profile(const bt_bdaddr_t * mobile_addr);
 void app_bt_reconnect_avrcp_profile(const bt_bdaddr_t *mobile_addr);
 
@@ -144,6 +144,8 @@ void app_bt_a2dp_send_set_abs_volume(uint8_t device_id, uint8_t volume);
 
 void app_bt_a2dp_send_key_request(uint8_t device_id, uint8_t a2dp_key);
 
+bool app_bt_get_io_capability_for_special_services(uint16_t connhdl, bt_iocap_requirement_t *p_iocap);
+
 bool app_bt_a2dp_service_is_connected(uint8_t device_id);
 uint16_t app_bt_get_handle_by_device_id(uint8_t device_id);
 void app_bt_active_mode_set(BT_ACTIVE_MODE_KEEP_USER_T user, uint32_t link_id);
@@ -183,10 +185,7 @@ void app_bt_ibrt_reconnect_mobile_profile(const bt_bdaddr_t *mobile_addr);
 
 typedef void (*APP_BT_REQ_CONNECT_PROFILE_FN_T)(void *, void *);
 typedef bt_status_t  (*APP_BT_REQ_HF_OP_FN_T)(void *);
-typedef void (*APP_BT_GOLBAL_HANDLE_HOOK_HANDLER)(const btif_event_t*Event);
 typedef void (*APP_BT_LE_READ_CHANNEL_MAP_CALLBACK) (void *);
-
-#define app_bt_accessmode_set_req(accmode) do{app_bt_send_request(APP_BT_REQ_ACCESS_MODE_SET, accmode, 0, 0,0);}while(0)
 
 #ifdef __SOURCE_TRACE_RX__
 typedef struct
@@ -242,8 +241,6 @@ void app_bt_global_handle_init(void);
 
 void app_bt_opening_reconnect(void);
 
-int app_bt_send_request(uint32_t message_id, uint32_t param0, uint32_t param1, uint32_t param2,uint32_t ptr);
-
 void app_bt_init(void);
 
 int app_bt_state_checker(void);
@@ -255,10 +252,6 @@ void *app_bt_profile_active_store_ptr_get(uint8_t *bdAddr);
 void app_bt_profile_connect_manager_opening_reconnect(void);
 
 BOOL app_bt_profile_connect_openreconnecting(void *ptr);
-
-int app_bt_global_handle_hook_set(enum APP_BT_GOLBAL_HANDLE_HOOK_USER_T user, APP_BT_GOLBAL_HANDLE_HOOK_HANDLER handler);
-
-APP_BT_GOLBAL_HANDLE_HOOK_HANDLER app_bt_global_handle_hook_get(enum APP_BT_GOLBAL_HANDLE_HOOK_USER_T user);
 
 bool app_is_hfp_service_connected(uint8_t device_id);
 
@@ -464,7 +457,7 @@ uint32_t app_bt_restore_spp_app_ctx(const bt_bdaddr_t *bdaddr_p, uint8_t *buf, u
 uint32_t app_bt_save_map_app_ctx(const bt_bdaddr_t *remote, uint8_t *buf, uint32_t buf_len);
 uint32_t app_bt_restore_map_app_ctx(const bt_bdaddr_t *bdaddr_p, uint8_t *buf, uint32_t buf_len);
 #endif
-#ifdef BT_HID_DEVICE
+#if defined(BT_HID_DEVICE)
 uint32_t app_bt_save_hid_app_ctx(btif_remote_device_t *rem_dev, uint8_t *buf, uint32_t buf_len);
 uint32_t app_bt_restore_hid_app_ctx(bt_bdaddr_t *bdaddr_p, uint8_t *buf, uint32_t buf_len);
 #endif
@@ -556,6 +549,8 @@ btif_accessible_mode_t app_bt_access_mode_pickup(void);
 
 bt_status_t app_bt_set_access_mode(btif_accessible_mode_t mode);
 
+bt_status_t app_bt_accessmode_set_req(btif_accessible_mode_t accmode);
+
 void app_bt_access_mode_change_event_handle(const btif_event_t *event, uint8_t error_code);
 
 uint8_t app_bt_hfp_streaming_sco_count(void);
@@ -570,10 +565,65 @@ void app_bt_coex_sink_global_event_ind(const btif_event_t * event);
 
 void app_bt_coex_audio_sink_event_ind(bt_bdaddr_t *addr, enum app_bt_audio_event_t event, uint32_t data);
 
+void app_bt_coex_register_page_event_handle(void (*func)(uint8_t is_page));
+
 uint32_t app_bt_get_class_of_device_headset(void);
 
 uint32_t app_bt_get_class_of_device_watch(void);
 
+
+/**
+ * @brief bt sink core event callback structure define
+*/
+typedef struct
+{
+    void (*profile_callback)(uint8_t device_id, uint64_t profile,void *param1,void *param2,void* param3);
+    void (*global_callback)(const btif_event_t *event);
+    void (*l2cap_sdp_disconnect_callback)(const bt_bdaddr_t *bdaddr);
+    void (*create_acl_failed_callback)(const bt_bdaddr_t *);
+    int  (*spp_callback)(const bt_bdaddr_t *remote, bt_spp_event_t event, bt_spp_callback_param_t *param);
+    void (*cmd_status_callback)(const void *para);
+    bool (*avrcp_notify_send_callback)(uint8_t event);
+    void (*avrcp_notify_resp_callback)(uint8_t event);
+    uint16_t (*get_ibrt_handle_callback)(const bt_bdaddr_t *bd_addr);
+    void (*acl_disconnected_callback)(const btif_event_t *event);
+} bts_bt_sink_cb_t;
+
+typedef struct
+{
+    void (*global_callback)(const btif_event_t *event);
+    void (*rs_profile_protect)(uint8_t device_id, int profile_id, bool enable, bool is_connect_profile);
+    void (*cmd_complete_callback)(const uint8_t *para);
+    int (*a2dp_command_accept_event)(void* p_remote, uint8_t transaction, uint8_t signal_id);
+} bts_ibrt_cb_t;
+
+typedef struct
+{
+    void (*global_callback)(const btif_event_t *event);
+    void (*cmd_status_callback)(const void *para);
+    void (*acl_disconnected_callback)(const btif_event_t *event);
+} bts_tws_cb_t;
+
+typedef struct
+{
+    void (*global_callback)(const btif_event_t *event);
+} app_ibrt_search_ui_cb_t;
+
+typedef struct
+{
+    bts_bt_sink_cb_t *bts_bt_sink_cbs;
+    bts_ibrt_cb_t *bts_ibrt_cbs;
+    bts_tws_cb_t  *bts_tws_cbs;
+    app_ibrt_search_ui_cb_t *search_ui;
+} bts_cb_t;
+
+void app_bt_register_bt_sink_callback(bts_bt_sink_cb_t *cbs);
+void app_bt_register_ibrt_callback(bts_ibrt_cb_t *cbs);
+void app_bt_register_tws_callback(bts_tws_cb_t *cbs);
+void app_bt_register_search_ui_callback(app_ibrt_search_ui_cb_t *cbs);
+void app_bt_notify_profile_evt_callback(uint8_t device_id, uint64_t profile,void *param1,void *param2,void* param3);
+void app_bt_notify_global_callback(const btif_event_t *event);
+void app_bt_rs_profile_protect_ind(uint8_t device_id, int profile_id, uint8_t enable, bool is_connect_profile);
 #ifdef __cplusplus
 }
 #endif

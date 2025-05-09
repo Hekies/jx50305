@@ -639,9 +639,8 @@ enum app_le_phy_value
     APP_PHY_1MBPS_VALUE    = 1,
     APP_PHY_2MBPS_VALUE    = 2,
     APP_PHY_CODED_VALUE    = 3,
-#if (mHDT_LE_SUPPORT)
-    APP_PHY_4MBPS_VALUE    = 128,
-#endif
+    APP_PHY_HDT_VALUE      = 5,
+    APP_PHY_4MBPS_VALUE    = 8,
 };
 
 /// Specify what PHY Host prefers to use for RX or TX HCI:7.8.48 / HCI:7.8.49
@@ -656,17 +655,45 @@ enum app_le_phy_mask
     /// The Host prefers to use the LE Coded transmitter/receiver PHY (possibly among others)
     APP_PHY_CODED_BIT      = (1 << 2),
     APP_PHY_CODED_POS      = (2),
+    /// The Host prefers to use the LE HDT transmitter/receiver PHY (possibly among others)
+    APP_PHY_HDT_BIT        = (1 << 4),
+    APP_PHY_HDT_POS        = (4),
     /// The Host prefers to use the LE 4M transmitter/receiver PHY (possibly among others)
-#if (mHDT_LE_SUPPORT)
     APP_PHY_4MBPS_BIT      = (1 << 7),
     APP_PHY_4MBPS_POS      = (7),
-#endif
     /// The Host prefers to use the LE Coded transmitter/receiver PHY (possibly among others)
     APP_PHY_ALL        = (APP_PHY_1MBPS_BIT | APP_PHY_2MBPS_BIT | APP_PHY_CODED_BIT
+#if (HDT_LE_SUPPORT)
+                          | APP_PHY_HDT_BIT
+#endif
 #if (mHDT_LE_SUPPORT)
                           | APP_PHY_4MBPS_BIT
 #endif
                          ),
+};
+
+enum app_gaf_phy_rates_bf
+{
+    // Coded PHY S=2
+    APP_GAF_PHY_RATES_BIT_CODED_S2 = 0x01,
+    // Coded PHY S=8
+    APP_GAF_PHY_RATES_BIT_CODED_S8 = 0x02,
+    // Coded PHY Rates bit mask
+    APP_GAF_PHY_RATES_BIT_CODED_MASK = 0x03,
+    // LE HDT PHY HDT2
+    APP_GAF_PHY_RATES_BIT_LE_HDT_2 = 0x01,
+    // LE HDT PHY HDT3
+    APP_GAF_PHY_RATES_BIT_LE_HDT_3 = 0x02,
+    // LE HDT PHY HDT4
+    APP_GAF_PHY_RATES_BIT_LE_HDT_4 = 0x04,
+    // LE HDT PHY HDT5
+    APP_GAF_PHY_RATES_BIT_LE_HDT_5 = 0x08,
+    // LE HDT PHY HDT7.5
+    APP_GAF_PHY_RATES_BIT_LE_HDT_7_5 = 0x10,
+    // LE HDT PHY Rates bit mask
+    APP_GAF_PHY_RATES_BIT_LE_HDT_MASK = 0x1F,
+
+    APP_GAF_PHY_RATES_BIT_ALL_MASK = 0x1F,
 };
 
 /// Isochronous Group packing preference
@@ -746,26 +773,32 @@ enum app_gaf_bap_ht_frame_interval_bit
 
 enum app_gaf_bap_aud_cfg_fields_present_bit
 {
-    /// Preferred Audio Configuration 
-    APP_GAF_PREF_AC_DATA_AUDIO_CONFIGURATIONS = 0x01,
+    /// Preferred Audio Configuration Unicast AC ID
+    APP_GAF_PREF_AC_DATA_UNICAST_AC_ID        = 0b01,
+    /// Preferred Audio Configuration Broadcast AC ID
+    APP_GAF_PREF_AC_DATA_BROADCAST_AC_ID      = 0b10,
+    /// Preferred Audio Configuration
+    APP_GAF_PREF_AC_DATA_AUDIO_CONFIG_ID_MASK = 0b11,
+    /// Preferred Audio Configuration
+    APP_GAF_PREF_AC_DATA_AUDIO_CONFIG_ID_RFU  = 0b11,
     /// Preferred Channel Capability index
-    APP_GAF_PREF_AC_DATA_CHAN_CAPA_RECORD_IDX = 0x02,
+    APP_GAF_PREF_AC_DATA_CHAN_CAPA_RECORD_IDX = 0x04,
     /// Preferred Sink PAC Record List
-    APP_GAF_PREF_AC_DATA_SINK_PAC_RECORD_LIST = 0x04,
+    APP_GAF_PREF_AC_DATA_SINK_PAC_RECORD_LIST = 0x08,
     /// Preferred QoS Setting Sink
-    APP_GAF_PREF_AC_DATA_SINK_QOS_SETTING     = 0x08,
+    APP_GAF_PREF_AC_DATA_SINK_QOS_SETTING     = 0x10,
     /// Preferred Source PAC Record List
-    APP_GAF_PREF_AC_DATA_SRC_PAC_RECORD_LIST  = 0x10,
+    APP_GAF_PREF_AC_DATA_SRC_PAC_RECORD_LIST  = 0x20,
     /// Preferred QoS Setting Source
-    APP_GAF_PREF_AC_DATA_SRC_QOS_SETTING      = 0x20,
+    APP_GAF_PREF_AC_DATA_SRC_QOS_SETTING      = 0x40,
     /// Preferred Codec Configuration
-    APP_GAF_PREF_AC_DATA_CODEC_CONFIGURATION  = 0x40,
-    /// Preferred Presentation Delay Sink
-    APP_GAF_PREF_AC_DATA_PRES_DELAY_US_SINK   = 0x80,
-    /// Preferred Presentation Delay Source
-    APP_GAF_PREF_AC_DATA_PRES_DELAY_US_SRC    = 0x100,
+    APP_GAF_PREF_AC_DATA_CODEC_CONFIGURATION  = 0x80,
+    /// Preferred Presentation Delay
+    APP_GAF_PREF_AC_DATA_PRES_DELAY_US_SINK   = 0x100,
+    /// Preferred Presentation Delay
+    APP_GAF_PREF_AC_DATA_PRES_DELAY_US_SRC    = 0x200,
 
-    APP_GAF_PREF_AC_DATA_PRES_MASK            = 0x1FF,
+    APP_GAF_PREF_AC_DATA_PRES_MASK            = 0x3FF,
 };
 
 enum app_gaf_bap_use_case_id
@@ -1072,17 +1105,12 @@ typedef struct app_gaf_bap_ht_frame_cfg_interval_packed
     uint8_t intv;
 } __attribute__((packed)) app_gaf_bap_ht_cfg_intv_ltv_t;
 
-typedef struct app_gaf__pref_aud_cfg_data_aud_cfg_uc_bc
-{
-    uint8_t uc_aud_cfg[13];
-    uint8_t bc_aud_cfg[4];
-} app_gaf_pref_aud_cfg_aud_cfg_uc_bc_t;
-
 typedef union app_gaf_pref_aud_cfg_data_aud_cfg
 {
-    uint8_t aud_cfg[17];
-    app_gaf_pref_aud_cfg_aud_cfg_uc_bc_t data;
-} app_gaf_pref_ac_data_aud_cfg_u;
+    uint8_t ac_id[13];
+    uint8_t uc_ac_id[13];
+    uint8_t bc_ac_id[4];
+} app_gaf_pref_ac_data_aud_cfg_id_u;
 
 typedef struct app_gaf_pref_aud_cfg_data_chan_capa
 {
@@ -1121,7 +1149,7 @@ typedef struct app_gaf_pref_aud_cfg_data_pres_delay
 
 typedef struct app_gaf_pref_aud_cfg_field
 {
-    app_gaf_pref_ac_data_aud_cfg_u *pref_aud_cfg;
+    app_gaf_pref_ac_data_aud_cfg_id_u *pref_aud_cfg_id;
     app_gaf_pref_ac_data_chan_capa_idx_t *pref_chan_capa;
     app_gaf_pref_ac_data_pac_rec_t *pref_pac_sink;
     app_gaf_pref_ac_data_qos_setting_t *pref_qos_setting_sink;
@@ -4005,6 +4033,8 @@ typedef struct
     /// Stream configuration\n
     /// Meaningful only if conhdl is not GAP_INVALID_CONHDL
     app_gaf_iap_us_config_t cis_config;
+    /// reason
+    uint8_t reason;
 } app_gaf_uc_cli_cis_state_ind_t;
 
 /// Structure for cis stream started indication message
@@ -4279,6 +4309,17 @@ typedef struct
     uint8_t sdu[__ARRAY_EMPTY];
 } app_gaf_dtc_coc_data_ind_t;
 
+/// Structure command complete event
+typedef struct app_gaf_tmap_role_evt
+{
+    /// Status
+    uint16_t status;
+    /// Connection local index of LE connection the TMAP is read with
+    uint8_t con_lid;
+    /// TMAP Role @see gaf_tmap_role_bf
+    uint16_t role_bf;
+} app_gaf_tmap_role_evt_t;
+
 typedef enum
 {
     APP_GAF_ASCS_MODULE             = 0,
@@ -4298,6 +4339,7 @@ typedef enum
     APP_GAF_BC_SCAN_STATE_MODULE    = 14,
     APP_GAF_DTC_MODULE              = 15,
     APP_GAF_DTS_MODULE              = 16,
+    APP_GAF_TMAP_MODULE             = 17,
 
     APP_GAF_MAX_MODULE,
 } app_gaf_evt_module_e;
@@ -4428,11 +4470,14 @@ typedef enum
     APP_BAP_BC_SCAN_STATE_STREAMING_IND     = GAF_BUILD_ID(APP_GAF_BC_SCAN_STATE_MODULE, 0x4),
 
     // DTS event
-    APP_DTS_COC_REGISTERED_IND                  = GAF_BUILD_ID(APP_GAF_DTS_MODULE, 0x0),
-    APP_DTS_COC_CONNECTED_IND                   = GAF_BUILD_ID(APP_GAF_DTS_MODULE, 0x1),
-    APP_DTS_COC_DISCONNECTED_IND                = GAF_BUILD_ID(APP_GAF_DTS_MODULE, 0x2),
-    APP_DTS_COC_DATA_IND                        = GAF_BUILD_ID(APP_GAF_DTS_MODULE, 0x3),
-    APP_DTS_COC_SEND_IND                        = GAF_BUILD_ID(APP_GAF_DTS_MODULE, 0x4),
+    APP_DTS_COC_REGISTERED_IND              = GAF_BUILD_ID(APP_GAF_DTS_MODULE, 0x0),
+    APP_DTS_COC_CONNECTED_IND               = GAF_BUILD_ID(APP_GAF_DTS_MODULE, 0x1),
+    APP_DTS_COC_DISCONNECTED_IND            = GAF_BUILD_ID(APP_GAF_DTS_MODULE, 0x2),
+    APP_DTS_COC_DATA_IND                    = GAF_BUILD_ID(APP_GAF_DTS_MODULE, 0x3),
+    APP_DTS_COC_SEND_IND                    = GAF_BUILD_ID(APP_GAF_DTS_MODULE, 0x4),
+
+    // TMAP event
+    APP_TMAP_ROLE_READ_CMP_IND              = GAF_BUILD_ID(APP_GAF_TMAP_MODULE, 0x0),
 
     APP_GAF_EVENT_LAST                      = 0xFFFF
 } app_gaf_evt_e;

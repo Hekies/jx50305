@@ -15,7 +15,6 @@ ccflags-y +=  \
     -Iapps/user/device \
     -Iapps/user/external_chip/sensor/capsensor/bes1306p
 endif
-
 ifeq ($(CAPSENSOR_HAL_SPI),1)
 KBUILD_CFLAGS  += -DCAPSENSOR_HAL_SPI
 endif

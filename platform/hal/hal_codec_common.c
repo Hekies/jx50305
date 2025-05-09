@@ -131,11 +131,11 @@ uint32_t hal_codec_get_input_path_chan_num(enum AUD_IO_PATH_T io_path)
 void hal_codec_set_dac_volume_table(const struct CODEC_DAC_VOL_T *table_ptr, uint32_t table_num)
 {
     if (table_ptr == NULL) {
-        TRACE(0, "[%s] Set default volume table", __func__);
+        HAL_TRACE(0, "[%s] Set default volume table", __func__);
         codec_dac_vol_table = codec_dac_vol;
         codec_dac_vol_num = ARRAY_SIZE(codec_dac_vol);
     } else {
-        TRACE(0, "[%s] Set new volume table", __func__);
+        HAL_TRACE(0, "[%s] Set new volume table", __func__);
         codec_dac_vol_table = table_ptr;
         codec_dac_vol_num = table_num;
     }

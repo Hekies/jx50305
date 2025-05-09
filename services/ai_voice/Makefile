@@ -3,7 +3,9 @@ cur_dir := $(dir $(lastword $(MAKEFILE_LIST)))
 obj_s := $(patsubst $(cur_dir)%,%,$(wildcard $(cur_dir)*.S))
 obj_c := $(patsubst $(cur_dir)%,%,$(wildcard $(cur_dir)*.c))
 obj_cpp := $(patsubst $(cur_dir)%,%,$(wildcard $(cur_dir)*.cpp))
+ifeq ($(VOC_ENHANCEMENT),1)
 obj_c += $(patsubst $(cur_dir)%,%,$(wildcard $(cur_dir)algorithm/src/*.c))
+endif
 obj_c += $(patsubst $(cur_dir)%,%,$(wildcard $(cur_dir)audio/src/*.c))
 obj_cpp += $(patsubst $(cur_dir)%,%,$(wildcard $(cur_dir)audio/src/*.cpp))
 obj_cpp += $(patsubst $(cur_dir)%,%,$(wildcard $(cur_dir)manager/src/*.cpp))
@@ -31,7 +33,13 @@ ifeq ($(IOS_MFI),1)
 obj_c += $(patsubst $(cur_dir)%,%,$(wildcard $(cur_dir)iAP2/src/*.c))
 endif
 
-AI_FRAMEWORK_LIB_NAME := libAI_api
+GEN_LIB_NAME := libAI_api
+root_dir := $(abspath $(dir $(realpath $(firstword $(MAKEFILE_LIST))))/..)
+sinclude $(root_dir)/config/lib.mk
+
+ifeq ($(BISTO_ENABLE),1)
+framework_obj += protocol/gva/
+endif
 
 ifeq ($(AMA_VOICE),1)
 framework_obj += protocol/ama/
@@ -59,18 +67,8 @@ endif
 
 ifeq ($(CUSTOMIZE_VOICE),1)
 framework_obj += protocol/common_api/
-AI_FRAMEWORK_LIB_NAME := $(AI_FRAMEWORK_LIB_NAME)_COMMON
+GEN_LIB_NAME := $(GEN_LIB_NAME)_COMMON
 endif
-
-ifeq ($(USE_TRACE_ID), 1)
-AI_FRAMEWORK_LIB_NAME := $(AI_FRAMEWORK_LIB_NAME)_log_compressed
-endif
-
-ifeq ($(GATT_OVER_BR_EDR), 1)
-AI_FRAMEWORK_LIB_NAME := $(AI_FRAMEWORK_LIB_NAME)_gatt
-endif
-
-AI_FRAMEWORK_LIB_NAME := $(AI_FRAMEWORK_LIB_NAME)_ble_new_stack
 
 ifeq ($(DUAL_MIC_RECORDING),1)
 framework_obj += protocol/dual_mic_recording/
@@ -82,9 +80,11 @@ endif
 
 src_obj := $(obj_c:.c=.o) $(obj_s:.S=.o) $(obj_cpp:.cpp=.o)
 
-$(AI_FRAMEWORK_LIB_NAME)-y := $(src_obj)
+root_dir := $(abspath $(dir $(realpath $(firstword $(MAKEFILE_LIST))))/..)
+sinclude $(root_dir)/config/lib.mk
+$(GEN_LIB_NAME)-y := $(src_obj)
 
-obj-y := $(AI_FRAMEWORK_LIB_NAME).a
+obj-y := $(GEN_LIB_NAME).a
 obj-y += $(framework_obj)
 
 subdir-ccflags-y += \
@@ -99,6 +99,7 @@ subdir-ccflags-y += \
     -Iplatform/hal \
     -Irtos\rtx/TARGET_CORTEX_M \
     -Iservices/ai_voice/algorithm \
+    -Iservices/ai_voice/codec/sbc \
     -Iservices/ai_voice/codec/compression \
     -Iservices/ai_voice/codec/opus121/include \
     -Iservices/ai_voice/manager \
@@ -108,7 +109,6 @@ subdir-ccflags-y += \
     -Iservices/ai_voice/transport \
     -Iservices/ai_voice/audio \
     -Iservices/ai_voice/iAP2 \
-    -Iservices/app_ai/voice_sbc \
     -Iservices/app_ai/inc \
     -Iservices/audio_bt \
     -Iservices/audio_eq \
@@ -123,17 +123,18 @@ subdir-ccflags-y += \
     -Iservices/communication \
     -Iservices/communication/comminication_knowles \
     -Iservices/interconnection/umm_malloc \
-    -Iservices/multimedia/audio_dump/include \
-    -Iservices/multimedia/audio/process/resample/include \
-    -Iservices/multimedia/speech/inc \
+    -Imultimedia/audio_dump/include \
+    -Imultimedia/inc/audio/process/resample/include \
+    -Imultimedia/inc \
+    -Imultimedia/audio/process/resample/include \
+    -Imultimedia/inc/speech/inc \
     -Iinclude/cmsis_dsp \
     -Iservices/overlay \
     -Iservices/resources \
-    -Iservices/ble_app/app_main \
-    -Iservices/voicepath/gsound/gsound_custom/inc \
-	-Iservices/voicepath/gsound \
-    -Iservices/voicepath/gsound/gsound_target/ \
-    -Iservices/voicepath/gsound/gsound_target_api_read_only/ \
+    -Iservices/ai_voice/protocol/gva/gsound_custom/inc \
+    -Iservices/ai_voice/protocol/gva \
+    -Iservices/ai_voice/protocol/gva/gsound_target/ \
+    -Iservices/ai_voice/protocol/gva/gsound_target_api_read_only/ \
     -Iservices/ai_voice/protocol/ama/ama_stream \
 	-Iservices/bt_profiles_enhanced/inc \
     -Ithirdparty/userapi \
@@ -142,7 +143,8 @@ subdir-ccflags-y += \
     -Iutils/kfifo \
     -Iutils/lockcqueue \
     -Iutils/retention_ram \
-    -Iservices/audio_manager
+    -Iservices/audio_manager \
+    -Imultimedia/inc
 
 ifeq ($(AUDIO_RESAMPLE),1)
 ANC_USB_CFG_FLAGS += -D__AUDIO_RESAMPLE__

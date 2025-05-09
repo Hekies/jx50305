@@ -69,11 +69,11 @@ static int32_t _voice_assist_wd_callback(void *buf, uint32_t len, void *other)
 
     if (wd_changed == ANC_ASSIST_ALGO_STATUS_CHANGED) {
         if (wd_status == WD_STATUS_IN_EAR) {
-            TRACE(0, "[%s] Change to WD_STATUS_IN_EAR", __func__);
+            VOICE_ASSIST_TRACE(0, "[%s] Change to WD_STATUS_IN_EAR", __func__);
         }else if(wd_status == WD_STATUS_OUT_EAR) {
-            TRACE(0, "[%s] Change to WD_STATUS_OUT_EAR", __func__);
+            VOICE_ASSIST_TRACE(0, "[%s] Change to WD_STATUS_OUT_EAR", __func__);
         }  else {
-            TRACE(0, "[%s] Change to WD_STATUS_IDEL", __func__);
+            VOICE_ASSIST_TRACE(0, "[%s] Change to WD_STATUS_IDEL", __func__);
         }
         app_voice_assist_wd_close();
     }

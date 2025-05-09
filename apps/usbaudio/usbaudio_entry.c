@@ -186,7 +186,7 @@ static void uart_i2c_switch(void)
 
 static int POSSIBLY_UNUSED key_event_process(uint32_t key_code, uint8_t key_event)
 {
-    TRACE(3,"%s: code=0x%X, event=%u", __FUNCTION__, key_code, key_event);
+    USBAUDIO_TRACE(3,"%s: code=0x%X, event=%u", __FUNCTION__, key_code, key_event);
 
 #ifdef CFG_HW_KEY_LED_PIN
     if (key_event == HAL_KEY_EVENT_DOWN) {
@@ -243,7 +243,7 @@ void btusb_usb_pre_open(void)
 
 void anc_usb_open(void)
 {
-    TRACE(1,"%s", __FUNCTION__);
+    USBAUDIO_TRACE(1,"%s", __FUNCTION__);
 
 #ifdef __AUDIO_RESAMPLE__
     hal_cmu_audio_resample_enable();
@@ -336,10 +336,10 @@ void gpadc_key_handler(uint16_t irq_val, HAL_GPADC_MV_T volt)
 
     if (volt < 100) {
         stable_cnt++;
-        //TRACE(5,"adc_key down: volt=%u stable=%u click_cnt=%u click_time=%u time=%u", volt, stable_cnt, click_cnt, click_time, time);
+        //USBAUDIO_TRACE(5,"adc_key down: volt=%u stable=%u click_cnt=%u click_time=%u time=%u", volt, stable_cnt, click_cnt, click_time, time);
     } else {
         if (stable_cnt > 1) {
-            //TRACE(5,"adc_key up: volt=%u stable=%u click_cnt=%u click_time=%u time=%u", volt, stable_cnt, click_cnt, click_time, time);
+            //USBAUDIO_TRACE(5,"adc_key up: volt=%u stable=%u click_cnt=%u click_time=%u time=%u", volt, stable_cnt, click_cnt, click_time, time);
             if (click_cnt == 0 || (time - click_time) < MS_TO_TICKS(500)) {
                 click_time = time;
                 click_cnt++;
@@ -357,7 +357,7 @@ void gpadc_key_handler(uint16_t irq_val, HAL_GPADC_MV_T volt)
         }
 
         if (send_event) {
-            //TRACE(5,"adc_key click: volt=%u stable=%u click_cnt=%u click_time=%u time=%u", volt, stable_cnt, click_cnt, click_time, time);
+            //USBAUDIO_TRACE(5,"adc_key click: volt=%u stable=%u click_cnt=%u click_time=%u time=%u", volt, stable_cnt, click_cnt, click_time, time);
             if (click_cnt == 1) {
                 event = HAL_KEY_EVENT_CLICK;
             } else if (click_cnt == 2) {

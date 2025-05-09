@@ -41,19 +41,16 @@ struct BT_CALLBACK_FUNC_T {
     bool (*is_support_multipoint_ibrt)(void);
     ibrt_rx_data_filter_func ibrt_rx_data_filter_cb;
     ibrt_cmd_complete_callback hci_cmd_complete_callback[HCI_CMD_COMPLETE_USER_NUM];
-    uint8_t (*tws_get_ibrt_role)(const bt_bdaddr_t *);
     l2cap_sdp_disconnect_callback l2cap_sdp_disconnect_cb;
     bt_get_ibrt_role_callback get_ibrt_role_cb;
-    bt_get_ui_role_callback get_ui_role_cb;
     bt_get_tss_state_callback get_tss_state_cb;
-    void (*ibrt_profile_callback)(uint8_t device_id, uint64_t profile,void *param1,void *param2,void *param3);
-    uint8_t (*middleware_get_ui_role)(void);
     void (*ble_start_disconnect)(uint8_t conIdx);
     void (*btdrv_reconn)(bool en);
     void (*load_sleep_config)(uint8_t* config);
-    bool (*ibrt_io_capbility_callback)(void *bdaddr);
+    bool (*local_initiate_pairing_is_not_allowed)(const bt_bdaddr_t *p_btaddr);
     void (*read_le_host_chnl_map_cmpl)(uint8 *data);
-    bt_iocap_request_callback_func iocap_request_callback;
+    bool (*get_io_capability_for_special_devices)(uint16_t connhdl, bt_iocap_requirement_t *p_iocap);
+    bool (*get_io_capability_for_special_services)(uint16_t connhdl, bt_iocap_requirement_t *remote_initiate);
     bt_cmgr_sniff_timeout_ext_handler sniff_timeout_handler_ext_fn;
     bt_remote_is_mobile_callback_t conn_remote_is_mobile;
     bt_gather_global_srv_uuids gather_uuid_func_lst[BT_EIR_GLOBAL_SRV_UUIDS_GATHER_CALLBACK_COUNT];
@@ -61,8 +58,10 @@ struct BT_CALLBACK_FUNC_T {
     l2cap_process_bredr_smp_req_callback_func bredr_smp_req_callback;
     btif_hci_vendor_event_callback_func hci_vendor_event_handler;
     bt_spp_callback_t ibrt_spp_app_callback;
-    bt_hci_cmd_status_callback_t ibrt_cmd_status_callback;
-    btif_event_callback_t tws_ibrt_disconnect_callback;
+    bt_hci_cmd_status_callback_t bt_hci_cmd_status_callback;
+    bt_hci_cmd_status_callback_t tws_hci_cmd_status_callback;
+    btif_event_callback_t bt_acl_disconnect_callback;
+    btif_event_callback_t tws_acl_disconnect_callback;
     bt_get_ibrt_handle_callback_t get_ibrt_hci_handle_callback;
     bt_a2dp_stream_command_pack_callback_t avdtp_stream_command_accept_pack;
     bt_sco_codec_info_sync_callback_t hf_sco_codec_info_sync;
@@ -85,7 +84,7 @@ struct BT_CALLBACK_FUNC_T {
     // ISO buf malloc
     void *(*iso_rx_buf_malloc)(uint32_t size);
     void (*iso_rx_buf_free)(void *rmem);
-#ifndef BT_REDUCE_CALLBACK_FUNC
+
     bool (*lhdc_v3)(void);
     bool (*a2dp_sink_enable)(void);
     bool (*bt_source_enable)(void);
@@ -122,7 +121,7 @@ struct BT_CALLBACK_FUNC_T {
     bool (*support_enre_mode)(void);
     bool (*le_audio_enabled)(void);
     bool (*hsp_enable)(void);
-#endif /* BT_REDUCE_CALLBACK_FUNC */
+
     // add new bt callbacks below if needed
 };
 
@@ -148,26 +147,17 @@ btif_remote_device_t* bt_callback_get_remote_dev_by_handle(uint16_t hci_handle);
 bool bt_callback_is_support_multipoint_ibrt(void);
 bool bt_callback_ibrt_rx_data_filter(const bt_bdaddr_t *remote,uint8_t rx_filter_type,void*para);
 void bt_callback_ibrt_hci_cmd_complete(const uint8_t *para);
-bool bt_callback_tws_get_ibrt_role_slave(const bt_bdaddr_t *remote);
-bool bt_callback_tws_get_ibrt_role_master(const bt_bdaddr_t *remote);
 void bt_callback_l2cap_sdp_disconnect(const bt_bdaddr_t *remote);
-bool bt_callback_get_ibrt_role_slave(const bt_bdaddr_t *remote);
-bool bt_callback_get_ibrt_role_master(const bt_bdaddr_t *remote);
-bool bt_callback_has_get_ibrt_role_func(void);
-uint8_t bt_callback_get_ibrt_role(const bt_bdaddr_t *remote);
-bool bt_callback_get_ui_role_slave(void);
-bool bt_callback_get_ui_role_master(void);
-bool bt_callback_has_get_ui_role_func(void);
-uint8_t bt_callback_get_ui_role(void);
+bool bt_callback_is_snoop_link(const bt_bdaddr_t *remote);
 uint8_t bt_callback_get_tss_state(const bt_bdaddr_t *remote);
 void bt_callback_ibrt_profile_callback(uint8_t device_id, uint64_t profile,void *param1,void *param2,void* param3);
-uint8_t bt_callback_ibrt_middleware_get_ui_role(void);
 void bt_callback_ble_start_disconnect(uint8_t conIdx);
 void bt_callback_btdrv_reconn(bool en);
 void bt_callback_load_sleep_config(uint8_t* config);
-bool bt_callback_ibrt_io_capbility(void *bdaddr);
+bool bt_callback_local_initiate_pairing_is_not_allowed(const bt_bdaddr_t *bdaddr);
+bool bt_callback_iocap_get_special_custom(uint16_t connhdl, bt_iocap_requirement_t *p_iocap);
+bool bt_callback_iocap_get_upper_requirement(uint16_t connhdl, bt_iocap_requirement_t *p_iocap);
 void bt_callback_read_le_host_chnl_map_cmpl(uint8 *data);
-bt_iocap_requirement_t *bt_callback_iocap_request_handler(uint8_t device_id, uint16_t connhdl, const bt_bdaddr_t *remote, const bt_iocap_requirement_t *remote_initiate);
 void bt_callback_sniff_timeout_ext_handler(evm_timer_t * timer, unsigned int* skipInternalHandler);
 bool bt_callback_conn_remote_is_mobile(const bt_bdaddr_t *remote);
 uint32_t bt_callback_gather_uuid_handler(int func_idx, bool only_check, uint8_t in_uuid_size, uint8_t *out_buff,
@@ -190,44 +180,6 @@ void bt_callback_stack_create_acl_failed(const bt_bdaddr_t *);
 int bt_callback_extra_acl_conn_req_callback(uint8_t *remote, uint8_t *cod);
 uint32_t bt_callback_get_class_of_device(void);
 
-#ifdef BT_REDUCE_CALLBACK_FUNC
-#define bt_callback_cfg_lhdc_v3() besbt_cfg.lhdc_v3
-#define bt_callback_cfg_a2dp_sink_enable() besbt_cfg.a2dp_sink_enable
-#define bt_callback_cfg_bt_source_enable() besbt_cfg.bt_source_enable
-#define bt_callback_cfg_bt_sink_enable() besbt_cfg.bt_sink_enable
-#define bt_callback_cfg_avdtp_cp_enable() besbt_cfg.avdtp_cp_enable
-#define bt_callback_cfg_bt_source_48k() besbt_cfg.bt_source_48k
-#define bt_callback_cfg_source_unknown_cmd_flag() besbt_cfg.source_unknown_cmd_flag
-#define bt_callback_cfg_source_suspend_err_flag() besbt_cfg.source_suspend_err_flag
-#define bt_callback_cfg_source_get_all_cap_flag() besbt_cfg.source_get_all_cap_flag
-#define bt_callback_cfg_mark_some_code_for_fuzz_test() besbt_cfg.mark_some_code_for_fuzz_test
-#define bt_callback_cfg_use_page_scan_repetition_mode_r1(void) besbt_cfg.use_page_scan_repetition_mode_r1
-#define bt_callback_cfg_bt_hid_cod_enable() besbt_cfg.bt_hid_cod_enable
-#define bt_callback_cfg_disc_acl_after_auth_key_missing() besbt_cfg.disc_acl_after_auth_key_missing
-#define bt_callback_cfg_hfp_support_lc3_swb_en() besbt_cfg.hfp_support_lc3_swb_en
-#define bt_callback_cfg_vendor_codec_en() besbt_cfg.vendor_codec_en
-#define bt_callback_cfg_normal_test_mode_switch() besbt_cfg.normal_test_mode_switch
-#define bt_callback_cfg_hfp_hf_pts_acs_bv_09_i() besbt_cfg.hfp_hf_pts_acs_bv_09_i
-#define bt_callback_cfg_sniff() besbt_cfg.sniff
-#define bt_callback_cfg_dip_vendor_id() besbt_cfg.dip_vendor_id
-#define bt_callback_cfg_dip_product_id() besbt_cfg.dip_product_id
-#define bt_callback_cfg_dip_product_version() besbt_cfg.dip_product_version
-#define bt_callback_cfg_dip_vendor_id_source() besbt_cfg.dip_vendor_id_source
-#define bt_callback_cfg_apple_hf_at_support() besbt_cfg.apple_hf_at_support
-#define bt_callback_cfg_hf_support_hf_ind_feature() besbt_cfg.hf_support_hf_ind_feature
-#define bt_callback_cfg_hf_dont_support_cli_feature() besbt_cfg.hf_dont_support_cli_feature
-#define bt_callback_cfg_hf_dont_support_enhanced_call() besbt_cfg.hf_dont_support_enhanced_call
-#define bt_callback_cfg_hf_dont_support_3way_call() besbt_cfg.hf_dont_support_3way_call
-#define bt_callback_cfg_force_use_cvsd() besbt_cfg.force_use_cvsd
-#define bt_callback_cfg_hfp_ag_pts_ecs_02() besbt_cfg.hfp_ag_pts_ecs_02
-#define bt_callback_cfg_hfp_ag_pts_ecc() besbt_cfg.hfp_ag_pts_ecc
-#define bt_callback_cfg_hfp_ag_pts_ecs_01() besbt_cfg.hfp_ag_pts_ecs_01
-#define bt_callback_cfg_hfp_ag_pts_enable() besbt_cfg.hfp_ag_pts_enable
-#define bt_callback_cfg_send_l2cap_echo_req() besbt_cfg.send_l2cap_echo_req
-#define bt_callback_cfg_support_enre_mode() besbt_cfg.support_enre_mode
-#define bt_callback_cfg_le_audio_enabled() besbt_cfg.le_audio_enabled
-#define bt_callback_cfg_hsp_enable() besbt_cfg.hsp_enable
-#else
 bool bt_callback_cfg_lhdc_v3(void);
 bool bt_callback_cfg_a2dp_sink_enable(void);
 bool bt_callback_cfg_bt_source_enable(void);
@@ -264,7 +216,6 @@ bool bt_callback_cfg_send_l2cap_echo_req(void);
 bool bt_callback_cfg_support_enre_mode(void);
 bool bt_callback_cfg_le_audio_enabled(void);
 bool bt_callback_cfg_hsp_enable(void);
-#endif /*BT_REDUCE_CALLBACK_FUNC*/
 
 #ifdef __cplusplus
 }

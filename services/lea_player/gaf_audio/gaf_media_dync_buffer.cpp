@@ -38,14 +38,14 @@ bool interference_start = false;
 /// Start simulating the interference environment
 void gaf_media_stream_start_interference()
 {
-    LOG_I("%s",__func__);
+    LEA_PLAYER_TRACE(0,"%s",__func__);
     interference_start = true;
 }
 
 /// Stop simulating the interference environment
 void gaf_media_stream_stop_interference()
 {
-    LOG_I("%s",__func__);
+    LEA_PLAYER_TRACE(0,"%s",__func__);
     interference_start = false;
 }
 
@@ -71,25 +71,25 @@ static inline void gaf_stream_playback_inc_ft(GAF_AUDIO_DYNC_BUFFER_T* dync_buff
         dync_buffer->playback_buf_depth = inc_ft;
     }
 
-    LOG_I("%s,ft = %d",__func__,dync_buffer->playback_buf_depth);
+    LEA_PLAYER_TRACE(0,"%s,ft = %d",__func__,dync_buffer->playback_buf_depth);
 }
 
 static inline void gaf_stream_playback_dec_ft(GAF_AUDIO_DYNC_BUFFER_T* dync_buffer)
 {
-    LOG_I("%s start,ft = %d",__func__,dync_buffer->playback_buf_depth);
+    LEA_PLAYER_TRACE(0,"%s start,ft = %d",__func__,dync_buffer->playback_buf_depth);
     if (dync_buffer->playback_buf_depth == PLAYBACK_MIN_LATENCY)
     {
-        LOG_I("%s,already set min ft",__func__);
+        LEA_PLAYER_TRACE(0,"%s,already set min ft",__func__);
         return;
     }
 
     dync_buffer->playback_buf_depth -= ADJUST_PLAYBACK_FT_STEP;
-    LOG_I("%s,ft = %d",__func__,dync_buffer->playback_buf_depth);
+    LEA_PLAYER_TRACE(0,"%s,ft = %d",__func__,dync_buffer->playback_buf_depth);
 }
 
 static void gaf_stream_playback_stream_status_checker_timer_cb(const void* ctx)
 {
-    LOG_I("%s",__func__);
+    LEA_PLAYER_TRACE(0,"%s",__func__);
     GAF_AUDIO_DYNC_BUFFER_T* dync_buffer = (GAF_AUDIO_DYNC_BUFFER_T*)ctx;
     gaf_stream_playback_dec_ft(dync_buffer);
     dync_buffer->stable_check_ongoing = false;
@@ -121,15 +121,15 @@ void gaf_dync_monitor_recv_pkt_status(GAF_AUDIO_DYNC_BUFFER_T* dync_buffer, gaf_
     {
         if (dync_buffer->plc_counter != 0)
         {
-            LOG_I("reset plc counter");
+            LEA_PLAYER_TRACE(0,"reset plc counter");
             dync_buffer->plc_counter = 0;
         }
 
-        // LOG_I("%s stable depth = %d",__func__,pStreamEnv->stream_info.playbackInfo.playback_buf_depth);
+        // LEA_PLAYER_TRACE(0,"%s stable depth = %d",__func__,pStreamEnv->stream_info.playbackInfo.playback_buf_depth);
         if ((dync_buffer->playback_buf_depth != PLAYBACK_MIN_LATENCY)
             && !dync_buffer->stable_check_ongoing)
         {
-            LOG_I("%s start monitor stream",__func__);
+            LEA_PLAYER_TRACE(0,"%s start monitor stream",__func__);
             dync_buffer->stable_check_ongoing = true;
             osTimerStart(dync_buffer->stream_status_checker_tid,STABLE_STREAM_TIMEOUT);
         }

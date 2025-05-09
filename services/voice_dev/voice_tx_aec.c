@@ -47,7 +47,7 @@ extern void voice_algo_ext_buf_usage_end(const char *name);
 
 int32_t voice_tx_aec_open(uint32_t frame_len, uint32_t bits)
 {
-    TRACE(3, "[%s] frame_len = %d, bits = %d", __func__, frame_len, bits);
+    VOICE_DEV_TRACE(3, "[%s] frame_len = %d, bits = %d", __func__, frame_len, bits);
 
     ASSERT((frame_len == FRAME_LEN) || (frame_len == FRAME_LEN_MAX), "[%s] frame_len(%d) is invalid", __func__, frame_len);
     ASSERT(bits == SAMPLE_BITS, "[%s] bits(%d) != SAMPLE_BITS", __func__, bits);
@@ -73,7 +73,7 @@ int32_t voice_tx_aec_open(uint32_t frame_len, uint32_t bits)
 
 int32_t voice_tx_aec_close(void)
 {
-    TRACE(1, "[%s] ...", __func__);
+    VOICE_DEV_TRACE(1, "[%s] ...", __func__);
 
     ssp_aec_destroy(voice_tx_aec_st);
 
@@ -81,7 +81,7 @@ int32_t voice_tx_aec_close(void)
 
     size_t total = 0, used = 0, max_used = 0;
     speech_memory_info(&total, &used, &max_used);
-    TRACE(4, "[%s] MEM: total - %d, used - %d, max_used - %d.", __func__, total, used, max_used);
+    VOICE_DEV_TRACE(4, "[%s] MEM: total - %d, used - %d, max_used - %d.", __func__, total, used, max_used);
 
     voice_tx_aec_bypass = 1;
 
@@ -90,7 +90,7 @@ int32_t voice_tx_aec_close(void)
 
 int32_t voice_tx_aec_ctl(voice_tx_aec_ctl_t ctl, void *ptr)
 {
-    TRACE(2, "[%s] ctl = %d", __func__, ctl);
+    VOICE_DEV_TRACE(2, "[%s] ctl = %d", __func__, ctl);
 
     switch (ctl) {
         case VOICE_TX_AEC_SET_BYPASS_ENABLE:
@@ -103,7 +103,7 @@ int32_t voice_tx_aec_ctl(voice_tx_aec_ctl_t ctl, void *ptr)
             break;
 
         default:
-            TRACE(2, "[%s] WARNING: ctl(%d) is not valid", __func__, ctl);
+            VOICE_DEV_TRACE(2, "[%s] WARNING: ctl(%d) is not valid", __func__, ctl);
             return -1;
     }
 
@@ -116,7 +116,7 @@ int32_t voice_tx_aec_process(int16_t *pcm_buf, int16_t *ref_buf, int32_t pcm_len
         return 0;
     }
 
-    // TRACE(2, "[%s] pcm_len = %d", __func__, pcm_len);
+    // VOICE_DEV_TRACE(2, "[%s] pcm_len = %d", __func__, pcm_len);
 
     ASSERT(pcm_len == g_frame_len, "[%s] pcm_len(%d) != g_frame_len(%d)", __func__, pcm_len, g_frame_len);
 

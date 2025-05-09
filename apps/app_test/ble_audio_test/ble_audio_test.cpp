@@ -180,7 +180,7 @@ static const CIS_TIMING_CONFIGURATION_T stereo_cis_timing =
 
 void ble_audio_test_key_io_event(APP_KEY_STATUS *status, void *param)
 {
-    TRACE(3, "%s %d,%d",__func__, status->code, status->event);
+    APP_TEST_TRACE(3, "%s %d,%d",__func__, status->code, status->event);
 
     switch(status->event)
     {
@@ -257,7 +257,7 @@ const APP_KEY_HANDLE  ble_audio_test_key_cfg[] =
 
 void ble_audio_test_key_init(void)
 {
-    TRACE(0, "%s", __func__);
+    APP_TEST_TRACE(0, "%s", __func__);
     app_key_handle_clear();
     for (uint8_t i=0; i<ARRAY_SIZE(ble_audio_test_key_cfg); i++)
     {
@@ -267,19 +267,19 @@ void ble_audio_test_key_init(void)
 
 void ble_audio_open_adv_test(void)
 {
-    TRACE(0,"ble_audio_open_adv_test");
+    APP_TEST_TRACE(0,"ble_audio_open_adv_test");
     app_ble_force_switch_adv(BLE_SWITCH_USER_BOX, true);
 }
 
 void ble_audio_close_adv_test(void)
 {
-    TRACE(0,"ble_audio_close_adv_test");
+    APP_TEST_TRACE(0,"ble_audio_close_adv_test");
     app_ble_force_switch_adv(BLE_SWITCH_USER_BOX, false);
 }
 
 void ble_audio_open_scan_test(void)
 {
-    TRACE(0,"ble_audio_open_scan_test");
+    APP_TEST_TRACE(0,"ble_audio_open_scan_test");
     bes_ble_scan_param_t scan_param = {0};
 
     scan_param.scanFolicyType = BLE_DEFAULT_SCAN_POLICY;
@@ -290,13 +290,13 @@ void ble_audio_open_scan_test(void)
 
 extern "C" void ble_audio_close_scan_test(void)
 {
-    TRACE(0,"ble_audio_close_scan_test");
+    APP_TEST_TRACE(0,"ble_audio_close_scan_test");
     bes_ble_gap_stop_scan();
 }
 
 void ble_audio_disconnect_test(void)
 {
-    TRACE(0,"ble_audio_disconnect_test");
+    APP_TEST_TRACE(0,"ble_audio_disconnect_test");
     bes_ble_gap_disconnect_all();
 }
 
@@ -383,7 +383,7 @@ void ble_audio_start_advertising()
 static void ble_audio_stop_adv()
 {
     if(!aob_conn_stop_adv())
-        TRACE(2, "%s:stop adv fail", __func__);
+        APP_TEST_TRACE(2, "%s:stop adv fail", __func__);
 }
 
 static void ble_audio_start_single_mode_advertising()
@@ -394,14 +394,14 @@ static void ble_audio_start_single_mode_advertising()
 static void aob_media_disable_test(void)
 {
     uint8_t ase_lid = aob_media_get_cur_streaming_ase_lid(1, AOB_MGR_DIRECTION_SINK);
-    TRACE(2, "%s %d", __func__, ase_lid);
+    APP_TEST_TRACE(2, "%s %d", __func__, ase_lid);
     aob_media_disable_stream(ase_lid);
 }
 
 static void aob_media_read_iso_link_quality_test(void)
 {
     uint8_t ase_lid = aob_media_get_cur_streaming_ase_lid(0, AOB_MGR_DIRECTION_SINK);
-    TRACE(2, "%s %d", __func__, ase_lid);
+    APP_TEST_TRACE(2, "%s %d", __func__, ase_lid);
     aob_media_read_iso_link_quality(ase_lid);
 }
 
@@ -441,7 +441,7 @@ static void aob_usb_media_start_32k_test(void)
 static void aob_media_release_test(void)
 {
     uint8_t ase_lid = aob_media_get_cur_streaming_ase_lid(1, AOB_MGR_DIRECTION_SINK);
-    TRACE(2, "%s %d", __func__, ase_lid);
+    APP_TEST_TRACE(2, "%s %d", __func__, ase_lid);
     aob_media_release_stream(ase_lid);
 }
 
@@ -457,8 +457,8 @@ static void aob_call_src_disable_handler(void)
 
 static void aob_get_streaming_info_test(void)
 {
-    TRACE(0, "local ble addr:");
-    DUMP8("%02x ", ble_global_addr, sizeof(ble_global_addr));
+    APP_TEST_TRACE(0, "local ble addr:");
+    APP_TEST_DUMP8("%02x ", ble_global_addr, sizeof(ble_global_addr));
 
     uint8_t link_count = 0;
     uint8_t con_lid[AOB_COMMON_MOBILE_CONNECTION_MAX] = {0,};
@@ -475,16 +475,16 @@ static void aob_get_streaming_info_test(void)
     AOB_MEDIA_METADATA_CFG_T *p_metadata_cfg = aob_media_get_metadata(ase_lid);
     ble_bdaddr_t *p_addr = aob_conn_get_remote_address(mob1_lid);
 
-    TRACE(2, "%s context %d sample rate %d codec type %d Metadata len %d", __func__, aob_media_get_cur_context_type(ase_lid),
+    APP_TEST_TRACE(2, "%s context %d sample rate %d codec type %d Metadata len %d", __func__, aob_media_get_cur_context_type(ase_lid),
         aob_media_get_sample_rate(ase_lid), aob_media_get_codec_type(ase_lid), p_metadata_cfg ? p_metadata_cfg->metadata_len : 0);
 
     if (NULL != p_metadata_cfg) {
-        TRACE(0, "Metadata:");
-        DUMP8("%02x ", p_metadata_cfg->metadata, p_metadata_cfg->metadata_len);
+        APP_TEST_TRACE(0, "Metadata:");
+        APP_TEST_DUMP8("%02x ", p_metadata_cfg->metadata, p_metadata_cfg->metadata_len);
     }
     if (NULL != p_addr) {
-        TRACE(0, "Mob address:");
-        DUMP8("%02x ", p_addr, sizeof(ble_bdaddr_t));
+        APP_TEST_TRACE(0, "Mob address:");
+        APP_TEST_DUMP8("%02x ", p_addr, sizeof(ble_bdaddr_t));
     }
 }
 
@@ -499,7 +499,7 @@ static void aob_set_iso_quality_rsp_test(void)
         return;
     }
     mob1_lid = con_lid[0];
-    TRACE(2, "%s mob1_lid %d role %d", __func__, mob1_lid, aob_conn_get_cur_role());
+    APP_TEST_TRACE(2, "%s mob1_lid %d role %d", __func__, mob1_lid, aob_conn_get_cur_role());
 
     uint8_t ase_lid = aob_media_get_cur_streaming_ase_lid(mob1_lid, AOB_MGR_DIRECTION_SINK);
     aob_media_set_iso_quality_rep_thr(ase_lid,300,0,0,0,0,0,0,0);
@@ -530,12 +530,12 @@ static void aob_uc_srv_set_presdelay_test(char *param, uint32_t len)
     uint32_t presdelay_us = 0;
     if (param == NULL || len <= 0)
     {
-        TRACE(3, "%s invalid param %p %d", __func__, param, len);
+        APP_TEST_TRACE(3, "%s invalid param %p %d", __func__, param, len);
         return;
     }
 
     sscanf(param, "%d", &presdelay_us);
-    TRACE(3, "%s input presDelay: %d", __func__, presdelay_us);
+    APP_TEST_TRACE(3, "%s input presDelay: %d", __func__, presdelay_us);
 
     gaf_stream_common_set_custom_presdelay_us(presdelay_us);
 }
@@ -544,7 +544,7 @@ static void aob_bc_scan_set_bcast_id(char *param, uint32_t len)
 {
     if (param == NULL)
     {
-        TRACE(3, "%s invalid param %d", __func__, len);
+        APP_TEST_TRACE(3, "%s invalid param %d", __func__, len);
         return;
     }
 
@@ -554,7 +554,7 @@ static void aob_bc_scan_set_bcast_id(char *param, uint32_t len)
     {
         if (len != 8)
         {
-            TRACE(3, "%s invalid param %p %d", __func__, param, len);
+            APP_TEST_TRACE(3, "%s invalid param %p %d", __func__, param, len);
             return;
         }
 
@@ -569,8 +569,8 @@ static void aob_bc_scan_set_bcast_id(char *param, uint32_t len)
     }
 
     _str_to_hex(input_bcast_id, bcast_id, 3);
-    TRACE(1, "%s your input bcast id is:", __func__);
-    DUMP8("%02x ", bcast_id, 3);
+    APP_TEST_TRACE(1, "%s your input bcast id is:", __func__);
+    APP_TEST_DUMP8("%02x ", bcast_id, 3);
     aob_bis_scan_set_src_info(bcast_id, NULL);
 }
 
@@ -579,7 +579,7 @@ static void aob_bc_scan_param_start_handler(char *param, uint32_t len)
     uint32_t audio_channel_bf = 0;
     if (param == NULL)
     {
-        TRACE(3, "%s invalid param %p %d", __func__, param, len);
+        APP_TEST_TRACE(3, "%s invalid param %p %d", __func__, param, len);
         return;
     }
     sscanf(param, "%d", &audio_channel_bf);
@@ -714,7 +714,7 @@ static void aob_media_mics_set_unmute_test(void)
 /// call related test APIs
 static void _earbud_accept_call(void)
 {
-    TRACE(1, "%s", __func__);
+    APP_TEST_TRACE(1, "%s", __func__);
 
     uint8_t conidx = INVALID_CONIDX;
     uint8_t call_id = INVALID_CALL_ID;
@@ -746,13 +746,13 @@ static void _earbud_accept_call(void)
     }
     else
     {
-        LOG_W("No active call to accept!");
+        APP_TEST_TRACE(0,"No active call to accept!");
     }
 }
 
 static void earbud_terminate_call(uint8_t callIndex)
 {
-    TRACE(1, "%s, callIndex:%d", __func__, callIndex);
+    APP_TEST_TRACE(1, "%s, callIndex:%d", __func__, callIndex);
 
     uint8_t call_id = INVALID_CALL_ID;
     AOB_MOBILE_INFO_T *info = NULL;
@@ -771,12 +771,12 @@ static void earbud_terminate_call(uint8_t callIndex)
         }
         else
         {
-            LOG_W("No call to terminate!");
+            APP_TEST_TRACE(0,"No call to terminate!");
         }
     }
     if (INVALID_CALL_ID == call_id)
     {
-        LOG_W("No connected device!");
+        APP_TEST_TRACE(0,"No connected device!");
     }
 }
 
@@ -792,7 +792,7 @@ static void _earbud_terminate_call2(void)
 
 static void earbud_hold_call(uint8_t callIndex)
 {
-    TRACE(1, "%s, callIndex:%d", __func__, callIndex);
+    APP_TEST_TRACE(1, "%s, callIndex:%d", __func__, callIndex);
 
     AOB_MOBILE_INFO_T *info = NULL;
     for (uint8_t i = 0; i < AOB_COMMON_MOBILE_CONNECTION_MAX; i++)
@@ -814,7 +814,7 @@ static void earbud_hold_call(uint8_t callIndex)
         }
         else
         {
-            LOG_W("No call to terminate!");
+            APP_TEST_TRACE(0,"No call to terminate!");
         }
     }
 }
@@ -831,7 +831,7 @@ static void _earbud_hold_call2(void)
 
 static void earbud_retrieve_call(uint8_t callIndex)
 {
-    TRACE(1, "%s, callIndex:%d", __func__, callIndex);
+    APP_TEST_TRACE(1, "%s, callIndex:%d", __func__, callIndex);
 
     AOB_MOBILE_INFO_T *info = NULL;
     for (uint8_t i = 0; i < AOB_COMMON_MOBILE_CONNECTION_MAX; i++)
@@ -852,7 +852,7 @@ static void earbud_retrieve_call(uint8_t callIndex)
         }
         else
         {
-            LOG_W("No call to retrieve!");
+            APP_TEST_TRACE(0,"No call to retrieve!");
         }
      }
 }
@@ -869,7 +869,7 @@ static void _earbud_retrieve_call2(void)
 
 static void _earbud_dial(void)
 {
-    TRACE(1, "%s", __func__);
+    APP_TEST_TRACE(1, "%s", __func__);
 
     AOB_MOBILE_INFO_T *info = NULL;
     for (uint8_t i = 0; i < AOB_COMMON_MOBILE_CONNECTION_MAX; i++)
@@ -906,7 +906,7 @@ static void _earbud_call_state_get(void)
             call_id = info->call_env_info.single_call_info[i].call_id;
             bearer_lid = info->call_env_info.single_call_info[i].bearer_lid;
 
-            LOG_I("[D%d]%s, bearer_lid:%d, call_id:%d, call_state:%d", i, __func__,
+            APP_TEST_TRACE(0,"[D%d]%s, bearer_lid:%d, call_id:%d, call_state:%d", i, __func__,
                      bearer_lid, call_id, state);
         }
     }
@@ -916,20 +916,20 @@ static void _earbud_call_state_get(void)
 // csip for earbud
 static void _earbud_csism_update_rsi_data(void)
 {
-    TRACE(1, "%s", __func__);
+    APP_TEST_TRACE(1, "%s", __func__);
     aob_csip_if_update_rsi_data();
 }
 
 static void _earbud_csism_get_rsi_data(void)
 {
-    TRACE(1, "%s", __func__);
+    APP_TEST_TRACE(1, "%s", __func__);
     uint8_t rsi[6]={0};
     aob_csip_if_get_rsi_data(rsi);
 }
 
 static void _earbud_csism_update_sirk(void)
 {
-    TRACE(1, "%s", __func__);
+    APP_TEST_TRACE(1, "%s", __func__);
     uint8_t sirk[16+1] = "ABCDABCDABCDABCD";
     aob_csip_if_update_sirk(sirk, 16);
 }
@@ -937,14 +937,14 @@ static void _earbud_csism_update_sirk(void)
 
 static void _earbud_iap_test_start_test(void)
 {
-    TRACE(1,"%s", __func__);
+    APP_TEST_TRACE(1,"%s", __func__);
 
     aob_iap_msg_test_mode_start(0, 0, 0);
 }
 
 static void _earbud_iap_test_get_cnt_test(void)
 {
-    TRACE(1,"%s", __func__);
+    APP_TEST_TRACE(1,"%s", __func__);
 
     aob_iap_msg_tm_cnt_get(0);
 }
@@ -952,21 +952,21 @@ static void _earbud_iap_test_get_cnt_test(void)
 
 static void _earbud_iap_test_end_test(void)
 {
-    TRACE(1,"%s", __func__);
+    APP_TEST_TRACE(1,"%s", __func__);
 
     aob_iap_msg_test_mode_stop(0);
 }
 
 static void _earbud_iap_test_mode_setup(void)
 {
-    TRACE(1,"%s", __func__);
+    APP_TEST_TRACE(1,"%s", __func__);
 
     app_bap_uc_srv_set_test_mode(1);
 }
 
 static void _earbud_hap_has_cfg_preset(void)
 {
-    TRACE(0,"%s", __func__);
+    APP_TEST_TRACE(0,"%s", __func__);
 
     char a[6] = {0};
     aob_hap_has_msg_cfg_preset(0, 0, 0, 6, a);
@@ -974,45 +974,45 @@ static void _earbud_hap_has_cfg_preset(void)
 
 static void _earbud_hap_has_set_active_preset(void)
 {
-    TRACE(0,"%s", __func__);
+    APP_TEST_TRACE(0,"%s", __func__);
 
     aob_hap_has_msg_set_active_preset(0);
 }
 
 static void _earbud_hap_has_set_coor_sup(void)
 {
-    TRACE(0,"%s", __func__);
+    APP_TEST_TRACE(0,"%s", __func__);
 
     aob_hap_has_msg_set_coordination_sup(1);
 }
 
 static void _tx_power_report_enable(void)
 {
-    TRACE(0,"%s", __func__);
+    APP_TEST_TRACE(0,"%s", __func__);
     aob_conn_tx_power_report_enable(0, true, true);
 }
 
 static void _tx_power_report_disenable(void)
 {
-    TRACE(0,"%s", __func__);
+    APP_TEST_TRACE(0,"%s", __func__);
     aob_conn_tx_power_report_enable(0, false, false);
 }
 
 static void _tx_power_get_local(void)
 {
-    TRACE(0,"%s", __func__);
+    APP_TEST_TRACE(0,"%s", __func__);
     aob_conn_get_tx_power(0, BLE_TX_LOCAL, BLE_TX_PWR_LEVEL_1M);
 }
 
 static void _tx_power_get_remote(void)
 {
-    TRACE(0,"%s", __func__);
+    APP_TEST_TRACE(0,"%s", __func__);
     aob_conn_get_tx_power(0, BLE_TX_REMOTE, BLE_TX_PWR_LEVEL_1M);
 }
 
 static void _set_path_loss_test(void)
 {
-    TRACE(0,"%s", __func__);
+    APP_TEST_TRACE(0,"%s", __func__);
 
     aob_conn_set_path_loss_param(0, 1, 1, 1, 0, 0, 1);
 }
@@ -1020,21 +1020,21 @@ static void _set_path_loss_test(void)
 #ifdef CFG_SUBRATE
 static void _set_default_subrate_test(void)
 {
-    TRACE(0,"%s", __func__);
+    APP_TEST_TRACE(0,"%s", __func__);
 
     aob_conn_set_default_subrate(1, 1, 0, 0, 0x0C80);
 }
 
 static void _subrate_request_test(void)
 {
-    TRACE(0,"%s", __func__);
+    APP_TEST_TRACE(0,"%s", __func__);
 
     aob_conn_subrate_request(0, 2, 2, 0, 0, 0x0C80);
 }
 #endif // CFG_SUBRATE
 static void aob_media_play_handler(void)
 {
-    TRACE(0, "%s", __func__);
+    APP_TEST_TRACE(0, "%s", __func__);
     uint8_t con_lid1 = app_audio_adm_get_le_audio_active_device();
     if (con_lid1 != BT_DEVICE_INVALID_ID)
     {
@@ -1044,40 +1044,40 @@ static void aob_media_play_handler(void)
 
 static void aob_media_pause_handler(void)
 {
-    TRACE(0, "%s", __func__);
+    APP_TEST_TRACE(0, "%s", __func__);
     uint8_t con_lid1 = app_audio_adm_get_le_audio_active_device();
     if (con_lid1 != BT_DEVICE_INVALID_ID)
     {
-        TRACE(2, "%s,device lid = %d", __func__,con_lid1);
+        APP_TEST_TRACE(2, "%s,device lid = %d", __func__,con_lid1);
         aob_media_pause(con_lid1);
     }
 }
 
 static void aob_media_prev_handler(void)
 {
-    TRACE(0, "%s", __func__);
+    APP_TEST_TRACE(0, "%s", __func__);
     uint8_t con_lid1 = app_audio_adm_get_le_audio_active_device();
     if (con_lid1 != BT_DEVICE_INVALID_ID)
     {
-        TRACE(2, "%s,device lid = %d", __func__,con_lid1);
+        APP_TEST_TRACE(2, "%s,device lid = %d", __func__,con_lid1);
         aob_media_prev(con_lid1);
     }
 }
 
 static void aob_media_next_handler(void)
 {
-    TRACE(0, "%s", __func__);
+    APP_TEST_TRACE(0, "%s", __func__);
     uint8_t con_lid1 = app_audio_adm_get_le_audio_active_device();
     if (con_lid1 != BT_DEVICE_INVALID_ID)
     {
-        TRACE(2, "%s,device lid = %d", __func__,con_lid1);
+        APP_TEST_TRACE(2, "%s,device lid = %d", __func__,con_lid1);
         aob_media_next(con_lid1);
     }
 }
 
 static void aob_media_stop_handler(void)
 {
-    TRACE(0, "%s", __func__);
+    APP_TEST_TRACE(0, "%s", __func__);
     uint8_t con_lid1 = app_audio_adm_get_le_audio_active_device();
     if (con_lid1 != BT_DEVICE_INVALID_ID)
     {
@@ -1102,8 +1102,8 @@ static void dump_ble_audio_sirk_test()
     {
         return ;
     }
-    LOG_I("%s:set mem = %d", __func__,p_bleaudio_info->set_member);
-    DUMP8("%02x ", p_bleaudio_info->sirk, 16);
+    APP_TEST_TRACE(0,"%s:set mem = %d", __func__,p_bleaudio_info->set_member);
+    APP_TEST_DUMP8("%02x ", p_bleaudio_info->sirk, 16);
 }
 
 static void aob_set_vol_offset(void)
@@ -1128,14 +1128,14 @@ static void ble_check_connected_test(void)
 
         if (true == info->connected)
         {
-            LOG_I("BLE Audio connected!");
+            APP_TEST_TRACE(0,"BLE Audio connected!");
             connect = true;
             break;
         }
     }
     if(!connect)
     {
-        LOG_W("Please connect ble acl link firstly!!");
+        APP_TEST_TRACE(0,"Please connect ble acl link firstly!!");
     }
 }
 
@@ -1154,7 +1154,7 @@ static void aob_get_media_state_test(void)
         p_lid1_addr = ble_audio_get_mobile_address_by_lid(con_lid[i]);
         if(NULL != p_lid1_addr)
         {
-            LOG_I("[BLE Audio]device: %d media: %d, ase: %d, context: %d, addr: %02x:%02x:%02x:%02x:%02x:%02x",
+            APP_TEST_TRACE(0,"[BLE Audio]device: %d media: %d, ase: %d, context: %d, addr: %02x:%02x:%02x:%02x:%02x:%02x",
                     con_lid[i], media_state, ase_state, ase_context,
                     p_lid1_addr->addr[0], p_lid1_addr->addr[1], p_lid1_addr->addr[2],
                     p_lid1_addr->addr[3], p_lid1_addr->addr[4], p_lid1_addr->addr[5]);
@@ -1177,7 +1177,7 @@ static void aob_get_call_state_test(void)
             p_lid_addr = ble_audio_get_mobile_address_by_lid(conidx);
             if (INVALID_CONIDX != conidx)
             {
-                LOG_I("[BLE Audio]: device: %d, call: %d, addr: %02x:%02x:%02x:%02x:%02x:%02x",
+                APP_TEST_TRACE(0,"[BLE Audio]: device: %d, call: %d, addr: %02x:%02x:%02x:%02x:%02x:%02x",
                     conidx, info->call_env_info.single_call_info[0].state,
                     p_lid_addr->addr[0], p_lid_addr->addr[1], p_lid_addr->addr[2],
                     p_lid_addr->addr[3], p_lid_addr->addr[4], p_lid_addr->addr[5]);
@@ -1297,9 +1297,9 @@ static void ble_audio_mobile_connect_any_devices(char *cmdParam, uint32_t cmdPar
 
     if (dev_num == 0)
     {
-        TRACE(1, "err dev num %d, use param: [addr1type1|...addrNtypeN] format please",
+        APP_TEST_TRACE(1, "err dev num %d, use param: [addr1type1|...addrNtypeN] format please",
               dev_num);
-        TRACE(1, "ex. [11222333336001|11222333336100]");
+        APP_TEST_TRACE(1, "ex. [11222333336001|11222333336100]");
         return;
     }
 
@@ -1346,7 +1346,7 @@ const static uint8_t earphone_addr1[6]  = {0x75, 0x78, 0x33, 0x23, 0x22, 0x11};
 extern void ble_audio_mobile_start_connecting(ble_bdaddr_t *addr);
 static void aob_mobile_start_reconnect(void)
 {
-    LOG_I("%s", __func__);
+    APP_TEST_TRACE(0,"%s", __func__);
     app_bap_set_activity_type(GAF_BAP_ACT_TYPE_CIS_AUDIO);
     ble_bdaddr_t ble_connect_addr;
     ble_connect_addr.addr_type = GAPM_STATIC_ADDR;
@@ -1807,7 +1807,7 @@ static void aob_arc_start_handler(void)
 
 static void _mobile_on_call_incoming(void)
 {
-    TRACE(1, "%s", __func__);
+    APP_TEST_TRACE(1, "%s", __func__);
     uint8_t len1 = strlen(APP_ACC_DFT_CALL_INCOMING_URI);
     uint8_t len2 = strlen(APP_ACC_DFT_CALL_INCOMING_TGT_URI);
     uint8_t len3 = strlen(APP_ACC_DFT_CALL_INCOMING_FRIENDLY_NAME);
@@ -1816,7 +1816,7 @@ static void _mobile_on_call_incoming(void)
     AOB_MOBILE_PHONE_INFO_T *info = ble_audio_mobile_info_get(ble_conidx);
     if (!info)
     {
-        LOG_E("NULL pointer in %s", __func__);
+        APP_TEST_TRACE(0,"NULL pointer in %s", __func__);
         return;
     }
 
@@ -1827,13 +1827,13 @@ static void _mobile_on_call_incoming(void)
     }
     else
     {
-        LOG_W("No connected device!");
+        APP_TEST_TRACE(0,"No connected device!");
     }
 }
 
 static void _mobile_on_call_outgoing(void)
 {
-    TRACE(1, "%s", __func__);
+    APP_TEST_TRACE(1, "%s", __func__);
     char str_buf[64] = {0};
     uint8_t len1 = strlen(APP_ACC_DFT_CALL_OUTGOING_URI);
     uint8_t len2 = strlen(APP_ACC_DFT_CALL_OUTGOING_FRIENDLY_NAME);
@@ -1847,13 +1847,13 @@ static void _mobile_on_call_outgoing(void)
     }
     else
     {
-        LOG_W("No connected device!");
+        APP_TEST_TRACE(0,"No connected device!");
     }
 }
 
 static void _mobile_on_call_accepted(void)
 {
-    TRACE(1, "%s", __func__);
+    APP_TEST_TRACE(1, "%s", __func__);
 
     uint8_t conidx = ble_audio_get_active_conidx();
     uint8_t call_id = INVALID_CALL_ID;
@@ -1867,7 +1867,7 @@ static void _mobile_on_call_accepted(void)
     }
     else
     {
-        LOG_W("No connected device!");
+        APP_TEST_TRACE(0,"No connected device!");
     }
 
     if (INVALID_CALL_ID != call_id)
@@ -1876,13 +1876,13 @@ static void _mobile_on_call_accepted(void)
     }
     else
     {
-        LOG_W("No call to accept!");
+        APP_TEST_TRACE(0,"No call to accept!");
     }
 }
 
 static void mobile_on_call_terminate(uint8_t callIndex)
 {
-    TRACE(1, "%s, callIndex:%d", __func__, callIndex);
+    APP_TEST_TRACE(1, "%s, callIndex:%d", __func__, callIndex);
 
     uint8_t conidx = ble_audio_get_active_conidx();
 
@@ -1892,7 +1892,7 @@ static void mobile_on_call_terminate(uint8_t callIndex)
     }
     else
     {
-        LOG_W("No connected device!");
+        APP_TEST_TRACE(0,"No connected device!");
     }
 }
 
@@ -1908,7 +1908,7 @@ static void _mobile_on_call_terminate_call2(void)
 
 static void mobile_on_call_hold_local(uint8_t callIndex)
 {
-    TRACE(1, "%s, callIndex:%d", __func__, callIndex);
+    APP_TEST_TRACE(1, "%s, callIndex:%d", __func__, callIndex);
 
     uint8_t conidx = ble_audio_get_active_conidx();
 
@@ -1918,7 +1918,7 @@ static void mobile_on_call_hold_local(uint8_t callIndex)
     }
     else
     {
-        LOG_W("No connected device!");
+        APP_TEST_TRACE(0,"No connected device!");
     }
 }
 static void _mobile_on_call_hold_local_call1(void)
@@ -1933,7 +1933,7 @@ static void _mobile_on_call_hold_local_call2(void)
 
 static void mobile_on_call_hold_remote(uint8_t callIndex)
 {
-    TRACE(1, "%s, callIndex:%d", __func__, callIndex);
+    APP_TEST_TRACE(1, "%s, callIndex:%d", __func__, callIndex);
     uint8_t conidx = ble_audio_get_active_conidx();
 
     if (INVALID_CONIDX != conidx)
@@ -1942,7 +1942,7 @@ static void mobile_on_call_hold_remote(uint8_t callIndex)
     }
     else
     {
-        LOG_W("No connected device!");
+        APP_TEST_TRACE(0,"No connected device!");
     }
 
 }
@@ -1959,7 +1959,7 @@ static void _mobile_on_call_hold_remote_call2(void)
 
 static void mobile_on_call_retrieve_local(uint8_t callIndex)
 {
-    TRACE(1, "%s, callIndex:%d", __func__, callIndex);
+    APP_TEST_TRACE(1, "%s, callIndex:%d", __func__, callIndex);
 
     uint8_t conidx = ble_audio_get_active_conidx();
 
@@ -1969,7 +1969,7 @@ static void mobile_on_call_retrieve_local(uint8_t callIndex)
     }
     else
     {
-        LOG_W("No connected device!");
+        APP_TEST_TRACE(0,"No connected device!");
     }
 }
 
@@ -1985,7 +1985,7 @@ static void _mobile_on_call_retrieve_local_call2(void)
 
 static void _mobile_on_call_remote_answer(void)
 {
-    TRACE(1, "%s", __func__);
+    APP_TEST_TRACE(1, "%s", __func__);
 
     uint8_t conidx = ble_audio_get_active_conidx();
     uint8_t call_id = 0;
@@ -2006,7 +2006,7 @@ static void _mobile_on_call_remote_answer(void)
     }
     else
     {
-        LOG_W("No connected device!");
+        APP_TEST_TRACE(0,"No connected device!");
     }
 
     if (0 != call_id)
@@ -2015,18 +2015,18 @@ static void _mobile_on_call_remote_answer(void)
     }
     else
     {
-        LOG_W("No call to answer!");
+        APP_TEST_TRACE(0,"No call to answer!");
     }
 }
 
 static void _mobile_get_call_info(void)
 {
-    TRACE(0, "%s todo", __func__);
+    APP_TEST_TRACE(0, "%s todo", __func__);
 }
 
 static void _mobile_on_call_remote_alert(void)
 {
-    TRACE(1, "%s", __func__);
+    APP_TEST_TRACE(1, "%s", __func__);
 
     uint8_t conidx = ble_audio_get_active_conidx();
 
@@ -2037,67 +2037,67 @@ static void _mobile_on_call_remote_alert(void)
     }
     else
     {
-        LOG_W("No connected device!");
+        APP_TEST_TRACE(0,"No connected device!");
     }
 }
 
 static void _mobile_iap_test_start_test(void)
 {
-    TRACE(1,"%s", __func__);
+    APP_TEST_TRACE(1,"%s", __func__);
 
     aob_iap_msg_test_mode_start(0, 1, 0);
 }
 
 static void _mobile_iap_test_mode_setup(void)
 {
-    TRACE(1,"%s", __func__);
+    APP_TEST_TRACE(1,"%s", __func__);
 
     app_bap_uc_cli_set_test_mode(1);
 }
 
 static void _mobile_csisc_read_size(void)
 {
-    TRACE(1, "%s", __func__);
+    APP_TEST_TRACE(1, "%s", __func__);
     uint8_t group_dev_nbs = 0;
     if (aob_csip_mobile_if_get_group_device_numbers(0, &group_dev_nbs))
     {
-        TRACE(1, "group_dev_nbs:%d", group_dev_nbs);
+        APP_TEST_TRACE(1, "group_dev_nbs:%d", group_dev_nbs);
     }
 }
 
 static void _mobile_csisc_read_dev_rank_index(void)
 {
-    TRACE(1, "%s", __func__);
+    APP_TEST_TRACE(1, "%s", __func__);
     uint8_t rank_index = 0;
     if (aob_csip_mobile_if_get_device_rank_index(0, &rank_index))
     {
-        TRACE(1, "rank_index:%d", rank_index);
+        APP_TEST_TRACE(1, "rank_index:%d", rank_index);
     }
 }
 
 static void _mobile_csisc_read_dev_lock_status(void)
 {
-    TRACE(1, "%s", __func__);
+    APP_TEST_TRACE(1, "%s", __func__);
     uint8_t lock_status = 0;
     if (aob_csip_mobile_if_get_device_lock_status(0, &lock_status))
     {
-        TRACE(1, "lock_status:%d", lock_status);
+        APP_TEST_TRACE(1, "lock_status:%d", lock_status);
     }
 }
 
 static void _mobile_csisc_read_sirk(void)
 {
-    TRACE(1, "%s", __func__);
+    APP_TEST_TRACE(1, "%s", __func__);
     uint8_t sirk[16] = {0};
     if (aob_csip_mobile_if_get_sirk_value(0, sirk))
     {
-        DUMP8("%02x ", sirk, 16);
+        APP_TEST_DUMP8("%02x ", sirk, 16);
     }
 }
 
 static void _mobile_csisc_add_sirk(void)
 {
-    TRACE(1, "%s", __func__);
+    APP_TEST_TRACE(1, "%s", __func__);
     uint8_t sirk[16] = {0};
     memcpy(sirk, AOB_CSIP_SIRK_TEST, 16);
     aob_csip_mobile_if_add_sirk(sirk);
@@ -2105,7 +2105,7 @@ static void _mobile_csisc_add_sirk(void)
 
 static void _mobile_csisc_resolve_rsi(void)
 {
-    TRACE(1, "%s", __func__);
+    APP_TEST_TRACE(1, "%s", __func__);
     uint8_t rsi[6] = {0x11, 0x22, 0x33, 0x44, 0x55, 0x66};
     ble_bdaddr_t bdadd2conn;
     uint8_t addr[6] = {0x95, 0x33, 0x33, 0x23, 0x22, 0x11};
@@ -2125,7 +2125,7 @@ static void _mobile_csisc_set_mem_lock(char* cmdParam, uint32_t cmd_length)
     do{
         if (cmd_length == 0)
         {
-            TRACE(3, "invalid param %d", cmd_length);
+            APP_TEST_TRACE(3, "invalid param %d", cmd_length);
             break;
         }
 
@@ -2137,9 +2137,9 @@ static void _mobile_csisc_set_mem_lock(char* cmdParam, uint32_t cmd_length)
             &atc_csip_lock.csip_lock
         );
 
-        TRACE(0, "csip_conlid %d", atc_csip_lock.csip_conlid);
-        TRACE(0, "csip_setlid %d", atc_csip_lock.csip_setlid);
-        TRACE(0, "csip_lock %d", atc_csip_lock.csip_lock);
+        APP_TEST_TRACE(0, "csip_conlid %d", atc_csip_lock.csip_conlid);
+        APP_TEST_TRACE(0, "csip_setlid %d", atc_csip_lock.csip_setlid);
+        APP_TEST_TRACE(0, "csip_lock %d", atc_csip_lock.csip_lock);
 
         aob_csip_if_lock(atc_csip_lock.csip_conlid, atc_csip_lock.csip_setlid, atc_csip_lock.csip_lock);
     } while(0);
@@ -2147,7 +2147,7 @@ static void _mobile_csisc_set_mem_lock(char* cmdParam, uint32_t cmd_length)
 
 static void _mobile_pts_test_call_action(char* cmdParam, uint32_t cmdParam_len)
 {
-    TRACE(1, "%s", __func__);
+    APP_TEST_TRACE(1, "%s", __func__);
 
     int call_id;
     sscanf(cmdParam, "%d", &call_id);
@@ -2156,7 +2156,7 @@ static void _mobile_pts_test_call_action(char* cmdParam, uint32_t cmdParam_len)
 
 static void _mobile_pts_chartype_test(void)
 {
-    TRACE(1,"%s", __func__);
+    APP_TEST_TRACE(1,"%s", __func__);
 
     app_acc_tbs_set_long_req(0, ACC_TB_CHAR_TYPE_URI_SCHEMES_LIST, (uint8_t *)APP_ACC_DFT_URI_SCHEMES_LIST,
                                     sizeof(APP_ACC_DFT_URI_SCHEMES_LIST));
@@ -2256,7 +2256,7 @@ static void ble_audio_update_timing_test_handler(char* cmdParam, uint32_t cmdPar
     do{
         if (cmdParam == NULL || cmdParam_len == 0)
         {
-            TRACE(3, "%s invalid param %p %d", __func__, cmdParam, cmdParam_len);
+            APP_TEST_TRACE(3, "%s invalid param %p %d", __func__, cmdParam, cmdParam_len);
             break;
         }
 
@@ -2273,15 +2273,15 @@ static void ble_audio_update_timing_test_handler(char* cmdParam, uint32_t cmdPar
             &updatedCisTimig.iso_interval
         );
 
-        TRACE(0, "Update CIS timing:");
-        TRACE(0, "m2s_bn %d", updatedCisTimig.m2s_bn);
-        TRACE(0, "m2s_nse %d", updatedCisTimig.m2s_nse);
-        TRACE(0, "m2s_ft %d", updatedCisTimig.m2s_ft);
-        TRACE(0, "s2m_bn %d", updatedCisTimig.s2m_bn);
-        TRACE(0, "s2m_nse %d", updatedCisTimig.s2m_nse);
-        TRACE(0, "s2m_ft %d", updatedCisTimig.s2m_ft);
-        TRACE(0, "frame_cnt_per_sdu %d", updatedCisTimig.frame_cnt_per_sdu);
-        TRACE(0, "iso_interval %d", updatedCisTimig.iso_interval);
+        APP_TEST_TRACE(0, "Update CIS timing:");
+        APP_TEST_TRACE(0, "m2s_bn %d", updatedCisTimig.m2s_bn);
+        APP_TEST_TRACE(0, "m2s_nse %d", updatedCisTimig.m2s_nse);
+        APP_TEST_TRACE(0, "m2s_ft %d", updatedCisTimig.m2s_ft);
+        APP_TEST_TRACE(0, "s2m_bn %d", updatedCisTimig.s2m_bn);
+        APP_TEST_TRACE(0, "s2m_nse %d", updatedCisTimig.s2m_nse);
+        APP_TEST_TRACE(0, "s2m_ft %d", updatedCisTimig.s2m_ft);
+        APP_TEST_TRACE(0, "frame_cnt_per_sdu %d", updatedCisTimig.frame_cnt_per_sdu);
+        APP_TEST_TRACE(0, "iso_interval %d", updatedCisTimig.iso_interval);
 
         app_bap_update_cis_timing(&updatedCisTimig);
     } while(0);
@@ -2289,21 +2289,21 @@ static void ble_audio_update_timing_test_handler(char* cmdParam, uint32_t cmdPar
 
 static void aob_hap_hac_restore_bond_test(void)
 {
-    TRACE(0,"%s", __func__);
+    APP_TEST_TRACE(0,"%s", __func__);
 
     aob_hap_hac_restore_bond_data(0);
 }
 
 static void aob_hap_hac_msg_get_test(void)
 {
-    TRACE(0,"%s", __func__);
+    APP_TEST_TRACE(0,"%s", __func__);
 
     app_hap_hac_msg_get_cmd(0, 0, 0);
 }
 
 static void ble_audio_test_audio_sharing_init_dynamic_master(void)
 {
-    TRACE(0,"%s", __func__);
+    APP_TEST_TRACE(0,"%s", __func__);
 
     ble_audio_set_tws_nv_role(BLE_AUDIO_TWS_MASTER);
     ble_audio_update_tws_current_role(BLE_AUDIO_TWS_MASTER);
@@ -2411,7 +2411,7 @@ static void aob_mobile_uc_test_set_param(struct test_param input_param, uint8_t 
     test_case.bit_rate  = bit_rate_table[input_param.bit_rate];
     test_case.oct       = (test_case.is_10ms ? 10000 : 7500) * test_case.bit_rate / 8 / 1000 / 1000;
     mobile_freq         = sys_freq_table[cpu_freq];
-    TRACE(1, "[AOB_UC_TEST] samp_rate = %d ,bit_rate = %d, oct_per_frame = %d, mobile_freq = %d",\
+    APP_TEST_TRACE(1, "[AOB_UC_TEST] samp_rate = %d ,bit_rate = %d, oct_per_frame = %d, mobile_freq = %d",\
             test_case.samp_rate, test_case.bit_rate, test_case.oct, mobile_freq);
 #endif
 }
@@ -2427,7 +2427,7 @@ static void aob_mobile_uc_set_test_case_param_handler(char *cmdParam, uint32_t c
     do{
         if (cmdParam == NULL || cmdParam_len == 0)
         {
-            TRACE(3, "[AOB_UC_TEST] invalid param %p %d", cmdParam, cmdParam_len);
+            APP_TEST_TRACE(3, "[AOB_UC_TEST] invalid param %p %d", cmdParam, cmdParam_len);
             break;
         }
 
@@ -2444,7 +2444,7 @@ static void aob_mobile_uc_set_test_case_param_handler(char *cmdParam, uint32_t c
         sscanf(cmdParam, "%d %d %d %d %d",\
         (int *)&test_case_input.is_media, (int *)&test_case_input.is_10ms, (int *)&test_case_input.samp_rate, (int *)&test_case_input.bit_rate, (int *)&cpu_freq);
 
-        TRACE(2, "[AOB_UC_TEST] is_media = %d, is_10ms = %d, samp_rate = %d bit_rate = %d cpu_freq = %d",\
+        APP_TEST_TRACE(2, "[AOB_UC_TEST] is_media = %d, is_10ms = %d, samp_rate = %d bit_rate = %d cpu_freq = %d",\
                 test_case_input.is_media, test_case_input.is_10ms, test_case_input.samp_rate, test_case_input.bit_rate, cpu_freq);
         ///Set param into static value local
         aob_mobile_uc_test_set_param(test_case_input, cpu_freq);
@@ -2827,7 +2827,7 @@ static void ble_audio_test_config_encrypt_request(char *cmdParam, uint32_t cmdPa
     if (cmdParam != NULL) {
         sscanf(cmdParam, "%x", &enabled);
         app_sec_set_ble_master_send_encrypt_req_enabled_flag(enabled);
-        TRACE(1, "is_ble_master_send_encrypt_req_enabled = %d", app_sec_is_ble_master_send_encrypt_req_enabled());
+        APP_TEST_TRACE(1, "is_ble_master_send_encrypt_req_enabled = %d", app_sec_is_ble_master_send_encrypt_req_enabled());
     }
 }
 
@@ -2843,7 +2843,7 @@ static void ble_audio_test_slave_initiate_secure_connection(char *cmdParam, uint
         {
             app_sec_set_ble_connection_authentication_level(value);
         }
-        TRACE(2, "is_slave_initiate_security_request = %d, ble_connection_authentication_level = %u",
+        APP_TEST_TRACE(2, "is_slave_initiate_security_request = %d, ble_connection_authentication_level = %u",
             app_sec_is_slave_security_request_enabled(), app_sec_get_ble_connection_authentication_level());
     }
 }
@@ -2950,7 +2950,7 @@ static void ble_audio_set_audio_configuration_test(char *cmdParam, uint32_t cmdP
 #if !defined (BLE_AUDIO_STEREO_CHAN_OVER_CIS_CNT)
     if (aud_cfg_select > AOB_AUD_CFG_TWS_MONO)
     {
-        LOG_E("%s unsupport stereo %d", __func__, aud_cfg_select);
+        APP_TEST_TRACE(0,"%s unsupport stereo %d", __func__, aud_cfg_select);
         return;
     }
 #endif
@@ -2975,7 +2975,7 @@ static void ble_audio_set_audio_configuration_test(char *cmdParam, uint32_t cmdP
             bes_app_mode = NV_APP_HEADSET_STEREO_TWO_CIS;
             break;
         default:
-            LOG_E("%s unsupport %d", __func__, aud_cfg_select);
+            APP_TEST_TRACE(0,"%s unsupport %d", __func__, aud_cfg_select);
             return;
     }
 
@@ -3069,7 +3069,7 @@ static uint8_t aob_uc_srv_get_decoded_raw_data_cb(const gaf_media_data_t *header
             header->sdu_data[header->data_len-4] == 0xFE &&
             header->sdu_data[header->data_len-3] == 0xFD)
         {
-            TRACE(1, "FIND THE PATTERN");
+            APP_TEST_TRACE(1, "FIND THE PATTERN");
             aob_gpio_toggle_test();
         }
     }
@@ -3099,7 +3099,7 @@ static uint8_t aob_uc_cli_encoded_packet_send_cb(uint8 *packet_to_send, uint32_t
     static uint16_t pattern_put_times_checker = 0;
     if (packet_to_send && (pattern_put_times_checker++ % 100 == 0))
     {
-        TRACE(1, "PUT THE PATTERN");
+        APP_TEST_TRACE(1, "PUT THE PATTERN");
         packet_to_send[len-5] = 0xFF;
         packet_to_send[len-4] = 0xFE;
         packet_to_send[len-3] = 0xFD;
@@ -3143,7 +3143,7 @@ ble_audio_uart_test_function_handle_with_param ble_audio_test_find_uart_handle_w
             strlen(aob_uart_test_handle_with_param[i].string))==0 ||
             strstr(aob_uart_test_handle_with_param[i].string, (char*)buf))
         {
-            TRACE(1, "AOB cmd:%s", aob_uart_test_handle_with_param[i].string);
+            APP_TEST_TRACE(1, "AOB cmd:%s", aob_uart_test_handle_with_param[i].string);
             p = aob_uart_test_handle_with_param[i].function;
             break;
         }
@@ -3165,7 +3165,7 @@ int ble_audio_uart_cmd_with_param_handler(
     else
     {
         ret = -1;
-        TRACE(0,"can not find handle function");
+        APP_TEST_TRACE(0,"can not find handle function");
     }
     return ret;
 }
@@ -3178,7 +3178,7 @@ ble_audio_uart_test_function_handle ble_audio_test_find_uart_handle(unsigned cha
         if (strncmp((char*)buf, aob_uart_test_handle[i].string, strlen(aob_uart_test_handle[i].string))==0 ||
             strstr(aob_uart_test_handle[i].string, (char*)buf))
         {
-            TRACE(1, "AOB cmd:%s", aob_uart_test_handle[i].string);
+            APP_TEST_TRACE(1, "AOB cmd:%s", aob_uart_test_handle[i].string);
             p = aob_uart_test_handle[i].function;
             break;
         }
@@ -3200,7 +3200,7 @@ int ble_audio_uart_cmd_handler(unsigned char *buf, unsigned int length)
     else
     {
         ret = -1;
-        TRACE(0,"can not find handle function");
+        APP_TEST_TRACE(0,"can not find handle function");
     }
     return ret;
 }
@@ -3234,7 +3234,7 @@ unsigned int ble_audio_uart_cmd_callback(unsigned char *cmd, unsigned int cmd_le
 void ble_audio_uart_cmd_init(void)
 {
 #ifdef APP_TRACE_RX_ENABLE
-    TRACE(0,"ble_audio_uart_cmd_init");
+    APP_TEST_TRACE(0,"ble_audio_uart_cmd_init");
     app_trace_rx_register("AOB", ble_audio_uart_cmd_callback);
 #endif
 #if AOB_CUSTOM_GAF_STREAM_DATA_DWT_ENABLE

@@ -20,7 +20,7 @@
 extern "C" {
 #endif
 #include "tool_msg.h"
-#include "crc32_c.h"
+#include "crc_c.h"
 // #include "app_tws.h"
 
 #define COMMAND_PARSER_VERSION          0x0100

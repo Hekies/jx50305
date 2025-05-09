@@ -19,28 +19,21 @@
 #include <string.h>
 
 #include "app_tws_ibrt.h"
-#include "app_tws_ibrt_conn.h"
-#include "app_tws_ibrt_conn_api.h"
 #include "app_ibrt_middleware.h"
 #include "app_rssi.h"
 #include "bt_drv_reg_op.h"
 #include "hal_trace.h"
+#include "bts_module_if.h"
+#include "bts_tws_conn.h"
 
 /* Open for debug */
 // #define APP_RSSI_DEBUG
 
-#define LOG_I(str, ...) TR_INFO(0, "rssi:" str, ##__VA_ARGS__)
-
-#ifdef APP_RSSI_DEBUG
-#define LOG_D(str, ...) TR_INFO(0, "rssi:" str, ##__VA_ARGS__)
-#else
-#define LOG_D(str, ...)
-#endif
 
 
-#define APP_RSSI_GET_TWS_HANDLE()       (app_tws_ibrt_get_bt_ctrl_ctx()->tws_conhandle)
-#define APP_RSSI_IS_TWS_CONNECT()       (app_tws_ibrt_tws_link_connected())
-#define APP_RSSI_IS_TWS_LEFT_SIDE()     (app_ibrt_middleware_is_left_side())
+#define APP_RSSI_GET_TWS_HANDLE()       (bts_tws_if_get_tws_acl_handle())
+#define APP_RSSI_IS_TWS_CONNECT()       (bts_tws_if_is_tws_link_connected())
+#define APP_RSSI_IS_TWS_LEFT_SIDE()     (bts_tws_if_is_local_left_side())
 
 
 typedef struct {
@@ -167,7 +160,7 @@ POSSIBLY_UNUSED static void app_rssi_window_dump(rssi_window_t *w)
         pstr += shift;
     }
 
-    LOG_I("dump:%s", str);
+    BTAPP_TRACE(0,"dump:%s", str);
 }
 
 static int8_t app_rssi_value_get(rssi_window_t *w)
@@ -187,28 +180,23 @@ static int8_t app_rssi_max_value_get(rssi_window_t *w)
 
 uint16_t app_rssi_get_mobile_acl_handle_by_addr(bt_bdaddr_t *addr)
 {
-    auto device_ctx = app_ibrt_conn_get_mobile_info_by_addr(addr);
+    uint16_t dev_conhandle = bts_bt_if_get_dev_acl_handle(addr);
+    uint16_t ibrt_conhandle = bts_ibrt_if_get_dev_ibrt_handle(addr);
 
-    if (device_ctx == NULL) {
-        return BT_INVALID_CONN_HANDLE;
-    }
-
-    if (device_ctx->ibrt_conhandle != BT_INVALID_CONN_HANDLE) {
-        return device_ctx->ibrt_conhandle;
-    } else if (device_ctx->mobile_conhandle != BT_INVALID_CONN_HANDLE) {
-        return device_ctx->mobile_conhandle;
+    if (dev_conhandle != BT_INVALID_CONN_HANDLE && dev_conhandle != 0)
+    {
+        return dev_conhandle;
+    } 
+    else if (ibrt_conhandle != BT_INVALID_CONN_HANDLE && ibrt_conhandle != 0)
+    {
+        return ibrt_conhandle;
     }
     return BT_INVALID_CONN_HANDLE;
 }
 
 uint8_t app_rssi_get_mobile_device_id_by_addr(bt_bdaddr_t *addr)
 {
-    auto device_ctx = app_ibrt_conn_get_mobile_info_by_addr(addr);
-
-    if (device_ctx == NULL) {
-        return 0xFF;
-    }
-    return btif_me_get_device_id_from_rdev(device_ctx->p_mobile_remote_dev);
+    return btif_me_get_device_id_from_addr(addr);
 }
 
 remote_rssi_obj_t *app_rssi_find_and_new_remote_obj(bt_bdaddr_t *addr)
@@ -265,20 +253,18 @@ static void app_rssi_dump_tws_rssi()
 #ifdef APP_RSSI_DEBUG
         app_rssi_window_dump(&rssi_contrl.tws_window);
 #endif
-        LOG_I("dump:(TWS)gain=%d, rssi=%d, min=%d, max=%d, ser=%d", rssi_contrl.tws_rssi.rxgain, rssi_contrl.tws_rssi.rssi,
+        BTAPP_TRACE(0,"dump:(TWS)gain=%d, rssi=%d, min=%d, max=%d, ser=%d", rssi_contrl.tws_rssi.rxgain, rssi_contrl.tws_rssi.rssi,
               rssi_contrl.tws_rssi.rssi_min, rssi_contrl.tws_rssi.rssi_max, rssi_contrl.tws_rssi.ser);
     }
 }
 
 static void app_rssi_read_mobile_rssi()
 {
-    ibrt_mobile_info_t *p_mobile_info_array[BT_DEVICE_NUM + 1];
-    uint8_t count = 0;
-
-    count = app_ibrt_conn_get_all_valid_mobile_info(p_mobile_info_array, BT_DEVICE_NUM + 1);
+    static bt_bdaddr_t device_addr[BT_DEVICE_NUM];
+    uint8_t count = bts_bt_if_get_dev_connected_list(&device_addr[0]);
 
     for (uint8_t i = 0; i < count; i++) {
-        remote_rssi_obj_t *rssi_obj = app_rssi_find_and_new_remote_obj(&p_mobile_info_array[i]->mobile_addr);
+        remote_rssi_obj_t *rssi_obj = app_rssi_find_and_new_remote_obj(&device_addr[i]);
 
         if (rssi_obj != NULL) {
             rx_agc_t agc = {0};
@@ -301,10 +287,10 @@ static void app_rssi_dump_mobile_rssi()
 #ifdef APP_RSSI_DEBUG
             app_rssi_window_dump(&cur_obj->window);
 #endif
-            LOG_I("dump:(d%d)gain=%d, rssi=%d, min=%d, max=%d, ser=%d", app_rssi_get_mobile_device_id_by_addr(&cur_obj->rssi.addr),
+            BTAPP_TRACE(0,"dump:(d%d)gain=%d, rssi=%d, min=%d, max=%d, ser=%d", app_rssi_get_mobile_device_id_by_addr(&cur_obj->rssi.addr),
                   cur_obj->rssi.local_rssi.rxgain, cur_obj->rssi.local_rssi.rssi, cur_obj->rssi.local_rssi.rssi_min,
                   cur_obj->rssi.local_rssi.rssi_max, cur_obj->rssi.local_rssi.ser);
-            LOG_I("--->peer:gain=%d, rssi=%d, min=%d, max=%d, ser=%d", cur_obj->rssi.peer_rssi.rxgain, cur_obj->rssi.peer_rssi.rssi,
+            BTAPP_TRACE(0,"--->peer:gain=%d, rssi=%d, min=%d, max=%d, ser=%d", cur_obj->rssi.peer_rssi.rxgain, cur_obj->rssi.peer_rssi.rssi,
                   cur_obj->rssi.peer_rssi.rssi_min, cur_obj->rssi.peer_rssi.rssi_max, cur_obj->rssi.peer_rssi.ser);
         }
     }
@@ -312,22 +298,22 @@ static void app_rssi_dump_mobile_rssi()
 
 void app_rssi_dump_data_pkt(rssi_pkt_t *pkt)
 {
-    LOG_I("app_rssi_dump_data_pkt:size=%d", sizeof(rssi_pkt_t));
-    DUMP8("%02X ", (uint8_t *)pkt, sizeof(rssi_pkt_t));
+    BTAPP_TRACE(0,"app_rssi_dump_data_pkt:size=%d", sizeof(rssi_pkt_t));
+    BTAPP_DUMP8("%02X ", (uint8_t *)pkt, sizeof(rssi_pkt_t));
 
-    LOG_I("dump:side=%s", pkt->side ? "L" : "R");
+    BTAPP_TRACE(0,"dump:side=%s", pkt->side ? "L" : "R");
 
-    LOG_I("dump:(TWS)gain=%d, rssi=%d, min=%d, max=%d, ser=%d", pkt->tws_rssi.rxgain,
+    BTAPP_TRACE(0,"dump:(TWS)gain=%d, rssi=%d, min=%d, max=%d, ser=%d", pkt->tws_rssi.rxgain,
           pkt->tws_rssi.rssi, pkt->tws_rssi.rssi_min, pkt->tws_rssi.rssi_max, pkt->tws_rssi.ser);
 
     for (int i = 0; i < APP_RSSI_MAX_RECORD_NUM; i++) {
         remote_rssi_t *remote_rssi = &pkt->remote_rssi[i];
 
         if (app_rssi_get_mobile_acl_handle_by_addr(&remote_rssi->addr) != BT_INVALID_CONN_HANDLE) {
-            LOG_I("dump:(d%d)gain=%d, rssi=%d, min=%d, max=%d, ser=%d", app_rssi_get_mobile_device_id_by_addr(&remote_rssi->addr),
+            BTAPP_TRACE(0,"dump:(d%d)gain=%d, rssi=%d, min=%d, max=%d, ser=%d", app_rssi_get_mobile_device_id_by_addr(&remote_rssi->addr),
                   remote_rssi->local_rssi.rxgain, remote_rssi->local_rssi.rssi, remote_rssi->local_rssi.rssi_min,
                   remote_rssi->local_rssi.rssi_max, remote_rssi->local_rssi.ser);
-            LOG_I("--->peer:gain=%d, rssi=%d, min=%d, max=%d, ser=%d", remote_rssi->peer_rssi.rxgain, remote_rssi->peer_rssi.rssi,
+            BTAPP_TRACE(0,"--->peer:gain=%d, rssi=%d, min=%d, max=%d, ser=%d", remote_rssi->peer_rssi.rxgain, remote_rssi->peer_rssi.rssi,
                   remote_rssi->peer_rssi.rssi_min, remote_rssi->peer_rssi.rssi_max, remote_rssi->peer_rssi.ser);
         }
     }
@@ -384,7 +370,7 @@ static void app_rssi_tws_sync_process()
         return;
     }
 
-    if (app_ibrt_conn_get_ui_role() != TWS_UI_MASTER) {
+    if (bts_core_get_ui_role() != TWS_UI_MASTER) {
         return;
     }
 
@@ -402,7 +388,7 @@ static void app_rssi_tws_sync_process()
 
 static void app_rssi_send_get_peer_rssi_req(rssi_tws_pkt_t *preq_pkt)
 {
-    app_ibrt_conn_send_get_peer_rssi_req((uint8_t *)preq_pkt, sizeof(rssi_tws_pkt_t));
+    bts_ibrt_if_send_peer_rssi_req((uint8_t *)preq_pkt, sizeof(rssi_tws_pkt_t));
 }
 
 void app_rssi_get_peer_rssi_handle(uint16_t rsp_seq, rssi_tws_pkt_t *prcv_pkt)
@@ -429,7 +415,7 @@ void app_rssi_get_peer_rssi_handle(uint16_t rsp_seq, rssi_tws_pkt_t *prcv_pkt)
     }
 
     if (rsp_pos != 0) {
-        LOG_D("rcv_peer:update rssi");
+        BTAPP_TRACE(0,"rcv_peer:update rssi");
 #ifdef APP_RSSI_DEBUG
         app_rssi_dump_mobile_rssi();
 #endif
@@ -439,7 +425,7 @@ void app_rssi_get_peer_rssi_handle(uint16_t rsp_seq, rssi_tws_pkt_t *prcv_pkt)
 
 static void app_rssi_send_get_peer_rssi_rsp(uint16_t rsp_seq, rssi_tws_pkt_t *prsp_pkt)
 {
-    app_ibrt_conn_send_get_peer_rssi_rsp(rsp_seq, (uint8_t *)prsp_pkt, sizeof(rssi_tws_pkt_t));
+    bts_ibrt_if_send_peer_rssi_rsp(rsp_seq, (uint8_t *)prsp_pkt, sizeof(rssi_tws_pkt_t));
 }
 
 void app_rssi_get_peer_rssi_rsp_handle(rssi_tws_pkt_t *prcv_pkt)
@@ -456,21 +442,21 @@ void app_rssi_get_peer_rssi_rsp_handle(rssi_tws_pkt_t *prcv_pkt)
             }
         }
     }
-    LOG_D("rcv_rsp:update rssi");
+    BTAPP_TRACE(0,"rcv_rsp:update rssi");
     app_rssi_dump_tws_rssi();
     app_rssi_dump_mobile_rssi();
 }
 
 void app_rssi_get_peer_rssi_handle(uint16_t rsp_seq, uint8_t *p_buff, uint16_t length)
 {
-    LOG_I("tws_rcv_hdl:len=%d", length);
+    BTAPP_TRACE(0,"tws_rcv_hdl:len=%d", length);
 
     app_rssi_get_peer_rssi_handle(rsp_seq, (rssi_tws_pkt_t *)p_buff);
 }
 
 void app_rssi_get_peer_rssi_rsp_handle(uint8_t *p_buff, uint16_t length)
 {
-    LOG_I("tws_rsp_hdl:len=%d", length);
+    BTAPP_TRACE(0,"tws_rsp_hdl:len=%d", length);
 
     app_rssi_get_peer_rssi_rsp_handle((rssi_tws_pkt_t *)p_buff);
 }
@@ -482,7 +468,7 @@ static const app_ibrt_get_peer_rssi_cb tws_rssi_cmd_cbs = {
 
 static void app_rssi_tws_cmd_func_reg()
 {
-    app_ibrt_conn_reg_get_peer_rssi_cb(&tws_rssi_cmd_cbs);
+    bts_tws_get_peer_rssi_cb(&tws_rssi_cmd_cbs);
 }
 
 static void app_rssi_vender_ll_monitor_callback(uint16_t handle, uint8_t ser)
@@ -537,13 +523,13 @@ static void rssi_mnt_sample_timer_callback(void const *param)
 
 void app_rssi_init()
 {
-    LOG_I("init...");
+    BTAPP_TRACE(0,"init...");
 
     rssi_contrl.sample_timer = osTimerCreate(osTimer(RSSI_SAMPLE_TIMER), osTimerPeriodic, NULL);
 
     app_rssi_tws_cmd_func_reg();
 
-    app_hci_vender_register_ll_monitor_handle(app_rssi_vender_ll_monitor_callback);
+    bts_bt_if_register_vender_ll_monitor_handle(app_rssi_vender_ll_monitor_callback);
 
     if (APP_RSSI_TRIGGER_MODE == APP_RSSI_ALWAYS_TRIGGER) {
         osTimerStart(rssi_contrl.sample_timer, APP_RSSI_BASE_SAMPLE_INTERVAL);

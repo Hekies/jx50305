@@ -51,8 +51,8 @@ static const uint32_t audma_fifo_addr[AUDMA_PERIPH_NUM] = {
     UART0_BASE + 0x000,     // UART0 RX
     UART0_BASE + 0x000,     // UART0 TX
 #else
-    0,                      //
-    0,                      //
+    UART3_BASE + 0x000,     // UART3 RX
+    UART3_BASE + 0x000,     // UART3 TX
 #endif
 };
 
@@ -80,8 +80,8 @@ static const enum HAL_DMA_PERIPH_T audma_fifo_periph[AUDMA_PERIPH_NUM] = {
     HAL_GPDMA_UART0_RX,
     HAL_GPDMA_UART0_TX,
 #else
-    HAL_DMA_PERIPH_NULL,
-    HAL_DMA_PERIPH_NULL,
+    HAL_GPDMA_UART3_RX,
+    HAL_GPDMA_UART3_TX,
 #endif
 };
 

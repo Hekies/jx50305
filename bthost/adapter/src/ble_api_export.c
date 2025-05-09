@@ -2,8 +2,9 @@
 #include "co_bt_defines.h"
 #include "gatt_service.h"
 #include "app_ble.h"
-#if BLE_ISO_ENABLED
+#if ISO_BEARER_SUPPORT
 #include "isoohci_int.h"
+#include "ble_iso.h"
 #endif
 #if BLE_AUDIO_ENABLED
 #include "aob_conn_api.h"
@@ -36,11 +37,6 @@
 #include "walkie_talkie_ble_gapm_cmd.h"
 #endif
 
-#if defined(IBRT_UI)
-#include "app_tws_ibrt_conn_api.h"
-#include "app_custom_api.h"
-#endif
-
 #ifdef BLE_RATE_TEST_SERVER
 #include "app_rate_tests.h"
 #include "bes_rate_test_api.h"
@@ -61,6 +57,10 @@
 
 #ifdef BLE_WIRELESS_TRANS_CLI_ENABLED
 #include "ble_wireless_trans_cli.h"
+#endif
+
+#ifdef BLE_WIFI_SRV_ENABLED
+#include "ble_wifi_srv.h"
 #endif
 
 #ifdef SPOT_ENABLED
@@ -216,9 +216,6 @@ void bes_ble_gap_stop_adv_all(void)
 
 void bes_ble_gap_refresh_adv_state(uint16_t advInternal)
 {
-#ifdef SDK_WITH_USER_PROGRAM
-    TRACE(0, "BLE_ADV bes_ble_gap_refresh_adv_state \n");
-#endif
     app_ble_refresh_adv_state_generic();
 }
 
@@ -279,6 +276,7 @@ void bes_ble_gap_custom_adv_write_data(bes_ble_gap_cus_adv_param_t *param)
                                   param->adv_type, param->adv_mode, param->tx_power_dbm,
                                   param->adv_data, param->adv_data_size, param->scan_rsp_data,
                                   param->scan_rsp_data_size);
+    app_ble_custom_adv_set_filter_policy(param->actv_user, param->filter_policy); 
 }
 
 void bes_ble_gap_custom_adv_stop(BLE_ADV_ACTIVITY_USER_E actv_user)
@@ -626,7 +624,7 @@ void bes_ble_gap_subrate_request(uint8_t conidx, uint16_t subrate_min, uint16_t 
     param.max_peripheral_latency = latency_max;
     param.conn_continuation_number = cont_num;
     param.superv_timeout_ms = timeout;
-    if (conidx == GAP_INVALID_CONIDX)
+    if (conidx == BES_BLE_INVALID_CONNECTION_INDEX)
     {
         gap_set_default_subrate(&param);
     }
@@ -941,6 +939,12 @@ void bes_ble_gap_mode_tws_sync_init(void)
 {
     app_ble_mode_tws_sync_init();
 }
+
+void bes_ble_gap_reg_sync_info(void (*sync_info)(void))
+{
+    app_ble_reg_sync_info(sync_info);
+}
+
 #endif
 
 /**
@@ -1191,22 +1195,22 @@ void bes_ble_audio_dump_conn_state(void)
 
     if (p_actv_le_audio != NULL && p_actv_le_audio->adv_is_started)
     {
-        TRACE(3, "BLE adv state: 5, adv type: %d, interval: %d, busy state: 0",
+        DEBUG_INFO(3, "BLE adv state: 5, adv type: %d, interval: %d, busy state: 0",
               !p_actv_le_audio->adv_param.use_legacy_pdu && p_actv_le_audio->adv_param.connectable ? 5 : 0,
               p_actv_le_audio->custom_adv_interval_ms);
     }
     else
     {
-        TRACE(1, "BLE adv state: 0, adv type: 0, interval: 0, busy state: 0");
+        DEBUG_INFO(1, "BLE adv state: 0, adv type: 0, interval: 0, busy state: 0");
     }
     // Judge ble whether have connect handle
     if (app_ble_is_any_connection_exist())
     {
-        TRACE(1, "BLE cnn state: %d", BLE_CONNECTED);
+        DEBUG_INFO(1, "BLE cnn state: %d", BLE_CONNECTED);
     }
     else
     {
-        TRACE(1, "BLE cnn state: %d", BLE_DISCONNECTED);
+        DEBUG_INFO(1, "BLE cnn state: %d", BLE_DISCONNECTED);
     }
 
     for (uint8_t index = 0; index < AOB_COMMON_MOBILE_CONNECTION_MAX; index++)
@@ -1216,8 +1220,8 @@ void bes_ble_audio_dump_conn_state(void)
 
         if (NULL != p_mobileInfo && true == p_mobileInfo->connected)
         {
-            BLE_ADDR_INFO_T bleAddr = p_mobileInfo->peer_ble_addr;
-            TRACE(9, "[BLE Audio]: mobile: %d mute: %d, volume: %d, address: %02x:%02x:%02x:%02x:%02x:%02x",
+            POSSIBLY_UNUSED BLE_ADDR_INFO_T bleAddr = p_mobileInfo->peer_ble_addr;
+            DEBUG_INFO(9, "[BLE Audio]: mobile: %d mute: %d, volume: %d, address: %02x:%02x:%02x:%02x:%02x:%02x",
                 p_mobileInfo->conidx, p_mobileInfo->muted, p_mobileInfo->volume,
                 bleAddr.addr[0], bleAddr.addr[1], bleAddr.addr[2],bleAddr.addr[3], bleAddr.addr[4], bleAddr.addr[5]);
             //dump ble cis and ase state
@@ -1226,7 +1230,7 @@ void bes_ble_audio_dump_conn_state(void)
 
             if (NULL != p_ase)
             {
-                TRACE(3, "[BLE Audio]: index: %d, cis state: %d, handle: %d", p_mobileInfo->conidx, p_ase->con_lid, p_ase->cis_hdl);
+                DEBUG_INFO(3, "[BLE Audio]: index: %d, cis state: %d, handle: %d", p_mobileInfo->conidx, p_ase->con_lid, p_ase->cis_hdl);
             }
         }
     }
@@ -1386,6 +1390,7 @@ uint16_t bes_ble_bis_sink_get_pa_sync_hdl_by_pa_lid(uint8_t pa_lid)
 #ifdef APP_BLE_BIS_SINK_ENABLE
     return aob_bis_sink_get_pa_sync_hdl_by_pa_lid(pa_lid);
 #endif
+    return BT_STS_NOT_SUPPORT;
 }
 
 void bes_ble_bis_scan_pa_sync_with_to(ble_bdaddr_t *p_addr, uint8_t adv_sid, uint16_t sync_to_s)
@@ -1658,6 +1663,64 @@ void bes_ble_mcp_mcs_track_changed(uint8_t media_lid, uint32_t duration_10ms, ui
 #endif /// AOB_MOBILE_ENABLED
 #endif /* BLE_AUDIO_ENABLED */
 
+#ifdef BLE_ISO_ENABLED
+void *bes_ble_iso_malloc_buff(uint32_t size)
+{
+    return app_iso_heap_malloc(size);
+}
+
+void bes_ble_iso_free_buff(void *mem_ptr)
+{
+    app_iso_heap_free(mem_ptr);
+}
+
+void bes_ble_iso_rx_free_buff(void *mem_ptr)
+{
+    app_iso_rx_free(mem_ptr);
+}
+
+int bes_ble_iso_get_free_iso_packet_num(void)
+{
+    return app_iso_get_free_packet_num();
+}
+
+void *bes_ble_iso_dp_itf_get_rx_data(uint16_t iso_hdl, bes_ble_dp_itf_iso_buffer_t *p_iso_buffer)
+{
+    return app_iso_dp_itf_get_rx_data(iso_hdl, (dp_itf_iso_buffer_t *)p_iso_buffer);
+}
+
+void bes_ble_iso_dp_tx_iso_stop(uint16_t iso_hdl)
+{
+    app_iso_dp_tx_iso_stop(iso_hdl);
+}
+
+void bes_ble_iso_dp_rx_iso_stop(uint16_t iso_hdl)
+{
+    app_iso_dp_rx_iso_stop(iso_hdl);
+}
+
+void bes_ble_iso_dp_send_data(uint16_t conhdl, uint16_t seq_num, uint8_t *payload, uint16_t payload_len, uint32_t ref_time)
+{
+    app_iso_dp_itf_send_data(conhdl, seq_num, payload, payload_len, ref_time);
+}
+
+void bes_ble_iso_dp_set_rx_dp_itf(void)
+{
+    app_iso_dp_set_rx_dp_itf();
+}
+
+void bes_ble_iso_dp_itf_data_come_callback_register(void *callback)
+{
+    app_iso_dp_itf_data_come_callback_register(callback);
+}
+
+void bes_ble_iso_dp_itf_data_come_callback_deregister(void)
+{
+    app_iso_dp_itf_data_come_callback_deregister();
+}
+
+#endif
+
 #if (GATT_RATE_TESTS)
 void bes_ble_rate_test_server_send_data_via_notification(uint8_t* ptrData, uint32_t length)
 {
@@ -1732,5 +1795,17 @@ void app_ble_wireless_trans_cli_register_callback(void *callback)
 uint8_t app_ble_wireless_trans_cli_send_attr0_data_handler(uint16_t connhdl, const uint8_t *value, uint16_t len)
 {
     return ble_wireless_trans_cli_send_attr0_data_handler(connhdl, value, len);
+}
+#endif
+
+#ifdef BLE_WIFI_SRV_ENABLED
+void bes_ble_wifi_srv_register_event_cb(ble_wifi_event_cb callback)
+{
+    ble_wifi_srv_register_event_cb(callback);
+}
+
+void bes_ble_wifi_srv_send_data_via_notification(uint8_t conidx, uint8_t *data, uint16_t len)
+{
+    ble_wifi_srv_send_data_via_notification(data, len);
 }
 #endif

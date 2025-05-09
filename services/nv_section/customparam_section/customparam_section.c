@@ -72,8 +72,8 @@ void nv_custom_parameter_section_init(void)
 			&serialNumParamLen);
 		if (isSuccessfullyLoaded)
 		{
-			TRACE(0,"Serial number is:");
-			DUMP8("%02x ", serialNumber, sizeof(serialNumber));
+			NV_SECTION_TRACE(0,"Serial number is:");
+			NV_SECTION_DUMP8("%02x ", serialNumber, sizeof(serialNumber));
 		}		
 	}
 	else
@@ -121,7 +121,7 @@ uint32_t Get_ModelId(void)
                                              Model_ID, &Model_ID_ParamLen))
     {
         ModelIdValue = (Model_ID[0]<<16) | (Model_ID[1]<<8) | Model_ID[2];
-        TRACE(1,"Model id is :0x%08x\n",ModelIdValue);
+        NV_SECTION_TRACE(1,"Model id is :0x%08x\n",ModelIdValue);
         return ModelIdValue;
     }
     return 0;

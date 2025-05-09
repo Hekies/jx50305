@@ -31,18 +31,18 @@ static sbc_decoder_t sbc_decoder;
 static int rpc_sbc_init(uint32_t handle, struct rpc_args *in_args,
                                     rpc_backend_complete complete)
 {
-    TRACE(0, "%s", __func__);
+    RPC_TRACE(0, "%s", __func__);
     sbc_decoder_init(&sbc_decoder);
 
     /* sbc_decoder.streamInfo.sampleFreq = 0x55; */
-    TRACE(0, "sampleFreq %x", sbc_decoder.streamInfo.sampleFreq);
+    RPC_TRACE(0, "sampleFreq %x", sbc_decoder.streamInfo.sampleFreq);
 
     struct rpc_args out_args = {0};
     out_args.args = &sbc_decoder.streamInfo.sampleFreq;
     out_args.args_len = sizeof(sbc_decoder.streamInfo.sampleFreq);
     /* out_args->args = &sbc_decoder; */
     /* out_args->args_len = sizeof(sbc_decoder_t); */
-    TRACE(0, "decoder len %d", out_args.args_len);
+    RPC_TRACE(0, "decoder len %d", out_args.args_len);
     if (complete)
         complete(RPC_CORE_BTH_SESHUB, handle, 0, &out_args);
 
@@ -67,7 +67,7 @@ static int rpc_sbc_decode_frame(uint32_t handle, struct rpc_args *in_args,
     uint16_t BytesParsed = 0;
     bt_status_t ret;
 
-    /* TRACE_IMM(0, "buff %p, len %d, PcmData %p MaxPcmData %d", Buff, Len, PcmData, MaxPcmData); */
+    /* RPC_TRACE_IMM(0, "buff %p, len %d, PcmData %p MaxPcmData %d", Buff, Len, PcmData, MaxPcmData); */
     ret = sbc_frames_decode(&sbc_decoder, Buff, Len, &BytesParsed, PcmData,
                                     MaxPcmData, &media_sbc_eq_band_gain[0]);
 
@@ -76,7 +76,7 @@ static int rpc_sbc_decode_frame(uint32_t handle, struct rpc_args *in_args,
 
     sbc_res.result = ret;
     sbc_res.BytesParsed = BytesParsed;
-    /* TRACE_IMM(0, "BytesParsed %d", BytesParsed); */
+    /* RPC_TRACE_IMM(0, "BytesParsed %d", BytesParsed); */
     out_args.args = &sbc_res;
     out_args.args_len = sizeof(sbc_res);
 
@@ -92,7 +92,7 @@ static int rpc_hello_world(uint32_t handle, struct rpc_args *in_args,
     struct rpc_args out_args = {0};
     char hello_world[16] = "hello world";
 
-    TRACE(0, "%s", __func__);
+    RPC_TRACE(0, "%s", __func__);
     out_args.args = &hello_world[0];
     /* out_args.args_len = strlen(hello_world); */
     out_args.args_len = 16;
@@ -128,9 +128,9 @@ void test_who()
     rpc_status_t ret = rpc_exec_cmd_sync(RPC_CORE_BTH_SESHUB, "who", NULL,
                                             &out_args, RPC_WAIT_FOREVER);
     if (ret != RPC_OK) {
-        TRACE(0, "test who err %d", ret);
+        RPC_TRACE(0, "test who err %d", ret);
     }
-    TRACE(0, "%s, %s", __func__, who);
+    RPC_TRACE(0, "%s, %s", __func__, who);
 }
 
 
@@ -147,7 +147,7 @@ int sbc_decoder_open(void)
 {
     rpc_status_t ret;
 
-    TRACE(0, "%s", __func__);
+    RPC_TRACE(0, "%s", __func__);
     for (int i = 0; i < CFG_HW_AUD_EQ_NUM_BANDS; i++){
         media_sbc_eq_band_gain[i] = 1.0;
     }
@@ -158,7 +158,7 @@ int sbc_decoder_open(void)
     ret = rpc_open_backend(RPC_CORE_BTH_SESHUB);
 #endif
     if (ret != RPC_OK) {
-        TRACE(0, "cannot open server");
+        RPC_TRACE(0, "cannot open server");
         return -1;
     }
 
@@ -171,7 +171,7 @@ int sbc_decoder_open(void)
 #endif
 
     if (ret != RPC_OK) {
-        TRACE(0, "cannot register commands");
+        RPC_TRACE(0, "cannot register commands");
     }
 
 

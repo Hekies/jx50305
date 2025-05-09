@@ -22,7 +22,7 @@
 
 #ifndef WIN32
 #include "hal_trace.h"
-#define print(...) TRACE(1,##__VA_ARGS__)
+#define print(...) LOG_I(##__VA_ARGS__)
 #else
 #include <stdio.h>
 #define print(...) printf(##__VA_ARGS__)

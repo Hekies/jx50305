@@ -26,6 +26,7 @@
  */
 
 #if BLE_AUDIO_ENABLED
+#ifdef AOB_MOBILE_ENABLED
 #include "app_gaf.h"
 #include "ble_app_dbg.h"
 #include "app_gaf_custom_api.h"
@@ -43,11 +44,28 @@ static void app_tmap_tmac_cb_bond_data_evt(uint8_t con_lid, const tmac_prf_svc_t
           param->svc_range.shdl, param->svc_range.ehdl);
 }
 
+static void app_tmap_tmac_role_read_report(uint8_t con_lid, uint16_t status, uint16_t role_bf)
+{
+    app_gaf_tmap_role_evt_t role_value =
+    {
+        .status = status,
+        .con_lid = con_lid,
+        .role_bf = role_bf,
+    };
+
+    app_gaf_evt_report(APP_TMAP_ROLE_READ_CMP_IND, (void *)&role_value, sizeof(role_value));
+}
+
 /// Callback for tmac discovery done
 static void app_tmap_tmac_cb_discovery_cmp_evt(uint8_t con_lid, uint16_t err_code)
 {
     LOG_I("app_tmap tmac discovery cmp, con_lid = %d, err_code = %d",
           con_lid, err_code);
+
+    if (err_code != BT_STS_SUCCESS)
+    {
+        app_tmap_tmac_role_read_report(con_lid, err_code, 0);
+    }
 }
 
 /// Callback for tmac cccd cfg value received or read
@@ -55,6 +73,8 @@ static void app_tmap_tmac_cb_role_value_evt(uint8_t con_lid, uint16_t role_bf, u
 {
     LOG_I("app_tmap_tmac_role_ind con_lid = %d, err_code = %d, role_bf = 0x%x",
           con_lid, err_code, role_bf);
+
+    app_tmap_tmac_role_read_report(con_lid, err_code, role_bf);
 }
 
 static void app_tmap_tmac_cb_prf_status_event(uint8_t con_lid, bool is_central, gatt_prf_status_event_e event)
@@ -95,4 +115,5 @@ int app_tmap_tmac_start(uint8_t con_lid)
     return tmac_service_discovery(con_lid);
 }
 
+#endif /* AOB_MOBILE_ENABLED */
 #endif

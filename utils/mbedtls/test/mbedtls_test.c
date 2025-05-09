@@ -21,14 +21,14 @@ extern void rsa_test(void);
 extern int mbedtls_aes_self_test( int verbose );
 void mbedtls_test(void)
 {
-    TRACE(0, "  ");
-    TRACE(1, "------ Enter %s ------", __func__);
+    MBEDTLS_TRACE(0, "  ");
+    MBEDTLS_TRACE(1, "------ Enter %s ------", __func__);
 
 //    rsa_test();
 
     mbedtls_aes_self_test(1);
 
-    TRACE(1, "------ Exit %s -------", __func__);
+    MBEDTLS_TRACE(1, "------ Exit %s -------", __func__);
 }
 
 #endif

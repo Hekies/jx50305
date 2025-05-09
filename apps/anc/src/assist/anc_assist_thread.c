@@ -19,12 +19,6 @@
 #include "anc_assist_mic.h"
 #include "anc_assist_thread.h"
 
-#if defined(_ASSIST_THREAD_DEBUG)
-#define ASSIST_THREAD_LOG_D(str, ...)       TR_DEBUG(TR_MOD(AUD), "[ASSIST_THREAD]" str, ##__VA_ARGS__)
-#else
-#define ASSIST_THREAD_LOG_D(str, ...)
-#endif
-
 #if defined(ASSIST_LOW_RAM_MOD)
 #define ALGO_FRAME_LEN      (60)
 #else
@@ -42,6 +36,8 @@ static float *assist_process_buf[MIC_INDEX_QTY] = {NULL};
 static uint32_t g_in_queue_len = 0;
 static uint8_t g_ff_ch_num = MAX_FF_CHANNEL_NUM;
 static uint8_t g_fb_ch_num = MAX_FB_CHANNEL_NUM;
+static uint8_t g_talk_mic_num = MAX_TALK_CHANNEL_NUM;
+static uint8_t g_ref_mic_num = MAX_REF_CHANNEL_NUM;
 
 // Thread
 #if defined(VOICE_ASSIST_FF_FIR_LMS)
@@ -59,8 +55,11 @@ osThreadDef(anc_assist_thread, osPriorityAboveNormal, 1, ANC_ASSIST_THREAD_STACK
 // Lock
 osMutexId _anc_assist_thread_mutex_id = NULL;
 osMutexDef(_anc_assist_thread_mutex);
-extern int32_t _process_frame(float **ff_mic, uint8_t ff_ch_num, float **fb_mic, uint8_t fb_ch_num, float *talk_mic, float *ref, uint32_t frame_len);
-
+extern int32_t _process_frame(float **ff_mic, uint8_t ff_ch_num,
+                       float **fb_mic, uint8_t fb_ch_num,
+                       float **talk_mic, uint8_t talk_ch_num,
+                       float **ref, uint8_t ref_ch_num,
+                       uint32_t frame_len);
 static void _anc_assist_thread_create_lock(void)
 {
     if (_anc_assist_thread_mutex_id == NULL) {
@@ -84,7 +83,7 @@ static int32_t _assist_write_input_queue(float *buf[], uint32_t frame_len)
     ASSERT(g_in_queue_len + frame_len <= ASSIST_QUEUE_BUF_PCM_NUM, "[%s] queue overflow!", __func__);
 #else
     if (g_in_queue_len + frame_len > ASSIST_QUEUE_BUF_PCM_NUM) {
-        TRACE(3, "[%s] WARNING: queue overflow! g_in_queue_len = %d, frame_len = %d", __func__, g_in_queue_len, frame_len);
+        ANC_TRACE(3, "[%s] WARNING: queue overflow! g_in_queue_len = %d, frame_len = %d", __func__, g_in_queue_len, frame_len);
         return -1;
     }
 #endif
@@ -97,7 +96,7 @@ static int32_t _assist_write_input_queue(float *buf[], uint32_t frame_len)
     g_in_queue_len += frame_len;
     _anc_assist_thread_unlock();
 
-    ASSIST_THREAD_LOG_D("[%s] Size: %d", __func__, g_in_queue_len);
+    ANC_TRACE(0,"[%s] Size: %d", __func__, g_in_queue_len);
 
     return 0;
 } 
@@ -121,7 +120,7 @@ static int32_t _assist_read_input_queue(float *buf[], uint32_t frame_len)
     }
     _anc_assist_thread_unlock();
 
-    ASSIST_THREAD_LOG_D("[%s] Size: %d", __func__, g_in_queue_len);
+    ANC_TRACE(0,"[%s] Size: %d", __func__, g_in_queue_len);
 
     return ret;
 }
@@ -130,8 +129,8 @@ static void anc_assist_thread(void const *argument)
 {
     float *ff_mic_buf[MAX_FF_CHANNEL_NUM];
     float *fb_mic_buf[MAX_FB_CHANNEL_NUM];
-    float *talk_buf;
-    float *ref;
+	float *talk_mic_buf[MAX_TALK_CHANNEL_NUM];
+	float *ref_mic_buf[MAX_REF_CHANNEL_NUM];
     osEvent evt;
     uint32_t signals = 0;
     while (1) {
@@ -139,10 +138,10 @@ static void anc_assist_thread(void const *argument)
         signals = evt.value.signals;
         if (evt.status == osEventSignal) {
             if (signals & (1 << ANC_ASSIST_SIGNAL_WRITE)) {
-                ASSIST_THREAD_LOG_D("Thread run start ...");
+                ANC_TRACE(0,"Thread run start ...");
                 while (1) {
                     if (!_assist_read_input_queue(assist_process_buf, ALGO_FRAME_LEN)) {
-                        ASSIST_THREAD_LOG_D("Process run start ...");
+                        ANC_TRACE(0,"Process run start ...");
 
                         for (uint8_t i = 0; i < g_ff_ch_num; i++) {
                             ff_mic_buf[i] = assist_process_buf[i];
@@ -152,17 +151,26 @@ static void anc_assist_thread(void const *argument)
                             fb_mic_buf[i] = assist_process_buf[i + MAX_FF_CHANNEL_NUM];
                         }
 
-                        talk_buf = assist_process_buf[MIC_INDEX_QTY - 2];
-                        ref = assist_process_buf[MIC_INDEX_QTY - 1];
+                        for (uint8_t i = 0; i < g_talk_mic_num; i++) {
+                            talk_mic_buf[i] = assist_process_buf[MIC_INDEX_QTY - 2];
+                        }
 
-                        _process_frame(ff_mic_buf, g_ff_ch_num, fb_mic_buf, g_fb_ch_num, talk_buf, ref, ALGO_FRAME_LEN);
+                        for (uint8_t i = 0; i < g_ref_mic_num; i++) {
+                            ref_mic_buf[i] = assist_process_buf[MIC_INDEX_QTY - 1];
+                        }
+                        
+                        _process_frame(	ff_mic_buf, g_ff_ch_num,
+                                fb_mic_buf, g_fb_ch_num,
+                                talk_mic_buf, g_talk_mic_num,
+                                ref_mic_buf, g_ref_mic_num,
+                                ALGO_FRAME_LEN);
 
-                        ASSIST_THREAD_LOG_D("Process run end ...");
+                        ANC_TRACE(0,"Process run end ...");
                     } else {
                         break;
                     }
                 }
-                ASSIST_THREAD_LOG_D("Thread run end ...");
+                ANC_TRACE(0,"Thread run end ...");
             }
         } else {
             ASSERT(0, "[%s] ERROR: evt.status = %d", __func__, evt.status);

@@ -63,13 +63,13 @@ int gpu_clear(vg_lite_buffer_t *buffer, uint32_t rgba8888)
 {
     //vg_lite_rectangle_t rect = { 0, 0, 160, 160 };
     vg_lite_error_t error = VG_LITE_SUCCESS;
-    GPU_REP("%s %d buffer:%p width :%d height: %d  stride:%d", __func__, __LINE__, buffer->memory, buffer->width, buffer->height
+    DRIVERS_TRACE(0,"%s %d buffer:%p width :%d height: %d  stride:%d", __func__, __LINE__, buffer->memory, buffer->width, buffer->height
            ,buffer->stride );
 
 #if 1
     error = vg_lite_clear(buffer, 0, rgba8888);
     if (error){
-        GPU_REP("%s error:%d", __func__, error);
+        DRIVERS_TRACE(0,"%s error:%d", __func__, error);
         return error;
     }
     //vg_lite_clear(buffer, &rect, rgba8888);
@@ -91,7 +91,7 @@ int gpu_clear(vg_lite_buffer_t *buffer, uint32_t rgba8888)
     {
         uint32_t  *p = (uint32_t *)buffer->memory;
         for(int i =0 ; i < buffer->width; i += 4 ){
-           GPU_REP("0x%x 0x%x 0x%x 0x%x \n", *p, *(p+1), *(p+2), *(p+3) );
+           DRIVERS_TRACE(0,"0x%x 0x%x 0x%x 0x%x \n", *p, *(p+1), *(p+2), *(p+3) );
            p += 4;
         }
     }
@@ -108,12 +108,12 @@ int gpu_blit(vg_lite_buffer_t *src, vg_lite_buffer_t *dest, vg_lite_blend_t blen
 
     filter = VG_LITE_FILTER_POINT;
 
-    GPU_REP("%s img_src:%p img_dest :%p ", __func__,   src->memory, dest->memory);
-    GPU_REP("%s src:%p width :%d height: %d ", __func__,  src->memory, src->width, src->height);
+    DRIVERS_TRACE(0,"%s img_src:%p img_dest :%p ", __func__,   src->memory, dest->memory);
+    DRIVERS_TRACE(0,"%s src:%p width :%d height: %d ", __func__,  src->memory, src->width, src->height);
 
     error = vg_lite_blit(dest, src, 0, blend, 0, filter);
     if (error){
-        GPU_REP("%s error:%d", __func__, error);
+        DRIVERS_TRACE(0,"%s error:%d", __func__, error);
         return error;
     }
     cpu_cache_flush(src->memory, src->height * src->stride);
@@ -127,7 +127,7 @@ int gpu_blit(vg_lite_buffer_t *src, vg_lite_buffer_t *dest, vg_lite_blend_t blen
      {
         uint32_t  *p = (uint32_t *)dest->memory;
         for(int i =0 ; i < dest->width; i += 4 ){
-           GPU_REP("0x%x 0x%x 0x%x 0x%x \n", *p, *(p+1), *(p+2), *(p+3) );
+           DRIVERS_TRACE(0,"0x%x 0x%x 0x%x 0x%x \n", *p, *(p+1), *(p+2), *(p+3) );
            p += 4;
         }
     }
@@ -147,8 +147,8 @@ int gpu_blit_rect(vg_lite_buffer_t *src, vg_lite_buffer_t *dest, vg_lite_blend_t
 
     filter = VG_LITE_FILTER_POINT;
 
-    GPU_REP("%s img_src:%p img_dest :%p ", __func__,   src->memory, dest->memory);
-    GPU_REP("%s src:%p width :%d height: %d ", __func__,  src->memory, src->width, src->height);
+    DRIVERS_TRACE(0,"%s img_src:%p img_dest :%p ", __func__,   src->memory, dest->memory);
+    DRIVERS_TRACE(0,"%s src:%p width :%d height: %d ", __func__,  src->memory, src->width, src->height);
 
     vg_lite_identity(&matrix);
 
@@ -167,7 +167,7 @@ int gpu_blit_rect(vg_lite_buffer_t *src, vg_lite_buffer_t *dest, vg_lite_blend_t
 
     error = vg_lite_blit_rect(dest, src, srect, &matrix, blend, 0, filter);
     if (error){
-        GPU_REP("%s error:%d", __func__, error);
+        DRIVERS_TRACE(0,"%s error:%d", __func__, error);
         return error;
     }
     cpu_cache_flush(src->memory, src->height * src->stride);
@@ -197,13 +197,13 @@ static int gpu_blit_scale_blend(vg_lite_buffer_t *src, vg_lite_buffer_t *dest,
 
     filter = VG_LITE_FILTER_POINT;
 
-    GPU_REP("%s img_src:%p img_dest :%p ", __func__,   src->memory, dest->memory);
-    GPU_REP("%s src:%p width :%d height: %d ", __func__,  src->memory, src->width, src->height);
+    DRIVERS_TRACE(0,"%s img_src:%p img_dest :%p ", __func__,   src->memory, dest->memory);
+    DRIVERS_TRACE(0,"%s src:%p width :%d height: %d ", __func__,  src->memory, src->width, src->height);
     vg_lite_identity(&matrix);
     vg_lite_scale(scale_x, scale_x, &matrix);
     error = vg_lite_blit(dest, src, &matrix, blend, 0, filter);
     if (error){
-        GPU_REP("%s error:%d", __func__, error);
+        DRIVERS_TRACE(0,"%s error:%d", __func__, error);
         return error;
     }
     cpu_cache_flush(src->memory, src->height * src->stride);
@@ -283,8 +283,8 @@ static int gpu_draw_scale_blend_pattern(vg_lite_buffer_t *src, vg_lite_buffer_t 
 
     filter = VG_LITE_FILTER_POINT;
 
-    GPU_REP("%s img_src:%p img_dest :%p ", __func__,   src->memory, dest->memory);
-    GPU_REP("%s src:%p width :%d height: %d ", __func__,  src->memory, src->width, src->height);
+    DRIVERS_TRACE(0,"%s img_src:%p img_dest :%p ", __func__,   src->memory, dest->memory);
+    DRIVERS_TRACE(0,"%s src:%p width :%d height: %d ", __func__,  src->memory, src->width, src->height);
     vg_lite_identity(&matrix);
     vg_lite_scale(scale_x, scale_x, &matrix);
 
@@ -299,14 +299,14 @@ static int gpu_draw_scale_blend_pattern(vg_lite_buffer_t *src, vg_lite_buffer_t 
 
     if (error){
         free(path.path);
-        GPU_REP("%s path append error:%d", __func__, error);
+        DRIVERS_TRACE(0,"%s path append error:%d", __func__, error);
         return error;
     }
 
     error = vg_lite_draw_pattern(dest, &path, VG_LITE_FILL_EVEN_ODD, &matPath, src, &matrix, blend, VG_LITE_PATTERN_COLOR, 0xffaabbcc, filter);
 
     if (error){
-        GPU_REP("%s error:%d", __func__, error);
+        DRIVERS_TRACE(0,"%s error:%d", __func__, error);
         return error;
     }
     cpu_cache_flush(src->memory, src->height * src->stride);
@@ -333,8 +333,8 @@ static int gpu_blit_rotation_blend(vg_lite_buffer_t *src, vg_lite_buffer_t *dest
 
     filter = VG_LITE_FILTER_POINT;
 
-    GPU_REP("%s img_src:%p img_dest :%p ", __func__,   src->memory, dest->memory);
-    GPU_REP("%s src:%p width :%d height: %d ", __func__,  src->memory, src->width, src->height);
+    DRIVERS_TRACE(0,"%s img_src:%p img_dest :%p ", __func__,   src->memory, dest->memory);
+    DRIVERS_TRACE(0,"%s src:%p width :%d height: %d ", __func__,  src->memory, src->width, src->height);
     cpu_cache_flush(src->memory, src->height * src->stride);
     TC_INIT
     TC_START
@@ -343,7 +343,7 @@ static int gpu_blit_rotation_blend(vg_lite_buffer_t *src, vg_lite_buffer_t *dest
     vg_lite_rotate(degree, &matrix);
     error = vg_lite_blit(dest, src, &matrix, blend, 0, filter);
     if (error){
-        GPU_REP("%s error:%d", __func__, error);
+        DRIVERS_TRACE(0,"%s error:%d", __func__, error);
         return error;
     }
     vg_lite_finish();
@@ -369,8 +369,8 @@ static int gpu_draw_pattern(vg_lite_buffer_t *src, vg_lite_buffer_t *dest,
 
     filter = VG_LITE_FILTER_POINT;
 
-    GPU_REP("%s img_src:%p img_dest :%p ", __func__,   src->memory, dest->memory);
-    GPU_REP("%s src:%p width :%d height: %d ", __func__,  src->memory, src->width, src->height);
+    DRIVERS_TRACE(0,"%s img_src:%p img_dest :%p ", __func__,   src->memory, dest->memory);
+    DRIVERS_TRACE(0,"%s src:%p width :%d height: %d ", __func__,  src->memory, src->width, src->height);
     cpu_cache_flush(src->memory, src->height * src->stride);
     TC_INIT
     TC_START
@@ -391,14 +391,14 @@ static int gpu_draw_pattern(vg_lite_buffer_t *src, vg_lite_buffer_t *dest,
 
     if (error){
         free(path.path);
-        GPU_REP("%s path append error:%d", __func__, error);
+        DRIVERS_TRACE(0,"%s path append error:%d", __func__, error);
         return error;
     }
 
     error = vg_lite_draw_pattern(dest, &path, VG_LITE_FILL_EVEN_ODD, &matPath, src, &matrix, blend, VG_LITE_PATTERN_COLOR, 0xffaabbcc, filter);
 
     if (error){
-        GPU_REP("%s error:%d", __func__, error);
+        DRIVERS_TRACE(0,"%s error:%d", __func__, error);
         return error;
     }
     vg_lite_finish();
@@ -419,12 +419,12 @@ static int gpu_blit_transall_blend(vg_lite_buffer_t *src, vg_lite_buffer_t *dest
 
     filter = VG_LITE_FILTER_POINT;
 
-    GPU_REP("%s img_src:%p img_dest :%p ", __func__,   src->memory, dest->memory);
-    GPU_REP("%s src:%p width :%d height: %d ", __func__,  src->memory, src->width, src->height);
+    DRIVERS_TRACE(0,"%s img_src:%p img_dest :%p ", __func__,   src->memory, dest->memory);
+    DRIVERS_TRACE(0,"%s src:%p width :%d height: %d ", __func__,  src->memory, src->width, src->height);
 
     error = vg_lite_blit(dest, src, matrix, blend, 0, filter);
      if (error){
-        GPU_REP("%s error:%d", __func__, error);
+        DRIVERS_TRACE(0,"%s error:%d", __func__, error);
         return error;
     }
     cpu_cache_flush(src->memory, src->height * src->stride);
@@ -481,7 +481,7 @@ void gpu_performance_test(void)
 
    //tiger_test_main_entry(1,0);
    evo_path_test_main(1,0);
-   //GPU_REP("after glyphs test");
+   //DRIVERS_TRACE(0,"after glyphs test");
    gpu_open();
 
    rgba8etc2_test();
@@ -522,7 +522,7 @@ void gpu_performance_test(void)
    hal_sys_timer_delay_us(200000);
 
 
-   TRACE(3,"set color to sram buffer 0x0A59F7");
+   DRIVERS_TRACE(3,"set color to sram buffer 0x0A59F7");
 
    gpu_clear(&sram_src, 0x0A59F7);
 
@@ -530,12 +530,12 @@ void gpu_performance_test(void)
    /*
    将矢量汉字"龍"渲染到目标区域，颜色值#0A59F7
    */
-   TRACE(3,"draw chiness char  to sram buffer ");
+   DRIVERS_TRACE(3,"draw chiness char  to sram buffer ");
 
    draw_chiness_char_test(&sram_dest);
 
 
-   TRACE(3,"draw chiness char  to psram buffer ");
+   DRIVERS_TRACE(3,"draw chiness char  to psram buffer ");
 
    draw_chiness_char_test(&dest);
 
@@ -543,14 +543,14 @@ void gpu_performance_test(void)
    draw tiger in psram
 */
 
-   TRACE(3,"draw tiger to psram buffer w*d: %d * %d", dest.width , dest.height);
+   DRIVERS_TRACE(3,"draw tiger to psram buffer w*d: %d * %d", dest.width , dest.height);
    gpu_draw_tiger_test(&dest);
 
 /*
    draw tiger in sram
 */
 
-   TRACE(3,"draw tiger to sram buffer w*d: %d * %d", sram_dest.width , sram_dest.height);
+   DRIVERS_TRACE(3,"draw tiger to sram buffer w*d: %d * %d", sram_dest.width , sram_dest.height);
    gpu_draw_tiger_test(&sram_dest);
 
    #if 0
@@ -564,7 +564,7 @@ void gpu_performance_test(void)
    */
    sram_src.format = VG_LITE_RGB565;
    sram_src.stride /= 2;
-   TRACE(3,"blit rgb565->rgba8888 sram->sram");
+   DRIVERS_TRACE(3,"blit rgb565->rgba8888 sram->sram");
    gpu_blit(&sram_src, &sram_dest, VG_LITE_BLEND_NONE);
 
 
@@ -575,7 +575,7 @@ void gpu_performance_test(void)
 
    src.format = VG_LITE_RGB565;
    src.stride /= 2;
-   TRACE(3,"blit rgb565->rgba8888 psram->sram");
+   DRIVERS_TRACE(3,"blit rgb565->rgba8888 psram->sram");
    gpu_blit(&src, &sram_dest, VG_LITE_BLEND_NONE);
 
    /*
@@ -585,7 +585,7 @@ void gpu_performance_test(void)
    sram_src.transparency_mode = VG_LITE_IMAGE_TRANSPARENT;
    sram_src.format = VG_LITE_RGBA8888;
    sram_src.stride *= 2;
-   TRACE(3,"blit blend rgba8888->rgba8888 sram->sram");
+   DRIVERS_TRACE(3,"blit blend rgba8888->rgba8888 sram->sram");
    gpu_blit(&sram_src, &sram_dest, VG_LITE_BLEND_SRC_OVER);
 
     /*
@@ -598,7 +598,7 @@ void gpu_performance_test(void)
    src.transparency_mode = VG_LITE_IMAGE_TRANSPARENT;
    src.format = VG_LITE_RGBA8888;
    src.stride = src.width * 4;
-   TRACE(3,"blit blend rgba8888->rgba8888 psram->sram");
+   DRIVERS_TRACE(3,"blit blend rgba8888->rgba8888 psram->sram");
    gpu_blit(&src, &sram_dest, VG_LITE_BLEND_SRC_OVER);
 
    /*
@@ -611,7 +611,7 @@ void gpu_performance_test(void)
    sram_src.format = VG_LITE_A4;
    sram_src.stride = 48/2;
    create_imgA4(&sram_src);
-   TRACE(3,"blit blend A4->rgba8888 sram->sram");
+   DRIVERS_TRACE(3,"blit blend A4->rgba8888 sram->sram");
    gpu_blit(&sram_src, &sram_dest, VG_LITE_BLEND_SRC_OVER);
 
    /*
@@ -624,7 +624,7 @@ void gpu_performance_test(void)
    src.format = VG_LITE_A4;
    src.stride = 48/2;
    create_imgA4(&src);
-   TRACE(3,"blit blend A4->rgba8888 psram->sram");
+   DRIVERS_TRACE(3,"blit blend A4->rgba8888 psram->sram");
    gpu_blit(&src, &sram_dest, VG_LITE_BLEND_SRC_OVER);
 
    /*
@@ -637,7 +637,7 @@ void gpu_performance_test(void)
    src.format = VG_LITE_A8;
    src.stride = 48;
    create_imgA8(&src);
-   TRACE(3,"blit blend A8->rgba8888 psram->sram");
+   DRIVERS_TRACE(3,"blit blend A8->rgba8888 psram->sram");
    gpu_blit(&src, &sram_dest, VG_LITE_BLEND_SRC_OVER);
 
    hal_sys_timer_delay_us(200000);
@@ -672,7 +672,7 @@ void gpu_performance_test(void)
    sram_dest.transparency_mode = VG_LITE_IMAGE_TRANSPARENT;
    sram_dest.stride = src.width * 4;
 
-   TRACE(3,"blit rect  psram->sram");
+   DRIVERS_TRACE(3,"blit rect  psram->sram");
 
    gpu_blit_rect(&src, &sram_dest,VG_LITE_BLEND_SRC_OVER,&srect,&drect );
 
@@ -691,7 +691,7 @@ void gpu_performance_test(void)
    src.format = VG_LITE_RGBA8888;
    src.image_mode = VG_LITE_NORMAL_IMAGE_MODE;
    src.transparency_mode = VG_LITE_IMAGE_TRANSPARENT;
-   TRACE(3,"blit scale 0.7 0.7 blend  psram->sram");
+   DRIVERS_TRACE(3,"blit scale 0.7 0.7 blend  psram->sram");
    gpu_blit_scale_blend(&src, &sram_dest, 0.7, 0.7,VG_LITE_BLEND_SRC_OVER);
 
 
@@ -701,7 +701,7 @@ void gpu_performance_test(void)
    src.format = VG_LITE_RGBA8888;
    src.image_mode = VG_LITE_NORMAL_IMAGE_MODE;
    src.transparency_mode = VG_LITE_IMAGE_TRANSPARENT;
-   TRACE(3,"blit scale 0.7 0.7 blend  psram->psram");
+   DRIVERS_TRACE(3,"blit scale 0.7 0.7 blend  psram->psram");
    gpu_blit_scale_blend(&src, &dest, 0.7, 0.7,VG_LITE_BLEND_SRC_OVER);
 
 /*
@@ -714,7 +714,7 @@ void gpu_performance_test(void)
    src.format = VG_LITE_RGBA8888;
    src.image_mode = VG_LITE_NORMAL_IMAGE_MODE;
    src.transparency_mode = VG_LITE_IMAGE_TRANSPARENT;
-   TRACE(3,"blit scale 0.7 0.7 blend  psram->sram");
+   DRIVERS_TRACE(3,"blit scale 0.7 0.7 blend  psram->sram");
    gpu_draw_scale_blend_pattern(&src, &sram_dest, 0.7, 0.7,VG_LITE_BLEND_SRC_OVER);
 
 
@@ -724,7 +724,7 @@ void gpu_performance_test(void)
    src.format = VG_LITE_RGBA8888;
    src.image_mode = VG_LITE_NORMAL_IMAGE_MODE;
    src.transparency_mode = VG_LITE_IMAGE_TRANSPARENT;
-   TRACE(3,"blit scale 0.7 0.7 blend  psram->psram");
+   DRIVERS_TRACE(3,"blit scale 0.7 0.7 blend  psram->psram");
    gpu_draw_scale_blend_pattern(&src, &dest, 0.7, 0.7,VG_LITE_BLEND_SRC_OVER);
 
 
@@ -738,7 +738,7 @@ void gpu_performance_test(void)
    src.format = VG_LITE_RGBA8888;
    src.image_mode = VG_LITE_NORMAL_IMAGE_MODE;
    src.transparency_mode = VG_LITE_IMAGE_TRANSPARENT;
-   TRACE(3,"blit scale 1.7 1.7 blend psram->sram");
+   DRIVERS_TRACE(3,"blit scale 1.7 1.7 blend psram->sram");
    gpu_blit_scale_blend(&src, &sram_dest, 1.7, 1.7,VG_LITE_BLEND_SRC_OVER);
 
    src.width  = 240;
@@ -747,7 +747,7 @@ void gpu_performance_test(void)
    src.format = VG_LITE_RGBA8888;
    src.image_mode = VG_LITE_NORMAL_IMAGE_MODE;
    src.transparency_mode = VG_LITE_IMAGE_TRANSPARENT;
-   TRACE(3,"blit scale 1.7 1.7 blend psram->psram");
+   DRIVERS_TRACE(3,"blit scale 1.7 1.7 blend psram->psram");
    gpu_blit_scale_blend(&src, &dest, 1.7, 1.7,VG_LITE_BLEND_SRC_OVER);
 /*
 将源区域缩放后混合到目标区域(高质量) 1.7倍
@@ -758,7 +758,7 @@ void gpu_performance_test(void)
    src.format = VG_LITE_RGBA8888;
    src.image_mode = VG_LITE_NORMAL_IMAGE_MODE;
    src.transparency_mode = VG_LITE_IMAGE_TRANSPARENT;
-   TRACE(3,"blit scale 1.7 1.7 blend psram->sram");
+   DRIVERS_TRACE(3,"blit scale 1.7 1.7 blend psram->sram");
    gpu_draw_scale_blend_pattern(&src, &sram_dest, 1.7, 1.7,VG_LITE_BLEND_SRC_OVER);
 
    src.width  = 240;
@@ -767,7 +767,7 @@ void gpu_performance_test(void)
    src.format = VG_LITE_RGBA8888;
    src.image_mode = VG_LITE_NORMAL_IMAGE_MODE;
    src.transparency_mode = VG_LITE_IMAGE_TRANSPARENT;
-   TRACE(3,"blit scale 1.7 1.7 blend psram->sram");
+   DRIVERS_TRACE(3,"blit scale 1.7 1.7 blend psram->sram");
    gpu_draw_scale_blend_pattern(&src, &dest, 1.7, 1.7,VG_LITE_BLEND_SRC_OVER);
 
 /*
@@ -781,7 +781,7 @@ void gpu_performance_test(void)
    src.format = VG_LITE_RGBA8888;
    src.image_mode = VG_LITE_NORMAL_IMAGE_MODE;
    src.transparency_mode = VG_LITE_IMAGE_TRANSPARENT;
-   TRACE(3,"blit rotate 89.0 blend psram->sram");
+   DRIVERS_TRACE(3,"blit rotate 89.0 blend psram->sram");
    gpu_blit_rotation_blend(&src, &sram_dest, 89.0, VG_LITE_BLEND_SRC_OVER);
    gpu_blit(&src, &sram_dest, VG_LITE_BLEND_SRC_OVER);
 
@@ -791,7 +791,7 @@ void gpu_performance_test(void)
    src.format = VG_LITE_RGBA8888;
    src.image_mode = VG_LITE_NORMAL_IMAGE_MODE;
    src.transparency_mode = VG_LITE_IMAGE_TRANSPARENT;
-   TRACE(3,"blit rotate 89.0 blend psram->sram");
+   DRIVERS_TRACE(3,"blit rotate 89.0 blend psram->sram");
    gpu_blit_rotation_blend(&src, &sram_dest, 89.0, VG_LITE_BLEND_SRC_OVER);
    gpu_blit(&src, &sram_dest, VG_LITE_BLEND_SRC_OVER);
 
@@ -801,7 +801,7 @@ void gpu_performance_test(void)
    sram_src.format = VG_LITE_RGBA8888;
    sram_src.image_mode = VG_LITE_NORMAL_IMAGE_MODE;
    sram_src.transparency_mode = VG_LITE_IMAGE_TRANSPARENT;
-   TRACE(3,"blit rotate 89.0 blend sram->sram");
+   DRIVERS_TRACE(3,"blit rotate 89.0 blend sram->sram");
    gpu_blit_rotation_blend(&sram_src, &sram_dest, 89.0, VG_LITE_BLEND_SRC_OVER);
    gpu_blit(&sram_src, &sram_dest, VG_LITE_BLEND_SRC_OVER);
 
@@ -814,7 +814,7 @@ void gpu_performance_test(void)
    src.format = VG_LITE_RGBA8888;
    src.image_mode = VG_LITE_NORMAL_IMAGE_MODE;
    src.transparency_mode = VG_LITE_IMAGE_TRANSPARENT;
-   TRACE(3,"draw pattern 89.0 psram->sram");
+   DRIVERS_TRACE(3,"draw pattern 89.0 psram->sram");
    gpu_draw_pattern(&src, &sram_dest, 89.0, VG_LITE_BLEND_SRC_OVER);
 /*
 将源区域采用3*3矩阵变换后混合到目标区域(高质量)
@@ -832,7 +832,7 @@ void gpu_performance_test(void)
    vg_lite_scale(0.5, 0.5, &matrix);
    vg_lite_rotate(30.0, &matrix);
 
-   TRACE(3,"blit translate scale rotate blend psram->sram");
+   DRIVERS_TRACE(3,"blit translate scale rotate blend psram->sram");
    gpu_blit_transall_blend(&src, &sram_dest,&matrix,VG_LITE_BLEND_SRC_OVER);
 
    hal_sys_timer_delay_us(200000);
@@ -884,7 +884,7 @@ void gpu_performance_test(void)
    for (int i = 0; i <= 90; i++){
      degree = 1.0 * i;
 
-     TRACE(3,"rotate degree: %d /10", (int)degree * 10);
+     DRIVERS_TRACE(3,"rotate degree: %d /10", (int)degree * 10);
      gpu_blit_rotation_blend(&src, &dest, degree,VG_LITE_BLEND_SRC_OVER);
      gpu_blit_rotation_blend(&sram_src, &dest, degree,VG_LITE_BLEND_SRC_OVER);
      gpu_blit_rotation_blend(&sram_src, &sram_dest, degree,VG_LITE_BLEND_SRC_OVER);
@@ -900,7 +900,7 @@ void gpu_performance_test(void)
 
    gpu_close();
 
-   TRACE(3,"test pass");
+   DRIVERS_TRACE(3,"test pass");
 }
 
 

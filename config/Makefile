@@ -23,16 +23,17 @@ ccflags-y += \
 	-Iplatform/drivers/usb/usb_dev/inc \
 	-Iservices/nv_section/aud_section \
 	-Iservices/nv_section/include \
-	-Iservices/multimedia/speech/inc \
-	-Iservices/multimedia/audio/process/filters/include \
-	-Iservices/multimedia/audio/process/drc/include \
-	-Iservices/multimedia/audio/process/limiter/include \
-	-Iservices/multimedia/audio/process/reverb/include \
+	-Imultimedia/inc \
+	-Imultimedia/inc/speech/inc \
+	-Imultimedia/inc/audio/process/filters/include \
+	-Imultimedia/inc/audio/process/drc/include \
+	-Imultimedia/inc/audio/process/limiter/include \
+	-Imultimedia/inc/audio/process/reverb/include \
 	-Iutils/heap \
-	-Iservices/multimedia/audio/process/bass_enhancer/include \
-	-Iservices/multimedia/audio/process/dynamic_boost/include \
-	-Iservices/multimedia/audio/process/dynamic_eq/include \
-	-Iservices/multimedia/audio/process/virtual_surround_process/include
+	-Imultimedia/inc/audio/process/bass_enhancer/include \
+	-Imultimedia/inc/audio/process/dynamic_boost/include \
+	-Imultimedia/inc/audio/process/dynamic_eq/include \
+	-Imultimedia/inc/audio/process/virtual_surround_process/include
 
 ifeq ($(BT_DEV_NAME),)
 BT_DEV_NAME := $(T).$(BUILD_HOSTNAME).$(BUILD_USERNAME)

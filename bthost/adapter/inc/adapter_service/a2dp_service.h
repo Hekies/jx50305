@@ -128,7 +128,7 @@ typedef int (*bt_a2dp_callback_t)(const bt_bdaddr_t *bd_addr, bt_a2dp_event_t ev
 
 bt_status_t bt_a2dp_init(bt_a2dp_callback_t callback);
 bt_status_t bt_a2dp_cleanup(void);
-bt_status_t bt_a2dp_connect(const bt_bdaddr_t *bd_addr);
+bt_status_t bt_a2dp_connect(const bt_bdaddr_t *bd_addr, enum A2DP_ROLE role_expected);
 bt_status_t bt_a2dp_disconnect(const bt_bdaddr_t *bd_addr);
 bt_status_t bt_a2dp_accept_custom_cmd(const bt_bdaddr_t *bd_addr, const bt_a2dp_custom_cmd_req_param_t *cmd, bool accept);
 bt_status_t bt_a2dp_send_custom_cmd(const bt_bdaddr_t *bd_addr, uint8_t custom_cmd_id, const uint8_t *data, uint16_t len);
@@ -156,12 +156,12 @@ typedef enum {
 
 typedef int (*bt_a2dp_source_callback_t)(const bt_bdaddr_t *bd_addr, bt_a2dp_source_event_t event, bt_a2dp_callback_param_t param);
 
-bt_status_t bt_a2dp_source_init(bt_a2dp_source_callback_t callback);
-bt_status_t bt_a2dp_source_cleanup(void);
-bt_status_t bt_a2dp_source_connect(const bt_bdaddr_t *bd_addr);
-bt_status_t bt_a2dp_source_disconnect(const bt_bdaddr_t *bd_addr);
-bt_status_t bt_a2dp_source_start_stream(const bt_bdaddr_t *bd_addr);
-bt_status_t bt_a2dp_source_suspend_stream(const bt_bdaddr_t *bd_addr);
+bt_status_t bt_a2dp_src_init(bt_a2dp_source_callback_t callback);
+bt_status_t bt_a2dp_src_cleanup(void);
+bt_status_t bt_a2dp_src_connect(const bt_bdaddr_t *bd_addr);
+bt_status_t bt_a2dp_src_disconnect(const bt_bdaddr_t *bd_addr);
+bt_status_t bt_a2dp_src_start_stream(const bt_bdaddr_t *bd_addr);
+bt_status_t bt_a2dp_src_suspend_stream(const bt_bdaddr_t *bd_addr);
 
 #endif /* BT_SOURCE */
 #ifdef __cplusplus

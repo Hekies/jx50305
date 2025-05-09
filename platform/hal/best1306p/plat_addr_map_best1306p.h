@@ -181,14 +181,14 @@ extern "C" {
 #if defined(ARM_CMSE) || defined(ARM_CMNS)
 /*MPC: SRAM block size: 0x8000, FLASH block size 0x40000*/
 #ifdef LARGE_SE_RAM
-#define RAM_S_SIZE                              0x2f000//0x00038000
-#define RAM_NSC_SIZE                            0x1000//0x08000
+#define RAM_S_SIZE                              0x0002F000 // 0x00037000
+#define RAM_NSC_SIZE                            0x01000 // 0x08000
 #else
-#define RAM_S_SIZE                              0x27000//0x0001f000//0x0002f000//0x0001f000//0x0002f000//0x0003f000//0x0001f000
+#define RAM_S_SIZE                              0x00027000
 #define RAM_NSC_SIZE                            0x01000
 #endif
 #ifndef FLASH_S_SIZE
-#define FLASH_S_SIZE                            0x00080000//0x00040000//0x00080000
+#define FLASH_S_SIZE                            0x00080000
 #endif
 
 #undef RAM_BASE
@@ -203,13 +203,9 @@ extern "C" {
 #undef RAM_NORM_SIZE
 
 #define RAMCPX_BASE                             (RAMX0_BASE + RAM_S_SIZE + RAM_NSC_SIZE)
-#define RAMCPX_SIZE                            0x9000// 0xC800//0xD000//0x10000
+#define RAMCPX_SIZE                             0xA000
 #define RAMCP_BASE                              (RAM0_BASE + RAM_S_SIZE + RAM_NSC_SIZE + RAMCPX_SIZE)
-#ifdef LARGE_SE_RAM
-#define RAMCP_SIZE                              0x32000//0x35800//0x2A800//0x25800//0x28000//0x40000
-#else
-#define RAMCP_SIZE                              0x36C00//0x35800//0x2A800//0x25800//0x28000//0x40000
-#endif
+#define RAMCP_SIZE                              0x32000
 #define RAM_NS_BASE                             (RAMCP_BASE + RAMCP_SIZE)
 #define RAMX_NS_BASE                            (RAMCPX_BASE + RAMCPX_SIZE + RAMCP_SIZE)
 #define RAM_NS_SIZE                             (RAM7_BASE + RAM7_SIZE - RAM_NORM_BASE)
@@ -542,6 +538,7 @@ extern "C" {
 #endif
 #define PAGE_SPY_VER                            2
 /* #define NO_SUBSYS_FLASH_ADDR_ACCESS */
+#define UARTCOM_USE_LED2
 
 /* TODO: MCU has 64M-byte space but SENS only has 16M-byte space */
 #define HAL_NORFLASH_ADDR_MASK                  0x00FFFFFF

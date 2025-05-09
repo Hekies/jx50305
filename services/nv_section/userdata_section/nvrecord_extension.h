@@ -93,6 +93,15 @@
 /* tws name max length */
 #define TWS_NAME_MAX_LENGTH   32
 
+#ifdef FINDMY_ENABLED
+#define FINDMY_NV_ENC_KEY_LEN       (28)
+#define FINDMY_NV_PUB_KEY_LEN       (28 * 2 + 1)
+#define FINDMY_NV_P256_KEY_LEN      (32)
+#define FINDMY_NV_SK_LEN            (32)
+#define FINDMY_NV_IK_LEN            (32)
+#define FINDMY_NV_iCLOUD_ID_LEN     (60)
+#endif
+
 // TODO: should be increased if NV_EXTENSION_MIRROR_RAM_SIZE exceeds this value
 #ifndef NV_EXTENSION_MIRROR_RAM_SIZE
 #define NV_EXTENSION_MIRROR_RAM_SIZE 0x1000
@@ -333,7 +342,14 @@ typedef enum {
     NV_APP_HEADSET_STEREO_TWO_CIS,
     /// walkie talkie
     NV_APP_WALKIE_TALKIE,
-
+    /// dongle
+    NV_APP_DONGLE,
+    /// watch
+    NV_APP_WATCH,
+    /// sound
+    NV_APP_SOUND,
+    /// glasses
+    NV_APP_GLASSES,
     NV_APP_MONE_MAX,
 } nvrec_appmode_e;
 
@@ -385,7 +401,6 @@ typedef struct {
 } NV_TILE_INFO_CONFIG_T;
 #endif
 
-#if defined(AI_OTA)
 typedef struct {
     // hotword model ID, arry size should equal to GSOUND_HOTWORD_MODEL_ID_BYTES
     char modelId[5];
@@ -395,8 +410,9 @@ typedef struct {
 
     // length of model file
     uint32_t len;
-}HOTWORD_MODEL_INFO_T;
+} HOTWORD_MODEL_INFO_T;
 
+#if defined(AI_OTA)
 typedef struct {
     uint32_t imageSize; //!< image size of ongoing upgrade
     uint32_t breakPoint; //!< break point of ongoing upgrade
@@ -485,6 +501,39 @@ struct HAL_CODEC_DAC_DRE_CALIB_CFG_NV_T {
     uint8_t top_gain;
     uint8_t rsv[3];
 };
+#endif
+
+#ifdef FINDMY_ENABLED
+typedef struct
+{
+    uint32_t index;
+    uint8_t  key[FINDMY_NV_ENC_KEY_LEN];
+} NV_FINDMY_KEY_INFO_T;
+
+typedef struct
+{
+    bool  isPairingComplete;
+    bool  connPersistent;
+    bt_bdaddr_t  pairedAddr;
+
+    /* FindMy Pairing Information */
+    uint8_t  state;
+    NV_FINDMY_KEY_INFO_T  priKeyInfo;
+    NV_FINDMY_KEY_INFO_T  secKeyInfo;
+    NV_FINDMY_KEY_INFO_T  separateKeyInfo;
+    uint8_t  finalPubKey[FINDMY_NV_PUB_KEY_LEN];
+    uint8_t  currSKN[FINDMY_NV_SK_LEN];
+    uint8_t  currSKS[FINDMY_NV_SK_LEN];
+    uint8_t  currIK[FINDMY_NV_IK_LEN];
+    uint8_t  currLTK[BLE_LTK_SIZE];
+    uint8_t  currKSN[FINDMY_NV_P256_KEY_LEN];
+    uint8_t  iCloudId[FINDMY_NV_iCLOUD_ID_LEN];
+
+    uint32_t  next4AM; //uint: ms(Jan 1 2001 Epoch)
+    uint32_t  rollTime;
+    uint32_t  nextSecKeyRollIdx;
+    uint64_t  snQueryCnt;
+} NV_FINDMY_INFO_T;
 #endif
 
 #if BLE_AUDIO_ENABLED || defined(KEEP_BLE_AUDIO_IN_NV_RECORD)
@@ -690,6 +739,10 @@ typedef struct {
 
 #if defined(BISTO_ENABLED)
     NV_GSOUND_INFO_T gsound_info;
+#endif
+
+#ifdef FINDMY_ENABLED
+    NV_FINDMY_INFO_T findmy_info;
 #endif
 
 #if 1//def TX_IQ_CAL

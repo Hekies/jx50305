@@ -100,18 +100,6 @@ static struct LCDC_REG_T * const lcdc = (struct LCDC_REG_T *)LCDC_BASE;
 #define NULL  (0)
 #endif
 
-//#define GRAPHIC_DRV_DEBUG
-#ifdef  GRAPHIC_DRV_DEBUG
-#define LCDC_INFO(...)  TR_INFO( TR_MOD(TEST), "//" __VA_ARGS__)
-#define LCDC_REGINFO(...)  TR_INFO( TR_MOD(TEST), __VA_ARGS__)
-#else
-#define LCDC_REGINFO(...)
-#define LCDC_INFO(...)
-#endif
-
-#define LCDC_REP(...)  TR_INFO( TR_MOD(TEST), "//" __VA_ARGS__)
-#define LCDC_ERR(...)   TR_ERROR( TR_MOD(TEST), "//" __VA_ARGS__)
-
 #define LCDC_NLAYERS            2
 #define LAYER0_USE_GRA_FIFO     1
 /**
@@ -217,12 +205,12 @@ static const uintptr_t hal_lcdc_color_layer_t[LCDC_NLAYERS + 2] = {
 #define getreg32(a)          (*(volatile uint32_t *)(a))
 
 #define putreg32(v,a)        do { \
-                                   LCDC_REGINFO("putreg32(0x%x,0x%x);",(unsigned int)(v), (unsigned int)(a)) ; \
+                                   HAL_TRACE(0,"putreg32(0x%x,0x%x);",(unsigned int)(v), (unsigned int)(a)) ; \
                                    *(volatile uint32_t *)(a) = (v); \
                               } while(0)
 
 #define reg32_bitset(v,a)    do { \
-                                   LCDC_REGINFO("reg32_bitset(0x%x,0x%x);", v, a); \
+                                   HAL_TRACE(0,"reg32_bitset(0x%x,0x%x);", v, a); \
                                    *(volatile uint32_t *)(a) |= v; \
                               } while(0)
 
@@ -320,7 +308,7 @@ void hal_lcdc_axifastmode_enable(bool enable)
  */
 int hal_lcdc_lstartaddr(int lid, uint32_t addr)
 {
-    LCDC_INFO("%s lid:%d addr:%x", __func__, lid, (unsigned int)addr);
+    HAL_TRACE(0,"%s lid:%d addr:%x", __func__, lid, (unsigned int)addr);
     putreg32(addr, hal_lcdc_mar_layer_t[lid]);
     return 0;
 }
@@ -342,7 +330,7 @@ uint32_t hal_lcdc_getcuraddr(int lid)
 void hal_lcdc_lpitch(int lid, uint16_t pitch)
 {
     uint32_t pfccrreg;
-    LCDC_INFO("%s lid:%d pitch:%d", __func__, lid, pitch);
+    HAL_TRACE(0,"%s lid:%d pitch:%d", __func__, lid, pitch);
     pfccrreg = getreg32(hal_dma2d_lpitch_layer_t[lid]);
     if (lid == LCDC_LAYER_LWB) {
         pfccrreg &= ~LCDC_OLPITCH_MASK;
@@ -377,7 +365,7 @@ void hal_lcdc_lvsepxcount(int start, int end)
 void hal_lcdc_stby_vsync_set(int len, int slen, int elen)
 {
 
-    LCDC_INFO("%s ", __func__);
+    HAL_TRACE(0,"%s ", __func__);
     uint32_t reg = getreg32(LCDC_STBY_VSYNCCR);
     reg &= ~(LCDC_CFG_STBY_LENGTH_MASK);
     reg &= ~(LCDC_CFG_VSYNC_START_LINE_MASK);
@@ -397,7 +385,7 @@ void hal_lcdc_stby_vsync_set(int len, int slen, int elen)
 void hal_lcdc_porch_vsync_set(int hf, int hb, int vlines)
 {
 
-    LCDC_INFO("%s ", __func__);
+    HAL_TRACE(0,"%s ", __func__);
     uint32_t reg = getreg32(LCDC_PORCH_VSYNCCR);
     reg &= ~(LCDC_CFG_H_FRONT_PORCH_SMPN_MASK);
     reg &= ~(LCDC_CFG_H_BACK_PORCH_SMPN_MASK);
@@ -417,7 +405,7 @@ void hal_lcdc_porch_vsync_set(int hf, int hb, int vlines)
 void hal_lcdc_pix_vsync_set(int s, int e)
 {
 
-    LCDC_INFO("%s ", __func__);
+    HAL_TRACE(0,"%s ", __func__);
     uint32_t reg = getreg32(LCDC_VSYNC_PIXCR);
     reg &= ~(LCDC_CFG_VSYNC_START_PIX_MASK);
     reg &= ~(LCDC_CFG_VSYNC_END_PIX_MASK);
@@ -434,7 +422,7 @@ void hal_lcdc_pix_vsync_set(int s, int e)
  */
 void hal_lcdc_sponscreen_set(int lid, uint16_t vln, uint16_t hpixl)
 {
-    LCDC_INFO("%s lid:%d vln:%d hpixl:%d", __func__, lid, vln, hpixl);
+    HAL_TRACE(0,"%s lid:%d vln:%d hpixl:%d", __func__, lid, vln, hpixl);
     uint32_t pfccrreg = getreg32(hal_lcdc_sponscreen_layer_t[lid]);
     pfccrreg &= ~(LCDC_CFG_DMA_OVSA_HPXL_MASK);
     pfccrreg &= ~(LCDC_CFG_DMA_OVSA_VLN_MASK);
@@ -450,7 +438,7 @@ void hal_lcdc_sponscreen_set(int lid, uint16_t vln, uint16_t hpixl)
  */
 void hal_lcdc_bgl_vhtotal_set(int h, int v)
 {
-    LCDC_INFO("%s w:%d h:%d", __func__, h, v);
+    HAL_TRACE(0,"%s w:%d h:%d", __func__, h, v);
     uint32_t pfccrreg = getreg32(LCDC_PVH_TOTAL_CR);
     pfccrreg &= ~(LCDC_CFG_PN_H_TOTAL_MASK);
     pfccrreg &= ~(LCDC_CFG_PN_V_TOTAL_MASK);
@@ -464,7 +452,7 @@ void hal_lcdc_bgl_vhtotal_set(int h, int v)
  */
 void hal_lcdc_bgl_vtotal_set(int v)
 {
-    LCDC_INFO("%s v:%d ", __func__, v);
+    HAL_TRACE(0,"%s v:%d ", __func__, v);
     uint32_t pfccrreg = getreg32(LCDC_PVH_TOTAL_CR);
     pfccrreg &= ~(LCDC_CFG_PN_V_TOTAL_MASK);
     pfccrreg |= LCDC_CFG_PN_V_TOTAL(v);
@@ -477,7 +465,7 @@ void hal_lcdc_bgl_vtotal_set(int v)
  */
 void hal_lcdc_bgl_htotal_set(int h)
 {
-    LCDC_INFO("%s h:%d", __func__, h);
+    HAL_TRACE(0,"%s h:%d", __func__, h);
     uint32_t pfccrreg = getreg32(LCDC_PVH_TOTAL_CR);
     pfccrreg &= ~(LCDC_CFG_PN_H_TOTAL_MASK);
     pfccrreg |= LCDC_CFG_PN_H_TOTAL(h);
@@ -491,7 +479,7 @@ void hal_lcdc_bgl_htotal_set(int h)
  */
 void hal_lcdc_bgl_hporch_set(int f, int b)
 {
-    LCDC_INFO("%s f:%d b:%d", __func__, f, b);
+    HAL_TRACE(0,"%s f:%d b:%d", __func__, f, b);
     uint32_t pfccrreg = getreg32(LCDC_PHPORCH_CR);
     pfccrreg &= ~(LCDC_CFG_PN_H_FPORCH_MASK);
     pfccrreg &= ~(LCDC_CFG_PN_H_BPORCH_MASK);
@@ -509,7 +497,7 @@ void hal_lcdc_bgl_hporch_set(int f, int b)
  */
 void hal_lcdc_bgl_vporch_set(int f, int b)
 {
-    LCDC_INFO("%s f:%d b:%d", __func__, f, b);
+    HAL_TRACE(0,"%s f:%d b:%d", __func__, f, b);
     uint32_t pfccrreg = getreg32(LCDC_PVPORCH_CR);
     pfccrreg &= ~(LCDC_CFG_PN_V_FPORCH_MASK);
     pfccrreg &= ~(LCDC_CFG_PN_V_BPORCH_MASK);
@@ -526,7 +514,7 @@ void hal_lcdc_bgl_vporch_set(int f, int b)
  */
 void hal_lcdc_lsize(int lid, uint16_t w, uint16_t h)
 {
-    LCDC_INFO("%s lid:%d w:%d h:%d", __func__, lid, w, h);
+    HAL_TRACE(0,"%s lid:%d w:%d h:%d", __func__, lid, w, h);
     uint32_t pfccrreg = getreg32(hal_lcdc_lszr_layer_t[lid]);
     pfccrreg &= ~(LCDC_AWCR_AAW_MASK);
     pfccrreg &= ~(LCDC_AWCR_AAH_MASK);
@@ -551,7 +539,7 @@ void hal_lcdc_lsize(int lid, uint16_t w, uint16_t h)
  */
 void hal_lcdc_lzoom_set(int lid, uint16_t w, uint16_t h)
 {
-    LCDC_INFO("%s lid:%d w:%d h:%d", __func__, lid, w, h);
+    HAL_TRACE(0,"%s lid:%d w:%d h:%d", __func__, lid, w, h);
     uint32_t pfccrreg = getreg32(hal_lcdc_zoomr_layer_t[lid]);
     pfccrreg &= ~(LCDC_CFG_DMAZM_H_PIXEL_MASK);
     pfccrreg &= ~(LCDC_CFG_DMAZM_V_LINE_MASK);
@@ -568,7 +556,7 @@ void hal_lcdc_lzoom_set(int lid, uint16_t w, uint16_t h)
 void hal_lcdcl_enable(int lid, bool enable)
 {
     uint32_t pfccrreg;
-    LCDC_INFO("%s lid:%d enable:%d", __func__, lid, enable);
+    HAL_TRACE(0,"%s lid:%d enable:%d", __func__, lid, enable);
     pfccrreg = getreg32(hal_lcdc_pfccr_layer_t[lid]);
     pfccrreg &= ~LCDC_xGPFCCR_LENA_MASK;
     pfccrreg |= LCDC_xGPFCCR_LENA(enable);
@@ -578,7 +566,7 @@ void hal_lcdcl_enable(int lid, bool enable)
 void hal_lcdc_test_mode(bool enable)
 {
     uint32_t pfccrreg;
-    LCDC_INFO("%s enable:%d", __func__, enable);
+    HAL_TRACE(0,"%s enable:%d", __func__, enable);
     pfccrreg = getreg32(LCDC_BGPFCCR);
     pfccrreg &= ~(1<<5);
     pfccrreg |= (enable<<5);
@@ -589,7 +577,7 @@ void hal_lcdc_test_mode(bool enable)
 void hal_lcdcl_dumb_enable( bool enable)
 {
     uint32_t pfccrreg;
-    LCDC_INFO("%s enable:%d", __func__, enable);
+    HAL_TRACE(0,"%s enable:%d", __func__, enable);
     pfccrreg = getreg32(LCDC_DUMBCR);
     pfccrreg &= ~LCDC_xGPFCCR_LENA_MASK;
     pfccrreg |= LCDC_xGPFCCR_LENA(enable);
@@ -600,7 +588,7 @@ void hal_lcdcl_dumb_enable( bool enable)
 void hal_lcdc_dumb_vsync_mode(uint8_t mode)
 {
     uint32_t pfccrreg;
-    LCDC_INFO("%s mode:%d", __func__,  mode);
+    HAL_TRACE(0,"%s mode:%d", __func__,  mode);
 #if LAYER0_USE_GRA_FIFO
     uint32_t reg = hal_lcdc_pfccr_layer_t[LCDC_LAYER_LBACK] +
              (LCDC_FGPFCCR1 - LCDC_FGPFCCR);
@@ -633,7 +621,7 @@ void hal_lcdc_source_switch(bool isdumb)
  */
 void hal_lcdc_lcolor(int lid, uint32_t argb)
 {
-    LCDC_INFO("lid=%d, argb=%08x\n", lid, (unsigned int)argb);
+    HAL_TRACE(0,"lid=%d, argb=%08x\n", lid, (unsigned int)argb);
     ASSERT((lid == LCDC_LAYER_SPU), "%s invalid layer ", __func__);
     putreg32(argb, hal_lcdc_color_layer_t[lid]);
 }
@@ -644,7 +632,7 @@ void hal_lcdc_lcolor(int lid, uint32_t argb)
  */
 void hal_lcdc_dither_s4x8(bool enable)
 {
-    LCDC_INFO("%s ", __func__);
+    HAL_TRACE(0,"%s ", __func__);
     uint32_t reg = getreg32(LCDC_DITHERCR);
 
     reg &= ~(LCDC_DITHER_4X8_PN_MASK);
@@ -664,7 +652,7 @@ void hal_lcdc_dither_s4x8(bool enable)
 void hal_lcdc_dither(bool enable, uint8_t level, uint8_t red,
              uint8_t green, uint8_t blue)
 {
-    LCDC_INFO("%s ", __func__);
+    HAL_TRACE(0,"%s ", __func__);
     uint32_t reg = getreg32(LCDC_DITHERCR);
     uint8_t *dither_mode_table =
         (level > 0) ? dither_mode_high : dither_mode;
@@ -693,7 +681,7 @@ void hal_lcdc_dither(bool enable, uint8_t level, uint8_t red,
  */
 uint32_t hal_lcdc_dither_read(uint8_t index)
 {
-    LCDC_INFO("%s ", __func__);
+    HAL_TRACE(0,"%s ", __func__);
     uint32_t reg = getreg32(LCDC_DITHERCR);
 
     reg &= ~(LCDC_DITHER_TABLE_INDEX_SEL_MASK);
@@ -712,7 +700,7 @@ uint32_t hal_lcdc_dither_read(uint8_t index)
  */
 void hal_lcdc_dither_write(uint8_t index, uint32_t value)
 {
-    // LCDC_INFO("%s ", __func__ );
+    // HAL_TRACE(0,"%s ", __func__ );
     uint32_t reg = getreg32(LCDC_DITHERCR);
 
     reg &= ~(LCDC_DITHER_TABLE_INDEX_SEL_MASK);
@@ -975,7 +963,7 @@ void hal_lcdc_lpfc_fmt(int lid, uint8_t fmt)
 {
     uint32_t pfccrreg0;
 
-    LCDC_INFO("%s lid:%d  fmt:%d", __func__, lid, fmt);
+    HAL_TRACE(0,"%s lid:%d  fmt:%d", __func__, lid, fmt);
     ASSERT((lid != LCDC_LAYER_SPU), " %s invalid layer ", __func__);
     pfccrreg0 = getreg32(hal_lcdc_pfccr_layer_t[lid]);
 
@@ -1004,9 +992,9 @@ void hal_lcdc_lpfc_fmt(int lid, uint8_t fmt)
 void hal_lcdc_lchromakeyenable(int lid, bool enable)
 {
     uint32_t crreg;
-    LCDC_INFO("%s lid:%d  ena:%d", __func__, lid, enable);
+    HAL_TRACE(0,"%s lid:%d  ena:%d", __func__, lid, enable);
     if (lid > 0) {
-        LCDC_INFO("%s invalid  lid:%d", __func__, lid);
+        HAL_TRACE(0,"%s invalid  lid:%d", __func__, lid);
         return;
     }
     crreg = getreg32(LCDC_BFGCHOKCR);
@@ -1038,7 +1026,7 @@ void hal_lcdc_lpfc_ltransp(int lid, uint32_t mode, uint8_t alpha)
     uint32_t pfccrreg1;
     //bool       swaprb = false;
     uint32_t blend_mode;
-    LCDC_INFO("%s lid:%d bmode:%d alpha:%d ", __func__, lid, (unsigned int)mode, alpha);
+    HAL_TRACE(0,"%s lid:%d bmode:%d alpha:%d ", __func__, lid, (unsigned int)mode, alpha);
     ASSERT((lid != LCDC_LAYER_SPU), " %s invalid layer ", __func__);
     blend_mode = lcdc_blend_mode[mode];
 
@@ -1166,7 +1154,7 @@ void hal_lcdc_lchromakey_newalpha(int lid, uint8_t newalpha)
 void hal_lcdc_panelpath_dmatrans_trigger_enable(int lid, bool ena)
 {
     uint32_t crreg;
-    LCDC_INFO("lid=%d, ena=%08x\n", lid, ena);
+    HAL_TRACE(0,"lid=%d, ena=%08x\n", lid, ena);
 
 #if LAYER0_USE_GRA_FIFO
     uint32_t reg = hal_lcdc_pfccr_layer_t[LCDC_LAYER_LBACK] +
@@ -1179,7 +1167,7 @@ void hal_lcdc_panelpath_dmatrans_trigger_enable(int lid, bool ena)
     if (ena && (crreg & LCDC_xGPFCCR1_TRANS_TRIGGER_MASK)) {
         return;
     }
-    LCDC_INFO("lid=%d, set  ena=%08x\n", lid, ena);
+    HAL_TRACE(0,"lid=%d, set  ena=%08x\n", lid, ena);
     crreg &= ~LCDC_xGPFCCR1_TRANS_TRIGGER_MASK;
     crreg |= LCDC_xGPFCCR1_TRANS_TRIGGER_ENA(ena);
     putreg32(crreg, reg);
@@ -1239,7 +1227,7 @@ void hal_lcdc_disp_extra_delay(uint16_t delay)
  */
 void hal_lcdc_ol_dmaburst_length_set(uint8_t len)
 {
-    LCDC_INFO("%s ", __func__);
+    HAL_TRACE(0,"%s ", __func__);
     uint32_t pfccrreg = getreg32(LCDC_WBBURSTCR);
     pfccrreg &= ~(LCDC_OL_BURST_LEN_MASK);
     pfccrreg |= LCDC_OL_BURST_LEN(len);
@@ -1258,7 +1246,7 @@ void hal_lcdc_ol_dmaburst_length_set(uint8_t len)
 void hal_lcdc_smpn_mode_set(int mode)
 {
     uint32_t pfccrreg;
-    LCDC_INFO("%s  mode:%d", __func__, mode);
+    HAL_TRACE(0,"%s  mode:%d", __func__, mode);
     pfccrreg = getreg32(LCDC_SMPNCR);
     pfccrreg &= ~LCDC_SMPNCR_MODE_MASK;
 #ifdef CONFIG_DSI_VIDEO_MODE
@@ -1295,7 +1283,7 @@ int hal_lcdc_framedone_irq_enable(bool ena)
 {
     int ret = 0;
     uint32_t crreg;
-    LCDC_INFO("%s enable:%d", __func__, ena);
+    HAL_TRACE(0,"%s enable:%d", __func__, ena);
     crreg = getreg32(LCDC_IER);
 #ifdef CONFIG_DSI_VIDEO_MODE
     crreg &= ~DUMB_FRAMEDONE_IRQ_ENA_MASK;
@@ -1320,7 +1308,7 @@ int hal_lcdc_framedone_irqstat_clr(void)
 {
     int ret = 0;
     uint32_t crreg;
-    LCDC_INFO("%s ", __func__);
+    HAL_TRACE(0,"%s ", __func__);
     crreg = getreg32(LCDC_ISR);
 #ifdef CONFIG_DSI_VIDEO_MODE
     crreg &= ~(DUMB_FRAMEDONE_CLEAN);
@@ -1335,7 +1323,7 @@ int hal_lcdc_framedone_irqstat_clr(void)
 int hal_lcdc_vsync_irqstat_clr(void)
 {
     int ret = 0;
-    LCDC_INFO("%s ", __func__);
+    HAL_TRACE(0,"%s ", __func__);
 #ifdef CONFIG_DSI_VIDEO_MODE
     uint32_t crreg;
     crreg = getreg32(LCDC_ISR);
@@ -1443,7 +1431,7 @@ void hal_lcdc_disp_pn_reset(void)
  */
 void hal_lcdc_reset(void)
 {
-    LCDC_REGINFO("hal_lcdc_reset();");
+    HAL_TRACE(0,"hal_lcdc_reset();");
 
     hal_cmu_reset_set(HAL_CMU_MOD_H_DISPPRE);
     hal_sys_timer_delay(1);
@@ -1593,7 +1581,7 @@ int hal_lcdc_start_wb(void)
     crreg |= LCDC_STARTCR_ENA(1);
     putreg32(crreg, LCDC_STARTCR);
 
-    LCDC_INFO("%s\n", __func__);
+    HAL_TRACE(0,"%s\n", __func__);
     return ret;
 }
 
@@ -1650,7 +1638,7 @@ int hal_lcdc_start_dsi(void)
     crreg |= 0x0;
     putreg32(crreg, LCDC_TETRRIGERCR);
 
-    LCDC_INFO("%s\n", __func__);
+    HAL_TRACE(0,"%s\n", __func__);
 
     return ret;
 }
@@ -1669,7 +1657,7 @@ void hal_lcdc_te_trigger()
 void hal_lcdc_vsync_porch_set(void)
 {
 
-    LCDC_INFO("%s ", __func__);
+    HAL_TRACE(0,"%s ", __func__);
 #ifdef FPGA
     putreg32(0x501200, LCDC_STBY_VSYNCCR);
 #else
@@ -1684,7 +1672,7 @@ void hal_lcdc_vsync_porch_set(void)
  */
 void hal_lcdc_axibus_arbiter_fastmode_enable(void)
 {
-    LCDC_INFO("%s ", __func__);
+    HAL_TRACE(0,"%s ", __func__);
     uint32_t reg = getreg32(lcdc_tvd_ctrl);
     reg |=(1 << 27);
     putreg32(reg, lcdc_tvd_ctrl);
@@ -1695,7 +1683,7 @@ void hal_lcdc_axibus_arbiter_fastmode_enable(void)
  */
 void hal_lcdc_wdma_1fpt_set(void)
 {
-    LCDC_INFO("%s ", __func__);
+    HAL_TRACE(0,"%s ", __func__);
     uint32_t pfccrreg = getreg32(LCDC_WBFPTCR);
     pfccrreg &= ~(LCDC_OL_FPT_MASK);
     pfccrreg |= LCDC_OL_FPT_SET(1);
@@ -1708,7 +1696,7 @@ void hal_lcdc_wdma_1fpt_set(void)
  */
 void hal_lcdc_wdma_toggle_frame(void)
 {
-    LCDC_INFO("%s ", __func__);
+    HAL_TRACE(0,"%s ", __func__);
     uint32_t pfccrreg = getreg32(LCDC_WBTGCR);
     if (pfccrreg & LCDC_WBTG_MASK) {
         pfccrreg &= ~(LCDC_WBTG_MASK);
@@ -1724,7 +1712,7 @@ void hal_lcdc_wdma_toggle_frame(void)
  */
 void hal_lcdc_select_top(uint8_t lid)
 {
-    LCDC_INFO("%s lid:%d ", __func__, lid);
+    HAL_TRACE(0,"%s lid:%d ", __func__, lid);
     uint32_t pfccrreg = getreg32(LCDC_BLDCR);
 
     pfccrreg &= ~(LCDC_BLDCR_FIRSTLSEL_MASK);
@@ -1737,7 +1725,7 @@ void hal_lcdc_select_top(uint8_t lid)
  */
 void hal_lcdc_swap_path(uint8_t lid)
 {
-    LCDC_INFO("%s lid:%d ", __func__, lid);
+    HAL_TRACE(0,"%s lid:%d ", __func__, lid);
     uint32_t pfccrreg = getreg32(LCDC_SWAPCR);
 
     pfccrreg &= ~(LCDC_SWAPPPPCR_ASEL_MASK);
@@ -1751,7 +1739,7 @@ void hal_lcdc_swap_path(uint8_t lid)
 void hal_lcdc_swap_path_enable(bool enable)
 {
     uint32_t pfccrreg;
-    LCDC_INFO("%s enable:%d", __func__, enable);
+    HAL_TRACE(0,"%s enable:%d", __func__, enable);
     pfccrreg = getreg32(LCDC_SWAPCR);
     pfccrreg &= ~LCDC_SWAPPPPCR_ASEL_ENA_MASK;
     pfccrreg |= LCDC_SWAPPPPCR_ASEL_ENA(enable);
@@ -1764,7 +1752,7 @@ void hal_lcdc_swap_path_enable(bool enable)
 void hal_lcdc_swap_burst_length(uint8_t mode)
 {
     uint32_t pfccrreg;
-    LCDC_INFO("%s mode:%d", __func__, mode);
+    HAL_TRACE(0,"%s mode:%d", __func__, mode);
     pfccrreg = getreg32(LCDC_SWAPCR);
     pfccrreg &= ~LCDC_SWAPPPPCR_BURST_LEN_SHIFT;
     pfccrreg |= LCDC_SWAPPPPCR_BURST_LEN(mode);
@@ -1779,7 +1767,7 @@ void hal_lcdc_swap_burst_length(uint8_t mode)
 void hal_lcdc_set_vmirro_enable(uint8_t lid, bool enable)
 {
     uint32_t crreg;
-    LCDC_INFO("%s lid:%d enable:%d", __func__, lid, enable);
+    HAL_TRACE(0,"%s lid:%d enable:%d", __func__, lid, enable);
     crreg = getreg32(LCDC_PNIOCR);
     if (lid == 0) {
         crreg &= ~LCD_CFG_DMA_VM_ENA;
@@ -1881,7 +1869,7 @@ void hal_lcdc_qspi_irq_handler()
     uint32_t irq_stats;
 
     irq_stats = lcdc->REG_1C4;
-    TRACE(0, "irq_stats:0x%x", irq_stats);
+    HAL_TRACE(0, "irq_stats:0x%x", irq_stats);
     lcdc->REG_1C4 = 0;
     if (irq_stats & LCD_TXC_FRAMEDONE) { //QSPI frame done
         hal_lcdc_qspi_cs_pin(true, 1);

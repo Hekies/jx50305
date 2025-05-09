@@ -199,11 +199,11 @@ static void ble_datapath_client_char_read_complete(dpc_prf_t *prf,
                                                    const gatt_peer_character_t *c,
                                                    const uint8_t *value, uint16_t len)
 {
-    dpc_char_enum_t char_enum = DPC_CHAR_MAX_NUM;
+    POSSIBLY_UNUSED dpc_char_enum_t char_enum = DPC_CHAR_MAX_NUM;
 
     if (error_code)
     {
-        TRACE(0,"%s err code:%d", __func__, error_code);
+        DEBUG_INFO(0,"%s err code:%d", __func__, error_code);
     }
 
     if (c == prf->peer_char[DPC_CHAR_DATA_RX]) {
@@ -214,7 +214,7 @@ static void ble_datapath_client_char_read_complete(dpc_prf_t *prf,
 
     if(value)
     {
-        TRACE(0,"%s char_enum %d read cmp:", __func__, char_enum);
+        DEBUG_INFO(0,"%s char_enum %d read cmp:", __func__, char_enum);
         DUMP8("%02x ", value, len);
     }
 }
@@ -225,12 +225,12 @@ static void ble_datapath_client_desc_read_complete(dpc_prf_t *prf,
                                                    uint16_t desc_uuid,
                                                    const uint8_t *value, uint16_t len)
 {
-    dpc_char_enum_t char_enum = DPC_CHAR_MAX_NUM;
-    dpc_desc_enum_t desc_enum = DPC_DESC_MAX_NUM;
+    POSSIBLY_UNUSED dpc_char_enum_t char_enum = DPC_CHAR_MAX_NUM;
+    POSSIBLY_UNUSED dpc_desc_enum_t desc_enum = DPC_DESC_MAX_NUM;
 
     if (error_code)
     {
-        TRACE(0,"%s err code:%d", __func__, error_code);
+        DEBUG_INFO(0,"%s err code:%d", __func__, error_code);
     }
 
     if (c == prf->peer_char[DPC_CHAR_DATA_RX])
@@ -256,7 +256,7 @@ static void ble_datapath_client_desc_read_complete(dpc_prf_t *prf,
 
     if(value)
     {
-        TRACE(0,"%s char_enum %d desc_enmu %d read cmp:", __func__, char_enum, desc_enum);
+        DEBUG_INFO(0,"%s char_enum %d desc_enmu %d read cmp:", __func__, char_enum, desc_enum);
         DUMP8("%02x ", value, len);
     }
 }
@@ -269,7 +269,7 @@ static void ble_datapath_client_char_write_complete(dpc_prf_t *prf,
 
     if (error_code)
     {
-        TRACE(0, "%s err_code %d", __func__, error_code);
+        DEBUG_INFO(0, "%s err_code %d", __func__, error_code);
     }
 
     if(dpc_client_cb && dpc_client_cb->dpc_tx_done_cb)
@@ -283,7 +283,7 @@ static void ble_datapath_client_desc_write_complete(dpc_prf_t *prf,
                                                     const gatt_peer_character_t *c,
                                                     uint16_t desc_uuid)
 {
-    TRACE(0, "%s err_code %d", __func__, error_code);
+    DEBUG_INFO(0, "%s err_code %d", __func__, error_code);
 }
 
 static void ble_datapath_client_rx_data_received(dpc_prf_t *prf,
@@ -292,7 +292,7 @@ static void ble_datapath_client_rx_data_received(dpc_prf_t *prf,
 {
     uint8_t conidx = gap_zero_based_conidx(prf->head.con_idx);
 
-    // TRACE(0, "%s len %d", __func__, len);
+    // DEBUG_INFO(0, "%s len %d", __func__, len);
     // DUMP8("%02x ", value, len);
     #ifndef __INTERCONNECTION__
         BLE_custom_command_receive_data((uint8_t *)value, len, prf->head.con_idx);
@@ -323,7 +323,7 @@ void ble_datapath_client_start_discover(uint8_t conidx)
     return;
 }
 
-static int ble_datapath_client_callback(gatt_prf_t *prf, gatt_profile_event_t event, gatt_profile_callback_param_t param)
+static bool ble_datapath_client_callback(gatt_prf_t *prf, gatt_profile_event_t event, gatt_profile_callback_param_t param)
 {
     dpc_prf_t *dpc = (dpc_prf_t *)prf;
 

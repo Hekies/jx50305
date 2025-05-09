@@ -4,15 +4,15 @@ ifeq ($(SDK_WITH_USER_PROGRAM),1)
 obj-y += user/
 endif
 
+ifeq ($(CAPSENSOR_ENABLE),1)
 ifeq ($(CAPSENSOR_SPP_SERVER),1)
 obj-y += app_spp/
+endif
 endif
 
 ifeq ($(APP_TEST_AUDIO),1)
 obj-y += app_test/apptester/
 endif
-
-obj-y += app_ibrt/
 
 ifeq ($(BLE), 1)
 ifeq ($(BLE_AUDIO_ENABLED),1)
@@ -46,6 +46,7 @@ endif
 
 ifeq ($(ANC_ASSIST_ENABLED),1)
 obj-y += voice_assist/
+obj-y += anc/src/assist/
 endif
 
 ifeq ($(VOICE_DETECTOR_EN),1)
@@ -83,17 +84,18 @@ ifeq ($(APP_SOUND_ENABLE),1)
 obj-y += sound/
 endif
 
-ifeq ($(APP_BT_SPEAKER),1)
-obj-y += btspeaker/
-endif
-
 ifeq ($(BES_OTA),1)
 obj-y += ota/
 endif
 
 # include earbud in default
-ifneq ($(BT_WATCH_APP),1)
+
+ifeq ($(BT_SVC_FW_PRODUCT),BT_SVC_FW_PRODUCT_EARBUDS)
 obj-y += earbuds/
+endif
+
+ifeq ($(BT_SVC_FW_PRODUCT),BT_SVC_FW_PRODUCT_HEADSET)
+obj-y += headset/
 endif
 
 export APP_SPP_DEMO ?= 0
@@ -117,16 +119,14 @@ subdir-ccflags-y += -Iapps/app_test/apptester \
 					-Iapps/key \
 					-Iapps/pwl \
 					-Iapps/battery \
-					-Iservices/voicepath \
 					-Iservices/audio_dump/include \
 					$(BLUETOOTH_ADAPTER_INCLUDES) \
 					$(BT_SERVICE_UX_INCLUDES) \
 					-Iutils/list \
 					-Iutils/heap \
 					-Iservices/audio_manager \
-					-Ithirdparty/dolby_lib/inc \
-					-Iservices/multimedia/audio/process/filters/include\
-					-Ibthost/service/ble_app_new/inc  
+					-Imultimedia/inc/audio/process/filters/include\
+					-Ibthost/service/ble_app_new/inc
 
 ifeq ($(BT_USB_AUDIO_DUAL_MODE),1)
 subdir-ccflags-y += -Iapps/btusbaudio

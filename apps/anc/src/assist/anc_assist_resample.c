@@ -22,7 +22,7 @@ static IntegerResamplingState *resample_st[MIC_INDEX_QTY] = {NULL, NULL, NULL, N
 
 int32_t anc_assist_resample_init(uint32_t sample_rate, uint32_t frame_len, custom_allocator *allocator)
 {
-	TRACE(0, "[%s] sample_rate: %d, frame_len: %d", __func__, sample_rate, frame_len);
+	ANC_TRACE(0, "[%s] sample_rate: %d, frame_len: %d", __func__, sample_rate, frame_len);
 	INTEGER_RESAMPLING_ITEM_T item = INTEGER_RESAMPLING_ITEM_32K_TO_16K;
 
 	if (sample_rate == 32000) {
@@ -32,12 +32,12 @@ int32_t anc_assist_resample_init(uint32_t sample_rate, uint32_t frame_len, custo
 	} else if (sample_rate == 96000) {
 		item = INTEGER_RESAMPLING_ITEM_96K_TO_16K;
 	} else {
-		TRACE(0, "[%s] TODO: Don't need to do resample", __func__);
+		ANC_TRACE(0, "[%s] TODO: Don't need to do resample", __func__);
 	}
 
 	for (uint32_t ch=0; ch<MIC_INDEX_QTY; ch++) {
 		if (anc_assist_mic_anc_mic_is_enabled(ch)) {
-			TRACE(0, "Resample for ch %d", ch);
+			ANC_TRACE(0, "Resample for ch %d", ch);
 			resample_st[ch] = integer_resampling_create_with_custom_allocator(frame_len, 1, item, allocator);
 		} else {
 			resample_st[ch] = NULL;

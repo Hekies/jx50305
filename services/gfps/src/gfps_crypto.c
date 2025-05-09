@@ -220,13 +220,13 @@ void gfps_encrypt_name(uint8_t* aesKey, uint8_t* inputRawName, uint32_t inputLen
         {
             bytes = 16;
         }
-        DEBUG_INFO(2,"block %d bytes %d", block, bytes);
-        DUMP8("%02x ", &inputRawName[16*block], bytes);
-        DUMP8("%02x ", aesKey, 16);
-        DUMP8("%02x ", initialVector, 16);
+        GFPS_TRACE(2,"block %d bytes %d", block, bytes);
+        GFPS_DUMP8("%02x ", &inputRawName[16*block], bytes);
+        GFPS_DUMP8("%02x ", aesKey, 16);
+        GFPS_DUMP8("%02x ", initialVector, 16);
         AES128_CTR_encrypt_buffer(&inputRawName[16*block], bytes, 
             aesKey, initialVector, &encryptedName[16*block]);
-        DUMP8("%02x ", &encryptedName[16*block], bytes);
+        GFPS_DUMP8("%02x ", &encryptedName[16*block], bytes);
             
     }
 
@@ -314,8 +314,8 @@ uint8_t ikm[22] = {0x0b, 0x0b, 0x0b, 0x0b, 0x0b, 0x0b, 0x0b, 0x0b, 0x0b, 0x0b, 0
 uint8_t info[10] = {0xf0, 0xf1, 0xf2, 0xf3, 0xf4, 0xf5, 0xf6, 0xf7, 0xf8, 0xf9};
 uint8_t okm[42]= {0};
 gfps_hdkf(s, 13, ikm, 22, info, 10, okm, 42);
-DEBUG_INFO(0, "okm is:");
-DUMP8("%2x ", okm, 42);
+GFPS_TRACE(0, "okm is:");
+GFPS_DUMP8("%2x ", okm, 42);
 */
 
 void gfps_hdkf(uint8_t *salt, uint8_t saltLen, uint8_t* ikm, uint8_t ikmLen,

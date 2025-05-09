@@ -15,7 +15,7 @@ endif
 obj-y := $(obj_c:.c=.o) $(obj_s:.S=.o) $(obj_cpp:.cpp=.o)
 
 ccflags-y := \
-	-Iutils/crc32 \
+	-Iutils/crc \
 	-Iutils/heap \
 	-Iplatform/drivers/ana \
 	-Iservices/norflash_api \

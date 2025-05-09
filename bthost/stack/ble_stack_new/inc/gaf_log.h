@@ -33,7 +33,11 @@
 #define GAF_LOG_LEVEL_MAX       (5)
 
 /*DEFINE*/
+#if (DEBUG)
 #define GAF_LOG_LEVEL           GAF_LOG_LEVEL_DEBUG
+#else
+#define GAF_LOG_LEVEL           GAF_LOG_LEVEL_CRITICAL
+#endif
 
 #ifndef GAF_LOG_MODULE
 #define GAF_LOG_MODULE          "GAF_LOG_UNDEF"
@@ -44,7 +48,7 @@
                                 gaf_log_printf(lvl, str, ##__VA_ARGS__)
 #else
 #define GAF_PRINTF(lvl, str, ...)\
-                                TRACE(TR_MOD(BLESTACK), str, ##__VA_ARGS__)
+                                DEBUG_INFO(TR_MOD(BLESTACK), str, ##__VA_ARGS__)
 #endif
 
 #if (GAF_LOG_LEVEL >= GAF_LOG_LEVEL_DEBUG)

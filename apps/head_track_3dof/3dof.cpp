@@ -100,35 +100,35 @@ void head_track_resouce_init(void)
     if(head_track_sensor_mutex_id == NULL) {
         head_track_sensor_mutex_id = osMutexCreate(osMutex(head_track_sensor_mutex));
         if (head_track_sensor_mutex_id == NULL) {
-            TRACE(1, "Failed to Create head_track_sensor_mutex_id");
+            HEAD_TRACK_3DOF_TRACE(1, "Failed to Create head_track_sensor_mutex_id");
         }
     }
 
     if (head_track_pose_mutex_id == NULL) {
         head_track_pose_mutex_id = osMutexCreate(osMutex(head_track_pose_mutex));
         if (head_track_pose_mutex_id == NULL) {
-            TRACE(1, "Failed to Create head_track_pose_mutex_id");
+            HEAD_TRACK_3DOF_TRACE(1, "Failed to Create head_track_pose_mutex_id");
         }
     }
 
     if (sensor_signal == NULL) {
         sensor_signal = osSemaphoreCreate(osSemaphore(sensor_signal), 1);
         if (sensor_signal == NULL) {
-            TRACE(1, "Failed to Create sensor_signal");
+            HEAD_TRACK_3DOF_TRACE(1, "Failed to Create sensor_signal");
         }
     }
 
     if(head == NULL) {
         head_track_window_link_init();
         if(head == NULL) {
-            TRACE(1, "Failed to Create head track window LinkList");
+            HEAD_TRACK_3DOF_TRACE(1, "Failed to Create head track window LinkList");
         }
     }else{
         /* release, then init again */
         head_track_window_link_release();
         head_track_window_link_init();
         if(head == NULL) {
-            TRACE(1, "Failed to Create head track window LinkList");
+            HEAD_TRACK_3DOF_TRACE(1, "Failed to Create head track window LinkList");
         }
     }
 }
@@ -220,12 +220,12 @@ static void head_track_send_task_thread(void const*argument)
 
 static int head_track_task_init(void)
 {
-    TRACE(0, "%s(true),%d \n\r", __FUNCTION__, __LINE__);
+    HEAD_TRACK_3DOF_TRACE(0, "%s(true),%d \n\r", __FUNCTION__, __LINE__);
 
     if (!head_track_inited) {
         head_track_thread_id = osThreadCreate(osThread(head_track_task_thread), NULL);
         if (head_track_thread_id == NULL) {
-            TRACE(0, "create head_track_thread failed");
+            HEAD_TRACK_3DOF_TRACE(0, "create head_track_thread failed");
             return -1;
         }
         head_track_inited = 1;
@@ -235,13 +235,13 @@ static int head_track_task_init(void)
 
 static int head_track_algo_task_init(void)
 {
-    TRACE(0, "%s(true),%d \n\r", __FUNCTION__, __LINE__);
+    HEAD_TRACK_3DOF_TRACE(0, "%s(true),%d \n\r", __FUNCTION__, __LINE__);
 
     if(!head_track_algo_inited)
     {
         head_track_algo_thread_id = osThreadCreate(osThread(head_track_algo_task_thread), NULL);
         if (head_track_algo_thread_id == NULL) {
-            TRACE(0, "create head_track_algo_thread failed");
+            HEAD_TRACK_3DOF_TRACE(0, "create head_track_algo_thread failed");
             return -1;
         }
 
@@ -252,13 +252,13 @@ static int head_track_algo_task_init(void)
 
 static int head_track_send_task_init(void)
 {
-    TRACE(0, "%s(true),%d \n\r", __FUNCTION__, __LINE__);
+    HEAD_TRACK_3DOF_TRACE(0, "%s(true),%d \n\r", __FUNCTION__, __LINE__);
 
     if(!head_track_send_inited)
     {
         head_track_send_thread_id = osThreadCreate(osThread(head_track_send_task_thread), NULL);
         if (head_track_send_thread_id == NULL) {
-            TRACE(0, "create head_track_send_thread failed");
+            HEAD_TRACK_3DOF_TRACE(0, "create head_track_send_thread failed");
             return -1;
         }
 
@@ -285,7 +285,7 @@ void start_head_track_timer(void)
 {
     osStatus_t status = osTimerStart(imu_timer_id, HEAD_TRACK_TIMER_INTERVAL);
     if (status != osOK) {
-        TRACE(0, "start head_track algo timer failed!");
+        HEAD_TRACK_3DOF_TRACE(0, "start head_track algo timer failed!");
     }
 }
 
@@ -293,7 +293,7 @@ void pause_head_track_timer(void)
 {
     osStatus_t status = osTimerStop(imu_timer_id);
     if (status != osOK) {
-        TRACE(0, "pause head_track algo timer failed!");
+        HEAD_TRACK_3DOF_TRACE(0, "pause head_track algo timer failed!");
     }
 }
 

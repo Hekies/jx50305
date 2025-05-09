@@ -222,7 +222,7 @@ void ble_wireless_trans_cli_write_desc_complete_handler(ble_wireless_trans_cli_p
 {
     if(err_code != BT_STS_SUCCESS)
     {
-        TRACE(0,"%s code 0x%02x %p", __func__, err_code, p_char);
+        DEBUG_INFO(0,"%s code 0x%02x %p", __func__, err_code, p_char);
     }
 }
 
@@ -282,7 +282,7 @@ bt_status_t ble_wireless_trans_cli_start_discover(uint16_t connhdl)
     return BT_STS_SUCCESS;
 }
 
-static int ble_wireless_trans_cli_callback(gatt_prf_t *prf,
+static bool ble_wireless_trans_cli_callback(gatt_prf_t *prf,
                                  gatt_profile_event_t event,
                                  gatt_profile_callback_param_t param)
 {
@@ -401,7 +401,7 @@ void ble_wireless_trans_cli_register_callback(ble_wireless_trans_client_cb_t *ca
 
 void ble_wireless_trans_cli_init(void)
 {
-    TRACE(0,"%s", __func__);
+    DEBUG_INFO(0,"%s", __func__);
     gattc_cfg_t prf_cfg = {0};
     prf_cfg.prf_size = sizeof(ble_wireless_trans_cli_prf_t);
     prf_cfg.preferred_mtu = BLE_WIRELESS_TRANS_CLI_PREFERRED_MTU;

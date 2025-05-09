@@ -532,14 +532,14 @@ int MCU2CP_API(hal_mcu2cp_send)(enum HAL_MCU2CP_ID_T id,
             ret = 0;
         } else if (send_pending_list_p[id] == NULL) {
             send_pending_list_p[id] = &record->msg;
-            // TRACE(1,"hal_mcu2cp_send add to pendinglist send_msg_list_p[id].data=0x%x",(uint32_t)send_msg_list_p[id]->data);
+            // HAL_TRACE(1,"hal_mcu2cp_send add to pendinglist send_msg_list_p[id].data=0x%x",(uint32_t)send_msg_list_p[id]->data);
         } else {
             next = send_pending_list_p[id];
             while (next->next) {
                 next = next->next;
             }
             next->next = &record->msg;
-            // TRACE(1,"hal_mcu2cp_send add to pendinglist 2 send_msg_list_p[id].data=0x%x",(uint32_t)send_msg_list_p[id]->data);
+            // HAL_TRACE(1,"hal_mcu2cp_send add to pendinglist 2 send_msg_list_p[id].data=0x%x",(uint32_t)send_msg_list_p[id]->data);
         }
         // Prohibit sleep here
         hal_mcu2cp_busy(id, true);

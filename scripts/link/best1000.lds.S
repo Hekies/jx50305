@@ -25,6 +25,8 @@
 	#else
 #define HEAP_SECTION_SIZE			0x20000
 	#endif
+#elif defined FINDMY_ENABLED
+#define HEAP_SECTION_SIZE			0x2000
 #else
 #define HEAP_SECTION_SIZE			0x1000
 #endif
@@ -471,6 +473,8 @@ ask for algo supplier for confirm.
 guess 2 lib can put in first line in 'EXCLUDE_FILE'
 */
 		EXCLUDE_FILE(
+						*:dlb_sec_boot.a 
+						*:1.o 
 						*:user_secure_boot.o
 						*:bin_aes_crypt.o
 						*:parser.o
@@ -574,9 +578,7 @@ guess 2 lib can put in first line in 'EXCLUDE_FILE'
 ask for algo supplier for confirm.
 guess 2 lib can put in first line in 'EXCLUDE_FILE'
 */
-/*
-		EXCLUDE_FILE()
-*/
+		EXCLUDE_FILE(*:dlb_sec_boot.a *:1.o)
 	#endif
 #endif
 		*(EXCLUDE_FILE(*crt*) .text* .flash_text*)
@@ -646,10 +648,12 @@ ask for algo supplier for confirm.
 guess 2 lib can put in first line in 'EXCLUDE_FILE'
 */
 		EXCLUDE_FILE(
+						*:dlb_sec_boot.a 
+						*:1.o 
 						*:user_secure_boot.o
 						*:bin_aes_crypt.o
 						*:parser.o
-						/*:crypt_lib.o
+						//*:crypt_lib.o
 						*:ssl_ticket.o
 						*:psa_crypto_mac.o
 						*:psa_crypto_aead.o
@@ -749,9 +753,7 @@ guess 2 lib can put in first line in 'EXCLUDE_FILE'
 ask for algo supplier for confirm.
 guess 2 lib can put in first line in 'EXCLUDE_FILE'
 */
-/*
-		EXCLUDE_FILE()
-*/
+		EXCLUDE_FILE(*:dlb_sec_boot.a *:1.o)
 	#endif
 #endif
 		*(.data* .rodata*)
@@ -954,6 +956,7 @@ guess 2 lib can put in first line in 'EXCLUDE_FILE'
 #endif
 
 #if defined(GSOUND_HOTWORD_EXTERNAL)
+		*:sbc_api.o(.text*)
 		*:voice_sbc.o(.text*)
 		*:gsound_custom_audio.o(.text*)
 		*:gsound_custom_hotword_external.o(.text*)
@@ -1164,6 +1167,13 @@ guess 2 lib can put in first line in 'EXCLUDE_FILE'
 		*:crossover_filter.o(.data* .rodata*)
 		*:exp_func_tables.o(.data* .rodata*)
 
+#if defined(ARM_CMNS) && defined(TZ_ROM_UTILS_IF)
+		*:tz_rom_utils.o(.data* .rodata*)
+#endif
+#if defined(ARM_CMSE) && defined(TZ_ROM_UTILS_IF)
+		*:tz_rom_utils_se.o(.data* .rodata*)
+#endif
+
 #if defined(AQE_KWS)
 		*:kws_nn.o(.data* .rodata.second_conv_wt)
 		*:command_recognition.o(.data* .rodata*)
@@ -1241,6 +1251,7 @@ guess 2 lib can put in first line in 'EXCLUDE_FILE'
 #endif
 
 #if defined(GSOUND_HOTWORD_EXTERNAL)
+		*:sbc_api.o(.data* .rodata*)
 		*:voice_sbc.o(.data* .rodata*)
 		*:gsound_custom_audio.o(.data* .rodata*)
 		*:gsound_custom_hotword_external.o(.data* .rodata*)
@@ -2350,7 +2361,7 @@ guess 2 lib can put in first line in 'EXCLUDE_FILE'
 #if defined(SPEECH_TX_COMPEXP)&& !defined(AUDIO_ADJ_EQ)
 			*:compexp.o(.text*)
 #endif
-#if (defined(SPEECH_TX_EQ) || defined(SPEECH_RX_EQ) || defined(SPEECH_CODEC_FIXED_SAMPLE_RATE)) && !defined(VOICE_ASSIST_FF_FIR_LMS)
+#if (defined(SPEECH_TX_EQ) || defined(SPEECH_RX_EQ) || defined(SPEECH_CODEC_FIXED_SAMPLE_RATE)) && !defined(VOICE_ASSIST_FF_FIR_LMS) && !defined(AUDIO_DYNAMIC_EQ)
 			*:arm_biquad_cascade_df1_f32.o(.text*)
 			*:arm_biquad_cascade_df1_ex_f32.o(.text*)
 #endif
@@ -3463,12 +3474,17 @@ guess 2 lib can put in first line in 'EXCLUDE_FILE'
 ask for algo supplier for confirm.
 guess 2 lib can put in first line in 'EXCLUDE_FILE'
 */
-
+		*:dlb_sec_boot.o(.text*)
+		*:1.o(.text*)
 #elif defined(CMSE_CRYPT_TEST_DEMO)
-		*:rsa_test.o(.text*)
+		//*:rsa_test.o(.text*)
 #endif
-		*:ree_audio_process.o(.text*)
-
+		//*:ree_audio_process.o(.text*)
+#if defined(DOLBY_AUDIO_ENABLE)
+		*:liblwh_cortex-m33_gf32_basic_sec.o(.text*)
+		*:dlb_daw.o(.text*)
+		//*:1.o(.text*)
+#endif
         *(.customer_load_sram_text_section*)
         . = ALIGN(32);
         __customer_load_sram_text_exec_end__ = .;
@@ -3495,10 +3511,12 @@ guess 2 lib can put in first line in 'EXCLUDE_FILE'
 */
 
 #elif defined(CMSE_CRYPT_TEST_DEMO)
-		*:rsa_test.o(.data* .rodata*)
+		//*:rsa_test.o(.data* .rodata*)
 #endif
-		*:ree_audio_process.o(.data* .rodata*)
-
+		//*:ree_audio_process.o(.data* .rodata*)
+		*:dlb_sec_boot.o(.data* .rodata*)
+		*:1.o(.data* .rodata*)
+		
         *(.customer_load_ram_data_section*)
         . = ALIGN(32);
         __customer_load_ram_data_end__ = .;

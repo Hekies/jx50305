@@ -6,5 +6,5 @@ obj-y := $(obj-y:.cpp=.o)
 obj-y := $(obj-y:.S=.o)
 
 ccflags-y := \
-	-Iservices/multimedia/speech/src/process/common/inc \
+	-Imultimedia/speech/src/process/common/inc \
 	-Iservices/rpc/inc

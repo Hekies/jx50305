@@ -748,10 +748,10 @@ void aob_call_mobile_if_hold_local_call(uint8_t bearer_lid, uint8_t call_id)
 void aob_call_mobile_if_retrieve_local_call(uint8_t bearer_lid, uint8_t call_id)
 {
     AOB_SINGLE_CALL_INFO_T *info = ble_audio_mobile_info_get_call_info_by_id(bearer_lid, call_id);
-    TRACE(0, "%s %d bearer_lid %d call_id %d", __func__, __LINE__, bearer_lid, call_id);
+    DEBUG_INFO(0, "%s %d bearer_lid %d call_id %d", __func__, __LINE__, bearer_lid, call_id);
     if (info)
     {
-        TRACE(0, "%s %d", __func__, __LINE__);
+        DEBUG_INFO(0, "%s %d", __func__, __LINE__);
         app_acc_tbs_call_action_req(info->bearer_lid, call_id,
                                     APP_GAF_ACC_TBS_ACTION_RETRIEVE_LOCAL, APP_GAF_ACC_TB_TERM_REASON_UNSPECIFIED);
     }
@@ -784,7 +784,7 @@ void aob_call_mobile_join_req(uint8_t bearer_lid,  uint8_t nb_calls, uint8_t *ca
 void aob_call_mobile_if_incoming_call(uint8_t bearer_lid, const char *from_uri, uint8_t from_urilen, const char *to_uri,
                                       uint8_t to_urilen, const char *call_username, uint8_t username_len)
 {
-    TRACE(2, "%s %d", __func__, __LINE__);
+    DEBUG_INFO(2, "%s %d", __func__, __LINE__);
 
     char str_buf[64] = {0};
     uint8_t len1 = 0;

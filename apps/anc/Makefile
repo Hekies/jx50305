@@ -1,13 +1,9 @@
-
+  
 cur_dir := $(dir $(lastword $(MAKEFILE_LIST)))
 
 obj_s := $(patsubst $(cur_dir)%,%,$(wildcard $(cur_dir)src/*.S))
 obj_c := $(patsubst $(cur_dir)%,%,$(wildcard $(cur_dir)src/*.c))
 obj_cpp := $(patsubst $(cur_dir)%,%,$(wildcard $(cur_dir)src/*.cpp))
-
-ifeq ($(ANC_ASSIST_ENABLED),1)
-obj_c += $(patsubst $(cur_dir)%,%,$(wildcard $(cur_dir)src/assist/*.c))
-endif
 
 ifeq ($(ANC_APP),1)
 CFLAGS_app_anc.o += -DANC_APP
@@ -23,21 +19,8 @@ CFLAGS_app_anc.o += -DANC_FB_ENABLED
 CFLAGS_app_anc_fade.o += -DANC_FB_ENABLED
 endif
 
-ifeq ($(ASSIST_FIR_ANC_OPEN_AGAIN_DETECT),1)
-CFLAGS_app_anc_assist.o += -DASSIST_FIR_ANC_OPEN_AGAIN_DETECT
-endif
-
 ifeq ($(PSAP_APP),1)
 CFLAGS_app_anc.o += -DPSAP_APP
-endif
-
-ifeq ($(CHIP_HAS_ANC_HW_GAIN_SMOOTHING),1)
-CFLAGS_anc_assist_anc.o += -DANC_HW_GAIN_SMOOTHING
-endif
-
-ifeq ($(ANC_ASSIST_PROCESS_THREAD),1)
-CFLAGS_app_anc_assist.o += -DANC_ASSIST_PROCESS_THREAD
-CFLAGS_anc_assist_thread.o += -DANC_ASSIST_PROCESS_THREAD
 endif
 
 ifeq ($(AUDIO_RESAMPLE),1)
@@ -51,14 +34,6 @@ CFLAGS_app_anc.o += -DSW_CAPTURE_RESAMPLE
 endif
 ifeq ($(AUDIO_SECTION_SUPPT),1)
 CFLAGS_app_anc.o += -D__AUDIO_SECTION_SUPPT__
-endif
-
-ifeq ($(ANC_ASSIST_USE_INT_CODEC),1)
-CFLAGS_app_anc_assist.o += -DANC_ASSIST_USE_INT_CODEC
-endif
-
-ifeq ($(ANC_ASSIST_PILOT_TONE_ALWAYS_ON),1)
-CFLAGS_app_anc_assist.o += -DANC_ASSIST_PILOT_TONE_ALWAYS_ON
 endif
 
 ifeq ($(ANC_CALIB_WITH_GAIN),1)
@@ -76,11 +51,12 @@ subdir-ccflags-y += \
 	-Iservices/overlay \
 	-Iservices/nvrecord \
 	-Iservices/resources \
-	-Iservices/multimedia/audio/process/resample/include \
-	-Iservices/multimedia/audio/process/integer_resampling/include \
-    -Iservices/multimedia/audio/process/anc/include \
-	-Iservices/multimedia/audio/process/psap/include \
-    -Iservices/multimedia/speech/inc \
+	-Imultimedia/inc/audio/process/resample/include \
+	-Imultimedia/inc/audio/process/integer_resampling/include \
+    -Imultimedia/inc/audio/process/anc/include \
+	-Imultimedia/inc/audio/process/psap/include \
+	-Imultimedia/inc \
+    -Imultimedia/inc/speech/inc \
 	-Iplatform/drivers/uarthci \
 	-Iplatform/drivers/ana \
 	-Iplatform/drivers/bt \
@@ -110,11 +86,3 @@ subdir-ccflags-y += \
 	-Iservices/audio_manager \
 	-Iservices/audio_manager/audio_policy/bredr_policy/inc \
 	-Iapps/earbuds/conn
-
-ifeq ($(ENABLE_CALCU_CPU_FREQ_LOG),1)
-CFLAGS_app_anc_assist.o += -DENABLE_CALCU_CPU_FREQ_LOG
-endif
-
-ifeq ($(VOICE_ASSIST_WD_ENABLED),1)
-CFLAGS_app_anc_assist.o += -DVOICE_ASSIST_WD_ENABLED
-endif

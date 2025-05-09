@@ -12,7 +12,7 @@ ccflags-y += -Iutils/cqueue -Iutils/heap -Iplatform/hal \
 	-Iservices/audioflinger \
 	-Iservices/bt_app \
 	$(BLUETOOTH_ADAPTER_INCLUDES) \
-	-Iutils/crc32 \
+	-Iutils/crc \
 	-Iplatform/drivers/dsp_m55
 
 

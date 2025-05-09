@@ -154,7 +154,7 @@ int safe_queue_dump(const struct SAFE_QUEUE_T *queue)
         if (safe_queue_peek(queue, i, &item)) {
             break;
         }
-        TRACE_IMM(3,"SAFE-QUEUE-DUMP: [%02d/%02d] 0x%08x", i, cnt, item);
+        ANC_USB_TRACE_IMM(3,"SAFE-QUEUE-DUMP: [%02d/%02d] 0x%08x", i, cnt, item);
     }
 
     return 0;

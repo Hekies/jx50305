@@ -19,7 +19,7 @@
 #include "anc_assist_defs.h"
 #include "plat_types.h"
 #include "hal_aud.h"
-#include "../app_anc_assist_thirdparty.h"
+#include "app_anc_assist_thirdparty.h"
 
 typedef enum {
     MIC_INDEX_FF = 0,
@@ -35,7 +35,12 @@ typedef enum {
     MIC_INDEX_REF_L = MIC_INDEX_REF,
     MIC_INDEX_REF_R,
 
+#if defined(ANC_ASSIST_VPU)
+    MIC_INDEX_VPU = MIC_INDEX_REF + MAX_REF_CHANNEL_NUM,
+    MIC_INDEX_QTY
+#else
     MIC_INDEX_QTY = MIC_INDEX_REF + MAX_REF_CHANNEL_NUM
+#endif
 } anc_assist_mic_index_t;
 
 #ifdef __cplusplus

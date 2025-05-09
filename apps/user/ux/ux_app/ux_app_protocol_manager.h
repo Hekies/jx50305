@@ -27,7 +27,7 @@
 extern "C" {
 #endif
 
-#define APP_LOG_DBG(n, s, ...) TRACE(n, "[APP_DBG]" s, ##__VA_ARGS__)
+#define APP_LOG_DBG(n, s, ...) REL_TRACE(n, "[APP_DBG]" s, ##__VA_ARGS__)
 #define APP_LOG_DUMP(buf, cnt)        \
     do                                \
     {                                 \

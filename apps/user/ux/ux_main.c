@@ -53,7 +53,7 @@
 #include "mass_data_dot.h"
 #include "power_mass_data.h"
 #endif
-
+#include "bts_tws_if.h"
 
 #define UX_DEBUG_OPEN
 #ifdef UX_DEBUG_OPEN
@@ -381,11 +381,13 @@ void ux_side_config(void)
     if (get_side_with_gpio()) {
         UX_TRACE(0, "ux_side_config right");
         ux_set_ear_side(UX_EAR_SIDE_RIGHT);
-        bt_ibrt_middleware_set_side(UX_EAR_SIDE_RIGHT);
+        //需要测试是否加入修改
+        bts_tws_if_set_local_side(2);
     } else {
         UX_TRACE(0, "ux_side_config left");
         ux_set_ear_side(UX_EAR_SIDE_LEFT);
-        bt_ibrt_middleware_set_side(UX_EAR_SIDE_LEFT);
+        //需要测试是否加入修改
+        bts_tws_if_set_local_side(1);
     }
 }
 
@@ -552,7 +554,9 @@ static void cywee_algo_timer_handle(void const *param)
 {
     cwm_algo_runing();
 }
+#endif
 
+#ifdef CYWEE_ALGO
 void ux_cywee_process(uint32_t event)
 {
     switch (event) {

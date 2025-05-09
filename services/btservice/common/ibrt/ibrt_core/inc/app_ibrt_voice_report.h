@@ -65,6 +65,8 @@ void app_ibrt_if_register_retrigger_prompt_id(uint16_t prompt_id);
 
 void app_ibrt_voice_report_register_se_join_callback(voice_report_se_join_handler_t handler);
 
+void app_ibrt_voice_report_register_slave_request_start_callback(void (*handler)(void));
+
 #ifdef __cplusplus
 }
 #endif

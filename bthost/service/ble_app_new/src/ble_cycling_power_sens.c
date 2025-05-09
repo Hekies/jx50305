@@ -1319,7 +1319,7 @@ static void ble_cps_cb_att_read_get(uint16_t conidx, uint32_t token, const gatt_
         status = ATT_ERROR_INSUFF_RESOURCES;
     }
 
-    gatts_send_defer_read_rsp(app_ble_get_conhdl_from_conidx(conidx), token, status, p_buf, p_buf_len);
+    gatts_send_read_rsp(app_ble_get_conhdl_from_conidx(conidx), token, status, p_buf, p_buf_len);
 
     if (p_buf != NULL)
     {
@@ -1424,7 +1424,7 @@ static void ble_cps_cb_att_val_set(uint8_t conidx, uint32_t token, const gatt_at
         }
     }
 
-    gatts_send_defer_write_rsp(app_ble_get_conhdl_from_conidx(conidx), token, status);
+    gatts_send_write_rsp(app_ble_get_conhdl_from_conidx(conidx), token, status);
 }
 
 static void ble_cps_cb_event_sent(uint8_t conidx, const gatt_attribute_t *p_char_attr, uint16_t status)
@@ -1483,16 +1483,16 @@ static void ble_cps_conn_free(uint8_t conidx)
     memset(&(p_cps_env->env[conidx]), 0, sizeof(ble_cps_cnx_env_t));
 }
 
-static int ble_cps_gatt_server_callback(gatt_svc_t *svc, gatt_server_event_t event, gatt_server_callback_param_t param)
+static bool ble_cps_gatt_server_callback(gatt_svc_t *svc, gatt_server_event_t event, gatt_server_callback_param_t param)
 {
     if (p_cps_env == NULL)
     {
-        return BT_STS_NOT_READY;
+        return false;
     }
 
     if (svc->con_idx < gap_zero_based_conidx_to_ble_conidx(0))
     {
-        TRACE(1, "%s not support conidx = %d", __func__, svc->con_idx);
+        DEBUG_INFO(1, "%s not support conidx = %d", __func__, svc->con_idx);
         return false;
     }
 
@@ -1504,11 +1504,11 @@ static int ble_cps_gatt_server_callback(gatt_svc_t *svc, gatt_server_event_t eve
         {
             if (param.resgiter_cmp->status == BT_STS_SUCCESS)
             {
-                TRACE(1, "ble cps resgiter success: shdl = %d", param.resgiter_cmp->start_handle);
+                DEBUG_INFO(1, "ble cps resgiter success: shdl = %d", param.resgiter_cmp->start_handle);
             }
             else
             {
-                TRACE(1, "ble cps resgited fail: status = %d", param.resgiter_cmp->status);
+                DEBUG_INFO(1, "ble cps resgited fail: status = %d", param.resgiter_cmp->status);
             }
 
             return true;
@@ -1525,26 +1525,26 @@ static int ble_cps_gatt_server_callback(gatt_svc_t *svc, gatt_server_event_t eve
         }
         case GATT_SERV_EVENT_CHAR_READ:
         {
-            ble_cps_cb_att_read_get(conidx, param.char_read->ctx->token, param.char_read->char_attr,
+            ble_cps_cb_att_read_get(conidx, param.char_read->token, param.char_read->char_attr,
                                     param.char_read->value_offset);
             return true;
         }
         case GATT_SERV_EVENT_DESC_READ:
         {
-            ble_cps_cb_att_read_get(conidx, param.desc_read->ctx->token, param.desc_read->desc_attr,
+            ble_cps_cb_att_read_get(conidx, param.desc_read->token, param.desc_read->desc_attr,
                                     param.desc_read->value_offset);
             return true;
         }
         case GATT_SERV_EVENT_CHAR_WRITE:
         {
-            ble_cps_cb_att_val_set(conidx, param.char_write->ctx->token, param.char_write->char_attr,
+            ble_cps_cb_att_val_set(conidx, param.char_write->token, param.char_write->char_attr,
                                    param.char_write->value_offset, param.char_write->value,
                                    param.char_write->value_len);
             return true;
         }
         case GATT_SERV_EVENT_DESC_WRITE:
         {
-            ble_cps_cb_att_val_set(conidx, param.desc_write->ctx->token, param.desc_write->desc_attr,
+            ble_cps_cb_att_val_set(conidx, param.desc_write->token, param.desc_write->desc_attr,
                                    param.desc_write->value_offset, param.desc_write->value,
                                    param.desc_write->value_len);
             return true;

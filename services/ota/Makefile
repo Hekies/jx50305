@@ -15,6 +15,7 @@ endif
 ccflags-y += \
     $(BLUETOOTH_ADAPTER_INCLUDES) \
     $(BT_SERVICE_UX_INCLUDES) \
+    $(BLE_APP_INCLUDES) \
     -Iservices/audio_bt \
     -Iplatform/drivers/bt \
     -Iservices/tota_v2 \
@@ -22,7 +23,6 @@ ccflags-y += \
     -Iapps/key \
     -Iutils/cqueue \
     -Iservices/audio_manager \
-    -Ibthost/service/ble_app_new/inc \
     -Iservices/bt_app \
     -Iapps/key \
     -Iservices/bt_app/a2dp_codecs/include

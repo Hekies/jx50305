@@ -161,7 +161,7 @@ typedef enum IRQn
     CAM_SPI_IRQn                =  89,      /*!< Cam SPI Interrupt                  */
     SHANHAI_N_IRQn              =  90,      /*!< Shanhai N Interrupt                */
     SHANHAI_S_IRQn              =  91,      /*!< Shanhai S Interrupt                */
-    SDEMMC_IRQn                 =  92,      /*!< Sdemmc Interrupt                   */
+    SDMMC1_IRQn                 =  92,      /*!< Sdmmc1 Interrupt                   */
     I3C0_IRQn                   =  93,      /*!< I3C0 Interrupt                     */
 
     USER_IRQn_QTY,

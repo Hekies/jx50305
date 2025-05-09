@@ -50,10 +50,10 @@ uint8_t app_a2dp_source_samplerate_2_sbcenc_type(enum AUD_SAMPRATE_T sample_rate
             rate =  SBC_SAMPLERATE_48K;
             break;
          default:
-            TRACE(0,"error!  sbc enc don't support other samplerate");
+            DEBUG_INFO(0,"error!  sbc enc don't support other samplerate");
             break;
     }
-    //TRACE(3,"\n%s %d rate = %x\n", __func__, __LINE__, rate);
+    //DEBUG_INFO(3,"\n%s %d rate = %x\n", __func__, __LINE__, rate);
     return rate;
 }
 
@@ -76,7 +76,7 @@ bool a2dp_source_mcu_encode_sbc_packet(a2dp_source_packet_t *source_packet)
     uint8_t device_id = app_bt_source_get_streaming_a2dp();
     struct BT_SOURCE_DEVICE_T *curr_device = NULL;
 
-    if (device_id == BT_SOURCE_DEVICE_INVALID_ID)
+    if (device_id == BT_DEVICE_INVALID_ID)
     {
         return false;
     }
@@ -120,7 +120,7 @@ bool a2dp_source_mcu_encode_sbc_packet(a2dp_source_packet_t *source_packet)
     packet->frameSize = enc_len/frame_num;
 
 #if 1
-    TRACE(4, "%s dataLen %d frameSize %d frame_num %d\n", __func__,
+    DEBUG_INFO(4, "%s dataLen %d frameSize %d frame_num %d\n", __func__,
         packet->dataLen, packet->frameSize, frame_num);
 #endif
 
@@ -144,7 +144,7 @@ int a2dp_source_sbc_init(void)
         int ret = 0;
         ret = a2dp_encode_sbc_cp_init();
         if (ret != 0) {
-            TRACE(0, "a2dp_source_sbc_init : error, encode sbc cp init fialed, ret=%d", ret);
+            DEBUG_INFO(0, "a2dp_source_sbc_init : error, encode sbc cp init fialed, ret=%d", ret);
         }
 #else
     if (need_init_encoder) {
@@ -173,7 +173,7 @@ void a2dp_source_sbc_encoder_init(void)
 
 void a2dp_source_sbc_encoder_deinit(void)
 {
-    TRACE(1,"%s",__func__);
+    DEBUG_INFO(1,"%s",__func__);
 #if defined(A2DP_ENCODE_CP_ACCEL)
     a2dp_encode_sbc_cp_deinit();
 #endif

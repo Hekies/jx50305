@@ -67,7 +67,7 @@ static void ota_ble_event_callback(bes_ble_ota_event_param_t *param)
 
     switch (param->event_type){
     case BES_BLE_OTA_CCC_CHANGED:{
-        TRACE(1,"ota data ccc changed to %d", param->param.ntf_en);
+        OTA_TRACE(1,"ota data ccc changed to %d", param->param.ntf_en);
         ota_ble_env.isNotificationEnabled = (param->param.ntf_en > 0);
 
         if (ota_ble_env.isNotificationEnabled)

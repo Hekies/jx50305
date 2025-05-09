@@ -40,6 +40,7 @@
 #define APP_BAP_DFT_ASCC_TOTAL_NB_ASE_CFG         (APP_BAP_DFT_ASCC_NB_ASE_CFG * BLE_AUDIO_CONNECTION_CNT)
 #define APP_BAP_DFT_ASCC_SUPP_PHY_BF              APP_PHY_ALL
 #define APP_BAP_DFT_ASCC_PRFE_PHY                 APP_PHY_2MBPS_VALUE
+#define APP_BAP_DFT_ASCC_PRFE_RATES_BF            APP_GAF_PHY_RATES_BIT_LE_HDT_3
 #define APP_BAP_DFT_ASCC_DP_ID                    0
 #define APP_BAP_DFT_ASCC_CTL_DELAY_US             0x0102
 #define APP_BAP_DFT_ASCC_PACKING_TYPE             APP_ISO_PACKING_SEQUENTIAL
@@ -172,12 +173,12 @@ typedef struct app_bap_ascc_env
     uint8_t phy_bf;
     /// Preferred PHY
     uint8_t phy;
+    /// Preferred PHY Rates bitfield
+    uint8_t rates_bf;
     /// Group Information
     app_bap_ascc_grp_t grp_info;
     /// ASE Information
     app_bap_ascc_ase_t *ase_info;
-    /// test mode enable flag
-    bool tm_enable;
 } app_bap_ascc_env_t;
 
 typedef struct
@@ -209,6 +210,7 @@ uint8_t app_bap_uc_cli_iso_send_data_to_all_channel(uint8_t **payload, uint16_t 
 int app_bap_uc_cli_update_metadata(uint8_t ase_lid, app_gaf_bap_cfg_metadata_t *metadata);
 int app_bap_uc_cli_set_sdu_intv(uint32_t sdu_intv_m2s_us, uint32_t sdu_intv_s2m_us);
 int app_bap_uc_cli_set_cis_num_in_cig(uint8_t cis_num);
+int app_bap_uc_cli_set_preferred_phy_rates(uint8_t phy, uint8_t rates_bf);
 int app_bap_uc_cli_increase_cis_num_in_cig(uint8_t step);
 
 int app_bap_uc_cli_discovery_start(uint8_t con_lid);

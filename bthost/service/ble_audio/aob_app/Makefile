@@ -73,8 +73,7 @@ subdir-ccflags-y += \
     -Iapps/anc_assist/inc \
     -Iapps/anc_assist/src/assist/ \
     -Iapps/battery/ \
-    -Iutils/crc16 \
-    -Iutils/crc32 \
+    -Iutils/crc \
     -Iutils/signal_generator \
     -Iutils/rom_utils \
     $(BES_MULTIMEDIA_INCLUDES) \

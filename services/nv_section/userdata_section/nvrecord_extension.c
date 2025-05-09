@@ -20,7 +20,7 @@
 #include "cmsis.h"
 #include "nvrecord_extension.h"
 #include "hal_trace.h"
-#include "crc32_c.h"
+#include "crc_c.h"
 #include "hal_sleep.h"
 #include "hal_norflash.h"
 #include "norflash_api.h"
@@ -186,6 +186,11 @@ static NV_MIRROR_BUF_T local_extension_data =
         },
 #endif
 
+#ifdef FINDMY_ENABLED
+        {
+        },
+#endif
+
 #if 1//def TX_IQ_CAL
         {
             BT_IQ_INVALID_MAGIC_NUM,
@@ -327,7 +332,7 @@ int nvrecord_adc_dc_calib_info_set(uint32_t channel_index,
     }
     if (channel_index >= ADC_DC_CALIB_DATA_NV_NUM)
     {
-        TRACE(0, "adc dc calib info input channel_index error!!!");
+        NV_SECTION_TRACE(0, "adc dc calib info input channel_index error!!!");
         return -1;
     }
 
@@ -353,7 +358,7 @@ int nvrecord_adc_dc_calib_info_get(uint32_t channel_index,
     }
     if (channel_index >= ADC_DC_CALIB_DATA_NV_NUM)
     {
-        TRACE(0, "adc dc calib info input channel_index error!!!");
+        NV_SECTION_TRACE(0, "adc dc calib info input channel_index error!!!");
         return -1;
     }
 
@@ -371,19 +376,19 @@ int nvrecord_adc_dc_calib_info_dump(uint32_t channel_index)
     }
     if (channel_index >= ADC_DC_CALIB_DATA_NV_NUM)
     {
-        TRACE(0, "adc dc calib info input channel_index error!!!");
+        NV_SECTION_TRACE(0, "adc dc calib info input channel_index error!!!");
         return -1;
     }
 
-    HAL_CODEC_ADC_DC_CALIB_CFG_NV_T* info = nvrecord_extension_p->adc_dc_calib_cfg_info;
-    TRACE(0, "===========Dump adc dc calibrate result===========");
-    TRACE(1, "channel_index:                %d",        channel_index);
-    TRACE(1, "calib_valid:                  %d",        info[channel_index].valid);
-    TRACE(1, "channel_map:                  0x%04x",    info[channel_index].adc_channel_map);
-    TRACE(1, "dc_origin_value:              %d",        info[channel_index].adc_dc_original);
-    TRACE(1, "dc_calib_result:              %d",        info[channel_index].adc_dc_calib_result);
-    TRACE(1, "dc_calib_reg_offset:          0x%04x",    info[channel_index].adc_dc_calib_offset);
-    TRACE(1, "dc_calib_reg_step:            0x%04x",    info[channel_index].adc_dc_calib_step);
+    POSSIBLY_UNUSED HAL_CODEC_ADC_DC_CALIB_CFG_NV_T* info = nvrecord_extension_p->adc_dc_calib_cfg_info;
+    NV_SECTION_TRACE(0, "===========Dump adc dc calibrate result===========");
+    NV_SECTION_TRACE(1, "channel_index:                %d",        channel_index);
+    NV_SECTION_TRACE(1, "calib_valid:                  %d",        info[channel_index].valid);
+    NV_SECTION_TRACE(1, "channel_map:                  0x%04x",    info[channel_index].adc_channel_map);
+    NV_SECTION_TRACE(1, "dc_origin_value:              %d",        info[channel_index].adc_dc_original);
+    NV_SECTION_TRACE(1, "dc_calib_result:              %d",        info[channel_index].adc_dc_calib_result);
+    NV_SECTION_TRACE(1, "dc_calib_reg_offset:          0x%04x",    info[channel_index].adc_dc_calib_offset);
+    NV_SECTION_TRACE(1, "dc_calib_reg_step:            0x%04x",    info[channel_index].adc_dc_calib_step);
 
     return 0;
 }
@@ -422,38 +427,38 @@ static bool nv_record_data_is_valid(NV_EXTENSION_RECORD_T *nv_record)
     NVRECORD_HEADER_T* pExtRecInFlash = &nv_record->header;
     uint8_t* pData = (uint8_t*)nv_record + NV_EXTENSION_HEADER_SIZE;
 
-    TRACE(0,"nv ext magic 0x%x valid len %d", pExtRecInFlash->magicNumber,
+    NV_SECTION_TRACE(0,"nv ext magic 0x%x valid len %d", pExtRecInFlash->magicNumber,
         pExtRecInFlash->validLen);
-    TRACE(0,"Former major ver %d current major ver %d", pExtRecInFlash->majorVersion,
+    NV_SECTION_TRACE(0,"Former major ver %d current major ver %d", pExtRecInFlash->majorVersion,
         NV_EXTENSION_MAJOR_VERSION);
 
     if ((NV_EXTENSION_MAJOR_VERSION == pExtRecInFlash->majorVersion) &&
         (NV_EXTENSION_MAGIC_NUMBER == pExtRecInFlash->magicNumber))
     {
-        TRACE(2,"Former nv ext valid len %d", pExtRecInFlash->validLen);
-        TRACE(2,"Current FW version nv ext valid len %d", NV_EXTENSION_VALID_LEN);
+        NV_SECTION_TRACE(2,"Former nv ext valid len %d", pExtRecInFlash->validLen);
+        NV_SECTION_TRACE(2,"Current FW version nv ext valid len %d", NV_EXTENSION_VALID_LEN);
 
         // check whether the data length is valid
         if (pExtRecInFlash->validLen <= NV_EXTENSION_SIZE-NV_EXTENSION_HEADER_SIZE)
         {
             // check crc32
             uint32_t crc = crc32_c(0, pData, pExtRecInFlash->validLen);
-            TRACE(1,"generated crc32: 0x%x, header crc: 0x%x",crc, pExtRecInFlash->crc32);
+            NV_SECTION_TRACE(1,"generated crc32: 0x%x, header crc: 0x%x",crc, pExtRecInFlash->crc32);
             if (crc == pExtRecInFlash->crc32)
             {
                 // correct
-                TRACE(2,"Nv extension is valid.");
+                NV_SECTION_TRACE(2,"Nv extension is valid.");
 
                 if (NV_EXTENSION_VALID_LEN < pExtRecInFlash->validLen)
                 {
-                    TRACE(0,"Valid length of extension must be increased,"
+                    NV_SECTION_TRACE(0,"Valid length of extension must be increased,"
                     "use the default value.");
                 }
                 else
                 {
                     if(NV_EXTENSION_VALID_LEN > pExtRecInFlash->validLen)
                     {
-                        TRACE(2, "NV extension is extended! (0x%x) -> (0x%x)",
+                        NV_SECTION_TRACE(2, "NV extension is extended! (0x%x) -> (0x%x)",
                               pExtRecInFlash->validLen,NV_EXTENSION_VALID_LEN);
                     }
                     is_valid = true;
@@ -475,10 +480,10 @@ static bool nv_record_items_is_valid(NV_EXTENSION_RECORD_T *nv_record)
 #if 0
     NV_RECORD_PAIRED_BT_DEV_INFO_T *pbt_pair_info;
     pbt_pair_info = &nv_record->bt_pair_info;
-    TRACE(1,"%s: pairedDevNum: %d ", __func__,pbt_pair_info->pairedDevNum);
+    NV_SECTION_TRACE(1,"%s: pairedDevNum: %d ", __func__,pbt_pair_info->pairedDevNum);
     for(uint8_t i = 0; i < pbt_pair_info->pairedDevNum; i++)
     {
-        DUMP8("0x%x,", (uint8_t*)pbt_pair_info->pairedBtDevInfo[i].record.bdAddr.address,6);
+        NV_SECTION_DUMP8("0x%x,", (uint8_t*)pbt_pair_info->pairedBtDevInfo[i].record.bdAddr.address,6);
     }
 #endif
     // TODO:  add cheking for nv_record items.
@@ -677,7 +682,7 @@ static void _nv_async_flush_timer_init(void)
 {
     debouce_timer = osTimerCreate(osTimer(NORFLASH_ASYNC_CONFIRM_TIMER), osTimerOnce, NULL);
     if (debouce_timer == NULL) {
-        TRACE(1,"Failed to Create async flush timer\n");
+        NV_SECTION_TRACE(1,"Failed to Create async flush timer\n");
     }
 }
 #endif
@@ -715,25 +720,25 @@ static void _nv_record_extension_init(void)
 
 uint32_t nv_record_pre_write_operation(void)
 {
-    int ret = 0;
+    POSSIBLY_UNUSED int ret = 0;
     uint32_t nv_start = (uint32_t)&local_extension_data.nv_record;
     uint32_t len = NV_EXTENSION_MIRROR_RAM_SIZE;
 
     uint32_t lock = int_lock_global();
     ret = mpu_set(nv_start, len, MPU_ATTR_READ_WRITE, MEM_ATTR_INT_SRAM);
-    TRACE(2,"set nv ram RW: 0x%x len %d result %d", nv_start, len, ret);
+    NV_SECTION_TRACE(2,"set nv ram RW: 0x%x len %d result %d", nv_start, len, ret);
     return lock;
 }
 
 void nv_record_post_write_operation(uint32_t lock)
 {
-    int ret = 0;
+    POSSIBLY_UNUSED int ret = 0;
     uint32_t nv_start = (uint32_t)&local_extension_data.nv_record;
     uint32_t len = NV_EXTENSION_MIRROR_RAM_SIZE;
 
     ret = mpu_set(nv_start, len, MPU_ATTR_READ, MEM_ATTR_INT_SRAM);
     int_unlock_global(lock);
-    TRACE(2,"set nv ram RO: 0x%x len %d result %d", nv_start, len, ret);
+    NV_SECTION_TRACE(2,"set nv ram RO: 0x%x len %d result %d", nv_start, len, ret);
 }
 static POSSIBLY_UNUSED bool nv_record_is_crc_check_pass(NV_EXTENSION_RECORD_T *nv_record)
 {
@@ -750,7 +755,7 @@ static POSSIBLY_UNUSED bool nv_record_is_crc_check_pass(NV_EXTENSION_RECORD_T *n
 
     uint8_t* pData = (uint8_t*)nv_record + NV_EXTENSION_HEADER_SIZE;
     uint32_t crc = crc32_c(0, pData, pExtRecInFlash->validLen);
-    TRACE(1,"generated crc32: 0x%x, header crc: 0x%x",crc, pExtRecInFlash->crc32);
+    NV_SECTION_TRACE(1,"generated crc32: 0x%x, header crc: 0x%x",crc, pExtRecInFlash->crc32);
     if (crc == pExtRecInFlash->crc32)
     {
         return true;
@@ -803,12 +808,12 @@ static void nv_record_extension_init(void)
     if(nv_record_data_is_valid((NV_EXTENSION_RECORD_T*)_user_data_main_start)
         && nv_record_items_is_valid((NV_EXTENSION_RECORD_T*)_user_data_main_start))
     {
-        //TRACE(2,"%s,main sector is valid.",__func__);
+        //NV_SECTION_TRACE(2,"%s,main sector is valid.",__func__);
         main_is_valid = true;
     }
     else
     {
-        TRACE(1,"%s,main sector is invalid!",__func__);
+        NV_SECTION_TRACE(1,"%s,main sector is invalid!",__func__);
         main_is_valid = false;
     }
 
@@ -816,12 +821,12 @@ static void nv_record_extension_init(void)
     if(nv_record_data_is_valid((NV_EXTENSION_RECORD_T*)_user_data_bak_start)
        && nv_record_items_is_valid((NV_EXTENSION_RECORD_T*)_user_data_bak_start))
     {
-        //TRACE(2,"%s,bak sector is valid.",__func__);
+        //NV_SECTION_TRACE(2,"%s,bak sector is valid.",__func__);
         bak_is_valid = true;
     }
     else
     {
-        TRACE(1,"%s,bak sector is invalid!",__func__);
+        NV_SECTION_TRACE(1,"%s,bak sector is invalid!",__func__);
         bak_is_valid = false;
     }
 
@@ -850,7 +855,7 @@ static void nv_record_extension_init(void)
 
     if(data_is_valid)
     {
-        TRACE(2,"%s,data is valid.", __func__);
+        NV_SECTION_TRACE(2,"%s,data is valid.", __func__);
         if(main_is_valid)
         {
             memcpy((uint8_t *)nvrecord_extension_p + NV_EXTENSION_HEADER_SIZE,
@@ -870,15 +875,15 @@ static void nv_record_extension_init(void)
     }
     else
     {
-        TRACE(1,"%s,data invalid, rebuild... ",__func__);
+        NV_SECTION_TRACE(1,"%s,data invalid, rebuild... ",__func__);
         nv_record_set_default(nvrecord_extension_p, NV_REBUILD_ALL);
-        TRACE(2,"%s,rebuild crc = 0x%x. ",__func__,nvrecord_extension_p->header.crc32);
+        NV_SECTION_TRACE(2,"%s,rebuild crc = 0x%x. ",__func__,nvrecord_extension_p->header.crc32);
         // need to update the content in the flash
         nv_record_extension_update();
     }
 
-    TRACE(0, "peer addr:");
-    DUMP8("%02x ", nv_record_get_ibrt_peer_addr(), BT_ADDR_OUTPUT_PRINT_NUM);
+    NV_SECTION_TRACE(0, "peer addr:");
+    NV_SECTION_DUMP8("%02x ", nv_record_get_ibrt_peer_addr(), BT_ADDR_OUTPUT_PRINT_NUM);
 
     nvrec_init = true;
 
@@ -888,9 +893,9 @@ static void nv_record_extension_init(void)
     {
         nv_record_extension_flush(false);
     }
-    TRACE(2,"%s,done.", __func__);
+    NV_SECTION_TRACE(2,"%s,done.", __func__);
 
-    TRACE(0, "sdk_owned_end: %d customer_owned_start: %d",
+    NV_SECTION_TRACE(0, "sdk_owned_end: %d customer_owned_start: %d",
         (uint32_t)&(((NV_EXTENSION_RECORD_T *)0)->sdk_owned_end),
         (uint32_t)&(((NV_EXTENSION_RECORD_T *)0)->customer_owned_start));
 }
@@ -918,13 +923,13 @@ static int nv_record_extension_flush_main(bool is_async)
     ret = norflash_api_get_dev_id(NORFLASH_API_MODULE_ID_USERDATA, &dev_id);
     if(ret)
     {
-        TRACE(1,"%s,norflash_api_get_dev_id fail ret = %d.", __func__, ret);
+        NV_SECTION_TRACE(1,"%s,norflash_api_get_dev_id fail ret = %d.", __func__, ret);
         goto _func_end;
     }
 
     if(NULL == nvrecord_extension_p)
     {
-        TRACE(1,"%s,nvrecord_extension_p is null.", __func__);
+        NV_SECTION_TRACE(1,"%s,nvrecord_extension_p is null.", __func__);
         goto _func_end;
     }
 
@@ -933,7 +938,7 @@ static int nv_record_extension_flush_main(bool is_async)
         if(nv_flush_state.state == NV_STATE_IDLE
            && nv_flush_state.is_update == true)
         {
-            TRACE(3,"%s: async flush begin!", __func__);
+            NV_SECTION_TRACE(3,"%s: async flush begin!", __func__);
         }
 
         if(nv_flush_state.state == NV_STATE_IDLE
@@ -942,7 +947,7 @@ static int nv_record_extension_flush_main(bool is_async)
             if(nv_flush_state.state == NV_STATE_IDLE)
             {
                 nv_flush_state.state = NV_STATE_MAIN_ERASING;
-                // TRACE(4,"%s: NV_STATE_MAIN_ERASING", __func__);
+                // NV_SECTION_TRACE(4,"%s: NV_STATE_MAIN_ERASING", __func__);
             }
 
             ret = norflash_api_erase(NORFLASH_API_MODULE_ID_USERDATA,
@@ -952,8 +957,8 @@ static int nv_record_extension_flush_main(bool is_async)
             if(ret == NORFLASH_API_OK)
             {
                 nv_flush_state.state = NV_STATE_MAIN_ERASED;
-                // TRACE(4,"%s: NV_STATE_MAIN_ERASED", __func__);
-                // TRACE(4,"%s: norflash_api_erase ok,addr = 0x%x.",__func__,_user_data_main_start);
+                // NV_SECTION_TRACE(4,"%s: NV_STATE_MAIN_ERASED", __func__);
+                // NV_SECTION_TRACE(4,"%s: norflash_api_erase ok,addr = 0x%x.",__func__,_user_data_main_start);
             }
             else if(ret == NORFLASH_API_BUFFER_FULL)
             {
@@ -978,7 +983,7 @@ static int nv_record_extension_flush_main(bool is_async)
             nv_flush_state.state = NV_STATE_MAIN_WRITE_PENDING;
             nv_flush_state.is_update = false;
             nv_record_post_write_operation(tmpLock);
-            // TRACE(4,"%s: NV_STATE_MAIN_WRITE_PENDING", __func__);
+            // NV_SECTION_TRACE(4,"%s: NV_STATE_MAIN_WRITE_PENDING", __func__);
         }
         else if(nv_flush_state.state == NV_STATE_MAIN_WRITE_PENDING)
         {
@@ -991,8 +996,8 @@ static int nv_record_extension_flush_main(bool is_async)
             if(ret == NORFLASH_API_OK)
             {
                 nv_flush_state.state = NV_STATE_MAIN_WRITTEN;
-                // TRACE(4,"%s: NV_STATE_MAIN_WRITTEN", __func__);
-                // TRACE(4,"%s: norflash_api_write ok,addr = 0x%x.",__func__,_user_data_main_start);
+                // NV_SECTION_TRACE(4,"%s: NV_STATE_MAIN_WRITTEN", __func__);
+                // NV_SECTION_TRACE(4,"%s: norflash_api_write ok,addr = 0x%x.",__func__,_user_data_main_start);
             }
             else if(ret == NORFLASH_API_BUFFER_FULL)
             {
@@ -1008,7 +1013,7 @@ static int nv_record_extension_flush_main(bool is_async)
             if(norflash_api_get_used_buffer_count(NORFLASH_API_MODULE_ID_USERDATA,NORFLASH_API_ALL) == 0)
             {
                 nv_flush_state.state = NV_STATE_MAIN_DONE;
-                // TRACE(3,"%s: async flush done.", __func__);
+                // NV_SECTION_TRACE(3,"%s: async flush done.", __func__);
             }
             else
             {
@@ -1023,7 +1028,7 @@ static int nv_record_extension_flush_main(bool is_async)
     }
     else
     {
-        // TRACE(3,"%s: sync flush begin!", __func__);
+        // NV_SECTION_TRACE(3,"%s: sync flush begin!", __func__);
         if(nv_flush_state.state == NV_STATE_IDLE
            || nv_flush_state.state == NV_STATE_MAIN_ERASING)
         {
@@ -1036,7 +1041,7 @@ static int nv_record_extension_flush_main(bool is_async)
                 if(ret == NORFLASH_API_OK)
                 {
                     nv_flush_state.state = NV_STATE_MAIN_ERASED;
-                    // TRACE(4,"%s: norflash_api_erase ok,addr = 0x%x.",__func__, _user_data_main_start);
+                    // NV_SECTION_TRACE(4,"%s: norflash_api_erase ok,addr = 0x%x.",__func__, _user_data_main_start);
                 }
                 else if(ret == NORFLASH_API_BUFFER_FULL)
                 {
@@ -1080,7 +1085,7 @@ static int nv_record_extension_flush_main(bool is_async)
                 if(ret == NORFLASH_API_OK)
                 {
                     nv_flush_state.state = NV_STATE_MAIN_WRITTEN;
-                    // TRACE(4,"%s: norflash_api_write ok,addr = 0x%x.",__func__,_user_data_main_start);
+                    // NV_SECTION_TRACE(4,"%s: norflash_api_write ok,addr = 0x%x.",__func__,_user_data_main_start);
                 }
                 else if(ret == NORFLASH_API_BUFFER_FULL)
                 {
@@ -1103,7 +1108,7 @@ static int nv_record_extension_flush_main(bool is_async)
 
         nv_flush_state.state = NV_STATE_MAIN_DONE;
 
-        // TRACE(3,"%s: sync flush done.", __func__);
+        // NV_SECTION_TRACE(3,"%s: sync flush done.", __func__);
     }
 _func_end:
     return (ret == NORFLASH_API_OK) ? 0:1;
@@ -1118,7 +1123,7 @@ static int nv_record_extension_flush_bak(bool is_async)
     ret = norflash_api_get_dev_id(NORFLASH_API_MODULE_ID_USERDATA, &dev_id);
     if(ret)
     {
-        TRACE(1,"%s,norflash_api_get_dev_id fail ret = %d.", __func__, ret);
+        NV_SECTION_TRACE(1,"%s,norflash_api_get_dev_id fail ret = %d.", __func__, ret);
         goto _func_end;
     }
 
@@ -1130,7 +1135,7 @@ static int nv_record_extension_flush_bak(bool is_async)
             if(nv_flush_state.state == NV_STATE_MAIN_DONE)
             {
                 nv_flush_state.state = NV_STATE_BAK_ERASING;
-                // TRACE(3,"%s: async flush begin", __func__);
+                // NV_SECTION_TRACE(3,"%s: async flush begin", __func__);
             }
 
             ret = norflash_api_erase(NORFLASH_API_MODULE_ID_USERDATA,
@@ -1140,7 +1145,7 @@ static int nv_record_extension_flush_bak(bool is_async)
             if(ret == NORFLASH_API_OK)
             {
                 nv_flush_state.state = NV_STATE_BAK_ERASED;
-                // TRACE(4,"%s: norflash_api_erase ok,addr = 0x%x.",
+                // NV_SECTION_TRACE(4,"%s: norflash_api_erase ok,addr = 0x%x.",
                 //        __func__,_user_data_bak_start);
             }
             else if(ret == NORFLASH_API_BUFFER_FULL)
@@ -1157,7 +1162,7 @@ static int nv_record_extension_flush_bak(bool is_async)
                 nv_flush_state.state == NV_STATE_BAK_WRITTING)
         {
             nv_flush_state.state = NV_STATE_BAK_WRITTING;
-            // TRACE(4,"%s: NV_STATE_BAK_WRITTING", __func__);
+            // NV_SECTION_TRACE(4,"%s: NV_STATE_BAK_WRITTING", __func__);
 
             ret = norflash_api_read(NORFLASH_API_MODULE_ID_USERDATA,
                     _user_data_main_start + nv_flush_state.written_size,
@@ -1196,7 +1201,7 @@ static int nv_record_extension_flush_bak(bool is_async)
             if(norflash_api_get_used_buffer_count(NORFLASH_API_MODULE_ID_USERDATA,NORFLASH_API_ALL) == 0)
             {
                 nv_flush_state.state = NV_STATE_BAK_DONE;
-                //TRACE(3,"%s: async flush done.", __func__);
+                //NV_SECTION_TRACE(3,"%s: async flush done.", __func__);
             }
             else
             {
@@ -1211,7 +1216,7 @@ static int nv_record_extension_flush_bak(bool is_async)
     }
     else
     {
-        //TRACE(3,"%s: sync flush begin.", __func__);
+        //NV_SECTION_TRACE(3,"%s: sync flush begin.", __func__);
         if(nv_flush_state.state == NV_STATE_MAIN_DONE
            || nv_flush_state.state == NV_STATE_BAK_ERASING)
         {
@@ -1224,7 +1229,7 @@ static int nv_record_extension_flush_bak(bool is_async)
                 if(ret == NORFLASH_API_OK)
                 {
                     nv_flush_state.state = NV_STATE_BAK_ERASED;
-                    //TRACE(4,"%s: norflash_api_erase ok,addr = 0x%x.",
+                    //NV_SECTION_TRACE(4,"%s: norflash_api_erase ok,addr = 0x%x.",
                     //    __func__, _user_data_bak_start);
                     break;
                 }
@@ -1291,13 +1296,13 @@ static int nv_record_extension_flush_bak(bool is_async)
             norflash_api_flush();
         }while(norflash_api_get_used_buffer_count(NORFLASH_API_MODULE_ID_USERDATA,NORFLASH_API_ALL) > 0);
 
-        // TRACE(3,"%s: sync flush done.", __func__);
+        // NV_SECTION_TRACE(3,"%s: sync flush done.", __func__);
         nv_flush_state.state = NV_STATE_BAK_DONE;
     }
 
     if(nv_flush_state.state == NV_STATE_BAK_DONE)
     {
-       // TRACE(3,"%s: NV_STATE_IDLE", __func__);
+       // NV_SECTION_TRACE(3,"%s: NV_STATE_IDLE", __func__);
        nv_flush_state.state = NV_STATE_IDLE;
     }
 
@@ -1360,9 +1365,9 @@ static int nv_record_extension_flush(bool is_async)
 
 void nv_extension_callback(void* param)
 {
-    NORFLASH_API_OPERA_RESULT *opera_result;
+    POSSIBLY_UNUSED NORFLASH_API_OPERA_RESULT *opera_result;
     opera_result = (NORFLASH_API_OPERA_RESULT*)param;
-    TRACE(6, "%s:type=%d,addr=0x%x,len=0x%x,rem=%d,rst=%d,suspend=%d",
+    NV_SECTION_TRACE(6, "%s:type=%d,addr=0x%x,len=0x%x,rem=%d,rst=%d,suspend=%d",
                 __func__,
                 opera_result->type,
                 opera_result->addr,
@@ -1438,7 +1443,7 @@ void nv_record_rebuild(NV_REBUILD_TYPE_E rebuild_type)
 {
     if (nvrecord_extension_p)
     {
-        TRACE(1,"%s: begin.", __func__);
+        NV_SECTION_TRACE(1,"%s: begin.", __func__);
         uint32_t nv_start;
         nv_start = (uint32_t)&local_extension_data.nv_record;
         uint32_t lock = int_lock_global();
@@ -1448,17 +1453,17 @@ void nv_record_rebuild(NV_REBUILD_TYPE_E rebuild_type)
         nv_record_extension_update();
         int_unlock_global(lock);
         nv_record_flash_flush();
-        TRACE(1,"%s: done.", __func__);
+        NV_SECTION_TRACE(1,"%s: done.", __func__);
     }
     else
     {
-        TRACE(1,"%s: begin. nvrecord_extension_p = null.", __func__);
+        NV_SECTION_TRACE(1,"%s: begin. nvrecord_extension_p = null.", __func__);
         uint32_t lock = int_lock_global();
         nv_record_sector_clear();
         nvrec_init = false;
         nv_record_extension_init();
         int_unlock_global(lock);
-        TRACE(1,"%s: done.", __func__);
+        NV_SECTION_TRACE(1,"%s: done.", __func__);
     }
 }
 

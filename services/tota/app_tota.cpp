@@ -42,13 +42,14 @@
 #include "hal_location.h"
 #include "app_hfp.h"
 #include "bt_drv_reg_op.h"
-#if defined(IBRT) 
+#if defined(IBRT)
 #include "app_tws_ibrt.h"
 #include "app_ibrt_rssi.h"
+#include "app_tws_if.h"
 #endif
 #include "cmsis.h"
 #include "app_battery.h"
-#include "crc32_c.h"
+#include "crc_c.h"
 #include "factory_section.h"
 #if defined(TOTA_CRASH_DUMP_TOOL_ENABLE)
 #include "crash_dump_section.h"
@@ -76,8 +77,8 @@ static bool _tota_connected_flag = false;
 
 void app_tota_init(void)
 {
-    TOTA_LOG_DBG(0, "tota %s", BESLIB_INFO_STR);
-    TOTA_LOG_DBG(0, "Init application test over the air.");
+    TOTA_TRACE(0, "tota %s", BESLIB_INFO_STR);
+    TOTA_TRACE(0, "Init application test over the air.");
     _tota_connected_flag = false;
     app_spp_tota_init();
 
@@ -97,7 +98,7 @@ extern "C" void bulk_read_done(void);
 void app_tota_connected(uint8_t connType)
 {
     app_tota_data_reset_env();
-    TOTA_LOG_DBG(0,"Tota is connected.");
+    TOTA_TRACE(0,"Tota is connected.");
     app_tota_env.connectedType |= connType;
 #if defined(APP_ANC_TEST)
 	app_spp_tota_register_tx_done(bulk_read_done);
@@ -108,7 +109,7 @@ void app_tota_connected(uint8_t connType)
 
 void app_tota_disconnected(uint8_t disconnType)
 {
-    TOTA_LOG_DBG(0,"Tota is disconnected.");
+    TOTA_TRACE(0,"Tota is disconnected.");
     _tota_connected_flag = false;
     app_tota_env.connectedType &= disconnType;
 
@@ -127,14 +128,14 @@ APP_TOTA_TRANSMISSION_PATH_E app_tota_get_datapath(void)
 
 void app_tota_data_ack_received(uint32_t dataLength)
 {
-    TOTA_LOG_DBG(1,"%d bytes have been received by the peer device.", dataLength);
+    TOTA_TRACE(1,"%d bytes have been received by the peer device.", dataLength);
 }
 
 static void app_tota_demo_cmd_handler(APP_TOTA_CMD_CODE_E funcCode, uint8_t* ptrParam, uint32_t paramLen)
 {
-    TOTA_LOG_DBG(2,"Func code 0x%x, param len %d", funcCode, paramLen);
-    TOTA_LOG_DBG(0,"Param content:");
-    DUMP8("%02x ", ptrParam, paramLen);
+    TOTA_TRACE(2,"Func code 0x%x, param len %d", funcCode, paramLen);
+    TOTA_TRACE(0,"Param content:");
+    TOTA_DUMP8("%02x ", ptrParam, paramLen);
 
 }
 
@@ -152,9 +153,9 @@ bool app_is_meridian_on();
 
 static void app_tota_vendor_cmd_handler(APP_TOTA_CMD_CODE_E funcCode, uint8_t* ptrParam, uint32_t paramLen)
 {
-    TOTA_LOG_DBG(2,"Func code 0x%x, param len %d", funcCode, paramLen);
-    TOTA_LOG_DBG(0,"Param content:");
-    DUMP8("%02x ", ptrParam, paramLen);
+    TOTA_TRACE(2,"Func code 0x%x, param len %d", funcCode, paramLen);
+    TOTA_TRACE(0,"Param content:");
+    TOTA_DUMP8("%02x ", ptrParam, paramLen);
     //uint8_t resData[20]={0};
     uint8_t resData[RES_DATA_LEN]={0};
     uint32_t resLen=1;
@@ -165,7 +166,7 @@ static void app_tota_vendor_cmd_handler(APP_TOTA_CMD_CODE_E funcCode, uint8_t* p
                 uint8_t level = app_battery_current_level();
                 resData[0] = level;
                 resLen = 1;
-                TRACE(1,"battery_current = %d",level);
+                TOTA_TRACE(1,"battery_current = %d",level);
             }
             break;
         case OP_TOTA_MERIDIAN_EFFECT_CMD:
@@ -178,7 +179,7 @@ static void app_tota_vendor_cmd_handler(APP_TOTA_CMD_CODE_E funcCode, uint8_t* p
                 app_bt_volumeup();
                 uint8_t level = app_bt_stream_local_volume_get();
                 resData[0] = level;
-                TRACE(1,"volume = %d",level);
+                TOTA_TRACE(1,"volume = %d",level);
             }
             break;
         case OP_TOTA_VOLUME_DEC_CMD:
@@ -187,7 +188,7 @@ static void app_tota_vendor_cmd_handler(APP_TOTA_CMD_CODE_E funcCode, uint8_t* p
                 uint8_t level = app_bt_stream_local_volume_get();
                 resData[0] = level;
                 resLen = 1;
-                TRACE(1,"volume = %d",level);
+                TOTA_TRACE(1,"volume = %d",level);
             }
             break;
         case OP_TOTA_VOLUME_SET_CMD:
@@ -257,7 +258,7 @@ static void app_tota_vendor_cmd_handler(APP_TOTA_CMD_CODE_E funcCode, uint8_t* p
             }
             break;
         default:
-            TRACE(1,"wrong cmd 0x%x",funcCode);
+            TOTA_TRACE(1,"wrong cmd 0x%x",funcCode);
             resData[0] = -1;
             return;
     }
@@ -281,27 +282,27 @@ static void tota_flush_data_to_flash(uint8_t* ptrSource, uint32_t lengthToBurn, 
 {
     uint32_t lock;
 	uint32_t flash_sector_size_in_bytes = FLASH_SECTOR_SIZE_IN_BYTES;
-    TRACE(2,"flush %d bytes to flash offset 0x%x", lengthToBurn, offsetInFlashToProgram);
+    TOTA_TRACE(2,"flush %d bytes to flash offset 0x%x", lengthToBurn, offsetInFlashToProgram);
 
     uint32_t preBytes = (flash_sector_size_in_bytes - (offsetInFlashToProgram%flash_sector_size_in_bytes))%flash_sector_size_in_bytes;
     if (lengthToBurn < preBytes)
     {
         preBytes = lengthToBurn;
     }
-	TRACE(1,"preBytes = 0x%x",preBytes);
+	TOTA_TRACE(1,"preBytes = 0x%x",preBytes);
 
     uint32_t middleBytes = 0;
     if (lengthToBurn > preBytes)
     {
        middleBytes = (lengthToBurn - preBytes);
-	   TRACE(1,"middleBytes = 0x%x",middleBytes);
+	   TOTA_TRACE(1,"middleBytes = 0x%x",middleBytes);
 	   middleBytes = middleBytes/flash_sector_size_in_bytes;
 
-	   TRACE(1,"middleBytes = 0x%x",middleBytes);
+	   TOTA_TRACE(1,"middleBytes = 0x%x",middleBytes);
 
 	   middleBytes = middleBytes*flash_sector_size_in_bytes;
 
-	   TRACE(1,"middleBytes = 0x%x",middleBytes);
+	   TOTA_TRACE(1,"middleBytes = 0x%x",middleBytes);
 //       middleBytes = ((lengthToBurn - preBytes)/FLASH_SECTOR_SIZE_IN_BYTES*FLASH_SECTOR_SIZE_IN_BYTES);
     }
     uint32_t postBytes = 0;
@@ -310,7 +311,7 @@ static void tota_flush_data_to_flash(uint8_t* ptrSource, uint32_t lengthToBurn, 
         postBytes = (offsetInFlashToProgram + lengthToBurn)%flash_sector_size_in_bytes;
     }
 
-    TRACE(3,"Prebytes is %d middlebytes is %d postbytes is %d", preBytes, middleBytes, postBytes);
+    TOTA_TRACE(3,"Prebytes is %d middlebytes is %d postbytes is %d", preBytes, middleBytes, postBytes);
 
     if (preBytes > 0)
     {
@@ -375,7 +376,7 @@ static void app_tota_data_xfer_init()
 
 static void app_tota_data_write_read_begin_addr_set(bool write_read,uint32_t address,uint32_t length)
 {
-    TRACE(4,"%s write_read = 0x%x adress = 0x%x length =0x%x",__func__,write_read,address,length);
+    TOTA_TRACE(4,"%s write_read = 0x%x adress = 0x%x length =0x%x",__func__,write_read,address,length);
     if(write_read == TOTA_SERVICE_DATA_XFER_ADDR_WRITE){
         g_tota_data_write.tota_data_need_write_flash_begin_addr = address;
         g_tota_data_write.tota_data_tota_need_write_lenth = length;
@@ -389,7 +390,7 @@ static void app_tota_data_write_read_begin_addr_set(bool write_read,uint32_t add
 
 static void app_tota_general_cmd_reset(void)
 {
-	TRACE(1,"%s",__func__);
+	TOTA_TRACE(1,"%s",__func__);
     memset((uint8_t*)&g_msg , 0 ,sizeof(g_msg));
     g_parset = TOTA_SERVICE_GENERAL_CMD_PARSER_NONE;
     g_running_cmd = TOTA_SERVICE_CMD_COUNT;
@@ -397,7 +398,7 @@ static void app_tota_general_cmd_reset(void)
 
 static void app_tota_tx_env_reset(void)
 {
-	TRACE(1,"%s",__func__);
+	TOTA_TRACE(1,"%s",__func__);
     //app_tota_general_cmd_reset();
     app_tota_data_received_callback_handler_register(NULL);
     memset((uint8_t*)&g_tota_data_write,0,sizeof(g_tota_data_write));
@@ -417,12 +418,12 @@ static void app_tota_rx_env_reset(void)
 #endif
 static void app_tota_service_data_receive_handler(uint8_t* ptrData, uint32_t dataLength)
 {
-    TRACE(1,"%s",__func__);
+    TOTA_TRACE(1,"%s",__func__);
     if(g_parset < TOTA_SERVICE_GENERAL_CMD_STATE_PARSER_DATA)
         return;
     if((g_running_cmd == TOTA_SERVICE_CMD_WRITE_AI_ENV_DATA)||(g_running_cmd == TOTA_SERVICE_CMD_WRITE_FLASH))
     {
-        DUMP8("%02x ",ptrData,dataLength);
+        TOTA_DUMP8("%02x ",ptrData,dataLength);
         uint32_t leftDataSize = dataLength;
         uint32_t offsetInReceivedRawData = 0;
         if(g_tota_data_write.tota_data_tota_already_receive_length < g_tota_data_write.tota_data_tota_need_write_lenth){
@@ -443,27 +444,27 @@ static void app_tota_service_data_receive_handler(uint8_t* ptrData, uint32_t dat
                 }
 
                 leftDataSize -= bytesToCopy;
-				TRACE(2,"length = 0x%x leftDataSize = 0x%x",dataLength,leftDataSize);
-				TRACE(1,"tota_data_write_buf_block_lenth = 0x%x",g_tota_data_write.tota_data_write_buf_block_lenth);
-            	TRACE(3,"before memcpy lengthInblock = 0x%x offsetInReceivedRawData = 0x%x Copy = 0x%x",g_tota_data_write.tota_data_written_lenth_in_block,
+				TOTA_TRACE(2,"length = 0x%x leftDataSize = 0x%x",dataLength,leftDataSize);
+				TOTA_TRACE(1,"tota_data_write_buf_block_lenth = 0x%x",g_tota_data_write.tota_data_write_buf_block_lenth);
+            	TOTA_TRACE(3,"before memcpy lengthInblock = 0x%x offsetInReceivedRawData = 0x%x Copy = 0x%x",g_tota_data_write.tota_data_written_lenth_in_block,
 					offsetInReceivedRawData,bytesToCopy);
 				osDelay(10);
                 memcpy(&g_tota_data_write.tota_write_buff_ptr[g_tota_data_write.tota_data_written_lenth_in_block],
                         &ptrData[offsetInReceivedRawData], bytesToCopy);
                 offsetInReceivedRawData += bytesToCopy;
                 g_tota_data_write.tota_data_written_lenth_in_block += bytesToCopy;
-                TRACE(1,"tota_data_written_lenth_in_block is %d", g_tota_data_write.tota_data_written_lenth_in_block);
+                TOTA_TRACE(1,"tota_data_written_lenth_in_block is %d", g_tota_data_write.tota_data_written_lenth_in_block);
 				osDelay(10);
 
                 if(g_tota_data_write.tota_data_tota_already_receive_length +  dataLength >= g_tota_data_write.tota_data_tota_need_write_lenth){
-                    TRACE(0,"the last packet to flush");
+                    TOTA_TRACE(0,"the last packet to flush");
                     tota_flush_data_to_flash(g_tota_data_write.tota_write_buff_ptr, g_tota_data_write.tota_data_tota_need_write_lenth - g_tota_data_write.tota_data_tota_already_receive_length,
                                             write_pos_in_flash);
                     g_tota_data_write.tota_data_written_in_flash_pos += g_tota_data_write.tota_data_tota_need_write_lenth - g_tota_data_write.tota_data_tota_already_receive_length;
                     g_tota_data_write.tota_data_written_lenth_in_block = 0;
                     break;
                 }else if (g_tota_data_write.tota_data_write_buf_block_lenth == g_tota_data_write.tota_data_written_lenth_in_block){
-                    TRACE(0,"Program the image to flash.");
+                    TOTA_TRACE(0,"Program the image to flash.");
                     tota_flush_data_to_flash(g_tota_data_write.tota_write_buff_ptr, TOTA_DATA_BUFFER_SIZE_FOR_BURNING,
                         write_pos_in_flash);
                     g_tota_data_write.tota_data_written_in_flash_pos += TOTA_DATA_BUFFER_SIZE_FOR_BURNING;
@@ -478,7 +479,7 @@ static void app_tota_service_data_receive_handler(uint8_t* ptrData, uint32_t dat
             }
         }
 
-        TRACE(1,"Image already received %d", g_tota_data_write.tota_data_tota_already_receive_length);
+        TOTA_TRACE(1,"Image already received %d", g_tota_data_write.tota_data_tota_already_receive_length);
     }
 }
 
@@ -498,7 +499,7 @@ void app_flash_flush_data_check_crc(void)
 		check_tmp_buf[i] = 0x55555555;
 	}
 	check_crc = crc32_c(0,(uint8_t*)check_tmp_buf,check_length);
-	TRACE(1,"check_crc = 0x%x",check_crc);
+	TOTA_TRACE(1,"check_crc = 0x%x",check_crc);
 }
 #endif
 
@@ -521,11 +522,11 @@ static APP_TOTA_CMD_RET_STATUS_E app_tota_service_receive_data_verify(APP_TOTA_C
 		g_tota_data_write.tota_data_written_in_flash_pos += g_tota_data_write.tota_data_tota_already_receive_length;
 	}
 
-    TRACE(0,"Calculate the crc32 of the segment.");
+    TOTA_TRACE(0,"Calculate the crc32 of the segment.");
 
     flash_crc32 = crc32_c(0, (uint8_t *)(startFlashAddr), lengthToDoCrcCheck);
-    TRACE(1,"CRC32 of the segement is 0x%x", flash_crc32);
-    TRACE(2,"startFlashAddr =0x%x  lengthToDoCrcCheck =0x%x",startFlashAddr,lengthToDoCrcCheck);
+    TOTA_TRACE(1,"CRC32 of the segement is 0x%x", flash_crc32);
+    TOTA_TRACE(2,"startFlashAddr =0x%x  lengthToDoCrcCheck =0x%x",startFlashAddr,lengthToDoCrcCheck);
 	//start_addr = startFlashAddr;
 	//check_length = lengthToDoCrcCheck;
 
@@ -551,7 +552,7 @@ static APP_TOTA_CMD_RET_STATUS_E app_tota_service_receive_data_verify(APP_TOTA_C
     }
 
     // reset the data buffer
-    TRACE(2,"total size is %d already received %d", g_tota_data_write.tota_data_tota_need_write_lenth,
+    TOTA_TRACE(2,"total size is %d already received %d", g_tota_data_write.tota_data_tota_need_write_lenth,
         g_tota_data_write.tota_data_tota_already_receive_length);
     return rsp_status;
 }
@@ -563,12 +564,12 @@ static TOTA_SERVICE_SEND_STATUS_E app_tota_service_read_flash_env_set(uint8_t* p
 
     if (read_flash->is_to_start)
     {
-        TRACE(1,"is_to_start =0X%x",read_flash->is_to_start);
-        TRACE(2,"Getreading flash content request start addr 0x%x size %d",
+        TOTA_TRACE(1,"is_to_start =0X%x",read_flash->is_to_start);
+        TOTA_TRACE(2,"Getreading flash content request start addr 0x%x size %d",
                     read_flash->start_addr, read_flash->len);
 
         // check the sanity of the request
-        TRACE(1,"__custom_parameter_end =0X%x",(uint32_t)__custom_parameter_end);
+        TOTA_TRACE(1,"__custom_parameter_end =0X%x",(uint32_t)__custom_parameter_end);
         if ((read_flash->start_addr >= (uint32_t)__custom_parameter_end) ||
             ((read_flash->start_addr + read_flash->len) >
             (uint32_t)__custom_parameter_end))
@@ -584,15 +585,15 @@ static TOTA_SERVICE_SEND_STATUS_E app_tota_service_read_flash_env_set(uint8_t* p
                 g_tota_data_read.tota_data_have_read_in_flash_pos = 0;
                 g_tota_data_read.tota_data_tota_already_sent_length = 0;
             }
-            TRACE(1,"%s:", __func__);
-            DUMP8("0x%02x ", (uint8_t*)g_tota_data_read.tota_data_need_read_flash_begin_addr, 32);
-            TRACE(2,"Start sending flash content start addr 0x%x size %d",
+            TOTA_TRACE(1,"%s:", __func__);
+            TOTA_DUMP8("0x%02x ", (uint8_t*)g_tota_data_read.tota_data_need_read_flash_begin_addr, 32);
+            TOTA_TRACE(2,"Start sending flash content start addr 0x%x size %d",
                 read_flash->start_addr, read_flash->len);
         }
     }
     else
     {
-        TRACE(0,"Get stop reading flash content request.");
+        TOTA_TRACE(0,"Get stop reading flash content request.");
         g_tota_data_read.tota_data_tota_need_read_lenth = 0;
 
     }
@@ -604,7 +605,7 @@ static void app_tota_service_data_packet_fill_in(uint8_t* send_data,uint16_t sen
     uint16_t packet_size = 0;
     uint32_t read_addr_offset = 0;
 
-    TRACE(2,"have_read_in_flash_pos=0x%x, need_read_lenth=0x%x", g_tota_data_read.tota_data_have_read_in_flash_pos, 
+    TOTA_TRACE(2,"have_read_in_flash_pos=0x%x, need_read_lenth=0x%x", g_tota_data_read.tota_data_have_read_in_flash_pos, 
         g_tota_data_read.tota_data_tota_need_read_lenth);
 
     packet_size = (g_tota_data_read.tota_data_tota_need_read_lenth > TOTA_SERVICE_XFER_OUT_DATA_SIZE)?(TOTA_SERVICE_XFER_OUT_DATA_SIZE):(g_tota_data_read.tota_data_tota_need_read_lenth);
@@ -616,10 +617,10 @@ static void app_tota_service_data_packet_fill_in(uint8_t* send_data,uint16_t sen
 static void app_tota_service_data_send(uint8_t* pData,uint16_t length)
 {
     APP_TOTA_TRANSMISSION_PATH_E dataPath = app_tota_get_datapath();
-    TRACE(3,"dataPath=%d, already_sent_length=0x%x, need_read_lenth=0x%x", dataPath, g_tota_data_read.tota_data_tota_already_sent_length, 
+    TOTA_TRACE(3,"dataPath=%d, already_sent_length=0x%x, need_read_lenth=0x%x", dataPath, g_tota_data_read.tota_data_tota_already_sent_length, 
         g_tota_data_read.tota_data_tota_need_read_lenth);
 
-    TRACE(2,"tota_read_buff_ptr=0x%x, have_read_in_flash_pos=0x%x", (uint32_t)g_tota_data_read.tota_read_buff_ptr, 
+    TOTA_TRACE(2,"tota_read_buff_ptr=0x%x, have_read_in_flash_pos=0x%x", (uint32_t)g_tota_data_read.tota_read_buff_ptr, 
         g_tota_data_read.tota_data_have_read_in_flash_pos);
     app_tota_send_data(dataPath,g_tota_data_read.tota_read_buff_ptr,g_tota_data_read.tota_data_tota_need_read_lenth);
     g_tota_data_read.tota_data_tota_already_sent_length = g_tota_data_read.tota_data_have_read_in_flash_pos;
@@ -629,7 +630,7 @@ static TOTA_SERVICE_SEND_STATUS_E app_tota_service_data_xfer_out_handler(uint8_t
 {
     TOTA_SERVICE_SEND_STATUS_E nRet = TOTA_SERVICE_SEND_STATUS_NO_ERROR;
     nRet = app_tota_service_read_flash_env_set(pData);
-    TRACE(2,"%s nRet = %d",__func__,nRet);
+    TOTA_TRACE(2,"%s nRet = %d",__func__,nRet);
     if(nRet == TOTA_SERVICE_SEND_STATUS_NO_ERROR){
         app_tota_service_data_packet_fill_in(NULL,0);
         app_tota_service_data_send(NULL,0);
@@ -658,7 +659,7 @@ static int app_tota_general_cmd_parser(APP_TOTA_CMD_CODE_E funcCode,uint8_t* ptr
 	uint16_t cmd = 0;
     uint8_t read_count = 0;
     msg_header_t *hdr;
-	TRACE(3,"%s %d funcCode = 0x%x", __func__, __LINE__,funcCode);
+	TOTA_TRACE(3,"%s %d funcCode = 0x%x", __func__, __LINE__,funcCode);
     if(paramLen > sizeof(g_msg)){
         status = TOTA_PARAM_LEN_OUT_OF_RANGE;
         goto error;
@@ -677,7 +678,7 @@ static int app_tota_general_cmd_parser(APP_TOTA_CMD_CODE_E funcCode,uint8_t* ptr
             goto error;;
         }
     }
-    TRACE(1,"hdr->cmd = 0x%x",hdr->cmd);
+    TOTA_TRACE(1,"hdr->cmd = 0x%x",hdr->cmd);
 	cmd = g_running_cmd;
     g_running_cmd = hdr->cmd;
     app_tota_data_xfer_init();
@@ -702,14 +703,14 @@ static int app_tota_general_cmd_parser(APP_TOTA_CMD_CODE_E funcCode,uint8_t* ptr
                 }
             break;
         case TOTA_SERVICE_CMD_WRITE_FLASH:
-            TRACE(0,"currently do not support directly write flash");
+            TOTA_TRACE(0,"currently do not support directly write flash");
             break;
         case TOTA_SERVICE_CMD_READ_FLASH:
-            TRACE(0,"currently do not support directly read flash");
+            TOTA_TRACE(0,"currently do not support directly read flash");
             break;
         case TOTA_SERVICE_CMD_WRITE_AI_ENV_DATA:
         	{
-                TRACE(0,"write ai env data");
+                TOTA_TRACE(0,"write ai env data");
                 if(hdr->len !=4 ){
                     status = TOTA_INVALID_CMD;
                     goto error;
@@ -764,7 +765,7 @@ static int app_tota_general_cmd_parser(APP_TOTA_CMD_CODE_E funcCode,uint8_t* ptr
 			nRet = app_tota_service_data_xfer_out_handler((uint8_t*)read_env);
             
             if(nRet == TOTA_SERVICE_SEND_STATUS_NO_ERROR){
-                TRACE(1,"succussfully send out %d times.", read_count);
+                TOTA_TRACE(1,"succussfully send out %d times.", read_count);
                 status =TOTA_NO_ERROR;
             }
 			else{
@@ -774,13 +775,13 @@ static int app_tota_general_cmd_parser(APP_TOTA_CMD_CODE_E funcCode,uint8_t* ptr
         	}
             break;
         case TOTA_SERVICE_CMD_READ_ACK:
-            TRACE(0,"currently do not support read ack");
+            TOTA_TRACE(0,"currently do not support read ack");
             break;
         case TOTA_SERVICE_CMD_GET_BAT:
             {
                 uint16_t bat_val = 0;
                 app_battery_get_info(&bat_val,NULL,NULL);
-				TRACE(1,"bat_val = %04x",bat_val);
+				TOTA_TRACE(1,"bat_val = %04x",bat_val);
                 TOTA_SERVICE_CMD_GET_BAT_VAL_BODY_STRUCT_T *bat_body_ptr = (TOTA_SERVICE_CMD_GET_BAT_VAL_BODY_STRUCT_T *)cmd_rsp_data_buf;
                 bat_body_ptr->bat_val = bat_val;
                 bat_body_ptr->cmd_rsp_header.cmd = hdr->cmd;
@@ -792,7 +793,7 @@ static int app_tota_general_cmd_parser(APP_TOTA_CMD_CODE_E funcCode,uint8_t* ptr
         	{
 #ifdef FIRMWARE_REV
                 system_get_info(&cmd_rsp_data_buf[0],&cmd_rsp_data_buf[1],&cmd_rsp_data_buf[2],&cmd_rsp_data_buf[3]);
-    			TRACE(4,"firmware version = %d.%d.%d.%d",cmd_rsp_data_buf[0],cmd_rsp_data_buf[1],cmd_rsp_data_buf[2],cmd_rsp_data_buf[3]);
+    			TOTA_TRACE(4,"firmware version = %d.%d.%d.%d",cmd_rsp_data_buf[0],cmd_rsp_data_buf[1],cmd_rsp_data_buf[2],cmd_rsp_data_buf[3]);
 #endif
     			TOTA_SERVICE_CMD_GET_FW_VERSION_BODY_STRUCT_T *fw_ptr = (TOTA_SERVICE_CMD_GET_FW_VERSION_BODY_STRUCT_T *)cmd_rsp_data_buf;
     			fw_ptr->fw_version[0] = cmd_rsp_data_buf[0];
@@ -835,25 +836,25 @@ static int app_tota_general_cmd_parser(APP_TOTA_CMD_CODE_E funcCode,uint8_t* ptr
 		    break;
         case TOTA_SERVICE_CMD_CLEAR_PAIRING_INFO:
             {
-                TRACE(0,"clear all pairing info.");
+                TOTA_TRACE(0,"clear all pairing info.");
             }
             break;
         case TOTA_SERVICE_CMD_GENERAL_TEST:
             {
-                TRACE(0,"general test.");
+                TOTA_TRACE(0,"general test.");
             }
             break;
         case TOTA_SERVICE_CMD_SHUTDOWM:
             {
-                TRACE(0,"shutdown");
+                TOTA_TRACE(0,"shutdown");
                 app_shutdown();
             }
             break;
         case TOTA_SERVICE_CMD_MIC_TEST_ON:
-            TRACE(0,"#####mic test on:");
+            TOTA_TRACE(0,"#####mic test on:");
             break;
         case TOTA_SERVICE_CMD_MIC_TEST_OFF:
-            TRACE(0,"#####mic test off:");
+            TOTA_TRACE(0,"#####mic test off:");
             break;
         default:
             break;
@@ -897,7 +898,7 @@ void app_tota_send_crash_dump_rsp(uint16_t rsp_code, uint8_t*buf, uint16_t len)
         case OP_TOTA_CRASH_DUMP_REQ:
         {
             crash_dump_generate_crash_dump_rsp(&data, &length);
-            TRACE(1,"[TOTA_DUMP]send crash dump rsp %d",length);
+            TOTA_TRACE(1,"[TOTA_DUMP]send crash dump rsp %d",length);
             app_tota_send_response_to_command(OP_TOTA_CRASH_DUMP_REQ,TOTA_NO_ERROR,resData,length,app_tota_get_datapath());
             break;
         }
@@ -927,20 +928,19 @@ void app_tota_crash_dump_send_data(uint16_t cmd_code,uint8_t type,uint8_t crash_
     int32_t status = 0;
     uint32_t length = 0;
     uint8_t resData[5]={0};
-    
 
     switch(cmd_code)
     {
         case OP_TOTA_CRASH_DUMP_START_REQ:
         {
             dump_offset = 0;
-			blk_offset = 0;
-			blk_len = 0;
+            blk_offset = 0;
+            blk_len = 0;
 
-			if(app_tws_ibrt_tws_link_connected()&&(BTIF_BCR_SLAVE == app_tws_ibrt_get_local_tws_role()))
-			{
-			    total_dump_len = crash_dump_slave_get_totoal_len(crash_id);
-			}
+            if(bts_tws_if_is_tws_link_connected()&&(BTIF_BCR_SLAVE == bts_tws_if_get_local_tws_role()))
+            {
+                total_dump_len = crash_dump_slave_get_totoal_len(crash_id);
+            }
 
             if(type == 0)
             {
@@ -950,7 +950,7 @@ void app_tota_crash_dump_send_data(uint16_t cmd_code,uint8_t type,uint8_t crash_
             {
                 type_len = total_dump_len - 0x4000;
             }
-			TRACE(2,"TOTA_DUMP : type %d , len %d",type,type_len);
+            TOTA_TRACE(2,"TOTA_DUMP : type %d , len %d",type,type_len);
 
             status = crash_dump_get_assert_content(&dump_buffer,&blk_len,crash_id,type);
             if(0 == status)
@@ -991,7 +991,7 @@ void app_tota_crash_dump_send_data(uint16_t cmd_code,uint8_t type,uint8_t crash_
         {
             if(dump_offset == type_len)
             {
-                TRACE(2,"[TOTA_DUMP]finsih: %d %d",dump_offset,total_dump_len);
+                TOTA_TRACE(2,"[TOTA_DUMP]finsih: %d %d",dump_offset,total_dump_len);
                 if(isforward)
                 {
                     resData[0] = TOTA_NO_ERROR;
@@ -1006,7 +1006,7 @@ void app_tota_crash_dump_send_data(uint16_t cmd_code,uint8_t type,uint8_t crash_
             }
             else
             {
-                TRACE(3,"TOTA_DUMP %d,%d,%d",blk_offset,blk_len,dump_offset);
+                TOTA_TRACE(3,"TOTA_DUMP %d,%d,%d",blk_offset,blk_len,dump_offset);
                 if(blk_offset != blk_len)
                 {
                     if((CRASHDUMP_SENDBLK_LEN <= (blk_len - blk_offset))&&(CRASHDUMP_SENDBLK_LEN <= (type_len - dump_offset)))
@@ -1046,7 +1046,7 @@ void app_tota_crash_dump_send_data(uint16_t cmd_code,uint8_t type,uint8_t crash_
                 }
                 dump_offset += length;
                 blk_offset += length;
-                TRACE(2,"[TOTA_DUMP]len: %d %d",dump_offset,total_dump_len);
+                TOTA_TRACE(2,"[TOTA_DUMP]len: %d %d",dump_offset,total_dump_len);
             }
             break;
         }
@@ -1059,14 +1059,14 @@ void app_tota_crash_dump_send_data(uint16_t cmd_code,uint8_t type,uint8_t crash_
 void app_tota_stay_active_mode(void)
 {
     ibrt_ctrl_t *p_ibrt_ctrl = app_tws_ibrt_get_bt_ctrl_ctx();
-    if(app_tws_ibrt_tws_link_connected()&&\
-      (BTIF_BCR_MASTER == app_tws_ibrt_get_local_tws_role()))
+    if(bts_tws_if_is_tws_link_connected()&&\
+        (BTIF_BCR_MASTER == bts_tws_if_get_local_tws_role()))
     {
-	    app_tws_ibrt_exit_sniff_with_tws();
+        bts_tws_if_tws_link_exit_sniff_mode();
     }
-	
-	app_ibrt_if_exit_sniff_with_mobile();
-    
+
+    app_ibrt_if_exit_sniff_with_mobile();
+
     p_ibrt_ctrl->config.delay_exit_sniff = false;
 }
 
@@ -1093,27 +1093,27 @@ static void app_tota_crash_dump_handler(APP_TOTA_CMD_CODE_E funcCode, uint8_t* p
     uint8_t cur_id = 0;
     uint8_t type = 0;
 
-    TRACE(1,"[TOTA_DUMP]func code:%d",funcCode);
+    TOTA_TRACE(1,"[TOTA_DUMP]func code:%d",funcCode);
 
     switch(funcCode)
     {
         case OP_TOTA_CRASH_DUMP_REQ:
         {
-			osTimerStop(app_tota_crash_heartbeat_timer_id);
-			app_tota_stay_active_mode();
-            if(app_tws_ibrt_tws_link_connected())
+            osTimerStop(app_tota_crash_heartbeat_timer_id);
+            app_tota_stay_active_mode();
+            if(bts_tws_if_is_tws_link_connected())
             {
-                if(BTIF_BCR_MASTER == app_tws_ibrt_get_local_tws_role())
+                if(BTIF_BCR_MASTER == bts_tws_if_get_local_tws_role())
                 {
                     crash_dump_get_info();
-                    TRACE(1,"[TOTA_DUMP]Master send :%d",funcCode);
+                    TOTA_TRACE(1,"[TOTA_DUMP]Master send :%d",funcCode);
                     app_tws_send_crash_dump_req_to_peer(OP_TOTA_CRASH_DUMP_REQ,0,0);
                 }
             }
             else
             {
                 crash_dump_get_info();
-                TRACE(1,"[TOTA_DUMP]alone send :%d",funcCode);
+                TOTA_TRACE(1,"[TOTA_DUMP]alone send :%d",funcCode);
                 app_tota_send_crash_dump_rsp(OP_TOTA_CRASH_DUMP_REQ,NULL,0);
             }
             break;
@@ -1121,14 +1121,13 @@ static void app_tota_crash_dump_handler(APP_TOTA_CMD_CODE_E funcCode, uint8_t* p
 
         case OP_TOTA_CRASH_DUMP_PARAM_REQ:
         {
-            if(BTIF_BCR_SLAVE == app_tws_ibrt_get_local_tws_role())
+            if(BTIF_BCR_SLAVE == bts_tws_if_get_local_tws_role())
             {
                 return;
             }
 
             isneed_rsp = true;
             length = crash_dump_check_param_is_vaild(ptrParam[1],ptrParam[0]);
-            
 
             if(length)
             {
@@ -1152,7 +1151,7 @@ static void app_tota_crash_dump_handler(APP_TOTA_CMD_CODE_E funcCode, uint8_t* p
                 isrefuse = true;
             }
 
-            TRACE(2,"[TOTA_DUMP]%s addr:%p length %d",__func__,dump_buffer,length);
+            TOTA_TRACE(2,"[TOTA_DUMP]%s addr:%p length %d",__func__,dump_buffer,length);
             resLen = 6  ;
             break;
         }
@@ -1164,22 +1163,22 @@ static void app_tota_crash_dump_handler(APP_TOTA_CMD_CODE_E funcCode, uint8_t* p
                 app_tota_send_response_to_command(OP_TOTA_CRASH_DUMP_END,TOTA_INVALID_CMD,NULL,0,app_tota_get_datapath());
                 return;
             }
-            TRACE(2,"TOTA_DUMP dump %x %x",ptrParam[0],ptrParam[1]);
+            TOTA_TRACE(2,"TOTA_DUMP dump %x %x",ptrParam[0],ptrParam[1]);
 
-            if(app_tws_ibrt_tws_link_connected()&&\
-              (BTIF_BCR_MASTER == app_tws_ibrt_get_local_tws_role())&&
+            if(bts_tws_if_is_tws_link_connected()&&\
+              (BTIF_BCR_MASTER == bts_tws_if_get_local_tws_role())&&
               (0x01 == ptrParam[0]))
             {
                 crash_dump_get_crash_id(&cur_id,NULL,&type);
                 app_tws_send_crash_dump_req_to_peer(OP_TOTA_CRASH_DUMP_START_REQ,ptrParam[1],cur_id);
             }
-            else if(((BTIF_BCR_UNKNOWN == app_tws_ibrt_get_local_tws_role()) ||
-				     (app_tws_ibrt_tws_link_connected()&&(BTIF_BCR_MASTER == app_tws_ibrt_get_local_tws_role())))
-				     &&(0x00 == ptrParam[0]))//litisheng
+            else if(((BTIF_BCR_UNKNOWN == bts_tws_if_get_local_tws_role()) ||
+                        (bts_tws_if_is_tws_link_connected()&&(BTIF_BCR_MASTER == bts_tws_if_get_local_tws_role())))
+                        &&(0x00 == ptrParam[0]))//litisheng
             {
                 if(ptrParam[1] == 1)
                 {
-                   crash_dump_reset_assert_offset();
+                    crash_dump_reset_assert_offset();
                 }
                 crash_dump_set_readtype(ptrParam[1]);
                 crash_dump_get_crash_id(&cur_id,NULL,&type);
@@ -1190,16 +1189,16 @@ static void app_tota_crash_dump_handler(APP_TOTA_CMD_CODE_E funcCode, uint8_t* p
 
         case OP_TOTA_CRASH_DUMP_RECEIVED_ACK:
         {
-            if(app_tws_ibrt_tws_link_connected()&&\
-              (BTIF_BCR_MASTER == app_tws_ibrt_get_local_tws_role())&&
+            if(bts_tws_if_is_tws_link_connected()&&\
+              (BTIF_BCR_MASTER == bts_tws_if_get_local_tws_role())&&
               (0x01 == ptrParam[0]))
             {
                 crash_dump_get_crash_id(&cur_id,NULL,&type);
                 app_tws_send_crash_dump_req_to_peer(OP_TOTA_CRASH_DUMP_RECEIVED_ACK,type,cur_id);
             }
-            else if(((BTIF_BCR_UNKNOWN == app_tws_ibrt_get_local_tws_role()) ||
-				   (app_tws_ibrt_tws_link_connected()&&(BTIF_BCR_MASTER == app_tws_ibrt_get_local_tws_role())))
-				   &&(0x00 == ptrParam[0]))
+            else if(((BTIF_BCR_UNKNOWN == bts_tws_if_get_local_tws_role()) ||
+                    (bts_tws_if_is_tws_link_connected()&&(BTIF_BCR_MASTER == bts_tws_if_get_local_tws_role())))
+                    &&(0x00 == ptrParam[0]))
             {
                 crash_dump_get_crash_id(&cur_id,NULL,&type);
                 app_tota_crash_dump_send_data(OP_TOTA_CRASH_DUMP_RECEIVED_ACK,type,cur_id,false);
@@ -1207,35 +1206,35 @@ static void app_tota_crash_dump_handler(APP_TOTA_CMD_CODE_E funcCode, uint8_t* p
             break;
         }
 
-		case OP_TOTA_CRASH_DUMP_ERASE_FLASH:
-		{
-			if(app_tws_ibrt_tws_link_connected()&&(BTIF_BCR_MASTER == app_tws_ibrt_get_local_tws_role()))
-			{
-			    app_tws_send_crash_dump_req_to_peer(OP_TOTA_CRASH_DUMP_ERASE_FLASH,0,0);
-			}
-            if (app_tws_ibrt_mobile_link_connected())
+        case OP_TOTA_CRASH_DUMP_ERASE_FLASH:
+        {
+            if(bts_tws_if_is_tws_link_connected()&&(BTIF_BCR_MASTER == bts_tws_if_get_local_tws_role()))
             {
-			    crash_dump_erase_crash_info();
-			    osTimerStart(app_tota_crash_heartbeat_timer_id,60000);
+                app_tws_send_crash_dump_req_to_peer(OP_TOTA_CRASH_DUMP_ERASE_FLASH,0,0);
             }
-		}
-		break;
-		
+            if (bts_bt_if_is_dev_link_connected())
+            {
+                crash_dump_erase_crash_info();
+                osTimerStart(app_tota_crash_heartbeat_timer_id,60000);
+            }
+        }
+        break;
+        
 
-		case OP_TOTA_CRASH_DUMP_HEART_BEAT:
-		{
-			if(app_tws_ibrt_mobile_link_connected())
-			{
-			    if(NULL == app_tota_crash_heartbeat_timer_id)
-			    {
-			        app_tota_crash_heartbeat_timer_id = osTimerCreate(osTimer(APP_CRASH_HEARTBEAT_TIMER), \
-                                                             osTimerPeriodic, NULL);
-			    }
-			    osTimerStart(app_tota_crash_heartbeat_timer_id,15000);
-			}
-			break;
-		}
-			
+        case OP_TOTA_CRASH_DUMP_HEART_BEAT:
+        {
+            if(bts_bt_if_is_dev_link_connected())
+            {
+                if(NULL == app_tota_crash_heartbeat_timer_id)
+                {
+                    app_tota_crash_heartbeat_timer_id = osTimerCreate(osTimer(APP_CRASH_HEARTBEAT_TIMER), \
+                                                                osTimerPeriodic, NULL);
+                }
+                osTimerStart(app_tota_crash_heartbeat_timer_id,15000);
+            }
+            break;
+        }
+            
         default:
             break;
     }

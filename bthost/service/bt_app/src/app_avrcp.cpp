@@ -19,6 +19,7 @@
 #include <stdio.h>
 #include "cmsis_os.h"
 #include "cmsis.h"
+#include "bluetooth_bt_api.h"
 #include "bluetooth.h"
 
 #include "nvrecord_bt.h"
@@ -32,7 +33,7 @@
 
 #if defined(IBRT)
 #include "app_ibrt_internal.h"
-#include "app_tws_besaud.h"
+#include "bts_bt_conn.h"
 #endif
 
 #include "audio_policy.h"
@@ -41,6 +42,127 @@
 #include "app_bt_stream.h"
 #include "app_audio_active_device_manager.h"
 #include "system_utils.h"
+
+
+typedef enum
+{
+    SET_ABSOLUTE_VOLUME_OP,
+    /* Reserve operation codes */
+} app_avrcp_operation_code_t;
+
+typedef struct
+{
+    app_avrcp_operation_code_t opcode;
+    /* Parameters structure determined by different opcodes */
+    void *parameters;
+} app_avrcp_operation_t;
+
+typedef struct
+{
+    uint8_t latest_abs_vol;
+    uint8_t set_abs_vol_timer;
+} app_avrcp_set_absolute_volume_operation_context_t;
+
+static app_avrcp_set_absolute_volume_operation_context_t set_abs_vol_ctx[BT_DEVICE_NUM] = {0};
+static bool avrcp_browsing_flag = false;
+static bool avrcp_obex_flag = false;
+
+void app_avrcp_reset_browsing_flag(void)
+{
+    avrcp_browsing_flag = false;
+    avrcp_obex_flag = false;
+}
+
+static void app_avrcp_set_absolute_volume_operation_timer_callback(void *param)
+{
+    uint8_t device_id = (uint8_t)(uint32_t)param;
+
+    if (device_id >= BT_DEVICE_NUM)
+    {
+        DEBUG_ERROR(0, "%s invalid parameters", __func__);
+        return;
+    }
+
+    a2dp_volume_set(device_id, set_abs_vol_ctx[device_id].latest_abs_vol);
+}
+
+/**
+ * @brief       App avrcp operation handler
+ * @param[in]   Device index
+ * @param[in]   Opreation
+ */
+static void app_avrcp_handle_operation(uint8_t device_id, app_avrcp_operation_t *opreation)
+{
+    if ((device_id >= BT_DEVICE_NUM) || !opreation)
+    {
+        DEBUG_ERROR(0, "%s invalid parameters", __func__);
+        return;
+    }
+
+    DEBUG_INFO(0, "(d%d)%s opcode %d", device_id, __func__, opreation->opcode);
+
+    switch (opreation->opcode)
+    {
+        case SET_ABSOLUTE_VOLUME_OP:
+        {
+            uint8_t curr_abs_volume = (uint8_t)(uint32_t)opreation->parameters;
+            uint8_t curr_local_vol = a2dp_convert_bt_vol_to_local_vol(curr_abs_volume);
+            uint8_t latest_local_vol = a2dp_convert_bt_vol_to_local_vol(set_abs_vol_ctx[device_id].latest_abs_vol);
+
+            if (set_abs_vol_ctx[device_id].set_abs_vol_timer &&
+                co_timer_is_running(&(set_abs_vol_ctx[device_id].set_abs_vol_timer)))
+            {
+                if (curr_local_vol != latest_local_vol)
+                {
+                    co_timer_stop(&(set_abs_vol_ctx[device_id].set_abs_vol_timer));
+                    a2dp_volume_set(device_id, curr_abs_volume);
+                }
+                else
+                {
+                    co_timer_restart(&(set_abs_vol_ctx[device_id].set_abs_vol_timer));
+                }
+            }
+            else
+            {
+                if (set_abs_vol_ctx[device_id].set_abs_vol_timer == 0)
+                {
+                    co_timer_new(&(set_abs_vol_ctx[device_id].set_abs_vol_timer), 200,
+                        app_avrcp_set_absolute_volume_operation_timer_callback, (void*)(uint32_t)device_id, 1);
+                }
+                if (set_abs_vol_ctx[device_id].set_abs_vol_timer)
+                {
+                    co_timer_start(&(set_abs_vol_ctx[device_id].set_abs_vol_timer));
+                }
+                else
+                {
+                    DEBUG_ERROR(0, "(d%d) set_abs_vol_timer create fail!", device_id);
+                }
+            }
+
+            set_abs_vol_ctx[device_id].latest_abs_vol = curr_abs_volume;
+        } break;
+        default:
+        {
+            DEBUG_ERROR(0, "Invalid opcode %d", opreation->opcode);
+        } break;
+    }
+}
+
+static void app_avrcp_operation_context_clear(uint8_t device_id)
+{
+    if (device_id >= BT_DEVICE_NUM)
+    {
+        DEBUG_ERROR(0, "%s invalid parameters", __func__);
+        return;
+    }
+
+    if (set_abs_vol_ctx[device_id].set_abs_vol_timer)
+    {
+        co_timer_stop(&(set_abs_vol_ctx[device_id].set_abs_vol_timer));
+        co_timer_del(&(set_abs_vol_ctx[device_id].set_abs_vol_timer));
+        set_abs_vol_ctx[device_id].set_abs_vol_timer = 0;
+    }
+}
 
 static void app_AVRCP_sendCustomCmdRsp(uint8_t device_id, btif_avrcp_channel_t *chnl, uint8_t isAccept, uint8_t transId)
 {
@@ -96,7 +218,8 @@ static void app_avrcp_reconnect_timeout_timer_handler(struct BT_DEVICE_T *curr_d
         {
             bt_bdaddr_t *bd_addr = btif_me_get_remote_device_bdaddr(rdev);
             if (is_bd_addr_valid(bd_addr)) {
-                if (besbt_cfg.mark_some_code_for_fuzz_test)
+                 bthost_cfg_t* bt_host_cfg = bt_host_get_cfg();
+                if (bt_host_cfg->mark_some_code_for_fuzz_test)
                 {
                     return;
                 }
@@ -261,7 +384,6 @@ static void avrcp_event_cmd(uint8_t device_id, btif_avrcp_channel_t *channel,
                 DEBUG_INFO(4,"(d%x) ::avrcp_callback_CT receive CONTROL"
                         " set_absolute_volume %d %d%% transId:%d",
                         device_id, volume, ((int)volume)*100/128, cmd_frame->transId);
-                app_bt_a2dp_current_abs_volume_just_set(device_id, volume);
 
                 if((cmd_frame->operandLen != 8))//it works for BQB
                 {
@@ -279,6 +401,12 @@ static void avrcp_event_cmd(uint8_t device_id, btif_avrcp_channel_t *channel,
                         BTIF_AVRCP_ERR_PARM_CONTENT_ERR);
                     break;
                 }
+
+                app_avrcp_operation_t set_abs_vol;
+                set_abs_vol.opcode = SET_ABSOLUTE_VOLUME_OP;
+                set_abs_vol.parameters = (void *)(uint32_t)volume;
+                app_avrcp_handle_operation(device_id, &set_abs_vol);
+
                 btif_avrcp_tg_send_absolute_volume_rsp(channel, cmd_frame->operands[7], cmd_frame->transId);
             } else if (BTIF_AVRCP_OP_CUSTOM_CMD == cmd_frame->operands[3]) {
                 DEBUG_INFO(2,"(d%x) ::avrcp_callback_CT receive CONTROL CUSTOM_CMD transId:%d",
@@ -545,10 +673,8 @@ void avrcp_callback_CT(uint8_t device_id, btif_avrcp_channel_t* btif_avrcp,
             AUTO_TEST_SEND("Connect ok.");
 #endif
 
-#if defined(IBRT) && defined(IBRT_UI)
-            app_ibrt_clear_profile_connect_protect(device_id, APP_IBRT_AVRCP_PROFILE_ID);
-            app_ibrt_clear_profile_disconnect_protect(device_id, APP_IBRT_AVRCP_PROFILE_ID);
-#endif
+            app_bt_rs_profile_protect_ind(device_id, APP_IBRT_AVRCP_PROFILE_ID, false, true);
+            app_bt_rs_profile_protect_ind(device_id, APP_IBRT_AVRCP_PROFILE_ID, false, false);
 
             curr_device->avrcp_conn_flag = 1;
             curr_device->waiting_pause_suspend = false;
@@ -604,13 +730,14 @@ void avrcp_callback_CT(uint8_t device_id, btif_avrcp_channel_t* btif_avrcp,
             /* avrcp_state IBRT_CONN_AVRCP_REMOTE_CT_0104 */
             break;
         case BTIF_AVRCP_EVENT_DISCONNECT:
+	{
             app_bt_profile_connect_manager_avrcp(device_id, BTIF_AVRCP_EVENT_DISCONNECT);
-#if defined(IBRT) && defined(IBRT_UI)
-            app_ibrt_clear_profile_connect_protect(device_id, APP_IBRT_AVRCP_PROFILE_ID);
-            app_ibrt_clear_profile_disconnect_protect(device_id, APP_IBRT_AVRCP_PROFILE_ID);
-#endif
+            app_bt_rs_profile_protect_ind(device_id, APP_IBRT_AVRCP_PROFILE_ID, false, true);
+            app_bt_rs_profile_protect_ind(device_id, APP_IBRT_AVRCP_PROFILE_ID, false, false);
+            app_avrcp_operation_context_clear(device_id);
 
             curr_device->avrcp_conn_flag = 0;
+            app_avrcp_reset_browsing_flag();
             curr_device->a2dp_need_resume_flag = 0;
             DEBUG_INFO(1,"(d%x) ::AVRCP_EVENT_DISCONNECT", device_id);
 
@@ -625,7 +752,8 @@ void avrcp_callback_CT(uint8_t device_id, btif_avrcp_channel_t* btif_avrcp,
 #ifdef BT_A2DP_SUPPORT 
             curr_device->avrcp_connect_try_times = 0;
             osTimerStop(curr_device->avrcp_reconnect_timer);
-            if (besbt_cfg.mark_some_code_for_fuzz_test)
+            bthost_cfg_t* bt_host_cfg = bt_host_get_cfg();
+            if (bt_host_cfg->mark_some_code_for_fuzz_test)
             {
                 break;
             }
@@ -640,7 +768,7 @@ void avrcp_callback_CT(uint8_t device_id, btif_avrcp_channel_t* btif_avrcp,
             }
 #endif
 #endif
-            break;
+        } break;
         case BTIF_AVRCP_EVENT_RESPONSE:
             {
                 btif_avrcp_operation_t op;
@@ -666,12 +794,13 @@ void avrcp_callback_CT(uint8_t device_id, btif_avrcp_channel_t* btif_avrcp,
          /*For Sony Compability Consideration*/
         case BTIF_AVRCP_EVENT_PANEL_PRESS:
             {
-                avrcp_panel_cnf_t * cnf;
-                cnf = btif_get_avrcp_panel_cnf(parms);
+                avrcp_panel_cnf_t * cnf = btif_get_avrcp_panel_cnf(parms);
+                bthost_cfg_t* bt_host_cfg = bt_host_get_cfg();
+
                 ASSERT(cnf != NULL, "avrcp panel cnf wrong");
                 DEBUG_INFO(3,"(d%x) ::avrcp_callback_CT AVRCP_EVENT_PANEL_PRESS %02x %02x",
                         device_id, cnf->operation, btif_get_avrcp_panel_ind(parms)->operation);
-                if (besbt_cfg.mark_some_code_for_fuzz_test)
+                if (bt_host_cfg->mark_some_code_for_fuzz_test)
                 {
                     break; // dont set volume duplicated for fuzz test to avoid mailbox overflow
                 }
@@ -739,25 +868,34 @@ void avrcp_callback_CT(uint8_t device_id, btif_avrcp_channel_t* btif_avrcp,
             break;
 
         case BTIF_AVRCP_OBEX_EVENT_CHANNEL_CONNECTED:
+            avrcp_obex_flag = true;
             break;
 
         case BTIF_AVRCP_OBEX_EVENT_DISCONNECT:
+            avrcp_obex_flag = false;
             break;
 
         case BTIF_AVRCP_OBEX_GET_RSP:
+            break;
+
+        case BTIF_AVRCP_BROWSING_EVENT_CONNECT:
+            avrcp_browsing_flag = true;
+            break;
+        case BTIF_AVRCP_BROWSING_EVENT_DISCONNECT:
+            avrcp_browsing_flag = false;
             break;
     }
 
     if (curr_device->avrcp_conn_flag)
     {
-        btif_avrcp_connect_browsing_channel(&curr_device->remote);
-        btif_avrcp_connect_obex_channel(&curr_device->remote);
+        if (!avrcp_browsing_flag)
+            btif_avrcp_connect_browsing_channel(&curr_device->remote);
+        if (!avrcp_obex_flag)
+            btif_avrcp_connect_obex_channel(&curr_device->remote);
     }
 
-#if defined(IBRT)
-    app_tws_ibrt_profile_callback(device_id, BTIF_APP_AVRCP_PROFILE_ID,
+    app_bt_notify_profile_evt_callback(device_id, BTIF_APP_AVRCP_PROFILE_ID,
                                 (void *)btif_avrcp, (void *)parms,&curr_device->remote);
-#endif
 
 #if defined(IBRT)
     if (event == BTIF_AVRCP_EVENT_CONNECT_MOCK)
@@ -962,8 +1100,8 @@ static void app_bt_a2dp_send_volume_change_handler(int device_id)
 
 #if defined(IBRT)
     if (!curr_device ||
-        (tws_besaud_is_connected() &&
-        (IBRT_SLAVE == app_tws_get_ibrt_role(&curr_device->remote))))
+        (bes_bt_tws_besaud_is_connected() &&
+        (IBRT_SLAVE == bts_bt_sink_conn_get_ibrt_role(&curr_device->remote))))
 #else
     if (!curr_device)
 #endif
@@ -1094,49 +1232,49 @@ static void app_pts_ar_connect_test(const char* param, uint32_t param_len)
 
 static void app_pts_ar_disconnect(const char* param, uint32_t param_len)
 {
-    btif_avrcp_disconnect(app_bt_get_device(BT_SOURCE_DEVICE_ID_1)->avrcp_channel);
+    btif_avrcp_disconnect(app_bt_get_device(BT_DEVICE_ID_1)->avrcp_channel);
 }
 
 static void app_pts_ar_panel_play(const char* param, uint32_t param_len)
 {
-    btif_avrcp_set_panel_key(app_bt_get_device(BT_SOURCE_DEVICE_ID_1)->avrcp_channel,BTIF_AVRCP_POP_PLAY,TRUE);
-    btif_avrcp_set_panel_key(app_bt_get_device(BT_SOURCE_DEVICE_ID_1)->avrcp_channel,BTIF_AVRCP_POP_PLAY,FALSE);
+    btif_avrcp_set_panel_key(app_bt_get_device(BT_DEVICE_ID_1)->avrcp_channel,BTIF_AVRCP_POP_PLAY,TRUE);
+    btif_avrcp_set_panel_key(app_bt_get_device(BT_DEVICE_ID_1)->avrcp_channel,BTIF_AVRCP_POP_PLAY,FALSE);
 }
 
 static void app_pts_ar_panel_pause(const char* param, uint32_t param_len)
 {
-    btif_avrcp_set_panel_key(app_bt_get_device(BT_SOURCE_DEVICE_ID_1)->avrcp_channel,BTIF_AVRCP_POP_PAUSE,TRUE);
-    btif_avrcp_set_panel_key(app_bt_get_device(BT_SOURCE_DEVICE_ID_1)->avrcp_channel,BTIF_AVRCP_POP_PAUSE,FALSE);
+    btif_avrcp_set_panel_key(app_bt_get_device(BT_DEVICE_ID_1)->avrcp_channel,BTIF_AVRCP_POP_PAUSE,TRUE);
+    btif_avrcp_set_panel_key(app_bt_get_device(BT_DEVICE_ID_1)->avrcp_channel,BTIF_AVRCP_POP_PAUSE,FALSE);
 }
 
 static void app_pts_ar_panel_stop(const char* param, uint32_t param_len)
 {
-    btif_avrcp_set_panel_key(app_bt_get_device(BT_SOURCE_DEVICE_ID_1)->avrcp_channel,BTIF_AVRCP_POP_STOP,TRUE);
-    btif_avrcp_set_panel_key(app_bt_get_device(BT_SOURCE_DEVICE_ID_1)->avrcp_channel,BTIF_AVRCP_POP_STOP,FALSE);
+    btif_avrcp_set_panel_key(app_bt_get_device(BT_DEVICE_ID_1)->avrcp_channel,BTIF_AVRCP_POP_STOP,TRUE);
+    btif_avrcp_set_panel_key(app_bt_get_device(BT_DEVICE_ID_1)->avrcp_channel,BTIF_AVRCP_POP_STOP,FALSE);
 }
 
 static void app_pts_ar_panel_forward(const char* param, uint32_t param_le)
 {
-    btif_avrcp_set_panel_key(app_bt_get_device(BT_SOURCE_DEVICE_ID_1)->avrcp_channel,BTIF_AVRCP_POP_FORWARD,TRUE);
-    btif_avrcp_set_panel_key(app_bt_get_device(BT_SOURCE_DEVICE_ID_1)->avrcp_channel,BTIF_AVRCP_POP_FORWARD,FALSE);
+    btif_avrcp_set_panel_key(app_bt_get_device(BT_DEVICE_ID_1)->avrcp_channel,BTIF_AVRCP_POP_FORWARD,TRUE);
+    btif_avrcp_set_panel_key(app_bt_get_device(BT_DEVICE_ID_1)->avrcp_channel,BTIF_AVRCP_POP_FORWARD,FALSE);
 }
 
 static void app_pts_ar_panel_backward(const char* param, uint32_t param_len)
 {
-    btif_avrcp_set_panel_key(app_bt_get_device(BT_SOURCE_DEVICE_ID_1)->avrcp_channel,BTIF_AVRCP_POP_BACKWARD,TRUE);
-    btif_avrcp_set_panel_key(app_bt_get_device(BT_SOURCE_DEVICE_ID_1)->avrcp_channel,BTIF_AVRCP_POP_BACKWARD,FALSE);
+    btif_avrcp_set_panel_key(app_bt_get_device(BT_DEVICE_ID_1)->avrcp_channel,BTIF_AVRCP_POP_BACKWARD,TRUE);
+    btif_avrcp_set_panel_key(app_bt_get_device(BT_DEVICE_ID_1)->avrcp_channel,BTIF_AVRCP_POP_BACKWARD,FALSE);
 }
 
 static void app_pts_ar_volume_up(const char* param, uint32_t param_len)
 {
-    btif_avrcp_set_panel_key(app_bt_get_device(BT_SOURCE_DEVICE_ID_1)->avrcp_channel,BTIF_AVRCP_POP_VOLUME_UP,TRUE);
-    btif_avrcp_set_panel_key(app_bt_get_device(BT_SOURCE_DEVICE_ID_1)->avrcp_channel,BTIF_AVRCP_POP_VOLUME_UP,FALSE);
+    btif_avrcp_set_panel_key(app_bt_get_device(BT_DEVICE_ID_1)->avrcp_channel,BTIF_AVRCP_POP_VOLUME_UP,TRUE);
+    btif_avrcp_set_panel_key(app_bt_get_device(BT_DEVICE_ID_1)->avrcp_channel,BTIF_AVRCP_POP_VOLUME_UP,FALSE);
 }
 
 static void app_pts_ar_volume_down(const char* param, uint32_t param_len)
 {
-    btif_avrcp_set_panel_key(app_bt_get_device(BT_SOURCE_DEVICE_ID_1)->avrcp_channel,BTIF_AVRCP_POP_VOLUME_DOWN,TRUE);
-    btif_avrcp_set_panel_key(app_bt_get_device(BT_SOURCE_DEVICE_ID_1)->avrcp_channel,BTIF_AVRCP_POP_VOLUME_DOWN,FALSE);
+    btif_avrcp_set_panel_key(app_bt_get_device(BT_DEVICE_ID_1)->avrcp_channel,BTIF_AVRCP_POP_VOLUME_DOWN,TRUE);
+    btif_avrcp_set_panel_key(app_bt_get_device(BT_DEVICE_ID_1)->avrcp_channel,BTIF_AVRCP_POP_VOLUME_DOWN,FALSE);
 }
 
 static void app_pts_avrcp_play_test(const char* param, uint32_t param_len)
@@ -1299,7 +1437,7 @@ void avrcp_init(void)
         curr_device->avrcp_reconnect_timer = osTimerNew(app_avrcp_reconnect_timeout_timer_callback, osTimerOnce, curr_device, &timerattr);
         if (curr_device->avrcp_reconnect_timer == NULL)
         {
-            TRACE(0, "avrcp reconnect timer %d create fail!", i);
+            DEBUG_INFO(0, "avrcp reconnect timer %d create fail!", i);
         }
         #endif
 
@@ -1309,12 +1447,12 @@ void avrcp_init(void)
             osTimerNew(app_avrcp_play_status_wait_timer_callback, osTimerOnce, curr_device, &timerattrb);
         if (curr_device->avrcp_pause_play_quick_switch_filter_timer == NULL)
         {
-            TRACE(0, "avrcp pause play quick switch filter timer %d create fail!", i);
+            DEBUG_INFO(0, "avrcp pause play quick switch filter timer %d create fail!", i);
         }
 
         if (curr_device->avrcp_play_status_wait_timer == NULL)
         {
-            TRACE(0, "avrcp play status wait timer %d create fail!", i);
+            DEBUG_INFO(0, "avrcp play status wait timer %d create fail!", i);
         }
     }
 

@@ -243,7 +243,7 @@ __STATIC void hrps_pack_meas(uint8_t *p_buf, const hrs_hr_meas_t *p_meas)
 
     if (p_buf > p_buf_end)
     {
-        TRACE(0, "%s error!", __func__);
+        DEBUG_INFO(0, "%s error!", __func__);
     }
 }
 
@@ -303,7 +303,7 @@ uint16_t ble_hrps_meas_send(uint32_t conidx_bf, const hrs_hr_meas_t* p_meas)
 __STATIC int app_ble_hrp_server_callback(gatt_svc_t *svc, gatt_server_event_t event, gatt_server_callback_param_t param)
 {
     uint8_t conidx = GAP_INVALID_CONIDX;
-    TRACE(0, "%s event=%d", __func__, event);
+    DEBUG_INFO(0, "%s event=%d", __func__, event);
 
     if (p_hrps_env == NULL)
     {
@@ -319,11 +319,11 @@ __STATIC int app_ble_hrp_server_callback(gatt_svc_t *svc, gatt_server_event_t ev
             if (p->character == g_ble_hr_sensor_location)
             {
                 uint8_t sensor_loc = p_hrps_env->sensor_loc;
-                gatts_write_read_rsp_data(p->ctx, &sensor_loc, sizeof(uint8_t));
+                gatts_send_read_rsp(p->conn->connhdl, p->token, 0, &sensor_loc, sizeof(uint8_t));
             }
             else
             {
-                TRACE(0, "%s read error char", __func__);
+                DEBUG_INFO(0, "%s read error char", __func__);
                 p->rsp_error_code = ATT_ERROR_ATTRIBUTE_NOT_FOUND;
             }
             return (p->rsp_error_code == ATT_ERROR_NO_ERROR ? true : false);
@@ -336,11 +336,11 @@ __STATIC int app_ble_hrp_server_callback(gatt_svc_t *svc, gatt_server_event_t ev
             if ((uint8_t *)p->desc_attr->attr_data == g_ble_hr_measurement_cccd)
             {
                 uint16_t config = (p_hrps_env->hr_meas_ntf[conidx] & ~HRP_PRF_CFG_PERFORMED_OK);
-                gatts_write_read_rsp_data(p->ctx, (uint8_t *)&config, sizeof(uint16_t));
+                gatts_send_read_rsp(p->conn->connhdl, p->token, 0, (uint8_t *)&config, sizeof(uint16_t));
             }
             else
             {
-                TRACE(0, "%s read error desc", __func__);
+                DEBUG_INFO(0, "%s read error desc", __func__);
                 p->rsp_error_code = ATT_ERROR_ATTRIBUTE_NOT_FOUND;
             }
             return (p->rsp_error_code == ATT_ERROR_NO_ERROR ? true : false);
@@ -372,7 +372,7 @@ __STATIC int app_ble_hrp_server_callback(gatt_svc_t *svc, gatt_server_event_t ev
                 else
                 {
                     // Allowed to send Application Error if value inconvenient
-                    TRACE(0, "%s not suport", __func__);
+                    DEBUG_INFO(0, "%s not suport", __func__);
                     p->rsp_error_code = ATT_ERROR_WR_NOT_PERMITTED;
                 }
             }
@@ -380,7 +380,7 @@ __STATIC int app_ble_hrp_server_callback(gatt_svc_t *svc, gatt_server_event_t ev
             {
                 p->rsp_error_code = ATT_ERROR_WR_NOT_PERMITTED;
             }
-            gatts_send_write_rsp(p->ctx, p->rsp_error_code);
+            gatts_send_write_rsp(p->conn->connhdl, p->token, p->rsp_error_code);
             return (p->rsp_error_code == ATT_ERROR_NO_ERROR ? true : false);
         }
         case GATT_SERV_EVENT_DESC_WRITE:
@@ -407,7 +407,7 @@ __STATIC int app_ble_hrp_server_callback(gatt_svc_t *svc, gatt_server_event_t ev
             {
                 p->rsp_error_code = ATT_ERROR_WR_NOT_PERMITTED;
             }
-            gatts_send_write_rsp(p->ctx, p->rsp_error_code);
+            gatts_send_write_rsp(p->conn->connhdl, p->token, p->rsp_error_code);
             return (p->rsp_error_code == ATT_ERROR_NO_ERROR ? true : false);
         }
         case GATT_SERV_EVENT_NTF_TX_DONE:

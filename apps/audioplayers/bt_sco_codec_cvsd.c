@@ -67,7 +67,7 @@ plc_type_t check_cvsd_mute_pattern(uint8_t *buf, uint32_t len)
 
 int32_t bt_sco_codec_cvsd_init(uint32_t sample_rate)
 {
-    TRACE(0, "[%s] SCO: CVSD...", __func__);
+    AUDIOPLAYERS_TRACE(0, "[%s] SCO: CVSD...", __func__);
 
 #if defined(ENABLE_LPC_PLC)
     // 120 + 120 = 240 bytes
@@ -95,7 +95,7 @@ int32_t bt_sco_codec_cvsd_init(uint32_t sample_rate)
 
 int32_t bt_sco_codec_cvsd_deinit(void)
 {
-    TRACE(0, "[%s] ...", __func__);
+    AUDIOPLAYERS_TRACE(0, "[%s] ...", __func__);
 
 #ifdef SPEECH_RX_PLC_DUMP_DATA
     speech_free(audio_dump_temp_buf);
@@ -115,7 +115,7 @@ int32_t bt_sco_codec_cvsd_deinit(void)
 // cvsd_size = 240, pcm_size = 240
 int32_t bt_sco_codec_cvsd_encoder(uint8_t *cvsd_buf, uint32_t cvsd_size, uint8_t *pcm_buf, uint32_t pcm_size)
 {
-    // TRACE(0, "[%s] cvsd_size: %d, pcm_size: %d", __func__, cvsd_size, pcm_size);
+    // AUDIOPLAYERS_TRACE(0, "[%s] cvsd_size: %d, pcm_size: %d", __func__, cvsd_size, pcm_size);
 
     ASSERT(cvsd_size / CVSD_PACKET_SIZE == pcm_size / CVSD_PCM_SIZE,
         "[%s] cvsd_size = %d, pcm_size = %d", __func__, cvsd_size, pcm_size);
@@ -132,7 +132,7 @@ int32_t bt_sco_codec_cvsd_encoder(uint8_t *cvsd_buf, uint32_t cvsd_size, uint8_t
 extern uint32_t btdrv_syn_get_curr_ticks(void);
 int32_t bt_sco_codec_cvsd_decoder(uint8_t *cvsd_buf, uint32_t cvsd_size, uint8_t *pcm_buf, uint32_t pcm_size)
 {
-    // TRACE(0, "[%s] cvsd_size: %d, pcm_size: %d", __func__, cvsd_size, pcm_size);
+    // AUDIOPLAYERS_TRACE(0, "[%s] cvsd_size: %d, pcm_size: %d", __func__, cvsd_size, pcm_size);
 
     ASSERT(cvsd_size / CVSD_PACKET_SIZE == pcm_size / CVSD_PCM_SIZE,
         "[%s] cvsd_size = %d, pcm_size = %d", __func__, cvsd_size, pcm_size);
@@ -144,7 +144,7 @@ int32_t bt_sco_codec_cvsd_decoder(uint8_t *cvsd_buf, uint32_t cvsd_size, uint8_t
         memcpy(cvsd_buf, cvsd_buf_all, CVSD_PACKET_SIZE);
         memcpy(cvsd_buf_all, &cvsd_buf_all[CVSD_PACKET_SIZE], CVSD_OFFSET_BYTES);
 
-        //DUMP16("0x%x, ", cvsd_buf, CVSD_PACKET_SIZE / 2);
+        //AUDIOPLAYERS_DUMP16("0x%x, ", cvsd_buf, CVSD_PACKET_SIZE / 2);
 
 #ifdef SPEECH_RX_PLC_DUMP_DATA
         audio_dump_add_channel_data(2, (short *)cvsd_buf, CVSD_PACKET_SIZE / 2);
@@ -170,10 +170,10 @@ do_plc:
             audio_dump_add_channel_data(0, (short *)pcm_buf, CVSD_PACKET_SIZE / 2);
 #endif
         } else {
-            //TRACE(1,"PLC bad frame, plc type: %d, curr clk=%x, bt_clk=%x", plc_type, btdrv_syn_get_curr_ticks(), bt_syn_get_curr_ticks(conhdl));
-            TRACE(1,"PLC bad frame, plc type: %d, curr clk=%x", plc_type, btdrv_syn_get_curr_ticks());
+            //AUDIOPLAYERS_TRACE(1,"PLC bad frame, plc type: %d, curr clk=%x, bt_clk=%x", plc_type, btdrv_syn_get_curr_ticks(), bt_syn_get_curr_ticks(conhdl));
+            AUDIOPLAYERS_TRACE(1,"PLC bad frame, plc type: %d, curr clk=%x", plc_type, btdrv_syn_get_curr_ticks());
 #if defined(PLC_DEBUG_PRINT_DATA)
-            DUMP16("0x%x, ", cvsd_buf, CVSD_PACKET_SIZE / 2);
+            AUDIOPLAYERS_DUMP16("0x%x, ", cvsd_buf, CVSD_PACKET_SIZE / 2);
 #endif
             lpc_plc_generate(plc_st, (int16_t *)pcm_buf, NULL);
 #ifdef SPEECH_RX_PLC_DUMP_DATA
@@ -206,7 +206,7 @@ do_plc:
     return 0;
 }
 
-bt_sco_codec_t bt_sco_codec_cvsd = {
+const bt_sco_codec_t bt_sco_codec_cvsd = {
     .init       = bt_sco_codec_cvsd_init,
     .deinit     = bt_sco_codec_cvsd_deinit,
     .encoder    = bt_sco_codec_cvsd_encoder,

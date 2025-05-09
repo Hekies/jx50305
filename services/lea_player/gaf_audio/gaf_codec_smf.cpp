@@ -90,12 +90,12 @@ typedef struct{
 static void* lc3_alloc(unsigned size){
     uint8_t *data=0;
     app_audio_mempool_get_buff(&data, size);
-    dbgTestPXL("%p,%d",data,size);
+    LEA_PLAYER_TRACE(0,"%p,%d",data,size);
     return data;
 }
 
 static void lc3_free(void* data){
-    dbgTestPXL("%p",data);
+    LEA_PLAYER_TRACE(0,"%p",data);
     return ;
 }
 
@@ -162,7 +162,7 @@ static bool decoder_media_init(app_aob_smf_t *ctx,void* param){
     
     switch(fcc64(ctx->codec)){
     case fcc64("lc3"):{
-        LOG_D("[LC3]decode");
+        LEA_PLAYER_TRACE(0,"[LC3]decode");
         auto lc3 = (smf_lc3_dec_open_param_t*)param;
         lc3->plcMeth    = SMF_LC3_PLCMODE_ADVANCED;
         lc3->epmode     = SMF_LC3_EPMODE_OFF;
@@ -170,7 +170,7 @@ static bool decoder_media_init(app_aob_smf_t *ctx,void* param){
         break;
     }
     default:
-        dbgErrPXL("unknown codec:%s",ctx->codec);
+        AUDIOPLAYERS_TRACE(0,"unknown codec:%s",ctx->codec);
         break;
     }
 
@@ -188,7 +188,7 @@ static void decoder_stream_init(app_aob_smf_t *ctx){
     dbgTestPPL(ctx);
     //overlay load by smf
     //app_overlay_select(ctx->overlay);
-    LOG_I("%s", __FUNCTION__);
+    LEA_PLAYER_TRACE(0,"%s", __FUNCTION__);
     //AOB_CALCULATE_CODEC_MIPS
     //memset(&aob_decode_time_info, 0, sizeof(aob_codec_time_info_t));
     //
@@ -200,7 +200,7 @@ static void decoder_stream_init(app_aob_smf_t *ctx){
     auto hd = smf_create_decoder(ctx->codec);
 #ifdef GAF_DSP
     if(!smf_set(hd,smf::Hash("Wait"),(void*)FIFO_MODE))
-    dbgTestPXL("smf set fifo_mode error");
+    LEA_PLAYER_TRACE(0,"smf set fifo_mode error");
 #endif
     returnIfErrC0(!hd);
     ctx->handle = hd;
@@ -247,7 +247,7 @@ static void decoder_buf_init(void* _pStreamEnv, uint8_t alg_context_cnt)
 
 static void decoder_init(void* _pStreamEnv, uint8_t alg_context_cnt)
 {
-    LOG_D("%s", __func__);
+    LEA_PLAYER_TRACE(0,"%s", __func__);
     dbgTestPL();
     GAF_AUDIO_STREAM_ENV_T* pStreamEnv = (GAF_AUDIO_STREAM_ENV_T *)_pStreamEnv;
     for (uint8_t i = 0; i < alg_context_cnt; i++) {
@@ -258,7 +258,7 @@ static void decoder_init(void* _pStreamEnv, uint8_t alg_context_cnt)
         ctx_init(ctx);
         decoder_stream_init(ctx);
     }
-    LOG_D("%s end", __func__);
+    LEA_PLAYER_TRACE(0,"%s end", __func__);
 }
 
 static void decoder_deinit(void)
@@ -266,14 +266,14 @@ static void decoder_deinit(void)
     dbgTestPL();
     app_overlay_unloadall();
 
-    LOG_D("%s", __FUNCTION__);
+    LEA_PLAYER_TRACE(0,"%s", __FUNCTION__);
 }
 
 static int decode(bool isPLC, uint32_t inputDataLength, void* input,
     gaf_codec_algorithm_context_t *algo_context, void* output)
 {
     app_aob_smf_t* ctx = (app_aob_smf_t*)&algo_context->lc3_codec_context.lc3_dec_info;
-    //dbgTestPXL("%d->%d",inputDataLength,ctx->pcm_frame_size);
+    //LEA_PLAYER_TRACE(0,"%d->%d",inputDataLength,ctx->pcm_frame_size);
     void* hd = ctx->handle;
     returnIfErrC(-1,!hd);
     smf_frame_t ifrm;
@@ -331,14 +331,14 @@ static bool encoder_media_init(app_aob_smf_t *ctx,void* param){
         
     switch(fcc64(ctx->codec)){
     case fcc64("lc3"):{
-        LOG_I("[lc3]encoder");
+        LEA_PLAYER_TRACE(0,"[lc3]encoder");
         auto lc3 = (smf_lc3_enc_open_param_t*)param;
         lc3->epmode     = SMF_LC3_EPMODE_OFF;
         lc3->hrmode     = false;
         break;
     }
     default:
-        dbgErrPXL("unknown codec:%s",ctx->codec);
+        AUDIOPLAYERS_TRACE(0,"unknown codec:%s",ctx->codec);
         break;
     }
     
@@ -357,7 +357,7 @@ static void encoder_stream_init(app_aob_smf_t *ctx)
     dbgTestPPL(ctx);    
     //overlay load by smf
     //app_overlay_select(ctx->overlay);
-    LOG_I("%s", __FUNCTION__);
+    LEA_PLAYER_TRACE(0,"%s", __FUNCTION__);
     //AOB_CALCULATE_CODEC_MIPS
     //memset(&aob_decode_time_info, 0, sizeof(aob_codec_time_info_t));
     if(ctx->handle){
@@ -368,7 +368,7 @@ static void encoder_stream_init(app_aob_smf_t *ctx)
     auto hd = smf_create_encoder(ctx->codec);
 #ifdef GAF_DSP
     if(!smf_set(hd,smf::Hash("Wait"),(void*)FIFO_MODE))
-    dbgTestPXL("smf set fifo_mode error");
+    LEA_PLAYER_TRACE(0,"smf set fifo_mode error");
 #endif
     returnIfErrC0(!hd);
     ctx->handle = hd;
@@ -428,7 +428,7 @@ static void encoder_init(void* _pStreamEnv)
 {
     dbgTestPL();
     //Capture should always be less than 1
-    LOG_D("%s", __func__);
+    LEA_PLAYER_TRACE(0,"%s", __func__);
     
     GAF_AUDIO_STREAM_ENV_T* pStreamEnv = (GAF_AUDIO_STREAM_ENV_T *)_pStreamEnv;
     int i=0;
@@ -438,13 +438,13 @@ static void encoder_init(void* _pStreamEnv)
     ctx->info = &pStreamEnv->stream_info.captureInfo;
     ctx_init(ctx);
     encoder_stream_init(ctx);
-    LOG_D("%s end", __func__);
+    LEA_PLAYER_TRACE(0,"%s end", __func__);
 
 }
 
 static void encoder_deinit(void* _pStreamEnv)
 {
-    LOG_D("%s", __FUNCTION__);
+    LEA_PLAYER_TRACE(0,"%s", __FUNCTION__);
     GAF_AUDIO_STREAM_ENV_T* pStreamEnv = (GAF_AUDIO_STREAM_ENV_T *)_pStreamEnv;
     int i = 0;
     app_aob_smf_t* ctx = (app_aob_smf_t*)pStreamEnv->stream_context.codec_alg_context[i].lc3_codec_context.lc3_enc_info;
@@ -460,7 +460,7 @@ static void encode(void* pStreamEnv, uint32_t timeStamp,
     returnIfErrC0(!inputDataLength);
     app_aob_smf_t* ctx = (app_aob_smf_t*)algo_context->lc3_codec_context.lc3_enc_info;    
     ctx->vlc_frame_size = ctx->info->encoded_frame_size*ctx->info->num_channels;    
-    //dbgTestPXL("%u->%u[%ums]%ums",inputDataLength,ctx->vlc_frame_size,TICKS_TO_MS(hal_sys_timer_get()),timeStamp/1000);
+    //LEA_PLAYER_TRACE(0,"%u->%u[%ums]%ums",inputDataLength,ctx->vlc_frame_size,TICKS_TO_MS(hal_sys_timer_get()),timeStamp/1000);
     void* hd = ctx->handle;
     returnIfErrC0(!hd);
 
@@ -485,7 +485,7 @@ static void encode(void* pStreamEnv, uint32_t timeStamp,
         smf_print_error(hd);
     }
     //
-    //dbgTestPXL("%d,%d,%p",inputDataLength,ofrm.size,ofrm.buff);
+    //LEA_PLAYER_TRACE(0,"%d,%d,%p",inputDataLength,ofrm.size,ofrm.buff);
     if(cbsend){
         cbsend(pStreamEnv,ofrm.buff,ofrm.size,timeStamp);
     }
@@ -509,7 +509,7 @@ static const GAF_AUDIO_ENCODER_FUNC_LIST_T gaf_audio_smf_encoder_func_list =
 //++enable lc3 with smf
 EXTERNC void gaf_audio_lc3_update_codec_func_list(void* _pStreamEnv)
 {
-    LOG_I("[LC3]");
+    LEA_PLAYER_TRACE(0,"[LC3]");
     smf_init();
     smf_lc3_decoder_register();
     smf_lc3_encoder_register();

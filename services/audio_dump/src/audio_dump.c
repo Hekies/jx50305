@@ -88,7 +88,7 @@ void audio_dump_clear_up(void)
 
 void audio_dump_init(int frame_len, int sample_bytes, int channel_num)
 {
-    TRACE(2, "%s frame_len:%d, sample_bytes:%d, channel_num:%d", __func__, frame_len, sample_bytes, channel_num);
+    AUDIO_DUMP_TRACE(2, "%s frame_len:%d, sample_bytes:%d, channel_num:%d", __func__, frame_len, sample_bytes, channel_num);
 
      ASSERT(frame_len*channel_num*sample_bytes <= AUDIO_DUMP_MAX_DATA_SIZE,
            "[%s] dump data size is too large! Enlarge free RAM", __func__);
@@ -353,7 +353,7 @@ void data_dump_run(uint32_t ch, const char *str, void *data_buf, uint32_t data_l
 
     ASSERT(len < DATA_DUMP_BUF_SIZE, "[%s] len(%d) > DATA_DUMP_BUF_SIZE", __func__, len);
 
-    // TRACE(5,"[%s] %d, %d, %d, %d", __func__, strlen(str), sizeof(uint32_t), data_len, len);
+    // AUDIO_DUMP_TRACE(5,"[%s] %d, %d, %d, %d", __func__, strlen(str), sizeof(uint32_t), data_len, len);
     AUDIO_DEBUG_DUMP(buf_ptr, len);
 }
 #else // AUDIO_DEBUG

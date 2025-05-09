@@ -201,5 +201,5 @@ void mcu_init_encode_data_queue(void);
 }
 #endif
 
-#endif	// __VOICE_SBC_H__
+#endif	// __VOICE_COMPRESSION_H__
 

@@ -884,13 +884,13 @@ void btdrv_set_bdr_ble_txpower(uint8_t txpwr_idx, uint16_t n)
     uint32_t reg;
     if(txpwr_idx > 7)
     {
-        BT_DRV_TRACE(1, "%s txpwr idx err:%d\n", __func__, txpwr_idx);
+        DRIVERS_TRACE(1, "%s txpwr idx err:%d\n", __func__, txpwr_idx);
         return;
     }
 
     if(n > 1023)
     {
-        BT_DRV_TRACE(1, "%s n err:%d\n", __func__, n);
+        DRIVERS_TRACE(1, "%s n err:%d\n", __func__, n);
         return;
     }
 
@@ -923,7 +923,7 @@ static void btdrv_hci_init_sleep_wakeup_param(void)
 
     btdrv_send_cmd(HCI_DBG_SET_WAKEUP_TIME_CMD_OPCODE, sizeof(struct hci_dbg_set_sleep_para_cmd),(const uint8_t *)&sleep_wakeup_param);
     btdrv_delay(1);
-    BT_DRV_TRACE(1, "%s,wait26m cycle=%d,twosc=%d",__func__, wait_26m_cnt, twosc_cnt);
+    DRIVERS_TRACE(1, "%s,wait26m cycle=%d,twosc=%d",__func__, wait_26m_cnt, twosc_cnt);
 }
 
 void btdrv_hci_set_ble_rpl_tx_pwr_conv_tbl(void)
@@ -1069,6 +1069,8 @@ void btdrv_fa_basic_config(btdrv_fa_basic_config_t* p_fa_basic_config)
     }
 
     btdrv_fa_margin_timig_setting(FA_CNT_PKT_US);
+    ble_mtk_mhdt_0_pack_mic_pktlen_setf(1);
+    bt_bes_cntl3_reg_fec_comp_bit_setf(0x0);//DM1
 }
 
 void btdrv_fast_ack_config(void)
@@ -1122,13 +1124,13 @@ static void btdrv_digital_common_config(void)
 
 static void btdrv_ble_modem_config(void)
 {
-    BT_DRV_TRACE(1,"%s",__func__);
+    DRIVERS_TRACE(1,"%s",__func__);
     //add BLE modem config here
 }
 
 static void btdrv_bt_modem_config(void)
 {
-    BT_DRV_TRACE(1,"%s",__func__);
+    DRIVERS_TRACE(1,"%s",__func__);
     //add BT modem config here
 
     besmdm_bw_2m_rc_if_value_setf(0x1000147B);
@@ -1250,7 +1252,7 @@ void bt_drv_bt_tport_type_config(void)
 #endif
     BTDIGITAL_REG(IP_DIAGCNTL_ADDR) = tport_type;
 
-    BT_DRV_TRACE(1,"BT_DRV: tport type=0x%x",tport_type);
+    DRIVERS_TRACE(1,"BT_DRV: tport type=0x%x",tport_type);
 }
 
 void btdrv_config_end(void)
@@ -1262,7 +1264,7 @@ void btdrv_config_end(void)
 
 void btdrv_hciprocess(void)
 {
-    BT_DRV_TRACE(1,"%s", __func__);
+    DRIVERS_TRACE(1,"%s", __func__);
 
     for(uint8_t i=0; i<sizeof(btdrv_cfg_tbl)/sizeof(btdrv_cfg_tbl[0]); i++){
         //BT other config
@@ -1283,7 +1285,7 @@ void btdrv_hciprocess(void)
 
 void btdrv_digital_init(void)
 {
-    BT_DRV_TRACE(1,"%s", __func__);
+    DRIVERS_TRACE(1,"%s", __func__);
 
     btdrv_digital_common_config();
 

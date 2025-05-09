@@ -93,14 +93,15 @@ ccflags-y := \
 	-Iplatform/drivers/uarthci \
 	-Iutils/cqueue \
 	-Iservices/audio_dump/include \
-	-Iservices/multimedia/speech/inc \
-	-Iservices/multimedia/rbcodec/inc \
-	-Iservices/multimedia/audio/process/eq/include \
-	-Iservices/multimedia/audio/process/resample/include \
-	-Iservices/multimedia/audio/process/filters/include \
-	-Iservices/multimedia/audio/process/sbcplc/include \
-	-Iservices/multimedia/audio/process/virtual_surround_process/include \
-	-Iservices/multimedia/fm/inc \
+	-Imultimedia/inc \
+	-Imultimedia/inc/speech/inc \
+	-Imultimedia/rbcodec/inc \
+	-Imultimedia/audio/process/eq/include \
+	-Imultimedia/inc/audio/process/resample/include \
+	-Imultimedia/inc/audio/process/filters/include \
+	-Imultimedia/inc/audio/process/sbcplc/include \
+	-Imultimedia/inc/audio/process/virtual_surround_process/include \
+	-Imultimedia/inc/fm/inc \
 	-Iservices/nv_section/aud_section \
 	-Iservices/nv_section/include \
 	-Iservices/overlay \
@@ -111,12 +112,13 @@ ccflags-y := \
 	-Iapps/audioplayers/a2dp_decoder \
 	-Iutils/list \
 	-Iutils/heap \
+	-Iutils/hsm \
 	-Iplatform/drivers/ana \
 	-Iapps/app_test/apptester \
 	-Iapps/key  \
 	-Iservices/audio_manager/audio_policy/bredr_policy/inc \
 	-Iplatform/drivers/bt \
-	-Iutils/crc32 \
+	-Iutils/crc \
 	-Iservices/ai_voice/audio \
 	-Iservices/ai_voice/protocol/bixbyvoice \
 	-Iservices/ai_voice/protocol/bixbyvoice/bixbyvoice_manager \

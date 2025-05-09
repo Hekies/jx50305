@@ -51,20 +51,20 @@ static void cmns_trace_notify_handler(enum HAL_TRACE_STATE_T state)
     int_lock_global();
 
     if (state == HAL_TRACE_STATE_CRASH_END) {
-        TRACE_IMM(TR_ATTR_NO_TS, " ");
-        TRACE_IMM(TR_ATTR_NO_TS, "------------------------------------------");
-        TRACE_IMM(TR_ATTR_NO_TS, "Start of non-secure application crash dump");
-        TRACE_IMM(TR_ATTR_NO_TS, "------------------------------------------");
-        TRACE_IMM(TR_ATTR_NO_TS, " ");
+        MAIN_TRACE_IMM(TR_ATTR_NO_TS, " ");
+        MAIN_TRACE_IMM(TR_ATTR_NO_TS, "------------------------------------------");
+        MAIN_TRACE_IMM(TR_ATTR_NO_TS, "Start of non-secure application crash dump");
+        MAIN_TRACE_IMM(TR_ATTR_NO_TS, "------------------------------------------");
+        MAIN_TRACE_IMM(TR_ATTR_NO_TS, " ");
 
         hal_trace_crash_dump_callback();
-        TRACE_FLUSH();
+        NORM_LOG_FLUSH();
 
-        TRACE_IMM(0, " ");
-        TRACE_IMM(0, "----------------------------------------");
-        TRACE_IMM(0, "End of non-secure application crash dump");
-        TRACE_IMM(0, "----------------------------------------");
-        TRACE_IMM(0, " ");
+        MAIN_TRACE_IMM(0, " ");
+        MAIN_TRACE_IMM(0, "----------------------------------------");
+        MAIN_TRACE_IMM(0, "End of non-secure application crash dump");
+        MAIN_TRACE_IMM(0, "----------------------------------------");
+        MAIN_TRACE_IMM(0, " ");
     }
 
 #if !(defined(ROM_BUILD) || defined(PROGRAMMER))
@@ -76,8 +76,8 @@ static void cmns_trace_notify_handler(enum HAL_TRACE_STATE_T state)
 
 static void cmns_trace_output_handler(const unsigned char *buf, unsigned int len)
 {
-    TRACE_OUTPUT(buf, len);
-    TRACE_FLUSH();
+    NORM_LOG_RAW_OUTPUT(buf, len);
+    NORM_LOG_FLUSH();
 }
 
 void cmns_trace_init()

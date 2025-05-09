@@ -40,9 +40,11 @@
 #include "audio_codec_api.h"
 #include "app_trace_rx.h"
 #include "besbt.h"
+#ifdef SDK_WITH_USER_PROGRAM
 #include "app_user.h"
 
 extern userdata_record_type_t user_data;
+#endif
 #define APP_FACT_CPU_WAKE_LOCK              HAL_CPU_WAKE_LOCK_USER_3
 
 typedef struct
@@ -111,7 +113,7 @@ static void app_factorymode_bt_inquiry_buff_update(void)
     ret = nvrec_dev_get_dongleaddr(&flsh_dongle_addr);
     if(0 == ret) {
         memcpy((void *)&inquiry_buff[1],(void *)flsh_dongle_addr.address,BTIF_BD_ADDR_SIZE);
-        DUMP8("0x%02x ", &inquiry_buff[2], BTIF_BD_ADDR_SIZE);
+        FACTORY_DUMP8("0x%02x ", &inquiry_buff[2], BTIF_BD_ADDR_SIZE);
     }
 }
 
@@ -121,23 +123,23 @@ void app_factorymode_CmgrCallback(btif_cmgr_handler_t *cHandler,
                               cmgr_event_t    Event,
                               bt_status_t     Status)
 {
-    APP_FACTORY_TRACE(4,"%s cHandler:%p Event:%d status:%d", __func__, cHandler, Event, Status);
+    FACTORY_TRACE(4,"%s cHandler:%p Event:%d status:%d", __func__, cHandler, Event, Status);
     if (Event == BTIF_CMEVENT_DATA_LINK_CON_CNF){
         if (Status == BT_STS_SUCCESS){
-            APP_FACTORY_TRACE(0,"connect ok");
+            FACTORY_TRACE(0,"connect ok");
             app_factorymode_result_set(true);
             btif_cmgr_remove_data_link((bt_bdaddr_t *)(inquiry_buff+1));
         }else{
-            APP_FACTORY_TRACE(0,"connect failed");
+            FACTORY_TRACE(0,"connect failed");
             app_factorymode_result_set(false);
         }
     }
 
     if (Event == BTIF_CMEVENT_DATA_LINK_DIS){
         if (Status == BT_STS_SUCCESS){
-            APP_FACTORY_TRACE(0,"disconnect ok");
+            FACTORY_TRACE(0,"disconnect ok");
         }else{
-            APP_FACTORY_TRACE(0,"disconnect failed");
+            FACTORY_TRACE(0,"disconnect failed");
         }
     }
 }
@@ -147,13 +149,13 @@ static void app_factorymode_bt_InquiryResult_add(void)
 {
 #if defined(BT_BUILD_WITH_CUSTOMER_HOST) || defined(BLE_ONLY_ENABLED)
 #else // bes classic bt is disabled
-    U8 len = 15;
+    POSSIBLY_UNUSED U8 len = 15;
     bool rssi = false, extended  = false;
     U8* parm = (U8*)inquiry_buff;
 
     /* Found one or more devices. Report to clients */
-    APP_FACTORY_TRACE(4,"%s len:%d rssi:%d extended:%d", __func__, len, rssi, extended);
-    DUMP8("0x%02x ", parm, len);
+    FACTORY_TRACE(4,"%s len:%d rssi:%d extended:%d", __func__, len, rssi, extended);
+    FACTORY_DUMP8("0x%02x ", parm, len);
     btif_me_inquiry_result_setup(parm, rssi, extended);
 #endif
 }
@@ -162,11 +164,11 @@ void app_factorymode_bt_create_connect(void)
 {
 #if defined(BT_BUILD_WITH_CUSTOMER_HOST) || defined(BLE_ONLY_ENABLED)
 #else // bes classic bt is disabled
-    bt_status_t status;
+    POSSIBLY_UNUSED bt_status_t status;
     bt_bdaddr_t *bdAddr = (bt_bdaddr_t *)(inquiry_buff+1);
 
-    status = btif_cmgr_create_data_link(NULL, bdAddr);
-    APP_FACTORY_TRACE(2,"%s:%d", __func__, status);
+    status = bt_adapter_connect_acl(bdAddr);
+    FACTORY_TRACE(2,"%s:%d", __func__, status);
 #endif
 }
 
@@ -191,11 +193,13 @@ void app_factorymode_bt_xtalrangetest(APP_KEY_STATUS *status, void *param)
 {
     dev_addr_name devinfo;
     uint32_t fcap = 0;
-    APP_FACTORY_TRACE(1,"%s",__func__);
+    FACTORY_TRACE(1,"%s",__func__);
     app_wdt_close();
     hal_cpu_wake_lock(APP_FACT_CPU_WAKE_LOCK);
+#if defined(APP_10_SECOND_TIMER_EN)
     app_stop_10_second_timer(APP_PAIR_TIMER_ID);
     app_stop_10_second_timer(APP_POWEROFF_TIMER_ID);
+#endif
     if (!bt_error_check_timer_id){
         bt_error_check_timer_id = osTimerCreate(osTimer(bt_error_check_timer), osTimerPeriodic, NULL);
     }
@@ -223,17 +227,18 @@ void app_factorymode_bt_xtalrangetest(APP_KEY_STATUS *status, void *param)
     while(1){
         btdrv_rf_init_xtal_fcap(fcap%XTAL_FCAP_RANGE);
         osDelay(300);
-        TRACE(2,"xtal tune:%d", fcap%XTAL_FCAP_RANGE);
+        FACTORY_TRACE(2,"xtal tune:%d", fcap%XTAL_FCAP_RANGE);
         fcap++;
     }
 }
 
+#ifdef SDK_WITH_USER_PROGRAM
 void app_factorymode_bt_xtal_fcap(void)
 {
     user_data.factory_xtal_fcap_flag=false;
     app_user_flash_refresh();
     dev_addr_name devinfo;
-    APP_FACTORY_TRACE(1,"%s",__func__);
+    FACTORY_TRACE(1,"%s",__func__);
     app_wdt_close();
     hal_cpu_wake_lock(APP_FACT_CPU_WAKE_LOCK);
     app_stop_10_second_timer(APP_PAIR_TIMER_ID);
@@ -263,17 +268,19 @@ void app_factorymode_bt_xtal_fcap(void)
     btdrv_write_localinfo((char *)devinfo.localname, strlen(devinfo.localname) + 1, devinfo.btd_addr);
     btdrv_vco_test_start(39);
 }
-
+#endif
 void app_factorymode_bt_signalingtest(APP_KEY_STATUS *status, void *param)
 {
     dev_addr_name devinfo;
-    APP_FACTORY_TRACE(1,"%s",__func__);
+    FACTORY_TRACE(1,"%s",__func__);
     app_wdt_close();
 #ifndef BT_SIGNALTEST_SLEEP_EN
     hal_cpu_wake_lock(APP_FACT_CPU_WAKE_LOCK);
 #endif
+#if defined(APP_10_SECOND_TIMER_EN)
     app_stop_10_second_timer(APP_PAIR_TIMER_ID);
     app_stop_10_second_timer(APP_POWEROFF_TIMER_ID);
+#endif
     if (!bt_error_check_timer_id){
         bt_error_check_timer_id = osTimerCreate(osTimer(bt_error_check_timer), osTimerPeriodic, NULL);
     }
@@ -322,7 +329,7 @@ void app_factorymode_bt_signalingtest(APP_KEY_STATUS *status, void *param)
 static uint8_t test_end_timer_argument = TEST_ERROR_TYPE;
 static void app_bt_start_nonsignalingtest_end_timer(uint32_t timeout, uint8_t timer_type)
 {
-    APP_FACTORY_TRACE(1,"app factory: timeout =%d", timeout);
+    FACTORY_TRACE(1,"app factory: timeout =%d", timeout);
 
     do{
         if(timeout < 2000)
@@ -370,7 +377,7 @@ static void app_bt_nonsignalingtest_end_timer_handler(void const *param)
 
 static bool app_le_test_end_hander(uint8_t status, uint16_t nb_packet_received)
 {
-    APP_FACTORY_TRACE(0, "APP factory:LE test end, status=%d, packet_received =%d", status, nb_packet_received);
+    FACTORY_TRACE(0, "APP factory:LE test end, status=%d, packet_received =%d", status, nb_packet_received);
     nv_record_update_factory_le_rx_test_result((status == 0), nb_packet_received);
 
     //if you want to reconnect mobile,|HAL_SW_BOOTMODE_TEST_NORMAL_MODE
@@ -394,7 +401,7 @@ static bool app_bt_nonsignaling_test_end_hander(uint8_t status, uint16_t nb_pack
         {
            break;
         }
-        APP_FACTORY_TRACE(0, "APP factory:BT non-singnalint test end, status=0x%x, packet_received =%d,hec error =%d, crc error=%d",
+        FACTORY_TRACE(0, "APP factory:BT non-singnalint test end, status=0x%x, packet_received =%d,hec error =%d, crc error=%d",
             status, nb_packet_received, hec_nb, crc_nb);
 
         nv_record_update_factory_bt_nonsignaling_test_result((status == NONSIGNALING_TEST_OK), nb_packet_received, hec_nb, crc_nb);
@@ -423,7 +430,7 @@ void app_factory_enter_le_rx_test_v2(int timeout, int remote_tx_nb, int rx_chann
 {
     do{
 
-        APP_FACTORY_TRACE(0, "APP Factory:LERX test to=%d, remote_tx_nb=%d, rx_channel=%d, phy=%d,mod id=%d",
+        FACTORY_TRACE(0, "APP Factory:LERX test to=%d, remote_tx_nb=%d, rx_channel=%d, phy=%d,mod id=%d",
                     timeout, remote_tx_nb, rx_channel, phy, mod_idx);
         nv_record_update_factory_le_rx_test_env(timeout, remote_tx_nb,
                     NV_LE_NONSIGNALING_RX_MODE, rx_channel, phy, mod_idx);
@@ -449,7 +456,7 @@ void app_factory_enter_le_tx_test_v2(int timeout, int tx_channel, int data_len, 
             break;
         }
 #endif
-        APP_FACTORY_TRACE(0, "APP Factory:LETX test to=%d, tx_channel=%d, data len=%d, payl_type=%d, phy=%d", timeout,
+        FACTORY_TRACE(0, "APP Factory:LETX test to=%d, tx_channel=%d, data len=%d, payl_type=%d, phy=%d", timeout,
             tx_channel, data_len, pkt_payload, phy);
 
         nv_record_update_factory_le_tx_test_env(timeout, NV_LE_NONSIGNALING_TX_MODE, tx_channel, data_len, pkt_payload, phy);
@@ -477,7 +484,7 @@ bool app_factory_read_le_test_result(uint16_t *test_result, uint16_t * remote_tx
         * remote_tx_nb = tx_packet_nb_temp;
     }
 
-    APP_FACTORY_TRACE(0, "APP Factory: read LE rx test done=%d, received nb=%d, remote tx nb=%d",
+    FACTORY_TRACE(0, "APP Factory: read LE rx test done=%d, received nb=%d, remote tx nb=%d",
         test_done, result_temp, tx_packet_nb_temp);
 
     if(test_done)
@@ -500,7 +507,7 @@ bool app_factory_read_bt_nonsign_test_result(void)
     uint16_t crc_error_nb = 0;
     nv_record_factory_get_bt_nonsignalint_rx_test_result(&test_done, &result_temp, &hec_error_nb, &crc_error_nb);
 
-    APP_FACTORY_TRACE(0, "APP Factory: BT rx test done=%d, recv nb=%d, hec nb=%d, crc nb=%d",
+    FACTORY_TRACE(0, "APP Factory: BT rx test done=%d, recv nb=%d, hec nb=%d, crc nb=%d",
         test_done, result_temp, hec_error_nb, crc_error_nb);
 
     if(test_done)
@@ -517,7 +524,7 @@ void app_factory_enter_tx_single_tone_test(uint8_t channel)
 
     do{
 
-        APP_FACTORY_TRACE(1, "APP Factory: BT tx single tone: %d \n", channel);
+        FACTORY_TRACE(1, "APP Factory: BT tx single tone: %d \n", channel);
         nv_record_update_factory_tx_single_tone_env(channel);
         app_enter_non_signalingtest_mode();
 
@@ -621,7 +628,7 @@ void app_factory_tota_nonsignalingtest_handler(void)
             break;
 
         default:
-            APP_FACTORY_TRACE(1,"app fatorty:error type, test type=0x%x", test_type);
+            FACTORY_TRACE(1,"app fatorty:error type, test type=0x%x", test_type);
             break;
     }
 
@@ -632,18 +639,21 @@ void app_factory_tota_nonsignalingtest_handler(void)
 int app_battery_stop(void);
 void app_factorymode_bt_nosignalingtest(APP_KEY_STATUS *status, void *param)
 {
+#ifdef SDK_WITH_USER_PROGRAM
     if(user_data.factory_xtal_fcap_flag)
     {
         app_factorymode_bt_xtal_fcap();
         return;
     }
-    
+#endif
     dev_addr_name devinfo;
-    APP_FACTORY_TRACE(1,"%s",__func__);
+    FACTORY_TRACE(1,"%s",__func__);
     app_wdt_close();
     hal_cpu_wake_lock(APP_FACT_CPU_WAKE_LOCK);
+#if defined(APP_10_SECOND_TIMER_EN)
     app_stop_10_second_timer(APP_PAIR_TIMER_ID);
     app_stop_10_second_timer(APP_POWEROFF_TIMER_ID);
+#endif
     app_status_indication_set(APP_STATUS_INDICATION_TESTMODE1);
     if (!bt_error_check_timer_id){
         bt_error_check_timer_id = osTimerCreate(osTimer(bt_error_check_timer), osTimerPeriodic, NULL);
@@ -681,9 +691,11 @@ extern "C" void btdrv_uart_bridge_btc(void);
 
 void app_factorymode_btc_only_mode(APP_KEY_STATUS *status, void *param)
 {
-    APP_FACTORY_TRACE(1,"%s",__func__);
+    FACTORY_TRACE(1,"%s",__func__);
+#if defined(APP_10_SECOND_TIMER_EN)
     app_stop_10_second_timer(APP_PAIR_TIMER_ID);
     app_stop_10_second_timer(APP_POWEROFF_TIMER_ID);
+#endif
     app_status_indication_set(APP_STATUS_INDICATION_TESTMODE1);
     if (!bt_error_check_timer_id){
         bt_error_check_timer_id = osTimerCreate(osTimer(bt_error_check_timer), osTimerPeriodic, NULL);
@@ -704,9 +716,9 @@ int app_factorymode_bt_xtalcalib_proc(void)
     uint32_t capval = 0x80;
     int nRet;
 
-    APP_FACTORY_TRACE(1,"%s",__func__);
+    FACTORY_TRACE(1,"%s",__func__);
     hal_cpu_wake_lock(APP_FACT_CPU_WAKE_LOCK);
-    APP_FACTORY_TRACE(1,"calib default, capval:%d", capval);
+    FACTORY_TRACE(1,"calib default, capval:%d", capval);
     btdrv_hciopen();
     btdrv_ins_patch_test_init();
     btdrv_hci_reset();
@@ -715,7 +727,7 @@ int app_factorymode_bt_xtalcalib_proc(void)
     bt_drv_calib_open();
     nRet = bt_drv_calib_result_porc(&capval);
     bt_drv_calib_close();
-    TRACE(2,"!!!!!!!!!!!!!!!!!!!!!!!!!!!calib ret:%d, capval:%d", nRet, capval);
+    FACTORY_TRACE(2,"!!!!!!!!!!!!!!!!!!!!!!!!!!!calib ret:%d, capval:%d", nRet, capval);
     if (!nRet)
         nvrec_dev_set_xtal_fcap((unsigned int)capval);
 
@@ -724,7 +736,7 @@ int app_factorymode_bt_xtalcalib_proc(void)
 
 void app_factorymode_bt_xtalcalib(APP_KEY_STATUS *status, void *param)
 {
-    APP_FACTORY_TRACE(1,"%s",__func__);
+    FACTORY_TRACE(1,"%s",__func__);
     app_factorymode_bt_xtalcalib_proc();
 }
 
@@ -734,7 +746,7 @@ static void app_factory_enter_le_rx_test(const char* cmd, uint32_t cmd_len)
     do{
         if (cmd == NULL || cmd_len == 0)
         {
-            APP_FACTORY_TRACE(3, "%s invalid param %p %d", __func__, cmd, cmd_len);
+            FACTORY_TRACE(3, "%s invalid param %p %d", __func__, cmd, cmd_len);
             break;
         }
 
@@ -756,7 +768,7 @@ static void app_factory_enter_le_rx_test(const char* cmd, uint32_t cmd_len)
         int mod_idx = 0;
         sscanf(cmd, "%d %d %d %d %d",&timeout, &remote_tx_nb, &rx_channel, &phy, &mod_idx);
 
-        APP_FACTORY_TRACE(0, "APP Factory:LERX test to=%d, remote_tx_nb=%d, rx_channel=%d, phy=%d,mod id=%d",
+        FACTORY_TRACE(0, "APP Factory:LERX test to=%d, remote_tx_nb=%d, rx_channel=%d, phy=%d,mod id=%d",
                     timeout, remote_tx_nb, rx_channel, phy, mod_idx);
         nv_record_update_factory_le_rx_test_env(timeout, remote_tx_nb,
                     NV_LE_NONSIGNALING_RX_MODE, rx_channel, phy, mod_idx);
@@ -770,7 +782,7 @@ static void app_factory_enter_le_tx_test(const char* cmd, uint32_t cmd_len)
     do{
         if (cmd == NULL || cmd_len == 0)
         {
-            APP_FACTORY_TRACE(3, "%s invalid param %p %d", __func__, cmd, cmd_len);
+            FACTORY_TRACE(3, "%s invalid param %p %d", __func__, cmd, cmd_len);
             break;
         }
 
@@ -792,7 +804,7 @@ static void app_factory_enter_le_tx_test(const char* cmd, uint32_t cmd_len)
         int phy = 0;
         sscanf(cmd, "%d %d %d %d %d", &timeout, &tx_channel, &data_len, &pkt_payload, &phy);
 
-        APP_FACTORY_TRACE(0, "APP Factory:LETX test to=%d, tx_channel=%d, data len=%d, payl_type=%d, phy=%d", timeout,
+        FACTORY_TRACE(0, "APP Factory:LETX test to=%d, tx_channel=%d, data len=%d, payl_type=%d, phy=%d", timeout,
             tx_channel, data_len, pkt_payload, phy);
 
         nv_record_update_factory_le_tx_test_env(timeout, NV_LE_NONSIGNALING_TX_MODE, tx_channel, data_len, pkt_payload, phy);
@@ -805,7 +817,7 @@ static void app_factory_enter_le_continueous_tx_test(const char* cmd, uint32_t c
     do{
         if (cmd == NULL || cmd_len == 0)
         {
-            APP_FACTORY_TRACE(3, "%s invalid param %p %d", __func__, cmd, cmd_len);
+            FACTORY_TRACE(3, "%s invalid param %p %d", __func__, cmd, cmd_len);
             break;
         }
 
@@ -826,7 +838,7 @@ static void app_factory_enter_le_continueous_tx_test(const char* cmd, uint32_t c
         int phy = 0;
         sscanf(cmd, "%d %d %d %d", &tx_channel, &data_len, &pkt_payload, &phy);
 
-        APP_FACTORY_TRACE(0, "APP Factory:LETX continueous test, tx_channel=%d, data len=%d, payl_type=%d, phy=%d",
+        FACTORY_TRACE(0, "APP Factory:LETX continueous test, tx_channel=%d, data len=%d, payl_type=%d, phy=%d",
             tx_channel, data_len, pkt_payload, phy);
 
         nv_record_update_factory_le_tx_test_env(0, NV_LE_NONSIGNALING_CONT_TX_MODE, tx_channel, data_len, pkt_payload, phy);
@@ -839,7 +851,7 @@ static void app_factory_enter_le_continueous_rx_test(const char* cmd, uint32_t c
     do{
         if (cmd == NULL || cmd_len == 0)
         {
-            APP_FACTORY_TRACE(3, "%s invalid param %p %d", __func__, cmd, cmd_len);
+            FACTORY_TRACE(3, "%s invalid param %p %d", __func__, cmd, cmd_len);
             break;
         }
 
@@ -859,7 +871,7 @@ static void app_factory_enter_le_continueous_rx_test(const char* cmd, uint32_t c
         int mod_idx = 0;
         sscanf(cmd, "%d %d %d", &rx_channel,&phy,&mod_idx);
 
-        TRACE(0, "APP Factory:LERX continueous test,  rx_channel=%d, phy=%d,mod id=%d", rx_channel, phy, mod_idx);
+        FACTORY_TRACE(0, "APP Factory:LERX continueous test,  rx_channel=%d, phy=%d,mod id=%d", rx_channel, phy, mod_idx);
         nv_record_update_factory_le_rx_test_env(0, 0,  NV_LE_NONSIGNALING_CONT_RX_MODE, rx_channel, phy, mod_idx);
 
         app_enter_non_signalingtest_mode();
@@ -872,7 +884,7 @@ static void app_factory_change_dst_mtu_test(const char* cmd, uint32_t cmd_len)
         int targetms = 0;
         sscanf(cmd, "%d", &targetms);
 
-        TRACE(0, "[%s] targetms %d", __func__, targetms);
+        FACTORY_TRACE(0, "[%s] targetms %d", __func__, targetms);
 
         audio_bt_update_latency_buff_size(targetms);
     } while(0);
@@ -897,11 +909,11 @@ static void app_factory_remote_fetch_le_teset_result_test(const char* cmd, uint3
         bool done = app_factory_read_le_test_result(&result_report, &remote_tx_nb);
         if(remote_tx_nb > 0 && remote_tx_nb > result_report && done)
         {
-            APP_FACTORY_TRACE(0, "APP Factory: rx test success, PER=%d/%d", remote_tx_nb - result_report, remote_tx_nb);
+            FACTORY_TRACE(0, "APP Factory: rx test success, PER=%d/%d", remote_tx_nb - result_report, remote_tx_nb);
         }
         else
         {
-            APP_FACTORY_TRACE(0, "APP Factory: rx test fail, rxnb =%d, remote_tx_nb=%d", result_report, remote_tx_nb);
+            FACTORY_TRACE(0, "APP Factory: rx test fail, rxnb =%d, remote_tx_nb=%d", result_report, remote_tx_nb);
         }
     }while(0);
 }
@@ -933,7 +945,7 @@ static void app_factory_enter_bt_38chanl_dh5_prbs9_tx_test(const char* cmd, uint
         {
             break;
         }
-        APP_FACTORY_TRACE(0, "APP Factory: BT non-singnaling test 0091");
+        FACTORY_TRACE(0, "APP Factory: BT non-singnaling test 0091");
 
         nv_record_update_factory_bt_nonsignaling_env(5000, NV_BT_NONSIGNALING_TX_MODE,
             HOPSINGLE, WHITENING_MODE_ON, 38, 38,  1, 1, BT_EDR_DISABLE, DH5_TYPE,
@@ -956,7 +968,7 @@ static void app_factory_enter_bt_38chanl_dh1_prbs9_rx_test(const char* cmd, uint
         {
             break;
         }
-        APP_FACTORY_TRACE(0, "APP Factory: BT non-singnaling test 0094");
+        FACTORY_TRACE(0, "APP Factory: BT non-singnaling test 0094");
         nv_record_update_factory_bt_nonsignaling_env(5000, NV_BT_NONSIGNALING_RX_MODE,
             HOPSINGLE, WHITENING_MODE_ON, 38, 38,  1, 1, BT_EDR_DISABLE, DH1_TYPE,
             BT_NONSIGNALING_PRBS9_PAYLOAD, DH1_PACKET_SIZE, TX_NUM_UNDEFINE);
@@ -1002,7 +1014,7 @@ const static app_ibrt_test_cmd_table_t app_fact_bt_test_cmd_table[]=
 static unsigned int app_factory_bt_cmd_callback(unsigned char *buf, unsigned int length)
 {
     // Check len
-    APP_FACTORY_TRACE(1, "[%s] cmd: %s", __func__, buf);
+    FACTORY_TRACE(1, "[%s] cmd: %s", __func__, buf);
     int cmd_count;
     uint8_t cmd_number;
     char *param_addr=NULL;
@@ -1029,7 +1041,7 @@ static unsigned int app_factory_bt_cmd_callback(unsigned char *buf, unsigned int
 
     if (cmd_count >= cmd_number)
     {
-        TRACE(0,"bt host not found,cmd=%s", buf);
+        FACTORY_TRACE(0,"bt host not found,cmd=%s", buf);
     }
 
     return 0;
@@ -1039,10 +1051,10 @@ static unsigned int app_factory_bt_cmd_callback(unsigned char *buf, unsigned int
 void app_factory_bt_cmd_init(void)
 {
 #ifdef APP_TRACE_RX_ENABLE
-    TRACE(0, "factory_bt_cmd init");
+    FACTORY_TRACE(0, "factory_bt_cmd init");
     app_trace_rx_register("FACTORY_BT", app_factory_bt_cmd_callback);
 #else
-    TRACE(0, "factory_bt_cmd init fail!, not open APP_TRACE_RX_ENABLE");
+    FACTORY_TRACE(0, "factory_bt_cmd init fail!, not open APP_TRACE_RX_ENABLE");
 #endif
     return;
 }
@@ -1050,10 +1062,10 @@ void app_factory_bt_cmd_init(void)
 void app_factory_bt_cmd_deinit(void)
 {
 #ifdef APP_TRACE_RX_ENABLE
-    TRACE(0, "factory_bt_cmd deinit");
+    FACTORY_TRACE(0, "factory_bt_cmd deinit");
     app_trace_rx_deregister("FACTORY_BT");
 #else
-    TRACE(0, "factory_bt_cmd deinit fail!, not open APP_TRACE_RX_ENABLE");
+    FACTORY_TRACE(0, "factory_bt_cmd deinit fail!, not open APP_TRACE_RX_ENABLE");
 #endif
 }
 

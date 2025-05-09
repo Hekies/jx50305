@@ -19,7 +19,6 @@
 #include "app_bt_func.h"
 #include "intersyshci.h"
 #include "bt_drv_interface.h"
-#include "besbt_cfg.h"
 #include "besbt.h"
 #include "btapp.h"
 #include "app_bt.h"
@@ -39,6 +38,9 @@
 #include "ble_audio_earphone_info.h"
 #include "gaf_media_common.h"
 #endif
+#ifdef BLE_ISO_ENABLED
+#include "ble_iso.h"
+#endif
 #endif
 #ifdef BT_SOURCE
 #include "bt_source.h"
@@ -48,23 +50,18 @@
 #include "app_ibrt_ble_adv.h"
 #include "app_tws_ibrt_cmd_handler.h"
 #include "app_vendor_cmd_evt.h"
-
+#include "bts_bt_if.h"
+#include "bts_bt_conn.h"
+#include "bts_core_if.h"
+#include "bts_core_conn.h"
+#include "bts_ibrt_conn.h"
 #ifdef IBRT_UI
-#include "app_tws_ibrt_conn_api.h"
-void app_ibrt_conn_cmd_complete_callback(const uint8_t *para);
-void app_ibrt_conn_cmd_status_callback(const void *para);
 void app_ibrt_conn_stack_report_create_acl_failed(const bt_bdaddr_t *addr);
 #endif
 #endif
 
 #ifdef BTH_IN_ROM
 struct coheap_global_t *bt_rom_export_coheap_global(void);
-#endif
-
-#if 1
-#define BT_ADAPTER_TRACE(...) TRACE(__VA_ARGS__)
-#else
-#define BT_ADAPTER_TRACE(...)
 #endif
 
 osMutexDef(g_bt_adapter_mutex_def);
@@ -79,7 +76,7 @@ void bt_adapter_mutex_lock(void)
     }
     else
     {
-        TRACE(0, "bt_adapter_mutex_lock: invalid mutex");
+        DEBUG_INFO(0, "bt_adapter_mutex_lock: invalid mutex");
     }
 }
 
@@ -132,16 +129,9 @@ void bt_adapter_manager_init(void)
 
     for (int i = 0; i < BT_ADAPTER_MAX_DEVICE_NUM; i += 1)
     {
-        curr_device = g_bt_adapter_manager.bt_sink_device + i;
+        curr_device = g_bt_adapter_manager.bt_device + i;
         bt_adapter_clear_device(curr_device);
         curr_device->device_id = i;
-    }
-
-    for (int i = 0; i < BT_ADAPTER_MAX_DEVICE_NUM; i += 1)
-    {
-        curr_device = g_bt_adapter_manager.bt_source_device + i;
-        bt_adapter_clear_device(curr_device);
-        curr_device->device_id = BT_SOURCE_DEVICE_ID_BASE + i;
     }
 
     curr_device = &g_bt_adapter_manager.bt_tws_device;
@@ -151,23 +141,18 @@ void bt_adapter_manager_init(void)
 
 struct BT_ADAPTER_DEVICE_T *bt_adapter_get_device(int device_id)
 {
-    if (device_id < BT_ADAPTER_MAX_DEVICE_NUM)
-    {
-        return g_bt_adapter_manager.bt_sink_device + device_id;
-    }
-    else if (device_id >= BT_SOURCE_DEVICE_ID_BASE && device_id < BT_SOURCE_DEVICE_ID_BASE + BT_ADAPTER_MAX_DEVICE_NUM)
-    {
-        return g_bt_adapter_manager.bt_source_device + (device_id - BT_SOURCE_DEVICE_ID_BASE);
-    }
-    else if (device_id == BT_DEVICE_TWS_ID)
+    if (device_id == BT_DEVICE_TWS_ID)
     {
         return &g_bt_adapter_manager.bt_tws_device;
     }
-    else
+
+    if (device_id < 0 || device_id >= BT_DEVICE_NUM)
     {
-        TRACE(0, "bt_adapter_get_device: invalid device %x ca=%p", device_id, __builtin_return_address(0));
+        DEBUG_INFO(0, "%s: invalid device %x ca=%p", __func__, device_id, __builtin_return_address(0));
         return NULL;
     }
+
+    return g_bt_adapter_manager.bt_device + device_id;
 }
 
 struct BT_ADAPTER_DEVICE_T *bt_adapter_get_connected_device_by_id(int device_id)
@@ -198,17 +183,7 @@ struct BT_ADAPTER_DEVICE_T *bt_adapter_get_connected_device_by_connhdl(uint16_t 
 
     for (i = 0; i < BT_ADAPTER_MAX_DEVICE_NUM; i += 1)
     {
-        curr_device = g_bt_adapter_manager.bt_sink_device + i;
-        if (curr_device->acl_is_connected && curr_device->acl_conn_hdl == connhdl)
-        {
-            bt_adapter_mutex_unlock();
-            return curr_device;
-        }
-    }
-
-    for (i = 0; i < BT_ADAPTER_MAX_DEVICE_NUM; i += 1)
-    {
-        curr_device = g_bt_adapter_manager.bt_source_device + i;
+        curr_device = g_bt_adapter_manager.bt_device + i;
         if (curr_device->acl_is_connected && curr_device->acl_conn_hdl == connhdl)
         {
             bt_adapter_mutex_unlock();
@@ -241,17 +216,7 @@ struct BT_ADAPTER_DEVICE_T *bt_adapter_get_connected_device_byaddr(const bt_bdad
 
     for (i = 0; i < BT_ADAPTER_MAX_DEVICE_NUM; i += 1)
     {
-        curr_device = g_bt_adapter_manager.bt_sink_device + i;
-        if (curr_device->acl_is_connected && memcmp(&curr_device->remote, remote, sizeof(bt_bdaddr_t)) == 0)
-        {
-            bt_adapter_mutex_unlock();
-            return curr_device;
-        }
-    }
-
-    for (i = 0; i < BT_ADAPTER_MAX_DEVICE_NUM; i += 1)
-    {
-        curr_device = g_bt_adapter_manager.bt_source_device + i;
+        curr_device = g_bt_adapter_manager.bt_device + i;
         if (curr_device->acl_is_connected && memcmp(&curr_device->remote, remote, sizeof(bt_bdaddr_t)) == 0)
         {
             bt_adapter_mutex_unlock();
@@ -331,7 +296,7 @@ void bt_adapter_set_hfp_sco_codec_type(int device_id, uint8_t sco_codec)
     if (curr_device)
     {
         curr_device->sco_codec_type = sco_codec;
-        TRACE(0, "(d%x) bt_adapter_set_hfp_sco_codec_type: %d", device_id, sco_codec);
+        DEBUG_INFO(0, "(d%x) bt_adapter_set_hfp_sco_codec_type: %d", device_id, sco_codec);
     }
     bt_adapter_mutex_unlock();
 }
@@ -346,7 +311,7 @@ void bt_adapter_set_a2dp_codec_info(int device_id, uint8_t codec_type, uint8_t s
     {
         curr_device->a2dp_ctx.a2dp_codec_type = codec_type;
         curr_device->a2dp_ctx.a2dp_sample_rate = sample_rate;
-        TRACE(0, "(d%x) bt_adapter_set_a2dp_codec_info: type %d sample rate %02x bit %d",
+        DEBUG_INFO(0, "(d%x) bt_adapter_set_a2dp_codec_info: type %d sample rate %02x bit %d",
             device_id, codec_type, sample_rate, sample_bit);
     }
     bt_adapter_mutex_unlock();
@@ -362,8 +327,8 @@ uint8_t bt_adapter_count_mobile_link(void)
 
     for (i = 0; i < BT_ADAPTER_MAX_DEVICE_NUM; i += 1)
     {
-        curr_device = g_bt_adapter_manager.bt_sink_device + i;
-        if (curr_device->acl_is_connected)
+        curr_device = g_bt_adapter_manager.bt_device + i;
+        if (curr_device->acl_is_connected && !btif_is_source(i))
         {
             count_device += 1;
         }
@@ -376,22 +341,24 @@ uint8_t bt_adapter_count_mobile_link(void)
 
 uint8_t bt_adapter_count_connected_hfp(void)
 {
-    int i = 0;
     uint8_t count_device = 0;
+
+#ifdef BT_HFP_SUPPORT
     struct BT_ADAPTER_DEVICE_T *curr_device = NULL;
 
     bt_adapter_mutex_lock();
 
-    for (i = 0; i < BT_ADAPTER_MAX_DEVICE_NUM; i += 1)
+    for (int i = 0; i < BT_ADAPTER_MAX_DEVICE_NUM; i += 1)
     {
-        curr_device = g_bt_adapter_manager.bt_sink_device + i;
-        if (curr_device->hfp_ctx.hfp_is_connected)
+        curr_device = g_bt_adapter_manager.bt_device + i;
+        if (curr_device->hfp_ctx.hfp_is_connected && btif_hfp_get_role(i) == HFP_ROLE_HF)
         {
             count_device += 1;
         }
     }
 
     bt_adapter_mutex_unlock();
+#endif
 
     return count_device;
 }
@@ -406,16 +373,7 @@ uint8_t bt_adapter_count_streaming_a2dp(void)
 
     for (i = 0; i < BT_ADAPTER_MAX_DEVICE_NUM; i += 1)
     {
-        curr_device = g_bt_adapter_manager.bt_sink_device + i;
-        if (curr_device->a2dp_ctx.a2dp_is_streaming)
-        {
-            count_device += 1;
-        }
-    }
-
-    for (i = 0; i < BT_ADAPTER_MAX_DEVICE_NUM; i += 1)
-    {
-        curr_device = g_bt_adapter_manager.bt_source_device + i;
+        curr_device = g_bt_adapter_manager.bt_device + i;
         if (curr_device->a2dp_ctx.a2dp_is_streaming)
         {
             count_device += 1;
@@ -437,16 +395,7 @@ uint8_t bt_adapter_count_streaming_sco(void)
 
     for (i = 0; i < BT_ADAPTER_MAX_DEVICE_NUM; i += 1)
     {
-        curr_device = g_bt_adapter_manager.bt_sink_device + i;
-        if (curr_device->sco_is_connected)
-        {
-            count_device += 1;
-        }
-    }
-
-    for (i = 0; i < BT_ADAPTER_MAX_DEVICE_NUM; i += 1)
-    {
-        curr_device = g_bt_adapter_manager.bt_source_device + i;
+        curr_device = g_bt_adapter_manager.bt_device + i;
         if (curr_device->sco_is_connected)
         {
             count_device += 1;
@@ -468,16 +417,7 @@ uint8_t bt_adapter_has_incoming_call(void)
 
     for (i = 0; i < BT_ADAPTER_MAX_DEVICE_NUM; i += 1)
     {
-        curr_device = g_bt_adapter_manager.bt_sink_device + i;
-        if (curr_device->hfp_ctx.hfp_is_connected && curr_device->hfp_ctx.hfp_callsetup_state == BT_HFP_CALL_SETUP_IN)
-        {
-            count_device += 1;
-        }
-    }
-
-    for (i = 0; i < BT_ADAPTER_MAX_DEVICE_NUM; i += 1)
-    {
-        curr_device = g_bt_adapter_manager.bt_source_device + i;
+        curr_device = g_bt_adapter_manager.bt_device + i;
         if (curr_device->hfp_ctx.hfp_is_connected && curr_device->hfp_ctx.hfp_callsetup_state == BT_HFP_CALL_SETUP_IN)
         {
             count_device += 1;
@@ -503,8 +443,8 @@ uint8_t bt_adapter_count_connected_source_device(void)
 
     for (int i = 0; i < BT_ADAPTER_MAX_DEVICE_NUM; i += 1)
     {
-        curr_device = g_bt_adapter_manager.bt_source_device + i;
-        if (curr_device->acl_is_connected)
+        curr_device = g_bt_adapter_manager.bt_device + i;
+        if (btif_is_source(i) && curr_device->acl_is_connected)
         {
             count_device += 1;
         }
@@ -513,145 +453,6 @@ uint8_t bt_adapter_count_connected_source_device(void)
     bt_adapter_mutex_unlock();
 
     return count_device;
-}
-
-uint8_t bt_adapter_create_new_device_id(const bt_bdaddr_t *remote, bool local_as_source)
-{
-    uint8_t device_id = BT_DEVICE_INVALID_ID;
-    uint8_t count_device = 0;
-    int i = 0;
-
-    bt_adapter_mutex_lock();
-
-    if (local_as_source)
-    {
-        count_device = bt_adapter_count_connected_source_device();
-
-        if (count_device >= BT_ADAPTER_MAX_DEVICE_NUM)
-        {
-            device_id = BT_DEVICE_INVALID_ID;
-            goto unlock_return;
-        }
-
-        for (i = BT_SOURCE_DEVICE_ID_BASE; i < BT_SOURCE_DEVICE_ID_BASE + BT_ADAPTER_MAX_DEVICE_NUM; i += 1)
-        {
-            if (!bt_adapter_get_device(i)->acl_is_connected)
-            {
-                device_id = i;
-                goto unlock_return;
-            }
-        }
-
-        device_id = count_device;
-    }
-    else
-    {
-        if (bt_adapter_is_remote_tws_device(remote))
-        {
-            device_id = BT_DEVICE_TWS_ID;
-            goto unlock_return;
-        }
-
-        count_device = bt_adapter_count_mobile_link();
-
-        if (count_device >= BT_ADAPTER_MAX_DEVICE_NUM)
-        {
-            device_id = BT_DEVICE_INVALID_ID;
-            goto unlock_return;
-        }
-
-        for (i = 0; i < count_device; i += 1)
-        {
-            if (!bt_adapter_get_device(i)->acl_is_connected)
-            {
-                device_id = i;
-                goto unlock_return;
-            }
-        }
-
-        device_id = count_device;
-    }
-
-unlock_return:
-    bt_adapter_mutex_unlock();
-    return device_id;
-}
-
-uint8_t bt_adapter_reset_device_id(struct BT_ADAPTER_DEVICE_T *curr_device, bool reset_to_source)
-{
-    uint8_t new_device_id = BT_DEVICE_INVALID_ID;
-    struct BT_ADAPTER_DEVICE_T temp_device;
-    struct BT_ADAPTER_DEVICE_T *new_device = NULL;
-
-    bt_adapter_mutex_lock();
-
-    if (!curr_device->acl_is_connected)
-    {
-        new_device_id = curr_device->device_id;
-    }
-    else if (curr_device->device_id == BT_DEVICE_TWS_ID)
-    {
-        new_device_id = BT_DEVICE_TWS_ID;
-    }
-    else if (curr_device->device_id < BT_ADAPTER_MAX_DEVICE_NUM)
-    {
-        if (reset_to_source)
-        {
-            new_device_id = bt_adapter_create_new_device_id(&curr_device->remote, true);
-            if (new_device_id != BT_DEVICE_INVALID_ID)
-            {
-                temp_device = *curr_device;
-                bt_adapter_clear_device(curr_device);
-                new_device = bt_adapter_get_device(new_device_id);
-                *new_device = temp_device;
-                new_device->device_id = new_device_id; // keep device id untouched
-            }
-            else
-            {
-                new_device_id = curr_device->device_id;
-                TRACE(0, "bt_adapter_reset_device_id: reset to source failed %x", new_device_id);
-            }
-        }
-        else
-        {
-            new_device_id = curr_device->device_id;
-            TRACE(0, "bt_adapter_reset_device_id: local already sink device %x", new_device_id);
-        }
-    }
-    else if (curr_device->device_id >= BT_SOURCE_DEVICE_ID_BASE && curr_device->device_id < BT_SOURCE_DEVICE_ID_BASE + BT_ADAPTER_MAX_DEVICE_NUM)
-    {
-        if (reset_to_source)
-        {
-            new_device_id = curr_device->device_id;
-            TRACE(0, "bt_adapter_reset_device_id: local already source device %x", new_device_id);
-        }
-        else
-        {
-            new_device_id = bt_adapter_create_new_device_id(&curr_device->remote, false);
-            if (new_device_id != BT_DEVICE_INVALID_ID)
-            {
-                temp_device = *curr_device;
-                bt_adapter_clear_device(curr_device);
-                new_device = bt_adapter_get_device(new_device_id);
-                *new_device = temp_device;
-                new_device->device_id = new_device_id; // keep device id untouched
-            }
-            else
-            {
-                new_device_id = curr_device->device_id;
-                TRACE(0, "bt_adapter_reset_device_id: reset to sink failed %x", new_device_id);
-            }
-        }
-    }
-    else
-    {
-        new_device_id = curr_device->device_id;
-        TRACE(0, "bt_adapter_reset_device_id: invalid device %x", new_device_id);
-    }
-
-    bt_adapter_mutex_unlock();
-
-    return new_device_id;
 }
 
 void bt_adapter_report_acl_connected(const bt_bdaddr_t *bd_addr, const bt_adapter_acl_opened_param_t *acl_con)
@@ -668,18 +469,11 @@ void bt_adapter_report_acl_connected(const bt_bdaddr_t *bd_addr, const bt_adapte
 
     if (acl_con->error_code == BT_STS_SUCCESS)
     {
-        if (acl_con->device_id != BT_DEVICE_INVALID_ID)
-        {
-            gen_device_id = acl_con->device_id;
-        }
-        else
-        {
-            gen_device_id = bt_adapter_create_new_device_id(bd_addr, acl_con->local_is_source);
-        }
+        gen_device_id = acl_con->device_id;
 
         if (gen_device_id == BT_DEVICE_INVALID_ID)
         {
-            TRACE(0, "bt_adapter_report_acl_connected: gen new device id failed %x %d %02x:%02x:*:*:*:%02x",
+            DEBUG_INFO(0, "bt_adapter_report_acl_connected: gen new device id failed %x %d %02x:%02x:*:*:*:%02x",
                 acl_con->device_id, acl_con->local_is_source, bd_addr->address[0],
                 bd_addr->address[1], bd_addr->address[5]);
             goto unlock_return;
@@ -693,7 +487,7 @@ void bt_adapter_report_acl_connected(const bt_bdaddr_t *bd_addr, const bt_adapte
         curr_device->acl_bt_role = acl_con->acl_bt_role;
         curr_device->acl_conn_hdl = acl_con->conn_handle;
 
-        BT_ADAPTER_TRACE(0, "(d%x) %s %02x:%02x:***:%02x connhdl %04x role %d d%x source %d",
+        DEBUG_INFO(0, "(d%x) %s %02x:%02x:***:%02x connhdl %04x role %d d%x source %d",
             curr_device->device_id, __func__,
             bd_addr->address[0], bd_addr->address[1], bd_addr->address[5],
             acl_con->conn_handle, acl_con->acl_bt_role, acl_con->device_id, acl_con->local_is_source);
@@ -702,7 +496,7 @@ void bt_adapter_report_acl_connected(const bt_bdaddr_t *bd_addr, const bt_adapte
     {
         curr_device = bt_adapter_get_connected_device_byaddr(bd_addr);
 
-        BT_ADAPTER_TRACE(0, "(d%x) %s %02x:%02x:***:%02x connhdl %04x error %02x",
+        DEBUG_INFO(0, "(d%x) %s %02x:%02x:***:%02x connhdl %04x error %02x",
             curr_device ? curr_device->device_id : 0xd, __func__,
             bd_addr->address[0], bd_addr->address[1], bd_addr->address[5],
             acl_con->conn_handle, acl_con->error_code);
@@ -722,7 +516,7 @@ void bt_adapter_report_acl_disconnected(const bt_bdaddr_t *bd_addr, const bt_ada
     struct BT_ADAPTER_DEVICE_T *curr_device = NULL;
     bt_adapter_mutex_lock();
     curr_device = bt_adapter_get_connected_device_byaddr(bd_addr);
-    BT_ADAPTER_TRACE(0, "(d%x) %s %02x:%02x:***:%02x error %02x reason %02x", curr_device ? curr_device->device_id : 0xd, __func__,
+    DEBUG_INFO(0, "(d%x) %s %02x:%02x:***:%02x error %02x reason %02x", curr_device ? curr_device->device_id : 0xd, __func__,
         bd_addr->address[0], bd_addr->address[1], bd_addr->address[5], acl_dis->error_code, acl_dis->disc_reason);
     if (curr_device)
     {
@@ -736,7 +530,7 @@ void bt_adapter_report_sco_connected(const bt_bdaddr_t *bd_addr, const bt_adapte
     struct BT_ADAPTER_DEVICE_T *curr_device = NULL;
     bt_adapter_mutex_lock();
     curr_device = bt_adapter_get_connected_device_byaddr(bd_addr);
-    BT_ADAPTER_TRACE(0, "(d%x) %s %02x:%02x:***:%02x scohdl %04x codec %d", curr_device ? curr_device->device_id : 0xd, __func__,
+    DEBUG_INFO(0, "(d%x) %s %02x:%02x:***:%02x scohdl %04x codec %d", curr_device ? curr_device->device_id : 0xd, __func__,
         bd_addr->address[0], bd_addr->address[1], bd_addr->address[5], sco_con->sco_handle, sco_con->codec);
     if (curr_device && sco_con->error_code == BT_STS_SUCCESS)
     {
@@ -752,7 +546,7 @@ void bt_adapter_report_sco_disconnected(const bt_bdaddr_t *bd_addr, const bt_ada
     struct BT_ADAPTER_DEVICE_T *curr_device = NULL;
     bt_adapter_mutex_lock();
     curr_device = bt_adapter_get_connected_device_byaddr(bd_addr);
-    BT_ADAPTER_TRACE(0, "(d%x) %s %02x:%02x:***:%02x error %02x", curr_device ? curr_device->device_id : 0xd, __func__,
+    DEBUG_INFO(0, "(d%x) %s %02x:%02x:***:%02x error %02x", curr_device ? curr_device->device_id : 0xd, __func__,
         bd_addr->address[0], bd_addr->address[1], bd_addr->address[5], sco_dis->error_code);
     if (curr_device)
     {
@@ -764,7 +558,7 @@ void bt_adapter_report_sco_disconnected(const bt_bdaddr_t *bd_addr, const bt_ada
 
 void bt_adapter_report_access_change(const bt_bdaddr_t *bd_addr, const bt_adapter_access_change_param_t *access_change)
 {
-    BT_ADAPTER_TRACE(0, " %s %d", __func__, access_change->access_mode);
+    DEBUG_INFO(0, " %s %d", __func__, access_change->access_mode);
     g_bt_adapter_manager.access_mode = access_change->access_mode;
 }
 
@@ -773,7 +567,7 @@ void bt_adapter_report_role_discover(const bt_bdaddr_t *bd_addr, const bt_adapte
     struct BT_ADAPTER_DEVICE_T *curr_device = NULL;
     bt_adapter_mutex_lock();
     curr_device = bt_adapter_get_connected_device_byaddr(bd_addr);
-    BT_ADAPTER_TRACE(0, "(d%x) %s %02x:%02x:***:%02x role %d error %02x", curr_device ? curr_device->device_id : 0xd, __func__,
+    DEBUG_INFO(0, "(d%x) %s %02x:%02x:***:%02x role %d error %02x", curr_device ? curr_device->device_id : 0xd, __func__,
         bd_addr->address[0], bd_addr->address[1], bd_addr->address[5],
         role_discover->acl_bt_role, role_discover->error_code);
     if (curr_device && role_discover->error_code == BT_STS_SUCCESS)
@@ -788,7 +582,7 @@ void bt_adapter_report_role_change(const bt_bdaddr_t *bd_addr, const bt_adapter_
     struct BT_ADAPTER_DEVICE_T *curr_device = NULL;
     bt_adapter_mutex_lock();
     curr_device = bt_adapter_get_connected_device_byaddr(bd_addr);
-    BT_ADAPTER_TRACE(0, "(d%x) %s %02x:%02x:***:%02x role %d error %02x", curr_device ? curr_device->device_id : 0xd, __func__,
+    DEBUG_INFO(0, "(d%x) %s %02x:%02x:***:%02x role %d error %02x", curr_device ? curr_device->device_id : 0xd, __func__,
         bd_addr->address[0], bd_addr->address[1], bd_addr->address[5],
         role_change->acl_bt_role, role_change->error_code);
     if (curr_device && role_change->error_code == BT_STS_SUCCESS)
@@ -803,7 +597,7 @@ void bt_adapter_report_mode_change(const bt_bdaddr_t *bd_addr, const bt_adapter_
     struct BT_ADAPTER_DEVICE_T *curr_device = NULL;
     bt_adapter_mutex_lock();
     curr_device = bt_adapter_get_connected_device_byaddr(bd_addr);
-    BT_ADAPTER_TRACE(0, "(d%x) %s %02x:%02x:***:%02x M %d T %d errno %02x", curr_device ? curr_device->device_id : 0xd, __func__,
+    DEBUG_INFO(0, "(d%x) %s %02x:%02x:***:%02x M %d T %d errno %02x", curr_device ? curr_device->device_id : 0xd, __func__,
         bd_addr->address[0], bd_addr->address[1], bd_addr->address[5],
         mode_change->acl_link_mode, mode_change->sniff_interval, mode_change->error_code);
     if (curr_device && mode_change->error_code == BT_STS_SUCCESS)
@@ -828,7 +622,7 @@ void bt_adapter_report_authenticated(const bt_bdaddr_t *bd_addr, const bt_adapte
     curr_device = bt_adapter_get_connected_device_byaddr(bd_addr);
     if (curr_device)
     {
-        BT_ADAPTER_TRACE(0, "(d%x) %s %02x:%02x:***:%02x error %02x", curr_device->device_id, __func__,
+        DEBUG_INFO(0, "(d%x) %s %02x:%02x:***:%02x error %02x", curr_device->device_id, __func__,
             bd_addr->address[0], bd_addr->address[1], bd_addr->address[5], auth->error_code);
     }
     bt_adapter_mutex_unlock();
@@ -841,7 +635,7 @@ void bt_adapter_report_enc_change(const bt_bdaddr_t *bd_addr, const bt_adapter_e
     curr_device = bt_adapter_get_connected_device_byaddr(bd_addr);
     if (curr_device)
     {
-        BT_ADAPTER_TRACE(0, "(d%x) %s %02x:%02x:***:%02x error %02x", curr_device->device_id, __func__,
+        DEBUG_INFO(0, "(d%x) %s %02x:%02x:***:%02x error %02x", curr_device->device_id, __func__,
             bd_addr->address[0], bd_addr->address[1], bd_addr->address[5],
             enc_change->error_code);
     }
@@ -855,7 +649,7 @@ void bt_adapter_report_inquiry_result(const bt_bdaddr_t *bd_addr, const bt_adapt
     curr_device = bt_adapter_get_connected_device_byaddr(&inq_result->remote);
     if (curr_device)
     {
-        BT_ADAPTER_TRACE(0, "(d%x) %s %02x:%02x:***:%02x", curr_device->device_id, __func__,
+        DEBUG_INFO(0, "(d%x) %s %02x:%02x:***:%02x", curr_device->device_id, __func__,
             inq_result->remote.address[0], inq_result->remote.address[1], inq_result->remote.address[5]);
     }
     bt_adapter_mutex_unlock();
@@ -864,11 +658,6 @@ void bt_adapter_report_inquiry_result(const bt_bdaddr_t *bd_addr, const bt_adapt
 void bt_adapter_report_inquiry_complete(const bt_bdaddr_t *bd_addr, const bt_adapter_inquiry_complete_param_t *inq_complete)
 {
 
-}
-
-void bt_adapter_reconfig_hci_trace(uint8_t cfg_type, bool enable)
-{
-    bt_export_reconfig_hci_trace(cfg_type, enable);
 }
 
 void bt_adapter_echo_register(void(*echo_req)(uint8_t device_id, uint16_t conhdl, uint8_t id, uint16_t len, uint8_t *data),
@@ -894,7 +683,7 @@ void bt_adapter_report_hfp_connected(const bt_bdaddr_t *bd_addr, const bt_hf_ope
     struct BT_ADAPTER_DEVICE_T *curr_device = NULL;
     bt_adapter_mutex_lock();
     curr_device = bt_adapter_get_connected_device_byaddr(bd_addr);
-    BT_ADAPTER_TRACE(0, "(d%x) %s %02x:%02x:***:%02x", curr_device ? curr_device->device_id : 0xd, __func__,
+    DEBUG_INFO(0, "(d%x) %s %02x:%02x:***:%02x", curr_device ? curr_device->device_id : 0xd, __func__,
         bd_addr->address[0], bd_addr->address[1], bd_addr->address[5]);
     if (curr_device)
     {
@@ -902,8 +691,8 @@ void bt_adapter_report_hfp_connected(const bt_bdaddr_t *bd_addr, const bt_hf_ope
         curr_device->hfp_ctx.hfp_call_state = hfp_conn->call_status;
         curr_device->hfp_ctx.hfp_callsetup_state = hfp_conn->callsetup_status;
         curr_device->hfp_ctx.hfp_callhold_state = hfp_conn->callhold_status;
-        TRACE(2, "%s curr_device: %p", __func__, curr_device);
-        TRACE(3, "call: %x, callSetup:%x, callheld:%x",
+        DEBUG_INFO(2, "%s curr_device: %p", __func__, curr_device);
+        DEBUG_INFO(3, "call: %x, callSetup:%x, callheld:%x",
             curr_device->hfp_ctx.hfp_call_state, curr_device->hfp_ctx.hfp_callsetup_state, curr_device->hfp_ctx.hfp_callhold_state);
     }
     bt_adapter_mutex_unlock();
@@ -914,7 +703,7 @@ void bt_adapter_report_hfp_disconnected(const bt_bdaddr_t *bd_addr, const bt_hf_
     struct BT_ADAPTER_DEVICE_T *curr_device = NULL;
     bt_adapter_mutex_lock();
     curr_device = bt_adapter_get_connected_device_byaddr(bd_addr);
-    BT_ADAPTER_TRACE(0, "(d%x) %s %02x:%02x:***:%02x", curr_device ? curr_device->device_id : 0xd, __func__,
+    DEBUG_INFO(0, "(d%x) %s %02x:%02x:***:%02x", curr_device ? curr_device->device_id : 0xd, __func__,
         bd_addr->address[0], bd_addr->address[1], bd_addr->address[5]);
     if (curr_device)
     {
@@ -938,7 +727,7 @@ void bt_adapter_report_hfp_call_state(const bt_bdaddr_t *bd_addr, const bt_hf_ca
     struct BT_ADAPTER_DEVICE_T *curr_device = NULL;
     bt_adapter_mutex_lock();
     curr_device = bt_adapter_get_connected_device_byaddr(bd_addr);
-    BT_ADAPTER_TRACE(0, "(d%x) %s %02x:%02x:***:%02x call %d", curr_device ? curr_device->device_id : 0xd, __func__,
+    DEBUG_INFO(0, "(d%x) %s %02x:%02x:***:%02x call %d", curr_device ? curr_device->device_id : 0xd, __func__,
         bd_addr->address[0], bd_addr->address[1], bd_addr->address[5], hfp_call->call);
     if (curr_device)
     {
@@ -958,7 +747,7 @@ void bt_adapter_report_hfp_callsetup_state(const bt_bdaddr_t *bd_addr, const bt_
     struct BT_ADAPTER_DEVICE_T *curr_device = NULL;
     bt_adapter_mutex_lock();
     curr_device = bt_adapter_get_connected_device_byaddr(bd_addr);
-    BT_ADAPTER_TRACE(0, "(d%x) %s %02x:%02x:***:%02x callsetup %d", curr_device ? curr_device->device_id : 0xd, __func__,
+    DEBUG_INFO(0, "(d%x) %s %02x:%02x:***:%02x callsetup %d", curr_device ? curr_device->device_id : 0xd, __func__,
         bd_addr->address[0], bd_addr->address[1], bd_addr->address[5], hfp_callsetup->callsetup);
     if (curr_device)
     {
@@ -972,7 +761,7 @@ void bt_adapter_report_hfp_callhold_state(const bt_bdaddr_t *bd_addr, const bt_h
     struct BT_ADAPTER_DEVICE_T *curr_device = NULL;
     bt_adapter_mutex_lock();
     curr_device = bt_adapter_get_connected_device_byaddr(bd_addr);
-    BT_ADAPTER_TRACE(0, "(d%x) %s %02x:%02x:***:%02x callhold %d", curr_device ? curr_device->device_id : 0xd, __func__,
+    DEBUG_INFO(0, "(d%x) %s %02x:%02x:***:%02x callhold %d", curr_device ? curr_device->device_id : 0xd, __func__,
         bd_addr->address[0], bd_addr->address[1], bd_addr->address[5], hfp_callhold->callheld);
     if (curr_device)
     {
@@ -986,7 +775,7 @@ void bt_adapter_report_hfp_volume_change(const bt_bdaddr_t *bd_addr, const bt_hf
     struct BT_ADAPTER_DEVICE_T *curr_device = NULL;
     bt_adapter_mutex_lock();
     curr_device = bt_adapter_get_connected_device_byaddr(bd_addr);
-    BT_ADAPTER_TRACE(0, "(d%x) %s %02x:%02x:***:%02x type %d vol %d", curr_device ? curr_device->device_id : 0xd, __func__,
+    DEBUG_INFO(0, "(d%x) %s %02x:%02x:***:%02x type %d vol %d", curr_device ? curr_device->device_id : 0xd, __func__,
         bd_addr->address[0], bd_addr->address[1], bd_addr->address[5], volume_change->type, volume_change->volume);
     if (curr_device && volume_change->type == BT_HF_VOLUME_TYPE_SPK)
     {
@@ -1004,7 +793,7 @@ void bt_adapter_report_a2dp_connected(const bt_bdaddr_t *bd_addr, const bt_a2dp_
     struct BT_ADAPTER_DEVICE_T *curr_device = NULL;
     bt_adapter_mutex_lock();
     curr_device = bt_adapter_get_connected_device_byaddr(bd_addr);
-    BT_ADAPTER_TRACE(0, "(d%x) %s %02x:%02x:***:%02x codec %d len %d", curr_device ? curr_device->device_id : 0xd, __func__,
+    DEBUG_INFO(0, "(d%x) %s %02x:%02x:***:%02x codec %d len %d", curr_device ? curr_device->device_id : 0xd, __func__,
         bd_addr->address[0], bd_addr->address[1], bd_addr->address[5],
         a2dp_conn->codec_type, a2dp_conn->codec_info_len);
     if (curr_device)
@@ -1020,7 +809,7 @@ void bt_adapter_report_a2dp_disconnected(const bt_bdaddr_t *bd_addr, const bt_a2
     struct BT_ADAPTER_DEVICE_T *curr_device = NULL;
     bt_adapter_mutex_lock();
     curr_device = bt_adapter_get_connected_device_byaddr(bd_addr);
-    BT_ADAPTER_TRACE(0, "(d%x) %s %02x:%02x:***:%02x", curr_device ? curr_device->device_id : 0xd, __func__,
+    DEBUG_INFO(0, "(d%x) %s %02x:%02x:***:%02x", curr_device ? curr_device->device_id : 0xd, __func__,
         bd_addr->address[0], bd_addr->address[1], bd_addr->address[5]);
     if (curr_device)
     {
@@ -1035,7 +824,7 @@ void bt_adapter_report_a2dp_stream_start(const bt_bdaddr_t *bd_addr, const bt_a2
     struct BT_ADAPTER_DEVICE_T *curr_device = NULL;
     bt_adapter_mutex_lock();
     curr_device = bt_adapter_get_connected_device_byaddr(bd_addr);
-    BT_ADAPTER_TRACE(0, "(d%x) %s %02x:%02x:***:%02x codec %d", curr_device ? curr_device->device_id : 0xd, __func__,
+    DEBUG_INFO(0, "(d%x) %s %02x:%02x:***:%02x codec %d", curr_device ? curr_device->device_id : 0xd, __func__,
         bd_addr->address[0], bd_addr->address[1], bd_addr->address[5],
         curr_device ? curr_device->a2dp_ctx.a2dp_codec_type : 0xdd);
     if (curr_device)
@@ -1051,7 +840,7 @@ void bt_adapter_report_a2dp_stream_reconfig(const bt_bdaddr_t *bd_addr, const bt
     struct BT_ADAPTER_DEVICE_T *curr_device = NULL;
     bt_adapter_mutex_lock();
     curr_device = bt_adapter_get_connected_device_byaddr(bd_addr);
-    BT_ADAPTER_TRACE(0, "(d%x) %s %02x:%02x:***:%02x codec %d len %d", curr_device ? curr_device->device_id : 0xd, __func__,
+    DEBUG_INFO(0, "(d%x) %s %02x:%02x:***:%02x codec %d len %d", curr_device ? curr_device->device_id : 0xd, __func__,
         bd_addr->address[0], bd_addr->address[1], bd_addr->address[5],
         a2dp_stream_reconfig->codec_type, a2dp_stream_reconfig->codec_info_len);
     if (curr_device)
@@ -1066,7 +855,7 @@ void bt_adapter_report_a2dp_stream_suspend(const bt_bdaddr_t *bd_addr, const bt_
     struct BT_ADAPTER_DEVICE_T *curr_device = NULL;
     bt_adapter_mutex_lock();
     curr_device = bt_adapter_get_connected_device_byaddr(bd_addr);
-    BT_ADAPTER_TRACE(0, "(d%x) %s %02x:%02x:***:%02x", curr_device ? curr_device->device_id : 0xd, __func__,
+    DEBUG_INFO(0, "(d%x) %s %02x:%02x:***:%02x", curr_device ? curr_device->device_id : 0xd, __func__,
         bd_addr->address[0], bd_addr->address[1], bd_addr->address[5]);
     if (curr_device)
     {
@@ -1080,7 +869,7 @@ void bt_adapter_report_a2dp_stream_close(const bt_bdaddr_t *bd_addr, const bt_a2
     struct BT_ADAPTER_DEVICE_T *curr_device = NULL;
     bt_adapter_mutex_lock();
     curr_device = bt_adapter_get_connected_device_byaddr(bd_addr);
-    BT_ADAPTER_TRACE(0, "(d%x) %s %02x:%02x:***:%02x", curr_device ? curr_device->device_id : 0xd, __func__,
+    DEBUG_INFO(0, "(d%x) %s %02x:%02x:***:%02x", curr_device ? curr_device->device_id : 0xd, __func__,
         bd_addr->address[0], bd_addr->address[1], bd_addr->address[5]);
     if (curr_device)
     {
@@ -1094,43 +883,43 @@ void bt_adapter_report_a2dp_stream_close(const bt_bdaddr_t *bd_addr, const bt_a2
 #ifdef BT_AVRCP_SUPPORT
 void bt_adapter_report_avrcp_browsing_connected(const bt_bdaddr_t *bd_addr, const bt_avrcp_opened_t *avrcp_conn)
 {
-    struct BT_ADAPTER_DEVICE_T *curr_device = NULL;
+    POSSIBLY_UNUSED struct BT_ADAPTER_DEVICE_T *curr_device = NULL;
     curr_device = bt_adapter_get_connected_device_byaddr(bd_addr);
-    BT_ADAPTER_TRACE(0, "(d%x) %s %02x:%02x:***:%02x", curr_device ? curr_device->device_id : 0xd, __func__,
+    DEBUG_INFO(0, "(d%x) %s %02x:%02x:***:%02x", curr_device ? curr_device->device_id : 0xd, __func__,
         bd_addr->address[0], bd_addr->address[1], bd_addr->address[5]);
 }
 
 void bt_adapter_report_avrcp_browsing_disconnected(const bt_bdaddr_t *bd_addr, const bt_avrcp_closed_t *avrcp_disc)
 {
-    struct BT_ADAPTER_DEVICE_T *curr_device = NULL;
+    POSSIBLY_UNUSED struct BT_ADAPTER_DEVICE_T *curr_device = NULL;
     curr_device = bt_adapter_get_connected_device_byaddr(bd_addr);
-    BT_ADAPTER_TRACE(0, "(d%x) %s %02x:%02x:***:%02x", curr_device ? curr_device->device_id : 0xd, __func__,
+    DEBUG_INFO(0, "(d%x) %s %02x:%02x:***:%02x", curr_device ? curr_device->device_id : 0xd, __func__,
         bd_addr->address[0], bd_addr->address[1], bd_addr->address[5]);
 }
 
 void bt_adapter_report_avrcp_browsing_rsp(const bt_bdaddr_t *bd_addr, const bt_avrcp_browsing_rsp_t *browsing_rsp)
 {
-    struct BT_ADAPTER_DEVICE_T *curr_device = NULL;
+    POSSIBLY_UNUSED struct BT_ADAPTER_DEVICE_T *curr_device = NULL;
     curr_device = bt_adapter_get_connected_device_byaddr(bd_addr);
-    BT_ADAPTER_TRACE(0, "(d%x) %s %02x:%02x:***:%02x", curr_device ? curr_device->device_id : 0xd, __func__,
+    DEBUG_INFO(0, "(d%x) %s %02x:%02x:***:%02x", curr_device ? curr_device->device_id : 0xd, __func__,
         bd_addr->address[0], bd_addr->address[1], bd_addr->address[5]);
     DUMP8("%02x ", browsing_rsp->data, (browsing_rsp->data_len> 20) ? 20 : browsing_rsp->data_len);
 }
 
 void bt_adapter_report_avrcp_obex_connected(const bt_bdaddr_t *bd_addr, const bt_avrcp_opened_t *avrcp_conn)
 {
-    struct BT_ADAPTER_DEVICE_T *curr_device = NULL;
+    POSSIBLY_UNUSED struct BT_ADAPTER_DEVICE_T *curr_device = NULL;
     curr_device = bt_adapter_get_connected_device_byaddr(bd_addr);
-    BT_ADAPTER_TRACE(0, "(d%x) %s %02x:%02x:***:%02x", curr_device ? curr_device->device_id : 0xd, __func__,
+    DEBUG_INFO(0, "(d%x) %s %02x:%02x:***:%02x", curr_device ? curr_device->device_id : 0xd, __func__,
         bd_addr->address[0], bd_addr->address[1], bd_addr->address[5]);
 }
 
 void bt_adapter_report_avrcp_connected(const bt_bdaddr_t *bd_addr, const bt_avrcp_opened_t *avrcp_conn)
 {
-    struct BT_ADAPTER_DEVICE_T *curr_device = NULL;
+    POSSIBLY_UNUSED struct BT_ADAPTER_DEVICE_T *curr_device = NULL;
     bt_adapter_mutex_lock();
     curr_device = bt_adapter_get_connected_device_byaddr(bd_addr);
-    BT_ADAPTER_TRACE(0, "(d%x) %s %02x:%02x:***:%02x", curr_device ? curr_device->device_id : 0xd, __func__,
+    DEBUG_INFO(0, "(d%x) %s %02x:%02x:***:%02x", curr_device ? curr_device->device_id : 0xd, __func__,
         bd_addr->address[0], bd_addr->address[1], bd_addr->address[5]);
     if (curr_device)
     {
@@ -1141,10 +930,10 @@ void bt_adapter_report_avrcp_connected(const bt_bdaddr_t *bd_addr, const bt_avrc
 
 void bt_adapter_report_avrcp_disconnected(const bt_bdaddr_t *bd_addr, const bt_avrcp_closed_t *avrcp_disc)
 {
-    struct BT_ADAPTER_DEVICE_T *curr_device = NULL;
+    POSSIBLY_UNUSED struct BT_ADAPTER_DEVICE_T *curr_device = NULL;
     bt_adapter_mutex_lock();
     curr_device = bt_adapter_get_connected_device_byaddr(bd_addr);
-    BT_ADAPTER_TRACE(0, "(d%x) %s %02x:%02x:***:%02x", curr_device ? curr_device->device_id : 0xd, __func__,
+    DEBUG_INFO(0, "(d%x) %s %02x:%02x:***:%02x", curr_device ? curr_device->device_id : 0xd, __func__,
         bd_addr->address[0], bd_addr->address[1], bd_addr->address[5]);
     if (curr_device)
     {
@@ -1155,10 +944,10 @@ void bt_adapter_report_avrcp_disconnected(const bt_bdaddr_t *bd_addr, const bt_a
 
 void bt_adapter_report_avrcp_status_changed(const bt_bdaddr_t *bd_addr, const bt_avrcp_play_status_change_t *avrcp_changed)
 {
-    struct BT_ADAPTER_DEVICE_T *curr_device = NULL;
+    POSSIBLY_UNUSED struct BT_ADAPTER_DEVICE_T *curr_device = NULL;
     bt_adapter_mutex_lock();
     curr_device = bt_adapter_get_connected_device_byaddr(bd_addr);
-    BT_ADAPTER_TRACE(0, "(d%x) %s state:%d", curr_device ? curr_device->device_id : 0xd, __func__,
+    DEBUG_INFO(0, "(d%x) %s state:%d", curr_device ? curr_device->device_id : 0xd, __func__,
         avrcp_changed->play_status);
     if (curr_device)
     {
@@ -1480,194 +1269,259 @@ static struct bt_hf_custom_id_t *app_bt_get_hf_custom_id(void)
     return &g_hf_custom_id;
 }
 
-#ifndef BT_REDUCE_CALLBACK_FUNC
 static bool besbt_cfg_lhdc_v3(void)
 {
-    return besbt_cfg.lhdc_v3;
+    bthost_cfg_t* bt_host_cfg = bt_host_get_cfg();
+
+    return bt_host_cfg->lhdc_v3;
 }
 
 static bool besbt_cfg_a2dp_sink_enable(void)
 {
-    return besbt_cfg.a2dp_sink_enable;
+    bthost_cfg_t* bt_host_cfg = bt_host_get_cfg();
+
+    return bt_host_cfg->a2dp_sink_enable;
 }
 
 static bool besbt_cfg_bt_source_enable(void)
 {
-    return besbt_cfg.bt_source_enable;
+    bthost_cfg_t* bt_host_cfg = bt_host_get_cfg();
+
+    return bt_host_cfg->bt_source_enable;
 }
 
 static bool besbt_cfg_bt_sink_enable(void)
 {
-    return besbt_cfg.bt_sink_enable;
+    bthost_cfg_t* bt_host_cfg = bt_host_get_cfg();
+
+    return bt_host_cfg->bt_sink_enable;
 }
 
 static bool besbt_cfg_avdtp_cp_enable(void)
 {
-    return besbt_cfg.avdtp_cp_enable;
+    bthost_cfg_t* bt_host_cfg = bt_host_get_cfg();
+
+    return bt_host_cfg->avdtp_cp_enable;
 }
 
 static bool besbt_cfg_bt_source_48k(void)
 {
-    return besbt_cfg.bt_source_48k;
+    bthost_cfg_t* bt_host_cfg = bt_host_get_cfg();
+
+    return bt_host_cfg->bt_source_48k;
 }
 
 static bool besbt_cfg_source_unknown_cmd_flag(void)
 {
-    return besbt_cfg.source_unknown_cmd_flag;
+    bthost_cfg_t* bt_host_cfg = bt_host_get_cfg();
+
+    return bt_host_cfg->source_unknown_cmd_flag;
 }
 
 static bool besbt_cfg_source_suspend_err_flag(void)
 {
-    return besbt_cfg.source_suspend_err_flag;
+    bthost_cfg_t* bt_host_cfg = bt_host_get_cfg();
+
+    return bt_host_cfg->source_suspend_err_flag;
 }
 
 static bool besbt_cfg_source_get_all_cap_flag(void)
 {
-    return besbt_cfg.source_get_all_cap_flag;
+    bthost_cfg_t* bt_host_cfg = bt_host_get_cfg();
+
+    return bt_host_cfg->source_get_all_cap_flag;
 }
 
 static bool besbt_cfg_mark_some_code_for_fuzz_test(void)
 {
-    return besbt_cfg.mark_some_code_for_fuzz_test;
+    bthost_cfg_t* bt_host_cfg = bt_host_get_cfg();
+
+    return bt_host_cfg->mark_some_code_for_fuzz_test;
 }
 
 static bool besbt_cfg_use_page_scan_repetition_mode_r1(void)
 {
-    return besbt_cfg.use_page_scan_repetition_mode_r1;
+    bthost_cfg_t* bt_host_cfg = bt_host_get_cfg();
+
+    return bt_host_cfg->use_page_scan_repetition_mode_r1;
 }
 
 static bool besbt_cfg_bt_hid_cod_enable(void)
 {
-    return besbt_cfg.bt_hid_cod_enable;
+    bthost_cfg_t* bt_host_cfg = bt_host_get_cfg();
+
+    return bt_host_cfg->bt_hid_cod_enable;
 }
 
 static bool besbt_cfg_le_audio_enabled(void)
 {
-    return besbt_cfg.le_audio_enabled;
+    bthost_cfg_t* bt_host_cfg = bt_host_get_cfg();
+
+    return bt_host_cfg->le_audio_enabled;
 }
 
 static bool besbt_cfg_hsp_enable(void)
 {
-    return besbt_cfg.hsp_enable;
+    bthost_cfg_t* bt_host_cfg = bt_host_get_cfg();
+
+    return bt_host_cfg->hsp_enable;
 }
 
 static bool besbt_cfg_disc_acl_after_auth_key_missing(void)
 {
-    return besbt_cfg.disc_acl_after_auth_key_missing;
+    bthost_cfg_t* bt_host_cfg = bt_host_get_cfg();
+
+    return bt_host_cfg->disc_acl_after_auth_key_missing;
 }
 
 static bool besbt_cfg_hfp_support_lc3_swb_en(void)
 {
-    return besbt_cfg.hfp_support_lc3_swb_en;
+    bthost_cfg_t* bt_host_cfg = bt_host_get_cfg();
+
+    return bt_host_cfg->hfp_support_lc3_swb_en;
 }
 
 static bool besbt_cfg_vendor_codec_en(void)
 {
-    return besbt_cfg.vendor_codec_en;
+    bthost_cfg_t* bt_host_cfg = bt_host_get_cfg();
+
+    return bt_host_cfg->vendor_codec_en;
 }
 
 static bool besbt_cfg_normal_test_mode_switch(void)
 {
-    return besbt_cfg.normal_test_mode_switch;
+    bthost_cfg_t* bt_host_cfg = bt_host_get_cfg();
+
+    return bt_host_cfg->normal_test_mode_switch;
 }
 
 static bool besbt_cfg_hfp_hf_pts_acs_bv_09_i(void)
 {
-    return besbt_cfg.hfp_hf_pts_acs_bv_09_i;
+    bthost_cfg_t* bt_host_cfg = bt_host_get_cfg();
+
+    return bt_host_cfg->hfp_hf_pts_acs_bv_09_i;
 }
 
 static bool besbt_cfg_sniff(void)
 {
-    return besbt_cfg.sniff;
+    bthost_cfg_t* bt_host_cfg = bt_host_get_cfg();
+
+    return bt_host_cfg->sniff;
 }
 
 static uint16_t besbt_cfg_dip_vendor_id(void)
 {
-    return besbt_cfg.dip_vendor_id;
+    bthost_cfg_t* bt_host_cfg = bt_host_get_cfg();
+
+    return bt_host_cfg->dip_vendor_id;
 }
 
 static uint16_t besbt_cfg_dip_product_id(void)
 {
-    return besbt_cfg.dip_product_id;
+    bthost_cfg_t* bt_host_cfg = bt_host_get_cfg();
+
+    return bt_host_cfg->dip_product_id;
 }
 
 static uint16_t besbt_cfg_dip_product_version(void)
 {
-    return besbt_cfg.dip_product_version;
+    bthost_cfg_t* bt_host_cfg = bt_host_get_cfg();
+
+    return bt_host_cfg->dip_product_version;
 }
 
 static uint16_t besbt_cfg_dip_vendor_id_source(void)
 {
-    return besbt_cfg.dip_vendor_id_source;
+    bthost_cfg_t* bt_host_cfg = bt_host_get_cfg();
+
+    return bt_host_cfg->dip_vendor_id_source;
 }
 
 static bool besbt_cfg_apple_hf_at_support(void)
 {
-    return besbt_cfg.apple_hf_at_support;
+    bthost_cfg_t* bt_host_cfg = bt_host_get_cfg();
+
+    return bt_host_cfg->apple_hf_at_support;
 }
 
 static bool besbt_cfg_hf_support_hf_ind_feature(void)
 {
-    return besbt_cfg.hf_support_hf_ind_feature;
+    bthost_cfg_t* bt_host_cfg = bt_host_get_cfg();
+
+    return bt_host_cfg->hf_support_hf_ind_feature;
 }
 
 static bool besbt_cfg_hf_dont_support_cli_feature(void)
 {
-    return besbt_cfg.hf_dont_support_cli_feature;
+    bthost_cfg_t* bt_host_cfg = bt_host_get_cfg();
+
+    return bt_host_cfg->hf_dont_support_cli_feature;
 }
 
 static bool besbt_cfg_hf_dont_support_enhanced_call(void)
 {
-    return besbt_cfg.hf_dont_support_enhanced_call;
+    bthost_cfg_t* bt_host_cfg = bt_host_get_cfg();
+
+    return bt_host_cfg->hf_dont_support_enhanced_call;
 }
 
 static bool besbt_cfg_hf_dont_support_3way_call(void)
 {
-    return besbt_cfg.hf_dont_support_3way_call;
+    bthost_cfg_t* bt_host_cfg = bt_host_get_cfg();
+
+    return bt_host_cfg->hf_dont_support_3way_call;
 }
 
 static bool besbt_cfg_force_use_cvsd(void)
 {
-    return besbt_cfg.force_use_cvsd;
+    bthost_cfg_t* bt_host_cfg = bt_host_get_cfg();
+
+    return bt_host_cfg->force_use_cvsd;
 }
 
 static bool besbt_cfg_hfp_ag_pts_ecs_02(void)
 {
-    return besbt_cfg.hfp_ag_pts_ecs_02;
+    bthost_cfg_t* bt_host_cfg = bt_host_get_cfg();
+
+    return bt_host_cfg->hfp_ag_pts_ecs_02;
 }
 
 static bool besbt_cfg_hfp_ag_pts_ecc(void)
 {
-    return besbt_cfg.hfp_ag_pts_ecc;
+    bthost_cfg_t* bt_host_cfg = bt_host_get_cfg();
+
+    return bt_host_cfg->hfp_ag_pts_ecc;
 }
 
 static bool besbt_cfg_hfp_ag_pts_ecs_01(void)
 {
-    return besbt_cfg.hfp_ag_pts_ecs_01;
+    bthost_cfg_t* bt_host_cfg = bt_host_get_cfg();
+
+    return bt_host_cfg->hfp_ag_pts_ecs_01;
 }
 
 static bool besbt_cfg_hfp_ag_pts_enable(void)
 {
-    return besbt_cfg.hfp_ag_pts_enable;
+    bthost_cfg_t* bt_host_cfg = bt_host_get_cfg();
+
+    return bt_host_cfg->hfp_ag_pts_enable;
 }
 
 static bool besbt_cfg_send_l2cap_echo_req(void)
 {
-    return besbt_cfg.send_l2cap_echo_req;
+    bthost_cfg_t* bt_host_cfg = bt_host_get_cfg();
+
+    return bt_host_cfg->send_l2cap_echo_req;
 }
 
 static bool besbt_cfg_support_enre_mode(void)
 {
-    return besbt_cfg.support_enre_mode;
-}
-#endif /* BT_REDUCE_CALLBACK_FUNC */
+    bthost_cfg_t* bt_host_cfg = bt_host_get_cfg();
 
-bt_iocap_requirement_t *bt_adapter_iocap_request_callback(uint8_t device_id, uint16_t connhdl,
-        const bt_bdaddr_t *remote, const bt_iocap_requirement_t *remote_initiate)
-{
-    // bt_iocap_requirement_t *iocap = &g_bt_adapter_manager.iocap_requirement;
-    return NULL;
+    return bt_host_cfg->support_enre_mode;
 }
+
+extern bool app_bt_get_io_capability_for_special_devices(uint16_t connhdl, bt_iocap_requirement_t *p_iocap);
 
 void bt_adapter_callback_func_init(void)
 {
@@ -1675,7 +1529,6 @@ void bt_adapter_callback_func_init(void)
     g_hf_custom_id.hf_custom_product_id = 0x0000;
     g_hf_custom_id.hf_custom_version_id = 0x0100;
     g_hf_custom_id.hf_custom_feature_id = 0x03;
-#ifndef BT_REDUCE_CALLBACK_FUNC
     fn.lhdc_v3 = besbt_cfg_lhdc_v3;
     fn.a2dp_sink_enable = besbt_cfg_a2dp_sink_enable;
     fn.bt_source_enable = besbt_cfg_bt_source_enable;
@@ -1712,7 +1565,6 @@ void bt_adapter_callback_func_init(void)
     fn.support_enre_mode = besbt_cfg_support_enre_mode;
     fn.le_audio_enabled = besbt_cfg_le_audio_enabled;
     fn.hsp_enable = besbt_cfg_hsp_enable;
-#endif /*BT_REDUCE_CALLBACK_FUNC*/
 
     fn.bt_get_address = bt_get_local_address;
     fn.bt_get_ble_address = bt_get_ble_local_address;
@@ -1722,6 +1574,9 @@ void bt_adapter_callback_func_init(void)
 #if BLE_AUDIO_ENABLED
     fn.iso_rx_buf_malloc = gaf_stream_heap_malloc;
     fn.iso_rx_buf_free = gaf_stream_heap_free;
+#elif BLE_ISO_ENABLED
+    fn.iso_rx_buf_malloc = app_iso_rx_malloc;
+    fn.iso_rx_buf_free = app_iso_rx_free;
 #endif
     fn.call_func_in_bt_thread = app_bt_call_func_in_bt_thread;
     fn.defer_call_in_bt_thread = app_bt_defer_call_in_bt_thread;
@@ -1737,7 +1592,8 @@ void bt_adapter_callback_func_init(void)
     fn.get_device_id_byaddr = app_bt_get_device_id_byaddr;
     fn.get_remote_dev_by_address = app_bt_get_remote_dev_by_address;
     fn.get_remote_dev_by_handle = app_bt_get_remote_dev_by_handle;
-    fn.iocap_request_callback = bt_adapter_iocap_request_callback;
+    fn.get_io_capability_for_special_devices = app_bt_get_io_capability_for_special_devices;
+    fn.get_io_capability_for_special_services = app_bt_get_io_capability_for_special_services;
     fn.gather_uuid_func_lst[0] = sdp_gather_global_service_uuids;
     fn.eir_fill_manufactrue_data_func = NULL;
 #if BLE_AUDIO_ENABLED
@@ -1753,19 +1609,10 @@ void bt_adapter_callback_func_init(void)
     fn.bt_report_source_link_connected = app_bt_report_source_link_connected;
 #endif
 #ifdef IBRT
-    fn.l2cap_sdp_disconnect_cb = app_tws_ibrt_sdp_disconnect_callback;
-    fn.tws_get_ibrt_role = app_tws_get_ibrt_role;
-    fn.get_ibrt_role_cb = app_tws_ibrt_role_get_callback;
-    fn.ibrt_io_capbility_callback = app_tws_ibrt_key_already_exist;
-    fn.ibrt_profile_callback = app_tws_ibrt_profile_callback;
-    fn.middleware_get_ui_role = app_ibrt_conn_get_ui_role;
-    fn.sniff_timeout_handler_ext_fn = app_tws_ibrt_sniff_timeout_handler;
+    fn.get_ibrt_role_cb = bts_bt_sink_conn_get_ibrt_role;
+    fn.local_initiate_pairing_is_not_allowed = app_tws_ibrt_local_initiate_pairing_is_not_allowed;
+    fn.sniff_timeout_handler_ext_fn = bts_bt_sink_conn_sniff_timeout_handler;
     fn.conn_remote_is_mobile = app_tws_ibrt_remote_is_mobile;
-    fn.ibrt_spp_app_callback = app_tws_ibrt_spp_callback;
-    fn.tws_ibrt_disconnect_callback = app_tws_ibrt_disconnect_callback;
-    fn.get_ibrt_hci_handle_callback = app_tws_ibrt_get_ibrt_handle_callback;
-    fn.avrcp_register_notify_send_check_callback = app_tws_ibrt_avrcp_register_notify_send_callback;
-    fn.avrcp_register_notify_resp_check_callback = app_tws_ibrt_avrcp_register_notify_resp_callback;
     if (bt_drv_is_esco_auto_accept_support())
     {
         fn.hci_sync_airmode_check_ind_callback = app_tws_ibrt_sync_airmode_check_ind_handler;
@@ -1773,26 +1620,46 @@ void bt_adapter_callback_func_init(void)
 #ifdef BLE_HOST_SUPPORT
     fn.hci_cmd_complete_callback[HCI_CMD_COMPLETE_USER_BLE] = app_ibrt_slave_ble_cmd_complete_callback;
 #endif
-    fn.hci_cmd_complete_callback[HCI_CMD_COMPLETE_USER_IBRT_CMD] = app_ibrt_conn_cmd_complete_callback;
-    fn.get_ui_role_cb = app_ibrt_conn_get_ui_role;
-    fn.ibrt_cmd_status_callback = app_ibrt_conn_cmd_status_callback;
     fn.hci_vendor_event_handler = app_hci_vendor_event_handler_v2;
-    fn.avdtp_stream_command_accept_pack = app_ibrt_pack_a2dp_command_accept_event;
+
     fn.hf_sco_codec_info_sync = app_tws_ibrt_sync_sco_codec_info_v2;
     fn.spp_report_close_to_ibrt_slave = app_tws_ibrt_report_spp_close_to_slave;
-    fn.me_stack_create_acl_failed_cb = app_ibrt_conn_stack_report_create_acl_failed;
     fn.extra_acl_conn_req_update = app_ui_incoming_extra_conn_req_callback;
     fn.ibrt_rx_data_filter_cb = app_tws_ibrt_rx_data_filter_callback;
 #endif
 #endif /* BLE_ONLY_ENABLED */
 
-#ifdef IBRT
-    hci_register_cmd_filter_handler_callback(app_tws_ibrt_slave_cmd_filter);
-#endif
-
-    TRACE(0, "bt_register_callback_func");
+    DEBUG_INFO(0, "bt_register_callback_func");
     bt_register_callback_func(&fn);
 }
+
+void bta_register_bt_sink_callback(void *cbs)
+{
+    bts_bt_sink_cb_t *p_cbs = (bts_bt_sink_cb_t *)cbs;
+    fn.l2cap_sdp_disconnect_cb = p_cbs->l2cap_sdp_disconnect_callback;
+    fn.me_stack_create_acl_failed_cb = p_cbs->create_acl_failed_callback;
+    fn.ibrt_spp_app_callback = p_cbs->spp_callback;
+    fn.bt_hci_cmd_status_callback = p_cbs->cmd_status_callback;
+    fn.avrcp_register_notify_send_check_callback = p_cbs->avrcp_notify_send_callback;
+    fn.avrcp_register_notify_resp_check_callback = p_cbs->avrcp_notify_resp_callback;
+    fn.get_ibrt_hci_handle_callback = p_cbs->get_ibrt_handle_callback;
+    fn.bt_acl_disconnect_callback = p_cbs->acl_disconnected_callback;
+}
+
+void bta_register_tws_ibrt_callback(void *cbs)
+{
+    bts_ibrt_cb_t *p_cbs = (bts_ibrt_cb_t *)cbs;
+    fn.hci_cmd_complete_callback[HCI_CMD_COMPLETE_USER_IBRT_CMD] = p_cbs->cmd_complete_callback;
+    fn.avdtp_stream_command_accept_pack = p_cbs->a2dp_command_accept_event;
+}
+
+void bta_register_tws_callback(void *cbs)
+{
+    bts_tws_cb_t *p_cbs = (bts_tws_cb_t *)cbs;
+    fn.tws_hci_cmd_status_callback = p_cbs->cmd_status_callback;
+    fn.tws_acl_disconnect_callback = p_cbs->acl_disconnected_callback;
+}
+
 
 uint8_t bes_bt_a2dp_get_curr_sample_bit(void)
 {
@@ -1800,7 +1667,7 @@ uint8_t bes_bt_a2dp_get_curr_sample_bit(void)
     return 16;
 #else
 #ifdef BT_A2DP_SUPPORT
-    return bt_sbc_player_get_sample_bit();
+    return bt_a2dp_player_get_sample_bit();
 #else
     return 16;
 #endif
@@ -1814,7 +1681,7 @@ uint8_t bes_bt_a2dp_get_curr_duration(void)
     return 10;  // need check
 #else
 #ifdef BT_A2DP_SUPPORT
-    return bt_sbc_player_get_duration();
+    return bt_a2dp_player_get_duration();
 #else
     return 10;
 #endif
@@ -2050,7 +1917,7 @@ const bes_aud_bt_t * const bes_aud_bt= &g_bes_aud_bt;
 
 #if defined(BT_BUILD_WITH_CUSTOMER_HOST) || defined(BLE_ONLY_ENABLED)
 
-uint8_t bt_sbc_player_get_sample_bit(void)
+uint8_t bt_a2dp_player_get_sample_bit(void)
 {
     return 16;
 }

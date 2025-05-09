@@ -91,7 +91,7 @@ static uint32_t dev_heartbeat_cnt = 0;
 
 #define DEV_USER_CHECK(user)    {   \
                                 ASSERT(user < VOICE_DEV_USER_QTY, "[%s] user(%d) >= VOICE_DEV_USER_QTY", __func__, user);   \
-                                TRACE(3, "[%s] user = %d, status = %0x", __func__, user, dev_user_status[user]);}
+                                VOICE_DEV_TRACE(3, "[%s] user = %d, status = %0x", __func__, user, dev_user_status[user]);}
 
 //--------------------Static function--------------------
 static void dev_cur_but_ptr_reset(void)
@@ -174,7 +174,7 @@ static uint32_t codec_capture_callback(uint8_t *buf, uint32_t len)
     uint32_t POSSIBLY_UNUSED frame_len = len / dev_channel_num;
     uint32_t POSSIBLY_UNUSED interval_len = len * 2 / dev_channel_num;
 
-    // TRACE(3, "[%s] buf = %p, len = %d", __func__, buf, len);
+    // VOICE_DEV_TRACE(3, "[%s] buf = %p, len = %d", __func__, buf, len);
 
     // If change CHANNEL_NUM or MAINMIC, need find a better way to adaptive configure
     dev_cur_buf_ptr[VOICE_DEV_BUF_INDEX_MIC0] = buf;
@@ -188,7 +188,7 @@ static uint32_t codec_capture_callback(uint8_t *buf, uint32_t len)
 
     // heartbeat: 6s
     if (++dev_heartbeat_cnt % 125 == 0) {
-        TRACE(0, "voice dev is running...");
+        VOICE_DEV_TRACE(0, "voice dev is running...");
         dev_heartbeat_cnt = 0;
     }
 
@@ -213,7 +213,7 @@ static uint32_t codec_capture_open(uint32_t buf_szie)
     stream_cfg.data_ptr         = codec_capture_buf;
     stream_cfg.handler          = codec_capture_callback;
 
-    TRACE(2, "codec capture sample_rate:%d, data_size:%d", stream_cfg.sample_rate, stream_cfg.data_size);
+    VOICE_DEV_TRACE(2, "codec capture sample_rate:%d, data_size:%d", stream_cfg.sample_rate, stream_cfg.data_size);
     ret = af_stream_open(CODEC_STREAM_ID, AUD_STREAM_CAPTURE, &stream_cfg);
     ASSERT(ret == 0, "codec capture failed: %d", ret);
 
@@ -250,7 +250,7 @@ static int32_t dev_open_impl(void)
 
     codec_buf_size = dev_frame_len * codec_sample_bytes * dev_channel_num * PINGPONG_NUM;
 
-    TRACE(3, "[%s] frame_ms = %d, stream_buf_size = %d", __func__, dev_frame_ms, codec_buf_size);
+    VOICE_DEV_TRACE(3, "[%s] frame_ms = %d, stream_buf_size = %d", __func__, dev_frame_ms, codec_buf_size);
 
 #ifdef VOICE_DEV_AUDIO_DUMP
     audio_dump_init(dev_frame_len, codec_sample_bytes, 3);
@@ -435,19 +435,19 @@ static void save_parameter(const voice_dev_cfg_t *cfg)
 
 static void dump_parameter(const voice_dev_cfg_t *cfg)
 {
-    TRACE(3, "[%s] dev_non_interleave = %d, non_interleave = %d", __func__, dev_non_interleave, cfg->non_interleave);
-    TRACE(3, "[%s] dev_adc_bits = %d, adc_bits = %d", __func__, dev_adc_bits, cfg->adc_bits);
-    TRACE(3, "[%s] dev_frame_ms = %d, frame_ms = %d", __func__, dev_frame_ms, cfg->frame_ms);
-    TRACE(3, "[%s] dev_algos = %x, algos = %x", __func__, dev_algos, cfg->algos);
+    VOICE_DEV_TRACE(3, "[%s] dev_non_interleave = %d, non_interleave = %d", __func__, dev_non_interleave, cfg->non_interleave);
+    VOICE_DEV_TRACE(3, "[%s] dev_adc_bits = %d, adc_bits = %d", __func__, dev_adc_bits, cfg->adc_bits);
+    VOICE_DEV_TRACE(3, "[%s] dev_frame_ms = %d, frame_ms = %d", __func__, dev_frame_ms, cfg->frame_ms);
+    VOICE_DEV_TRACE(3, "[%s] dev_algos = %x, algos = %x", __func__, dev_algos, cfg->algos);
 
     // Add more
 }
 
 static POSSIBLY_UNUSED void dev_dump_status(void)
 {
-    TRACE(1, "---------- %s ----------", __func__);
+    VOICE_DEV_TRACE(1, "---------- %s ----------", __func__);
     for (uint32_t i = 0; i < VOICE_DEV_USER_QTY; i++) {
-        TRACE(2, "%d: status = %x", i, dev_user_status[i]);
+        VOICE_DEV_TRACE(2, "%d: status = %x", i, dev_user_status[i]);
     }
 }
 
@@ -482,7 +482,7 @@ static int32_t dev_algo_update(uint32_t algos)
     //     dev_channel_map |= CHANNEL_MAP_AEC;
     // }
 
-    // TRACE(2, "[%s] Set channel num(%d) because of AEC", __func__, dev_channel_num);
+    // VOICE_DEV_TRACE(2, "[%s] Set channel num(%d) because of AEC", __func__, dev_channel_num);
 
     if (algos == VOICE_DEV_ALGO_NONE) {
         voice_algo_close();
@@ -497,10 +497,10 @@ static int32_t dev_algo_update(uint32_t algos)
 
 static int32_t dev_algo_user_update(voice_dev_user_t user, uint32_t algos)
 {
-    TRACE(5, "[%s] user = %d, status = %x, old algos = %x, new algos = %x", __func__, user, dev_user_status[user], dev_user_algos[user], algos);
+    VOICE_DEV_TRACE(5, "[%s] user = %d, status = %x, old algos = %x, new algos = %x", __func__, user, dev_user_status[user], dev_user_algos[user], algos);
 
     if (!dev_algos_is_existed(algos)) {
-        TRACE(3, "[%s] WARNING: dev_algos = %x, algos = %x", __func__, dev_algos, algos);
+        VOICE_DEV_TRACE(3, "[%s] WARNING: dev_algos = %x, algos = %x", __func__, dev_algos, algos);
         return 1;
     }
 
@@ -540,7 +540,7 @@ int32_t voice_dev_open(voice_dev_user_t user, const voice_dev_cfg_t *cfg)
             dev_user_open(user, cfg->handler, cfg->algos);
         } else if (check_parameter_is_same(cfg)) {
             dev_user_open(user, cfg->handler, cfg->algos);
-            TRACE(1, "[%s] Other user status is open", __func__);
+            VOICE_DEV_TRACE(1, "[%s] Other user status is open", __func__);
         } else {
             dump_parameter(cfg);
             ASSERT(0, "[%s] ...", __func__);
@@ -563,7 +563,7 @@ int32_t voice_dev_close(voice_dev_user_t user)
             codec_capture_close();
             dev_status_reset();
         } else {
-            TRACE(1, "[%s] Other user status is open", __func__);
+            VOICE_DEV_TRACE(1, "[%s] Other user status is open", __func__);
         }
     } else {
         ASSERT(0, "[%s] dev_user_status[%d] = %0x", __func__, user, dev_user_status[user]);
@@ -582,7 +582,7 @@ int32_t voice_dev_start(voice_dev_user_t user)
             codec_capture_start();  
         } else {
             dev_user_start(user);
-            TRACE(1, "[%s] Other user status is start", __func__);
+            VOICE_DEV_TRACE(1, "[%s] Other user status is start", __func__);
         }  
     } else {
         ASSERT(0, "[%s] dev_user_status[%d] = %0x", __func__, user, dev_user_status[user]);
@@ -601,7 +601,7 @@ int32_t voice_dev_stop(voice_dev_user_t user)
         if (dev_user_operate_check_other(user, VOICE_DEV_STATUS_STOP)) {
             codec_capture_stop();
         } else {
-            TRACE(1, "[%s] Other user status is start", __func__);
+            VOICE_DEV_TRACE(1, "[%s] Other user status is start", __func__);
         }
     } else {
         ASSERT(0, "[%s] dev_user_status[%d] = %d", __func__, user, dev_user_status[user]);
@@ -617,7 +617,7 @@ int32_t voice_dev_ctl(voice_dev_user_t user, voice_dev_ctl_t ctl, void *ptr)
 {
     DEV_USER_CHECK(user);
 
-    TRACE(2, "[%s] ctl = %d", __func__, ctl);
+    VOICE_DEV_TRACE(2, "[%s] ctl = %d", __func__, ctl);
 
     switch(ctl) {
         case VOICE_DEV_SET_SUPPORT_ALGOS: {
@@ -641,7 +641,7 @@ int32_t voice_dev_ctl(voice_dev_user_t user, voice_dev_ctl_t ctl, void *ptr)
             break;
 
         default:
-            TRACE(2, "[%s] ctl(%d) is not valid", __func__, ctl);
+            VOICE_DEV_TRACE(2, "[%s] ctl(%d) is not valid", __func__, ctl);
             return -1;
     }
 
@@ -654,7 +654,7 @@ int32_t voice_dev_ctl(voice_dev_user_t user, voice_dev_ctl_t ctl, void *ptr)
 
 static uint32_t test_callback_handler(uint8_t *buf_ptr[], uint32_t frame_len)
 {
-    // TRACE(2, "[%s] frame_len = %d", __func__, frame_len);
+    // VOICE_DEV_TRACE(2, "[%s] frame_len = %d", __func__, frame_len);
 
     return 0;
 }

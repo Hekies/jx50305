@@ -309,15 +309,10 @@ typedef struct {
 } btif_a2dp_streamInfo_t;
 
 void btif_a2dp_init(btif_a2dp_callback cb, btif_a2dp_callback source_cb);
-btif_a2dp_stream_t *btif_get_a2dp_stream(a2dp_stream_t *stream);
-btif_a2dp_stream_t *btif_a2dp_get_stream(int *count);
-struct avdtp_local_sep *btif_a2dp_get_local_seps(int *count);
 
 bt_status_t btif_a2dp_close_stream_for_PTS(a2dp_stream_t *Stream);
 
-btif_a2dp_stream_t *btif_a2dp_alloc_sink_stream(void);
-
-btif_a2dp_stream_t *btif_a2dp_alloc_source_stream(void);
+btif_a2dp_stream_t *btif_a2dp_get_stream(uint8_t device_id);
 
 uint16_t btif_avdtp_parse_mediaHeader(btif_media_header_t * header,
                                       btif_a2dp_callback_parms_t * Info, uint8_t avdtp_cp);
@@ -327,7 +322,7 @@ uint16_t btif_a2dp_stream_get_media_mtu(a2dp_stream_t *stream);
 void a2dp_set_config_codec(btif_avdtp_codec_t * config_codec,
                            const btif_a2dp_callback_parms_t * Info);
 
-void btif_a2dp_stream_init(btif_a2dp_stream_t *Stream, btif_a2dp_endpoint_type_t stream_type);
+void btif_a2dp_stream_init(btif_a2dp_stream_t *Stream);
 
 void btif_a2dp_disable_aac_codec(uint32_t disable);
 
@@ -373,7 +368,7 @@ bt_status_t btif_a2dp_set_stream_config(a2dp_stream_t * Stream,
                                         btif_avdtp_codec_t * Codec,
                                         btif_avdtp_content_prot_t * Cp);
 
-bt_status_t btif_a2dp_open_stream(btif_avdtp_codec_t *prev_conn_codec, bt_bdaddr_t * Addr);
+bt_status_t btif_a2dp_open_stream(btif_avdtp_codec_t *prev_conn_codec, bt_bdaddr_t * Addr, enum A2DP_ROLE role_expected);
 
 bt_status_t btif_a2dp_start_stream(a2dp_stream_t * Stream);
 
@@ -414,23 +409,11 @@ bt_bdaddr_t *btif_a2dp_stream_get_remote_bd_addr(btif_a2dp_stream_t * stream);
 
 btif_a2dp_stream_t *btif_get_a2dp_stream(a2dp_stream_t * stream);
 
-btif_a2dp_endpoint_type_t btif_a2dp_get_stream_type(a2dp_stream_t * Stream);
-
 bt_a2dp_stream_state_t btif_a2dp_get_stream_state(a2dp_stream_t * Stream);
 
 uint16_t btif_a2dp_get_stream_chnl_sigchnl_l2ChannelId(a2dp_stream_t * Stream);
 
 void btif_a2dp_set_stream_state(a2dp_stream_t * Stream, bt_a2dp_stream_state_t state);
-
-void btif_a2dp_set_stream_conn_l2ChannelId(a2dp_stream_t * Stream, uint16_t id);
-
-void btif_a2dp_set_stream_chnl_conn_l2ChannelId(a2dp_stream_t * Stream, uint16_t id);
-
-void btif_a2dp_set_stream_chnl_sigChnl_l2ChannelId(a2dp_stream_t * Stream, uint16_t id);
-
-void btif_a2dp_set_stream_loc_streamId(a2dp_stream_t * Stream, uint8_t id);
-
-void btif_a2dp_set_stream_remote_streamId(a2dp_stream_t * Stream, uint8_t id);
 
 bool btif_a2dp_is_stream_device_has_delay_reporting(a2dp_stream_t * Stream);
 
@@ -465,6 +448,12 @@ bt_status_t btif_a2dp_stream_send_lhdcv5_packet(a2dp_stream_t *stream,
         btif_a2dp_sbc_packet_t *Packet,
         btif_sbc_stream_info_short_t *StreamInfo);
 
+bt_status_t btif_a2dp_stream_send_mihc_packet(a2dp_stream_t *stream,
+                                              btif_a2dp_sbc_packet_t *Packet,
+                                              btif_sbc_stream_info_short_t *StreamInfo);
+
+bt_status_t btif_a2dp_stream_send_general_packet(a2dp_stream_t *stream, uint8 *data, uint32 data_len);
+
 void btif_a2dp_sync_avdtp_streaming_state(bt_bdaddr_t *addr);
 
 void btif_app_a2dp_source_init(void);
@@ -472,8 +461,6 @@ void btif_app_a2dp_source_init(void);
 uint8_t btif_a2dp_get_cb_error(const btif_a2dp_callback_parms_t * Info);
 
 uint8_t btif_a2dp_set_dst_stream(a2dp_callback_parms_t *Info, a2dp_stream_t *stream);
-
-uint16_t btif_a2dp_get_stream_conn_l2ChannelId(a2dp_stream_t * Stream);
 
 btif_media_header_t *btif_a2dp_get_stream_media_header(a2dp_stream_t * stream);
 
@@ -499,6 +486,8 @@ void btif_a2dp_set_codec_info(uint8_t dev_num, const uint8_t *codec);
 void btif_a2dp_get_codec_info(uint8_t dev_num, uint8_t *codec);
 uint8_t btif_a2dp_get_codec_non_type(uint8_t *elements);
 bt_status_t btif_a2dp_send_signal_message(const bt_bdaddr_t *remote, bt_a2dp_signal_msg_header_t *header, const uint8_t *data, uint16_t len);
+bool btif_a2dp_is_remote_support_codec(btif_a2dp_stream_t *Stream, uint8_t codec_type, uint32_t vendor_id, uint16_t codec_id);
+void btif_a2dp_update_media_chan_state_to_crtl(const bt_bdaddr_t *remote, bool connected);
 
 #if defined(IBRT)
 uint32_t btif_a2dp_profile_save_ctx(const bt_bdaddr_t *remote, uint8_t *buf, uint32_t buf_len);

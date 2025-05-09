@@ -80,7 +80,7 @@ static void fm_handler(uint8_t chan, uint32_t remains, uint32_t error, struct HA
             diff_ticks = TICKS_TO_MS(cur_ticks - preTicks);
             preTicks = cur_ticks;
         }
-        TRACE(3,"[fm_handler]       diff=%d add:%d remain:%d input", diff_ticks, (FM_SAMPLE_NUM/9)<<1, app_audio_pcmbuff_length());
+        AUDIOPLAYERS_TRACE(3,"[fm_handler]       diff=%d add:%d remain:%d input", diff_ticks, (FM_SAMPLE_NUM/9)<<1, app_audio_pcmbuff_length());
     }
 #endif
 }
@@ -100,7 +100,7 @@ uint32_t fm_pcm_more_data(uint8_t *buf, uint32_t len)
             preTicks = cur_ticks;
         }
 
-        TRACE(5,"[fm_pcm_more_data] diff=%d get:%d remain:%d output isr:0x%08x cnt:%d", diff_ticks, len/2, app_audio_pcmbuff_length(), FM_DIGITAL_REG(0x40160020), FM_DIGITAL_REG(0x40160028));
+        AUDIOPLAYERS_TRACE(5,"[fm_pcm_more_data] diff=%d get:%d remain:%d output isr:0x%08x cnt:%d", diff_ticks, len/2, app_audio_pcmbuff_length(), FM_DIGITAL_REG(0x40160020), FM_DIGITAL_REG(0x40160028));
     }
 #endif
     return 0;
@@ -428,7 +428,7 @@ int fm_radio_player(bool on)
     static bool isRun =  false;
     uint8_t *buff = NULL;
 
-    TRACE(2,"fm_radio_player work:%d op:%d", isRun, on);
+    AUDIOPLAYERS_TRACE(2,"fm_radio_player work:%d op:%d", isRun, on);
     if (isRun==on)
         return 0;
 

@@ -13,7 +13,7 @@ stream_detct_param_t detect_param = {0, 25};
 
 void app_a2dp_stream_set_detect_threshold(codec_type_t codec, uint8_t threshold)
 {
-    TRACE(0, "set_detect_threshold codec %d threshold %d", codec, threshold);
+    DEBUG_INFO(0, "set_detect_threshold codec %d threshold %d", codec, threshold);
     if (codec == SBC_CODEC)
     {
         detect_param.sbc_detect_threshold = threshold;
@@ -40,7 +40,7 @@ detect_result_t app_a2dp_detect_sbc_stream(U8 * media_payload)
     bool is_mute_stream = true;
 
     num_of_frames = media_payload[0] & 0x0F;  // Get Number of frames
-    TRACE(0, "mp 0x%x mp1 0x%x nof %d", media_payload[0], media_payload[1], num_of_frames);
+    DEBUG_INFO(0, "mp 0x%x mp1 0x%x nof %d", media_payload[0], media_payload[1], num_of_frames);
     media_payload = media_payload + 1;        // Skip media_payload_header(1 Byte)
     // Todo: add length check to avoid some crash
     // Todo: check the offset value
@@ -111,7 +111,7 @@ detect_result_t app_a2dp_detect_sbc_stream(U8 * media_payload)
 
         // update media_payload
         media_payload = media_payload + frame_length;
-        TRACE(0, "nsb 0x%x nc %d nb 0x%x bp 0x%x fl %d i %d", nrof_subbands, nrof_channels, nrof_blocks, bitpool, frame_length, i);
+        DEBUG_INFO(0, "nsb 0x%x nc %d nb 0x%x bp 0x%x fl %d i %d", nrof_subbands, nrof_channels, nrof_blocks, bitpool, frame_length, i);
     }
 
     ret.result = is_mute_stream ? MUTE_STREAM : NORMAL_STREAM;
@@ -126,12 +126,12 @@ detect_result_t app_a2dp_detect_aac_stream(U8 * media_payload, uint8_t media_pay
 {
     detect_result_t ret = {UNKNOWN_STREAM, 0};
     uint8_t is_mute = true;
-    TRACE(0, "%x %x %x %x", media_payload[0], media_payload[1], media_payload[2], media_payload[3]);
+    DEBUG_INFO(0, "%x %x %x %x", media_payload[0], media_payload[1], media_payload[2], media_payload[3]);
     int max_scale_fator = aac_get_max_scale((char*)media_payload, media_payload_len);
 
     if (max_scale_fator == (-1))
     {
-        TRACE(0, "AAC error frame, ignore it");
+        DEBUG_INFO(0, "AAC error frame, ignore it");
         return ret;
     }
 

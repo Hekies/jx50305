@@ -20,13 +20,15 @@
 #include "bluetooth_nv_mgr.h"
 
 #if defined(IBRT)
-#include "app_tws_ctrl_thread.h"
 #include "app_tws_ibrt_cmd_handler.h"
 #include "app_tws_ibrt.h"
 #include "app_ibrt_custom_cmd.h"
 #include "app_ibrt_internal.h"
 #include "earbud_ux_api.h"
-
+#include "bts_ibrt_conn.h"
+#include "bts_ibrt_if.h"
+#include "bts_core_if.h"
+#include "bts_tws_if.h"
 #if IBRT_UI
 #include "app_ui_evt_thread.h"
 #endif
@@ -78,7 +80,7 @@ static void ble_sync_info_receive_continue_process(uint8_t *buf, uint16_t length
 
     gap_get_local_irk();
 
-    if (TWS_UI_SLAVE == app_ibrt_if_get_ui_role())
+    if (TWS_UI_SLAVE == bts_core_get_ui_role())
     {
         app_ble_add_devices_info_to_resolving();
     }
@@ -87,13 +89,13 @@ static void ble_sync_info_receive_continue_process(uint8_t *buf, uint16_t length
 
 static void ble_sync_info_received_handler(uint8_t *buf, uint16_t length, bool isContinueInfo)
 {
-    TRACE(2, "%s length:%d %d", __func__, length, isContinueInfo);
+    DEBUG_INFO(2, "%s length:%d %d", __func__, length, isContinueInfo);
     ble_sync_info_receive_continue_process(buf, length, isContinueInfo);
 }
 
 static void ble_sync_info_rsp_received_handler(uint8_t *buf, uint16_t length, bool isContinueInfo)
 {
-    TRACE(2, "%s length:%d %d", __func__, length, isContinueInfo);
+    DEBUG_INFO(2, "%s length:%d %d", __func__, length, isContinueInfo);
     ble_sync_info_receive_continue_process(buf, length, isContinueInfo);
 }
 
@@ -108,24 +110,36 @@ void app_ble_mode_tws_sync_init(void)
         NULL,
     };
 
-    app_ibrt_if_register_sync_user(TWS_SYNC_USER_BLE_INFO, &userBle);
+    bts_tws_if_register_tws_sync_user(TWS_SYNC_USER_BLE_INFO, &userBle);
+}
+
+static void (*g_sync_info)(void) = NULL;
+
+void app_ble_reg_sync_info(void (*sync_info)(void))
+{
+    g_sync_info = sync_info;
 }
 
 void app_ble_sync_ble_info(void)
 {
-    app_ibrt_if_prepare_sync_info();
-    app_ibrt_if_sync_info(TWS_SYNC_USER_BLE_INFO);
-    app_ibrt_if_flush_sync_info();
+    // bts_tws_if_prepare_user_sync_tws_info();
+    // bts_tws_if_user_sync_tws_info(TWS_SYNC_USER_BLE_INFO);
+    // bts_tws_if_flush_user_sync_tws_info();
+
+    if (g_sync_info)
+    {
+        g_sync_info();
+    }
 }
 #endif
 
 void ble_roleswitch_start(void)
 {
-    TRACE(0, "%s", __func__);
+    DEBUG_INFO(0, "%s", __func__);
 #if (BLE_AUDIO_ENABLED == 0) && defined(IBRT)
     // disable adv after role switch start
     app_ble_force_switch_adv(BLE_SWITCH_USER_RS, false);
-    if (TWS_UI_SLAVE != app_ibrt_if_get_ui_role())
+    if (TWS_UI_SLAVE != bts_core_get_ui_role())
     {
         app_ble_sync_ble_info();
     }
@@ -140,7 +154,7 @@ void ble_roleswitch_complete(uint8_t newRole)
 #endif
 
 #if (BLE_AUDIO_ENABLED == 0) && defined(IBRT)
-    TRACE(0, "%s newRole %d", __func__, newRole);
+    DEBUG_INFO(0, "%s newRole %d", __func__, newRole);
     app_ble_force_switch_adv(BLE_SWITCH_USER_RS, true);
     if (newRole == IBRT_SLAVE)
     {
@@ -152,7 +166,7 @@ void ble_roleswitch_complete(uint8_t newRole)
 void ble_role_update(uint8_t newRole)
 {
 #if defined(IBRT)
-    TRACE(0, "%s newRole %d", __func__, newRole);
+    DEBUG_INFO(0, "%s newRole %d", __func__, newRole);
 #if (BLE_AUDIO_ENABLED == 0)
     if (newRole == IBRT_SLAVE)
     {
@@ -166,7 +180,7 @@ void ble_role_update(uint8_t newRole)
 void ble_ibrt_event_entry(uint8_t ibrt_evt_type)
 {
 #if defined(IBRT) && defined(IBRT_UI)
-    TRACE(0, "%s evt_type %d", __func__, ibrt_evt_type);
+    DEBUG_INFO(0, "%s evt_type %d", __func__, ibrt_evt_type);
     if (APP_UI_EV_CASE_OPEN == ibrt_evt_type)
     {
         app_ble_force_switch_adv(BLE_SWITCH_USER_BOX, true);
@@ -208,7 +222,7 @@ static void ble_audio_info_received_handler(uint8_t *buf, uint16_t length, bool 
 
 void ble_audio_tws_sync_init(void)
 {
-    TRACE(0, "ble_audio_tws_sync_init");
+    DEBUG_INFO(0, "ble_audio_tws_sync_init");
     TWS_SYNC_USER_T userLeAudio =
     {
         ble_audio_info_prepare_handler,
@@ -218,7 +232,7 @@ void ble_audio_tws_sync_init(void)
         NULL,
     };
 
-    app_ibrt_if_register_sync_user(TWS_SYNC_USER_LE_AUDIO, &userLeAudio);
+    bts_tws_if_register_tws_sync_user(TWS_SYNC_USER_LE_AUDIO, &userLeAudio);
 }
 
 int app_ble_tws_sync_send_cmd(APP_BLE_TWS_SYNC_CMD_CODE_E code, uint8_t high_priority, uint8_t *data, uint16_t data_len)

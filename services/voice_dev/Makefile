@@ -12,7 +12,7 @@ ccflags-y := \
         -Iservices/audio_bt \
 	-Iservices/audioflinger \
 	-Iservices/audio_dump/include \
-	-Iservices/multimedia/speech/inc
+	-Imultimedia/inc/speech/inc
 
 # FIXME: Because of app_audio.h
 ccflags-y += \

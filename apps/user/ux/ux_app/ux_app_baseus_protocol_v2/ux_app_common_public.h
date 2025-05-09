@@ -103,11 +103,11 @@ typedef enum
     // EQ设置
     GET_EQ_MODE_EVENT = 0X30, // 获取当前EQ模式
     SET_EQ_MODE_EVENT = 0X31, // 设置EQ模式
-
+#ifdef A2DP_LDAC_ON
     // 音频编码
     GET_LDAC_SWITCH_EVENT = 0X74, // 获取LDAC开关状态
     SET_LDAC_SWITCH_EVENT = 0X75, // 设置LDAC开关状态
-
+#endif
     // 音效增强
     GET_BASS_BOOST_SWITCH_EVENT = 0X53, // 获取低音增强开关状态
     SET_BASS_BOOST_SWITCH_EVENT = 0X54, // 设置低音增强开关状态
@@ -147,10 +147,10 @@ typedef enum
     FIRMWARE_TRANSFER_FINISH_EVENT = 0X1C,   // 固件传输完成
 
     //------------------- 基础设备信息 -------------------
-    GET_DEVICE_MAC_EVENT = 0X12,      // 获取耳机地址
-    GET_DEVICE_VERSION_EVENT = 0X19,  // 获取耳机版本号
-    GET_BT_STATE_EVENT = 0X80,        // 获取经典蓝牙状态
-    GET_ALL_FEATURES_EVENT = 0XFF,    // 查询耳机支持的所有功能
+    GET_DEVICE_MAC_EVENT = 0X12,     // 获取耳机地址
+    GET_DEVICE_VERSION_EVENT = 0X19, // 获取耳机版本号
+    GET_BT_STATE_EVENT = 0X80,       // 获取经典蓝牙状态
+    GET_ALL_FEATURES_EVENT = 0XFF,   // 查询耳机支持的所有功能
     GET_DEVICE_COLOR_ID_EVENT = 0X3A, // 获取耳机颜色
 } common_event_id_e;
 

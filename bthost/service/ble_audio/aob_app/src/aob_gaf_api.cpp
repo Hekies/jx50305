@@ -40,6 +40,8 @@
 #include "aob_volume_api.h"
 #include "aob_bis_api.h"
 
+#include "app_ble.h"
+
 /*********************external function declaration*************************/
 
 /************************private macro defination***************************/
@@ -117,6 +119,8 @@ void aob_gaf_earbuds_init(aob_gaf_capa_info_t *capa_info, uint32_t role_bf)
     app_gaf_earbuds_init(&sink_capa_info, &src_capa_info, role_bf);
 
     aob_mgr_gaf_evt_init();
+
+    app_ble_gap_update_local_database_hash();
 }
 
 void aob_gaf_earbuds_deinit(void)

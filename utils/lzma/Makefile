@@ -21,8 +21,7 @@ ccflags-y := \
     -Iapps/pwl \
     -Iapps/key \
     -Iutils/boot_struct \
-	-Iutils/crc16   \
-    -Iutils/crc32   \
+	-Iutils/crc \
     -Iutils/heap    \
     -Iutils/lzma    \
     -Iservices/bt_app \

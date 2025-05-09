@@ -115,6 +115,8 @@ extern "C" {
 #define AVRCP_TG_COVER_ART_SUPPORT_MASK    0x0100
 #define AVRCP_TG_BROWSING_SUPPORT_MASK     0x0040
 
+#define AVRCP_OBEX_RSP_SUCCESS                0xa0
+
 enum avctp_event_enum {
     AVCTP_CHANNEL_OPEN,
     AVCTP_CHANNEL_NEW_OPENED,
@@ -342,6 +344,8 @@ struct avrcp_control_t {
     uint16 content_length;
 };
 
+typedef void (*free_cb)(void *);
+
 struct avrcp_advanced_cmd_pdu {
     struct list_node node;
     uint8 op;
@@ -361,6 +365,7 @@ struct avrcp_advanced_cmd_pdu {
     BOOL is_cmd;
     U8  ctype;          /* 4 bits */
     BOOL is_browsing_cmd;
+    free_cb free; //free malloc buf
 };
 
 struct avrcp_adv_cmd_rsp_cb_parms {
@@ -449,6 +454,7 @@ void avrcp_query_remote_control_sdp(struct avrcp_control_t *avrcp_ctl);
 bool avrcp_is_advanced_command_can_send(struct avrcp_control_t * avrcp_ctl, bool is_cmd);
 int8 avrcp_send_advanced_command(struct avrcp_control_t *avrcp_ctl, struct avrcp_advanced_cmd_pdu *pdu);
 int8 avrcp_send_advanced_browsing_command(struct avrcp_control_t *avrcp_ctl, struct avrcp_advanced_cmd_pdu *pdu);
+int8 avrcp_send_advanced_browsing_response(struct avrcp_control_t *avrcp_ctl, struct avrcp_advanced_cmd_pdu *pdu);
 int8 avrcp_send_advanced_response(struct avrcp_control_t *avrcp_ctl, struct avrcp_advanced_cmd_pdu *pdu);
 int8 avrcp_send_panel_key(struct avrcp_control_t *avrcp_ctl, uint16 op, uint8 press);
 bool avrcp_is_control_channel_connected(struct avrcp_control_t *avrcp_ctl);
@@ -457,7 +463,6 @@ int8 avrcp_send_panel_response(struct avrcp_control_t *avrcp_ctl, uint8 trans_id
 int8 avrcp_send_unit_info_cmd(struct avrcp_control_t *avrcp_ctl);
 int8 avrcp_send_unit_info_response(struct avrcp_control_t *avrcp_ctl, uint8 trans_id);
 int8 avrcp_send_subunit_info_response(struct avrcp_control_t *avrcp_ctl, uint8 trans_id);
-void avrcp_register_panel_command_tx_handled_callback(void (*cb)(uint8_t device_id, struct avrcp_control_t *avrcp_ctl, void *pdata));
 
 struct avctp_control_t *avrcp_get_avctp_control(struct avrcp_control_t *avrcp_ctl);
 uint32 avrcp_save_ctx(struct avrcp_control_t *avrcp_ctl, uint8_t *buf, uint32_t buf_len);

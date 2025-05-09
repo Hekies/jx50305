@@ -45,7 +45,7 @@ GATTC_SRV_ATTR_t *aob_gattc_find_valid_cache(uint8_t *peer_addr, bool alloc)
 
     if (NULL == p_nv_rec_ext || NULL == peer_addr)
     {
-        TRACE(1, "%s fail", __func__);
+        DEBUG_INFO(1, "%s fail", __func__);
         return NULL;
     }
 
@@ -58,12 +58,12 @@ GATTC_SRV_ATTR_t *aob_gattc_find_valid_cache(uint8_t *peer_addr, bool alloc)
         DUMP8("%02x ", p_srv_attr->peer_addr, BD_ADDR_LEN);
         if (!memcmp(p_srv_attr->peer_addr, peer_addr, BD_ADDR_LEN))
         {
-            TRACE(1, "%s success", __func__);
+            DEBUG_INFO(1, "%s success", __func__);
             return p_srv_attr;
         }
     }
 
-    TRACE(2, "%s no cache found,alloc:%d, wrap_idx:%d", __func__, alloc, gatt_srv_record->wrap_idx);
+    DEBUG_INFO(2, "%s no cache found,alloc:%d, wrap_idx:%d", __func__, alloc, gatt_srv_record->wrap_idx);
 
     if (alloc)
     {
@@ -85,7 +85,7 @@ void aob_gattc_del_all_nv_cache(void)
     NV_EXTENSION_RECORD_T *p_nv_rec_ext = nv_record_get_extension_entry_ptr();
     if (NULL == p_nv_rec_ext)
     {
-        TRACE(1, "%s fail", __func__);
+        DEBUG_INFO(1, "%s fail", __func__);
         return;
     }
 
@@ -122,7 +122,7 @@ void aob_gattc_delete_nv_cache(uint8_t *peer_addr, uint32_t svc_uuid)
     {
         if (!memcmp(gatt_srv_record->gatt_nv_arv_attr[idx].peer_addr, peer_addr, BD_ADDR_LEN))
         {
-            TRACE(1, "%s find record success, peer dev addr:", __func__);
+            DEBUG_INFO(1, "%s find record success, peer dev addr:", __func__);
             rec_lid = idx;
             DUMP8("%02x ", peer_addr, BD_ADDR_LEN);
             break;
@@ -131,7 +131,7 @@ void aob_gattc_delete_nv_cache(uint8_t *peer_addr, uint32_t svc_uuid)
 
     if (rec_lid == 0xFF)
     {
-        TRACE(1, "%s fail", __func__);
+        DEBUG_INFO(1, "%s fail", __func__);
         return;
     }
 
@@ -143,7 +143,7 @@ void aob_gattc_delete_nv_cache(uint8_t *peer_addr, uint32_t svc_uuid)
         case GATT_SVC_GENERIC_MEDIA_CONTROL:
         case GATT_SVC_TELEPHONE_BEARER:
         case GATT_SVC_GENERIC_TELEPHONE_BEARER:
-            TRACE(1, "%s not support", __func__);
+            DEBUG_INFO(1, "%s not support", __func__);
             break;
         case GATT_SVC_VOLUME_CONTROL:
             gatt_srv_record->gatt_nv_arv_attr[rec_lid].vcs_cli_cfg_bf                    = 0xFF;
@@ -170,7 +170,7 @@ void aob_gattc_delete_nv_cache(uint8_t *peer_addr, uint32_t svc_uuid)
     }
     nv_record_update_runtime_userdata();
     nv_record_post_write_operation(lock);
-    TRACE(3, "%s success, rec_lid = %d, uuid = %02x", __func__, rec_lid, svc_uuid);
+    DEBUG_INFO(3, "%s success, rec_lid = %d, uuid = %02x", __func__, rec_lid, svc_uuid);
 }
 
 void aob_gattc_rebuild_cache(GATTC_NV_SRV_ATTR_t *record)
@@ -179,7 +179,7 @@ void aob_gattc_rebuild_cache(GATTC_NV_SRV_ATTR_t *record)
     GATTC_NV_SRV_ATTR_t *gattc_srv_record = record;
     memset((uint8_t *)gattc_srv_record, 0xFF, sizeof(GATTC_NV_SRV_ATTR_t));
     gattc_srv_record->wrap_idx = 0;
-    TRACE(2, "gattc cache:rebuild success,start addr:%p, size = %d", record, sizeof(GATTC_NV_SRV_ATTR_t));
+    DEBUG_INFO(2, "gattc cache:rebuild success,start addr:%p, size = %d", record, sizeof(GATTC_NV_SRV_ATTR_t));
 }
 
 bool aob_gattc_cache_save(uint8_t *peer_addr, uint32_t svc_uuid, void *gatt_data)
@@ -189,7 +189,7 @@ bool aob_gattc_cache_save(uint8_t *peer_addr, uint32_t svc_uuid, void *gatt_data
         return false;
     }
 
-    TRACE(1, "%s uuid = %02x start, peer dev addr:", __func__, svc_uuid);
+    DEBUG_INFO(1, "%s uuid = %02x start, peer dev addr:", __func__, svc_uuid);
     DUMP8("%02x ", peer_addr, BD_ADDR_LEN);
 
     GATTC_SRV_ATTR_t *gatt_srv_valid_rec = aob_gattc_find_valid_cache(peer_addr, true);
@@ -251,7 +251,7 @@ bool aob_gattc_cache_save(uint8_t *peer_addr, uint32_t svc_uuid, void *gatt_data
         case GATT_SVC_BCAST_AUDIO_ANNOUNCEMENT:
         case GATT_SVC_BASIC_AUDIO_ANNOUNCEMENT:
         default:
-            TRACE(1, "%s Err Svc: %04x", __func__, svc_uuid);
+            DEBUG_INFO(1, "%s Err Svc: %04x", __func__, svc_uuid);
             nv_record_post_write_operation(lock);
             return true;
     }
@@ -366,12 +366,12 @@ bool aob_gattc_rebuild_new_cache(uint8_t *peer_addr, uint32_t svc_uuid, void *ga
 {
     if (!aob_gattc_is_srv_caching_vaild(peer_addr, svc_uuid, gatt_data))
     {
-        TRACE(1, "gattc cache:rebuild caching uuid = 0x%x", svc_uuid);
+        DEBUG_INFO(1, "gattc cache:rebuild caching uuid = 0x%x", svc_uuid);
         aob_gattc_cache_save(peer_addr, svc_uuid, gatt_data);
     }
     else
     {
-        TRACE(0, "gattc cache:caching already exist!");
+        DEBUG_INFO(0, "gattc cache:caching already exist!");
     }
 
     return true;
@@ -395,14 +395,14 @@ bool aob_gattc_cache_load(uint8_t con_lid, uint8_t *peer_addr, uint32_t svc_uuid
             case GATT_SVC_VOLUME_CONTROL:
                 app_arc_vcs_restore_bond_data_req(con_lid, \
                                                   gatt_srv_valid_rec->vcs_cli_cfg_bf);
-                TRACE(1, "gattc cache:restore d(%d) vcs_cli_cfg_bf: %x caching success!", con_lid, gatt_srv_valid_rec->vcs_cli_cfg_bf);
+                DEBUG_INFO(1, "gattc cache:restore d(%d) vcs_cli_cfg_bf: %x caching success!", con_lid, gatt_srv_valid_rec->vcs_cli_cfg_bf);
                 result = true;
                 break;
             case GATT_SVC_AUDIO_STREAM_CTRL:
                 app_bap_uc_srv_restore_bond_data_req(con_lid, \
                                                      gatt_srv_valid_rec->ascs_cli_cfg_bf, \
                                                      gatt_srv_valid_rec->ascs_ase_cli_cfg_bf);
-                TRACE(1, "gattc cache:restore d(%d) ascs_cli_cfg_bf: %x, ascs_ase_cli_cfg_bf: %x caching success!", con_lid, \
+                DEBUG_INFO(1, "gattc cache:restore d(%d) ascs_cli_cfg_bf: %x, ascs_ase_cli_cfg_bf: %x caching success!", con_lid, \
                       gatt_srv_valid_rec->vcs_cli_cfg_bf, gatt_srv_valid_rec->ascs_ase_cli_cfg_bf);
                 result = true;
                 break;
@@ -410,7 +410,7 @@ bool aob_gattc_cache_load(uint8_t con_lid, uint8_t *peer_addr, uint32_t svc_uuid
                 app_bap_capa_srv_restore_bond_data_req(con_lid, \
                                                        gatt_srv_valid_rec->pacs_cli_cfg_bf, \
                                                        gatt_srv_valid_rec->pacs_pac_cli_cfg_bf);
-                TRACE(1, "gattc cache:restore d(%d) pacs_cli_cfg_bf: %x, pacs_pac_cli_cfg_bf: %x caching success!", con_lid, \
+                DEBUG_INFO(1, "gattc cache:restore d(%d) pacs_cli_cfg_bf: %x, pacs_pac_cli_cfg_bf: %x caching success!", con_lid, \
                       gatt_srv_valid_rec->pacs_cli_cfg_bf, gatt_srv_valid_rec->pacs_pac_cli_cfg_bf);
                 result = true;
                 break;
@@ -420,7 +420,7 @@ bool aob_gattc_cache_load(uint8_t con_lid, uint8_t *peer_addr, uint32_t svc_uuid
                                                     /* TODO: default locked value is false*/
                                                     false, \
                                                     gatt_srv_valid_rec->csis_cli_cfg_bf);
-                TRACE(1, "gattc cache:restore d(%d) csis_set_lid: %d, csis_cli_cfg_bf: %x caching success!", con_lid, \
+                DEBUG_INFO(1, "gattc cache:restore d(%d) csis_set_lid: %d, csis_cli_cfg_bf: %x caching success!", con_lid, \
                       gatt_srv_valid_rec->csis_set_lid, \
                       gatt_srv_valid_rec->csis_cli_cfg_bf);
                 result = true;
@@ -451,7 +451,7 @@ bool aob_gattc_cache_load(uint8_t con_lid, uint8_t *peer_addr, uint32_t svc_uuid
                 result = false;
         }
 
-        TRACE(2, "gattc cache:load device %d, %s uuid: %04x", con_lid, result ? "success" : "failed", svc_uuid);
+        DEBUG_INFO(2, "gattc cache:load device %d, %s uuid: %04x", con_lid, result ? "success" : "failed", svc_uuid);
         break;
     } while (1);
 
@@ -516,7 +516,7 @@ bool aob_gattc_is_cache_item_exist(uint8_t *peer_addr, uint32_t svc_uuid)
                 result = false;
         }
 
-        TRACE(2, "gattc cache:check cache item is %sexist, uuid: %04x", result ? "" : "not ", svc_uuid);
+        DEBUG_INFO(2, "gattc cache:check cache item is %sexist, uuid: %04x", result ? "" : "not ", svc_uuid);
         break;
     } while (1);
 
@@ -545,20 +545,20 @@ void aob_gattc_display_cache_server(void)
         {
             continue;
         }
-        TRACE(1, "DUMP CACHE START, RECORD ADDR:");
+        DEBUG_INFO(1, "DUMP CACHE START, RECORD ADDR:");
         DUMP8("%02x ", gatt_srv_record->gatt_nv_arv_attr[i].peer_addr, BD_ADDR_LEN);
         /// VCS
-        TRACE(1, "gattc cache:gattc_display vcs_cli_cfg_bf = %x", gatt_srv_record->gatt_nv_arv_attr[i].vcs_cli_cfg_bf);
+        DEBUG_INFO(1, "gattc cache:gattc_display vcs_cli_cfg_bf = %x", gatt_srv_record->gatt_nv_arv_attr[i].vcs_cli_cfg_bf);
         /// ASCS
-        TRACE(2, "gattc cache:gattc_display ascs_cli_cfg_bf = %x, ascs_ase_cli_cfg_bf = %x", \
+        DEBUG_INFO(2, "gattc cache:gattc_display ascs_cli_cfg_bf = %x, ascs_ase_cli_cfg_bf = %x", \
               gatt_srv_record->gatt_nv_arv_attr[i].ascs_cli_cfg_bf, \
               gatt_srv_record->gatt_nv_arv_attr[i].ascs_ase_cli_cfg_bf);
         /// PACS
-        TRACE(2, "gattc cache:gattc_display pacs_cli_cfg_bf = %x, pacs_pac_cli_cfg_bf = %x", \
+        DEBUG_INFO(2, "gattc cache:gattc_display pacs_cli_cfg_bf = %x, pacs_pac_cli_cfg_bf = %x", \
               gatt_srv_record->gatt_nv_arv_attr[i].pacs_cli_cfg_bf, \
               gatt_srv_record->gatt_nv_arv_attr[i].pacs_pac_cli_cfg_bf);
         /// CSIS
-        TRACE(2, "gattc cache:gattc_display csis_cli_cfg_bf = %x, csis_set_lid = %d", \
+        DEBUG_INFO(2, "gattc cache:gattc_display csis_cli_cfg_bf = %x, csis_set_lid = %d", \
               gatt_srv_record->gatt_nv_arv_attr[i].csis_cli_cfg_bf, \
               gatt_srv_record->gatt_nv_arv_attr[i].csis_set_lid);
 

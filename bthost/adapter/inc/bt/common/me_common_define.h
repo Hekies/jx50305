@@ -625,7 +625,6 @@ typedef uint8_t voice_report_role_t;
 #define VOICE_REPORT_SLAVE    0x01
 #define VOICE_REPORT_LOCAL    0x02
 
-typedef bool (*ibrt_io_capbility_callback)(void *bdaddr);
 typedef void (*btif_cmgr_callback) (void *handler, uint8_t event, int status);
 typedef void (*btif_global_handle)(const btif_event_t *Event);
 
@@ -695,6 +694,7 @@ void app_bt_write_controller_memory_for_test(uint32_t addr,uint32_t val,uint8_t 
 void app_bt_read_controller_memory_for_test(uint32_t addr,uint32_t len,uint8_t type);
 #endif
 
+bool app_bt_get_io_capability_for_special_devices(uint16_t connhdl, bt_iocap_requirement_t *p_iocap);
 #ifdef __cplusplus
 }
 #endif

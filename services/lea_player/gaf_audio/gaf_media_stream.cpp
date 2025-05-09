@@ -193,7 +193,7 @@ static uint8_t* promptResamplerBuf = NULL;
 /****************************function defination****************************/
 static void gaf_audio_add_ase_into_playback_ase_list(uint8_t con_lid, uint8_t ase_lid)
 {
-    LOG_I("set con_lid %d playback ase lid %d", con_lid, ase_lid);
+    LEA_PLAYER_TRACE(0,"set con_lid %d playback ase lid %d", con_lid, ase_lid);
 
     uint8_t idx = 0;
 
@@ -205,7 +205,7 @@ static void gaf_audio_add_ase_into_playback_ase_list(uint8_t con_lid, uint8_t as
                 &gaf_cis_media_dwelling_info[con_lid].playback_ase_id[0]);
         if (idx == GAF_AUDIO_USED_ASE_PER_DIR_MAX_CNT)
         {
-            LOG_E("no more space for adding playback ase lid: %d into list!!!", ase_lid);
+            LEA_PLAYER_TRACE(0,"no more space for adding playback ase lid: %d into list!!!", ase_lid);
         }
         else
         {
@@ -214,19 +214,19 @@ static void gaf_audio_add_ase_into_playback_ase_list(uint8_t con_lid, uint8_t as
     }
     else
     {
-        LOG_E("ase_lid: %d already in playback ase list!!!", ase_lid);
+        LEA_PLAYER_TRACE(0,"ase_lid: %d already in playback ase list!!!", ase_lid);
     }
 }
 
 static void gaf_audio_remove_ase_from_playback_ase_list(uint8_t con_lid, uint8_t ase_lid)
 {
-    LOG_I("remove con_lid %d playback ase lid %d", con_lid, ase_lid);
+    LEA_PLAYER_TRACE(0,"remove con_lid %d playback ase lid %d", con_lid, ase_lid);
 
     uint8_t idx = gaf_stream_common_get_ase_idx_in_ase_lid_list(
             &gaf_cis_media_dwelling_info[con_lid].playback_ase_id[0], ase_lid);
     if (idx == GAF_AUDIO_USED_ASE_PER_DIR_MAX_CNT)
     {
-        LOG_E("ase lid: %d is not in the list!!!", ase_lid);
+        LEA_PLAYER_TRACE(0,"ase lid: %d is not in the list!!!", ase_lid);
         return;
     }
 
@@ -235,7 +235,7 @@ static void gaf_audio_remove_ase_from_playback_ase_list(uint8_t con_lid, uint8_t
 
 static void gaf_audio_add_ase_into_capture_ase_list(uint8_t con_lid, uint8_t ase_lid)
 {
-    LOG_I("set con_lid %d capture ase lid %d", con_lid, ase_lid);
+    LEA_PLAYER_TRACE(0,"set con_lid %d capture ase lid %d", con_lid, ase_lid);
 
     uint8_t idx = 0;
 
@@ -247,7 +247,7 @@ static void gaf_audio_add_ase_into_capture_ase_list(uint8_t con_lid, uint8_t ase
                 &gaf_cis_media_dwelling_info[con_lid].capture_ase_id[0]);
         if (idx == GAF_AUDIO_USED_ASE_PER_DIR_MAX_CNT)
         {
-            LOG_E("no more space for adding capture ase lid: %d into list!!!", ase_lid);
+            LEA_PLAYER_TRACE(0,"no more space for adding capture ase lid: %d into list!!!", ase_lid);
         }
         else
         {
@@ -256,20 +256,20 @@ static void gaf_audio_add_ase_into_capture_ase_list(uint8_t con_lid, uint8_t ase
     }
     else
     {
-        LOG_E("ase_lid: %d already in capture ase list!!!", ase_lid);
+        LEA_PLAYER_TRACE(0,"ase_lid: %d already in capture ase list!!!", ase_lid);
     }
 }
 
 static void gaf_audio_remove_ase_from_capture_ase_list(uint8_t con_lid, uint8_t ase_lid)
 {
-    LOG_I("remove con_lid %d capture ase lid %d", con_lid, ase_lid);
+    LEA_PLAYER_TRACE(0,"remove con_lid %d capture ase lid %d", con_lid, ase_lid);
 
     uint8_t idx = gaf_stream_common_get_ase_idx_in_ase_lid_list(
             &gaf_cis_media_dwelling_info[con_lid].capture_ase_id[0], ase_lid);
 
     if (idx == GAF_AUDIO_USED_ASE_PER_DIR_MAX_CNT)
     {
-        LOG_E("ase lid: %d is not in the list!!!", ase_lid);
+        LEA_PLAYER_TRACE(0,"ase lid: %d is not in the list!!!", ase_lid);
         return;
     }
 
@@ -278,19 +278,19 @@ static void gaf_audio_remove_ase_from_capture_ase_list(uint8_t con_lid, uint8_t 
 
 static uint8_t* gaf_audio_get_playback_ase_index_list(uint8_t con_lid)
 {
-    LOG_D("get playback con_lid %d", con_lid);
+    LEA_PLAYER_TRACE(0,"get playback con_lid %d", con_lid);
     return &gaf_cis_media_dwelling_info[con_lid].playback_ase_id[0];
 }
 
 static uint8_t* gaf_audio_get_capture_ase_index_list(uint8_t con_lid)
 {
-    LOG_D("get capture con_lid %d", con_lid);
+    LEA_PLAYER_TRACE(0,"get capture con_lid %d", con_lid);
     return &gaf_cis_media_dwelling_info[con_lid].capture_ase_id[0];
 }
 
 static void gaf_audio_clear_playback_ase_index_list(uint8_t con_lid)
 {
-    LOG_D("clear playback ase list con_lid %d", con_lid);
+    LEA_PLAYER_TRACE(0,"clear playback ase list con_lid %d", con_lid);
     memset_s(&gaf_cis_media_dwelling_info[con_lid].playback_ase_id[0],
             GAF_AUDIO_USED_ASE_PER_DIR_MAX_CNT*sizeof(uint8_t), GAF_INVALID_ASE_INDEX,
             GAF_AUDIO_USED_ASE_PER_DIR_MAX_CNT*sizeof(uint8_t));
@@ -298,7 +298,7 @@ static void gaf_audio_clear_playback_ase_index_list(uint8_t con_lid)
 
 static void gaf_audio_clear_capture_ase_index_list(uint8_t con_lid)
 {
-    LOG_D("clear playback ase list con_lid %d", con_lid);
+    LEA_PLAYER_TRACE(0,"clear playback ase list con_lid %d", con_lid);
     memset_s(&gaf_cis_media_dwelling_info[con_lid].capture_ase_id[0],
             GAF_AUDIO_USED_ASE_PER_DIR_MAX_CNT*sizeof(uint8_t), GAF_INVALID_ASE_INDEX,
             GAF_AUDIO_USED_ASE_PER_DIR_MAX_CNT*sizeof(uint8_t));
@@ -340,7 +340,7 @@ GAF_AUDIO_STREAM_ENV_T* gaf_audio_get_stream_env_from_con_lid(uint8_t con_lid)
         }
     }
 
-    LOG_W("(d%d)%s fail invaild", con_lid, __func__);
+    LEA_PLAYER_TRACE(0,"(d%d)%s fail invaild", con_lid, __func__);
     return NULL;
 }
 
@@ -353,11 +353,11 @@ void gaf_stream_capture_register_dma_irq_cb(gaf_stream_dma_irq_cb func)
 
 void gaf_stream_pre_fill_handler(enum AUD_STREAM_ID_T id, enum AUD_STREAM_T stream, uint8_t pre_fill_seq)
 {
-    LOG_I("start of pre fill");
+    LEA_PLAYER_TRACE(0,"start of pre fill");
     app_sysfreq_req(APP_SYSFREQ_USER_STREAM_BOOST, APP_SYSFREQ_208M);
     af_pre_fill_handler(id, stream, pre_fill_seq);
     app_sysfreq_req(APP_SYSFREQ_USER_STREAM_BOOST, APP_SYSFREQ_32K);
-    LOG_I("end of pre fill");
+    LEA_PLAYER_TRACE(0,"end of pre fill");
 }
 
 static void gaf_stream_configure_playback_trigger(GAF_AUDIO_STREAM_ENV_T* pStreamEnv, uint8_t list_idx)
@@ -380,7 +380,7 @@ static void gaf_stream_configure_playback_trigger(GAF_AUDIO_STREAM_ENV_T* pStrea
         if (GAF_ISO_PKT_STATUS_VALID == decoder_frame_read->pkt_status)
         {
             current_bt_time = gaf_media_sync_get_curr_time();
-            LOG_I("%s time_stamp %u current us %u seq 0x%x", __func__,
+            LEA_PLAYER_TRACE(0,"%s time_stamp %u current us %u seq 0x%x", __func__,
                 decoder_frame_read->time_stamp, current_bt_time, decoder_frame_read->pkt_seq_nb);
 
             // time-stamp + present deay - one dma empty run
@@ -388,7 +388,7 @@ static void gaf_stream_configure_playback_trigger(GAF_AUDIO_STREAM_ENV_T* pStrea
                 (uint32_t)(pStreamEnv->stream_info.playbackInfo.presDelayUs) -
                 pStreamEnv->stream_info.playbackInfo.dmaChunkIntervalUs;
 
-            LOG_I("calculated trigger ticks %u, presDelay %u", trigger_bt_time, pStreamEnv->stream_info.playbackInfo.presDelayUs);
+            LEA_PLAYER_TRACE(0,"calculated trigger ticks %u, presDelay %u", trigger_bt_time, pStreamEnv->stream_info.playbackInfo.presDelayUs);
 
             int32_t bt_time_diff = 0;
             bt_time_diff = GAF_AUDIO_CLK_32_BIT_DIFF(current_bt_time, trigger_bt_time);
@@ -405,7 +405,7 @@ static void gaf_stream_configure_playback_trigger(GAF_AUDIO_STREAM_ENV_T* pStrea
 #endif
                 gaf_stream_set_prefill_status(false);
 
-                LOG_I("Starting playback[%d] seq num 0x%x", list_idx,
+                LEA_PLAYER_TRACE(0,"Starting playback[%d] seq num 0x%x", list_idx,
                       pStreamEnv->stream_context.lastestPlaybackSeqNum[list_idx] + 1);
                 /// We just want to set lastestPlaybackSeqNum but not to reset trigger time
                 if (pStreamEnv->stream_context.playback_stream_state < GAF_PLAYBACK_STREAM_START_TRIGGERING)
@@ -416,7 +416,7 @@ static void gaf_stream_configure_playback_trigger(GAF_AUDIO_STREAM_ENV_T* pStrea
             }
             else
             {
-                LOG_I("time_stamp pass");
+                LEA_PLAYER_TRACE(0,"time_stamp pass");
                 gaf_list_remove(list, decoder_frame_read);
             }
         }
@@ -462,7 +462,7 @@ static void gaf_stream_start_trigger_playback(
         }
         else
         {
-            LOG_W("[ISO SDU RECV] current stream context type = %d, state = %d",
+            LEA_PLAYER_TRACE(0,"[ISO SDU RECV] current stream context type = %d, state = %d",
                         pStreamEnv->stream_info.contextType,
                         pStreamEnv->stream_context.playback_stream_state);
         }
@@ -500,6 +500,13 @@ bool gaf_stream_store_packet(uint16_t conhdl, gaf_media_data_t *pkt)
         return false;
     }
 
+    /// Playback paused no need to do PLC for bad frame
+    if (pStreamEnv->stream_context.playback_paused &&
+        pkt->pkt_status != GAF_ISO_PKT_STATUS_VALID)
+    {
+        return false;
+    }
+
 #ifdef GAF_CODEC_CROSS_CORE
     pLocalStreamEnvPtr = pStreamEnv;
 #endif
@@ -508,7 +515,7 @@ bool gaf_stream_store_packet(uint16_t conhdl, gaf_media_data_t *pkt)
     ase_chan_lid = gaf_media_common_get_ase_chan_lid_from_iso_channel(pStreamEnv, BES_BLE_GAF_DIRECTION_SINK, channel);
     if (ase_chan_lid >= GAF_AUDIO_ASE_TOTAL_COUNT)
     {
-        LOG_E("can not get ase chan lid by cis handle: 0x%x", conhdl);
+        LEA_PLAYER_TRACE(0,"can not get ase chan lid by cis handle: 0x%x", conhdl);
         return false;
     }
 #else
@@ -577,7 +584,7 @@ static void gaf_stream_receive_data(uint16_t conhdl, GAF_ISO_PKT_STATUS_E pkt_st
 
 static int gaf_audio_flexible_playback_stream_start_handler(void* _pStreamEnv)
 {
-    LOG_I("%s start", __func__);
+    LEA_PLAYER_TRACE(0,"%s start", __func__);
     GAF_AUDIO_STREAM_ENV_T* pStreamEnv = (GAF_AUDIO_STREAM_ENV_T *)_pStreamEnv;
 
     uint8_t rt_vol = bes_ble_arc_vol_get_real_time_volume(pStreamEnv->stream_info.con_lid);
@@ -665,8 +672,8 @@ static int gaf_audio_flexible_playback_stream_start_handler(void* _pStreamEnv)
 #endif
 
 #if defined(SPA_AUDIO_ENABLE)
-        //spatial_audio_app_init_if(sample_rate, sample_bits, hw_ch_num, frame_size, (void*)app_audio_mempool_get_buff, app_ibrt_if_get_ui_role(), ((ibrt_ctrl_t *)app_tws_ibrt_get_bt_ctrl_ctx())->audio_chnl_sel);
-        spatial_audio_app_init_if(stream_cfg.sample_rate,stream_cfg.bits,stream_cfg.channel_num,stream_cfg.data_size/stream_cfg.channel_num/(stream_cfg.bits <= AUD_BITS_16 ? 2 : 4)/2,(void*)app_audio_mempool_get_buff, app_ibrt_if_get_ui_role(), ((ibrt_ctrl_t *)app_tws_ibrt_get_bt_ctrl_ctx())->audio_chnl_sel);
+        //spatial_audio_app_init_if(sample_rate, sample_bits, hw_ch_num, frame_size, (void*)app_audio_mempool_get_buff, bts_core_get_ui_role(), ((ibrt_ctrl_t *)app_tws_ibrt_get_bt_ctrl_ctx())->audio_chnl_sel);
+        spatial_audio_app_init_if(stream_cfg.sample_rate,stream_cfg.bits,stream_cfg.channel_num,stream_cfg.data_size/stream_cfg.channel_num/(stream_cfg.bits <= AUD_BITS_16 ? 2 : 4)/2,(void*)app_audio_mempool_get_buff, bts_core_get_ui_role(), ((ibrt_ctrl_t *)app_tws_ibrt_get_bt_ctrl_ctx())->audio_chnl_sel);
 #endif
 
 #ifdef GAF_STREAM_PLAYBACK_AUDIO_DUMP
@@ -712,7 +719,7 @@ static int gaf_audio_flexible_playback_stream_start_handler(void* _pStreamEnv)
                                    AUDIO_PROMPT_BUF_SIZE_FOR_RESAMPLER);
 #endif
 
-        LOG_D("%s end", __func__);
+        LEA_PLAYER_TRACE(0,"%s end", __func__);
 
         return 0;
     }
@@ -745,7 +752,7 @@ static int gaf_audio_anc_resample_get_heap_buff(uint8_t **buff, uint32_t size)
         size, buff_size_free);
     *buff = g_anc_assist_resample_buf + g_anc_assist_resample_buf_used;
     g_anc_assist_resample_buf_used += size;
-    LOG_I("[%s] ptr=%p size=%u free=%u", __func__, *buff, size, buff_size_free);
+    LEA_PLAYER_TRACE(0,"[%s] ptr=%p size=%u free=%u", __func__, *buff, size, buff_size_free);
     return buff_size_free;
 }
 
@@ -917,7 +924,7 @@ static void gaf_audio_flexible_common_buf_init(GAF_AUDIO_STREAM_ENV_T * pStreamE
 
 static void gaf_audio_flexible_playback_buf_init(void* _pStreamEnv)
 {
-    LOG_D("%s start", __func__);
+    LEA_PLAYER_TRACE(0,"%s start", __func__);
     GAF_AUDIO_STREAM_ENV_T* pStreamEnv = (GAF_AUDIO_STREAM_ENV_T *)_pStreamEnv;
 
     gaf_audio_flexible_common_buf_init(pStreamEnv, GAF_STREAM_PLAYBACK);
@@ -938,7 +945,7 @@ static void gaf_audio_flexible_playback_buf_init(void* _pStreamEnv)
     pStreamEnv->func_list->decoder_func_list->decoder_init_buf_func(pStreamEnv,
         gaf_cis_stream_type_op_rule[pStreamEnv->stream_info.contextType].playback_ase_count);
 
-    LOG_D("%s end", __func__);
+    LEA_PLAYER_TRACE(0,"%s end", __func__);
 }
 
 static int gaf_playback_status_mutex_init(void **mutex)
@@ -982,24 +989,34 @@ void gaf_stream_dump_dma_trigger_status()
 {
     uint8_t context_id = 0;
     uint8_t len = 0;
-    char state_str[100];
-    for (context_id = 0; context_id < GAF_MAXIMUM_CONNECTION_COUNT; context_id++)
+    char state_str[60];
+    uint8_t con_lid = 0;
+    for (con_lid = 0; con_lid < AOB_COMMON_MOBILE_CONNECTION_MAX; con_lid++)
     {
-        GAF_PLAYBACK_STREAM_STATE_E trigger_status = gaf_audio_stream_env[context_id].stream_context.playback_stream_state;
-        len += sprintf(state_str + len, "context %d state %d ", context_id, trigger_status);
+        GAF_PLAYBACK_STREAM_STATE_E trigger_status = gaf_audio_stream_env[con_lid].stream_context.playback_stream_state;
+        if(trigger_status == GAF_PLAYBACK_STREAM_IDLE)
+            continue;
+        context_id = gaf_audio_stream_env[con_lid].stream_info.bap_contextType;
+        len += sprintf(state_str + len, "con_id %d context %d state %d ", con_lid, context_id, trigger_status);
     }
-    LOG_I("gaf tri: %s", state_str);
+    if (len==0){
+        LEA_PLAYER_TRACE(0,"gaf dma tri error");
+    }
+    else{
+        LEA_PLAYER_TRACE(0,"gaf tri: %s", state_str);
+    }
 }
+
 
 static int gaf_stream_playback_stop(uint8_t con_lid)
 {
-    LOG_D("%s",__func__);
+    LEA_PLAYER_TRACE(0,"%s",__func__);
     int cnt = 50;
 
     do {
         if (gaf_stream_get_playback_status(con_lid) == GAF_STREAM_PLAYBACK_STATUS_IDLE)
         {
-            LOG_I("[STOP] PLAYBACK_STATUS_IDLE cnt:%d", cnt);
+            LEA_PLAYER_TRACE(0,"[STOP] PLAYBACK_STATUS_IDLE cnt:%d", cnt);
             break;
         }
         else
@@ -1013,13 +1030,14 @@ static int gaf_stream_playback_stop(uint8_t con_lid)
 
 static int gaf_audio_flexible_playback_stream_stop_handler(void* _pStreamEnv)
 {
-    LOG_D("%s start", __func__);
+    LEA_PLAYER_TRACE(0,"%s start", __func__);
     GAF_AUDIO_STREAM_ENV_T* pStreamEnv = (GAF_AUDIO_STREAM_ENV_T *)_pStreamEnv;
 
     if (GAF_PLAYBACK_STREAM_IDLE != pStreamEnv->stream_context.playback_stream_state)
     {
         pLocalStreamEnvPtr = NULL;
         bes_ble_bap_dp_itf_data_come_callback_deregister();
+        gaf_media_stop_all_iso_dp_rx(pStreamEnv);
         gaf_stream_common_update_playback_stream_state(pStreamEnv, GAF_PLAYBACK_STREAM_IDLE);
         gaf_stream_playback_stop(pStreamEnv->stream_info.con_lid);
 
@@ -1068,7 +1086,7 @@ static int gaf_audio_flexible_playback_stream_stop_handler(void* _pStreamEnv)
 #endif
         app_sysfreq_req(APP_SYSFREQ_USER_AOB_PLAYBACK, APP_SYSFREQ_32K);
     
-        LOG_D("%s end", __func__);
+        LEA_PLAYER_TRACE(0,"%s end", __func__);
         return 0;
     }
 
@@ -1123,15 +1141,17 @@ static bool gaf_stream_flexible_is_skip_prefill_handler(GAF_AUDIO_STREAM_ENV_T* 
 
 static uint32_t _gaf_stream_flexible_playback_dma_irq_handler(uint8_t con_lid, uint8_t* ptrBuf, uint32_t length)
 {
-    LOG_D("%s buffer len = %d", __func__,length);
+    LEA_PLAYER_TRACE(0,"%s buffer len = %d", __func__,length);
 #ifdef AOB_LATENCY_TEST_MODE
     app_ble_usb_latency_playback_signal();
 #endif
     GAF_AUDIO_STREAM_ENV_T *pStreamEnv = &gaf_audio_stream_env[con_lid];
 
+    memset_s(ptrBuf, length, 0, length);
+
     if(pStreamEnv == NULL)
     {
-        LOG_D("%s pStreamEnv is NULL", __func__);
+        LEA_PLAYER_TRACE(0,"%s pStreamEnv is NULL", __func__);
         return 0;
     }
 
@@ -1173,7 +1193,6 @@ static uint32_t _gaf_stream_flexible_playback_dma_irq_handler(uint8_t con_lid, u
             ((GAF_PLAYBACK_STREAM_STREAMING_TRIGGERED == pStreamEnv->stream_context.playback_stream_state) &&
             (dmaIrqHappeningTimeUs == pStreamEnv->stream_context.lastPlaybackDmaIrqTimeUs)))
         {
-            memset_s(ptrBuf, length, 0, length);
             gaf_stream_set_playback_status(con_lid, GAF_STREAM_PLAYBACK_STATUS_IDLE);
             return length;
         }
@@ -1188,28 +1207,25 @@ static uint32_t _gaf_stream_flexible_playback_dma_irq_handler(uint8_t con_lid, u
         {
             gaf_stream_common_update_playback_stream_state(pStreamEnv,  GAF_PLAYBACK_STREAM_STREAMING_TRIGGERED);
             gaf_stream_common_clr_trigger(pStreamEnv->stream_context.playbackTriggerChannel);
-            LOG_I("%s Update playback 0 seq to [0x%x]", __func__,
+            LEA_PLAYER_TRACE(0,"%s Update playback 0 seq to [0x%x]", __func__,
                 pStreamEnv->stream_context.lastestPlaybackSeqNum[GAF_AUDIO_DFT_PLAYBACK_LIST_IDX]);
 #if defined (BLE_AUDIO_STEREO_CHAN_OVER_CIS_CNT)
             if (pStreamEnv->stream_context.lastestPlaybackSeqNum[1] != GAF_AUDIO_INVALID_SEQ_NUMBER)
             {
-               LOG_I("%s Update playback 1 seq to [0x%x]", __func__, pStreamEnv->stream_context.lastestPlaybackSeqNum[1]);
+               LEA_PLAYER_TRACE(0,"%s Update playback 1 seq to [0x%x]", __func__, pStreamEnv->stream_context.lastestPlaybackSeqNum[1]);
             }
 #endif
         }
     }
 
+    int ret = LC3_API_ERROR;
 #ifdef GAF_DECODER_CROSS_CORE_USE_M55
-    int ret = 0;
-    bool isSuccessful = gaf_decoder_core_fetch_pcm_data(pStreamEnv,
-        pStreamEnv->stream_context.lastestPlaybackSeqNum[GAF_AUDIO_DFT_PLAYBACK_LIST_IDX], ptrBuf, length, dmaIrqHappeningTimeUs);
-    if (!isSuccessful)
+    if (gaf_decoder_core_fetch_pcm_data(pStreamEnv,
+        pStreamEnv->stream_context.lastestPlaybackSeqNum[GAF_AUDIO_DFT_PLAYBACK_LIST_IDX], ptrBuf, length, dmaIrqHappeningTimeUs))
     {
-        memset_s(ptrBuf, length, 0, length);
-        ret = 1;
+        ret = LC3_API_OK;
     }
 #else
-    int ret = 0;
     int32_t diff_bt_time = 0;
     gaf_media_data_t *decoder_frame_p = NULL;
 
@@ -1232,10 +1248,18 @@ static uint32_t _gaf_stream_flexible_playback_dma_irq_handler(uint8_t con_lid, u
 #ifdef DYNAMIC_SET_PB_TIME
     gaf_dync_monitor_recv_pkt_status(&pStreamEnv->stream_info.playbackInfo.dync_buffer, decoder_frame_p);
 #endif
-    ret = pStreamEnv->func_list->decoder_func_list->decoder_decode_frame_func
-            (decoder_frame_p->isPLC, decoder_frame_p->data_len, decoder_frame_p->sdu_data, &pStreamEnv->stream_context.codec_alg_context[0], ptrBuf);
+    if (pStreamEnv->stream_context.playback_paused &&
+        decoder_frame_p->pkt_status != GAF_ISO_PKT_STATUS_VALID)
+    {
+        /// Playback paused no need to do PLC for bad frame
+    }
+    else
+    {
+        ret = pStreamEnv->func_list->decoder_func_list->decoder_decode_frame_func(decoder_frame_p->isPLC,
+            decoder_frame_p->data_len, decoder_frame_p->sdu_data, &pStreamEnv->stream_context.codec_alg_context[0], ptrBuf);
+    }
 
-    LOG_I("decoded seq 0x%02x expected play time %u local time %u diff %d dec ret %d",
+    LEA_PLAYER_TRACE(0,"decoded seq 0x%02x expected play time %u local time %u diff %d dec ret %d",
             decoder_frame_p->pkt_seq_nb,decoder_frame_p->time_stamp, dmaIrqHappeningTimeUs, diff_bt_time, ret);
 
     /// gaf custom, may be a watch point to check some pattern in decoded raw data
@@ -1255,7 +1279,7 @@ static uint32_t _gaf_stream_flexible_playback_dma_irq_handler(uint8_t con_lid, u
     }
     else
     {
-        //LOG_E("[le][err]%dms,%p,%d->%p,%d",dmaIrqHappeningTimeUs/1000,decoder_frame_p->data,decoder_frame_p->data_len,ptrBuf,length);
+        //LEA_PLAYER_TRACE(0,"[le][err]%dms,%p,%d->%p,%d",dmaIrqHappeningTimeUs/1000,decoder_frame_p->data,decoder_frame_p->data_len,ptrBuf,length);
         memset_s(ptrBuf, length, 0, length);
     }
     gaf_stream_set_playback_status(con_lid, GAF_STREAM_PLAYBACK_STATUS_IDLE);
@@ -1264,7 +1288,7 @@ static uint32_t _gaf_stream_flexible_playback_dma_irq_handler(uint8_t con_lid, u
     audio_prompt_processing_handler(0, length, ptrBuf);
 #endif
 
-    LOG_D("%s end", __func__);
+    LEA_PLAYER_TRACE(0,"%s end", __func__);
 
     return 0;
 }
@@ -1288,7 +1312,7 @@ static uint32_t gaf_stream_flexible_playback_idx_2_dma_irq_handler(uint8_t* ptrB
 
 static void gaf_audio_flexible_playback_buf_deinit(void* _pStreamEnv)
 {
-    LOG_D("%s start", __func__);
+    LEA_PLAYER_TRACE(0,"%s start", __func__);
     GAF_AUDIO_STREAM_ENV_T* pStreamEnv = (GAF_AUDIO_STREAM_ENV_T *)_pStreamEnv;
 
     pStreamEnv->stream_info.playbackInfo.dmaBufPtr = NULL;
@@ -1299,14 +1323,14 @@ static void gaf_audio_flexible_playback_buf_deinit(void* _pStreamEnv)
 
     pStreamEnv->func_list->decoder_func_list->decoder_deinit_buf_func(pStreamEnv,
         gaf_cis_stream_type_op_rule[pStreamEnv->stream_info.contextType].playback_ase_count);
-    LOG_I("[%s] syspool free size: %d/%d", __func__, syspool_free_size(), syspool_total_size());
+    LEA_PLAYER_TRACE(0,"[%s] syspool free size: %d/%d", __func__, syspool_free_size(), syspool_total_size());
 
-    LOG_D("%s end", __func__);
+    LEA_PLAYER_TRACE(0,"%s end", __func__);
 }
 
 static int gaf_audio_flexible_capture_stream_start_handler(void* _pStreamEnv)
 {
-    LOG_D("%s start", __func__);
+    LEA_PLAYER_TRACE(0,"%s start", __func__);
     GAF_AUDIO_STREAM_ENV_T* pStreamEnv = (GAF_AUDIO_STREAM_ENV_T *)_pStreamEnv;
 
     uint8_t vol = hal_codec_get_default_dac_volume_index();
@@ -1323,7 +1347,7 @@ static int gaf_audio_flexible_capture_stream_start_handler(void* _pStreamEnv)
         uint16_t frame_size   = pStreamEnv->stream_info.captureInfo.encoded_frame_size * channel;
         enum APP_SYSFREQ_FREQ_T gaf_bth_call_base_freq = gaf_decoder_flexible_bth_base_freq;
 
-        LOG_D("%s frame_size %d frame_dms %d channel %d", __func__,frame_size,frame_dms, channel);
+        LEA_PLAYER_TRACE(0,"%s frame_size %d frame_dms %d channel %d", __func__,frame_size,frame_dms, channel);
 
 #ifdef GAF_CODEC_CROSS_CORE
         gaf_decoder_flexible_bth_base_freq = gaf_audio_flexible_adjust_bth_freq(frame_size,
@@ -1366,10 +1390,10 @@ static int gaf_audio_flexible_capture_stream_start_handler(void* _pStreamEnv)
 
 #ifdef SPEECH_BONE_SENSOR
         if ((gaf_stream_process_context_is_call(pStreamEnv->stream_info.bap_contextType)) && (g_capture_sample_rate == AUD_SAMPRATE_16000)) {
-            LOG_I("[%s] Enable VPU", __func__);
+            LEA_PLAYER_TRACE(0,"[%s] Enable VPU", __func__);
             g_capture_vpu_enabled = true;
         } else {
-            LOG_I("[%s] Disable VPU", __func__);
+            LEA_PLAYER_TRACE(0,"[%s] Disable VPU", __func__);
             g_capture_vpu_enabled = false;
         }
 #endif
@@ -1469,7 +1493,7 @@ static int gaf_audio_flexible_capture_stream_start_handler(void* _pStreamEnv)
         af_codec_replace_echo_ref0_init(&stream_cfg, &g_capture_stream_channel_map, &g_capture_stream_channel_num);
 #endif
 
-        LOG_I("[%s] global frame_len: %d, ch_num: %d", __func__, g_capture_frame_len, g_capture_ch_num);
+        LEA_PLAYER_TRACE(0,"[%s] global frame_len: %d, ch_num: %d", __func__, g_capture_frame_len, g_capture_ch_num);
 
         af_stream_open(AUD_STREAM_ID_0, AUD_STREAM_CAPTURE, &stream_cfg);
 
@@ -1503,7 +1527,7 @@ static int gaf_audio_flexible_capture_stream_start_handler(void* _pStreamEnv)
         }
 #endif
 
-        LOG_D("%s end", __func__);
+        LEA_PLAYER_TRACE(0,"%s end", __func__);
         return 0;
     }
 
@@ -1512,7 +1536,7 @@ static int gaf_audio_flexible_capture_stream_start_handler(void* _pStreamEnv)
 
 static void gaf_audio_flexible_capture_buf_init(void* _pStreamEnv)
 {
-    LOG_D("%s start", __func__);
+    LEA_PLAYER_TRACE(0,"%s start", __func__);
     GAF_AUDIO_STREAM_ENV_T* pStreamEnv = (GAF_AUDIO_STREAM_ENV_T *)_pStreamEnv;
 
     gaf_audio_flexible_common_buf_init(pStreamEnv, GAF_STREAM_CAPTURE);
@@ -1532,12 +1556,12 @@ static void gaf_audio_flexible_capture_buf_init(void* _pStreamEnv)
 #endif
 
     pStreamEnv->func_list->encoder_func_list->encoder_init_buf_func(pStreamEnv);
-    LOG_D("%s end", __func__);
+    LEA_PLAYER_TRACE(0,"%s end", __func__);
 }
 
 static int gaf_audio_flexible_capture_stream_stop_handler(void* _pStreamEnv)
 {
-    LOG_D("%s start", __func__);
+    LEA_PLAYER_TRACE(0,"%s start", __func__);
     GAF_AUDIO_STREAM_ENV_T* pStreamEnv = (GAF_AUDIO_STREAM_ENV_T *)_pStreamEnv;
 
     if (GAF_CAPTURE_STREAM_IDLE != pStreamEnv->stream_context.capture_stream_state)
@@ -1599,7 +1623,7 @@ static int gaf_audio_flexible_capture_stream_stop_handler(void* _pStreamEnv)
         app_voice_assist_fir_lms_enable_fir(true);
 #endif
 #endif
-        LOG_D("%s end", __func__);
+        LEA_PLAYER_TRACE(0,"%s end", __func__);
         return 0;
     }
 
@@ -1650,7 +1674,7 @@ static void gaf_stream_capture_dma_irq_handler_send(void* pStreamEnv_, void *pay
             gaf_uc_srv_custom_data_callback->encoded_packet_send_cb((uint8_t *)payload + channel_shift, payload_len_per_channel);
         }
 
-        LOG_D("channel_shift: %d, payload_len_per_channel: %d", channel_shift, payload_len_per_channel);
+        LEA_PLAYER_TRACE(0,"channel_shift: %d, payload_len_per_channel: %d", channel_shift, payload_len_per_channel);
         bes_ble_bap_iso_dp_send_data(pStreamEnv->stream_info.captureInfo.aseChInfo[i].cis_hdl,
                                 pStreamEnv->stream_context.latestCaptureSeqNum,
                                 (uint8_t *)payload + channel_shift, payload_len_per_channel,
@@ -1766,14 +1790,14 @@ static bool gaf_stream_is_any_upstream_iso_created(uint8_t con_lid)
 
 static uint32_t _gaf_stream_flexible_capture_dma_irq_handler(uint8_t con_lid, uint8_t* ptrBuf, uint32_t length)
 {
-    LOG_D("%s start,length = %d", __func__,length);
+    LEA_PLAYER_TRACE(0,"%s start,length = %d", __func__,length);
     GAF_AUDIO_STREAM_ENV_T* pStreamEnv = NULL;
 
     pStreamEnv = &gaf_audio_stream_env[con_lid];
 
     if(pStreamEnv == NULL)
     {
-        LOG_D("%s pStreamEnv is NULL", __func__);
+        LEA_PLAYER_TRACE(0,"%s pStreamEnv is NULL", __func__);
         return 0;
     }
 
@@ -1817,8 +1841,8 @@ static uint32_t _gaf_stream_flexible_capture_dma_irq_handler(uint8_t con_lid, ui
         {
             pStreamEnv->stream_context.isUsSinceLatestAnchorPointConfigured = true;
             pStreamEnv->stream_context.usSinceLatestAnchorPoint = GAF_AUDIO_CLK_32_BIT_DIFF(dmaIrqHappeningTimeUs, latest_iso_bt_time);
-            LOG_I("initial usSinceAnch %d", pStreamEnv->stream_context.usSinceLatestAnchorPoint);
-            LOG_I("anch time %d dma irq time %d", latest_iso_bt_time, dmaIrqHappeningTimeUs);
+            LEA_PLAYER_TRACE(0,"initial usSinceAnch %d", pStreamEnv->stream_context.usSinceLatestAnchorPoint);
+            LEA_PLAYER_TRACE(0,"anch time %d dma irq time %d", latest_iso_bt_time, dmaIrqHappeningTimeUs);
             gaf_stream_common_sync_us_since_latest_anchor_point(pStreamEnv);
         }
     }
@@ -1831,13 +1855,13 @@ static uint32_t _gaf_stream_flexible_capture_dma_irq_handler(uint8_t con_lid, ui
         (dmaIrqHappeningTimeUs ==
         pStreamEnv->stream_context.lastCaptureDmaIrqTimeUs))
     {
-        LOG_W("accumulated irq messages happen!");
+        LEA_PLAYER_TRACE(0,"accumulated irq messages happen!");
         return length;
     }
 
     gaf_stream_common_capture_timestamp_checker(pStreamEnv, dmaIrqHappeningTimeUs);
 
-    LOG_D("%s length %d encoded_len %d filled timestamp %u", __func__, length,
+    LEA_PLAYER_TRACE(0,"%s length %d encoded_len %d filled timestamp %u", __func__, length,
         pStreamEnv->stream_info.captureInfo.encoded_frame_size,
         dmaIrqHappeningTimeUs);
 
@@ -1883,7 +1907,7 @@ peek_again:
 
             // bth fetch encoded data
             gaf_encoder_core_fetch_encoded_data(pStreamEnv, output_buf, lc3_encoded_frame_len, dmaIrqHappeningTimeUs);
-            LOG_D("lc3_encoded_frame_len %d ", lc3_encoded_frame_len);
+            LEA_PLAYER_TRACE(0,"lc3_encoded_frame_len %d ", lc3_encoded_frame_len);
             // bth send out encoded data
             gaf_stream_capture_dma_irq_handler_send(pStreamEnv, output_buf, lc3_encoded_frame_len, dmaIrqHappeningTimeUs);
             gaf_stream_heap_free(output_buf);
@@ -1896,7 +1920,7 @@ peek_again:
         length, ptrBuf, &pStreamEnv->stream_context.codec_alg_context[0],
         &gaf_stream_capture_dma_irq_handler_send);
 #endif
-    LOG_D("%s end", __func__);
+    LEA_PLAYER_TRACE(0,"%s end", __func__);
     return length;
 }
 
@@ -1917,7 +1941,7 @@ static uint32_t gaf_stream_flexible_capture_idx_2_dma_irq_handler(uint8_t* ptrBu
 
 static void gaf_audio_flexible_capture_buf_deinit(void* _pStreamEnv)
 {
-    LOG_D("%s start", __func__);
+    LEA_PLAYER_TRACE(0,"%s start", __func__);
     GAF_AUDIO_STREAM_ENV_T* pStreamEnv = (GAF_AUDIO_STREAM_ENV_T *)_pStreamEnv;
 
     pStreamEnv->stream_info.captureInfo.dmaBufPtr = NULL;
@@ -1928,8 +1952,8 @@ static void gaf_audio_flexible_capture_buf_deinit(void* _pStreamEnv)
 #endif
 
     pStreamEnv->func_list->encoder_func_list->encoder_deinit_buf_func(pStreamEnv);
-    LOG_I("[%s] syspool free size: %d/%d", __func__, syspool_free_size(), syspool_total_size());
-    LOG_D("%s end", __func__);
+    LEA_PLAYER_TRACE(0,"[%s] syspool free size: %d/%d", __func__, syspool_free_size(), syspool_total_size());
+    LEA_PLAYER_TRACE(0,"%s end", __func__);
 }
 
 static GAF_AUDIO_FUNC_LIST_T gaf_audio_flexible_stream_func_list[GAF_MAXIMUM_CONNECTION_COUNT] =
@@ -1998,7 +2022,7 @@ void gaf_audio_update_stream_iso_hdl(uint8_t ase_lid)
     GAF_AUDIO_STREAM_ENV_T* pStreamEnv = gaf_audio_get_stream_env_from_ase(ase_lid);
     if (!pStreamEnv)
     {
-        LOG_E("[UPDATE ISO HDL] ase lid %d with no stream info now, please check!!!", ase_lid);
+        LEA_PLAYER_TRACE(0,"[UPDATE ISO HDL] ase lid %d with no stream info now, please check!!!", ase_lid);
         return;
     }
 
@@ -2016,7 +2040,7 @@ void gaf_audio_update_stream_iso_hdl(uint8_t ase_lid)
 
     pCommonInfo->aseChInfo[aseChnInfoIdx].iso_channel_hdl = BLE_ISOHDL_TO_ACTID(p_bap_ase_info->cis_hdl);
     pCommonInfo->aseChInfo[aseChnInfoIdx].cis_hdl = p_bap_ase_info->cis_hdl;
-    LOG_I("[UPDATE ISO HDL] ase lid %d cis hdl %d con_lid %d channel %d",
+    LEA_PLAYER_TRACE(0,"[UPDATE ISO HDL] ase lid %d cis hdl %d con_lid %d channel %d",
         ase_lid, pCommonInfo->aseChInfo[aseChnInfoIdx].cis_hdl,
         p_bap_ase_info->con_lid, pCommonInfo->aseChInfo[aseChnInfoIdx].iso_channel_hdl);
 
@@ -2033,7 +2057,7 @@ POSSIBLY_UNUSED static GAF_AUDIO_STREAM_ENV_T* gaf_audio_refresh_stream_info_fro
     GAF_AUDIO_STREAM_ENV_T* pStreamEnv = gaf_audio_get_stream_env_from_ase(ase_lid);
     if (!pStreamEnv)
     {
-        LOG_W("ase is not ready yet for refresh stream info from");
+        LEA_PLAYER_TRACE(0,"ase is not ready yet for refresh stream info from");
         return NULL;
     }
     const bes_ble_bap_ascs_ase_t *p_bap_ase_info = bes_ble_get_ascs_ase_info(ase_lid);
@@ -2043,7 +2067,7 @@ POSSIBLY_UNUSED static GAF_AUDIO_STREAM_ENV_T* gaf_audio_refresh_stream_info_fro
     uint8_t loc_supp_audio_location = 0;
 
     pStreamEnv->stream_info.bap_contextType = p_bap_ase_info->p_metadata->param.context_bf;
-    LOG_I("[%s] TYPE bap: %d, app: %d", __func__, pStreamEnv->stream_info.bap_contextType, pStreamEnv->stream_info.contextType);
+    LEA_PLAYER_TRACE(0,"[%s] TYPE bap: %d, app: %d", __func__, pStreamEnv->stream_info.bap_contextType, pStreamEnv->stream_info.contextType);
 
     if (BES_BLE_GAF_DIRECTION_SINK == p_bap_ase_info->direction)
     {
@@ -2058,7 +2082,7 @@ POSSIBLY_UNUSED static GAF_AUDIO_STREAM_ENV_T* gaf_audio_refresh_stream_info_fro
     /// Check for this stream's playback or capture info is refreshed
     if (pCommonInfo->aseChInfo[aseChnInfoIdx].allocation_bf != 0 && pCommonInfo->frame_ms != 0)
     {
-        LOG_I("already been refreshed %s stream info, allocation 0x%x via ase lid: %d",
+        LEA_PLAYER_TRACE(0,"already been refreshed %s stream info, allocation 0x%x via ase lid: %d",
               (p_bap_ase_info->direction == BES_BLE_GAF_DIRECTION_SINK ? "playback" : "capture"),
               pCommonInfo->aseChInfo[aseChnInfoIdx].allocation_bf,
               ase_lid);
@@ -2101,11 +2125,11 @@ POSSIBLY_UNUSED static GAF_AUDIO_STREAM_ENV_T* gaf_audio_refresh_stream_info_fro
             pCommonInfo->aseChInfo[aseChnInfoIdx].allocation_bf = BES_BLE_LOC_FRONT_RIGHT;
         }
 
-        LOG_W("use mono channel with allocation: 0x%x",
+        LEA_PLAYER_TRACE(0,"use mono channel with allocation: 0x%x",
               pCommonInfo->aseChInfo[aseChnInfoIdx].allocation_bf);
     }
 
-    LOG_I("ase_id:%d direction:%d codec_id.codec_id:%d presDelayus:%u cigDelay:%u", ase_lid,
+    LEA_PLAYER_TRACE(0,"ase_id:%d direction:%d codec_id.codec_id:%d presDelayus:%u cigDelay:%u", ase_lid,
         p_bap_ase_info->direction, p_bap_ase_info->codec_id.codec_id[0], pCommonInfo->presDelayUs,
         pCommonInfo->cigSyncDelayUs);
 
@@ -2203,19 +2227,19 @@ POSSIBLY_UNUSED static GAF_AUDIO_STREAM_ENV_T* gaf_audio_refresh_stream_info_fro
             return NULL;
     }
 
-    LOG_I("isoIntervalUs:%d presDelayus:%u cigDelay:%u, bn m2s:%u s2m:%u appCtxType:%d",
+    LEA_PLAYER_TRACE(0,"isoIntervalUs:%d presDelayus:%u cigDelay:%u, bn m2s:%u s2m:%u appCtxType:%d",
          p_bap_ase_info->iso_interval_us, p_bap_ase_info->qos_cfg.pres_delay_us,
         p_bap_ase_info->cig_sync_delay, pCommonInfo->bnM2S, pCommonInfo->bnS2M, pStreamEnv->stream_info.contextType);
-    LOG_I("ase lid %d cis hdl %d con_lid %d channel %d", ase_lid, pCommonInfo->aseChInfo[aseChnInfoIdx].cis_hdl,
+    LEA_PLAYER_TRACE(0,"ase lid %d cis hdl %d con_lid %d channel %d", ase_lid, pCommonInfo->aseChInfo[aseChnInfoIdx].cis_hdl,
         p_bap_ase_info->con_lid, pCommonInfo->aseChInfo[aseChnInfoIdx].iso_channel_hdl);
-    LOG_I("frame len %d us, sample rate %d dma chunk time %d us dma chunk size %d",
+    LEA_PLAYER_TRACE(0,"frame len %d us, sample rate %d dma chunk time %d us dma chunk size %d",
         (uint32_t)(pCommonInfo->frame_ms*1000), pCommonInfo->sample_rate,
         pCommonInfo->dmaChunkIntervalUs, pCommonInfo->dmaChunkSize);
-    LOG_I("num of channel = %d", pCommonInfo->num_channels);
-    LOG_I("allocation: 0x%x", pCommonInfo->aseChInfo[aseChnInfoIdx].allocation_bf);
-    LOG_I("context: %s",
+    LEA_PLAYER_TRACE(0,"num of channel = %d", pCommonInfo->num_channels);
+    LEA_PLAYER_TRACE(0,"allocation: 0x%x", pCommonInfo->aseChInfo[aseChnInfoIdx].allocation_bf);
+    LEA_PLAYER_TRACE(0,"context: %s",
         gaf_stream_common_print_context(p_bap_ase_info->p_metadata->param.context_bf));
-    LOG_I("codec: %s", gaf_stream_common_print_code_type(p_bap_ase_info->codec_id.codec_id[0]));
+    LEA_PLAYER_TRACE(0,"codec: %s", gaf_stream_common_print_code_type(p_bap_ase_info->codec_id.codec_id[0]));
 
     return pStreamEnv;
 }
@@ -2261,7 +2285,7 @@ gaf_stream_context_state_t gaf_audio_update_stream_state_info_from_ase(
 {
     const bes_ble_bap_ascs_ase_t *p_bap_ase_info = bes_ble_get_ascs_ase_info(ase_lid);
 
-    LOG_I("update stream ase %d purpose %d", ase_lid, purpose);
+    LEA_PLAYER_TRACE(0,"update stream ase %d purpose %d", ase_lid, purpose);
 
     GAF_MEDIA_DWELLING_INFO_T* pDewellingInfo =
         &gaf_cis_media_dwelling_info[p_bap_ase_info->con_lid];
@@ -2291,7 +2315,7 @@ gaf_stream_context_state_t gaf_audio_update_stream_state_info_from_ase(
         }
     }
 
-    LOG_I("direction %d started stream types updated to %d", p_bap_ase_info->direction,
+    LEA_PLAYER_TRACE(0,"direction %d started stream types updated to %d", p_bap_ase_info->direction,
         pDewellingInfo->startedStreamTypes);
 
     if (GAF_AUDIO_UPDATE_STREAM_INFO_TO_START == purpose)
@@ -2414,7 +2438,7 @@ static GAF_AUDIO_STREAM_ENV_T* _gaf_refresh_all_stream_info_by_con_lid(uint8_t c
 
 void gaf_audio_stream_start(uint8_t con_lid)
 {
-    LOG_I("%s start,con_lid = 0x%x", __func__,con_lid);
+    LEA_PLAYER_TRACE(0,"%s start,con_lid = 0x%x", __func__,con_lid);
 
 #ifdef GAF_DSP
     dsp_open();
@@ -2468,6 +2492,8 @@ void gaf_audio_stream_start(uint8_t con_lid)
                 is_gaf_audio_startedStreamTypes[playback_ase_lid] = GAF_AUDIO_STREAM_START_FIRST_CNT;
                 pStreamEnv->func_list->stream_func_list.playback_start_stream_func(pStreamEnv);
             }
+
+            pStreamEnv->stream_context.playback_paused = false;
         }
 
         if ((pDewellingInfo->startedStreamTypes & GAF_AUDIO_STREAM_TYPE_CAPTURE) &&
@@ -2499,7 +2525,7 @@ void gaf_audio_stream_start(uint8_t con_lid)
         }
     }
 
-    LOG_I("%s end", __func__);
+    LEA_PLAYER_TRACE(0,"%s end", __func__);
 }
 
 #ifdef GAF_CODEC_CROSS_CORE
@@ -2652,7 +2678,7 @@ static void gaf_audio_stream_capture_bth_send_deinit_to_m55(GAF_AUDIO_STREAM_ENV
  */
 void _gaf_audio_bth_received_decoder_deinit_signal_from_m55(uint8_t con_lid, uint32_t context_type)
 {
-    LOG_D("%s", __func__);
+    LEA_PLAYER_TRACE(0,"%s", __func__);
     GAF_AUDIO_STREAM_ENV_T* pStreamEnv = &gaf_audio_stream_env[con_lid];
     if (pStreamEnv)
     {
@@ -2674,7 +2700,7 @@ void _gaf_audio_bth_received_decoder_deinit_signal_from_m55(uint8_t con_lid, uin
  */
 void _gaf_audio_bth_received_encoder_deinit_signal_from_m55(uint8_t con_lid, uint32_t context_type)
 {
-    LOG_D("%s", __func__);
+    LEA_PLAYER_TRACE(0,"%s", __func__);
     GAF_AUDIO_STREAM_ENV_T* pStreamEnv = &gaf_audio_stream_env[con_lid];
     if (pStreamEnv){
         if (GAF_CAPTURE_STREAM_IDLE == pStreamEnv->stream_context.capture_stream_state)
@@ -2686,7 +2712,7 @@ void _gaf_audio_bth_received_encoder_deinit_signal_from_m55(uint8_t con_lid, uin
 
 static void gaf_audio_stream_stop_generic(bool isCheckServiceState, uint8_t con_lid)
 {
-    LOG_D("%s", __func__);
+    LEA_PLAYER_TRACE(0,"%s", __func__);
 
     GAF_AUDIO_STREAM_ENV_T* pStreamEnv = &gaf_audio_stream_env[con_lid];
 
@@ -2705,7 +2731,7 @@ static void gaf_audio_stream_stop_generic(bool isCheckServiceState, uint8_t con_
                     con_lid, con_lid, (void*)gaf_audio_stream_stop_generic);
     if (!ret)
     {
-        TRACE(0,"Pending stop BLE_AUDIO_STREAM");
+        LEA_PLAYER_TRACE(0,"Pending stop BLE_AUDIO_STREAM");
         return;
     }
 #endif
@@ -2797,7 +2823,7 @@ static void gaf_audio_stream_stop_generic(bool isCheckServiceState, uint8_t con_
     }
     else
     {
-        LOG_W("%s no ase_lid stream to stop, may be already stopped", __func__);
+        LEA_PLAYER_TRACE(0,"%s no ase_lid stream to stop, may be already stopped", __func__);
     }
 #ifdef GAF_DSP
     dsp_close();
@@ -2812,6 +2838,19 @@ void gaf_audio_stream_stop(uint8_t con_lid)
 void gaf_audio_stream_refresh_and_stop(uint8_t con_lid)
 {
     gaf_audio_stream_stop_generic(true, con_lid);
+}
+
+void gaf_stream_media_status_changed_handler(uint8_t con_lid, bool paused)
+{
+    LEA_PLAYER_TRACE(0,"%s", __func__);
+
+    GAF_AUDIO_STREAM_ENV_T* pStreamEnv = &gaf_audio_stream_env[con_lid];
+
+    if (pStreamEnv &&
+        pStreamEnv->stream_context.playback_stream_state != GAF_PLAYBACK_STREAM_IDLE)
+    {
+        pStreamEnv->stream_context.playback_paused = paused;
+    }
 }
 
 static void gaf_audio_steam_retrigger_handler(void* stream_env)
@@ -2891,5 +2930,6 @@ void gaf_audio_stream_init(void)
     }
 
     gaf_stream_register_retrigger_callback(gaf_audio_steam_retrigger_handler);
+    bes_ble_gaf_media_status_handler_cb_register(gaf_stream_media_status_changed_handler);
 }
 #endif

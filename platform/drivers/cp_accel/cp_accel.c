@@ -32,12 +32,6 @@
 #include "app_utils.h"
 #include "hal_overlay.h"
 
-#ifdef CP_ACCEL_DEBUG
-#define CP_ACCEL_TRACE(s, ...)              TRACE(s, ##__VA_ARGS__)
-#else
-#define CP_ACCEL_TRACE(s, ...)
-#endif
-
 #define CP_NO_FLASH_ACCESS
 
 #define CP_CRASH_START_TIMEOUT              MS_TO_TICKS(100)
@@ -152,16 +146,16 @@ static SRAM_TEXT_LOC unsigned int cp2mcu_sys_arrived(const unsigned char *data, 
     uint8_t task_id = 0;
 
     if (cp_sys_evt == CP_SYS_EVENT_TRACE_FLUSH) {
-        TRACE_FLUSH();
+        NORM_LOG_FLUSH();
         cp_sys_evt = CP_SYS_EVENT_NONE;
     } else if (cp_sys_evt == CP_SYS_EVENT_TRACE_BUF_FULL) {
-        TRACE(0, " ");
+        DRIVERS_TRACE(0, " ");
         cp_sys_evt = CP_SYS_EVENT_NONE;
     } else if (cp_sys_evt == CP_SYS_EVENT_CRASH_START) {
         cp_sys_evt = CP_SYS_EVENT_NONE;
 
-        TRACE(0, " ");
-        TRACE(0, "CP Crash starts ...");
+        DRIVERS_TRACE(0, " ");
+        DRIVERS_TRACE(0, "CP Crash starts ...");
         UNLOCK_CP_PROCESS(); //Forced release lock
 
         // Wait CP crash dump finishes in interrupt context
@@ -169,7 +163,7 @@ static SRAM_TEXT_LOC unsigned int cp2mcu_sys_arrived(const unsigned char *data, 
         while (cp_sys_evt != CP_SYS_EVENT_CRASH_END &&
                 hal_sys_timer_get() - time < CP_CRASH_DUMP_TIMEOUT) {
             if (cp_sys_evt == CP_SYS_EVENT_TRACE_FLUSH) {
-                TRACE_FLUSH();
+                NORM_LOG_FLUSH();
                 cp_sys_evt = CP_SYS_EVENT_NONE;
             }
         }
@@ -180,8 +174,8 @@ static SRAM_TEXT_LOC unsigned int cp2mcu_sys_arrived(const unsigned char *data, 
             }
         }
 
-        TRACE(0, "CP Crash ends ...");
-        TRACE(0, " ");
+        DRIVERS_TRACE(0, "CP Crash ends ...");
+        DRIVERS_TRACE(0, " ");
 #ifdef ASSERT_ON_CP_CRASH
         ASSERT(false, "Assert on CP crash");
 #endif
@@ -207,7 +201,7 @@ static CP_TEXT_SRAM_LOC unsigned int mcu2cp_msg_arrived(const unsigned char *dat
 
 static CP_TEXT_SRAM_LOC void mcu2cp_msg_sent(const unsigned char *data, unsigned int len)
 {
-    // TRACE(1, "mcu2cp_msg_sent,pending count = %d", cp_env.mcu2cp_tx_count);
+    // DRIVERS_TRACE(1, "mcu2cp_msg_sent,pending count = %d", cp_env.mcu2cp_tx_count);
 
     if (cp_env.mcu2cp_tx_count > 1) {
         cp_env.mcu2cp_tx_count--;
@@ -336,8 +330,8 @@ static CP_TEXT_SRAM_LOC NOINLINE void accel_loop(void)
         if (stats_interval && stats_trace_interval) {
             if (time - stats_trace_time >= stats_trace_interval) {
 #ifndef USE_TRACE_ID
-                static const char CP_DATA_LOC usage_str[] = "CP CPU USAGE: busy=%d sleep=%d";
-                TRACE(0, usage_str, (100 - sleep_ratio), sleep_ratio);
+                POSSIBLY_UNUSED static const char CP_DATA_LOC usage_str[] = "CP CPU USAGE: busy=%d sleep=%d";
+                DRIVERS_TRACE(0, usage_str, (100 - sleep_ratio), sleep_ratio);
 #endif
                 stats_trace_time = time;
             }
@@ -360,7 +354,7 @@ static CP_TEXT_SRAM_LOC NOINLINE void accel_loop(void)
 
 static void accel_main(void)
 {
-    TRACE(1, "%s", __func__);
+    DRIVERS_TRACE(1, "%s", __func__);
 
     system_cp_init(!ram_inited);
 
@@ -397,7 +391,7 @@ static void accel_main(void)
 static SRAM_TEXT_LOC unsigned int cp2mcu_msg_arrived(const unsigned char *data, unsigned int len)
 {
     uint8_t task_id = CP_TASK_ID_GET((uint32_t)data);
-    // TRACE(2, "%s, task_id = %d", __func__, task_id);
+    // DRIVERS_TRACE(2, "%s, task_id = %d", __func__, task_id);
 
     if (task_id >= CP_TASK_MAX) {
         return -1;
@@ -416,17 +410,17 @@ int cp_accel_open(enum CP_TASK_TYPE task_id, struct cp_task_desc const * p_task_
     int ret = 0;
 
     if ((task_id >= CP_TASK_MAX) || (p_task_desc == NULL)) {
-        TRACE(1, "%s task id error", __func__);
+        DRIVERS_TRACE(1, "%s task id error", __func__);
         return -1;
     }
 
-    TRACE(1, "%s, task id = %d, cp_state = %d init %d", __func__, task_id,
+    DRIVERS_TRACE(1, "%s, task id = %d, cp_state = %d init %d", __func__, task_id,
                     cp_task_env.p_desc[task_id].cp_accel_state, cp_accel_inited);
 
     lock = int_lock();
 
     if (cp_task_env.p_desc[task_id].cp_accel_state != CP_ACCEL_STATE_CLOSED) {
-        TRACE(1, "%s cp_accel_state error", __func__);
+        DRIVERS_TRACE(1, "%s cp_accel_state error", __func__);
         ret = -2;
         goto _exit;
     }
@@ -464,7 +458,7 @@ int cp_accel_close(enum CP_TASK_TYPE task_id)
     uint8_t i = 0;
     uint32_t lock;
 
-    TRACE(4, "%s, task id = %d, cp_state = %d init %d", __func__,
+    DRIVERS_TRACE(4, "%s, task id = %d, cp_state = %d init %d", __func__,
                 task_id, cp_task_env.p_desc[task_id].cp_accel_state, cp_accel_inited);
 
     lock = int_lock();
@@ -534,19 +528,19 @@ int cp_accel_send_event_mcu2cp(uint8_t event)
     uint32_t lock;
 
     if ((false == cp_accel_inited) || (cp_env.mcu2cp_tx_count > MAX_CP_MSG_NUM)) {
-        TRACE(2,
+        DRIVERS_TRACE(2,
               "send_evt error, cp_accel_inited = %d, event pending count = %d",
               cp_accel_inited,
               cp_env.mcu2cp_tx_count);
 
-        TRACE(2,
+        DRIVERS_TRACE(2,
               "send evt task_id = %d, event = %d",
               CP_TASK_ID_GET(event),
               CP_EVENT_GET(event));
         return -1;
     }
 
-    // TRACE(1, "current CP tx count:%d", cp_env.mcu2cp_tx_count);
+    // DRIVERS_TRACE(1, "current CP tx count:%d", cp_env.mcu2cp_tx_count);
 
     lock = int_lock();
 

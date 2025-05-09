@@ -25,7 +25,7 @@
 static heap_handle_t g_lzma_heap;
 int bes_lzma_dec_init(uint8_t *lzma_heap, uint32_t heap_size)
 {
-    TRACE(0,"bes_lzma_dec_init lzma_heap=%p,heap_size=%d",lzma_heap,heap_size);
+    LZMA_TRACE(0,"bes_lzma_dec_init lzma_heap=%p,heap_size=%d",lzma_heap,heap_size);
     g_lzma_heap = heap_register(lzma_heap, heap_size);
     return 0;
 }
@@ -57,15 +57,15 @@ int bes_lzma_dec_buf(uint8_t *input, uint32_t input_size, uint8_t *output, uint3
 #else
     int status = 0;
 #endif
-    TRACE(0,"lzma_dec_buf input=%p,input_size=%d,output=%p,output_size=%d",input,input_size,output,*output_size);
+    LZMA_TRACE(0,"lzma_dec_buf input=%p,input_size=%d,output=%p,output_size=%d",input,input_size,output,*output_size);
 #if LZMA_SDK
-    //DUMP8("0x%02x ", (uint8_t *)input, LZMA_DATA_OFFSET);
+    //LZMA_DUMP8("0x%02x ", (uint8_t *)input, LZMA_DATA_OFFSET);
     input_size -= LZMA_DATA_OFFSET;    
     int ret = LzmaDecode(output, output_size, input+LZMA_DATA_OFFSET, &input_size, input, LZMA_DATA_OFFSET, LZMA_FINISH_END, &status, &g_Alloc);
 #else
     int ret = bes_code_decom(output,output_size,input,input_size);
 #endif
-    TRACE(0,"lzma_dec_buf ret=%d,output_size=0x%x,input_size=0x%x,status=%d",ret,*output_size,input_size,status);
+    LZMA_TRACE(0,"lzma_dec_buf ret=%d,output_size=0x%x,input_size=0x%x,status=%d",ret,*output_size,input_size,status);
     return ret;
 }
 
@@ -92,11 +92,11 @@ int bes_code_decom (unsigned char *outStream, unsigned int *uncompressedSize,
 	unsigned int compressedSize = (unsigned int)(length - LZMA_DATA_OFFSET);
 
 #if 0
-	TRACE ("LZMA: Image address............... 0x%lx", inStream);
-	TRACE ("LZMA: Properties address.......... 0x%lx", inStream + LZMA_PROPERTIES_OFFSET);
-	TRACE ("LZMA: Uncompressed size address... 0x%lx", inStream + LZMA_SIZE_OFFSET);
-	TRACE ("LZMA: Compressed data address..... 0x%lx", inStream + LZMA_DATA_OFFSET);
-	TRACE ("LZMA: Destination address......... 0x%lx", outStream);
+	LZMA_TRACE (0,"LZMA: Image address............... 0x%lx", inStream);
+	LZMA_TRACE (0,"LZMA: Properties address.......... 0x%lx", inStream + LZMA_PROPERTIES_OFFSET);
+	LZMA_TRACE (0,"LZMA: Uncompressed size address... 0x%lx", inStream + LZMA_SIZE_OFFSET);
+	LZMA_TRACE (0,"LZMA: Compressed data address..... 0x%lx", inStream + LZMA_DATA_OFFSET);
+	LZMA_TRACE (0,"LZMA: Destination address......... 0x%lx", outStream);
 #endif
 	if (inStream == NULL)
 		return LZMA_RESULT_DATA_ERROR;
@@ -105,7 +105,7 @@ int bes_code_decom (unsigned char *outStream, unsigned int *uncompressedSize,
 	memset(&state, 0, sizeof(state));
 	res = LzmaDecodeProperties(&state.Properties, properties, LZMA_PROPERTIES_SIZE);
 	if (res != LZMA_RESULT_OK) {
-		TRACE(0, "lzma decode properties fail");
+		LZMA_TRACE(0, "lzma decode properties fail");
 		return res;
 	}
 
@@ -128,14 +128,14 @@ int bes_code_decom (unsigned char *outStream, unsigned int *uncompressedSize,
 		outSizeFull |= (((unsigned int)outSizeHigh << 16) << 16);
 	} else if (outSizeHigh != 0 || (UInt32)(unsigned int)outSize != outSize) {
 	    /* unsigned int is a 32 bit uint => We cannot manage files larger than 4GB! */
-		TRACE ("LZMA: 64bit support not enabled.\n");
+		LZMA_TRACE (0,"LZMA: 64bit support not enabled.\n");
 	     return LZMA_RESULT_DATA_ERROR;
 	}
 #endif
 
-	//TRACE ("LZMA: Uncompresed size............ 0x%lx", outSizeFull);
-	//TRACE ("LZMA: Compresed size.............. 0x%lx", compressedSize);
-	TRACE (1, "LZMA: Dynamic memory needed....... 0x%x", LzmaGetNumProbs(&state.Properties) * sizeof(CProb));
+	//LZMA_TRACE (0,"LZMA: Uncompresed size............ 0x%lx", outSizeFull);
+	//LZMA_TRACE (0,"LZMA: Compresed size.............. 0x%lx", compressedSize);
+	LZMA_TRACE (1, "LZMA: Dynamic memory needed....... 0x%x", LzmaGetNumProbs(&state.Properties) * sizeof(CProb));
 
 	state.Probs = (CProb *)bes_lzma_malloc(LzmaGetNumProbs(&state.Properties) * sizeof(CProb));
 #if 0
@@ -151,23 +151,23 @@ int bes_code_decom (unsigned char *outStream, unsigned int *uncompressedSize,
             bes_lzma_free(state.Probs);
         }
 
-		TRACE (0, "a7 decom malloc fail");
+		LZMA_TRACE (0, "a7 decom malloc fail");
 		return LZMA_RESULT_DATA_ERROR;
 	}
 
-	TRACE (0, " allocated.");
+	LZMA_TRACE (0, " allocated.");
 
 	/* Decompress */
 	res = LzmaDecode(&state, inStream + LZMA_DATA_OFFSET, compressedSize,
 		&inProcessed, outStream, outSizeFull,  &outProcessed);
 	if (res != LZMA_RESULT_OK)  {
-		TRACE(0, "lzma decompress fail");
+		LZMA_TRACE(0, "lzma decompress fail");
 		return res;
 	}
 
 	*uncompressedSize = outProcessed;
 	bes_lzma_free(state.Probs);
-	TRACE(0,"LZMA: Uncompresed end outProcessed=%d",outProcessed);
+	LZMA_TRACE(0,"LZMA: Uncompresed end outProcessed=%d",outProcessed);
 	return res;
 }
 #endif

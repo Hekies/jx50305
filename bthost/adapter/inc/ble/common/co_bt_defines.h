@@ -15,6 +15,7 @@
 #ifndef CO_BT_DEFINES_H_
 #define CO_BT_DEFINES_H_
 
+#include "plat_types.h"
 
 /**
  ****************************************************************************************
@@ -2196,9 +2197,8 @@ enum le_phy_value
     PHY_1MBPS_VALUE    = 1,
     PHY_2MBPS_VALUE    = 2,
     PHY_CODED_VALUE    = 3,
-#if (mHDT_LE_SUPPORT)
-    PHY_4MBPS_VALUE    = 128,
-#endif
+    PHY_HDT_VALUE      = 5,
+    PHY_4MBPS_VALUE    = 8,
 };
 
 /// Specify what PHY Host prefers to use for RX or TX HCI:7.8.48 / HCI:7.8.49
@@ -2213,12 +2213,18 @@ enum le_phy_mask
     /// The Host prefers to use the LE Coded transmitter/receiver PHY (possibly among others)
     PHY_CODED_BIT      = (1<<2),
     PHY_CODED_POS      = (2),
-#if (mHDT_LE_SUPPORT)
+    /// The Host prefers to use the LE HDT transmitter/receiver PHY (possibly among others)
+    PHY_HDT_BIT         = (1<<4),
+    PHY_HDT_POS         = (4),
+    /// The Host prefers to use the LE 4M transmitter/receiver PHY (possibly among others)
     PHY_4MBPS_BIT      = (1<<7),
     PHY_4MBPS_POS      = (7),
-#endif
+
     /// The Host prefers to use the LE Coded transmitter/receiver PHY (possibly among others)
     PHY_ALL        = (PHY_1MBPS_BIT | PHY_2MBPS_BIT | PHY_CODED_BIT
+#if (HDT_LE_SUPPORT)
+                    | PHY_HDT_BIT
+#endif
 #if (mHDT_LE_SUPPORT)
                     | PHY_4MBPS_BIT
 #endif

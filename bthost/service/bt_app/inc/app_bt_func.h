@@ -46,7 +46,6 @@ typedef enum _bt_fn_req {
         BT_Custom_Func_req,
         BT_Thread_Defer_Func_req,
         ME_StartSniff_req,
-        DIP_QuryService_req,
         A2DP_Force_OpenStream_req,
         HF_Force_CreateServiceLink_req,
         BT_Red_Ccmp_Client_Open,
@@ -132,6 +131,7 @@ typedef union _bt_fn_param {
     struct {
         a2dp_stream_t *Stream;
         bt_bdaddr_t Addr;
+        enum A2DP_ROLE role_expected;
     } A2DP_OpenStream_param;
 
     //bt_status_t A2DP_CloseStream(a2dp_stream_t *Stream);
@@ -149,6 +149,7 @@ typedef union _bt_fn_param {
     struct {
         btif_hf_channel_t* Chan;
         bt_bdaddr_t Addr;
+        enum HFP_ROLE role_expected;
     } HF_CreateServiceLink_param;
 
     //bt_status_t HF_DisconnectServiceLink(btif_hf_channel_t* Chan)
@@ -177,13 +178,6 @@ typedef union _bt_fn_param {
         btif_hf_channel_t* Chan;
         BOOL Flag;
     } HF_SetMasterRole_param;
-
-#ifdef BT_DIP_SUPPORT
-    struct {
-        uint16_t conn_handle;
-        btif_dip_client_t *dip_client;
-    } DIP_QuryService_param;
-#endif
 
     struct {
         uint32_t func_ptr;
@@ -248,11 +242,12 @@ int app_bt_CMGR_SetSniffTimer(btif_cmgr_handler_t *Handler,
 
 int app_bt_CMGR_SetSniffInfoToAllHandlerByRemDev(uint16_t conn_handle, btif_sniff_info_t* SniffInfo);
 
-int app_bt_A2DP_OpenStream(a2dp_stream_t *Stream, bt_bdaddr_t *Addr);
+int app_bt_A2DP_OpenStream(a2dp_stream_t *Stream, bt_bdaddr_t *Addr, enum A2DP_ROLE role_expected);
 
 int app_bt_A2DP_CloseStream(a2dp_stream_t *Stream);
 
 int app_bt_HF_CreateServiceLink(btif_hf_channel_t* Chan, bt_bdaddr_t *Addr);
+int app_bt_AG_CreateServiceLink(btif_hf_channel_t* Chan, bt_bdaddr_t *Addr);
 
 int app_bt_HF_DisconnectServiceLink(btif_hf_channel_t* Chan);
 
@@ -265,10 +260,6 @@ void app_bt_sniff_manager_process(const btif_event_t *Event);
 //void app_bt_golbal_handle_hook(const btif_event_t *Event);
 
 int app_bt_ME_ControlSleepMode(bool isEnabled);
-
-#ifdef BT_DIP_SUPPORT
-int app_bt_dip_QuryService(uint16_t conn_handle, btif_dip_client_t *client);
-#endif
 
 void app_bt_set_linkpolicy(uint16_t conn_handle, btif_link_policy_t policy);
 void app_check_pending_stop_sniff_op(void);

@@ -40,7 +40,6 @@ void capsensor_open(void);
 void capsensor_restart(void);
 #endif
 #endif
-
 #ifdef __cplusplus
 }
 #endif

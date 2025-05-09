@@ -62,11 +62,11 @@ void mic_key_irq_hdl (uint16_t irq_val, HAL_GPADC_MV_T volt)
         }
 
         if (i < MIC_KEY_NUM) {
-            TRACE(2,"ana_key: key[%d] matched at [%dmv]", i, mean);
+            ANC_USB_TRACE(2,"ana_key: key[%d] matched at [%dmv]", i, mean);
             usb_audio_hid_set_event(mic_key_cfg_lst[i].hid_evt, 1);
             s_mic_key_ctx.key_dn[i] = 1;
         } else {
-            TRACE(1,"ana_key: no key matched [%dmv]", mean);
+            ANC_USB_TRACE(1,"ana_key: no key matched [%dmv]", mean);
         }
 
         return;
@@ -84,7 +84,7 @@ void mic_key_gpio_det_irq_hdl (enum HAL_GPIO_PIN_T pin)
     if (pin != mic_key_det_gpio_pin)
         return;
 
-    TRACE(1,"GPIO detected at status[%d]", s_mic_key_ctx.gpio_dn);
+    ANC_USB_TRACE(1,"GPIO detected at status[%d]", s_mic_key_ctx.gpio_dn);
     if (s_mic_key_ctx.gpio_dn) {
 
         uint8_t i;
@@ -138,7 +138,7 @@ void mic_key_open (void)
         {0, HAL_IOMUX_FUNC_GPIO, HAL_IOMUX_PIN_VOLTAGE_MEM, HAL_IOMUX_PIN_NOPULL},
     };
 
-    TRACE(1,"%s", __func__);
+    ANC_USB_TRACE(1,"%s", __func__);
 
     pinmux_key_det[0].pin = mic_key_det_gpio_pin;
     hal_iomux_init(pinmux_key_det, ARRAY_SIZE(pinmux_key_det));

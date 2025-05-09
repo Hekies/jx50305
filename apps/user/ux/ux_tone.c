@@ -30,6 +30,9 @@
 #ifdef MASS_DATA_DOT_ENABLED
 #include "mass_data_dot.h"
 #endif
+#include "bts_core_conn.h"
+
+
 #define UX_TONE_DEBUG_OPEN
 #define UX_TONE_LOW_BAT_WEAR_MS             (3000)
 #define UX_TONE_WEAR_DELAY_MS               (200)

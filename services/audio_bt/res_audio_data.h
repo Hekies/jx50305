@@ -191,7 +191,6 @@ const uint8_t EN_BT_WHERE_AM_I[] = {
 #include "res/en/SOUND_WHERE_AM_I.txt"
 };
 #endif
-
 #ifdef __INTERACTION__
 const uint8_t EN_BT_FINDME[] = {
 #include "res/en/SOUND_FINDME.txt"

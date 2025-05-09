@@ -60,9 +60,6 @@ extern "C" {
  * when request cpu freq, it will changed to this user
  */
 #define APP_SYSFREQ_USER_QOS             APP_SYSFREQ_USER_APP_12
-#ifdef APP_BT_SPEAKER
-#define APP_SYSFREQ_USER_PARSE_BLE_SCAN_DATA        APP_SYSFREQ_USER_APP_14
-#endif
 
 enum APP_SYSFREQ_USER_T {
     APP_SYSFREQ_USER_APP_INIT = HAL_SYSFREQ_USER_INIT,

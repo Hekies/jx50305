@@ -49,7 +49,7 @@ struct bt_source_config {
 
 struct BT_SOURCE_MANAGER_T {
     struct bt_source_config config;
-    struct BT_SOURCE_DEVICE_T devices[BT_SOURCE_DEVICE_NUM];
+    struct BT_SOURCE_DEVICE_T devices[BT_DEVICE_NUM];
     bool a2dp_source_input_on;
     uint8_t curr_source_a2dp_id;
     uint8_t curr_source_playing_a2dp;
@@ -82,6 +82,8 @@ uint8_t app_bt_source_count_streaming_lhdc(void);
 uint8_t app_bt_source_count_streaming_lhdcv5(void);
 
 uint8_t app_bt_source_count_streaming_ldac(void);
+
+uint8_t app_bt_source_count_streaming_mihc(void);
 
 uint8_t app_bt_source_count_streaming_sbc(void);
 
@@ -121,9 +123,11 @@ void bt_source_reconnect_a2dp_profile(const bt_bdaddr_t *remote);
 
 void bt_source_reconnect_avrcp_profile(const bt_bdaddr_t *remote);
 
-#if defined(BT_HID_DEVICE)
+#if defined(BT_HID_HOST)
 void bt_source_reconnect_hid_profile(const bt_bdaddr_t *remote);
-#endif // BT_HID_DEVICE
+
+void bt_source_dis_hid_profile(const bt_bdaddr_t *remote);
+#endif
 
 void bt_source_perform_profile_reconnect(const bt_bdaddr_t *remote);
 
@@ -161,13 +165,6 @@ struct app_bt_source_audio_event_param_t {
 };
 
 void app_bt_source_audio_event_handler(uint8_t device_id, enum app_bt_source_audio_event_t event, struct app_bt_source_audio_event_param_t *param);
-void app_bt_source_set_hfp_ag_pts_enable(bool enable);
-void app_bt_source_set_hfp_ag_pts_esc_01_enable(bool enable);
-void app_bt_source_set_hfp_ag_pts_esc_02_enable(bool enable);
-void app_bt_source_set_hfp_ag_pts_ecc_enable(bool enable);
-void app_bt_source_set_source_pts_get_all_cap_flag(bool enable);
-void app_bt_source_set_source_pts_suspend_err_flag(bool enable);
-void app_bt_source_set_source_pts_unknown_cmd_flag(bool enable);
 
 typedef void (*bt_source_event_global_cb_t)(const btif_event_t * event);
 typedef void (*bt_source_audio_coex_event_cb_t)(bt_bdaddr_t *addr,

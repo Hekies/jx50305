@@ -77,7 +77,7 @@ HW_IIR_EQ_PROCESS ?= 0
 
 HW_DC_FILTER_WITH_IIR ?= 0
 
-AUDIO_DYNAMIC_BOOST ?= 1
+AUDIO_DYNAMIC_BOOST ?= 0
 
 AUDIO_DRC ?= 0
 
@@ -190,8 +190,6 @@ A2DP_EQ_24BIT ?= 1
 
 A2DP_AAC_ON ?= 1
 
-AAC_REDUCE_SIZE ?= 1
-
 A2DP_SCALABLE_ON ?= 0
 
 A2DP_LHDC_ON ?= 0
@@ -231,7 +229,7 @@ ifneq ($(BT_SERVICE_ENABLE),1)
 ifneq ($(BT_BUILD_WITH_CUSTOMER_HOST),1)
 export IBRT ?= 1
 
-export SEARCH_UI_COMPATIBLE_UI_V2 ?= 0
+export IBRT_SEARCH_UI ?= 0
 
 export IBRT_UI ?= 1
 ifeq ($(IBRT_UI),1)
@@ -290,8 +288,8 @@ export BT_PAUSE_A2DP_WHEN_CALL_EXIST := 1
 export NORMAL_TEST_MODE_SWITCH ?= 0
 
 #For ble feture verification
-export BLE := 1
-export GATT_OVER_BR_EDR ?= 1
+export BLE := 0
+export GATT_OVER_BR_EDR ?= 0
 
 export GFPS_ENABLE ?= 0
 
@@ -314,7 +312,7 @@ export BTM_MAX_LINK_NUMS ?= 3
 export BT_DEVICE_NUM ?= 2
 
 init-y :=
-core-y := platform/ utils/cqueue/ utils/list/ services/multimedia/ utils/intersyshci/ utils/sha256/ utils/stream_mcps/
+core-y := platform/ utils/cqueue/ utils/list/ multimedia/ utils/intersyshci/ utils/sha256/ utils/stream_mcps/
 
 ifneq ($(EXT_SRC_DIR),)
 core-y += $(EXT_SRC_DIR)
@@ -392,14 +390,18 @@ OS_THREAD_TIMING_STATISTICS_ENABLE ?= 0
 ifeq ($(AI_ENABLE),1)
 include $(srctree)/config/$(CHIP)/ai_config.mk
 endif
-export ANC_ENABLE ?= 0
+
 ifeq ($(ANC_ENABLE),1)
 include $(srctree)/config/$(CHIP)/anc_config.mk
 endif
 
-ifeq ($(CAPSENSOR_ENABLE),1)
-include config/$(CHIP)/capsensor_cfg.mk
+ifeq ($(ANC_ASSIST_ENABLE),1)
+include $(srctree)/config/$(CHIP)/anc_assist_cfg.mk
 endif
+
+#ifeq ($(CAPSENSOR_ENABLE),1)
+include config/$(CHIP)/capsensor_cfg.mk
+#endif
 
 ifeq ($(LEA_ENABLE),1)
 include $(srctree)/config/$(CHIP)/lea_config.mk
@@ -415,38 +417,3 @@ ifeq ($(DOLBY_AUDIO_ENABLE),1)
 include $(srctree)/config/$(CHIP)/dolby_config.mk
 endif
 
-ifeq ($(LARGE_SE_RAM),1)
-KBUILD_CPPFLAGS += -DLARGE_SE_RAM
-endif
-
-
-
-ifeq ($(DOLBY_AUDIO_DAW_ENABLE),1)
-KBUILD_CPPFLAGS += -DDOLBY_AUDIO_DAW_ENABLE
-endif
-
-
-ifeq ($(SECURE_BOOT),1)
-KBUILD_CPPFLAGS += -DSECURE_BOOT
-endif
-
-
-ifeq ($(DOLBY_AUDIO_DAW_ENABLE),1)
-KBUILD_CPPFLAGS += -DDOLBY_AUDIO_DAW_ENABLE
-endif
-
-
-
-ifeq ($(ARM_CMNS_OTA),1)
-KBUILD_CPPFLAGS += -DARM_CMNS_OTA
-endif
-
-
-ifeq ($(SECURE_BOOT_WORKAROUND_SOLUTION),1)
-KBUILD_CPPFLAGS += -DSECURE_BOOT_WORKAROUND_SOLUTION
-endif
-
-
-ifeq ($(OSC_26M_X4_AUD2BB),1)
-KBUILD_CPPFLAGS += -DOSC_26M_X4_AUD2BB
-endif

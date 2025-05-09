@@ -141,7 +141,7 @@ static int xmodem_fill_packet(uint8_t *buff, uint8_t packetno, int len, int crc)
     buff[1] = packetno;
     buff[2] = ~packetno;
 
-    //TRACE_IMM(4,"buff %p, packetno %d, len %d, crc %d", buff, packetno, len, crc);
+    //XYZMODEM_TRACE_IMM(4,"buff %p, packetno %d, len %d, crc %d", buff, packetno, len, crc);
     if (c < bufsz)
         memset(&buff[3 + c], CTRLZ, bufsz);
 
@@ -286,8 +286,8 @@ int xmodem_send_stream(const uint8_t *data, size_t size, int ascii)
         else
             xfer = left;
 
-        // TRACE_IMM(2,"left %d packet room %d", left, packet_room);
-        // TRACE_IMM(1,"xfer %d", xfer);
+        // XYZMODEM_TRACE_IMM(2,"left %d packet room %d", left, packet_room);
+        // XYZMODEM_TRACE_IMM(1,"xfer %d", xfer);
         
         dst = payload + packet_idx;
         filled = filled_one_payload(dst, src, xfer, ascii);

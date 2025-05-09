@@ -39,9 +39,9 @@ obj-y := $(filter-out $(EXCLUDE_OBJS),$(obj-y))
 
 endif # SENS_FLASH_BOOT || SENSOR_HUB_LOAD_FROM_FLASH_ADDR
 
-ifeq ($(CAPSENSOR_ENABLE),1)
+#ifeq ($(CAPSENSOR_ENABLE),1)
 ccflags-y += \
 -Iplatform/drivers/ana/ \
 -Iplatform/drivers/bt
 CFLAGS_sensor_hub.o += -DCAPSENSOR_ENABLE
-endif
+#endif

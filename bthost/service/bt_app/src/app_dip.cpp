@@ -35,13 +35,14 @@
 
 #if defined(IBRT)
 #include "app_tws_ibrt_cmd_handler.h"
-#include "app_tws_ctrl_thread.h"
 #include "app_ibrt_internal.h"
 #include "earbud_ux_api.h"
-#include "app_tws_besaud.h"
-#if defined(IBRT_UI)
-#include "app_tws_ibrt_conn_api.h"
-#endif
+#include "bts_bt_conn.h"
+#include "bts_bt_if.h"
+#include "bts_ibrt_conn.h"
+#include "bts_ibrt_if.h"
+#include "bts_core_if.h"
+#include "bts_tws_if.h"
 #endif
 
 #if defined(__AI_VOICE__) || defined(BISTO_ENABLED)
@@ -56,21 +57,34 @@
 #include "app_ai_control.h"
 #endif
 
-#include "btapp.h"
-
 void app_dip_sync_dip_info(void);
 
 static app_dip_info_queried_callback_func_t dip_info_queried_callback = NULL;
 
-static void app_dip_callback(bt_bdaddr_t *_addr, bool ios_flag)
+static void app_dip_callback(bt_bdaddr_t *_addr, struct dip_callback_param cb_para)
 {
+    enum dip_event event = cb_para.event;
+
+    DEBUG_INFO(2,"%s event %d addr :", __func__, event);
+    DUMP8("%x ", _addr->address, BT_ADDR_OUTPUT_PRINT_NUM);
+
+    if (event == DIP_EVENT_SDP_REQ_FAIL)
+    {
+        DEBUG_INFO(2,"%s DIP req fail", __func__);
+        bt_dip_queried_state_t fail = {0};
+        fail.error_code = cb_para.p.fail.reason;
+        btif_report_bt_event(_addr, BT_EVENT_DIP_QUIRED_FAIL, &fail);
+        return;
+    }
+
+    bt_dip_queried_state_t res = {0};
+    btif_report_bt_event(_addr, BT_EVENT_DIP_QUIRED_SUCCESS, &res);
 
 #if defined(IBRT)
-    TRACE(2,"%s addr :", __func__);
-    DUMP8("%x ", _addr->address, BT_ADDR_OUTPUT_PRINT_NUM);
-    if (TWS_LINK == app_tws_ibrt_get_remote_link_type((const bt_bdaddr_t *)_addr))
+
+    if (TWS_LINK == app_tws_ibrt_get_link_type_by_addr(_addr))
     {
-        TRACE(1,"%s connect type is TWS", __func__);
+        DEBUG_INFO(1,"%s connect type is TWS", __func__);
         return;
     }
 
@@ -100,11 +114,11 @@ void app_dip_sync_info_prepare_handler(uint8_t *buf,
     bt_dip_pnp_info_t pnp_info;
     bt_bdaddr_t *mobile_addr = NULL;
 
-    ibrt_mobile_info_t *mInfo = app_ibrt_conn_get_mobile_info_ext();
+    ibrt_mobile_info_t *mInfo = bts_bt_sink_conn_get_mobile_info_ext();
     mobile_addr = &(mInfo->mobile_addr);
 
     bt_bdaddr_t mobile_addr_list[BT_DEVICE_NUM];
-    uint8_t connected_mobile_num = app_ibrt_conn_get_connected_mobile_list(mobile_addr_list);
+    uint8_t connected_mobile_num = bts_bt_conn_get_dev_connected_list(mobile_addr_list);
 
     for(uint8_t i=0; i<connected_mobile_num; i++)
     {
@@ -132,7 +146,7 @@ void app_dip_sync_info_received_handler(uint8_t *buf, uint16_t length, bool isCo
         offset += 6;
         memcpy((uint8_t *)&pnp_info, buf+offset, sizeof(pnp_info));
         offset += sizeof(pnp_info);
-        TRACE(2, "%s vend_id 0x%x vend_id_source 0x%x addr:", __func__,
+        DEBUG_INFO(2, "%s vend_id 0x%x vend_id_source 0x%x addr:", __func__,
             pnp_info.vend_id, pnp_info.vend_id_source);
         DUMP8("0x%x ", mobile_addr.address, BT_ADDR_OUTPUT_PRINT_NUM);
 
@@ -140,7 +154,6 @@ void app_dip_sync_info_received_handler(uint8_t *buf, uint16_t length, bool isCo
         {
             if (0 != nv_record_btdevicerecord_find(&mobile_addr, &record))
             {
-                TRACE(3, "%s vend id:%d, source:%d:", __func__,pnp_info.vend_id, pnp_info.vend_id_source);
                 //update prams to record
                 nvrec_btdevicerecord btdevicerecord;
                 memset(&btdevicerecord, 0, sizeof(nvrec_btdevicerecord));
@@ -171,14 +184,14 @@ void app_dip_sync_init(void)
         NULL,
     };
 
-    app_ibrt_if_register_sync_user(TWS_SYNC_USER_DIP, &user_app_dip_t);
+    bts_tws_if_register_tws_sync_user(TWS_SYNC_USER_DIP, &user_app_dip_t);
 }
 
 void app_dip_sync_dip_info(void)
 {
-    app_ibrt_if_prepare_sync_info();
-    app_ibrt_if_sync_info(TWS_SYNC_USER_DIP);
-    app_ibrt_if_flush_sync_info();
+    bts_tws_if_prepare_user_sync_tws_info();
+    bts_tws_if_user_sync_tws_info(TWS_SYNC_USER_DIP);
+    bts_tws_if_flush_user_sync_tws_info();
 }
 #endif
 
@@ -186,13 +199,18 @@ static void app_dip_info_queried_default_callback(uint8_t *remote_addr, bt_dip_p
 {
     if (pnp_info)
     {
-        TRACE(4, "get dip info vendor_id %04x product_id %04x product_version %04x",
+        DEBUG_INFO(4, "get dip info vendor_id 0x%04x product_id 0x%04x product_version 0x%04x",
                 pnp_info->vend_id, pnp_info->prod_id, pnp_info->prod_ver);
     }
     else
     {
-        TRACE(1, "%s N/A", __func__);
+        DEBUG_INFO(1, "%s N/A", __func__);
     }
+}
+
+void app_dip_register_dip_info_queried_callback(app_dip_info_queried_callback_func_t func)
+{
+    dip_info_queried_callback = func;
 }
 
 void app_dip_init(void)
@@ -202,25 +220,21 @@ void app_dip_init(void)
     app_dip_register_dip_info_queried_callback(app_dip_info_queried_default_callback);
 }
 
-void app_dip_register_dip_info_queried_callback(app_dip_info_queried_callback_func_t func)
-{
-    dip_info_queried_callback = func;
-}
-
-void app_dip_get_remote_info(uint8_t device_id)
+void app_dip_query_remote_info(uint8_t device_id)
 {
     struct BT_DEVICE_T *curr_device = app_bt_get_device(device_id);
 
     if (curr_device)
     {
 #ifdef IBRT
-        if (tws_besaud_is_connected() &&
-            app_tws_get_ibrt_role(&curr_device->remote) == IBRT_SLAVE)
+        if (bes_bt_tws_besaud_is_connected() &&
+            bts_bt_sink_conn_get_ibrt_role(&curr_device->remote) == IBRT_SLAVE)
         {
             return;
         }
 #endif
-        app_bt_start_custom_function_in_bt_thread((uint32_t)(uintptr_t)curr_device->btm_conn, 0, (uint32_t)(uintptr_t)btif_dip_get_remote_info);
+        struct bt_defer_param_t param_a = bt_alloc_param_size(&curr_device->remote, 6);
+        bt_defer_call_func_1((uint32_t)btif_dip_query_remote_info, param_a);
     }
 }
 

@@ -149,7 +149,7 @@ static bool app_swift_adv_activity_prepare(ble_adv_activity_t *adv)
 
 void app_swift_init(void)
 {
-    TRACE(1, "[%s]", __func__);
+    DEBUG_INFO(1, "[%s]", __func__);
     app_ble_register_advertising(BLE_SWIFT_ADV_HANDLE, app_swift_adv_activity_prepare);
 }
 

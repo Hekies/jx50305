@@ -30,14 +30,14 @@
 #include "hal_cmd.h"
 #endif
 #ifdef IBRT
+#include "bts_core_if.h"
+#include "bts_tws_if.h"
 #ifdef BT_APP_RSSI
 #include "app_rssi.h"
 #endif
 #include "earbud_ux_api.h"
 #endif
-
 #ifdef CUSTOMER_APP_BOAT
-#include "app_tws_ctrl_thread.h"
 #include "apps.h"
 #include "app_bt_stream.h"
 #include "app_utils.h"
@@ -128,7 +128,7 @@ extern void bt_audio_updata_eq(uint8_t index);
 static bool start_leak_detect_flag = false;
 void app_tota_start_leak_detect(void)
 {
-    TRACE(0,"app_tota_start_leak_detect");
+    TOTA_V2_TRACE(0,"app_tota_start_leak_detect");
     if(APP_TOTA_VIA_NOTIFICATION == tota_get_connect_path())
     {
          ///>send to slave
@@ -154,67 +154,67 @@ static void button_cmd_event(uint8_t cmd)
     
     if(BUTTON_SETTING_PRE_SONG_CMD == cmd)
     {
-        TRACE(0,"button_cmd_event backward");
+        TOTA_V2_TRACE(0,"button_cmd_event backward");
         // app_ibrt_ui_audio_backward_test();
         app_ibrt_if_a2dp_send_backward(device_id);
     }
     else if(BUTTON_SETING_NEXT_SONG_CMD == cmd)
     {
-        TRACE(0,"button_cmd_event forward");
+        TOTA_V2_TRACE(0,"button_cmd_event forward");
         // app_ibrt_ui_audio_forward_test();
         app_ibrt_if_a2dp_send_forward(device_id);
     }
 #if ANC_APP
     else if(BUTTON_SETTING_ANC_CMD == cmd)
     {
-        TRACE(0,"button_cmd_event singl tap right buds");
+        TOTA_V2_TRACE(0,"button_cmd_event singl tap right buds");
         //anc settings
         app_anc_loop_switch();
     }
 #endif
     else if(BUTTON_SETTING_CALL_CMD == cmd)
     {
-        TRACE(0,"call redial");
+        TOTA_V2_TRACE(0,"call redial");
         app_ibrt_if_hf_call_redial(device_id);
     }
     else if(BUTTON_SETTING_VOLUME_UP_CMD == cmd)
     {
-        TRACE(0,"volume up");
+        TOTA_V2_TRACE(0,"volume up");
         app_audio_control_streaming_volume_up();
     }
     else if(BUTTON_SETTING_VOLUME_DOWN_CMD == cmd)
     {
-        TRACE(0,"volume down");
+        TOTA_V2_TRACE(0,"volume down");
         app_audio_control_streaming_volume_down();
     }
     else if(BUTTON_SETTING_PLAY_MUSIC_CMD == cmd)
     {
-        TRACE(0,"send play");
+        TOTA_V2_TRACE(0,"send play");
         app_ibrt_if_a2dp_send_play(device_id);
     }
     else if(BUTTON_SETTING_PAUSE_MUSIC_CMD == cmd)
     {
-        TRACE(0,"send pause");
+        TOTA_V2_TRACE(0,"send pause");
          app_ibrt_if_a2dp_send_pause(device_id);
     }
 #ifdef SUPPORT_SIRI
     else if(BUTTON_SETTING_VOICE_ASSITANT_CMD == cmd)
     {
-        TRACE(0,"hfp siri");
+        TOTA_V2_TRACE(0,"hfp siri");
         app_ibrt_if_enable_hfp_voice_assistant(true);
     }
 #endif
     else
     {
-        TRACE(0,"error cmd");
+        TOTA_V2_TRACE(0,"error cmd");
     }
 }
 
 void app_tota_general_button_event_handler(APP_KEY_STATUS *status, bool is_right)
 {
-    TRACE(0, "button_event_info %d %d %d %d", button_event_info_left[0].lr, button_event_info_left[0].status.code, button_event_info_left[0].status.event,button_event_info_left[0].button_set_event);
-    TRACE(0, "button_event_info %d %d %d %d", button_event_info_right[0].lr, button_event_info_right[0].status.code, button_event_info_right[0].status.event,button_event_info_right[0].button_set_event);
-    TRACE(0, "KEY_STATUS        %d %d %d", is_right, status->code, status->event);
+    TOTA_V2_TRACE(0, "button_event_info %d %d %d %d", button_event_info_left[0].lr, button_event_info_left[0].status.code, button_event_info_left[0].status.event,button_event_info_left[0].button_set_event);
+    TOTA_V2_TRACE(0, "button_event_info %d %d %d %d", button_event_info_right[0].lr, button_event_info_right[0].status.code, button_event_info_right[0].status.event,button_event_info_right[0].button_set_event);
+    TOTA_V2_TRACE(0, "KEY_STATUS        %d %d %d", is_right, status->code, status->event);
     struct nvrecord_env_t *p_boat_nvrecord_env;
     nv_record_env_get(&p_boat_nvrecord_env);
     memcpy(button_event_info_left, p_boat_nvrecord_env->buttonInfo_left, sizeof(button_event_info_left));
@@ -284,11 +284,11 @@ void app_tota_general_button_event_info_set(uint8_t* ptrParam, uint16_t paramLen
        }
     
         //write to flash
-        TRACE(1,"write flash, %d",  sizeof(button_event_info_left));
+        TOTA_V2_TRACE(1,"write flash, %d",  sizeof(button_event_info_left));
         struct nvrecord_env_t *p_boat_nvrecord_env;
         nv_record_env_get(&p_boat_nvrecord_env);
         memcpy(p_boat_nvrecord_env->buttonInfo_left, button_event_info_left, sizeof(button_event_info_left));
-        //DUMP8("%0x2", &(p_boat_nvrecord_env->buttonInfo_left),  sizeof(button_event_info_left));
+        //TOTA_V2_DUMP8("%0x2", &(p_boat_nvrecord_env->buttonInfo_left),  sizeof(button_event_info_left));
         nv_record_env_set(p_boat_nvrecord_env);
         nv_record_flash_flush();
    }
@@ -322,11 +322,11 @@ void app_tota_general_button_event_info_set(uint8_t* ptrParam, uint16_t paramLen
         button_event_info_right.button_set_event = ptrParam[3];*/
     
         //write to flash
-        TRACE(1,"write flash, %d",  sizeof(button_event_info_right));
+        TOTA_V2_TRACE(1,"write flash, %d",  sizeof(button_event_info_right));
         struct nvrecord_env_t *p_boat_nvrecord_env;
         nv_record_env_get(&p_boat_nvrecord_env);
         memcpy(p_boat_nvrecord_env->buttonInfo_right, button_event_info_right, sizeof(button_event_info_right));
-       // DUMP8("%0x2", &(p_boat_nvrecord_env->buttonInfo_right),  sizeof(button_event_info_right));
+       // TOTA_V2_DUMP8("%0x2", &(p_boat_nvrecord_env->buttonInfo_right),  sizeof(button_event_info_right));
         nv_record_env_set(p_boat_nvrecord_env);
         nv_record_flash_flush();
    }
@@ -343,8 +343,8 @@ static void app_tota_general_cmd_deal_with_custom_cmd(uint8_t* ptrParam, uint32_
 #if 1
     uint8_t device_id = app_bt_audio_get_device_for_user_action();
 
-    TRACE(1,"custom_cmd_type is %d", custom_cmd_type);
-    TRACE(1,"tota_get_connect_path is %d", tota_get_connect_path());
+    TOTA_V2_TRACE(1,"custom_cmd_type is %d", custom_cmd_type);
+    TOTA_V2_TRACE(1,"tota_get_connect_path is %d", tota_get_connect_path());
     
     if(APP_TOTA_BUTTON_SETTINGS_CONTROL_CMD == custom_cmd_type)
     {
@@ -360,20 +360,20 @@ static void app_tota_general_cmd_deal_with_custom_cmd(uint8_t* ptrParam, uint32_
         {
             if(BUTTON_SETTING_PRE_SONG_CMD == ptrParam[2])
             {
-                TRACE(0,"backward");
+                TOTA_V2_TRACE(0,"backward");
                 // app_ibrt_ui_audio_backward_test();
                 app_ibrt_if_a2dp_send_backward(device_id);
             }
             else if(BUTTON_SETING_NEXT_SONG_CMD == ptrParam[2])
             {
-                TRACE(0,"forward");
+                TOTA_V2_TRACE(0,"forward");
                 // app_ibrt_ui_audio_forward_test();
                 app_ibrt_if_a2dp_send_forward(device_id);
             }
 #if ANC_APP
             else if(BUTTON_SETTING_ANC_CMD == ptrParam[2])
             {
-                TRACE(0,"singl tap right buds");
+                TOTA_V2_TRACE(0,"singl tap right buds");
                 //anc settings
                 app_anc_loop_switch();
             }
@@ -384,7 +384,7 @@ static void app_tota_general_cmd_deal_with_custom_cmd(uint8_t* ptrParam, uint32_
             }
             else
             {
-                TRACE(0,"error cmd");
+                TOTA_V2_TRACE(0,"error cmd");
             }
         }
 
@@ -392,13 +392,13 @@ static void app_tota_general_cmd_deal_with_custom_cmd(uint8_t* ptrParam, uint32_
         {
             if(BUTTON_SETTING_PRE_SONG_CMD == ptrParam[2])
             {
-                TRACE(0,"backward");
+                TOTA_V2_TRACE(0,"backward");
                 // app_ibrt_ui_audio_backward_test();
                 app_ibrt_if_a2dp_send_backward(device_id);
             }
             else if(BUTTON_SETING_NEXT_SONG_CMD == ptrParam[2])
             {
-                TRACE(0,"forward");
+                TOTA_V2_TRACE(0,"forward");
                 // app_ibrt_ui_audio_forward_test();
                 app_ibrt_if_a2dp_send_forward(device_id);
             }
@@ -414,14 +414,14 @@ static void app_tota_general_cmd_deal_with_custom_cmd(uint8_t* ptrParam, uint32_
             }
             else
             {
-                    TRACE(0,"error cmd");
+                    TOTA_V2_TRACE(0,"error cmd");
             }
         }
 #endif
     }
     else if( APP_TOTA_FACTORY_RESET_CMD == custom_cmd_type)
     {
-        TRACE(1,"custom: factory reset  connect path %d",tota_get_connect_path());
+        TOTA_V2_TRACE(1,"custom: factory reset  connect path %d",tota_get_connect_path());
         if(APP_TOTA_VIA_NOTIFICATION == tota_get_connect_path())
         {
              ///>send to slave
@@ -434,31 +434,31 @@ static void app_tota_general_cmd_deal_with_custom_cmd(uint8_t* ptrParam, uint32_
     {
         if(MUSIC_PLAY_SETTINGS_PLAY_CMD == ptrParam[1])
         {
-            TRACE(0,"play");
+            TOTA_V2_TRACE(0,"play");
             // app_ibrt_ui_audio_play_test();
             app_ibrt_if_a2dp_send_play(device_id);
         }
         else if(MUSIC_PLAY_SETTINGS_PAUSE_CMD == ptrParam[1])
         {
-            TRACE(0,"pause");
+            TOTA_V2_TRACE(0,"pause");
             // app_ibrt_ui_audio_pause_test();
             app_ibrt_if_a2dp_send_pause(device_id);
         }
         else if(MUSIC_PLAY_SETTINGS_NEXT_CMD == ptrParam[1])
         {
-            TRACE(0,"forward");
+            TOTA_V2_TRACE(0,"forward");
             // app_ibrt_ui_audio_forward_test();
             app_ibrt_if_a2dp_send_forward(device_id);
         }
         else if(MUSIC_PLAY_SETTINGS_PRE_CMD == ptrParam[1])
         {
-            TRACE(0,"backward");
+            TOTA_V2_TRACE(0,"backward");
             // app_ibrt_ui_audio_backward_test();
             app_ibrt_if_a2dp_send_backward(device_id);
         }
         else
         {
-            TRACE(0,"error command");
+            TOTA_V2_TRACE(0,"error command");
         }
     }
     else if(APP_TOTA_BATTERY_LEVEL_CMD == custom_cmd_type)
@@ -475,19 +475,19 @@ static void app_tota_general_cmd_deal_with_custom_cmd(uint8_t* ptrParam, uint32_
 #if defined(VOICE_ASSIST_CUSTOM_LEAK_DETECT)
     else if(APP_TOTA_EARBUD_FIT_TEST_CMD == custom_cmd_type)
     {
-        TRACE(1,"earbud fit test, path is %d", tota_get_connect_path());
+        TOTA_V2_TRACE(1,"earbud fit test, path is %d", tota_get_connect_path());
         if(ptrParam[1] == EARBUD_DETECK_ON_CMD)
         {
             if(a2dp_is_music_ongoing())
             {
-                TRACE(0, "music ,need to stop");
+                TOTA_V2_TRACE(0, "music ,need to stop");
                 start_leak_detect_flag = true;
                 app_ibrt_if_a2dp_send_pause(device_id);
                 
             }
             else
             {
-               TRACE(0,"no music, start to leak detect");
+               TOTA_V2_TRACE(0,"no music, start to leak detect");
                app_tota_start_leak_detect();
             }
         }
@@ -497,7 +497,7 @@ static void app_tota_general_cmd_deal_with_custom_cmd(uint8_t* ptrParam, uint32_
 #endif
     else if(APP_TOAT_EQ_CMD == custom_cmd_type)
     {
-        TRACE(0,"EQ set");
+        TOTA_V2_TRACE(0,"EQ set");
         if(APP_TOTA_VIA_NOTIFICATION == tota_get_connect_path())
         {
              ///>send to slave
@@ -508,7 +508,7 @@ static void app_tota_general_cmd_deal_with_custom_cmd(uint8_t* ptrParam, uint32_
     }
     else
     {
-        TRACE(0,"error custom cmd type");
+        TOTA_V2_TRACE(0,"error custom cmd type");
     }
 #endif
     app_tota_send_rsp(OP_TOTA_SET_CUSTOMER_CMD,TOTA_NO_ERROR,resData,resLen);
@@ -530,9 +530,9 @@ void app_tota_leak_detect_result()
     ibrt_ctrl_t *p_ibrt_ctrl = app_tws_ibrt_get_bt_ctrl_ctx();
     uint8_t leak_detect_status= app_voice_assitant_get_status();
     
-    if(IBRT_SLAVE == app_ibrt_if_get_ui_role() && p_ibrt_ctrl->init_done)
+    if(IBRT_SLAVE == bts_core_get_ui_role() && p_ibrt_ctrl->init_done)
     {
-        TRACE(0,"slave send status to master");
+        TOTA_V2_TRACE(0,"slave send status to master");
         tws_ctrl_send_cmd(APP_TWS_CMD_TOTA_SEND_LEAK_DETECT_STATUS, &leak_detect_status, 1);
     }
 }
@@ -568,11 +568,11 @@ static void __tota_general_cmd_handle(APP_TOTA_CMD_CODE_E funcCode, uint8_t* ptr
 
 static void __tota_general_cmd_handle(APP_TOTA_CMD_CODE_E funcCode, uint8_t* ptrParam, uint32_t paramLen)
 {
-    TOTA_LOG_DBG(3,"[%s]: opCode:0x%x, paramLen:%d", __func__, funcCode, paramLen);
-    DUMP8("%02x ", ptrParam, paramLen);
+    TOTA_V2_TRACE(3,"[%s]: opCode:0x%x, paramLen:%d", __func__, funcCode, paramLen);
+    TOTA_V2_DUMP8("%02x ", ptrParam, paramLen);
     uint8_t resData[60]={0};
     uint32_t resLen=1;
-    uint8_t volume_level;
+    POSSIBLY_UNUSED uint8_t volume_level;
 #ifdef CAPSENSOR_TOTA_DATA
     struct BES_BT_DEVICE_T *curr_device = NULL;
     ibrt_mobile_info_t *p_mobile_info = NULL;
@@ -583,7 +583,7 @@ static void __tota_general_cmd_handle(APP_TOTA_CMD_CODE_E funcCode, uint8_t* ptr
     {
         case OP_TOTA_GENERAL_INFO_CMD:
             __get_general_info();
-            app_tota_send_data(funcCode, (uint8_t*)&general_info, sizeof(general_info_t));
+            app_tota_v2_send_data(funcCode, (uint8_t*)&general_info, sizeof(general_info_t));
             return ;
         case OP_TOTA_EXCHANGE_MTU_CMD:
             tota_set_trans_MTU(*(uint16_t *)ptrParam);
@@ -596,7 +596,7 @@ static void __tota_general_cmd_handle(APP_TOTA_CMD_CODE_E funcCode, uint8_t* ptr
         {
             rssi_pkt_t pkt;
             app_rssi_update_date_pkt(&pkt);
-            app_tota_send_data(funcCode, (uint8_t *)&pkt, sizeof(rssi_pkt_t));
+            app_tota_v2_send_data(funcCode, (uint8_t *)&pkt, sizeof(rssi_pkt_t));
         }
 #endif
             return;
@@ -604,14 +604,14 @@ static void __tota_general_cmd_handle(APP_TOTA_CMD_CODE_E funcCode, uint8_t* ptr
             app_bt_volumeup();
             volume_level = app_bt_stream_local_volume_get();
             // resData[0] = volume_level;
-            TRACE(1,"volume = %d",volume_level);
+            TOTA_V2_TRACE(1,"volume = %d",volume_level);
             break;
         case OP_TOTA_VOLUME_DEC_CMD:
             app_bt_volumedown();
             volume_level = app_bt_stream_local_volume_get();
             // resData[0] = volume_level;
             // resLen = 1;
-            TRACE(1,"volume = %d",volume_level);
+            TOTA_V2_TRACE(1,"volume = %d",volume_level);
             break;
         case OP_TOTA_VOLUME_SET_CMD:
             //uint8_t scolevel = ptrParam[0];
@@ -625,7 +625,7 @@ static void __tota_general_cmd_handle(APP_TOTA_CMD_CODE_E funcCode, uint8_t* ptr
             resData[0] = app_bt_stream_hfpvolume_get();
             resData[1] = app_bt_stream_a2dpvolume_get();
             resLen = 2;
-            app_tota_send_data(funcCode, resData, resLen);
+            app_tota_v2_send_data(funcCode, resData, resLen);
             return;
         case OP_TOTA_RAW_DATA_SET_CMD:
             // app_ibrt_debug_parse(ptrParam, paramLen);
@@ -640,17 +640,17 @@ static void __tota_general_cmd_handle(APP_TOTA_CMD_CODE_E funcCode, uint8_t* ptr
         case OP_TOTA_SET_CUSTOMER_CMD:
 #ifdef CUSTOMER_APP_BOAT
             app_tota_general_cmd_deal_with_custom_cmd(ptrParam, paramLen);
-            TRACE(0, "[%s] OP_TOTA_SET_CUSTOMER_CMD ...", __func__);
+            TOTA_V2_TRACE(0, "[%s] OP_TOTA_SET_CUSTOMER_CMD ...", __func__);
             return ;
 #endif
         case OP_TOTA_GET_CUSTOMER_CMD:
-            TRACE(0, "[%s] OP_TOTA_GET_CUSTOMER_CMD ...", __func__);
+            TOTA_V2_TRACE(0, "[%s] OP_TOTA_GET_CUSTOMER_CMD ...", __func__);
             break;
 #ifdef CUSTOMER_APP_BOAT
         case OP_TOTA_CRC_CHECK_CMD:
         {
             APP_TOTA_CMD_RET_STATUS_E status = TOTA_NO_ERROR;
-            TRACE(1, "[%s] OP_TOTA_CRC_CHECK_CMD ...", __func__);
+            TOTA_V2_TRACE(1, "[%s] OP_TOTA_CRC_CHECK_CMD ...", __func__);
 
             if(*(int*)ptrParam == TOTA_CRC_CHECK){
 
@@ -662,11 +662,11 @@ static void __tota_general_cmd_handle(APP_TOTA_CMD_CODE_E funcCode, uint8_t* ptr
 #ifdef FIRMWARE_REV
                 system_get_info(&(pdata->version[0]),&(pdata->version[1]),&(pdata->version[2]),&(pdata->version[3]));
 #endif
-                TRACE(0, "|--------------------------------|");
-                TRACE(1, "CRC: 0x%x", pdata->crc);
-                TRACE(1, "Version: %d.%d.%d.%d", pdata->version[0],pdata->version[1],pdata->version[2],pdata->version[3]);
-                TRACE(1, "Build Data: %s", pdata->build_date);
-                TRACE(0, "|--------------------------------|");
+                TOTA_V2_TRACE(0, "|--------------------------------|");
+                TOTA_V2_TRACE(1, "CRC: 0x%x", pdata->crc);
+                TOTA_V2_TRACE(1, "Version: %d.%d.%d.%d", pdata->version[0],pdata->version[1],pdata->version[2],pdata->version[3]);
+                TOTA_V2_TRACE(1, "Build Data: %s", pdata->build_date);
+                TOTA_V2_TRACE(0, "|--------------------------------|");
             }else{
                 status =TOTA_INVALID_DATA_PACKET;
             }
@@ -677,7 +677,7 @@ static void __tota_general_cmd_handle(APP_TOTA_CMD_CODE_E funcCode, uint8_t* ptr
         }
 #endif
         default:
-            // TRACE(1,"wrong cmd 0x%x",funcCode);
+            // TOTA_V2_TRACE(1,"wrong cmd 0x%x",funcCode);
             // resData[0] = -1;
             return;
     }
@@ -726,14 +726,15 @@ static void __get_general_info()
     /* get firmware version */
 #ifdef FIRMWARE_REV
     system_get_info(&general_info.fw_version[0],&general_info.fw_version[1],&general_info.fw_version[2],&general_info.fw_version[3]);
-    TRACE(4,"firmware version = %d.%d.%d.%d",general_info.fw_version[0],general_info.fw_version[1],general_info.fw_version[2],general_info.fw_version[3]);
+    TOTA_V2_TRACE(4,"firmware version = %d.%d.%d.%d",general_info.fw_version[0],general_info.fw_version[1],general_info.fw_version[2],general_info.fw_version[3]);
 #endif
 
 #ifdef IBRT
     /* get ear location info */
-    if ( app_ibrt_if_is_right_side() )      general_info.ear_location = EAR_SIDE_RIGHT;
-    else if ( app_ibrt_if_is_left_side() )  general_info.ear_location = EAR_SIDE_LEFT;
-    else                                general_info.ear_location = EAR_SIDE_UNKNOWN;
+    if (bts_tws_if_is_local_right_side())
+        general_info.ear_location = EAR_SIDE_RIGHT;
+    else
+        general_info.ear_location = EAR_SIDE_LEFT;
 #endif
 
     general_info.rssi[0] = app_tota_get_rssi_value();
@@ -813,7 +814,7 @@ static APP_TOTA_CMD_RET_STATUS_E tota_get_sanity_crc(uint32_t *sanityCrc32)
         *sanityCrc32 |= (asciiToHex(crcString[2*index]) << (8*index+4)) + (asciiToHex(crcString[2*index+1]) << (8*index));
     }
 
-    TRACE(1,"sanityCrc32 is 0x%x", *sanityCrc32);
+    TOTA_V2_TRACE(1,"sanityCrc32 is 0x%x", *sanityCrc32);
 
     return TOTA_NO_ERROR;
 }
@@ -833,7 +834,7 @@ static APP_TOTA_CMD_RET_STATUS_E tota_get_buidl_data(uint8_t *buildData)
 
     memcpy(buildData, (uint8_t*)&sys_build_info+found+strlen(image_info_build_data), 20);
 
-    TRACE(1,"buildData is 0x%s", buildData);
+    TOTA_V2_TRACE(1,"buildData is 0x%s", buildData);
 
     return TOTA_NO_ERROR;
 }

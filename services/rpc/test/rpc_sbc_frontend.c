@@ -31,14 +31,14 @@ void btif_sbc_init_decoder_dsp(btif_sbc_decoder_t *Decoder)
 {
     struct rpc_args out_args;
 
-    TRACE(0, "%s", __func__);
+    RPC_TRACE(0, "%s", __func__);
     out_args.args = &Decoder->streamInfo.sampleFreq;
     out_args.args_len = sizeof(Decoder->streamInfo.sampleFreq);
 
     rpc_status_t ret = rpc_exec_cmd_sync(RPC_CORE_BTH_SESHUB, "init_decoder", NULL,
                                             &out_args, RPC_WAIT_FOREVER);
     if (ret != RPC_OK) {
-        TRACE(0, "init decoder err %d", ret);
+        RPC_TRACE(0, "init decoder err %d", ret);
     }
 }
 
@@ -92,9 +92,9 @@ void btif_sbc_hello_world_dsp()
     rpc_status_t ret = rpc_exec_cmd_sync(RPC_CORE_BTH_SESHUB, "hello_world", NULL,
                                             &out_args, RPC_WAIT_FOREVER);
     if (ret != RPC_OK) {
-        TRACE(0, "init decoder err %d", ret);
+        RPC_TRACE(0, "init decoder err %d", ret);
     }
-    TRACE(0, "%s, %s", __func__, hello_world);
+    RPC_TRACE(0, "%s, %s", __func__, hello_world);
 }
 
 static int test_who_callback(uint32_t handle, struct rpc_args *in_args,
@@ -103,7 +103,7 @@ static int test_who_callback(uint32_t handle, struct rpc_args *in_args,
     struct rpc_args out_args = {0};
     char who[16] = "sensorhub";
 
-    TRACE(0, "%s", __func__);
+    RPC_TRACE(0, "%s", __func__);
     out_args.args = &who[0];
     /* out_args.args_len = strlen(hello_world); */
     out_args.args_len = 16;
@@ -131,12 +131,12 @@ void register_local_callback()
 {
     int ret;
 
-    TRACE(0, "%s", __func__);
+    RPC_TRACE(0, "%s", __func__);
     ret = rpc_register_backend_cmd(RPC_CORE_BTH_SESHUB, &test_cmds_callback[0],
                                                 ARRAY_SIZE(test_cmds_callback));
 
     if (ret != RPC_OK) {
-        TRACE(0, "cannot register commands");
+        RPC_TRACE(0, "cannot register commands");
     }
 
 }
@@ -152,9 +152,9 @@ void btif_sbc_hello_world_m55(btif_sbc_decoder_t *Decoder)
     rpc_status_t ret = rpc_exec_cmd_sync(RPC_CORE_BTH_M55, 0, NULL,
                                             &out_args, RPC_WAIT_FOREVER);
     if (ret != RPC_OK) {
-        TRACE(0, "init decoder err %d", ret);
+        RPC_TRACE(0, "init decoder err %d", ret);
     }
-    TRACE(0, "%s, %s", __func__, hello_world);
+    RPC_TRACE(0, "%s, %s", __func__, hello_world);
 }
 #endif
 

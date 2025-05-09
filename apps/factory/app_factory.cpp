@@ -94,7 +94,7 @@ int app_factorymode_languageswitch_proc(void)
     struct nvrecord_env_t *nvrecord_env;
 
 
-    APP_FACTORY_TRACE(1,"%s",__func__);
+    FACTORY_TRACE(1,"%s",__func__);
     lan = app_play_audio_get_lang();
     new_lan = lan;
     app_play_audio_set_lang(new_lan);
@@ -103,7 +103,7 @@ int app_factorymode_languageswitch_proc(void)
     nvrecord_env->media_language.language = new_lan;
     nv_record_env_set(nvrecord_env);
 
-    APP_FACTORY_TRACE(2,"languages old:%d new:%d",lan ,new_lan);
+    FACTORY_TRACE(2,"languages old:%d new:%d",lan ,new_lan);
     media_PlayAudio(AUD_ID_LANGUAGE_SWITCH, 0);
 #endif
     return 0;
@@ -116,7 +116,7 @@ void app_factorymode_languageswitch(APP_KEY_STATUS *status, void *param)
 
 void app_factorymode_enter(void)
 {
-    APP_FACTORY_TRACE(1,"%s",__func__);
+    FACTORY_TRACE(1,"%s",__func__);
     hal_sw_bootmode_set(HAL_SW_BOOTMODE_TEST_MODE|HAL_SW_BOOTMODE_TEST_SIGNALINGMODE);
     pmu_reboot();
 }
@@ -142,13 +142,13 @@ void app_factorymode_i2c_switch(APP_KEY_STATUS *status, void *param)
 
     i++;
     if (i & 1) {
-        TRACE(0,"set analog i2c mode !!!");
+        FACTORY_TRACE(0,"set analog i2c mode !!!");
         osDelay(100);
         hal_iomux_set_analog_i2c();
     } else {
         hal_iomux_set_uart0();
         osDelay(100);
-        TRACE(0,"hal_iomux_set_uart0 !!!");
+        FACTORY_TRACE(0,"hal_iomux_set_uart0 !!!");
     }
 }
 #endif
@@ -184,7 +184,7 @@ void app_factorymode_key_init(void)
 
     uint8_t i = 0;
 
-    APP_FACTORY_TRACE(1,"%s",__func__);
+    FACTORY_TRACE(1,"%s",__func__);
 
     app_key_handle_clear();
     for (i = 0; i < ARRAY_SIZE(app_factorymode_handle_cfg); i++){
@@ -204,6 +204,7 @@ static void app_factorymode_audioloopswitch(APP_KEY_STATUS *status, void *param)
         app_audio_sendrequest(APP_FACTORYMODE_AUDIO_LOOP, (uint8_t)APP_BT_SETTING_CLOSE, 0);
 }
 
+#ifdef SDK_WITH_USER_PROGRAM
 void factory_audioloopswitch(bool loopswitch)
 {
     if (loopswitch)
@@ -211,7 +212,7 @@ void factory_audioloopswitch(bool loopswitch)
     else
         app_audio_sendrequest(APP_FACTORYMODE_AUDIO_LOOP, (uint8_t)APP_BT_SETTING_CLOSE, 0);
 }
-
+#endif
 void app_factorymode_test_key_init(void)
 {
     const APP_KEY_HANDLE  app_factorymode_handle_cfg[] = {
@@ -219,7 +220,7 @@ void app_factorymode_test_key_init(void)
     };
 
     uint8_t i = 0;
-    APP_FACTORY_TRACE(1,"%s",__func__);
+    FACTORY_TRACE(1,"%s",__func__);
     for (i = 0; i < ARRAY_SIZE(app_factorymode_handle_cfg); i++){
         app_key_handle_registration(&app_factorymode_handle_cfg[i]);
     }
@@ -474,7 +475,7 @@ static uint8_t app_factorymode_status_indication(APP_FACTORYMODE_STATUS_INDICATI
 {
     struct APP_PWL_CFG_T cfg0;
     struct APP_PWL_CFG_T cfg1;
-    APP_FACTORY_TRACE(2,"%s %d",__func__, status);
+    FACTORY_TRACE(2,"%s %d",__func__, status);
     memset(&cfg0, 0, sizeof(struct APP_PWL_CFG_T));
     memset(&cfg1, 0, sizeof(struct APP_PWL_CFG_T));
     app_pwl_stop(APP_PWL_ID_0);
@@ -536,7 +537,7 @@ int app_factorymode_init(uint32_t factorymode)
     int nRet = 0;
     uint32_t capval = 0x00;
     struct nvrecord_env_t *nvrecord_env;
-    APP_FACTORY_TRACE(1,"app_factorymode_init mode:%x\n", factorymode);
+    FACTORY_TRACE(1,"app_factorymode_init mode:%x\n", factorymode);
 
     osThreadSetPriority(osThreadGetId(), osPriorityRealtime);
     app_factorymode_uart_init();
@@ -620,7 +621,7 @@ exit:
 
 static bool app_freqcalib_mode_get_handler(void)
 {
-    TRACE(2, "%s isInFactoryFreqCalibMode=%d",__func__, isInFactoryFreqCalibMode);
+    FACTORY_TRACE(2, "%s isInFactoryFreqCalibMode=%d",__func__, isInFactoryFreqCalibMode);
     return isInFactoryFreqCalibMode ? true : false;
 }
 

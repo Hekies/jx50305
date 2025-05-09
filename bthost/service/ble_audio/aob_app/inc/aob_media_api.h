@@ -284,6 +284,17 @@ void aob_media_search(uint8_t device_id, uint8_t param_len, uint8_t *param);
 
 /**
  ****************************************************************************************
+ * @brief get ase number for every connection
+ *
+ * @param[in] direction     bap direction
+ *
+ * @return ase number
+ ****************************************************************************************
+ */
+uint8_t aob_media_get_ascs_ase_number_per_conn(app_gaf_direction_t direction);
+
+/**
+ ****************************************************************************************
  * @brief get the current media state
  *
  * @param[in] ase_lid       ASE local index
@@ -523,6 +534,15 @@ void aob_media_mobile_micc_read_mute(uint8_t con_lid);
 
 /**
  ****************************************************************************************
+ * @brief Get the max ase number can be found per connection in ascs discovery
+ *
+ * @return ase max supp number per conn
+ ****************************************************************************************
+ */
+uint8_t aob_media_mobile_get_ascc_ase_supp_max_per_conn(void);
+
+/**
+ ****************************************************************************************
  * @brief Get the codec type of the specified ASE
  *
  * @param[in] ase_lid              ASE local index
@@ -708,6 +728,17 @@ void aob_media_mobile_set_sdu_interval(uint32_t sdu_intv_m2s_us, uint32_t sdu_in
  ****************************************************************************************
 */
 void aob_media_mobile_set_cis_count_in_cig(uint8_t cis_num);
+
+/**
+ ****************************************************************************************
+ * @brief Set cis used phy and rates bf value (rates bf is valid when phy == HDT or Coded)
+ *
+ * @param[in] phy          PHY value @see app_le_phy_value
+ * @param[in] rates_bf     Rates bitfiled @see app_gaf_phy_rates_bf
+ *
+ ****************************************************************************************
+*/
+void aob_media_mobile_set_pref_phy_rate(uint8_t phy, uint8_t rates_bf);
 
 /**
  ****************************************************************************************

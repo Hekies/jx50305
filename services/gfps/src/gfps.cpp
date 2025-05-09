@@ -40,8 +40,11 @@
 #include "app_ibrt_customif_cmd.h"
 #include "app_ibrt_conn_evt.h"
 #include "app_ui_api.h"
-#include "app_tws_ctrl_thread.h"
+#include "bts_core_if.h"
 #include "earbud_ux_api.h"
+#include "bts_tws_if.h"
+#include "bts_ibrt_if.h"
+#include "bts_bt_if.h"
 #endif
 #include "app_ui_ipscan_mgr.h"
 #include "app_media_player.h"
@@ -72,6 +75,7 @@
 
 #if BLE_AUDIO_ENABLED
 #include "ble_aob_common.h"
+#include "bt_svc_lea_api.h"
 #endif
 
 /************************private macro defination***************************/
@@ -127,7 +131,7 @@ int gfps_mailbox_free(GFPS_MESSAGE_BLOCK* msg_p)
     status = osMailFree(gfps_mailbox, msg_p);
     if (osOK != status)
     {
-        TRACE(2,"%s error status 0x%02x", __func__, status);
+        GFPS_TRACE(2,"%s error status 0x%02x", __func__, status);
         return (int)status;
     }
 
@@ -155,7 +159,7 @@ int gfps_mailbox_free_all(void)
         }
         else
         {
-            TRACE(1, "%s get mailbox timeout!!!", __func__);
+            GFPS_TRACE(1, "%s get mailbox timeout!!!", __func__);
             continue;
         }
    }
@@ -170,7 +174,7 @@ int gfps_mailbox_put(uint8_t devId, uint8_t event, uint8_t *param, uint16_t len)
 
     if(gfps_mailbox_cnt >= GFPS_MAIL_MAX -1)
     {
-        TRACE(2,"%s warn gfps_mailbox_cnt is %d", __func__, gfps_mailbox_cnt);
+        GFPS_TRACE(2,"%s warn gfps_mailbox_cnt is %d", __func__, gfps_mailbox_cnt);
         return osErrorValue;
     }
 
@@ -193,7 +197,7 @@ int gfps_mailbox_put(uint8_t devId, uint8_t event, uint8_t *param, uint16_t len)
     status = osMailPut(gfps_mailbox, msg_p);
     if (osOK != status)
     {
-        TRACE(2,"%s error status 0x%02x", __func__, status);
+        GFPS_TRACE(2,"%s error status 0x%02x", __func__, status);
         return (int)status;
     }
 
@@ -214,7 +218,7 @@ int gfps_mailbox_get(GFPS_MESSAGE_BLOCK** msg_p)
     }
     else
     {
-        TRACE(2,"%s evt.status 0x%02x", __func__, evt.status);
+        GFPS_TRACE(2,"%s evt.status 0x%02x", __func__, evt.status);
         return -1;
     }
 }
@@ -222,7 +226,7 @@ int gfps_mailbox_get(GFPS_MESSAGE_BLOCK** msg_p)
 static void gfps_thread(void const *argument)
 {
     GFPS_MESSAGE_BLOCK* msg_p = NULL;
-    uint16_t len = 0;
+    POSSIBLY_UNUSED uint16_t len = 0;
     uint8_t devId = 0;
     uint8_t event;
 #ifdef SASS_ENABLED
@@ -237,7 +241,7 @@ static void gfps_thread(void const *argument)
             len = msg_p->len;
             devId = msg_p->devId;
             event = msg_p->event;
-            TRACE(3, "gfps_thread event:%d device_id:%d %d", event, devId, len);
+            GFPS_TRACE(3, "gfps_thread event:%d device_id:%d %d", event, devId, len);
             switch(event)
             {
                 case GFPS_EVENT_CONNECTION:
@@ -265,7 +269,7 @@ static void gfps_thread(void const *argument)
                      gfps_srv_event_l2cap_process(devId, (GFPS_SRV_EVENT_L2CAP_PARAM_T *)&(msg_p->p));
                     break;
                 default:
-                    TRACE(1,"%s error msg", __func__);
+                    GFPS_TRACE(1,"%s error msg", __func__);
                     break;
             }
             gfps_mailbox_free(msg_p);
@@ -277,13 +281,13 @@ void gfps_thread_init(void)
 {
     if (gfps_mailbox_init())
     {
-        TRACE(0, "ERROR: TOTA mailbox init failed");
+        GFPS_TRACE(0, "ERROR: TOTA mailbox init failed");
         return;
     }
     osThreadId gfps_thread_tid = osThreadCreate(osThread(gfps_thread), NULL);
     if (gfps_thread_tid == NULL)
     {
-        TRACE(0, "ERROR: AI thread init failed");
+        GFPS_TRACE(0, "ERROR: AI thread init failed");
         return;
     }
 }
@@ -293,7 +297,7 @@ uint8_t gfps_send(uint8_t devId, uint8_t *ptrData, uint32_t length)
     uint8_t ret = 0;
 #if defined(IBRT) && !defined(FREEMAN_ENABLED_STERO)
     ibrt_ctrl_t *p_ibrt_ctrl = app_tws_ibrt_get_bt_ctrl_ctx();
-    if (TWS_UI_SLAVE == app_ibrt_if_get_ui_role() && p_ibrt_ctrl->init_done)
+    if (TWS_UI_SLAVE == bts_core_get_ui_role() && p_ibrt_ctrl->init_done)
     {
         return 1;
     }
@@ -312,7 +316,7 @@ uint8_t gfps_send(uint8_t devId, uint8_t *ptrData, uint32_t length)
         }
     }
 #endif
-    TRACE(3, "%s send data ret:%d id:%d", __func__, ret, devId);
+    GFPS_TRACE(3, "%s send data ret:%d id:%d", __func__, ret, devId);
 
     return ret;
 }
@@ -322,13 +326,13 @@ static __attribute__((unused)) void gfps_send_active_components_rsp(uint8_t devI
     FP_MESSAGE_STREAM_T req = {FP_MSG_GROUP_DEVICE_INFO, FP_MSG_DEVICE_INFO_ACTIVE_COMPONENTS_RSP, 0, 1};
 
 #if defined(IBRT) && !defined(FREEMAN_ENABLED_STERO)
-    if (app_tws_ibrt_tws_link_connected())
+    if (bts_tws_if_is_tws_link_connected())
     {
         req.data[0] = FP_MSG_BOTH_BUDS_ACTIVE;
     }
     else
     {
-        if (app_ibrt_if_is_left_side())
+        if (bts_tws_if_is_local_left_side())
         {
             req.data[0] = FP_MSG_LEFT_BUD_ACTIVE;
         }
@@ -432,7 +436,7 @@ void gfps_enter_pairing_mode_handler(void)
 
 void gfps_enter_fastpairing_mode(void)
 {
-    TRACE(0,"[FP] enter fast pair mode");
+    GFPS_TRACE(0,"[FP] enter fast pair mode");
     btif_sec_set_io_capabilities(3);
     btif_sec_set_authrequirements(0);
     gfps_set_in_fastpairing_mode_flag(true);
@@ -447,7 +451,7 @@ bool gfps_is_in_fastpairing_mode(void)
 void gfps_set_in_fastpairing_mode_flag(bool isEnabled)
 {
     gfpsEnv.isFastPairMode = isEnabled;
-    TRACE(1,"[FP]mode is set to %d", gfpsEnv.isFastPairMode);
+    GFPS_TRACE(1,"[FP]mode is set to %d", gfpsEnv.isFastPairMode);
 }
 
 void gfps_exit_fastpairing_mode(void)
@@ -467,7 +471,7 @@ void gfps_exit_fastpairing_mode(void)
 
 void gfps_set_ring_mode(uint8_t ring_mode)
 {
-    TRACE(2, "%s ring_mode:%d", __func__,ring_mode);
+    GFPS_TRACE(2, "%s ring_mode:%d", __func__,ring_mode);
 
     gfpsEnv.ringMode = ring_mode;
 }
@@ -500,7 +504,7 @@ void gfps_find_sm(bool find_on_off)
 {
     bool music_on_off = 0;
     osTimerStop(gfps_find_mybuds_timer_id);
-    TRACE(3, "%s %d %d", __func__, find_on_off, gfpsEnv.findState);
+    GFPS_TRACE(3, "%s %d %d", __func__, find_on_off, gfpsEnv.findState);
     switch(gfpsEnv.findState)
     {
         case GFPS_MUSIC_OFF_FIND_OFF:
@@ -621,7 +625,7 @@ void gfps_set_find_my_buds_stereo(uint8_t mode)
 
 static void gfps_set_find_my_buds(uint8_t cmd)
 {
-    TRACE(2,"%s, cmd = %d", __func__, cmd);
+    GFPS_TRACE(2,"%s, cmd = %d", __func__, cmd);
 #if defined(IBRT) && !defined(FREEMAN_ENABLED_STERO)
     if(GFPS_FIND_MY_BUDS_CMD_STOP_DUAL == cmd)
     {
@@ -632,7 +636,7 @@ static void gfps_set_find_my_buds(uint8_t cmd)
     else if(GFPS_FIND_MY_BUDS_CMD_START_MASTER_ONLY == cmd)    //right ring, stop left
     {
         gfps_set_ring_mode(GPFS_RING_MODE_RIGHT_ON);
-        if (app_ibrt_if_is_left_side() == EAR_SIDE_LEFT)
+        if (bts_tws_if_is_local_left_side())
         {
             gfps_set_find_my_buds_peer_status(1);
             gfps_find_sm(false);
@@ -645,12 +649,12 @@ static void gfps_set_find_my_buds(uint8_t cmd)
     else if(GFPS_FIND_MY_BUDS_CMD_START_SLAVE_ONLY == cmd)    //left ring, stop right
     {
         gfps_set_ring_mode(GFPS_RING_MODE_LEFT_ON);
-        if (app_ibrt_if_is_left_side() == EAR_SIDE_LEFT)
+        if (bts_tws_if_is_local_left_side())
         {
             gfps_find_sm(true);
         }
         else
-        {   
+        {
            gfps_set_find_my_buds_peer_status(1);
            gfps_find_sm(false);
         }
@@ -668,14 +672,14 @@ static void gfps_set_find_my_buds(uint8_t cmd)
 
 static void gfps_find_devices_ring_timeout_handler(void const *param)
 {
-    TRACE(0,"gfps_find_devices_ring_timeout_handler");
+    GFPS_TRACE(0,"gfps_find_devices_ring_timeout_handler");
     app_bt_start_custom_function_in_bt_thread(GFPS_FIND_MY_BUDS_CMD_STOP_DUAL, 0, \
                                 (uint32_t)gfps_set_find_my_buds);
 }
 
 void gfps_ring_timer_set(uint8_t period)
 {
-    TRACE(2,"%s, period = %d", __func__, period);
+    GFPS_TRACE(2,"%s, period = %d", __func__, period);
     if (ring_timeout_timer_id == NULL)
     {
         ring_timeout_timer_id = osTimerCreate(osTimer(GFPS_FIND_DEVICES_RING_TIMEOUT), osTimerOnce, NULL);
@@ -690,19 +694,19 @@ void gfps_ring_timer_set(uint8_t period)
 
 static void gfps_ring_request_handling(uint8_t devId, uint8_t* requestdata, uint16_t datalen)
 {
-    TRACE(1,"%s,[RFCOMM][FMD] request",__func__);
-    DUMP8("%02x ", requestdata, datalen);
+    GFPS_TRACE(1,"%s,[RFCOMM][FMD] request",__func__);
+    GFPS_DUMP8("%02x ", requestdata, datalen);
 #if defined(IBRT) && defined(IBRT_UI) && !defined(FREEMAN_ENABLED_STERO)
     switch (requestdata[0])
     {
         case GFPS_FIND_MY_BUDS_CMD_START_MASTER_ONLY://ring right
-            if (!app_ibrt_if_is_left_side())
+            if (!bts_tws_if_is_local_left_side())
             {
-                if (app_ibrt_if_get_ui_role() == IBRT_MASTER)      //right is master
+                if (bts_core_get_ui_role() == IBRT_MASTER)      //right is master
                 {
                     if (app_ui_get_local_box_state() == IBRT_IN_BOX_OPEN)
                     {
-                        TRACE(0,"right phone-right master in box");
+                        GFPS_TRACE(0,"right phone-right master in box");
                         gfps_send_msg_nak(devId, FP_MSG_NAK_REASON_NOT_ALLOWED,FP_MSG_GROUP_DEVICE_ACTION, FP_MSG_DEVICE_ACTION_RING);
                         gfps_send_sync_ring_status(devId, GFPS_FIND_MY_BUDS_CMD_STOP_DUAL);
 
@@ -717,7 +721,7 @@ static void gfps_ring_request_handling(uint8_t devId, uint8_t* requestdata, uint
                     }
                     else
                     {
-                        TRACE(0,"right phone-right master out box");
+                        GFPS_TRACE(0,"right phone-right master out box");
                     }
                     
                 }
@@ -725,21 +729,21 @@ static void gfps_ring_request_handling(uint8_t devId, uint8_t* requestdata, uint
                 {
                     if(app_ui_get_local_box_state() == IBRT_IN_BOX_OPEN)
                     {
-                        TRACE(0,"right phone-right slave in box");
+                        GFPS_TRACE(0,"right phone-right slave in box");
                         return;
                     }
                     {
-                         TRACE(0,"right phone-right slave out box");
+                         GFPS_TRACE(0,"right phone-right slave out box");
                      }
                 }
             }
-            else if (app_ibrt_if_is_left_side())
+            else if (bts_tws_if_is_local_left_side())
             {
-                if (app_ibrt_if_get_ui_role() == IBRT_MASTER)     //left is master
+                if (bts_core_get_ui_role() == IBRT_MASTER)     //left is master
                 {
                     if (app_ui_get_peer_box_state() == IBRT_IN_BOX_OPEN)
                     {
-                        TRACE(0,"right phone-left master but right in box");
+                        GFPS_TRACE(0,"right phone-left master but right in box");
                         gfps_send_msg_nak(devId, FP_MSG_NAK_REASON_NOT_ALLOWED,FP_MSG_GROUP_DEVICE_ACTION, FP_MSG_DEVICE_ACTION_RING);
                         gfps_send_sync_ring_status(devId, GFPS_FIND_MY_BUDS_CMD_STOP_DUAL);
 
@@ -753,84 +757,84 @@ static void gfps_ring_request_handling(uint8_t devId, uint8_t* requestdata, uint
                     }
                     else
                     {
-                        TRACE(0,"right phone-left master but right out box");
+                        GFPS_TRACE(0,"right phone-left master but right out box");
                     }
                 }
                 else
                 {
                     if(app_ui_get_local_box_state() == IBRT_IN_BOX_OPEN)
                     {
-                        TRACE(0,"right phone-left slave int box");
+                        GFPS_TRACE(0,"right phone-left slave int box");
                     }
                     else
                     {
-                        TRACE(0,"right phone-left slave out box");
+                        GFPS_TRACE(0,"right phone-left slave out box");
                     }
                 }
             }
             break;
         case GFPS_FIND_MY_BUDS_CMD_START_SLAVE_ONLY://ring left
-            if (app_ibrt_if_is_left_side())
+            if (bts_tws_if_is_local_left_side())
             {
-                if (app_ibrt_if_get_ui_role()  == IBRT_MASTER)   //left is master
+                if (bts_core_get_ui_role()  == IBRT_MASTER)   //left is master
                 {
                     if (app_ui_get_local_box_state()== IBRT_IN_BOX_OPEN)
                     {
-                        TRACE(0,"left phone-left master in box");
+                        GFPS_TRACE(0,"left phone-left master in box");
                         gfps_send_msg_nak(devId, FP_MSG_NAK_REASON_NOT_ALLOWED,FP_MSG_GROUP_DEVICE_ACTION, FP_MSG_DEVICE_ACTION_RING);
                         gfps_send_sync_ring_status(devId, GFPS_FIND_MY_BUDS_CMD_STOP_DUAL);
                         return;
                     }
                     else
                     {
-                        TRACE(0,"left phone-left master out box");
+                        GFPS_TRACE(0,"left phone-left master out box");
                     }
                 }
                 else  //left is slave
                 {
                     if(app_ui_get_local_box_state()== IBRT_IN_BOX_OPEN)
                     {
-                        TRACE(0,"left phone-left slave in box");
+                        GFPS_TRACE(0,"left phone-left slave in box");
                         return;
                     }
                     else
                     {
-                        TRACE(0,"left phone-left slave out box");
+                        GFPS_TRACE(0,"left phone-left slave out box");
                     }
                 }
 
             }
-            else if (!app_ibrt_if_is_left_side())
+            else if (!bts_tws_if_is_local_left_side())
             {
-                if (app_ibrt_if_get_ui_role() == IBRT_MASTER)//right is master
+                if (bts_core_get_ui_role() == IBRT_MASTER)//right is master
                 {
                      if (app_ui_get_peer_box_state()== IBRT_IN_BOX_OPEN)
                     {
-                        TRACE(0,"left phone-right master but left in box");
+                        GFPS_TRACE(0,"left phone-right master but left in box");
                         gfps_send_msg_nak(devId, FP_MSG_NAK_REASON_NOT_ALLOWED,FP_MSG_GROUP_DEVICE_ACTION, FP_MSG_DEVICE_ACTION_RING);
                         gfps_send_sync_ring_status(devId, GFPS_FIND_MY_BUDS_CMD_STOP_DUAL);
                         return;
                     }
                     else
                     {
-                        TRACE(0,"left phone-right master but left out box");
+                        GFPS_TRACE(0,"left phone-right master but left out box");
                     }
                 }
                 else
                 {
-                    TRACE(0,"left phone-right slave in box or out box");
+                    GFPS_TRACE(0,"left phone-right slave in box or out box");
                 }
             }
             break;
 
             case GFPS_FIND_MY_BUDS_CMD_START_DUAL:
-            if (app_ibrt_if_is_left_side())
+            if (bts_tws_if_is_local_left_side())
             {
-                if (app_ibrt_if_get_ui_role()  == IBRT_MASTER)    //left is master
+                if (bts_core_get_ui_role()  == IBRT_MASTER)    //left is master
                 {
                     if (app_ui_get_local_box_state()== IBRT_IN_BOX_OPEN)
                     {
-                        TRACE(0,"DUAL left phone-left master in box");
+                        GFPS_TRACE(0,"DUAL left phone-left master in box");
                         gfps_send_msg_nak(devId, FP_MSG_NAK_REASON_NOT_ALLOWED,FP_MSG_GROUP_DEVICE_ACTION, FP_MSG_DEVICE_ACTION_RING);
                         if (app_ui_get_peer_box_state()== IBRT_IN_BOX_OPEN)
                         {
@@ -856,23 +860,23 @@ static void gfps_ring_request_handling(uint8_t devId, uint8_t* requestdata, uint
                             {
                                 gfps_ring_timer_set(GFPS_FIND_MY_BUDS_CMD_START_SLAVE_ONLY);
                             }
-                            TRACE(0,"DAUL need left ring");
+                            GFPS_TRACE(0,"DAUL need left ring");
                             return; 
                         }
 
-                        TRACE(0,"DAUL left phone-left master BOTH out box");
+                        GFPS_TRACE(0,"DAUL left phone-left master BOTH out box");
                     }
                 }
                 else    //left is slave
                 {
                     if(app_ui_get_local_box_state() == IBRT_IN_BOX_OPEN)
                     {
-                        TRACE(0,"left phone-left slave in box");
+                        GFPS_TRACE(0,"left phone-left slave in box");
                         return;
                     }
                     else
                     {
-                        TRACE(0,"left phone-left slave out box");
+                        GFPS_TRACE(0,"left phone-left slave out box");
                         if (app_ui_get_peer_box_state() == IBRT_IN_BOX_OPEN)
                         {
                             gfps_set_find_my_buds(GFPS_FIND_MY_BUDS_CMD_START_SLAVE_ONLY);
@@ -883,25 +887,24 @@ static void gfps_ring_request_handling(uint8_t devId, uint8_t* requestdata, uint
                         }
                         return;
                     }
-
                 }
             }
-            else if (!app_ibrt_if_is_left_side())
+            else if (!bts_tws_if_is_local_left_side())
             {
-                if (app_ibrt_if_get_ui_role() == IBRT_MASTER)    //right is master
+                if (bts_core_get_ui_role() == IBRT_MASTER)    //right is master
                 {
                     if (app_ui_get_local_box_state()== IBRT_IN_BOX_OPEN)
                     {
                         gfps_send_msg_nak(devId, FP_MSG_NAK_REASON_NOT_ALLOWED,FP_MSG_GROUP_DEVICE_ACTION, FP_MSG_DEVICE_ACTION_RING);
                         if (app_ui_get_peer_box_state()== IBRT_IN_BOX_OPEN)
                         {
-                            TRACE(0,"DUAL phone-right master and BOTH in box");
+                            GFPS_TRACE(0,"DUAL phone-right master and BOTH in box");
                             gfps_send_sync_ring_status(devId, GFPS_FIND_MY_BUDS_CMD_STOP_DUAL);
                             return ;
                         }
                         else
                         {
-                            TRACE(0,"DUAL phone-right master and in box");
+                            GFPS_TRACE(0,"DUAL phone-right master and in box");
                             gfps_send_sync_ring_status(devId, GFPS_FIND_MY_BUDS_CMD_START_SLAVE_ONLY);
                             return ;
                         }
@@ -910,7 +913,7 @@ static void gfps_ring_request_handling(uint8_t devId, uint8_t* requestdata, uint
                     {
                         if (app_ui_get_peer_box_state()== IBRT_IN_BOX_OPEN)
                         {
-                            TRACE(0,"DUAL phone-right master BUT LEFT in box");
+                            GFPS_TRACE(0,"DUAL phone-right master BUT LEFT in box");
                             gfps_send_msg_nak(devId, FP_MSG_NAK_REASON_NOT_ALLOWED,FP_MSG_GROUP_DEVICE_ACTION, FP_MSG_DEVICE_ACTION_RING);
                             gfps_send_sync_ring_status(devId, GFPS_FIND_MY_BUDS_CMD_START_MASTER_ONLY);
 
@@ -920,28 +923,28 @@ static void gfps_ring_request_handling(uint8_t devId, uint8_t* requestdata, uint
                             {
                                 gfps_ring_timer_set(GFPS_FIND_MY_BUDS_CMD_START_MASTER_ONLY);
                             }
-                            TRACE(0,"DUAL ring right");
+                            GFPS_TRACE(0,"DUAL ring right");
                             
                             gfps_set_find_my_buds(GFPS_FIND_MY_BUDS_CMD_START_MASTER_ONLY);
                             return;
                         }
                         else
                         {
-                            TRACE(0,"DUAL phone-right master BOTH NOT IN box");
+                            GFPS_TRACE(0,"DUAL phone-right master BOTH NOT IN box");
                         }
                     }
                 }
                 else    //left is slave
                 {
-                    TRACE(0,"left phone-right slave in box or out box");
+                    GFPS_TRACE(0,"left phone-right slave in box or out box");
                     if(app_ui_get_local_box_state()== IBRT_IN_BOX_OPEN)
                     {
-                        TRACE(0,"left phone-left slave in box");
+                        GFPS_TRACE(0,"left phone-left slave in box");
                         return ;
                     }
                     else
                     {
-                         TRACE(0,"left phone-left slave out box");
+                         GFPS_TRACE(0,"left phone-left slave out box");
                          if(app_ui_get_peer_box_state()== IBRT_IN_BOX_OPEN)
                          {
                              gfps_set_find_my_buds(GFPS_FIND_MY_BUDS_CMD_START_MASTER_ONLY);
@@ -964,7 +967,7 @@ static void gfps_ring_request_handling(uint8_t devId, uint8_t* requestdata, uint
 #endif
     if((app_ui_get_peer_box_state()== IBRT_IN_BOX_OPEN) && (app_ui_get_peer_box_state()== IBRT_IN_BOX_OPEN))
     {
-        TRACE(0,"######both earbud is in box");
+        GFPS_TRACE(0,"######both earbud is in box");
         gfps_send_msg_nak(devId, FP_MSG_NAK_REASON_NOT_ALLOWED, FP_MSG_GROUP_DEVICE_ACTION, FP_MSG_DEVICE_ACTION_RING);
         return;
     }
@@ -997,13 +1000,13 @@ void gfps_enable_bt_silence_mode(uint8_t devId, bool isEnable)
     }
     else
     {
-        TRACE(0,"fp silence mode is not supported.");
+        GFPS_TRACE(0,"fp silence mode is not supported.");
     }
 }
 
 void gfps_send_model_id(uint8_t devId)
 {
-    TRACE(1,"%s",__func__);
+    GFPS_TRACE(1,"%s",__func__);
     uint32_t model_id = gfps_get_model_id();
 
     uint8_t  modelID[3];
@@ -1040,7 +1043,7 @@ void gfps_get_updated_ble_addr(uint8_t devId, uint8_t *addr)
         {
              if (nv_record_blerec_is_paired_from_addr(btInfo->remote.address))
              {
-                 TRACE(1, "%s get paired dev from nv", __func__);
+                 GFPS_TRACE(1, "%s get paired dev from nv", __func__);
                  isIdentity = true;
              }
         }
@@ -1099,7 +1102,7 @@ void gfps_send_battery_levels(uint8_t devId)
 #ifdef SPOT_ENABLED
 void gfps_send_firmware_version(uint8_t devId)
 {
-    TRACE(1,"%s",__func__);
+    GFPS_TRACE(1,"%s",__func__);
     FP_MESSAGE_STREAM_T req =
         {FP_MSG_GROUP_DEVICE_INFO,
          FP_MSG_DEVICE_INFO_FIRMWARE_VERSION,
@@ -1118,7 +1121,7 @@ void gfps_send_firmware_version(uint8_t devId)
 
 void gfps_send_eddystone_identifier_state(uint8_t devId)
 {
-    TRACE(1,"%s",__func__);
+    GFPS_TRACE(1,"%s",__func__);
     FP_MESSAGE_STREAM_T req =
         {FP_MSG_GROUP_DEVICE_INFO,
          FP_MSG_DEVICE_INFO_EDD_IDENTIFIER,
@@ -1232,18 +1235,19 @@ void gfps_get_battery_levels(uint8_t *pCount, uint8_t *pBatteryLevel)
 
 void gfps_enter_connectable_mode_req_handler(uint8_t *response)
 {
-    TRACE(2,"%s isLastResponsePending:%d", __func__, gfpsEnv.isLastResponsePending);
-    TRACE(0,"response data:");
-    DUMP8("%02x ", response, GFPSP_ENCRYPTED_RSP_LEN);
+    GFPS_TRACE(2,"%s isLastResponsePending:%d", __func__, gfpsEnv.isLastResponsePending);
+    GFPS_TRACE(0,"response data:");
+    GFPS_DUMP8("%02x ", response, GFPSP_ENCRYPTED_RSP_LEN);
 
 #ifdef IBRT
-    POSSIBLY_UNUSED ibrt_mobile_info_t *p_mobile_info = app_ibrt_conn_get_mobile_info_ext();
+    static bt_bdaddr_t device_addr[BT_DEVICE_NUM];
+    uint8_t count = bts_bt_if_get_dev_connected_list(&device_addr[0]);
 #endif
 
 #ifndef IBRT
     if (btif_me_get_activeCons() > 0)
 #else
-    if (app_ibrt_conn_get_local_connected_mobile_count() > 1)
+    if (bts_bt_if_get_dev_acl_connected_count() > 1)
 #endif
     {
         memcpy(gfpsEnv.pendingLastResponse, response, GFPSP_ENCRYPTED_RSP_LEN);
@@ -1251,14 +1255,17 @@ void gfps_enter_connectable_mode_req_handler(uint8_t *response)
     #ifndef IBRT
         app_disconnect_all_bt_connections();
     #else
-        app_tws_ibrt_disconnect_mobile(&p_mobile_info->mobile_addr);
+        if (count)
+        {
+            app_ibrt_if_disconnet_moblie_device(&device_addr[0]);
+        }
     #endif
     }
     else
     {
         gfpsEnv.isLastResponsePending = false;
         bes_ble_gfps_send_keybase_pairing(gfps_ble_get_connect_dev(), response, GFPSP_ENCRYPTED_RSP_LEN);
-        TRACE(0,"wait for pair req maybe classic or ble");
+        GFPS_TRACE(0,"wait for pair req maybe classic or ble");
 
         gfps_enter_pairing_mode();
 
@@ -1271,7 +1278,7 @@ void gfps_enter_connectable_mode_req_handler(uint8_t *response)
 #ifdef SASS_ENABLED
 void gfps_sass_event_handler(uint8_t devId, uint8_t evt, void *param)
 {
-    TRACE(3,"%s id:%d evt:0x%0x", __func__, devId, evt);
+    GFPS_TRACE(3,"%s id:%d evt:0x%0x", __func__, devId, evt);
     /* bt_bdaddr_t currAddr;
 
     if(IS_BT_DEVICE(devId))
@@ -1306,7 +1313,7 @@ void app_ibrt_share_fastpair_info(uint8_t *p_buff, uint16_t length)
 
 void app_tws_send_fastpair_info_to_slave(void)
 {
-    TRACE(0,"Send fastpair info to secondary device.");
+    GFPS_TRACE(0,"Send fastpair info to secondary device.");
     NV_FP_ACCOUNT_KEY_RECORD_T *pFpData = nv_record_get_fp_data_structure_info();
     app_ibrt_share_fastpair_info(( uint8_t * )pFpData, sizeof(NV_FP_ACCOUNT_KEY_RECORD_T));
 }
@@ -1325,7 +1332,7 @@ void app_ibrt_share_fastpair_info_received_handler(uint16_t rsp_seq, uint8_t *p_
 
 void gfps_tws_info_prepare_handler(uint8_t *buf, uint16_t *totalLen, uint16_t *len, uint16_t expectLen)
 {
-    TRACE(0,"Send fastpair info to secondary device.");
+    GFPS_TRACE(0,"Send fastpair info to secondary device.");
     NV_FP_ACCOUNT_KEY_RECORD_T *pFpData = nv_record_get_fp_data_structure_info();
     memcpy(buf, pFpData, sizeof(NV_FP_ACCOUNT_KEY_RECORD_T));
     *totalLen = *len = sizeof(NV_FP_ACCOUNT_KEY_RECORD_T);
@@ -1382,17 +1389,17 @@ void gfps_tws_sync_init(void)
         NULL,
     };
 
-    app_ibrt_if_register_sync_user(TWS_SYNC_USER_GFPS_INFO, &userGfps);
+    bts_tws_if_register_tws_sync_user(TWS_SYNC_USER_GFPS_INFO, &userGfps);
 }
 
 void gfps_sync_info(void)
 {
-    ibrt_ctrl_t *p_ibrt_ctrl = app_tws_ibrt_get_bt_ctrl_ctx();    
-    if (TWS_UI_SLAVE != app_ibrt_if_get_ui_role()&& p_ibrt_ctrl->init_done)
+    ibrt_ctrl_t *p_ibrt_ctrl = app_tws_ibrt_get_bt_ctrl_ctx();
+    if (TWS_UI_SLAVE != bts_core_get_ui_role()&& p_ibrt_ctrl->init_done)
     {
         uint8_t info[FP_TWS_MAX_LEN];
         uint16_t offset = 0;
-        TRACE(0,"Send fastpair info to secondary device.");
+        GFPS_TRACE(0,"Send fastpair info to secondary device.");
         NV_FP_ACCOUNT_KEY_RECORD_T *pFpData = nv_record_get_fp_data_structure_info();
         memcpy(info, pFpData, sizeof(NV_FP_ACCOUNT_KEY_RECORD_T));
         offset += sizeof(NV_FP_ACCOUNT_KEY_RECORD_T);
@@ -1437,7 +1444,7 @@ uint8_t gfps_get_anc_current_state_info(void)
 
 void gfps_notify_hearable_control_state(uint8_t devId)
 {
-    TRACE(2,"%s,devId is %d", __func__, devId);
+    GFPS_TRACE(2,"%s,devId is %d", __func__, devId);
 
     FpANCState_t ancdata;
     FP_MESSAGE_STREAM_T req =
@@ -1464,8 +1471,8 @@ void gfps_notify_hearable_control_state(uint8_t devId)
 
 void gfps_set_hearable_control_state(uint8_t devId, uint8_t *data)
 {
-    TRACE(2,"%s,devId is %d", __func__, devId);
-    DUMP8("%02x ", data, 17);
+    GFPS_TRACE(2,"%s,devId is %d", __func__, devId);
+    GFPS_DUMP8("%02x ", data, 17);
 
     gfps_set_anc_current_state_info(data[0]);
 
@@ -1479,7 +1486,7 @@ uint16_t gfps_data_handler(uint8_t devId, uint8_t* ptr, uint16_t len)
     uint16_t datalen = 0;
     uint16_t msgLen = ((pMsg->dataLenHighByte << 8)|pMsg->dataLenLowByte) + \
                        FP_MESSAGE_RESERVED_LEN;
-    TRACE(4,"gfps receives msg group %d code %d len %d %d", pMsg->messageGroup, pMsg->messageCode, len, msgLen);
+    GFPS_TRACE(4,"gfps receives msg group %d code %d len %d %d", pMsg->messageGroup, pMsg->messageCode, len, msgLen);
     if (len < msgLen)
     {
         return 0;
@@ -1496,7 +1503,7 @@ uint16_t gfps_data_handler(uint8_t devId, uint8_t* ptr, uint16_t len)
                     break;
                 case FP_MSG_DEVICE_INFO_TELL_CAPABILITIES:
                     gfpsEnv.fpCap.content = pMsg->data[0];
-                    TRACE(3,"cap 0x%x isCompanionAppInstalled %d isSilentModeSupported %d",
+                    GFPS_TRACE(3,"cap 0x%x isCompanionAppInstalled %d isSilentModeSupported %d",
                         gfpsEnv.fpCap.content, gfpsEnv.fpCap.env.isCompanionAppInstalled,
                         gfpsEnv.fpCap.env.isSilentModeSupported);
                     break;
@@ -1577,7 +1584,7 @@ static void gfps_srv_connect_handler(uint8_t devId, const bt_bdaddr_t *pBtAddr)
 #if defined(IBRT) && !defined(FREEMAN_ENABLED_STERO)
     ibrt_ctrl_t *p_ibrt_ctrl = app_tws_ibrt_get_bt_ctrl_ctx();
 
-    if (TWS_UI_SLAVE != app_ibrt_if_get_ui_role()&& p_ibrt_ctrl->init_done)
+    if (TWS_UI_SLAVE != bts_core_get_ui_role()&& p_ibrt_ctrl->init_done)
 #endif
     {
         gfps_send_model_id(devId);
@@ -1622,7 +1629,7 @@ void gfps_link_disconnect_process(uint8_t devId, const bt_bdaddr_t *addr, uint8_
 {
     bool isDisconnectedWithMobile = false;
 #if defined(IBRT) && !defined(FREEMAN_ENABLED_STERO)
-    ibrt_link_type_e link_type = app_tws_ibrt_get_remote_link_type((bt_bdaddr_t *)addr);
+    ibrt_link_type_e link_type = app_tws_ibrt_get_link_type_by_addr((bt_bdaddr_t *)addr);
     if (MOBILE_LINK == link_type)
     {
         isDisconnectedWithMobile = true;
@@ -1730,7 +1737,7 @@ void gfps_srv_event_rfcomm_process(uint8_t devId, GFPS_SRV_EVENT_RFCOM_PARAM_T *
     uint16_t consumeLen = 0;
     uint16_t dataLen;
     uint8_t *buf;
-    TRACE(3, "%s, param->event:%d, devId is %d", __func__, param->event, devId);
+    GFPS_TRACE(3, "%s, param->event:%d, devId is %d", __func__, param->event, devId);
     switch (param->event)
     {
         case FP_SRV_EVENT_CONNECTED:
@@ -1744,7 +1751,7 @@ void gfps_srv_event_rfcomm_process(uint8_t devId, GFPS_SRV_EVENT_RFCOM_PARAM_T *
         case FP_SRV_EVENT_RFCOMM_DATA_IND:
             buf = param->p.data.pBuf;
             dataLen = param->p.data.len;
-            while (app_fp_rfcomm_get_data_len(devId) > 0)
+            while (dataLen)
             {
                 consumeLen = gfps_data_handler(devId, buf, dataLen);
                 if (!consumeLen)
@@ -1768,7 +1775,7 @@ void gfps_srv_event_l2cap_process(uint8_t devId, GFPS_SRV_EVENT_L2CAP_PARAM_T *p
 {
     uint16_t dataLen;
     uint8_t *buf;
-    TRACE(3, "%s, param->event:%d, devId is %d", __func__, param->event, devId);
+    GFPS_TRACE(3, "%s, param->event:%d, devId is %d", __func__, param->event, devId);
     switch (param->event)
     {
         case FP_SRV_EVENT_CONNECTED:
@@ -1812,6 +1819,51 @@ uint16_t gfps_event_l2cap_callback(uint8_t devId, GFPS_SRV_EVENT_L2CAP_PARAM_T *
     return ret;
 }
 
+#ifdef SASS_ENABLED
+void gfps_event_base_profile_callback(const bt_bdaddr_t *addr, uint8_t device_id, uint64_t profile, uint8_t event, uint8_t param)
+{
+    GFPS_SASS_PROFILE_EVENT pEvent;
+    pEvent.btEvt = event;
+    memcpy(pEvent.btAddr.address, (uint8_t *)addr, sizeof(bt_bdaddr_t));
+    if (profile == BTIF_APP_A2DP_PROFILE_ID)
+    {
+        pEvent.pro = GFPS_PROFILE_A2DP;
+        pEvent.len = 0;
+    }
+    else if (profile == BTIF_APP_HFP_PROFILE_ID)
+    {
+        pEvent.pro = GFPS_PROFILE_HFP;
+        pEvent.len = 1;
+        pEvent.param[0] = param;
+    }
+    else if (profile == BTIF_APP_AVRCP_PROFILE_ID)
+    {
+        pEvent.pro = GFPS_PROFILE_AVRCP;
+        pEvent.len = 1;
+        pEvent.param[0] = param;
+    }
+    else
+    {
+        return;
+    }
+    gfps_mailbox_put(SET_BT_ID(device_id), GFPS_EVENT_PROFILE, (uint8_t *)&pEvent, sizeof(GFPS_SASS_PROFILE_EVENT));
+}
+#endif
+
+void gfps_event_dev_acl_disconnect_callback(void)
+{
+    if (gfps_is_last_response_pending())
+    {
+        gfps_enter_connectable_mode_req_handler(gfps_get_last_response());
+    }
+}
+
+const static bts_bt_to_gfps_cbs_t bt_cbs = {
+#ifdef SASS_ENABLED
+    .profile_evt_callback                    = gfps_event_base_profile_callback,
+#endif
+    .dev_acl_disconnect_callback             = gfps_event_dev_acl_disconnect_callback,
+};
 
 void gfps_env_init(void)
 {
@@ -1854,6 +1906,12 @@ void gfps_init(void)
     app_fp_rfcomm_init();
 
     gfps_thread_init();
+
+    bts_bt_if_register_gfps_cbs(&bt_cbs);
+
+#if BLE_AUDIO_ENABLED
+    bts_lea_register_gfps_audio_event_callback(gfps_lea_event_handler);
+#endif
 }
 
 #if BLE_AUDIO_ENABLED
@@ -1873,7 +1931,7 @@ void gfps_lea_event_handler(void *param)
     {
         return;
     }
-    TRACE(2, "%s type:%d", __func__, header->type);
+    GFPS_TRACE(2, "%s type:%d", __func__, header->type);
 
     switch (header->type)
     {
@@ -1882,8 +1940,8 @@ void gfps_lea_event_handler(void *param)
             AOB_EVENT_MOB_STATE_T *connEvt = (AOB_EVENT_MOB_STATE_T *)header;
             valid = false;
             conidx = connEvt->conidx;
-            TRACE(3, "%s d(%d) connection state:%d", __func__, conidx, connEvt->state.acl_state);
-            DUMP8("%2x ", connEvt->peer_bdaddr.addr, 6);
+            GFPS_TRACE(3, "%s d(%d) connection state:%d", __func__, conidx, connEvt->state.acl_state);
+            GFPS_DUMP8("%2x ", connEvt->peer_bdaddr.addr, 6);
             if (connEvt->state.acl_state == AOB_ACL_DISCONNECTED)
             {
                 gfps_link_disconnect_handler(conidx, (bt_bdaddr_t *)connEvt->peer_bdaddr.addr, connEvt->state.err_code);
@@ -1924,7 +1982,7 @@ void gfps_lea_event_handler(void *param)
         case AOB_EVENT_PLAYBACK_STATUS_CHANGED:
         {
             AOB_EVENT_PLAYBACK_STATUS_CHANGED_T *pbEvt = (AOB_EVENT_PLAYBACK_STATUS_CHANGED_T *)header;
-            TRACE(2, "%s pbEvt->state:%d", __func__, pbEvt->state);
+            GFPS_TRACE(2, "%s pbEvt->state:%d", __func__, pbEvt->state);
             if (pbEvt->state == AOB_MGR_PLAYBACK_STATE_PLAYING ||
                 pbEvt->state == AOB_MGR_PLAYBACK_STATE_PAUSED ||
                 pbEvt->state == AOB_MGR_PLAYBACK_STATE_INACTIVE)

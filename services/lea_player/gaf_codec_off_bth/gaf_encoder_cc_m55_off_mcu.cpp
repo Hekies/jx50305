@@ -375,7 +375,7 @@ static void gaf_encoder_cc_list_new(gaf_encoder_cc_buff_list_t *list_info, const
     gaf_encoder_cc_buffer_mutex_lock(list_info->encode_mutex);
     list_info->encode_list = list_new(callback, zmalloc, free);
     gaf_encoder_cc_buffer_mutex_unlock(list_info->encode_mutex);
-    LOG_D("encoder new LIST 0x%x -> 0x%x", (uint32_t)list_info, (uint32_t)list_info->encode_list);
+    LEA_PLAYER_TRACE(0,"encoder new LIST 0x%x -> 0x%x", (uint32_t)list_info, (uint32_t)list_info->encode_list);
 }
 
 static void gaf_encode_m55_init_req_received_handler(uint8_t* ptr, uint16_t len)
@@ -399,7 +399,7 @@ static void gaf_ecoder_cc_ack_feed_encoded_data_received_handler(uint8_t* ptr, u
 {
     if (!gaf_codec_cc_m55_off_mcu_env.isGafStreamingOnGoing)
     {
-        LOG_I("gaf stream has already been stopped when get the encoded ack.:%s", __func__);
+        LEA_PLAYER_TRACE(0,"gaf stream has already been stopped when get the encoded ack.:%s", __func__);
         return;
     }
 
@@ -487,7 +487,7 @@ static inline int32_t POSSIBLY_UNUSED _upsampling_by_2_filter(int32_t PcmValue)
 static void gaf_cc_speech_tx_algo_init(GAF_ENCODER_INIT_REQ_T* pReq)
 {
 #ifdef SCO_DSP_ACCEL
-    LOG_I("[LE Call] bypass:%d,frame_len:%d,sample_rate:%d,ch_num:%d,bits:%d,anc_mode:%d",
+    LEA_PLAYER_TRACE(0,"[LE Call] bypass:%d,frame_len:%d,sample_rate:%d,ch_num:%d,bits:%d,anc_mode:%d",
         pReq->tx_algo_cfg.bypass,
         pReq->tx_algo_cfg.frame_len,
         pReq->tx_algo_cfg.sample_rate,
@@ -507,7 +507,7 @@ static void gaf_cc_speech_tx_algo_init(GAF_ENCODER_INIT_REQ_T* pReq)
         g_tx_algo_enabled = false;
     }
 
-    LOG_I("[LE Call] g_tx_algo_enabled: %d", g_tx_algo_enabled);
+    LEA_PLAYER_TRACE(0,"[LE Call] g_tx_algo_enabled: %d", g_tx_algo_enabled);
 
     if (g_tx_algo_enabled == true) {
 #ifdef GAF_TX_ALGO_RUN_ON_SPEECH_THREAD
@@ -541,7 +541,7 @@ static void gaf_cc_speech_tx_algo_init(GAF_ENCODER_INIT_REQ_T* pReq)
             ASSERT(pReq->stream_cfg.sample_rate % pReq->tx_algo_cfg.sample_rate == 0, "[%s] %d, %d. Can not do resample", __func__, pReq->stream_cfg.sample_rate, pReq->tx_algo_cfg.sample_rate);
             g_tx_algo_upsampling_factor = pReq->stream_cfg.sample_rate / pReq->tx_algo_cfg.sample_rate;
             ASSERT(pReq->tx_algo_cfg.channel_num >= g_tx_algo_upsampling_factor, "[%s] ch_num: %d, factor: %d",  __func__, pReq->tx_algo_cfg.channel_num, g_tx_algo_upsampling_factor);
-            TRACE(4, "[%s] Resample %d--> %d. factor: %d", __func__, pReq->tx_algo_cfg.sample_rate, pReq->stream_cfg.sample_rate, g_tx_algo_upsampling_factor);
+            LEA_PLAYER_TRACE(4, "[%s] Resample %d--> %d. factor: %d", __func__, pReq->tx_algo_cfg.sample_rate, pReq->stream_cfg.sample_rate, g_tx_algo_upsampling_factor);
 #ifdef TX_ALGO_UPSAMPLING_WORKAROUND
             ASSERT(pReq->stream_cfg.sample_rate == 32000, "[%s] %d, %d. Can not do resample", __func__, pReq->stream_cfg.sample_rate, pReq->tx_algo_cfg.sample_rate);
             g_tx_algo_upsampling_enabled = true;
@@ -588,7 +588,7 @@ static void gaf_cc_speech_tx_algo_init(GAF_ENCODER_INIT_REQ_T* pReq)
 
     calc_algo_set_cpu_freq_MHz(sysfreq);
 
-    TRACE(5, "[%s] sysfreq: %d, tx algo frame us=%d, encoder frame us=%d", __func__, \
+    LEA_PLAYER_TRACE(5, "[%s] sysfreq: %d, tx algo frame us=%d, encoder frame us=%d", __func__, \
         sysfreq, tx_algo_frame_us, encoder_frame_us);
 #endif
 
@@ -646,7 +646,7 @@ static void gaf_cc_speech_tx_algo_process(GAF_ENCODER_CC_MEDIA_DATA_T *pMediaPac
     }
 
     ASSERT(channel_num == PCM_CHANNEL_NUM, "[%s] Invalid ch num: %d != %d", __func__, channel_num, PCM_CHANNEL_NUM);
-    LOG_D("[%s] pcm_len: %d, frame_len: %d, channel_num: %d", __func__, pcm_len, frame_len, channel_num);
+    LEA_PLAYER_TRACE(0,"[%s] pcm_len: %d, frame_len: %d, channel_num: %d", __func__, pcm_len, frame_len, channel_num);
 
 #ifdef GAF_TX_ALGO_RUN_ON_SPEECH_THREAD
     for (uint32_t ch = 0; ch < PCM_CHANNEL_MIC_NUM; ch++) {
@@ -678,9 +678,9 @@ static void gaf_cc_speech_tx_algo_process(GAF_ENCODER_CC_MEDIA_DATA_T *pMediaPac
     }
 #else
     g_tx_algo_in_pcm_len += frame_len;
-    // TRACE(3, "[%s] frame_len: %d, process_pcm_len: %d", __func__, frame_len, g_tx_algo_in_pcm_len);
+    // LEA_PLAYER_TRACE(3, "[%s] frame_len: %d, process_pcm_len: %d", __func__, frame_len, g_tx_algo_in_pcm_len);
     if (g_tx_algo_in_pcm_len == SPEECH_PROCESS_FRAME_LEN_MAX) {
-        // TRACE(2, "[%s] Line: %d", __func__, __LINE__);
+        // LEA_PLAYER_TRACE(2, "[%s] Line: %d", __func__, __LINE__);
         for (uint32_t ch = 0; ch < channel_num; ch++) {
             for (uint32_t i=0; i<frame_len; i++) {
                 g_tx_algo_input_pcm_buf_ptr[ch][frame_len + i] = pcm_buf[channel_num * i + ch];
@@ -705,7 +705,7 @@ static void gaf_cc_speech_tx_algo_process(GAF_ENCODER_CC_MEDIA_DATA_T *pMediaPac
 
         g_tx_algo_in_pcm_len = 0;
     } else {
-        // TRACE(2, "[%s] Line: %d", __func__, __LINE__);
+        // LEA_PLAYER_TRACE(2, "[%s] Line: %d", __func__, __LINE__);
         for (uint32_t ch = 0; ch < channel_num; ch++) {
             for (uint32_t i=0; i<frame_len; i++) {
                 g_tx_algo_input_pcm_buf_ptr[ch][i] = pcm_buf[channel_num * i + ch];
@@ -799,7 +799,7 @@ static void gaf_encoder_cc_process_pcm_data(void)
         list->encode_node = gaf_encoder_cc_list_begin(list);
         if (NULL == list->encode_node)
         {
-            LOG_D("gaf_m55_encoder_pcm_data_list is empty");
+            LEA_PLAYER_TRACE(0,"gaf_m55_encoder_pcm_data_list is empty");
             break;
         }
 
@@ -836,7 +836,7 @@ static void gaf_encoder_cc_pcm_data_received_handler(uint8_t* param, uint16_t le
         isGoing = gaf_codec_cc_m55_off_mcu_env.isGafStreamingOnGoing;
         if (!isGoing)
         {
-            LOG_I("m55 gaf stream encoder has already been stopped.:%s", __func__);
+            LEA_PLAYER_TRACE(0,"m55 gaf stream encoder has already been stopped.:%s", __func__);
             // send notification to bth
             GAF_ENCODER_ACK_FEED_PCM_DATA_REQ_T ackReq;
             memcpy((uint8_t *)&(ackReq.ackedDataPacket), (uint8_t *)p_pcm_media_data_info, sizeof(GAF_ENCODER_CC_MEDIA_DATA_T));
@@ -902,7 +902,7 @@ static void gaf_encoder_cc_m55_stream_reset(void)
 static void gaf_encoder_cc_m55_init_handler(void)
 {
     bool clearMem = false;
-    LOG_I("%s start", __func__);
+    LEA_PLAYER_TRACE(0,"%s start", __func__);
 
     app_sysfreq_req(APP_SYSFREQ_USER_AOB_CAPTURE, APP_SYSFREQ_208M);
 

@@ -103,7 +103,7 @@ static const char* app_wt_full_dup_event_to_string(int event)
 
 Msg const* app_walkie_talkie_full_dup_super_state(walkie_talkie_full_dup_sm_t *me, Msg *msg)
 {
-    LOG_I("W-T-FD-SM::Top state on event %d",(msg->evt));
+    BTAPP_TRACE(0,"W-T-FD-SM::Top state on event %d",(msg->evt));
     switch (msg->evt)
     {
         case START_EVT:
@@ -125,7 +125,7 @@ Msg const* app_walkie_talkie_full_dup_super_state(walkie_talkie_full_dup_sm_t *m
 
 Msg const* app_walkie_talkie_build_network_state(walkie_talkie_full_dup_sm_t *me, Msg *msg)
 {
-    LOG_I("W-T-FD-SM::build network state on event %d",(msg->evt));
+    BTAPP_TRACE(0,"W-T-FD-SM::build network state on event %d",(msg->evt));
     switch (msg->evt)
     {
         case START_EVT:
@@ -169,8 +169,8 @@ Msg const* app_walkie_talkie_build_network_state(walkie_talkie_full_dup_sm_t *me
                 {
                     len = wt_white_list_get_event_data(WT_CONFIRM_EVT, adv_data, (uint8_t*)&supplement_data_len, supplement_data);
                     walkie_talkie_send_data(WALKIE_GAP_DATA_DEV_INFO, adv_data, len, WT_CONFIRM_EVT);
-                    TRACE(0, "W-T-FD-SM: conrfirm adv:");
-                    DUMP8("%x ", adv_data, len);
+                    BTAPP_TRACE(0, "W-T-FD-SM: conrfirm adv:");
+                    BTAPP_DUMP8("%x ", adv_data, len);
                     scan_delay = 1000;
                 }
                 osTimerStop(me->build_network_timer_id);
@@ -195,7 +195,7 @@ Msg const* app_walkie_talkie_build_network_state(walkie_talkie_full_dup_sm_t *me
 
 Msg const* app_walkie_talkie_look_for_network_state(walkie_talkie_full_dup_sm_t *me, Msg *msg)
 {
-    LOG_I("W-T-FD-SM::Look for network state on event %d",(msg->evt));
+    BTAPP_TRACE(0,"W-T-FD-SM::Look for network state on event %d",(msg->evt));
     switch (msg->evt)
     {
         case START_EVT:
@@ -234,7 +234,7 @@ Msg const* app_walkie_talkie_look_for_network_state(walkie_talkie_full_dup_sm_t 
 
 Msg const* app_walkie_talkie_full_dup_state(walkie_talkie_full_dup_sm_t *me, Msg *msg)
 {
-    LOG_I("W-T-FD-SM:full duplex state on event %d",msg->evt);
+    BTAPP_TRACE(0,"W-T-FD-SM:full duplex state on event %d",msg->evt);
 
     switch (msg->evt)
     {
@@ -291,7 +291,7 @@ Msg const* app_walkie_talkie_full_dup_state(walkie_talkie_full_dup_sm_t *me, Msg
 
 Msg const* app_wt_wait_desotry_network_state(walkie_talkie_full_dup_sm_t *me, Msg *msg)
 {
-    LOG_I("W-T-FD-SM:wait destory network on event %d",msg->evt);
+    BTAPP_TRACE(0,"W-T-FD-SM:wait destory network on event %d",msg->evt);
 
     switch (msg->evt)
     {
@@ -312,7 +312,7 @@ Msg const* app_wt_wait_desotry_network_state(walkie_talkie_full_dup_sm_t *me, Ms
 
 Msg const* app_wt_idle_state(walkie_talkie_full_dup_sm_t *me, Msg *msg)
 {
-    LOG_I("W-T-FD-SM:idle on event %d",msg->evt);
+    BTAPP_TRACE(0,"W-T-FD-SM:idle on event %d",msg->evt);
     switch (msg->evt)
     {
         case START_EVT:
@@ -355,7 +355,7 @@ void app_walkie_talkie_full_dup_handle_key_event(APP_W_T_KEY_EVENT_E event)
 static void app_walkie_talkie_full_dup_event_callback(
                     WALKIE_TAKIE_SRV_EVENT_T event,uint8_t device_id,uint8_t *addr)
 {
-    TRACE(0, "W-T-FD-SM:recv event %s", app_wt_full_dup_event_to_string(event));
+    BTAPP_TRACE(0, "W-T-FD-SM:recv event %s", app_wt_full_dup_event_to_string(event));
     switch (event)
     {
         case AUDIO_STREAMING_START:
@@ -419,7 +419,7 @@ POSSIBLY_UNUSED static void app_walkie_talkie_create_full_dup_sm(walkie_talkie_f
 
 void app_walkie_talkie_search_devices_timeout_cb(void const *ctx)
 {
-    LOG_I("W-T-FD-SM:Look for device timeout");
+    BTAPP_TRACE(0,"W-T-FD-SM:Look for device timeout");
     app_walkie_talkie_full_dup_sm_handle_event(WT_LOOK_FOR_DEVS_TO);
 }
 
@@ -427,7 +427,7 @@ void app_walkie_talkie_build_net_cb(void const *ctx)
 {
     const walkie_talkie_full_dup_sm_t *sm = (walkie_talkie_full_dup_sm_t *)ctx;
     WALKIE_TALKIE_SM_EVT_T evt = sm->next_evt;
-    LOG_I("W-T-FD-SM:build network %d", evt);
+    BTAPP_TRACE(0,"W-T-FD-SM:build network %d", evt);
     app_walkie_talkie_full_dup_sm_handle_event(evt);
 }
 

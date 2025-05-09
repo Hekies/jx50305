@@ -27,8 +27,8 @@ typedef struct ias_env
     uint8_t alert_level;
 } ias_env_t;
 
-static int ias_gatt_server_callback(gatt_svc_t *svc, gatt_server_event_t event,
-                                       gatt_server_callback_param_t param);
+static bool ias_gatt_server_callback(gatt_svc_t *svc, gatt_server_event_t event,
+                                     gatt_server_callback_param_t param);
 
 /*IAS environment*/
 static ias_env_t ias_env;
@@ -48,8 +48,8 @@ static const gatt_attribute_t ia_service_attr_list[] =
 };
 
 /*IAS gatt service callback*/
-static int ias_gatt_server_callback(gatt_svc_t *svc, gatt_server_event_t event,
-                                       gatt_server_callback_param_t param)
+static bool ias_gatt_server_callback(gatt_svc_t *svc, gatt_server_event_t event,
+                                     gatt_server_callback_param_t param)
 {
     switch (event)
     {

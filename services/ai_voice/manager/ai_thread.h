@@ -37,7 +37,7 @@ typedef void (*AI_UI_GLOBAL_HANDLER_IND)(uint32_t code_id, void *param1, uint32_
 #define MUTLI_AI_NUM AI_SPEC_COUNT
 #define BD_CNT_MAX 2
 
-#if defined(__MUTLI_POINT_AI__) || defined(IS_MULTI_AI_ENABLED)
+#if defined(IS_MULTI_AI_ENABLED)
 #define AI_CONNECT_NUM_MAX 2
 #else
 #define AI_CONNECT_NUM_MAX 1
@@ -223,7 +223,8 @@ bool app_ai_check_device_is_connected(uint8_t *_addr);
 uint8_t app_ai_get_dest_id(AI_connect_info* ai_info);
 uint8_t app_ai_get_dest_id_by_ai_spec(uint8_t ai_spec);
 void app_ai_clear_connect_info(uint8_t ai_connect_index);
-uint8_t app_ai_get_connect_index(uint8_t *_addr, uint8_t AiSpec);
+uint8_t app_ai_get_connect_index(uint8_t device_id, uint8_t ai_spec);
+uint8_t app_ai_get_connect_index_from_addr(uint8_t *_addr, uint8_t AiSpec);
 uint8_t app_ai_get_device_id_from_index(uint8_t index);
 uint8_t app_ai_get_ai_index_from_connect_index(uint8_t connect_index);
 void app_ai_set_ai_spec(uint8_t AiSpec, uint8_t ai_index);

@@ -74,7 +74,7 @@ int btdrv_send_hci_cmd_bystack(uint16_t opcode, uint8_t *param, uint8_t len)
 
     if(ret != 0)
     {
-        BT_DRV_TRACE(0, "BT_DRV:hci cmd fail\n");
+        DRIVERS_TRACE(0, "BT_DRV:hci cmd fail\n");
     }
     return ret;
 }
@@ -85,7 +85,7 @@ void btdrv_stack_send_hci_cmd_data_bystack(uint8_t *hci_ptr)
 
     if(*hci_ptr != 1)
     {
-        BT_DRV_TRACE(0, "BT_DRV:hci cmd data error\n");
+        DRIVERS_TRACE(0, "BT_DRV:hci cmd data error\n");
         return;
     }
 
@@ -424,7 +424,7 @@ void btdrv_trace_pc_dump(void)
 #endif
     {
         if((maddr[i] & 0x1) == 1){
-            //TRACE(0, "%d, 0x%x, 0x%x", i, i*4, maddr[i]);
+            //DRIVERS_TRACE(0, "%d, 0x%x, 0x%x", i, i*4, maddr[i]);
             break;
         }
     }
@@ -433,7 +433,7 @@ void btdrv_trace_pc_dump(void)
     {
         print_start_pos = i + 1 - BTC_DUMPPC_NUM;
         for(j = 0; j < BTC_DUMPPC_NUM/4; j++)
-        TRACE(0, "0x%08x, 0x%08x, 0x%08x, 0x%08x", maddr[print_start_pos + j*4], maddr[print_start_pos + j*4 + 1],
+        DRIVERS_TRACE(0, "0x%08x, 0x%08x, 0x%08x, 0x%08x", maddr[print_start_pos + j*4], maddr[print_start_pos + j*4 + 1],
             maddr[print_start_pos + j*4 + 2], maddr[print_start_pos + j*4 + 3]);
     }
     else
@@ -442,19 +442,19 @@ void btdrv_trace_pc_dump(void)
         for(j = 0; j < BTC_DUMPPC_NUM/4; j++)
         {
             if((print_start_pos + j*4) < (BTC_DUMPPC_TOTAL_NUM - 3))
-                TRACE(0, "0x%08x, 0x%08x, 0x%08x, 0x%08x", maddr[print_start_pos + j*4], maddr[print_start_pos + j*4 + 1],
+                DRIVERS_TRACE(0, "0x%08x, 0x%08x, 0x%08x, 0x%08x", maddr[print_start_pos + j*4], maddr[print_start_pos + j*4 + 1],
                     maddr[print_start_pos + j*4 + 2], maddr[print_start_pos + j*4 + 3]);
             else if((print_start_pos + j*4) == (BTC_DUMPPC_TOTAL_NUM - 3))
-                TRACE(0, "0x%08x, 0x%08x, 0x%08x, 0x%08x", maddr[print_start_pos + j*4], maddr[print_start_pos + j*4 + 1],
+                DRIVERS_TRACE(0, "0x%08x, 0x%08x, 0x%08x, 0x%08x", maddr[print_start_pos + j*4], maddr[print_start_pos + j*4 + 1],
                     maddr[print_start_pos + j*4 + 2], maddr[print_start_pos + j*4 + 3 - BTC_DUMPPC_TOTAL_NUM]);
             else if((print_start_pos + j*4) == (BTC_DUMPPC_TOTAL_NUM - 2))
-                TRACE(0, "0x%08x, 0x%08x, 0x%08x, 0x%08x", maddr[print_start_pos + j*4], maddr[print_start_pos + j*4 + 1],
+                DRIVERS_TRACE(0, "0x%08x, 0x%08x, 0x%08x, 0x%08x", maddr[print_start_pos + j*4], maddr[print_start_pos + j*4 + 1],
                     maddr[print_start_pos + j*4 + 2 - BTC_DUMPPC_TOTAL_NUM], maddr[print_start_pos + j*4 + 3 - BTC_DUMPPC_TOTAL_NUM+1]);
             else if((print_start_pos + j*4) == (BTC_DUMPPC_TOTAL_NUM - 1))
-                TRACE(0, "0x%08x, 0x%08x, 0x%08x, 0x%08x", maddr[print_start_pos + j*4], maddr[print_start_pos + j*4 + 1 - BTC_DUMPPC_TOTAL_NUM],
+                DRIVERS_TRACE(0, "0x%08x, 0x%08x, 0x%08x, 0x%08x", maddr[print_start_pos + j*4], maddr[print_start_pos + j*4 + 1 - BTC_DUMPPC_TOTAL_NUM],
                     maddr[print_start_pos + j*4 + 2 - BTC_DUMPPC_TOTAL_NUM+1], maddr[print_start_pos + j*4 + 3 - BTC_DUMPPC_TOTAL_NUM+2]);
             else
-                TRACE(0, "0x%08x, 0x%08x, 0x%08x, 0x%08x", maddr[print_start_pos + j*4 - BTC_DUMPPC_TOTAL_NUM], maddr[print_start_pos + j*4 + 1 - BTC_DUMPPC_TOTAL_NUM],
+                DRIVERS_TRACE(0, "0x%08x, 0x%08x, 0x%08x, 0x%08x", maddr[print_start_pos + j*4 - BTC_DUMPPC_TOTAL_NUM], maddr[print_start_pos + j*4 + 1 - BTC_DUMPPC_TOTAL_NUM],
                     maddr[print_start_pos + j*4 + 2 - BTC_DUMPPC_TOTAL_NUM], maddr[print_start_pos + j*4 + 3 - BTC_DUMPPC_TOTAL_NUM]);
        }
     }
@@ -486,19 +486,19 @@ void btdrv_dump_mem(uint8_t *dump_mem_start, uint32_t dump_length, uint8_t dump_
     switch (dump_type)
     {
         case BT_SUB_SYS_TYPE:
-            BT_DRV_TRACE(1,"controller dump start, dump len=0x%x",dump_length);
+            DRIVERS_TRACE(1,"controller dump start, dump len=0x%x",dump_length);
             break;
 
         case MCU_SYS_TYPE:
-            BT_DRV_TRACE(1,"mcu dump start, dump len=0x%x",dump_length);
+            DRIVERS_TRACE(1,"mcu dump start, dump len=0x%x",dump_length);
             break;
 
         case BT_EM_AREA_1_TYPE:
-            BT_DRV_TRACE(1,"em_area1 dump start, dump len=0x%x",dump_length);
+            DRIVERS_TRACE(1,"em_area1 dump start, dump len=0x%x",dump_length);
             break;
 
         case BT_EM_AREA_2_TYPE:
-            BT_DRV_TRACE(1,"em_area2 dump start, dump len=0x%x",dump_length);
+            DRIVERS_TRACE(1,"em_area2 dump start, dump len=0x%x",dump_length);
             break;
     }
     while (dump_counter < dump_length)
@@ -507,8 +507,8 @@ void btdrv_dump_mem(uint8_t *dump_mem_start, uint32_t dump_length, uint8_t dump_
         dump_line += 1;
         if (data_left >= BT_DUMP_LEN_LINE)
         {
-            BT_DRV_TRACE(1,"dump_line=%d", dump_line);
-            DUMP8("%02x", dump_mem_start, BT_DUMP_LEN_LINE);
+            DRIVERS_TRACE(1,"dump_line=%d", dump_line);
+            DRIVERS_DUMP8("%02x", dump_mem_start, BT_DUMP_LEN_LINE);
             hal_trace_flush_buffer();
             dump_mem_start += BT_DUMP_LEN_LINE;
             dump_counter += BT_DUMP_LEN_LINE;
@@ -516,8 +516,8 @@ void btdrv_dump_mem(uint8_t *dump_mem_start, uint32_t dump_length, uint8_t dump_
         }
         else
         {
-            BT_DRV_TRACE(1,"dump_line=%d", dump_line);
-            DUMP8("%02x", dump_mem_start, data_left);
+            DRIVERS_TRACE(1,"dump_line=%d", dump_line);
+            DRIVERS_DUMP8("%02x", dump_mem_start, data_left);
             hal_trace_flush_buffer();
             hal_sys_timer_delay(MS_TO_TICKS(50));
             break;
@@ -526,19 +526,19 @@ void btdrv_dump_mem(uint8_t *dump_mem_start, uint32_t dump_length, uint8_t dump_
     switch (dump_type)
     {
         case BT_SUB_SYS_TYPE:
-            BT_DRV_TRACE(0,"controller dump end");
+            DRIVERS_TRACE(0,"controller dump end");
             break;
 
         case MCU_SYS_TYPE:
-            BT_DRV_TRACE(0,"mcu dump end");
+            DRIVERS_TRACE(0,"mcu dump end");
             break;
 
         case BT_EM_AREA_1_TYPE:
-            BT_DRV_TRACE(0,"em_area1 dump end");
+            DRIVERS_TRACE(0,"em_area1 dump end");
             break;
 
         case BT_EM_AREA_2_TYPE:
-            BT_DRV_TRACE(0,"em_area2 dump end");
+            DRIVERS_TRACE(0,"em_area2 dump end");
             break;
     }
 #endif
@@ -635,7 +635,7 @@ void btdrv_dump_mem_2_uart(uint8_t *dump_mem_start, uint32_t dump_length, uint8_
         if (data_left >= BT_DUMP_LEN_LINE)
         {
             trace_2_uart(1,"dump_line=%d", dump_line);
-            UART_DUMP8("%02x", dump_mem_start, BT_DUMP_LEN_LINE);
+            DRIVERS_DUMP8("%02x", dump_mem_start, BT_DUMP_LEN_LINE);
             dump_mem_start += BT_DUMP_LEN_LINE;
             dump_counter += BT_DUMP_LEN_LINE;
             hal_sys_timer_delay(MS_TO_TICKS(50));
@@ -643,7 +643,7 @@ void btdrv_dump_mem_2_uart(uint8_t *dump_mem_start, uint32_t dump_length, uint8_
         else
         {
             trace_2_uart(1,"dump_line=%d", dump_line);
-            UART_DUMP8("%02x", dump_mem_start, data_left);
+            DRIVERS_DUMP8("%02x", dump_mem_start, data_left);
             hal_sys_timer_delay(MS_TO_TICKS(50));
             break;
         }
@@ -812,7 +812,7 @@ void bt_drv_rssi_dump_handler(void)
         ret = bt_drv_reg_op_read_rssi_in_dbm(BT_ACL_CONHDL_BIT+i, &bt_agc);
         if(ret)
         {
-            BT_DRV_TRACE(3,"BT=0x%x,rssi=%d,gain=%d,3m_gain=%d",(BT_ACL_CONHDL_BIT+i),
+            DRIVERS_TRACE(3,"BT=0x%x,rssi=%d,gain=%d,3m_gain=%d",(BT_ACL_CONHDL_BIT+i),
                 bt_agc.rssi, bt_agc.rxgain,bt_drv_reg_op_read_bt_3m_rxgain());
         }
         bt_agc.rssi = 0;
@@ -821,12 +821,12 @@ void bt_drv_rssi_dump_handler(void)
 
     rx_agc_t ble_agc ={0,0xf};
     bt_drv_reg_op_read_ble_rssi_in_dbm(0,&ble_agc);
-    BT_DRV_TRACE(2,"BLE rssi=%d,gain=%d\n", ble_agc.rssi, ble_agc.rxgain);
+    DRIVERS_TRACE(2,"BLE rssi=%d,gain=%d\n", ble_agc.rssi, ble_agc.rxgain);
 }
 
 void bt_drv_rx_status_dump(uint16_t conhdl)
 {
-    BT_DRV_TRACE(2,"%s, hdl=0x%x",__func__, conhdl);
+    DRIVERS_TRACE(2,"%s, hdl=0x%x",__func__, conhdl);
     bt_drv_rssi_dump_handler();
     bt_drv_reg_op_dump_rx_record();
     bt_drv_reg_op_multi_ibrt_sche_dump();
@@ -859,7 +859,7 @@ size_t memset_s(dst0,dstMax, c0, srcMax)
 #endif
 void btdrv_le_rx_test_v2(uint8_t rx_channel, uint8_t phy, uint8_t mod_idx)
 {
-    BT_DRV_TRACE(0, "LE_RX_TEST: RX channel=%d, PHY=%d, mod idx=%d", rx_channel, phy, mod_idx);
+    DRIVERS_TRACE(0, "LE_RX_TEST: RX channel=%d, PHY=%d, mod idx=%d", rx_channel, phy, mod_idx);
     uint8_t hci_cmd[] =
     {
         0x01, 0x33, 0x20, 0x03, 0x00, 0x00, 0x00
@@ -874,7 +874,7 @@ void btdrv_le_rx_test_v2(uint8_t rx_channel, uint8_t phy, uint8_t mod_idx)
 
 void btdrv_le_tx_test_v2(uint8_t tx_channel, uint8_t data_len, uint8_t pkt_payload, uint8_t phy)
 {
-    BT_DRV_TRACE(0, "LE_TX_TEST: TX channel=%d,data len=%d, payload=%d, PHY=%d", tx_channel, data_len, pkt_payload, phy);
+    DRIVERS_TRACE(0, "LE_TX_TEST: TX channel=%d,data len=%d, payload=%d, PHY=%d", tx_channel, data_len, pkt_payload, phy);
     uint8_t hci_cmd[] =
     {
         0x01, 0x34, 0x20, 0x04, 0x00, 0x00, 0x00, 0x00
@@ -890,7 +890,7 @@ void btdrv_le_tx_test_v2(uint8_t tx_channel, uint8_t data_len, uint8_t pkt_paylo
 
 void btdrv_le_test_end(void)
 {
-    BT_DRV_TRACE(0, "LE TEST END!!");
+    DRIVERS_TRACE(0, "LE TEST END!!");
     uint8_t hci_cmd[] =
     {
         0x01, 0x1f, 0x20, 0x00
@@ -901,7 +901,7 @@ void btdrv_le_test_end(void)
 
 void btdrv_le_rx_test_v2_bystack(uint8_t rx_channel, uint8_t phy, uint8_t mod_idx)
 {
-    BT_DRV_TRACE(0, "LE_RX_TEST: RX channel=%d, PHY=%d, mod idx=%d", rx_channel, phy, mod_idx);
+    DRIVERS_TRACE(0, "LE_RX_TEST: RX channel=%d, PHY=%d, mod idx=%d", rx_channel, phy, mod_idx);
     uint8_t hci_cmd[] =
     {
         0x01, 0x33, 0x20, 0x03, 0x00, 0x00, 0x00
@@ -916,7 +916,7 @@ void btdrv_le_rx_test_v2_bystack(uint8_t rx_channel, uint8_t phy, uint8_t mod_id
 
 void btdrv_le_tx_test_v2_bystack(uint8_t tx_channel, uint8_t data_len, uint8_t pkt_payload, uint8_t phy)
 {
-    BT_DRV_TRACE(0, "LE_TX_TEST: TX channel=%d,data len=%d, payload=%d, PHY=%d", tx_channel, data_len, pkt_payload, phy);
+    DRIVERS_TRACE(0, "LE_TX_TEST: TX channel=%d,data len=%d, payload=%d, PHY=%d", tx_channel, data_len, pkt_payload, phy);
     uint8_t hci_cmd[] =
     {
         0x01, 0x34, 0x20, 0x04, 0x00, 0x00, 0x00, 0x00
@@ -932,7 +932,7 @@ void btdrv_le_tx_test_v2_bystack(uint8_t tx_channel, uint8_t data_len, uint8_t p
 
 void btdrv_le_test_end_bystack(void)
 {
-    BT_DRV_TRACE(0, "LE TEST END!!");
+    DRIVERS_TRACE(0, "LE TEST END!!");
     uint8_t hci_cmd[] =
     {
         0x01, 0x1f, 0x20, 0x00
@@ -946,10 +946,10 @@ void btdrv_nosig_tx_test_set(uint8_t hopping_mode, uint8_t whitening_mode, uint8
                                 uint8_t *bd_addr, uint8_t lt_addr, uint8_t edr_enabled, uint8_t packet_type, uint8_t payload_pattern, uint16_t payload_length,
                                 uint32_t tx_packet_num)
 {
-    BT_DRV_TRACE(0, "nosig_tx_test: hopping_mode=%d,whitening_mode=%d,tx_freq=%d,",hopping_mode, whitening_mode, tx_freq);
-    BT_DRV_TRACE(0, "nosig_tx_test: rx_freq=%d,power_level=%d,lt_addr=%d,edr_enabled=%d",rx_freq, power_level,lt_addr, edr_enabled);
-    BT_DRV_TRACE(0, "nosig_tx_test: packet_type=%d,payload_pattern=%d,payload_length=0x%02x",packet_type, payload_pattern, payload_length);
-    BT_DRV_TRACE(0,"nosig_tx_test: bd_addr:");
+    DRIVERS_TRACE(0, "nosig_tx_test: hopping_mode=%d,whitening_mode=%d,tx_freq=%d,",hopping_mode, whitening_mode, tx_freq);
+    DRIVERS_TRACE(0, "nosig_tx_test: rx_freq=%d,power_level=%d,lt_addr=%d,edr_enabled=%d",rx_freq, power_level,lt_addr, edr_enabled);
+    DRIVERS_TRACE(0, "nosig_tx_test: packet_type=%d,payload_pattern=%d,payload_length=0x%02x",packet_type, payload_pattern, payload_length);
+    DRIVERS_TRACE(0,"nosig_tx_test: bd_addr:");
     BT_DRV_DUMP("%02x ",bd_addr,6);
     uint8_t hci_cmd[] =
     {
@@ -978,10 +978,10 @@ void btdrv_nosig_rx_test_set(uint8_t hopping_mode, uint8_t whitening_mode, uint8
                                 const uint8_t *bd_addr, uint8_t lt_addr, uint8_t edr_enabled, uint8_t packet_type,
                                 uint8_t payload_pattern, uint16_t payload_length)
 {
-    BT_DRV_TRACE(0, "nosig_rx_test: hopping_mode=%d,whitening_mode=%d,tx_freq=%d,", hopping_mode, whitening_mode, tx_freq);
-    BT_DRV_TRACE(0, "nosig_rx_test: rx_freq=%d,power_level=%d,lt_addr=%d,edr_enabled=%d",rx_freq, power_level,lt_addr, edr_enabled);
-    BT_DRV_TRACE(0, "nosig_rx_test: packet_type=%d,payload_pattern=%d,payload_length=0x%02x",packet_type, payload_pattern, payload_length);
-    BT_DRV_TRACE(0,"nosig_rx_test: bd_addr:");
+    DRIVERS_TRACE(0, "nosig_rx_test: hopping_mode=%d,whitening_mode=%d,tx_freq=%d,", hopping_mode, whitening_mode, tx_freq);
+    DRIVERS_TRACE(0, "nosig_rx_test: rx_freq=%d,power_level=%d,lt_addr=%d,edr_enabled=%d",rx_freq, power_level,lt_addr, edr_enabled);
+    DRIVERS_TRACE(0, "nosig_rx_test: packet_type=%d,payload_pattern=%d,payload_length=0x%02x",packet_type, payload_pattern, payload_length);
+    DRIVERS_TRACE(0,"nosig_rx_test: bd_addr:");
     BT_DRV_DUMP("%02x ",bd_addr,6);
     uint8_t hci_cmd[] =
     {
@@ -1006,7 +1006,7 @@ void btdrv_nosig_rx_test_set(uint8_t hopping_mode, uint8_t whitening_mode, uint8
 
 void btdrv_nosig_stop_rx_test_set(void)
 {
-    BT_DRV_TRACE(0, "nosig_stop_rx_test");
+    DRIVERS_TRACE(0, "nosig_stop_rx_test");
     uint8_t hci_cmd[] =
     {
         0x01, 0x87, 0xfc, 0x1c, 0x02, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
@@ -1019,10 +1019,10 @@ void btdrv_nosig_stop_rx_test_set(void)
 void btdrv_nosig_tx_test_set_for_1300(uint16_t test_period, uint8_t hopping_mode, uint8_t whitening_mode, uint8_t tx_freq, uint8_t rx_freq, uint8_t power_level,
                                 uint8_t *bd_addr, uint8_t lt_addr, uint8_t edr_enabled, uint8_t packet_type, uint8_t payload_pattern, uint16_t payload_length)
 {
-    BT_DRV_TRACE(0, "nosig_tx_test: test_period=%02x,hopping_mode=%d,whitening_mode=%d,tx_freq=%d,",test_period, hopping_mode, whitening_mode, tx_freq);
-    BT_DRV_TRACE(0, "nosig_tx_test: rx_freq=%d,power_level=%d,lt_addr=%d,edr_enabled=%d",rx_freq, power_level,lt_addr, edr_enabled);
-    BT_DRV_TRACE(0, "nosig_tx_test: packet_type=%d,payload_pattern=%d,payload_length=0x%02x",packet_type, payload_pattern, payload_length);
-    BT_DRV_TRACE(0,"nosig_tx_test: bd_addr:");
+    DRIVERS_TRACE(0, "nosig_tx_test: test_period=%02x,hopping_mode=%d,whitening_mode=%d,tx_freq=%d,",test_period, hopping_mode, whitening_mode, tx_freq);
+    DRIVERS_TRACE(0, "nosig_tx_test: rx_freq=%d,power_level=%d,lt_addr=%d,edr_enabled=%d",rx_freq, power_level,lt_addr, edr_enabled);
+    DRIVERS_TRACE(0, "nosig_tx_test: packet_type=%d,payload_pattern=%d,payload_length=0x%02x",packet_type, payload_pattern, payload_length);
+    DRIVERS_TRACE(0,"nosig_tx_test: bd_addr:");
     BT_DRV_DUMP("%02x ",bd_addr,6);
     uint8_t hci_cmd[] =
     {
@@ -1048,10 +1048,10 @@ void btdrv_nosig_tx_test_set_for_1300(uint16_t test_period, uint8_t hopping_mode
 void btdrv_nosig_rx_test_set_for_1300(uint16_t test_period, uint8_t hopping_mode, uint8_t whitening_mode, uint8_t tx_freq, uint8_t rx_freq, uint8_t power_level,
                                 uint8_t *bd_addr, uint8_t lt_addr, uint8_t edr_enabled, uint8_t packet_type, uint8_t payload_pattern, uint16_t payload_length)
 {
-    BT_DRV_TRACE(0, "nosig_rx_test: test_period=%02x,hopping_mode=%d,whitening_mode=%d,tx_freq=%d,",test_period, hopping_mode, whitening_mode, tx_freq);
-    BT_DRV_TRACE(0, "nosig_rx_test: rx_freq=%d,power_level=%d,lt_addr=%d,edr_enabled=%d",rx_freq, power_level,lt_addr, edr_enabled);
-    BT_DRV_TRACE(0, "nosig_rx_test: packet_type=%d,payload_pattern=%d,payload_length=0x%02x",packet_type, payload_pattern, payload_length);
-    BT_DRV_TRACE(0,"nosig_rx_test: bd_addr:");
+    DRIVERS_TRACE(0, "nosig_rx_test: test_period=%02x,hopping_mode=%d,whitening_mode=%d,tx_freq=%d,",test_period, hopping_mode, whitening_mode, tx_freq);
+    DRIVERS_TRACE(0, "nosig_rx_test: rx_freq=%d,power_level=%d,lt_addr=%d,edr_enabled=%d",rx_freq, power_level,lt_addr, edr_enabled);
+    DRIVERS_TRACE(0, "nosig_rx_test: packet_type=%d,payload_pattern=%d,payload_length=0x%02x",packet_type, payload_pattern, payload_length);
+    DRIVERS_TRACE(0,"nosig_rx_test: bd_addr:");
     BT_DRV_DUMP("%02x ",bd_addr,6);
     uint8_t hci_cmd[] =
     {
@@ -1231,6 +1231,10 @@ void bt_set_ble_local_name(const char *name)
     }
 }
 
+void WEAK btdrv_regop_set_btc_srand_seed_initial(void)
+{
+}
+
 #ifdef NO_MULTI_HEAP
 #include <stdlib.h>
 #else
@@ -1273,7 +1277,7 @@ void bt_drv_heap_init(void)
 
 void btdrv_common_init(void)
 {
-    TRACE(2, "%s hw_metal_id:%d chip_metal_id:%d", __func__, read_hw_metal_id(), hal_get_chip_metal_id());
+    DRIVERS_TRACE(2, "%s hw_metal_id:%d chip_metal_id:%d", __func__, read_hw_metal_id(), hal_get_chip_metal_id());
     bt_drv_heap_init();
 }
 
@@ -1367,12 +1371,12 @@ static void bt_drv_update_btc_sw_version(uint32_t sw_version)
     uint8_t month  = Dec2Hex((sw_version >> 5) & 0xF);
     uint8_t day    = Dec2Hex(sw_version & 0x1F);
     btc_sw_verison = (uint32_t)year << 16 | (uint32_t)month << 8 | day ;
-    TRACE(3, "%s,0x%x to 0x%x", __func__, sw_version, btc_sw_verison);
+    DRIVERS_TRACE(3, "%s,0x%x to 0x%x", __func__, sw_version, btc_sw_verison);
 }
 
 uint32_t bt_drv_get_btc_sw_version(void)
 {
-    TRACE(2, "%s=0x%x", __func__, btc_sw_verison);
+    DRIVERS_TRACE(2, "%s=0x%x", __func__, btc_sw_verison);
     return btc_sw_verison;
 }
 
@@ -1390,8 +1394,8 @@ uint8_t nosig_rx_test_flag = 0;
 void bt_tester_nonsig_test_result_save(const unsigned char *data, unsigned int len)
 {
     int sRet = 0;
-    uint32_t per = 0;
-    uint32_t little = 0;
+    POSSIBLY_UNUSED uint32_t per = 0;
+    POSSIBLY_UNUSED uint32_t little = 0;
 
     bt_tester_nosig_test_evt_ind_t base_test_result_bt;
     bt_tester_nosig_test_evt_ind_t *pBaseResultBt = NULL;
@@ -1404,20 +1408,20 @@ void bt_tester_nonsig_test_result_save(const unsigned char *data, unsigned int l
             sRet = memcpy_s(&base_test_result_bt, sizeof(base_test_result_bt), pBaseResultBt, sizeof(base_test_result_bt));
             if(sRet != 0)
             {
-                TRACE(0,"func-s line:%d sRet:%d %s ", __LINE__, sRet, __func__);
+                DRIVERS_TRACE(0,"func-s line:%d sRet:%d %s ", __LINE__, sRet, __func__);
             }
 
-            TRACE(0,"nosig rx result:");
-            TRACE(0,"Pkt Total Received [%d]", base_test_result_bt.pkt_counters);
-            TRACE(0,"Pkt Head Error [%d]", base_test_result_bt.head_errors);
-            TRACE(0,"Pkt Payload Error [%d]", base_test_result_bt.payload_errors);
+            DRIVERS_TRACE(0,"nosig rx result:");
+            DRIVERS_TRACE(0,"Pkt Total Received [%d]", base_test_result_bt.pkt_counters);
+            DRIVERS_TRACE(0,"Pkt Head Error [%d]", base_test_result_bt.head_errors);
+            DRIVERS_TRACE(0,"Pkt Payload Error [%d]", base_test_result_bt.payload_errors);
             per = (1000 - base_test_result_bt.pkt_counters + base_test_result_bt.payload_errors + base_test_result_bt.head_errors) / 10;
             little = (1000 - base_test_result_bt.pkt_counters + base_test_result_bt.payload_errors + base_test_result_bt.head_errors) % 10;
-            TRACE(0,"Per [%d.%d%%]", per, little);
+            DRIVERS_TRACE(0,"Per [%d.%d%%]", per, little);
         }
         else
         {
-            TRACE(0,"nosig rx result: no pkt received");
+            DRIVERS_TRACE(0,"nosig rx result: no pkt received");
         }
     }
 }
@@ -1426,38 +1430,38 @@ void bt_tester_cmd_receive_evt_analyze(const unsigned char *data, unsigned int l
 {
     if(data[0] == 0x04 && data[4] == 0x09 && data[5] == 0x10)
     {
-        TRACE(0,"CMD_RD_ADDR:");
-        DUMP8("0x%02x ",&data[7],6);//04 0e 0a 05 09 10 00 12 34 56 78 90 ab
+        DRIVERS_TRACE(0,"CMD_RD_ADDR:");
+        DRIVERS_DUMP8("0x%02x ",&data[7],6);//04 0e 0a 05 09 10 00 12 34 56 78 90 ab
     }
 
     if(data[0] == 0x04 && data[4] == 0x03 && data[5] == 0x10)
     {
-        TRACE(0,"CMD_RD_BT_LOCAL_FEAT:");
-        DUMP8("0x%02x ",&data[7],8);//04 0e 0c 05 03 10 00 bf ee cd fa db bd 7b 87
+        DRIVERS_TRACE(0,"CMD_RD_BT_LOCAL_FEAT:");
+        DRIVERS_DUMP8("0x%02x ",&data[7],8);//04 0e 0c 05 03 10 00 bf ee cd fa db bd 7b 87
     }
 
     if(data[0] == 0x04 && data[4] == 0x1b && data[5] == 0x0c)
     {
-        uint16_t pscan_interval = (uint16_t)(data[8] << 8) | data[7];
-        uint16_t pscan_window = (uint16_t)(data[10] << 8) | data[9];
-        TRACE(0,"CMD_RD_PSCAN_ACTIVITY: interval=0x%02x,window=0x%02x",pscan_interval,pscan_window);
+        POSSIBLY_UNUSED uint16_t pscan_interval = (uint16_t)(data[8] << 8) | data[7];
+        POSSIBLY_UNUSED uint16_t pscan_window = (uint16_t)(data[10] << 8) | data[9];
+        DRIVERS_TRACE(0,"CMD_RD_PSCAN_ACTIVITY: interval=0x%02x,window=0x%02x",pscan_interval,pscan_window);
         //04 0e 08 05 1b 0c 00 40 00 12 00
     }
 
     if(data[0] == 0x04 && data[4] == 0x1d && data[5] == 0x0c)
     {
-        uint16_t iscan_interval = (uint16_t)(data[8] << 8) | data[7];
-        uint16_t iscan_window = (uint16_t)(data[10] << 8) | data[9];
-        TRACE(0,"CMD_RD_ISCAN_ACTIVITY: interval=0x%02x,window=0x%02x",iscan_interval,iscan_window);
+        POSSIBLY_UNUSED uint16_t iscan_interval = (uint16_t)(data[8] << 8) | data[7];
+        POSSIBLY_UNUSED uint16_t iscan_window = (uint16_t)(data[10] << 8) | data[9];
+        DRIVERS_TRACE(0,"CMD_RD_ISCAN_ACTIVITY: interval=0x%02x,window=0x%02x",iscan_interval,iscan_window);
         //04 0e 08 05 1d 0c 00 40 00 12 00
     }
 
     if(data[0] == 0x04 && data[4] == 0x1f && data[5] == 0x20)
     {
-        uint16_t per = 0;
-        uint16_t num_pkts = (uint16_t)(data[8] << 8) | data[7];
+        POSSIBLY_UNUSED uint16_t per = 0;
+        POSSIBLY_UNUSED uint16_t num_pkts = (uint16_t)(data[8] << 8) | data[7];
         per = 1000 - data[8] * 0x100 + data[7];
-        TRACE(0,"CMD_BLE_TEST_END: num_pkts=0x%x, per=%d",num_pkts,per);//04 0e 06 05 1f 20 00 00 00
+        DRIVERS_TRACE(0,"CMD_BLE_TEST_END: num_pkts=0x%x, per=%d",num_pkts,per);//04 0e 06 05 1f 20 00 00 00
     }
 
     if(data[0] == 0x04 && data[4] == 0x87 && data[5] == 0xfc)
@@ -1493,9 +1497,9 @@ void bt_intersys_oper_wait_bt_response(void)
         }
         uint32_t wait_time = 10*loop_cnt;
         hal_sys_timer_delay_us(wait_time);
-        //BT_DRV_TRACE(0, "cnt=%d, wait time=%d", loop_cnt,wait_time);
+        //DRIVERS_TRACE(0, "cnt=%d, wait time=%d", loop_cnt,wait_time);
     }
-    //BT_DRV_TRACE(0, "%s", __func__);
+    //DRIVERS_TRACE(0, "%s", __func__);
     intersys1_tx_done_flag = true;
 }
 
@@ -1509,7 +1513,7 @@ void bt_intersys_oper_btcore(enum WAKEUP_BT_USER_T user, enum WAKEUP_BT_MSG_T ms
 
     if (intersys1_tx_done_flag == INTERSYS_WAIT_BTC_RESPONSE)
     {
-        BT_DRV_TRACE(0, "%s fail", __func__);
+        DRIVERS_TRACE(0, "%s fail", __func__);
         return;
     }
 
@@ -1525,6 +1529,6 @@ void bt_intersys_oper_btcore(enum WAKEUP_BT_USER_T user, enum WAKEUP_BT_MSG_T ms
 
     intersys1_tx_done_flag = INTERSYS_WAIT_BTC_RESPONSE;
     hal_intersys_send(HAL_INTERSYS_ID_1, HAL_INTERSYS_MSG_HCI, bt_wakeup_send_msg, MCU_WAKEUP_BT_MSG_LEN);
-    //BT_DRV_TRACE(0, "%s user%d,msg=%d", __func__, user, msg);
+    //DRIVERS_TRACE(0, "%s user%d,msg=%d", __func__, user, msg);
 }
 #endif //MCU_WAKEUP_BT_V2

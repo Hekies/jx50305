@@ -2220,7 +2220,7 @@ void norflash_show_calib_result(enum HAL_FLASH_ID_T id)
     if (list == NULL || size == 0) {
         TR_INFO(TR_ATTR_NO_TS | TR_ATTR_NO_ID, "NONE");
     } else {
-        DUMP8("%02X ", list, size);
+        DRIVERS_DUMP8("%02X ", list, size);
 #ifdef FLASH_PROGRAMMER
         send_debug_event(list, size);
 #endif
@@ -2238,7 +2238,7 @@ void norflash_show_calib_result(enum HAL_FLASH_ID_T id)
                     j, (int8_t)calib_dly_matched_idx[id][i][j], (int8_t)calib_dly_matched_cnt[id][i][j]);
             }
         }
-        TRACE_FLUSH();
+        NORM_LOG_FLUSH();
 #endif
 #else
         TR_INFO(TR_ATTR_NO_TS | TR_ATTR_NO_ID, "type=%d idx=%2d cnt=%2d final=%2d",

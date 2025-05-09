@@ -513,7 +513,7 @@ static void svcRtxKernelResume (uint32_t sleep_ticks) {
 
 #if defined(DEBUG_SLEEP) && (DEBUG_SLEEP >= 1)
   if (sleep_clk > 0) {
-    TRACE(7,"[%u/0x%X][%2u/%u] resume: suspend tick:%u, sleep_clk=%u ticks=%u",
+    RTX5_TRACE(7,"[%u/0x%X][%2u/%u] resume: suspend tick:%u, sleep_clk=%u ticks=%u",
       TICKS_TO_MS(hal_sys_timer_get()), hal_sys_timer_get(), tick_cnt_remain, SysTick->VAL, systick_lock_val,
       sleep_clk, sleep_ticks);
   }

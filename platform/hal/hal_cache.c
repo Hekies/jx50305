@@ -731,10 +731,10 @@ void hal_cache_print_stats(void)
 {
     struct HAL_CACHE_MON_DATA_T data;
     uint64_t total;
-    uint32_t r_ppm;
-    uint32_t w_ppm;
+    POSSIBLY_UNUSED uint32_t r_ppm;
+    POSSIBLY_UNUSED uint32_t w_ppm;
 
-    TRACE(0, "CACHE STATS:");
+    HAL_TRACE(0, "CACHE STATS:");
     for (int i = HAL_CACHE_ID_I_CACHE; i < HAL_CACHE_ID_NUM; i++) {
         hal_cache_get_monitor_data(i, &data);
         hal_cache_reset_monitor_data(i);
@@ -750,7 +750,7 @@ void hal_cache_print_stats(void)
         } else {
             w_ppm = 0;
         }
-        TRACE(TR_ATTR_NO_TS, "\t[%2u] r_miss=%3u w_miss=%3u (ppm)", i, r_ppm, w_ppm);
+        HAL_TRACE(TR_ATTR_NO_TS, "\t[%2u] r_miss=%3u w_miss=%3u (ppm)", i, r_ppm, w_ppm);
     }
 }
 
@@ -1096,7 +1096,7 @@ void hal_cachecp_print_stats(void)
     uint32_t r_ppm;
     uint32_t w_ppm;
 
-    TRACE(0, "CACHE-CP STATS:");
+    HAL_TRACE(0, "CACHE-CP STATS:");
     for (int i = HAL_CACHE_ID_I_CACHE; i < HAL_CACHE_ID_NUM; i++) {
         hal_cachecp_get_monitor_data(i, &data);
         hal_cachecp_reset_monitor_data(i);
@@ -1112,7 +1112,7 @@ void hal_cachecp_print_stats(void)
         } else {
             w_ppm = 0;
         }
-        TRACE(TR_ATTR_NO_TS, "\t[%2u] r_miss=%3u w_miss=%3u (ppm)", i, r_ppm, w_ppm);
+        HAL_TRACE(TR_ATTR_NO_TS, "\t[%2u] r_miss=%3u w_miss=%3u (ppm)", i, r_ppm, w_ppm);
     }
 }
 #endif

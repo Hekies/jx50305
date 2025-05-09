@@ -21,3 +21,8 @@ obj-y := rtos_lib.o
 
 subdir-ccflags-y += -Iplatform/cmsis/inc -Iplatform/hal -Iutils/hwtimer_list
 
+ifneq ($(LTO_CFLAGS),)
+KBUILD_CFLAGS := $(filter-out $(LTO_CFLAGS),$(KBUILD_CFLAGS))
+KBUILD_CPPFLAGS := $(filter-out $(LTO_CPPFLAGS),$(KBUILD_CPPFLAGS))
+endif
+

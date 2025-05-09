@@ -347,7 +347,7 @@ int mpc_init(void)
                           MPC_SRAM0_RANGE_LIST,
                           MPC_SRAM0_RANGE_LIST_LEN);
     if (ret != MPC_SIE200_ERR_NONE) {
-        TRACE(0, "%s:%d, sie200 init fail. ret:%d", __FUNCTION__, __LINE__, ret);
+        DRIVERS_TRACE(0, "%s:%d, sie200 init fail. ret:%d", __FUNCTION__, __LINE__, ret);
         return ret;
     }
     mpc_sie200_set_ctrl(&MPC_SRAM0_DEV, 0x10);
@@ -356,7 +356,7 @@ int mpc_init(void)
         ret = mpc_sie200_config_region(&MPC_SRAM0_DEV,
             RAM0_BASE+RAM_S_SIZE+RAM_NSC_SIZE, RAM1_BASE-1, MPC_SIE200_SEC_ATTR_NONSECURE);
         if (ret != MPC_SIE200_ERR_NONE) {
-            TRACE(0, "%s:%d, sie200 config fail. ret:%d", __FUNCTION__, __LINE__, ret);
+            DRIVERS_TRACE(0, "%s:%d, sie200 config fail. ret:%d", __FUNCTION__, __LINE__, ret);
             return ret;
         }
     }
@@ -369,7 +369,7 @@ int mpc_init(void)
                           MPC_SRAM1_RANGE_LIST,
                           MPC_SRAM1_RANGE_LIST_LEN);
     if (ret != MPC_SIE200_ERR_NONE) {
-        TRACE(0, "%s:%d, sie200 init fail. ret:%d", __FUNCTION__, __LINE__, ret);
+        DRIVERS_TRACE(0, "%s:%d, sie200 init fail. ret:%d", __FUNCTION__, __LINE__, ret);
         return ret;
     }
     mpc_sie200_set_ctrl(&MPC_SRAM1_DEV, 0x10);
@@ -377,7 +377,7 @@ int mpc_init(void)
     ret = mpc_sie200_config_region(&MPC_SRAM1_DEV,
         RAM1_BASE, RAM2_BASE - 1, MPC_SIE200_SEC_ATTR_NONSECURE);
     if (ret != MPC_SIE200_ERR_NONE) {
-        TRACE(0, "%s:%d, sie200 config fail. ret:%d", __FUNCTION__, __LINE__, ret);
+        DRIVERS_TRACE(0, "%s:%d, sie200 config fail. ret:%d", __FUNCTION__, __LINE__, ret);
         return ret;
     }
     mpc_sie200_irq_disable(&MPC_SRAM1_DEV);
@@ -389,7 +389,7 @@ int mpc_init(void)
                           MPC_SRAM2_RANGE_LIST,
                           MPC_SRAM2_RANGE_LIST_LEN);
     if (ret != MPC_SIE200_ERR_NONE) {
-        TRACE(0, "%s:%d, sie200 init fail. ret:%d", __FUNCTION__, __LINE__, ret);
+        DRIVERS_TRACE(0, "%s:%d, sie200 init fail. ret:%d", __FUNCTION__, __LINE__, ret);
         return ret;
     }
     mpc_sie200_set_ctrl(&MPC_SRAM2_DEV, 0x10);
@@ -397,7 +397,7 @@ int mpc_init(void)
     ret = mpc_sie200_config_region(&MPC_SRAM2_DEV,
         RAM2_BASE, RAM3_BASE - 1, MPC_SIE200_SEC_ATTR_NONSECURE);
     if (ret != MPC_SIE200_ERR_NONE) {
-        TRACE(0, "%s:%d, sie200 config fail. ret:%d", __FUNCTION__, __LINE__, ret);
+        DRIVERS_TRACE(0, "%s:%d, sie200 config fail. ret:%d", __FUNCTION__, __LINE__, ret);
         return ret;
     }
     mpc_sie200_irq_disable(&MPC_SRAM2_DEV);
@@ -409,7 +409,7 @@ int mpc_init(void)
                           MPC_SRAM3_RANGE_LIST,
                           MPC_SRAM3_RANGE_LIST_LEN);
     if (ret != MPC_SIE200_ERR_NONE) {
-        TRACE(0, "%s:%d, sie200 init fail. ret:%d", __FUNCTION__, __LINE__, ret);
+        DRIVERS_TRACE(0, "%s:%d, sie200 init fail. ret:%d", __FUNCTION__, __LINE__, ret);
         return ret;
     }
     mpc_sie200_set_ctrl(&MPC_SRAM3_DEV, 0x10);
@@ -417,7 +417,7 @@ int mpc_init(void)
     ret = mpc_sie200_config_region(&MPC_SRAM3_DEV,
         RAM3_BASE, RAM4_BASE - 1, MPC_SIE200_SEC_ATTR_NONSECURE);
     if (ret != MPC_SIE200_ERR_NONE) {
-        TRACE(0, "%s:%d, sie200 config fail. ret:%d", __FUNCTION__, __LINE__, ret);
+        DRIVERS_TRACE(0, "%s:%d, sie200 config fail. ret:%d", __FUNCTION__, __LINE__, ret);
         return ret;
     }
     mpc_sie200_irq_disable(&MPC_SRAM3_DEV);
@@ -429,7 +429,7 @@ int mpc_init(void)
                           MPC_SRAM4_RANGE_LIST,
                           MPC_SRAM4_RANGE_LIST_LEN);
     if (ret != MPC_SIE200_ERR_NONE) {
-        TRACE(0, "%s:%d, sie200 init fail. ret:%d", __FUNCTION__, __LINE__, ret);
+        DRIVERS_TRACE(0, "%s:%d, sie200 init fail. ret:%d", __FUNCTION__, __LINE__, ret);
         return ret;
     }
     mpc_sie200_set_ctrl(&MPC_SRAM4_DEV, 0x10);
@@ -437,7 +437,7 @@ int mpc_init(void)
     ret = mpc_sie200_config_region(&MPC_SRAM4_DEV,
         RAM4_BASE, RAM5_BASE - 1, MPC_SIE200_SEC_ATTR_NONSECURE);
     if (ret != MPC_SIE200_ERR_NONE) {
-        TRACE(0, "%s:%d, sie200 config fail. ret:%d", __FUNCTION__, __LINE__, ret);
+        DRIVERS_TRACE(0, "%s:%d, sie200 config fail. ret:%d", __FUNCTION__, __LINE__, ret);
         return ret;
     }
     mpc_sie200_irq_disable(&MPC_SRAM4_DEV);
@@ -449,7 +449,7 @@ int mpc_init(void)
                           MPC_SRAM5_RANGE_LIST,
                           MPC_SRAM5_RANGE_LIST_LEN);
     if (ret != MPC_SIE200_ERR_NONE) {
-        TRACE(0, "%s:%d, sie200 init fail. ret:%d", __FUNCTION__, __LINE__, ret);
+        DRIVERS_TRACE(0, "%s:%d, sie200 init fail. ret:%d", __FUNCTION__, __LINE__, ret);
         return ret;
     }
     mpc_sie200_set_ctrl(&MPC_SRAM5_DEV, 0x10);
@@ -457,7 +457,7 @@ int mpc_init(void)
     ret = mpc_sie200_config_region(&MPC_SRAM5_DEV,
         RAM5_BASE, RAM6_BASE - 1, MPC_SIE200_SEC_ATTR_NONSECURE);
     if (ret != MPC_SIE200_ERR_NONE) {
-        TRACE(0, "%s:%d, sie200 config fail. ret:%d", __FUNCTION__, __LINE__, ret);
+        DRIVERS_TRACE(0, "%s:%d, sie200 config fail. ret:%d", __FUNCTION__, __LINE__, ret);
         return ret;
     }
     mpc_sie200_irq_disable(&MPC_SRAM5_DEV);
@@ -469,7 +469,7 @@ int mpc_init(void)
                           MPC_SRAM6_RANGE_LIST,
                           MPC_SRAM6_RANGE_LIST_LEN);
     if (ret != MPC_SIE200_ERR_NONE) {
-        TRACE(0, "%s:%d, sie200 init fail. ret:%d", __FUNCTION__, __LINE__, ret);
+        DRIVERS_TRACE(0, "%s:%d, sie200 init fail. ret:%d", __FUNCTION__, __LINE__, ret);
         return ret;
     }
     mpc_sie200_set_ctrl(&MPC_SRAM6_DEV, 0x10);
@@ -477,7 +477,7 @@ int mpc_init(void)
     ret = mpc_sie200_config_region(&MPC_SRAM6_DEV,
         RAM6_BASE, RAM6_BASE + RAM6_SIZE - 1, MPC_SIE200_SEC_ATTR_NONSECURE);
     if (ret != MPC_SIE200_ERR_NONE) {
-        TRACE(0, "%s:%d, sie200 config fail. ret:%d", __FUNCTION__, __LINE__, ret);
+        DRIVERS_TRACE(0, "%s:%d, sie200 config fail. ret:%d", __FUNCTION__, __LINE__, ret);
         return ret;
     }
     mpc_sie200_irq_disable(&MPC_SRAM6_DEV);
@@ -489,7 +489,7 @@ int mpc_init(void)
                           MPC_SRAM7_RANGE_LIST,
                           MPC_SRAM7_RANGE_LIST_LEN);
     if (ret != MPC_SIE200_ERR_NONE) {
-        TRACE(0, "%s:%d, sie200 init fail. ret:%d", __FUNCTION__, __LINE__, ret);
+        DRIVERS_TRACE(0, "%s:%d, sie200 init fail. ret:%d", __FUNCTION__, __LINE__, ret);
         return ret;
     }
     mpc_sie200_set_ctrl(&MPC_SRAM7_DEV, 0x10);
@@ -497,7 +497,7 @@ int mpc_init(void)
     ret = mpc_sie200_config_region(&MPC_SRAM7_DEV,
         RAM7_BASE, RAM7_BASE + RAM7_SIZE - 1, MPC_SIE200_SEC_ATTR_NONSECURE);
     if (ret != MPC_SIE200_ERR_NONE) {
-        TRACE(0, "%s:%d, sie200 config fail. ret:%d", __FUNCTION__, __LINE__, ret);
+        DRIVERS_TRACE(0, "%s:%d, sie200 config fail. ret:%d", __FUNCTION__, __LINE__, ret);
         return ret;
     }
     mpc_sie200_irq_disable(&MPC_SRAM7_DEV);
@@ -510,7 +510,7 @@ int mpc_init(void)
                           MPC_PSRAM_RANGE_LIST,
                           MPC_PSRAM_RANGE_LIST_LEN);
     if (ret != MPC_SIE200_ERR_NONE) {
-        TRACE(0, "%s:%d, sie200 init fail. ret:%d", __FUNCTION__, __LINE__, ret);
+        DRIVERS_TRACE(0, "%s:%d, sie200 init fail. ret:%d", __FUNCTION__, __LINE__, ret);
         return ret;
     }
     mpc_sie200_set_ctrl(&MPC_PSRAM_DEV, 0x10);
@@ -518,7 +518,7 @@ int mpc_init(void)
         PSRAM_BASE,
         PSRAM_BASE + PSRAM_SIZE - 1, MPC_SIE200_SEC_ATTR_NONSECURE);
     if (ret != MPC_SIE200_ERR_NONE) {
-        TRACE(0, "%s:%d, sie200 config fail. ret:%d", __FUNCTION__, __LINE__, ret);
+        DRIVERS_TRACE(0, "%s:%d, sie200 config fail. ret:%d", __FUNCTION__, __LINE__, ret);
         return ret;
     }
 
@@ -526,7 +526,7 @@ int mpc_init(void)
         PSRAM_MPC_ALIGNED_SIZE(DCACHE_CTRL_BASE), PSRAM_MPC_ALIGNED_SIZE(DCACHE_CTRL_BASE) + PSRAM_MPC_BLOCK_SIZE - 1,
         MPC_SIE200_SEC_ATTR_NONSECURE);
     if (ret != MPC_SIE200_ERR_NONE) {
-        TRACE(0, "%s:%d, sie200 config fail. ret:%d", __FUNCTION__, __LINE__, ret);
+        DRIVERS_TRACE(0, "%s:%d, sie200 config fail. ret:%d", __FUNCTION__, __LINE__, ret);
         return ret;
     }
     mpc_sie200_irq_disable(&MPC_PSRAM_DEV);
@@ -538,7 +538,7 @@ int mpc_init(void)
                           MPC_FLASH_RANGE_LIST,
                           MPC_FLASH_RANGE_LIST_LEN);
     if (ret != MPC_SIE200_ERR_NONE) {
-        TRACE(0, "%s:%d, sie200 init fail. ret:%d", __FUNCTION__, __LINE__, ret);
+        DRIVERS_TRACE(0, "%s:%d, sie200 init fail. ret:%d", __FUNCTION__, __LINE__, ret);
         return ret;
     }
     mpc_sie200_set_ctrl(&MPC_FLASH0_DEV, 0x10);
@@ -547,21 +547,21 @@ int mpc_init(void)
         FLASH_BASE + FLASH_S_SIZE,
         FLASH_BASE + FLASH_SIZE - 1, MPC_SIE200_SEC_ATTR_NONSECURE);
     if (ret != MPC_SIE200_ERR_NONE) {
-        TRACE(0, "%s:%d, sie200 config fail. ret:%d", __FUNCTION__, __LINE__, ret);
+        DRIVERS_TRACE(0, "%s:%d, sie200 config fail. ret:%d", __FUNCTION__, __LINE__, ret);
         return ret;
     }
     ret = mpc_sie200_config_region(&MPC_FLASH0_DEV,
         FLASH_MPC_ALIGNED_SIZE(ICACHE_CTRL_BASE), FLASH_MPC_ALIGNED_SIZE(ICACHE_CTRL_BASE) + FLASH_MPC_BLOCK_SIZE - 1,
         MPC_SIE200_SEC_ATTR_NONSECURE);
     if (ret != MPC_SIE200_ERR_NONE) {
-        TRACE(0, "%s:%d, sie200 config fail. ret:%d", __FUNCTION__, __LINE__, ret);
+        DRIVERS_TRACE(0, "%s:%d, sie200 config fail. ret:%d", __FUNCTION__, __LINE__, ret);
         return ret;
     }
     mpc_sie200_irq_disable(&MPC_FLASH0_DEV);
     mpc_sie200_lock_down(&MPC_FLASH0_DEV);
     hal_sec_cfg_nonsec_bypass(false);
 
-    TRACE(0, "MPC init successfully");
+    DRIVERS_TRACE(0, "MPC init successfully");
     return 0;
 }
 

@@ -48,7 +48,7 @@ uint8_t bes_bt_me_count_mobile_link(void);
 void bes_bt_a2dp_report_speak_gain(void);
 void bes_bt_a2dp_key_handler(uint8_t a2dp_key);
 void bes_bt_hfp_report_speak_gain(void);
-
+void app_bt_register_tws_txrx_handler(void (*cb)(void));
 #ifdef __cplusplus
 }
 #endif

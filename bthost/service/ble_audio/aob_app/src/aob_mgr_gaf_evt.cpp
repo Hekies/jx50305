@@ -53,7 +53,7 @@
 #include "app_ble.h"
 #include "app_bap_bc_assist_msg.h"
 
-#if (BLE_AHP_SERVER_SUPPORT)
+#if (BLE_SHP_SERVER_SUPPORT)
 #include "gaf_non_codec_stream.h"
 #endif
 
@@ -66,7 +66,7 @@
 void aob_uc_test_get_iso_quality_report(void const *param)
 {
     uint8_t ase_lid = aob_media_get_cur_streaming_ase_lid(0, AOB_MGR_DIRECTION_SINK);
-    TRACE(2, "%s %04X", __func__, GET_CURRENT_MS());
+    DEBUG_INFO(2, "%s %04X", __func__, GET_CURRENT_MS());
     aob_media_read_iso_link_quality(ase_lid);
 }
 
@@ -95,6 +95,7 @@ static csip_event_handler_t aob_mgr_csip_evt_handler = {NULL,};
 static dts_coc_event_handler_t aob_mgr_dts_coc_evt_handler = {NULL,};
 static cis_conn_evt_handler_t aob_mgr_cis_conn_evt_handler = {NULL,};
 static pacs_event_handler_t aob_mgr_pacs_event_handler = {NULL,};
+static tmap_event_handler_t aob_mgr_tmap_event_handler = {NULL,};
 
 /****************************function defination****************************/
 static void aob_mgr_ble_audio_connected_report(uint8_t con_lid)
@@ -206,7 +207,7 @@ static void aob_mgr_gaf_ascs_cis_stream_started_ind(void *event)
     LOG_I("[%d]%s ase_lid:%d direction:%d", ascs_cis_stream_started->con_lid, __func__,
           ascs_cis_stream_started->ase_lid, ascs_cis_stream_started->direction);
 
-#if (BLE_AHP_SERVER_SUPPORT)
+#if (BLE_SHP_SERVER_SUPPORT)
     app_bap_ascs_ase_t *p_ase_info = app_bap_uc_srv_get_ase_info(ascs_cis_stream_started->ase_lid);
     // Fetch intv and fmt ltv
     app_gaf_bap_ht_cfg_intv_ltv_t *p_ht_intv =
@@ -303,7 +304,7 @@ static void aob_mgr_gaf_ascs_cis_stream_stopped_ind(void *event)
     LOG_I("%s ase lid %d direction %d", __func__,
           ascs_cis_stream_stopped->ase_lid, ascs_cis_stream_stopped->direction);
 
-#if (BLE_AHP_SERVER_SUPPORT)
+#if (BLE_SHP_SERVER_SUPPORT)
     app_bap_ascs_ase_t *p_ase_info = app_bap_uc_srv_get_ase_info(ascs_cis_stream_stopped->ase_lid);
 
     // Fetch intv and fmt ltv
@@ -1285,11 +1286,11 @@ static void aob_mgr_gaf_mcc_set_cfg_cmp_ind(void *event)
 {
     app_gaf_acc_mcc_cmp_evt_t *mcc_set_cfg = (app_gaf_acc_mcc_cmp_evt_t *)event;
     LOG_I("app_gaf event handle: %04x, %s", APP_GAF_MCC_SET_CFG_CMP_IND, __func__);
-    // Set cfg failed due to unexpected reason except "peer not support"
-    if (mcc_set_cfg->status != BT_STS_SUCCESS)
+
+    if (aob_mgr_media_evt_handler.media_mcc_set_cfg_cmp_cb)
     {
-        // means service is disconnected, need to restart
-        aob_conn_clr_gatt_cache_restore_state(mcc_set_cfg->con_lid, GATT_C_MCS_POS);
+        aob_mgr_media_evt_handler.media_mcc_set_cfg_cmp_cb(mcc_set_cfg->con_lid, mcc_set_cfg->media_lid,
+                                                           mcc_set_cfg->u.char_type, mcc_set_cfg->result);
     }
 }
 
@@ -1926,6 +1927,25 @@ const aob_app_gaf_evt_cb_t aob_mgr_gaf_dts_evt_cb_list[] =
     {APP_DTS_COC_SEND_IND,               aob_mgr_gaf_dts_coc_send_ind},
 };
 
+static void aob_mgr_gaf_tmap_role_value_ind(void *event)
+{
+    app_gaf_tmap_role_evt_t *p_role_evt = (app_gaf_tmap_role_evt_t *)event;
+
+    LOG_D("app_gaf event handle: %04x, %s", APP_TMAP_ROLE_READ_CMP_IND, __func__);
+
+    if (NULL != aob_mgr_tmap_event_handler.tmap_role_value_read_cmp_cb)
+    {
+        aob_mgr_tmap_event_handler.tmap_role_value_read_cmp_cb(p_role_evt->con_lid,
+                                                               p_role_evt->status, p_role_evt->role_bf);
+    }
+}
+
+const aob_app_gaf_evt_cb_t aob_mgr_gaf_tmap_evt_cb_list[] =
+{
+    // TMAP event callback function
+    {APP_TMAP_ROLE_READ_CMP_IND,            aob_mgr_gaf_tmap_role_value_ind},
+};
+
 void aob_mgr_gaf_evt_handle(uint16_t id, void *event_id)
 {
     uint8_t module_id = (uint8_t)GAF_ID_GET(id);
@@ -2031,6 +2051,11 @@ void aob_mgr_gaf_evt_handle(uint16_t id, void *event_id)
             evt_cb = (aob_app_gaf_evt_cb_t *)&aob_mgr_gaf_dts_evt_cb_list[0];
         }
         break;
+        case APP_GAF_TMAP_MODULE:
+        {
+            evt_cb = (aob_app_gaf_evt_cb_t *)&aob_mgr_gaf_tmap_evt_cb_list[0];
+        }
+        break;
 
         default:
             break;
@@ -2100,6 +2125,11 @@ void aob_mgr_cis_conn_evt_handler_t_register(cis_conn_evt_handler_t *handlerBund
 void aob_mgr_pacs_evt_handler_t_register(pacs_event_handler_t *handlerBundle)
 {
     memcpy(&aob_mgr_pacs_event_handler, handlerBundle, sizeof(pacs_event_handler_t));
+}
+
+void aob_mgr_tmap_evt_handler_register(tmap_event_handler_t *handlerBundle)
+{
+    memcpy(&aob_mgr_tmap_event_handler, handlerBundle, sizeof(tmap_event_handler_t));
 }
 
 void aob_mgr_gaf_evt_init(void)

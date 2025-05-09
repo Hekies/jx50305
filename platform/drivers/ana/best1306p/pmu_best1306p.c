@@ -110,6 +110,7 @@
 #define PMU_DCDC_DIG_0_9V               0x13C
 #define PMU_DCDC_DIG_0_85V              0x123
 #define PMU_DCDC_DIG_0_8V               0x10A
+#define PMU_DCDC_DIG_0_78V              0x100
 #define PMU_DCDC_DIG_0_75V              0xF1
 #define PMU_DCDC_DIG_0_725V             0xE5
 #define PMU_DCDC_DIG_0_7V               0xD8
@@ -230,6 +231,12 @@
 #define PMU_EFUSE_VCORE_THRESHOLD_SHIFT         12
 #define PMU_EFUSE_VCORE_THRESHOLD_MASK          (0x7 << PMU_EFUSE_VCORE_THRESHOLD_SHIFT)
 #define PMU_EFUSE_VCORE_THRESHOLD(n)            BITFIELD_VAL(PMU_EFUSE_VCORE_THRESHOLD, n)
+#define PMU_EFUSE_VCORE_THRESHOLD_BIT_0         (1 << 15)
+
+// PMU_EFUSE_PAGE_SW_CFG
+#define PMU_EFUSE_VHPPA_IS_GAIN_BIT_1_0_SHIFT   12
+#define PMU_EFUSE_VHPPA_IS_GAIN_BIT_1_0_MASK    (0x3 << PMU_EFUSE_VHPPA_IS_GAIN_BIT_1_0_SHIFT)
+#define PMU_EFUSE_VHPPA_IS_GAIN_BIT_1_0(n)      BITFIELD_VAL(PMU_EFUSE_VHPPA_IS_GAIN_BIT_1_0, n)
 
 // PMU_EFUSE_PAGE_EXT_GPADC_LV
 #define PMU_EFUSE_PAGE_EXT_GPADC_LV_OFFSET_SHIFT 0
@@ -239,6 +246,7 @@
 #define PMU_EFUSE_VHPPA_THRESHOLD_SHIFT          12
 #define PMU_EFUSE_VHPPA_THRESHOLD_MASK           (0x7 << PMU_EFUSE_VHPPA_THRESHOLD_SHIFT)
 #define PMU_EFUSE_VHPPA_THRESHOLD(n)             BITFIELD_VAL(PMU_EFUSE_VHPPA_THRESHOLD, n)
+#define PMU_EFUSE_VHPPA_THRESHOLD_BIT_0          (1 << 15)
 
 // PMU_EFUSE_PAGE_EXT_GPADC_HV
 #define PMU_EFUSE_PAGE_EXT_GPADC_HV_OFFSET_SHIFT 0
@@ -275,8 +283,6 @@
 #define PMU_EFUSE_PACKAGE_TYPE_SHIFT            14
 #define PMU_EFUSE_PACKAGE_TYPE_MASK             (0x3 << PMU_EFUSE_PACKAGE_TYPE_SHIFT)
 #define PMU_EFUSE_PACKAGE_TYPE(n)               BITFIELD_VAL(PMU_EFUSE_PACKAGE_TYPE, n)
-
-#define PMU_EFUSE_PACKAGE_SOUND_BOX             1
 
 // REG_CP_WAFER_CTX_ID
 #define PMU_EFUSE_CP_WAFER_CTX_ID_SHIFT         0
@@ -605,6 +611,8 @@ static bool pmu_sys_ctrl_work = false;
 #ifdef RC_CLK_ENABLE
 static enum PMU_CLK_SEL_RC_USER_T rc_clk_user_map = 0;
 #endif
+
+static enum PMU_PACKAGE_TYPE_T pmu_pkg_type = PMU_PACKAGE_TYPE_IHC_V0;
 
 #if defined(PMU_INIT) || (!defined(FPGA) && !defined(PROGRAMMER))
 static void pmu_hppa_set_volt(uint16_t volt);
@@ -1081,7 +1089,7 @@ static POSSIBLY_UNUSED void pmu_get_dcdc_calib_value(void)
 
     intf_calib_en = !!(val & PMU_EFUSE_VBG_PMU_INTF_CALIB_ENABLE);
 
-    TRACE(0, "%s: intf_calib_en:%d", __func__, intf_calib_en);
+    DRIVERS_TRACE(0, "%s: intf_calib_en:%d", __func__, intf_calib_en);
 #endif
 
     if (intf_calib_en) {
@@ -1278,6 +1286,42 @@ void bbpll_codec_clock_enable(bool en)
     rf_write(RF_REG_537, val);
 }
 
+__STATIC_FORCEINLINE void bbpll_set_spd(uint32_t spd)
+{
+    uint16_t val;
+
+    rf_read(RF_REG_535, &val);
+    val = SET_BITFIELD(val, REG_LP_BBPLL_VCO_SPD, spd);
+    rf_write(RF_REG_535, val);
+}
+
+__STATIC_FORCEINLINE uint16_t bbpll_get_spd(uint64_t PLL_cfg_val)
+{
+    uint16_t bbpll_spd_val = 0x4;
+    bool found = true;
+
+    if (0x179DB22D <= PLL_cfg_val && PLL_cfg_val <= 0x18624DD3) {
+        // 288M ± 1.6%
+        bbpll_spd_val = 0x1;
+    } else if (0x1D9A1CAC <= PLL_cfg_val && PLL_cfg_val <= 0x214624DD) {
+        // 361M - 1.6% ~ 393M + 1.6%
+        bbpll_spd_val = 0x4;
+    } else {
+        found = false;
+    }
+
+    if (!found) {
+        uint32_t freq_mhz, crystal;
+
+        crystal = hal_cmu_get_crystal_freq();
+        freq_mhz = ((PLL_cfg_val * crystal - crystal / 2) / (1 << 25)  + (1000000 / 2)) / 1000000;
+
+        ASSERT(0, "[%s] freq_mhz:%d is not verified by FT", __func__, freq_mhz);
+    }
+
+    return bbpll_spd_val;
+}
+
 void BOOT_TEXT_FLASH_LOC bbpll_pll_update(uint64_t pll_cfg_val, bool calib)
 {
     uint16_t v[3];
@@ -1299,6 +1343,9 @@ void BOOT_TEXT_FLASH_LOC bbpll_pll_update(uint64_t pll_cfg_val, bool calib)
     rf_read(RF_REG_52D, &val);
     val |= REG_LP_BBPLL_FREQ_EN_COMB;
     rf_write(RF_REG_52D, val);
+
+    val = bbpll_get_spd(pll_cfg_val);
+    bbpll_set_spd(val);
 }
 
 void bbpll_set_codec_div(uint32_t div)
@@ -1308,15 +1355,6 @@ void bbpll_set_codec_div(uint32_t div)
     rf_read(RF_REG_537, &val);
     val = SET_BITFIELD(val, REG_LP_BBPLL_DIVN_AD, div);
     rf_write(RF_REG_537, val);
-}
-
-static void bbpll_set_spd(uint32_t spd)
-{
-    uint16_t val;
-
-    rf_read(RF_REG_535, &val);
-    val = SET_BITFIELD(val, REG_LP_BBPLL_VCO_SPD, spd);
-    rf_write(RF_REG_535, val);
 }
 
 static void POSSIBLY_UNUSED bbpll_auto_calib_spd(uint32_t codec_freq, uint32_t div)
@@ -1355,8 +1393,8 @@ static void POSSIBLY_UNUSED bbpll_auto_calib_spd(uint32_t codec_freq, uint32_t d
     pmu_sys_freq_config(HAL_CMU_FREQ_208M);
 
     analog_aud_freq_pll_config(codec_freq, div);
-    TRACE(0,"codec_freq = %d, div = %d", codec_freq, div);
-    TRACE(0,"f_med = %d, deviation = %f", f_med, (double)deviation);
+    DRIVERS_TRACE(0,"codec_freq = %d, div = %d", codec_freq, div);
+    DRIVERS_TRACE(0,"f_med = %d, deviation = %f", f_med, (double)deviation);
     hal_cmu_force_sys_pll_div(sys_freq_div);
 
     for (k = 0; k < 8; k++) {
@@ -1380,7 +1418,7 @@ static void POSSIBLY_UNUSED bbpll_auto_calib_spd(uint32_t codec_freq, uint32_t d
                 cur_cnt = 0;
             }
         }
-        TRACE(0, "[%c%2u] f=%u min=%u max=%u", cur_cnt ? '+' : '-', k, f, f_min, f_max);
+        DRIVERS_TRACE(0, "[%c%2u] f=%u min=%u max=%u", cur_cnt ? '+' : '-', k, f, f_min, f_max);
     }
 
     if (cur_cnt) {
@@ -1392,10 +1430,10 @@ static void POSSIBLY_UNUSED bbpll_auto_calib_spd(uint32_t codec_freq, uint32_t d
     if (valid_cnt) {
         valid_start = valid_end + 1 - valid_cnt;
         sel = (valid_start + valid_end) / 2;
-        TRACE(0, "Valid spd=[%2u, %2u] cnt=%2u sel=%2u", valid_start, valid_end, valid_cnt, sel);
+        DRIVERS_TRACE(0, "Valid spd=[%2u, %2u] cnt=%2u sel=%2u", valid_start, valid_end, valid_cnt, sel);
     } else {
         sel = 0x0;
-        TRACE(0, "BAD: no valid spd");
+        DRIVERS_TRACE(0, "BAD: no valid spd");
     }
     bbpll_set_spd(sel);
     // Restore the sys freq
@@ -1420,6 +1458,14 @@ void BOOT_TEXT_FLASH_LOC pmu_rc_2m_enable(void)
 {
 }
 
+#define CRYSTAL                     (24000000)
+#ifdef  BBPLL_MHZ
+#define BBPLL_FREQ                  (BBPLL_MHZ * 1000000)
+#else
+#define CODEC_FREQ                  (48000 * 512)
+#define PLL_DIV                     (16)
+#define BBPLL_FREQ                  (CODEC_FREQ * PLL_DIV)
+#endif
 void BOOT_TEXT_FLASH_LOC pmu_rf_ana_init(void)
 {
 #if defined(PMU_FULL_INIT) || (!defined(FPGA) && !defined(PROGRAMMER) && !defined(PMU_ALREADY_INIT))
@@ -1496,6 +1542,13 @@ void BOOT_TEXT_FLASH_LOC pmu_rf_ana_init(void)
     rf_read(RF_REG_524, &val);
     val = SET_BITFIELD(val, REG_XTAL_MDLL_CAL_WAIT_TIME, 0x10);
     rf_write(RF_REG_524, val);
+
+#if !defined(OSC_26M_X4_AUD2BB) || (defined(PSRAM_ENABLE) && (PSRAM_SPEED == 200))
+    uint64_t PLL_cfg_val;
+
+    PLL_cfg_val = ((uint64_t)PMU_RF_BBPLL_FREQWORD_SHIFT * BBPLL_FREQ + CRYSTAL / 2) / CRYSTAL;
+    bbpll_pll_update(PLL_cfg_val, true);
+#endif
 #endif
 }
 
@@ -2241,7 +2294,7 @@ static void BOOT_TEXT_SRAM_LOC pmu_dig_get_target_volt(uint16_t *dcdc)
         dcdc_volt = PMU_DCDC_DIG_0_8V;
     } else {
         // Common cases
-        dcdc_volt = PMU_DCDC_DIG_0_75V;
+        dcdc_volt = PMU_DCDC_DIG_0_78V;
     }
 
 #ifdef PMU_VCORE_RISE_MV
@@ -2522,22 +2575,22 @@ static void pmu_reg_val_print(void)
 {
     uint16_t val;
 
-    TRACE(0, "%s start", __func__);
+    DRIVERS_TRACE(0, "%s start", __func__);
     for (uint16_t reg = 0x00; reg <= 0xFE; reg++) {
         pmu_read(reg, &val);
-        TRACE_IMM(0, "reg=val 0x%04X=0x%04X", reg, val);
+        DRIVERS_TRACE_IMM(0, "reg=val 0x%04X=0x%04X", reg, val);
     }
 
     for (uint16_t reg = 0x10A; reg <= 0x158; reg++) {
         pmu_read(reg, &val);
-        TRACE_IMM(0, "reg=val 0x%04X=0x%04X", reg, val);
+        DRIVERS_TRACE_IMM(0, "reg=val 0x%04X=0x%04X", reg, val);
     }
 
     for (uint16_t reg = PMU_EFUSE_PAGE_SECURITY; reg <= PMU_EFUSE_PAGE_RESERVED_0X1F; reg++) {
         pmu_get_efuse(reg, &val);
-        TRACE_IMM(0, "efuse=val 0x%04X=0x%04X", reg, val);
+        DRIVERS_TRACE_IMM(0, "efuse=val 0x%04X=0x%04X", reg, val);
     }
-    TRACE(0, "%s done", __func__);
+    DRIVERS_TRACE(0, "%s done", __func__);
 }
 #endif
 
@@ -2551,7 +2604,7 @@ static void pmu_vmin_search_enable(void)
     uint16_t val;
     int8_t vmin_offset;
 
-    TRACE(0, "%s reg_addr=0x%x", __func__, PMU_VMIN_SET_REG_ADDR);
+    DRIVERS_TRACE(0, "%s reg_addr=0x%x", __func__, PMU_VMIN_SET_REG_ADDR);
 
     pmu_write(PMU_VMIN_SET_REG_ADDR, 0);
 
@@ -2570,7 +2623,7 @@ static void pmu_vmin_search_enable(void)
 
     pmu_dcdc_dig_comp += vmin_offset;
 
-    TRACE(0, "%s vmin_offset%d pmu_dcdc_dig_comp=%d", __func__, vmin_offset, pmu_dcdc_dig_comp);
+    DRIVERS_TRACE(0, "%s vmin_offset%d pmu_dcdc_dig_comp=%d", __func__, vmin_offset, pmu_dcdc_dig_comp);
 }
 #endif
 
@@ -2688,22 +2741,26 @@ int BOOT_TEXT_FLASH_LOC pmu_open(void)
     ASSERT(vhppa_mv == 1400 || vhppa_mv == 1450 || vhppa_mv == 1500 || vhppa_mv == 1550 || vhppa_mv == 1600 || vhppa_mv == 1650 ||
         vhppa_mv == 1700 || vhppa_mv == 1750 || vhppa_mv == 1800 || vhppa_mv == 1900,
         "Invalid vhppa cfg: vhppa_mv=%u", vhppa_mv);
-    TRACE(0, "%s vcodec_mv:%d vhppa_mv:%d", __func__, vcodec_mv, vhppa_mv);
+    DRIVERS_TRACE(0, "%s vcodec_mv:%d vhppa_mv:%d", __func__, vcodec_mv, vhppa_mv);
 
 #if !defined(ROM_BUILD) && defined(PMU_EFUSE_INIT_IN_BOOT)
     pmu_efuse_init();
 #endif
 
+    pmu_get_efuse(PMU_EFUSE_PAGE_CP_WAFER_XY_CTX, &val);
+    pmu_pkg_type = GET_BITFIELD(val, PMU_EFUSE_PACKAGE_TYPE);
+    DRIVERS_TRACE(0, "%s pmu_pkg_type:%d", __func__, pmu_pkg_type);
+
 #ifdef PMU_WAFER_PRINT
     pmu_get_efuse(REG_CP_WAFER_CTX_ID, &val);
-    TRACE(0, "wafer_ctx_print: wafer_ID=%d", GET_BITFIELD(val, PMU_EFUSE_CP_WAFER_CTX_ID));
+    DRIVERS_TRACE(0, "wafer_ctx_print: wafer_ID=%d", GET_BITFIELD(val, PMU_EFUSE_CP_WAFER_CTX_ID));
 
     pmu_get_efuse(REG_CP_WAFER_CTX_XY, &val);
-    TRACE(0, "wafer_ctx_print: wafer_X=%d, wafer_Y=%d",
+    DRIVERS_TRACE(0, "wafer_ctx_print: wafer_X=%d, wafer_Y=%d",
         GET_BITFIELD(val, PMU_EFUSE_CP_WAFER_CTX_X), GET_BITFIELD(val, PMU_EFUSE_CP_WAFER_CTX_Y));
 #endif
 
-    TRACE(0, "%s boot_cause=0x%04X first_pwron:%d", __func__, pmu_boot_reason, pmu_boot_first_pwr_up);
+    DRIVERS_TRACE(0, "%s boot_cause=0x%04X first_pwron:%d", __func__, pmu_boot_reason, pmu_boot_first_pwr_up);
 
     // Disable and clear all PMU irqs by default
     pmu_write(PMU_REG_INT_MASK, 0);
@@ -2746,12 +2803,12 @@ int BOOT_TEXT_FLASH_LOC pmu_open(void)
 
 #if defined(PMU_DCDC_CALIB) && !defined(PMU_ALREADY_INIT)
     pmu_get_dcdc_calib_value();
-    TRACE(0, "dcdc_cal: normal=lp vcore=%d vana=%d vcodec=%d", pmu_dcdc_dig_comp, pmu_dcdc_ana_comp, pmu_dcdc_hppa_comp);
+    DRIVERS_TRACE(0, "dcdc_cal: normal=lp vcore=%d vana=%d vcodec=%d", pmu_dcdc_dig_comp, pmu_dcdc_ana_comp, pmu_dcdc_hppa_comp);
 #endif
 
 #if defined(PMU_LDO_VCORE_CALIB) && !defined(PMU_ALREADY_INIT)
     pmu_get_ldo_dig_calib_value();
-    TRACE(0, "ldo_cal: normal=lp vusb=%d", pmu_ldo_usb_comp);
+    DRIVERS_TRACE(0, "ldo_cal: normal=lp vusb=%d", pmu_ldo_usb_comp);
 #endif
 
 #ifdef PMU_VMIN_SEARCH
@@ -2775,7 +2832,7 @@ int BOOT_TEXT_FLASH_LOC pmu_open(void)
     val &= ~REG_BUCK_VCORE_PWR_OR_SEL;
     pmu_write(PMU_REG_BUCK_VCORE_CFG_15B, val);
 
-    uint16_t val_burst_threshold_calib;
+    uint16_t val_burst_threshold_calib, vtemp;
 
     pmu_get_efuse(PMU_EFUSE_PAGE_BATTER_LV, &val);
     val_burst_threshold_calib = GET_BITFIELD(val, PMU_EFUSE_VANA_THRESHOLD);
@@ -2788,8 +2845,10 @@ int BOOT_TEXT_FLASH_LOC pmu_open(void)
 
     pmu_get_efuse(PMU_EFUSE_PAGE_BATTER_HV, &val);
     val_burst_threshold_calib = GET_BITFIELD(val, PMU_EFUSE_VCORE_THRESHOLD);
-    if (val_burst_threshold_calib) {
-        val_burst_threshold_calib = (1 << 4) | (val_burst_threshold_calib << 1);
+    vtemp = !!(val & PMU_EFUSE_VCORE_THRESHOLD_BIT_0);
+
+    if (val_burst_threshold_calib || vtemp) {
+        val_burst_threshold_calib = (1 << 4) | (val_burst_threshold_calib << 1) | (vtemp << 0);
         pmu_read(PMU_REG_BUCK_CORE_CFG_C7, &val);
         val = SET_BITFIELD(val, REG_BUCK_VCORE_BURST_THRESHOLD, val_burst_threshold_calib);
         pmu_write(PMU_REG_BUCK_CORE_CFG_C7, val);
@@ -2797,11 +2856,31 @@ int BOOT_TEXT_FLASH_LOC pmu_open(void)
 
     pmu_get_efuse(PMU_EFUSE_PAGE_EXT_GPADC_LV, &val);
     val_burst_threshold_calib = GET_BITFIELD(val, PMU_EFUSE_VHPPA_THRESHOLD);
-    if (val_burst_threshold_calib) {
-        val_burst_threshold_calib = (1 << 4) | (val_burst_threshold_calib << 1) | (1 << 0);
+    vtemp = !!(val & PMU_EFUSE_VHPPA_THRESHOLD_BIT_0);
+
+    if (val_burst_threshold_calib || vtemp) {
+        val_burst_threshold_calib = (1 << 4) | (val_burst_threshold_calib << 1) | (vtemp << 0);
         pmu_read(PMU_REG_BUCK_HPPA_FREQ_CFG, &val);
         val = SET_BITFIELD(val, REG_BUCK_VHPPA_BURST_THRESHOLD, val_burst_threshold_calib);
         pmu_write(PMU_REG_BUCK_HPPA_FREQ_CFG, val);
+    }
+
+    pmu_get_efuse(PMU_EFUSE_PAGE_SW_CFG, &val);
+    vtemp = GET_BITFIELD(val, PMU_EFUSE_VHPPA_IS_GAIN_BIT_1_0);
+    if (vtemp) {
+        vtemp |= (1 << 2);
+
+        pmu_read(PMU_REG_BUCK_VHPPA_CFG_144, &val);
+        val = SET_BITFIELD(val, REG_BUCK_VHPPA_IS_GAIN_NORMAL, vtemp);
+        pmu_write(PMU_REG_BUCK_VHPPA_CFG_144, val);
+
+        pmu_read(PMU_REG_BUCK_VHPPA_LP_CFG_145, &val);
+        val = SET_BITFIELD(val, REG_BUCK_VHPPA_IS_GAIN_DSLEEP, vtemp);
+        pmu_write(PMU_REG_BUCK_VHPPA_LP_CFG_145, val);
+
+        pmu_read(PMU_REG_BUCK_VHPPA_RC_CFG_146, &val);
+        val = SET_BITFIELD(val, REG_BUCK_VHPPA_IS_GAIN_RC, vtemp);
+        pmu_write(PMU_REG_BUCK_VHPPA_RC_CFG_146, val);
     }
 
     // Disable buck ulp mode by default
@@ -2829,31 +2908,53 @@ int BOOT_TEXT_FLASH_LOC pmu_open(void)
     val &= ~REG_BUCK_VHPPA_ULP_MODE_RC;
     pmu_write(PMU_REG_BUCK_VHPPA_RC_CFG_146, val);
 
-#ifndef PMU_DCDC_PWM
     pmu_read(PMU_REG_BUCK_VHPPA_CFG, &val);
+#ifdef PMU_DCDC_PWM
+    val &= ~REG_BUCK_VHPPA_BURST_MODE_SEL_NORMAL;
+#else
     val |= REG_BUCK_VHPPA_BURST_MODE_SEL_NORMAL;
+#endif
     pmu_write(PMU_REG_BUCK_VHPPA_CFG, val);
 
     pmu_read(PMU_REG_BUCK_VANA_CFG, &val);
+#ifdef PMU_DCDC_PWM
+    val &= ~REG_BUCK_VANA_BURST_MODE_SEL_NORMAL;
+#else
     val |= REG_BUCK_VANA_BURST_MODE_SEL_NORMAL;
+#endif
     pmu_write(PMU_REG_BUCK_VANA_CFG, val);
 
     pmu_read(PMU_REG_BUCK_VCORE_CFG, &val);
+#ifdef PMU_DCDC_PWM
+    val &= ~REG_BUCK_VCORE_BURST_MODE_SEL_NORMAL;
+#else
     val |= REG_BUCK_VCORE_BURST_MODE_SEL_NORMAL;
+#endif
     pmu_write(PMU_REG_BUCK_VCORE_CFG, val);
 
     pmu_read(PMU_REG_BUCK_VHPPA_RC_CFG, &val);
+#ifdef PMU_DCDC_PWM
     val &= ~REG_BUCK_VHPPA_BURST_MODE_SEL_RC;
+#else
+    val |= REG_BUCK_VHPPA_BURST_MODE_SEL_RC;
+#endif
     pmu_write(PMU_REG_BUCK_VHPPA_RC_CFG, val);
 
     pmu_read(PMU_REG_BUCK_VANA_RC_CFG, &val);
+#ifdef PMU_DCDC_PWM
     val &= ~REG_BUCK_VANA_BURST_MODE_SEL_RC;
+#else
+    val |= REG_BUCK_VANA_BURST_MODE_SEL_RC;
+#endif
     pmu_write(PMU_REG_BUCK_VANA_RC_CFG, val);
 
     pmu_read(PMU_REG_BUCK_VCORE_RC_CFG, &val);
+#ifdef PMU_DCDC_PWM
     val &= ~REG_BUCK_VCORE_BURST_MODE_SEL_RC;
-    pmu_write(PMU_REG_BUCK_VCORE_RC_CFG, val);
+#else
+    val |= REG_BUCK_VCORE_BURST_MODE_SEL_RC;
 #endif
+    pmu_write(PMU_REG_BUCK_VCORE_RC_CFG, val);
 
     pmu_read(PMU_REG_LDO_USB_CFG, &val);
     val &= ~REG_LDO_VUSB_RAMP_EN;
@@ -2893,8 +2994,7 @@ int BOOT_TEXT_FLASH_LOC pmu_open(void)
 #endif
 
 #ifndef PROGRAMMER
-    pmu_get_efuse(PMU_EFUSE_PAGE_CP_WAFER_XY_CTX, &val);
-    if (GET_BITFIELD(val, PMU_EFUSE_PACKAGE_TYPE) == PMU_EFUSE_PACKAGE_SOUND_BOX) {
+    if (pmu_pkg_type == PMU_PACKAGE_TYPE_IA) {
         pmu_vusb_req |= PMU_VUSB_REQ_GPIO;
     }
     // Disable usbphy power, and vusb if possible
@@ -2965,10 +3065,6 @@ int BOOT_TEXT_FLASH_LOC pmu_open(void)
 #error "Not support MCU_HIGH_PERFORMANCE_MODE!"
 #endif
 
-#ifndef OSC_26M_X8_AUD2BB
-    bbpll_freq_pll_config(BBPLL_MHZ * 1000000);
-#endif
-
 #ifdef RC_CLK_ENABLE
 #ifdef RC_FAST_WAKEUP
     pmu_rc_2m_enable();
@@ -3000,6 +3096,18 @@ int BOOT_TEXT_FLASH_LOC pmu_open(void)
 #ifdef PMU_REG_CFG_DUMP
     pmu_reg_val_print();
 #endif
+
+    if (pmu_pkg_type == PMU_PACKAGE_TYPE_IHC_V1_NO_I2S) {
+        hal_iomux_set_analog_io(HAL_IOMUX_PIN_P4_0);
+        hal_iomux_set_analog_io(HAL_IOMUX_PIN_P4_1);
+        hal_iomux_set_analog_io(HAL_IOMUX_PIN_P4_2);
+        hal_iomux_set_analog_io(HAL_IOMUX_PIN_P4_3);
+    } else if (pmu_pkg_type == PMU_PACKAGE_TYPE_IHC_V1_I2S) {
+        hal_iomux_set_analog_io(HAL_IOMUX_PIN_P1_2);
+        hal_iomux_set_analog_io(HAL_IOMUX_PIN_P1_3);
+        hal_iomux_set_analog_io(HAL_IOMUX_PIN_P1_4);
+        hal_iomux_set_analog_io(HAL_IOMUX_PIN_P1_5);
+    }
 
     return 0;
 }
@@ -4434,13 +4542,13 @@ int pmu_wdt_load_test(void)
 
     pmu_read(PMU_REG_RAW_STATUS, &val1);
 
-    TRACE(0, "wdt_load: %u -> %u", !!(val0 & WDT_LOAD), !!(val1 & WDT_LOAD));
+    DRIVERS_TRACE(0, "wdt_load: %u -> %u", !!(val0 & WDT_LOAD), !!(val1 & WDT_LOAD));
 
     if ((val0 & WDT_LOAD) == (val1 & WDT_LOAD)) {
-        TRACE(0, "BAD: wdt load not changed");
+        DRIVERS_TRACE(0, "BAD: wdt load not changed");
         return 1;
     } else {
-        TRACE(0, "GOOD: wdt load changed");
+        DRIVERS_TRACE(0, "GOOD: wdt load changed");
         return 0;
     }
 }
@@ -4606,7 +4714,7 @@ int pmu_volt2temperature(const uint16_t volt)
     int temp_centigrade = 0;
 
     if (!temp_ref_raw2volt) {
-        bool calibed = true;
+        POSSIBLY_UNUSED bool calibed = true;
 
         pmu_get_efuse(PMU_EFUSE_PAGE_TEMPERATURE, &temp_ref_raw2volt);
         if (!temp_ref_raw2volt) {
@@ -4614,7 +4722,7 @@ int pmu_volt2temperature(const uint16_t volt)
             calibed = false;
         }
         temp_ref_raw2volt = hal_gpadc_adc2volt(temp_ref_raw2volt);
-        TRACE(0, "%s calibed=%d temp_ref_raw2volt=%d", __func__, calibed, temp_ref_raw2volt);
+        DRIVERS_TRACE(0, "%s calibed=%d temp_ref_raw2volt=%d", __func__, calibed, temp_ref_raw2volt);
     }
 
     temp_centigrade = (int)(((volt - temp_ref_raw2volt) * 100 + Kvtherm_T / 2) / Kvtherm_T + 25);
@@ -4942,7 +5050,7 @@ int pmu_external_crystal_calib(uint32_t *p_wait_ms)
     float hz;
     uint32_t capbit;
 
-    TRACE(0, "%s: cur_state=%d", __func__, xtal_32k_calib_state);
+    DRIVERS_TRACE(0, "%s: cur_state=%d", __func__, xtal_32k_calib_state);
 
     *p_wait_ms = 0;
     ret = -100;
@@ -4969,7 +5077,7 @@ _calib_start:
         ret = hal_sys_timer_calib_end();
         hal_bus_wake_unlock(HAL_BUS_WAKE_LOCK_USER_XTAL_CALIB);
         if (ret) {
-            TRACE(0, "%s: calib_end failed with %d", __func__, ret);
+            DRIVERS_TRACE(0, "%s: calib_end failed with %d", __func__, ret);
             xtal_32k_calib_state = XTAL_32K_CALIB_STATE_NULL;
             ret = -1;
             goto _exit;
@@ -4977,18 +5085,18 @@ _calib_start:
         hz = hal_sys_timer_systick_hz_float();
         pmu_external_crystal_capbit_get(&capbit);
         if (xtal_32k_calib_prev_valid) {
-            TRACE(0, "%s: hz=%u.%02u capbit=0x%X prev=%u.%02u prev_capbit=0x%X",
+            DRIVERS_TRACE(0, "%s: hz=%u.%02u capbit=0x%X prev=%u.%02u prev_capbit=0x%X",
                 __func__,
                 (unsigned)hz, ((unsigned)(hz * 100) - ((unsigned)hz * 100)),
                 capbit,
                 (unsigned)xtal_32k_calib_prev_hz, ((unsigned)(xtal_32k_calib_prev_hz * 100) - ((unsigned)xtal_32k_calib_prev_hz * 100)),
                 xtal_32k_calib_prev_capbit);
         } else {
-            TRACE(0, "%s: hz=%u.%02u", __func__, (unsigned)hz, ((unsigned)(hz * 100) - ((unsigned)hz * 100)));
+            DRIVERS_TRACE(0, "%s: hz=%u.%02u", __func__, (unsigned)hz, ((unsigned)(hz * 100) - ((unsigned)hz * 100)));
         }
         if (ABS(hz - CONFIG_SYSTICK_HZ_NOMINAL) < 0.1) {
             // Calib result OK
-            TRACE(0, "%s: Calib result OK", __func__);
+            DRIVERS_TRACE(0, "%s: Calib result OK", __func__);
             xtal_32k_calib_state = XTAL_32K_CALIB_STATE_NULL;
             ret = 0;
             goto _exit;
@@ -4996,12 +5104,12 @@ _calib_start:
             // If no better result
             if (hz < CONFIG_SYSTICK_HZ_NOMINAL && CONFIG_SYSTICK_HZ_NOMINAL < xtal_32k_calib_prev_hz) {
                 if (CONFIG_SYSTICK_HZ_NOMINAL - hz <= xtal_32k_calib_prev_hz - CONFIG_SYSTICK_HZ_NOMINAL) {
-                    TRACE(0, "%s: Calib no better result: Select cur", __func__);
+                    DRIVERS_TRACE(0, "%s: Calib no better result: Select cur", __func__);
                     xtal_32k_calib_state = XTAL_32K_CALIB_STATE_NULL;
                     ret = 0;
                     goto _exit;
                 } else {
-                    TRACE(0, "%s: Calib no better result: Select prev", __func__);
+                    DRIVERS_TRACE(0, "%s: Calib no better result: Select prev", __func__);
                     pmu_external_crystal_capbit_set(xtal_32k_calib_prev_capbit);
                     xtal_32k_calib_state = XTAL_32K_CALIB_STATE_ROLLBACK;
                     xtal_32k_calib_time = hal_sys_timer_get();
@@ -5010,12 +5118,12 @@ _calib_start:
                 }
             } else if (xtal_32k_calib_prev_hz < CONFIG_SYSTICK_HZ_NOMINAL && CONFIG_SYSTICK_HZ_NOMINAL < hz) {
                 if (hz - CONFIG_SYSTICK_HZ_NOMINAL <= CONFIG_SYSTICK_HZ_NOMINAL - xtal_32k_calib_prev_hz) {
-                    TRACE(0, "%s: Calib no better result: Select cur", __func__);
+                    DRIVERS_TRACE(0, "%s: Calib no better result: Select cur", __func__);
                     xtal_32k_calib_state = XTAL_32K_CALIB_STATE_NULL;
                     ret = 0;
                     goto _exit;
                 } else {
-                    TRACE(0, "%s: Calib no better result: Select prev", __func__);
+                    DRIVERS_TRACE(0, "%s: Calib no better result: Select prev", __func__);
                     pmu_external_crystal_capbit_set(xtal_32k_calib_prev_capbit);
                     xtal_32k_calib_state = XTAL_32K_CALIB_STATE_ROLLBACK;
                     xtal_32k_calib_time = hal_sys_timer_get();
@@ -5031,7 +5139,7 @@ _calib_start:
         xtal_32k_calib_prev_valid = true;
         if (hz > CONFIG_SYSTICK_HZ_NOMINAL) {
             if (capbit >= (REG_XO_32K_CAPBIT_MASK >> REG_XO_32K_CAPBIT_SHIFT)) {
-                TRACE(0, "%s: capbit too large: 0x%X", __func__, capbit);
+                DRIVERS_TRACE(0, "%s: capbit too large: 0x%X", __func__, capbit);
                 xtal_32k_calib_state = XTAL_32K_CALIB_STATE_NULL;
                 ret = -2;
                 goto _exit;
@@ -5042,7 +5150,7 @@ _calib_start:
             }
         } else {
             if (capbit <= 1) {
-                TRACE(0, "%s: capbit too small: 0x%X", __func__, capbit);
+                DRIVERS_TRACE(0, "%s: capbit too small: 0x%X", __func__, capbit);
                 xtal_32k_calib_state = XTAL_32K_CALIB_STATE_NULL;
                 ret = -3;
                 goto _exit;
@@ -5053,7 +5161,7 @@ _calib_start:
                 capbit = 1;
             }
         }
-        TRACE(0, "%s: Set capbit=0x%X", __func__, capbit);
+        DRIVERS_TRACE(0, "%s: Set capbit=0x%X", __func__, capbit);
         pmu_external_crystal_capbit_set(capbit);
         xtal_32k_calib_state = XTAL_32K_CALIB_STATE_SET;
         xtal_32k_calib_time = hal_sys_timer_get();
@@ -5083,7 +5191,7 @@ _calib_start:
     }
 
 _exit:
-    TRACE(0, "%s: ret=%d next_state=%d", __func__, ret, xtal_32k_calib_state);
+    DRIVERS_TRACE(0, "%s: ret=%d next_state=%d", __func__, ret, xtal_32k_calib_state);
     return ret;
 }
 #endif
@@ -5261,7 +5369,7 @@ void pmu_get_vbat_calib_value(unsigned short *val_lv, unsigned short *val_hv)
     *val_lv = GET_BITFIELD(*val_lv, PMU_EFUSE_PAGE_BATTER_LV_OFFSET);
     *val_hv = GET_BITFIELD(*val_hv, PMU_EFUSE_PAGE_BATTER_HV_OFFSET);
 
-    TRACE(0, "%s, efuse_lv/hv:%d/%d", __func__, *val_lv, *val_hv);
+    DRIVERS_TRACE(0, "%s, efuse_lv/hv:%d/%d", __func__, *val_lv, *val_hv);
 
     if (*val_lv == 0 || *val_hv == 0) {
         *val_lv = PMU_EFUSE_GPADC_CALIB_DEFAULT;
@@ -5280,7 +5388,7 @@ void pmu_get_ext_gpadc_calib_value(unsigned short *val_lv, unsigned short *val_h
     *val_lv = GET_BITFIELD(*val_lv, PMU_EFUSE_PAGE_EXT_GPADC_LV_OFFSET);
     *val_hv = GET_BITFIELD(*val_hv, PMU_EFUSE_PAGE_EXT_GPADC_HV_OFFSET);
 
-    TRACE(0, "%s, efuse_lv/hv:%d/%d", __func__, *val_lv, *val_hv);
+    DRIVERS_TRACE(0, "%s, efuse_lv/hv:%d/%d", __func__, *val_lv, *val_hv);
 
     if (*val_lv == 0 || *val_hv == 0) {
         *val_lv = PMU_EFUSE_GPADC_CALIB_DEFAULT;
@@ -5323,4 +5431,9 @@ int pmu_get_acin_volt(uint16_t *volt)
     }
 
     return nRet;
+}
+
+enum PMU_PACKAGE_TYPE_T pmu_get_chip_package_type(void)
+{
+    return pmu_pkg_type;
 }

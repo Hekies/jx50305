@@ -84,6 +84,13 @@ typedef enum {
     BT_HFP_SCO_CODEC_XXXX = 16,    // Cunstomer Codec
 } hfp_sco_codec_t;
 
+enum HFP_ROLE
+{
+    HFP_ROLE_AG,
+    HFP_ROLE_HF,
+    HFP_ROLE_UNKNOWN,
+};
+
 typedef enum {
     BTIF_HF_HOLD_RELEASE_HELD_CALLS = 0,
     BTIF_HF_HOLD_RELEASE_ACTIVE_CALLS = 1,
@@ -215,6 +222,7 @@ struct hfp_context {
     uint8_t *audio_data;
     uint16_t audio_data_len;
     uint8_t error_code;
+    uint8_t cme_reason;
     uint8_t disc_reason;
     uint8_t disc_reason_saved;
     uint8_t speaker_volume;
@@ -222,6 +230,8 @@ struct hfp_context {
     uint8_t bsir_enable;
     uint8_t voice_rec_state;
     uint8_t ciev_status;
+    uint8_t rsp_hold_status;
+    void* data;
     uint32_t **chan_sel_channel;
     void *chan_sel_remDev;
     char *ptr;

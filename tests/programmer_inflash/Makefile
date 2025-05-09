@@ -6,15 +6,17 @@ obj_cpp += $(patsubst $(cur_dir)%,%,$(wildcard $(cur_dir)*.cpp))
 
 obj_s += ../../platform/main/startup_main.S
 
-PROGRAMMER_INFLASH_LIB_NAME := libprogrammer_inflash
+GEN_LIB_NAME := libprogrammer_inflash
 
 ifeq ($(SECURE_BOOT),1)
-PROGRAMMER_INFLASH_LIB_NAME := $(PROGRAMMER_INFLASH_LIB_NAME)_scboot
+GEN_LIB_NAME := $(GEN_LIB_NAME)_scboot
 endif
 
-$(PROGRAMMER_INFLASH_LIB_NAME)-y := $(obj_c:.c=.o) $(obj_cpp:.cpp=.o)
+root_dir := $(abspath $(dir $(realpath $(firstword $(MAKEFILE_LIST))))/..)
+sinclude $(root_dir)/config/lib.mk
+$(GEN_LIB_NAME)-y := $(obj_c:.c=.o) $(obj_cpp:.cpp=.o)
 
-obj-y += $(obj_s:.S=.o) $(PROGRAMMER_INFLASH_LIB_NAME).a
+obj-y += $(obj_s:.S=.o) $(GEN_LIB_NAME).a
 
 BOOT_LOADER_PRE_INIT_HOOK := 1
 NO_NVIC_INIT := 1

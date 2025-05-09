@@ -16,7 +16,7 @@ ccflags-y +=  \
     -Iservices/audio_process \
     -Iapps/app_test/apptester \
     -Iapps/factory \
-    -Iutils/crc32 \
+    -Iutils/crc \
     -Iplatform/drivers/bt \
     -Iplatform/drivers/ana \
     -Iapps/audioplayers/rbplay \

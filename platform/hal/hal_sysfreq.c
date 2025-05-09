@@ -227,13 +227,13 @@ void hal_sysfreq_print_user_freq(void)
 {
     int i;
 
-    TRACE(0, "SYSFREQ USER FREQ:");
+    HAL_TRACE(0, "SYSFREQ USER FREQ:");
     for (i = 0; i < HAL_SYSFREQ_USER_QTY; i++) {
         if (sysfreq_per_user[i] != 0) {
-            TRACE(TR_ATTR_NO_TS,"\t[%2u] f=%2u", i, sysfreq_per_user[i]);
+            HAL_TRACE(TR_ATTR_NO_TS,"\t[%2u] f=%2u", i, sysfreq_per_user[i]);
         }
     }
-    TRACE(TR_ATTR_NO_TS,"\ttop_user=%2u", top_user);
+    HAL_TRACE(TR_ATTR_NO_TS,"\ttop_user=%2u", top_user);
 }
 
 #ifdef SYSFREQ_STATS
@@ -287,14 +287,14 @@ void hal_sysfreq_print_freq_stats(void)
         total_intvl += sysfreq_intvl[i][0] + sysfreq_intvl[i][1];
     }
 
-    TRACE(0, "SYSFREQ FREQ STATS:");
+    HAL_TRACE(0, "SYSFREQ FREQ STATS:");
 
     if (total_intvl) {
         for (i = 0; i < ARRAY_SIZE(sysfreq_intvl); i++) {
             if (sysfreq_intvl[i][0] || sysfreq_intvl[i][1]) {
                 ratio[0] = sysfreq_intvl[i][0] * 100 / total_intvl;
                 ratio[1] = sysfreq_intvl[i][1] * 100 / total_intvl;
-                TRACE(TR_ATTR_NO_TS, "\t[%2u]: B=(%5u ms %2u%%) I=(%5u ms %2u%%)", i,
+                HAL_TRACE(TR_ATTR_NO_TS, "\t[%2u]: B=(%5u ms %2u%%) I=(%5u ms %2u%%)", i,
                     TICKS_TO_MS(sysfreq_intvl[i][0]), ratio[0],
                     TICKS_TO_MS(sysfreq_intvl[i][1]), ratio[1]);
             }

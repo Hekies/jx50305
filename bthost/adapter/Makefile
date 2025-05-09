@@ -35,7 +35,6 @@ ccflags-y += \
 	-Imultimedia/inc/speech/inc \
 	-Iservices/bone_sensor \
 	-Iservices/overlay \
-	-Iapps/app_ibrt/inc \
 	-Iservices/audio_manager \
 	-Ithirdparty/tile/tile_common/tile_storage \
 	-Ithirdparty/tile/tile_common/tile_features \
@@ -63,7 +62,7 @@ ccflags-y += \
 	-Iplatform/drivers/bt \
 	-Iutils/cqueue \
 	-Iutils/heap \
-	-Iutils/crc16 \
+	-Iutils/crc \
 	-Iutils/rom_utils \
 	-Iutils/cfifo \
 	-Iservices/audioflinger \
@@ -109,6 +108,7 @@ ccflags-y += \
 	-Iservices/audio_manager/audio_policy/bredr_policy/inc \
 	-Ibthost/service/bt_app/inc \
 	-Iservices/lea_player/inc \
+	-Iutils/hsm \
 	-Iutils/rom_utils/$(CHIP) \
 	-I$(BT_ROM_PATCH_PATH) \
 	-Ibthost/porting \
@@ -117,4 +117,8 @@ ccflags-y += \
 ifeq ($(GFPS_ENABLE),1)
 ccflags-y += \
 	-Iservices/gfps/inc
+endif
+
+ifeq ($(CHIP),best1306p)
+KBUILD_CPPFLAGS += -DCHIP_1306p
 endif

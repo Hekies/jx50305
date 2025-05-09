@@ -61,7 +61,7 @@ enum APP_SYSFREQ_FREQ_T gaf_audio_media_decoder_adjust_bth_freq(uint16_t frame_s
     if (44100 == sample_rate){
         lc3_bitrate = lc3_bitrate * 44100 / 48000;
     }
-    LOG_I("BTH_LC3_bitrate:%d", lc3_bitrate);
+    LEA_PLAYER_TRACE(0,"BTH_LC3_bitrate:%d", lc3_bitrate);
 
     /// media scence
     if ((16000 == lc3_bitrate) && (8000 == sample_rate)){
@@ -117,7 +117,7 @@ enum APP_SYSFREQ_FREQ_T gaf_audio_flexible_adjust_bth_freq(uint16_t frame_size, 
     if (44100 == sample_rate){
         lc3_bitrate = lc3_bitrate * 44100 / 48000;
     }
-    LOG_I("LC3_bitrate:%d", lc3_bitrate);
+    LEA_PLAYER_TRACE(0,"LC3_bitrate:%d", lc3_bitrate);
 
     /// call scence
     if ((true == is_playback) &&(true == is_capture)){
@@ -209,7 +209,7 @@ enum APP_SYSFREQ_FREQ_T gaf_audio_flexible_adjust_bth_freq(uint16_t frame_size, 
         }
     }
 
-    TRACE(0, "%s,  [freq] %d", __func__, gaf_audio_base_freq);
+    LEA_PLAYER_TRACE(0, "%s,  [freq] %d", __func__, gaf_audio_base_freq);
     return gaf_audio_base_freq;
 }
 
@@ -236,7 +236,7 @@ enum APP_SYSFREQ_FREQ_T gaf_audio_stream_decoder_adjust_m55_freq(uint16_t frame_
     if (44100 == sample_rate){
         lc3_bitrate = lc3_bitrate * 44100 / 48000;
     }
-    LOG_I("LC3_bitrate:%d", lc3_bitrate);
+    LEA_PLAYER_TRACE(0,"LC3_bitrate:%d", lc3_bitrate);
 
     /// media scence
     /// m55 core cpu freq min value is 15M
@@ -363,7 +363,7 @@ enum APP_SYSFREQ_FREQ_T gaf_audio_stream_encoder_adjust_m55_freq(uint16_t frame_
     if (44100 == sample_rate){
         lc3_bitrate = lc3_bitrate * 44100 / 48000;
     }
-    LOG_I("LC3_bitrate:%d", lc3_bitrate);
+    LEA_PLAYER_TRACE(0,"LC3_bitrate:%d", lc3_bitrate);
 
     if (1 == channel){
         if ((16000 == lc3_bitrate) && (8000 == sample_rate)){

@@ -4,11 +4,6 @@ else
 obj-y := userapi/
 endif
 
-ifeq ($(CYWEE_ALGO),1)
-obj-y += cywee/
-obj-y += cywee/lib/
-endif
-
 ifeq ($(TILE_DATAPATH_ENABLED), 1)
 obj-y += tile
 endif
@@ -16,9 +11,6 @@ endif
 ifeq ($(SPEECH_TX_DTLN), 1)
 obj-y += tflite/
 endif
-
-obj-y += dolby_lib/
-obj-y += dolby_lib/lib/
 
 ifeq ($(THIRDPARTY_LIB),)
 THIRDPARTY_LIB := demo
@@ -31,4 +23,14 @@ ifneq ($(THIRDPARTY_LIB),kws/bes)
 ifneq ($(VOICE_DETECTOR_SENS_EN),1)
 obj-y += $(foreach lib,$(THIRDPARTY_LIB),$(lib)_lib/)
 endif
+endif
+
+ifeq ($(DOLBY_AUDIO_ENABLE),1)
+obj-y += thirdparty_lib/
+obj-y += thirdparty_lib/lib/
+endif
+
+ifeq ($(CYWEE_ALGO),1)
+obj-y += cywee/
+obj-y += cywee/lib/
 endif

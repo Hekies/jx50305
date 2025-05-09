@@ -24,7 +24,7 @@
 #include "norflash_drv.h"
 #include "norflash_api.h"
 #include "app_flash_api.h"
-#include "crc32_c.h"
+#include "crc_c.h"
 #include "bt_drv_reg_op.h"
 #include "bluetooth_bt_api.h"
 #include "app_bt.h"
@@ -41,10 +41,12 @@
 
 #if defined IBRT && !defined(FREEMAN_ENABLED_STERO)
 #include "app_tws_ibrt.h"
-#include "app_tws_ctrl_thread.h"
+#include "bts_core_if.h"
 #include "app_ibrt_ota_cmd.h"
 #include "app_ibrt_internal.h"
 #include "earbud_ux_api.h"
+#include "bts_tws_if.h"
+#include "app_tws_ibrt_cmd_handler.h"
 #endif
 
 /*********************external function declearation************************/
@@ -63,7 +65,6 @@
         str = #item;        \
         break;
 
-extern "C" uint8_t *app_voicepath_get_common_ota_databuf(void);
 /************************private type defination****************************/
 
 /**********************private function declearation************************/
@@ -349,16 +350,16 @@ static bool _image_sanity_check(void)
         }
     }
 
-    LOG_D("Bytes to generate crc32 is %d", crc32ImageOffset);
-    LOG_D("sanity_crc_location is %d", sanity_crc_location);
+    OTA_TRACE(0,"Bytes to generate crc32 is %d", crc32ImageOffset);
+    OTA_TRACE(0,"sanity_crc_location is %d", sanity_crc_location);
 
-    LOG_D("sanityCrc32 is 0x%x", sanityCrc32);
+    OTA_TRACE(0,"sanityCrc32 is 0x%x", sanityCrc32);
 
     // generate the CRC from image data
     uint32_t calculatedCrc32 = 0;
     calculatedCrc32 = crc32_c(calculatedCrc32, (uint8_t *)(OTA_FLASH_LOGIC_ADDR + NEW_IMAGE_FLASH_OFFSET), crc32ImageOffset);
 
-    LOG_D("calculatedCrc32 is 0x%x", calculatedCrc32);
+    OTA_TRACE(0,"calculatedCrc32 is 0x%x", calculatedCrc32);
 
     if (sanityCrc32 == calculatedCrc32)
     {
@@ -376,7 +377,7 @@ static bool _image_sanity_check(void)
  */
 static void _set_ota_stage(OTA_STAGE_E stage)
 {
-    LOG_D("stage update:%s->%s",
+    OTA_TRACE(0,"stage update:%s->%s",
           _stage2str(otaEnv.currentStage),
           _stage2str(stage));
 
@@ -394,11 +395,11 @@ static void _set_ota_stage(OTA_STAGE_E stage)
  */
 static void _enter_ota_state(OTA_PATH_E path)
 {
-    LOG_I("%s", __func__);
+    OTA_TRACE(0,"%s", __func__);
 
     if (otaEnv.isInOtaState)
     {
-        LOG_W("ALREADY in OTA state");
+        OTA_TRACE(0,"ALREADY in OTA state");
     }
     else
     {
@@ -407,15 +408,7 @@ static void _enter_ota_state(OTA_PATH_E path)
 
 #if defined IBRT && !defined(FREEMAN_ENABLED_STERO)
         /// 2. guarantee performance->decrease the communication interval of TWS connection
-        app_ibrt_if_request_modify_tws_bandwidth(TWS_TIMING_CONTROL_USER_OTA, true);
-
-        ibrt_ctrl_t *p_ibrt_ctrl = app_tws_ibrt_get_bt_ctrl_ctx();
-        if (app_tws_ibrt_tws_link_connected() && \
-            (p_ibrt_ctrl->nv_role == IBRT_MASTER) && \
-            p_ibrt_ctrl->p_tws_remote_dev)
-        {
-            btif_me_stop_sniff(p_ibrt_ctrl->p_tws_remote_dev);
-        }
+        bts_tws_if_request_modify_tws_bandwidth(TWS_TIMING_CONTROL_USER_OTA, true);
 
         /// 3. guarantee performance->exit bt sniff mode
         uint8_t* mobileAddr = ota_basic_get_mac_addr();
@@ -426,10 +419,10 @@ static void _enter_ota_state(OTA_PATH_E path)
 #endif
 
         /// update the OTA path
-        LOG_I("OTA path update:%s->%s", _path2str(otaEnv.currentPath), _path2str(path));
+        OTA_TRACE(0,"OTA path update:%s->%s", _path2str(otaEnv.currentPath), _path2str(path));
         otaEnv.currentPath = path;
 
-        otaEnv.dataCacheBuffer = app_voicepath_get_common_ota_databuf();
+        otaEnv.dataCacheBuffer = app_ota_get_common_databuf();
 #ifdef __IAG_BLE_INCLUDE__
         /// 4. guarantee performance->decrease the BLE connection interval
         if (OTA_PATH_BLE == otaEnv.currentPath)
@@ -449,7 +442,7 @@ static void _enter_ota_state(OTA_PATH_E path)
  */
 static void _exit_ota_state(void)
 {
-    LOG_I("%s", __func__);
+    OTA_TRACE(0,"%s", __func__);
 
     if (otaEnv.isInOtaState)
     {
@@ -460,7 +453,7 @@ static void _exit_ota_state(void)
 #if defined IBRT && !defined(FREEMAN_ENABLED_STERO)
         app_ibrt_if_prevent_sniff_clear(ota_basic_get_mac_addr(), OTA_ONGOING);
 
-        app_ibrt_if_request_modify_tws_bandwidth(TWS_TIMING_CONTROL_USER_OTA, false);
+        bts_tws_if_request_modify_tws_bandwidth(TWS_TIMING_CONTROL_USER_OTA, false);
 #endif
 
 #ifdef __IAG_BLE_INCLUDE__
@@ -482,7 +475,7 @@ static void _exit_ota_state(void)
     }
     else
     {
-        LOG_W("NOT in OTA STATE");
+        OTA_TRACE(0,"NOT in OTA STATE");
     }
 }
 
@@ -491,7 +484,7 @@ static void _update_ota_user(OTA_USER_E user)
     ASSERT((OTA_USER_NUM == otaEnv.currentUser) || (OTA_USER_NUM == user),
            "try to set a ota user while the current user is not null");
 
-    LOG_I("ota user update:%s->%s",
+    OTA_TRACE(0,"ota user update:%s->%s",
           _user2str(otaEnv.currentUser),
           _user2str(user));
 
@@ -526,7 +519,7 @@ static void _flush_data_to_flash(uint8_t *ptrSource,
                                  bool synWrite)
 {
 
-    LOG_D("flush %d bytes to flash offset 0x%x", lengthToBurn, offsetInFlashToProgram);
+    OTA_TRACE(0,"flush %d bytes to flash offset 0x%x", lengthToBurn, offsetInFlashToProgram);
     enum NORFLASH_API_MODULE_ID_T mod = _get_flash_module_from_ota_device(otaEnv.deviceId);
 
     uint32_t preBytes = (FLASH_SECTOR_SIZE_IN_BYTES -
@@ -550,7 +543,7 @@ static void _flush_data_to_flash(uint8_t *ptrSource,
         postBytes = (offsetInFlashToProgram + lengthToBurn) % FLASH_SECTOR_SIZE_IN_BYTES;
     }
 
-    LOG_D("Prebytes is %d middlebytes is %d postbytes is %d", preBytes, middleBytes, postBytes);
+    OTA_TRACE(0,"Prebytes is %d middlebytes is %d postbytes is %d", preBytes, middleBytes, postBytes);
 
     if (preBytes > 0)
     {
@@ -629,7 +622,7 @@ static bool _compute_whole_image_crc(void)
         {
             if (*(uint32_t *)otaEnv.dataCacheBuffer != NORMAL_BOOT)
             {
-                LOG_D("first 32bit value is not NORMAL_BOOT");
+                OTA_TRACE(0,"first 32bit value is not NORMAL_BOOT");
                 return false;
             }
             else
@@ -638,14 +631,14 @@ static bool _compute_whole_image_crc(void)
             }
         }
 
-        LOG_D("bytes to verify =%d.", bytes_to_use);
+        OTA_TRACE(0,"bytes to verify =%d.", bytes_to_use);
 
         crc32Value = crc32_c(crc32Value, (uint8_t *)otaEnv.dataCacheBuffer, bytes_to_use);
 
         processedDataSize += bytes_to_use;
     }
 
-    LOG_D("Computed CRC32 is 0x%x.", crc32Value);
+    OTA_TRACE(0,"Computed CRC32 is 0x%x.", crc32Value);
 
     /* This crc value will be passed to the ota app in GSoundOtaApply(). */
     otaEnv.crc32OfImage = crc32Value;
@@ -691,7 +684,7 @@ static void _update_magic_number(uint32_t newMagicNumber)
 #if defined IBRT && !defined(FREEMAN_ENABLED_STERO)
 static void _update_peer_result(OTA_STATUS_E ret)
 {
-    LOG_D("update peer result:%s->%s",
+    OTA_TRACE(0,"update peer result:%s->%s",
           _sts2str(otaEnv.peerResult),
           _sts2str(ret));
 
@@ -744,7 +737,7 @@ static void _ota_relay_data(OTA_COMMAND_E cmdType,
         frameNum = length / OTA_TWS_PAYLOAD_MAX_LEN;
     }
 
-    LOG_D("packet len:%d, splited frame num:%d", length, frameNum);
+    OTA_TRACE(0,"packet len:%d, splited frame num:%d", length, frameNum);
 
     /// push all data into queue
     for (uint8_t i = 0; i < frameNum; i++)
@@ -792,7 +785,7 @@ static bool _tws_frame_validity_check(uint8_t *dataPtr, uint32_t length)
 
     if (length != otaTwsData->length + OTA_TWS_HEAD_SIZE)
     {
-        LOG_W("INVALID packet, dataLen:%d, expected dataLen:%d",
+        OTA_TRACE(0,"INVALID packet, dataLen:%d, expected dataLen:%d",
               length,
               otaTwsData->length + OTA_TWS_HEAD_SIZE);
         isValid = false;
@@ -801,7 +794,7 @@ static bool _tws_frame_validity_check(uint8_t *dataPtr, uint32_t length)
     if (OTA_RELAY_PACKET_MAGIC_CODE_COMPLETE != otaTwsData->magicCode &&
         OTA_RELAY_PACKET_MAGIC_CODE_INCOMPLETE != otaTwsData->magicCode)
     {
-        LOG_W("INVALID magic code:0x%08x", otaTwsData->magicCode);
+        OTA_TRACE(0,"INVALID magic code:0x%08x", otaTwsData->magicCode);
         isValid = false;
     }
 
@@ -818,7 +811,7 @@ static bool _tws_frame_validity_check(uint8_t *dataPtr, uint32_t length)
  */
 static void _tws_rsp(OTA_STATUS_E status)
 {
-    LOG_D("[%s] status:%s", __func__, _sts2str(status));
+    OTA_TRACE(0,"[%s] status:%s", __func__, _sts2str(status));
 
     OTA_STATUS_E rsp = status;
     _ota_relay_data(OTA_COMMAND_RSP, (const uint8_t *)&rsp, sizeof(rsp));
@@ -831,7 +824,7 @@ uint32_t ai_ota_common_get_boot_info_flash_offset(void)
     uint32_t otaBootInfoAddr = OTA_INFO_IN_OTA_BOOT_SEC;
 
     memcpy((uint8_t *)&otaBootInfo, (uint8_t *)otaBootInfoAddr, sizeof(OTA_BOOT_INFO_T));
-    LOG_D("[%s],otaBootInfo.magicNumber = 0x%04X", __func__, otaBootInfo.magicNumber);
+    OTA_TRACE(0,"[%s],otaBootInfo.magicNumber = 0x%04X", __func__, otaBootInfo.magicNumber);
     if ((NORMAL_BOOT == otaBootInfo.magicNumber) || (COPY_NEW_IMAGE == otaBootInfo.magicNumber))
     {
         return OTA_INFO_IN_OTA_BOOT_SEC;
@@ -859,7 +852,7 @@ uint8_t* ota_common_get_buff_cache(void)
 extern "C" uint8_t *gsound_get_connected_bd_addr(void);
 static void _reset_env(void)
 {
-    LOG_D("[%s]", __func__);
+    OTA_TRACE(0,"[%s]", __func__);
     memset(&otaEnv, 0, sizeof(otaEnv));
 
 #ifdef __APP_USER_DATA_NV_FLASH_OFFSET__
@@ -883,30 +876,27 @@ static void _reset_env(void)
     InitCQueue(&(otaEnv.rxQueue), ARRAY_SIZE(otaEnv.rxBuf), (CQItemType *)otaEnv.rxBuf);
     osMutexRelease(rxQueueMutexID);
 #endif
-#ifdef  BISTO_ENABLE
-    ota_basic_disable_datapath_status(OTA_BASIC_SPP_DATAPATH_ENABLED, gsound_get_connected_bd_addr());
-#endif
 }
 
 void ota_common_init_handler(void)
 {
-    LOG_D("[%s]", __func__);
+    OTA_TRACE(0,"[%s]", __func__);
 
     /// init OTA related nvrecord pointer
     nv_record_ota_init();
 
     /// init common used flash module
-    app_flash_register_module((uint8_t)NORFLASH_API_MODULE_ID_OTA,
-                              app_flash_get_dev_id_by_addr(OTA_FLASH_LOGIC_ADDR + NEW_IMAGE_FLASH_OFFSET),
-                              OTA_FLASH_LOGIC_ADDR + NEW_IMAGE_FLASH_OFFSET,
-                              hal_norflash_get_flash_total_size(HAL_FLASH_ID_0) - NEW_IMAGE_FLASH_OFFSET - 2*4096,
-                              0);
+    // app_flash_register_module((uint8_t)NORFLASH_API_MODULE_ID_OTA,
+    //                           app_flash_get_dev_id_by_addr(OTA_FLASH_LOGIC_ADDR + NEW_IMAGE_FLASH_OFFSET),
+    //                           OTA_FLASH_LOGIC_ADDR + NEW_IMAGE_FLASH_OFFSET,
+    //                           hal_norflash_get_flash_total_size(HAL_FLASH_ID_0) - NEW_IMAGE_FLASH_OFFSET - 2*4096,
+    //                           0);
 
-    app_flash_register_module((uint8_t)NORFLASH_API_MODULE_ID_BOOTUP_INFO,
-                              app_flash_get_dev_id_by_addr(ai_ota_common_get_boot_info_flash_offset()),
-                              ai_ota_common_get_boot_info_flash_offset(),
-                              norflash_api_get_sector_size(HAL_FLASH_ID_0),
-                              0);
+    // app_flash_register_module((uint8_t)NORFLASH_API_MODULE_ID_BOOTUP_INFO,
+    //                           app_flash_get_dev_id_by_addr(ai_ota_common_get_boot_info_flash_offset()),
+    //                           ai_ota_common_get_boot_info_flash_offset(),
+    //                           norflash_api_get_sector_size(HAL_FLASH_ID_0),
+    //                           0);
 
 #if defined IBRT && !defined(FREEMAN_ENABLED_STERO)
     /// init tws RX queue mutex
@@ -921,7 +911,7 @@ void ota_common_init_handler(void)
 
 void ota_common_enable_sanity_check(bool enable)
 {
-    LOG_I("sanity check enable state update:%d->%d",
+    OTA_TRACE(0,"sanity check enable state update:%d->%d",
           otaEnv.sanityCheckEnable, enable);
     otaEnv.sanityCheckEnable = enable;
 }
@@ -948,7 +938,7 @@ void ota_common_registor_command_handler(OTA_COMMAND_E cmdType,
 {
     if (otaEnv.cmdHandler[cmdType])
     {
-        LOG_W("handler for OTA command %d is not NULL", cmdType);
+        OTA_TRACE(0,"handler for OTA command %d is not NULL", cmdType);
     }
 
     otaEnv.cmdHandler[cmdType] = (OTA_CMD_HANDLER_T)cmdHandler;
@@ -958,7 +948,7 @@ OTA_STATUS_E ota_common_command_received_handler(OTA_COMMAND_E cmdType,
                                                  void *cmdInfo,
                                                  uint16_t cmdLen)
 {
-    LOG_D("cmd received:%s", _cmd2str(cmdType));
+    OTA_TRACE(0,"cmd received:%s", _cmd2str(cmdType));
     otaEnv.status = OTA_STATUS_OK;
     OTA_STATUS_E temp = OTA_STATUS_OK;
 
@@ -972,27 +962,27 @@ OTA_STATUS_E ota_common_command_received_handler(OTA_COMMAND_E cmdType,
         _update_ota_user(c->user);
 
         /// update the new image size according to the image size param
-        LOG_I("total image size update:%d->%d", otaEnv.totalImageSize, c->imageSize);
+        OTA_TRACE(0,"total image size update:%d->%d", otaEnv.totalImageSize, c->imageSize);
         otaEnv.totalImageSize = c->imageSize;
 
         /// update the new image offset according to the start offset param
         ASSERT(0 == (c->startOffset % FLASH_SECTOR_SIZE_IN_BYTES),
                "Resumed start offset is not 4KB aligned!");
-        LOG_I("programOffset&receivedDataSize is update:%d->%d",
+        OTA_TRACE(0,"programOffset&receivedDataSize is update:%d->%d",
               otaEnv.newImageProgramOffset,
               c->startOffset);
         otaEnv.newImageProgramOffset = c->startOffset;
         otaEnv.receivedDataSize = c->startOffset;
 
         /// update the device index
-        LOG_I("deviceId update:%d->%d", otaEnv.deviceId, c->device);
+        OTA_TRACE(0,"deviceId update:%d->%d", otaEnv.deviceId, c->device);
         otaEnv.deviceId = c->device;
 
         /// update the version info
         strcpy(otaEnv.version, c->version);
 
         /// update the flash offset of new image
-        LOG_I("newImageFlashOffset update:0x%02x->0x%02x", otaEnv.newImageFlashOffset, c->flashOffset);
+        OTA_TRACE(0,"newImageFlashOffset update:0x%02x->0x%02x", otaEnv.newImageFlashOffset, c->flashOffset);
         otaEnv.newImageFlashOffset = c->flashOffset;
 
         /// set the OTA stage to ongoing
@@ -1009,7 +999,7 @@ OTA_STATUS_E ota_common_command_received_handler(OTA_COMMAND_E cmdType,
         if (otaEnv.cmdHandler[cmdType])
         {
             temp = otaEnv.cmdHandler[cmdType](cmdInfo, cmdLen);
-            LOG_I("ota command %s handle done, status:%s", _cmd2str(cmdType), _sts2str(temp));
+            OTA_TRACE(0,"ota command %s handle done, status:%s", _cmd2str(cmdType), _sts2str(temp));
 
             if (OTA_STATUS_OK != temp)
             {
@@ -1018,12 +1008,12 @@ OTA_STATUS_E ota_common_command_received_handler(OTA_COMMAND_E cmdType,
         }
         else
         {
-            LOG_W("ota cmd %s is not handled by customor", _cmd2str(cmdType));
+            OTA_TRACE(0,"ota cmd %s is not handled by customor", _cmd2str(cmdType));
         }
     }
     else
     {
-        LOG_E("INVALID cmd:%d", cmdType);
+        OTA_TRACE(0,"INVALID cmd:%d", cmdType);
     }
 
     /// update the OTA progress
@@ -1035,7 +1025,7 @@ OTA_STATUS_E ota_common_command_received_handler(OTA_COMMAND_E cmdType,
                                         otaEnv.totalImageSize,
                                         otaEnv.version))
         {
-            LOG_W("update info failed");
+            OTA_TRACE(0,"update info failed");
             otaEnv.status = OTA_STATUS_ERROR;
         }
     }
@@ -1047,7 +1037,7 @@ OTA_STATUS_E ota_common_command_received_handler(OTA_COMMAND_E cmdType,
         _reset_env();
     }
 
-    LOG_I("%s cmd process result:%s", __func__, _sts2str(otaEnv.status));
+    OTA_TRACE(0,"%s cmd process result:%s", __func__, _sts2str(otaEnv.status));
     return otaEnv.status;
 }
 
@@ -1099,7 +1089,7 @@ OTA_STATUS_E ota_common_fw_data_write(const uint8_t *data, uint16_t len)
     // check whether all image data has been received
     if (otaEnv.receivedDataSize == otaEnv.totalImageSize)
     {
-        LOG_D("The final image programming and crc32 check.");
+        OTA_TRACE(0,"The final image programming and crc32 check.");
 
         // flush any partial buffer to flash
         if (otaEnv.dataCacheBufferOffset != 0)
@@ -1128,14 +1118,14 @@ OTA_STATUS_E ota_common_fw_data_write(const uint8_t *data, uint16_t len)
                 /// check the crc32 of the received image data
                 if (_compute_whole_image_crc())
                 {
-                    LOG_I("Whole image verification pass.");
+                    OTA_TRACE(0,"Whole image verification pass.");
 
                     /// update the OTA stage to OTA done
                     _set_ota_stage(OTA_STAGE_DONE);
                 }
                 else
                 {
-                    LOG_W("image verification failed @%d", __LINE__);
+                    OTA_TRACE(0,"image verification failed @%d", __LINE__);
 
                     /// update the OTA stage to OTA idle
                     _set_ota_stage(OTA_STAGE_IDLE);
@@ -1144,7 +1134,7 @@ OTA_STATUS_E ota_common_fw_data_write(const uint8_t *data, uint16_t len)
             else
             {
                 /// sanity check failed
-                LOG_W("image verification failed @%d", __LINE__);
+                OTA_TRACE(0,"image verification failed @%d", __LINE__);
 
                 /// update the OTA stage to OTA idle
                 _set_ota_stage(OTA_STAGE_IDLE);
@@ -1152,7 +1142,7 @@ OTA_STATUS_E ota_common_fw_data_write(const uint8_t *data, uint16_t len)
         }
         else
         {
-            LOG_I("download finished, device:%d", otaEnv.deviceId);
+            OTA_TRACE(0,"download finished, device:%d", otaEnv.deviceId);
 
             /// update the OTA stage to OTA idle
             _set_ota_stage(OTA_STAGE_DONE);
@@ -1183,7 +1173,7 @@ OTA_STATUS_E ota_common_fw_data_write(const uint8_t *data, uint16_t len)
     }
     else //!< whole image revceive not finished
     {
-        LOG_D("Received image size:%d", otaEnv.receivedDataSize);
+        OTA_TRACE(0,"Received image size:%d", otaEnv.receivedDataSize);
 
         /// update the break point if it is changed
         if ((otaEnv.receivedDataSize - otaEnv.breakPoint) >=
@@ -1193,7 +1183,7 @@ OTA_STATUS_E ota_common_fw_data_write(const uint8_t *data, uint16_t len)
                                  OTA_BREAKPOINT_STORE_GRANULARITY) *
                                 OTA_BREAKPOINT_STORE_GRANULARITY;
 
-            LOG_I("update record offset to %d", otaEnv.breakPoint);
+            OTA_TRACE(0,"update record offset to %d", otaEnv.breakPoint);
             nv_record_ota_update_breakpoint(otaEnv.currentUser,
                                             otaEnv.deviceId,
                                             otaEnv.breakPoint);
@@ -1211,10 +1201,10 @@ void ota_common_apply_current_fw(void)
                                    NEW_IMAGE_FLASH_OFFSET,
                                    BOOT_WORD_A};
 
-    LOG_I("imageCrc:%x", otaBootInfo.imageCrc);
-    LOG_I("imageSize:%d", otaBootInfo.imageSize);
-    LOG_I("boot_word:%x", otaBootInfo.boot_word);
-    LOG_I("new image flash offset 0x%x", otaBootInfo.newImageFlashOffset);
+    OTA_TRACE(0,"imageCrc:%x", otaBootInfo.imageCrc);
+    OTA_TRACE(0,"imageSize:%d", otaBootInfo.imageSize);
+    OTA_TRACE(0,"boot_word:%x", otaBootInfo.boot_word);
+    OTA_TRACE(0,"new image flash offset 0x%x", otaBootInfo.newImageFlashOffset);
 
     _update_boot_info(&otaBootInfo);
 
@@ -1347,7 +1337,7 @@ void ota_common_registor_relay_needed_handler(void *handler)
 {
     if (otaEnv.customRelayNeededHandler)
     {
-        LOG_W("handler for custom relay needed judge is not NULL");
+        OTA_TRACE(0,"handler for custom relay needed judge is not NULL");
     }
 
     otaEnv.customRelayNeededHandler = (CUSTOM_RELAY_NEEDED_FUNC_T)handler;
@@ -1355,10 +1345,10 @@ void ota_common_registor_relay_needed_handler(void *handler)
 
 void ota_common_registor_peer_cmd_received_handler(void *handler)
 {
-    LOG_I("registor peer cmd received handler:%p", handler);
+    OTA_TRACE(0,"registor peer cmd received handler:%p", handler);
     if (otaEnv.peerCmdReceivedHandler)
     {
-        LOG_W("handler for peer cmd received is not NULL");
+        OTA_TRACE(0,"handler for peer cmd received is not NULL");
     }
 
     otaEnv.peerCmdReceivedHandler = (PEER_CMD_RECEIVED_HANDLER_T)handler;
@@ -1390,7 +1380,7 @@ OTA_STATUS_E ota_common_receive_peer_rsp(void)
         if (evt.status == osEventTimeout)
         {
             status = OTA_STATUS_ERROR_RELAY_TIMEOUT;
-            LOG_W("[%s]SignalWait TIMEOUT!", __func__);
+            OTA_TRACE(0,"[%s]SignalWait TIMEOUT!", __func__);
         }
         else if (osEventSignal == evt.status)
         {
@@ -1414,7 +1404,7 @@ void ota_common_on_relay_data_received(uint8_t *ptrParam, uint32_t paramLen)
     ASSERT(paramLen <= TWS_RELAY_DATA_MAX_SIZE, "illegal parameter length received in %s", __func__);
 
     OTA_TWS_DATA_T *otaTwsData = (OTA_TWS_DATA_T *)ptrParam;
-    LOG_D("[%s] paramLen:%d, cmdType:%d|%s", __func__, paramLen, otaTwsData->cmdType, _cmd2str(otaTwsData->cmdType));
+    OTA_TRACE(0,"[%s] paramLen:%d, cmdType:%d|%s", __func__, paramLen, otaTwsData->cmdType, _cmd2str(otaTwsData->cmdType));
 
     OTA_STATUS_E status = OTA_STATUS_OK;
     OTA_BEGIN_PARAM_T *beginInfo = NULL;
@@ -1440,7 +1430,7 @@ void ota_common_on_relay_data_received(uint8_t *ptrParam, uint32_t paramLen)
         {
             osMutexWait(rxQueueMutexID, osWaitForever);
             packetLen = LengthOfCQueue(&otaEnv.rxQueue);
-            LOG_D("length of rx queue:%d", packetLen);
+            OTA_TRACE(0,"length of rx queue:%d", packetLen);
             DeCQueue(&otaEnv.rxQueue, otaEnv.tempRxBuf, packetLen);
             osMutexRelease(rxQueueMutexID);
 
@@ -1464,7 +1454,7 @@ void ota_common_on_relay_data_received(uint8_t *ptrParam, uint32_t paramLen)
                 }
                 else
                 {
-                    LOG_E("initializer not registored");
+                    OTA_TRACE(0,"initializer not registored");
                 }
                 /*FALL THROUGH*/
             case OTA_COMMAND_DATA:
@@ -1478,7 +1468,7 @@ void ota_common_on_relay_data_received(uint8_t *ptrParam, uint32_t paramLen)
                 }
                 else
                 {
-                    LOG_W("peerCmdReceivedHandler is not registored");
+                    OTA_TRACE(0,"peerCmdReceivedHandler is not registored");
                 }
 
                 break;
@@ -1501,7 +1491,7 @@ void ota_common_on_relay_data_received(uint8_t *ptrParam, uint32_t paramLen)
     }
     else
     {
-        LOG_W("Received data frame is invalid");
+        OTA_TRACE(0,"Received data frame is invalid");
         status = OTA_STATUS_ERROR;
 
         switch (otaTwsData->cmdType)
@@ -1565,6 +1555,6 @@ void ota_common_tws_sync_init(void)
         NULL,
     };
 
-    app_ibrt_if_register_sync_user(TWS_SYNC_USER_OTA, &userOta);
+    bts_tws_if_register_tws_sync_user(TWS_SYNC_USER_OTA, &userOta);
 }
 #endif

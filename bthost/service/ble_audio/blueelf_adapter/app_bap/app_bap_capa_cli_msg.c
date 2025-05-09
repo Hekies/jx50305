@@ -298,7 +298,7 @@ static void app_bap_pacc_cb_chan_capa_record_value_evt(uint8_t con_lid, uint8_t 
 }
 
 static void app_bap_pacc_cb_pref_aud_cfg_record_value_evt(uint8_t con_lid, uint8_t num_record, uint8_t record_lid,
-                                                          uint16_t use_case_id, const pacs_pref_aud_cfg_ptr_t *p_pref_aud_cfg, uint16_t err_code)
+                                                          uint16_t use_case_id, const pacs_pref_aud_cfg_data_set_ptr_t *p_pref_aud_cfg, uint16_t err_code)
 {
     LOG_I("app_bap capa cli pref aud cfg: con_lid = %d, num_record = %d rec_lid = %d, use_case_id = 0x%x",
           con_lid, num_record, record_lid, use_case_id);
@@ -620,10 +620,10 @@ int app_bap_capa_cli_init(void)
     {
         .max_supp_sink_pac = APP_BAP_DFT_CAPA_C_SINK_SUPP_NUN,
         .max_supp_src_pac = APP_BAP_DFT_CAPA_C_SRC_SUPP_NUN,
-#if (BLE_AHP_CLIENT_SUPPORT)
+#if (BLE_SHP_CLIENT_SUPPORT)
         .max_supp_sink_pac_v2 = 1,
         .max_supp_src_pac_v2 = 1,
-#endif /* BLE_AHP_CLIENT_SUPPORT */
+#endif /* BLE_SHP_CLIENT_SUPPORT */
     };
 
     return bap_uc_cli_pacc_init(&init_cfg, &pacc_evt_cb);

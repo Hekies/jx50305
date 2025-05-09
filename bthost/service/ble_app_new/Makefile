@@ -29,7 +29,7 @@ subdir-ccflags-y += \
     $(BT_SERVICE_UX_INCLUDES) \
     $(BES_STACK_ADAPTER_INCLUDES) \
     -I$(BLE_APP_DIR_PATH)/app_dis/ \
-    -I$(BLE_APP_DIR_PATH)/app_ahp \
+    -I$(BLE_APP_DIR_PATH)/app_shp \
     -I$(BLE_APP_DIR_PATH)/app_sas \
     -Iservices/voicepath/$(VOICE_DATAPATH_TYPE) \
     -Iservices/audio_process \
@@ -52,7 +52,7 @@ subdir-ccflags-y += \
     -Iutils/intersyshci \
     -Iutils/heap \
     -Iutils/hsm \
-    -Iutils/crc16 \
+    -Iutils/crc \
     -Iutils/hwtimer_list \
     -Iutils/aes_cmac \
     -Iutils/ \
@@ -142,15 +142,4 @@ endif
 ifeq ($(BLE_AUDIO_ENABLED),1)
 ccflags-y += \
     -Iservices/audio_manager
-endif
-
-
-ifeq ($(mHDT_LE_SUPPORT),1)
-ccflags-y += \
-    -I$(BLE_STACK_DIR_PATH)/inc/mhdt
-endif
-
-ifeq ($(SDK_WITH_USER_PROGRAM), 1)
-subdir-ccflags-y += \
-	-Iapps/user/ux/ux_app
 endif

@@ -12,7 +12,7 @@
 #ifdef VQE_SIMULATE
 #include <stdio.h>
 #define ASSERT(cond, str, ...)      { if (!(cond)) { fprintf(stderr, str, ##__VA_ARGS__); while(1); } }
-#define TRACE(num, str, ...)             do { fprintf(stdout, str, ##__VA_ARGS__); fprintf(stdout, "\n"); } while (0)
+#define AUDIOPLAYERS_TRACE(num, str, ...)             do { fprintf(stdout, str, ##__VA_ARGS__); fprintf(stdout, "\n"); } while (0)
 #endif
 
 #define MSBC_PKTSIZE (60)
@@ -138,8 +138,8 @@ int32_t plc_monitor_dump_data(uint8_t *buf, uint32_t len)
 {
 #ifdef MONITOR_PLC_DUMP_PACKET
     if (g_monitor_dump_frame_cnt > 0) {
-        DUMP16("%04x,", buf, len / 2);
-        TRACE(0, " END: %d", g_monitor_dump_frame_cnt);
+        AUDIOPLAYERS_DUMP16("%04x,", buf, len / 2);
+        AUDIOPLAYERS_TRACE(0, " END: %d", g_monitor_dump_frame_cnt);
         g_monitor_dump_frame_cnt--;
     }
 #endif
@@ -215,7 +215,7 @@ static int sco_parse_synchronization_header(uint8_t *buf, uint8_t *sn)
 
         bitOffset += 4;
     }
-    //TRACE(2,"msbc crc:%d fcs:%d", crc,fcs);
+    //AUDIOPLAYERS_TRACE(2,"msbc crc:%d fcs:%d", crc,fcs);
     if (crc != fcs)
         return -4;
 #endif
@@ -297,14 +297,14 @@ static bool msbc_check_transmitter_offset(uint8_t *pkt, uint8_t pattern, uint32_
         for (int i = 0; i < MSBC_PKTSIZE - index; i++)
             if (pkt[i] != pattern)
                 return false;
-        // TRACE(0, "front part mute");
+        // AUDIOPLAYERS_TRACE(0, "front part mute");
     }
     else if (pkt[MSBC_PKTSIZE - 1] == pattern)
     {
         for (int i = MSBC_PKTSIZE - index; i < MSBC_PKTSIZE; i++)
             if (pkt[i] != pattern)
                 return false;
-        // TRACE(0, "behind part mute");
+        // AUDIOPLAYERS_TRACE(0, "behind part mute");
     }
     else
     {
@@ -432,7 +432,7 @@ plc_type_t packet_loss_detection_process(PacketLossState *st, uint8_t *sbc_buf, 
 void packet_loss_detection_update_histogram(PacketLossState *st, plc_type_t plc_type)
 {
     if (plc_type < 0 || plc_type >= PLC_TYPE_NUM) {
-        TRACE(2,"[%s] plc type %d is invalid", __FUNCTION__, plc_type);
+        AUDIOPLAYERS_TRACE(2,"[%s] plc type %d is invalid", __FUNCTION__, plc_type);
         return;
     }
 
@@ -449,11 +449,11 @@ void packet_loss_detection_report(PacketLossState *st)
     uint32_t packet_loss_num = 0;
 
     for (uint8_t i = 1; i < PLC_TYPE_NUM; i++) {
-        TRACE(3,"[%s] plc type %d occurs %d times", __FUNCTION__, i, st->hist[i]);
+        AUDIOPLAYERS_TRACE(3,"[%s] plc type %d occurs %d times", __FUNCTION__, i, st->hist[i]);
         packet_loss_num += st->hist[i];
     }
 
-    uint32_t packet_total_num = st->hist[0] + packet_loss_num;
-    TRACE(4,"[%s] packet loss percent %d/10000(%d/%d)", __FUNCTION__,
+    POSSIBLY_UNUSED uint32_t packet_total_num = st->hist[0] + packet_loss_num;
+    AUDIOPLAYERS_TRACE(4,"[%s] packet loss percent %d/10000(%d/%d)", __FUNCTION__,
           (int32_t)(10000.f * packet_loss_num/ packet_total_num), packet_loss_num, packet_total_num);
 }

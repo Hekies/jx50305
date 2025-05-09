@@ -46,5 +46,12 @@ int app_tmap_tmas_deinit(void)
     return tmas_deinit();
 }
 
+int app_tmap_tmas_set_role(uint16_t role_bf)
+{
+    LOG_I("app_tmap tmas set role:0x%x", role_bf);
+
+    return tmas_set_role(role_bf);
+}
+
 #endif
 /// @} APP

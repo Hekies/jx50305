@@ -778,10 +778,10 @@ for(int j =4; j < 454; j+=4){
         }
 #endif
     }
-    TRACE(3,"%s o fbp:%p", __func__, fbp);
+    DRIVERS_TRACE(3,"%s o fbp:%p", __func__, fbp);
 
     FB_FREE(fbp);
-    TRACE(3,"%s o1 fbp:%p", __func__, fbp);
+    DRIVERS_TRACE(3,"%s o1 fbp:%p", __func__, fbp);
  }//loop test
     FB_REP("%s test OK", __func__);
     return ret;
@@ -864,7 +864,7 @@ void gra_psram_test(void)
 
     while(1)
     {
-     TRACE(3, "%s", __func__);
+     DRIVERS_TRACE(3, "%s", __func__);
 
      dma2d_psram_loop_test();
       hal_lcdc_spu_framedone_irq_enable(false);
@@ -875,8 +875,8 @@ void gra_psram_test(void)
         if(*(psram_test_addr + i) != 0x5a5a5a5a){
 
             while(1){
-                TRACE(3, "%s fail addr: %p ", __func__, (psram_test_addr + i));
-                TRACE(3, "%s fail 0x5a5a5a5a: 0x%8x ", __func__, *(psram_test_addr + i));
+                DRIVERS_TRACE(3, "%s fail addr: %p ", __func__, (psram_test_addr + i));
+                DRIVERS_TRACE(3, "%s fail 0x5a5a5a5a: 0x%8x ", __func__, *(psram_test_addr + i));
                 while(1);
             }
         }
@@ -927,9 +927,9 @@ for(int j =4; j < 454; j+=4){
           //psram_test_addr = (uint32_t *)SYS_RAM_BASE;
     }
     char *fb1p = fb0p;
-    TRACE(3,"%s psram_test_addr:%p", __func__, psram_test_addr);
-    TRACE(3,"%s psram_fb:%p", __func__, fb0p);
-    TRACE(3,"%s psram_wb:%p", __func__, fb1p);
+    DRIVERS_TRACE(3,"%s psram_test_addr:%p", __func__, psram_test_addr);
+    DRIVERS_TRACE(3,"%s psram_fb:%p", __func__, fb0p);
+    DRIVERS_TRACE(3,"%s psram_wb:%p", __func__, fb1p);
 #else
     char *fb1p = (char *)FB_MALLOC(memsize + 64 );
   //  char *fb1p = (char *)SYS_RAM_BASE;
@@ -993,7 +993,7 @@ for(int j =4; j < 454; j+=4){
    gra_psram_test();
 }
 #else
-        TRACE(3,"%s sfb:%p l:0x%x", __func__,oinfo[0].fbmem, oinfo[0].fblen );
+        DRIVERS_TRACE(3,"%s sfb:%p l:0x%x", __func__,oinfo[0].fbmem, oinfo[0].fblen );
 
     hw_blit(fd, &blit);
 #endif
@@ -1005,9 +1005,9 @@ for(int j =4; j < 454; j+=4){
                           blit.dest.area.y);
     uint8_t sbpp = oinfo[0].bpp;
     // uint8_t dbpp = oinfo[1].bpp;
-    //TRACE(3,"s xxxx - d xxxx \r " );
+    //DRIVERS_TRACE(3,"s xxxx - d xxxx \r " );
     uint16_t copy_w = sarea.w;
-    //TRACE(3,"s xxxx - d xxxx \r " );
+    //DRIVERS_TRACE(3,"s xxxx - d xxxx \r " );
 
     for (int i = 0; i < sarea.h; i++) {
         if (cfmt[0] == cfmt[1]) {
@@ -1015,8 +1015,8 @@ for(int j =4; j < 454; j+=4){
                 //FB_ERR("s xxxx - d xxxx \r " );
                 for (int c =0; c < sarea.w * sbpp / 8; c++){
                     if ((0xff & src[c]) != (0xff & dest[c])){
-                        TRACE(3,"%s test fail line:%d", __func__,i);
-                        TRACE(3,"s 0x%x - d 0x%x \r ",0xff & src[c], 0xff & dest[c] );
+                        DRIVERS_TRACE(3,"%s test fail line:%d", __func__,i);
+                        DRIVERS_TRACE(3,"s 0x%x - d 0x%x \r ",0xff & src[c], 0xff & dest[c] );
                         {
                            volatile uint32_t v = 1;
                            //volatile uint8_t  pixbs = 0xff & src[c];
@@ -1438,7 +1438,7 @@ static int check_overlay_color(struct fb_overlayinfo_s *oinfo, uint32_t color)
          val = (((uint32_t *) oinfo->fbmem)[i] & 0xffffff);
         if (val != color) {
             FB_REP("%s fail pcount:%d fbp:%p oinfo->fbmem[%d] color: %x  != %x", __func__, count,oinfo->fbmem,i,((uint32_t *) oinfo->fbmem)[i], color);
-            //TRACE(3, "%s",__func__);
+            //DRIVERS_TRACE(3, "%s",__func__);
             //while(1);
             ret = -1;
              break;
@@ -1872,7 +1872,7 @@ static HWTIMER_ID dsi_1s_timer;
 static void fb_dsi_1s_timer_cb(void *param)
 {
     enum FB_DSI_1S_TIMER_EVENT_T evt = (enum FB_DSI_1S_TIMER_EVENT_T)param;
-    TRACE(0, "%s: evt=%d", __func__, evt);
+    DRIVERS_TRACE(0, "%s: evt=%d", __func__, evt);
 
     if (evt == FB_DSI_1S_DRAW_START) {
         dsi_1s_draw_start = true;
@@ -1884,7 +1884,7 @@ static void fb_dsi_1s_timer_cb(void *param)
 
 static void fb_dsi_1s_lcdc_irq_cb(int error)
 {
-    TRACE(0, "%s: error=%d", __func__, error);
+    DRIVERS_TRACE(0, "%s: error=%d", __func__, error);
     dsi_1s_lcdc_done = true;
     hal_cpu_wake_lock(HAL_CPU_WAKE_LOCK_USER_12);
 }
@@ -1897,7 +1897,7 @@ static void fb_dsi_1s_te_gpio_irq(int error)
         dsi_1s_got_te = true;
         hal_cpu_wake_lock(HAL_CPU_WAKE_LOCK_USER_12);
 
-        TRACE(0, "Got %u te irq", dsi_1s_te_cnt);
+        DRIVERS_TRACE(0, "Got %u te irq", dsi_1s_te_cnt);
         dsi_1s_te_cnt = 0;
     }
 }
@@ -1927,7 +1927,7 @@ static void fb_dsi_1s_loop(void)
         time = hal_sys_timer_get();
         interval = time - dsi_1s_draw_time;
 
-        TRACE(0, "Draw+LCDC+DSI: %u ms", TICKS_TO_MS(interval));
+        DRIVERS_TRACE(0, "Draw+LCDC+DSI: %u ms", TICKS_TO_MS(interval));
         hal_sysfreq_req(HAL_SYSFREQ_USER_APP_0, HAL_CMU_FREQ_32K);
     }
     if (got_te) {
@@ -1955,7 +1955,7 @@ static void fb_dsi_1s_loop(void)
         time = hal_sys_timer_get();
         interval = time - dsi_1s_draw_time;
         dsi_1s_draw_time = time;
-        TRACE(0, "Draw interval: %u ms", TICKS_TO_MS(interval));
+        DRIVERS_TRACE(0, "Draw interval: %u ms", TICKS_TO_MS(interval));
 
         lcd_set_start_flag();
         fb_single_rect_draw_test(fb0fd);

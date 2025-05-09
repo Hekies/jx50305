@@ -22,7 +22,6 @@
 #include "app_avrcp_target.h"
 #include "app_hfp_ag.h"
 #include "btapp.h"
-#include "besbt_cfg.h"
 #include "nvrecord_env.h"
 #include "hal_trace.h"
 #include "app_bt_func.h"

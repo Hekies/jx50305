@@ -241,7 +241,7 @@ static void gamu_get_line_conf(uint16_t line, gamu_lut_entry_t *entry, gamu_fb_i
     fb->used_vblocks += entry->used_vblocks;
 
     //hal_sys_timer_delay_us(10000);
-    //TRACE(3,"l:%d fbs:%d lbs:%d offset:%d ubs:%d",line, entry->first_vblock,
+    //HAL_TRACE(3,"l:%d fbs:%d lbs:%d offset:%d ubs:%d",line, entry->first_vblock,
     //      entry->last_vblock, entry->offset,fb->used_vblocks);
 }
 
@@ -316,7 +316,7 @@ void hal_gamu_setup(gamu_fb_info_t *fb)
 
     fb->vmem_size = fb->stride * fb->height;
     fb->vmem = (uint32_t *)alloc_gamu_mem(fb->vmem_size,fb->id ,fb->bpp);
-    TRACE(3, "%s pmemsize:%d", __func__,fb->phymem_size );
+    HAL_TRACE(3, "%s pmemsize:%d", __func__,fb->phymem_size );
 }
 
 
@@ -377,23 +377,23 @@ void setup_gamu_buffer( void )
     for(int i = 0; i < gamu_fb0.width; i++){
       *(p + i) = 257*gamu_fb0.width + i;
     }
-    TRACE(3, "%s gamufb0  vmem:%p vmsize:%d  pmem:%p pmemsize:%d"
+    HAL_TRACE(3, "%s gamufb0  vmem:%p vmsize:%d  pmem:%p pmemsize:%d"
           , __func__, gamu_fb0.vmem, gamu_fb0.vmem_size
           , gamu_fb0.phymem, gamu_fb0.phymem_size );
 #if 0
     gamu_fb.id = 1;
     hal_gamu_setup(&gamu_fb);
-    TRACE(3, "%s gamufb1  vmem:%p vmsize:%d  pmem:%p pmemsize:%d"
+    HAL_TRACE(3, "%s gamufb1  vmem:%p vmsize:%d  pmem:%p pmemsize:%d"
           , __func__, gamu_fb.vmem, gamu_fb.vmem_size
           , gamu_fb.phymem, gamu_fb.phymem_size );
     gamu_fb.id = 2;
     hal_gamu_setup(&gamu_fb);
-    TRACE(3, "%s gamufb2  vmem:%p vmsize:%d  pmem:%p pmemsize:%d"
+    HAL_TRACE(3, "%s gamufb2  vmem:%p vmsize:%d  pmem:%p pmemsize:%d"
           , __func__, gamu_fb.vmem, gamu_fb.vmem_size
           , gamu_fb.phymem, gamu_fb.phymem_size );
     gamu_fb.id = 3;
     hal_gamu_setup(&gamu_fb);
-    TRACE(3, "%s gamufb3  vmem:%p vmsize:%d  pmem:%p pmemsize:%d"
+    HAL_TRACE(3, "%s gamufb3  vmem:%p vmsize:%d  pmem:%p pmemsize:%d"
           , __func__, gamu_fb.vmem, gamu_fb.vmem_size
           , gamu_fb.phymem, gamu_fb.phymem_size );
 #endif

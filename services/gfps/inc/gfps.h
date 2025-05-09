@@ -116,6 +116,10 @@
 #define GFPS_FIND_MY_BUDS_CMD_START_SLAVE_ONLY      0x02
 #define GFPS_FIND_MY_BUDS_CMD_START_DUAL            0x03
 
+#define GFPS_BATTERY_COUNTS_OF_TWS                  0x03
+#define GFPS_BATTERY_COUNTS_OF_STEREO               0x01
+
+#define GFPS_BATTERY_NOT_SHOW                       0x7F
 typedef enum
 {
     BATTERY_NOT_CHARGING = 0,

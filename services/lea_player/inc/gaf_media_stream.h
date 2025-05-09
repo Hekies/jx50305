@@ -96,6 +96,8 @@ void gaf_stream_capture_register_dma_irq_cb(gaf_stream_dma_irq_cb func);
 void gaf_media_stream_start_interference();
 void gaf_media_stream_stop_interference();
 
+void gaf_stream_media_status_changed_handler(uint8_t con_lid, bool paused);
+
 #ifdef __cplusplus
 }
 #endif

@@ -15,185 +15,99 @@
  ****************************************************************************/
 #include "anc_ff_fir_lms.h"
 
-#define BASE_ANC_FILTER_COUNT  (10)
-#define MC_FILTER_COUNT        (7)
-#define FF_FILTER_COUNT        (4)
-#define FB_FILTER_COUNT        (6)
-#define FB2EMIC_FILTER_COUNT   (1)
-
-/*
-    // low pass filter
-    IIR_BIQUARD_LPF,
-    // high pass filter
-    IIR_BIQUARD_HPF,
-    // notch filter
-    IIR_BIQUARD_PEAKINGEQ,
-    // low shelf filter
-    IIR_BIQUARD_LOWSHELF,
-    // high shelf filter
-    IIR_BIQUARD_HIGHSHELF,
-*/
-#if (MC_FILTER_COUNT != 0)
-#define MC_FILTER_REF_GAIN     (-3.0f)
-const static FIR_LMS_FILTER_CFG_T  MC_FILT_CFG[MC_FILTER_COUNT] = {
-    // {IIR_BIQUARD_PEAKINGEQ,   -15.0,   15000,  1.5,  FIR_SAMPLE_RATE},
-    // {IIR_BIQUARD_PEAKINGEQ,     8.0,  5800,  1,  FIR_SAMPLE_RATE},
-    // {IIR_BIQUARD_PEAKINGEQ,    -2.0,  2000,  1,  FIR_SAMPLE_RATE},
-    // {IIR_BIQUARD_PEAKINGEQ,   -2.0,  850,  1,  FIR_SAMPLE_RATE},
-    // {IIR_BIQUARD_PEAKINGEQ,   1.0, 250,  0.7,  FIR_SAMPLE_RATE},
-    // {IIR_BIQUARD_HPF,         0, 18,  0.9,  FIR_SAMPLE_RATE},
-    // {IIR_BIQUARD_PEAKINGEQ,    11.5, 85,  0.25,  FIR_SAMPLE_RATE},
-
-    // {IIR_BIQUARD_PEAKINGEQ,   -12.0,   2200,   1.4,  FIR_SAMPLE_RATE},
-    // {IIR_BIQUARD_HIGHSHELF,  -10.0,   7000,   1,    FIR_SAMPLE_RATE},
-    // {IIR_BIQUARD_LOWSHELF,  -11.0,   13,     0.7,  FIR_SAMPLE_RATE},
-    // {IIR_BIQUARD_PEAKINGEQ,   6.6,    90,     0.3,  FIR_SAMPLE_RATE},
-    // {IIR_BIQUARD_PEAKINGEQ,     -6,  770,   1, FIR_SAMPLE_RATE},
-
-    {IIR_BIQUARD_PEAKINGEQ,   -10.0,   2200,   1.4,   FIR_SAMPLE_RATE},
-    {IIR_BIQUARD_HIGHSHELF,   -19.0,   7000,   0.9,   FIR_SAMPLE_RATE},
-    {IIR_BIQUARD_LOWSHELF,    -11.0,   13,     0.7,   FIR_SAMPLE_RATE},
-    {IIR_BIQUARD_PEAKINGEQ,    6,      80,     0.25,  FIR_SAMPLE_RATE},
-    {IIR_BIQUARD_PEAKINGEQ,   -2.2,    860,    0.9,   FIR_SAMPLE_RATE},
-};
-#endif
-
-#if (FF_FILTER_COUNT != 0)
-static float  FF_FILTER_REF_GAIN[BASE_ANC_FILTER_COUNT] = {-0.0f, -0.0f, -0.0f, -0.0f,-0.0f, -0.0f,-0.0f, -0.0f,-0.0f, -0.0f,};
-const static FIR_LMS_FILTER_CFG_T  FF_FILT_CFG[BASE_ANC_FILTER_COUNT][FF_FILTER_COUNT] = {
-{
-//mode 0
-    {IIR_BIQUARD_HIGHSHELF,     -8, 7000,   1, FIR_SAMPLE_RATE},
-    {IIR_BIQUARD_PEAKINGEQ,     -6,   11000,  1.3, FIR_SAMPLE_RATE},
-    {IIR_BIQUARD_LOWSHELF,     -6,  300,   0.7, FIR_SAMPLE_RATE},
-    {IIR_BIQUARD_PEAKINGEQ,     -7,  7000,  1.5, FIR_SAMPLE_RATE},
-
-},
-// //mode1
-// {
-//     {IIR_BIQUARD_HIGHSHELF,     -8, 11000,   1, FIR_SAMPLE_RATE},
-//     {IIR_BIQUARD_PEAKINGEQ,     -7,  9500,   1.5, FIR_SAMPLE_RATE},
-//     {IIR_BIQUARD_PEAKINGEQ,     -6,  7300,   1.3, FIR_SAMPLE_RATE},
-// },
-// //mode2
-// {
-//     {IIR_BIQUARD_HIGHSHELF,     -8, 11000,   1, FIR_SAMPLE_RATE},
-//     {IIR_BIQUARD_PEAKINGEQ,     -7,  9500,   1.5, FIR_SAMPLE_RATE},
-//     {IIR_BIQUARD_PEAKINGEQ,     -6,  7300,   1.3, FIR_SAMPLE_RATE},
-// },
-// //mode3
-// {
-//     {IIR_BIQUARD_HIGHSHELF,     -8, 11000,   1, FIR_SAMPLE_RATE},
-//     {IIR_BIQUARD_PEAKINGEQ,     -7,  9500,   1.5, FIR_SAMPLE_RATE},
-//     {IIR_BIQUARD_PEAKINGEQ,     -6,  7300,   1.3, FIR_SAMPLE_RATE},
-// },
-// //mode4
-// {
-//     {IIR_BIQUARD_HIGHSHELF,     -8, 11000,   1, FIR_SAMPLE_RATE},
-//     {IIR_BIQUARD_PEAKINGEQ,     -7,  9500,   1.5, FIR_SAMPLE_RATE},
-//     {IIR_BIQUARD_PEAKINGEQ,     -6,  7300,   1.3, FIR_SAMPLE_RATE},
-// },
-// //mode5
-// {
-//     {IIR_BIQUARD_HIGHSHELF,     -8, 11000,   1, FIR_SAMPLE_RATE},
-//     {IIR_BIQUARD_PEAKINGEQ,     -7,  9500,   1.5, FIR_SAMPLE_RATE},
-//     {IIR_BIQUARD_PEAKINGEQ,     -6,  7300,   1.3, FIR_SAMPLE_RATE},
-// },
-// //mode6
-// {
-//     {IIR_BIQUARD_HIGHSHELF,     -8, 11000,   1, FIR_SAMPLE_RATE},
-//     {IIR_BIQUARD_PEAKINGEQ,     -7,  9500,   1.5, FIR_SAMPLE_RATE},
-//     {IIR_BIQUARD_PEAKINGEQ,     -6,  7300,   1.3, FIR_SAMPLE_RATE},
-// },
-// //mode7
-// {
-//     {IIR_BIQUARD_HIGHSHELF,     -8, 11000,   1, FIR_SAMPLE_RATE},
-//     {IIR_BIQUARD_PEAKINGEQ,     -7,  9500,   1.5, FIR_SAMPLE_RATE},
-//     {IIR_BIQUARD_PEAKINGEQ,     -6,  7300,   1.3, FIR_SAMPLE_RATE},
-// },
-// //mode8
-// {
-//     {IIR_BIQUARD_HIGHSHELF,     -8, 11000,   1, FIR_SAMPLE_RATE},
-//     {IIR_BIQUARD_PEAKINGEQ,     -7,  9500,   1.5, FIR_SAMPLE_RATE},
-//     {IIR_BIQUARD_PEAKINGEQ,     -6,  7300,   1.3, FIR_SAMPLE_RATE},
-// },
-// //mode9
-// {
-//     {IIR_BIQUARD_HIGHSHELF,     -8, 11000,   1, FIR_SAMPLE_RATE},
-//     {IIR_BIQUARD_PEAKINGEQ,     -7,  9500,   1.5, FIR_SAMPLE_RATE},
-//     {IIR_BIQUARD_PEAKINGEQ,     -6,  7300,   1.3, FIR_SAMPLE_RATE},
-// },
-};
-#endif
-
-#if (FB_FILTER_COUNT != 0)
-// #define FB_FILTER_REF_GAIN     (0.0f)
-// const static FIR_LMS_FILTER_CFG_T  FB_FILT_CFG[FB_FILTER_COUNT] = {
-//     {IIR_BIQUARD_PEAKINGEQ,  15.0,   120,   0.5, FIR_SAMPLE_RATE},
-//     {IIR_BIQUARD_PEAKINGEQ,   4.5,   500,   0.5, FIR_SAMPLE_RATE},
-//     {IIR_BIQUARD_PEAKINGEQ,  -17.0,  3800,   1.0, FIR_SAMPLE_RATE},
-//     {IIR_BIQUARD_HIGHSHELF,   3.0,   300,   0.8, FIR_SAMPLE_RATE},
-//     {IIR_BIQUARD_PEAKINGEQ,  -3.0,  2365,   1, FIR_SAMPLE_RATE},
-//     {IIR_BIQUARD_LOWSHELF,    4.0,   800,   0.9, FIR_SAMPLE_RATE},
-//     {IIR_BIQUARD_PEAKINGEQ, -5.0,  5500,  1, FIR_SAMPLE_RATE},
-//     {IIR_BIQUARD_PEAKINGEQ,  6.0,  300,   0.5, FIR_SAMPLE_RATE},
-// };
-#define FB_FILTER_REF_GAIN     (0.0f)
-const static FIR_LMS_FILTER_CFG_T  FB_FILT_CFG[FB_FILTER_COUNT] = {
-    {IIR_BIQUARD_PEAKINGEQ,  -15.0,   6100,   0.8, FIR_SAMPLE_RATE},
-    {IIR_BIQUARD_PEAKINGEQ,   17.5,   185,   0.2, FIR_SAMPLE_RATE},
-    {IIR_BIQUARD_LOWSHELF,  6.0,  20,   0.7, FIR_SAMPLE_RATE},
-    {IIR_BIQUARD_HIGHSHELF,  9.0,  950,   0.5, FIR_SAMPLE_RATE},
-    {IIR_BIQUARD_PEAKINGEQ, -10.0,  3300,  1.2, FIR_SAMPLE_RATE},
-    {IIR_BIQUARD_PEAKINGEQ, -5.0,  2400,  1, FIR_SAMPLE_RATE},
-
-    // {IIR_BIQUARD_PEAKINGEQ,  -15.0,   5800,   1.0, FIR_SAMPLE_RATE},
-    // {IIR_BIQUARD_PEAKINGEQ,   17.0,   180,   0.2, FIR_SAMPLE_RATE},
-    // {IIR_BIQUARD_LOWSHELF,  10.0,  30,   0.5, FIR_SAMPLE_RATE},
-    // {IIR_BIQUARD_HIGHSHELF,  6.0,  500,   0.7, FIR_SAMPLE_RATE},
-    // {IIR_BIQUARD_PEAKINGEQ, -9.0,  3000,  1, FIR_SAMPLE_RATE},
-    // {IIR_BIQUARD_PEAKINGEQ,   -5.0,   2400,   1, FIR_SAMPLE_RATE},
-};
-#endif
-
-POSSIBLY_UNUSED const float fir_Sv_coeffs[10] = {1., 0.,};
-
-const static ANC_FF_FIR_LMS_CFG_T cfg ={
+//bth_cfg copy to cfg,algo init with cfg
+static ANC_FF_FIR_LMS_CFG_T cfg;
+static ANC_FF_FIR_LMS_CFG_T bth_cfg ={
     .debug_en = 1,
-    .max_cnt = 0,
+    .max_cnt = 600,
     .delta_thresh = 5e-6,
     .period_cnt = 2,
     .mc_max_cnt = 0,
     .mc_period_cnt = 0,
-    .ff_filt_num = BASE_ANC_FILTER_COUNT,
-    .mc_filt_cnt = MC_FILTER_COUNT,
-    .ff_filt_cnt = FF_FILTER_COUNT,
-    .fb_filt_cnt = FB_FILTER_COUNT,
-    .mc_filt_ref_gain = MC_FILTER_REF_GAIN,
-    .ff_filt_ref_gain = FF_FILTER_REF_GAIN,
-    .fb_filt_ref_gain = FB_FILTER_REF_GAIN,
-    .mc_filt_cfg = MC_FILT_CFG,
-    .ff_filt_cfg = FF_FILT_CFG[0],
-    .fb_filt_cfg = FB_FILT_CFG,
-};
 
-#ifdef MC_FIR_LMS_ENABLED
-POSSIBLY_UNUSED const static ANC_MC_FIR_LMS_CFG_T mc_cfg = {
-    .debug_en = 0,
+    .step = 0.01,
+    .leaky = 1.0,
 
-    .mc_max_cnt = 0,
-    .mc_period_cnt = 0,
+    .mc_filt_cfg = { // anc mic coeff
+        .reverse = false,
+        .ref_gain = 3.0,
+        .filt_cnt = 4,
+        .filt = {
+            {IIR_BIQUARD_LOWSHELF,   -12.0,   12,  0.5},
+            {IIR_BIQUARD_PEAKINGEQ,  -10.0,  2000, 0.7},
+            {IIR_BIQUARD_PEAKINGEQ,  -6.0,   500,  0.5},
+            {IIR_BIQUARD_HIGHSHELF,  -10.0, 6000,  1.0},
+        },
+    },
+    .ff_filt_cfg = {
+        .reverse = false,
+        .ref_gain = 0.0,
+        .filt_cnt = 4,
+        .filt = {
+            {IIR_BIQUARD_HIGHSHELF,     -8, 11000,   1},
+            {IIR_BIQUARD_PEAKINGEQ,     -7,  9000,   1.5},
+            {IIR_BIQUARD_PEAKINGEQ,     -6,  7300,   1.3},
+            {IIR_BIQUARD_LOWSHELF,     -6,   300,  0.7},
+        },
+    },
+    .fb_filt_cfg = { // anc mic coeff
+        .reverse = false,
+        .ref_gain = -1.5,
+        .filt_cnt = 12,
+        .filt = {
+            {IIR_BIQUARD_PEAKINGEQ,  -25.0,   7000,   1.5},
+            {IIR_BIQUARD_PEAKINGEQ,  -10.0,   4800,   1.0},
+            {IIR_BIQUARD_PEAKINGEQ,   20.0,    130,   0.3},
+            {IIR_BIQUARD_HIGHSHELF,   15.0,    700,   1.0},
+            {IIR_BIQUARD_PEAKINGEQ,   -8.0,   2000,   1.0},
+            {IIR_BIQUARD_PEAKINGEQ,   10.0,    400,   0.5},
+            {IIR_BIQUARD_HIGHSHELF,  -20.0,  16000,   1.0},
+            {IIR_BIQUARD_PEAKINGEQ,   -8.0,   2800,   1.5},
+            {IIR_BIQUARD_PEAKINGEQ,   -3.0,   3200,   1.8},
+            {IIR_BIQUARD_PEAKINGEQ,   -6.0,   1500,   0.3},
+            {IIR_BIQUARD_LOWSHELF,    -3.0,   1600,   1.0},
+            {IIR_BIQUARD_LOWSHELF,    12.0,   20,     0.7},
+        },
+    },
+    .custom_weighting_cfg = {
+        .bypass = 0,
+        .gain = 0.f,
+        .num = 6,
+        .params = {
+            {IIR_BIQUARD_HPF, {{500, 0, 0.707}}},
+            {IIR_BIQUARD_HPF, {{500, 0, 0.707}}},
+            {IIR_BIQUARD_HPF, {{500, 0, 0.707}}},
+            {IIR_BIQUARD_LPF, {{2500, 0, 0.707}}},
+            {IIR_BIQUARD_LPF, {{2500, 0, 0.707}}},
+            {IIR_BIQUARD_LPF, {{2500, 0, 0.707}}},
+        },
+    },
+    .mc_custom_weighting_cfg = {
+        .bypass = 0,
+        .gain = 0.f,
+        .num = 4,
+        .params = {
+            {IIR_BIQUARD_HPF, {{200, 0, 0.707}}},
+            {IIR_BIQUARD_HPF, {{200, 0, 0.707}}},
+            {IIR_BIQUARD_LPF, {{2000, 0, 0.707}}},
+            {IIR_BIQUARD_LPF, {{2000, 0, 0.707}}},
+        },
+    },
 
-    .mc_filt_cnt = MC_FILTER_COUNT,
-    .fb_filt_cnt = FB_FILTER_COUNT,
-    .mc_filt_ref_gain = MC_FILTER_REF_GAIN,
-    .fb_filt_ref_gain = FB_FILTER_REF_GAIN,
-    .mc_filt_cfg = MC_FILT_CFG,
-    .fb_filt_cfg = FB_FILT_CFG,
-};
-#endif
+    .Cp = {
+#include "fir_lms_virtual/average_Cp.txt"
+    },
+    .Cs = {
+#include "fir_lms_virtual/average_Cs.txt"
+    },
+    .Csop = {
+#include "fir_lms_virtual/average_Csop.txt"
+    },
+    .use_Csop = true,
 
-POSSIBLY_UNUSED const static EventDetectionConfig event_cfg = {
+    .event_cfg = {
+        .bypass = false,
+
     .wind_cfg = {
         .debug_en = 0,
         .scale_size = 8,           // freq range,8/scale=1k
@@ -287,8 +201,7 @@ POSSIBLY_UNUSED const static EventDetectionConfig event_cfg = {
         .wear_change_num = 5,           //10 * (100 * 7.5ms)
         .noise_change_num = 5,          //10 * (100 * 7.5ms)
     },
-#ifndef  ANC_ASSIST_VPU
-    .speech_detection_cfg = {
+    .mic_speech_detection_cfg = {
         .debug_en = 0,
         .pnc_energy_ratio_thd = 1.0,
         .anc_energy_ratio_thd_quiet = -10.0, //ff energy < 65 dB
@@ -300,5 +213,10 @@ POSSIBLY_UNUSED const static EventDetectionConfig event_cfg = {
         .energy_clac_end = (uint32_t)(1000/62.5),
         .denoise_thd = -10,
     },
-#endif
+    .vpu_speech_detection_cfg  = {
+            .low_freq_threshold = 0.2,
+            .high_freq_threshold = 0.06,
+            .ratio_threshold = 50,
+        },
+    }
 };

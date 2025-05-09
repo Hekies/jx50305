@@ -14,12 +14,14 @@ subdir-ccflags-y += \
     -Iservices/norflash_api \
     $(BLUETOOTH_ADAPTER_INCLUDES) \
     $(BT_SERVICE_UX_INCLUDES) \
+    $(BLE_APP_INCLUDES) \
     -Iservices/ota \
     -Iapps/ota \
-    -Iutils/crc32 \
+    -Iutils/crc \
     -Iutils/cqueue \
     -Iapps/common \
     -Iapps/key \
     -Iapps/main \
-    -Iservices/audio_manager
+    -Iservices/audio_manager \
+    -Iutils/hsm
 

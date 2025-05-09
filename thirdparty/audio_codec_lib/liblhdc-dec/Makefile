@@ -1,3 +1,13 @@
+#lhdc_obj := src/
+subdir-ccflags-y += \
+		-Ithirdparty/audio_codec_lib/liblhdc-dec/inc  \
+		-Iservices/multimedia/speech/process/common/include \
+		-Iservices/bt_app
+
+subdir-ccflags-y += -Wall -Wno-long-long
+
+
+
 cur_dir := $(dir $(lastword $(MAKEFILE_LIST)))
 # -DHAVE_TEST_KEY
 
@@ -17,12 +27,17 @@ obj_c += $(patsubst $(cur_dir)%,%,$(wildcard $(cur_dir)dec_src/llac/*.c))
 obj_c += $(patsubst $(cur_dir)%,%,$(wildcard $(cur_dir)*.c))
 obj_cpp := $(patsubst $(cur_dir)%,%,$(wildcard $(cur_dir)*.cpp))
 
-LHDC_LIB_NAME := BEST2500P_libLHDC_V2_V3_V4_4_0_13_SAVI_KEYPRO_UUID
+ifneq (,$(findstring dsp_, $(T)))
+PLATFORM_NAME := m55
+else
+PLATFORM_NAME := m33
+endif
 
-$(LHDC_LIB_NAME)-y := $(obj_c:.c=.o) $(obj_s:.S=.o) $(obj_cpp:.cpp=.o)
-
+APP_LHDC_LIB_NAME := liblhdc-dec_$(PLATFORM_NAME)
+$(APP_LHDC_LIB_NAME)-y := $(lhdc_obj)
 LIB_BIN_DIR := lib/thirdparty/audio_codec/liblhdc-dec
-obj-y += $(LHDC_LIB_NAME).a
+obj-y += $(APP_LHDC_LIB_NAME).a
+
 
 #CFLAGS_dec.o += -lc -O3 -Wchar-subscripts -mfpu=fpv4-sp-d16 -mfloat-abi=hard -fsingle-precision-constant
 #CFLAGS_cirbuf.o += -lc -O3 -Wchar-subscripts -mfpu=fpv4-sp-d16 -mfloat-abi=hard -fsingle-precision-constant

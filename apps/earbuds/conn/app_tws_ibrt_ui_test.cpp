@@ -28,9 +28,7 @@
 #include "nvrecord_env.h"
 #include "nvrecord_ble.h"
 #include "ddbif.h"
-#include "app_tws_ibrt_conn_api.h"
 #include "app_tws_ibrt_ui_test.h"
-#include "app_custom_api.h"
 #include "app_tws_ibrt.h"
 #include "app_ibrt_keyboard.h"
 #include "app_bt.h"
@@ -92,6 +90,7 @@
 #include "app_audio_focus_stack_ut.h"
 #endif
 #include "app_ai_manager_api.h"
+#include "bts_module_if.h"
 
 extern "C"
 {
@@ -298,13 +297,13 @@ int app_ibrt_ui_v2_test_config_load(void *config)
     if (IBRT_MASTER == nvrecord_env->ibrt_mode.mode)
     {
         ibrt_config->audio_chnl_sel = A2DP_AUDIO_CHANNEL_SELECT_RCHNL;
-        app_ibrt_if_set_side(EAR_SIDE_RIGHT);
+        bts_tws_if_set_local_side(EAR_SIDE_RIGHT);
         memcpy(ibrt_config->peer_addr.address, nvrecord_env->ibrt_mode.record.bdAddr.address , BD_ADDR_LEN);
     }
     else if (IBRT_SLAVE == nvrecord_env->ibrt_mode.mode)
     {
         ibrt_config->audio_chnl_sel = A2DP_AUDIO_CHANNEL_SELECT_LCHNL;
-        app_ibrt_if_set_side(EAR_SIDE_LEFT);
+        bts_tws_if_set_local_side(EAR_SIDE_LEFT);
         memcpy(ibrt_config->peer_addr.address, nvrecord_env->ibrt_mode.record.bdAddr.address, BD_ADDR_LEN);
     }
     else
@@ -316,13 +315,13 @@ int app_ibrt_ui_v2_test_config_load(void *config)
     if (IBRT_SLAVE == nvrecord_env->ibrt_mode.mode)
     {
         ibrt_config->audio_chnl_sel = A2DP_AUDIO_CHANNEL_SELECT_RCHNL;
-        app_ibrt_if_set_side(EAR_SIDE_RIGHT);
+        bts_tws_if_set_local_side(EAR_SIDE_RIGHT);
         memcpy(ibrt_config->peer_addr.address, nvrecord_env->ibrt_mode.record.bdAddr.address , BD_ADDR_LEN);
     }
     else if (IBRT_MASTER == nvrecord_env->ibrt_mode.mode)
     {
         ibrt_config->audio_chnl_sel = A2DP_AUDIO_CHANNEL_SELECT_LCHNL;
-        app_ibrt_if_set_side(EAR_SIDE_LEFT);
+        bts_tws_if_set_local_side(EAR_SIDE_LEFT);
         memcpy(ibrt_config->peer_addr.address, nvrecord_env->ibrt_mode.record.bdAddr.address, BD_ADDR_LEN);
     }
     else
@@ -334,7 +333,7 @@ int app_ibrt_ui_v2_test_config_load(void *config)
 #if defined(A2DP_SBC_PLC_ENABLED)
     ch_select = ibrt_config->audio_chnl_sel;
 #endif
-    app_ibrt_conn_set_ui_role(nvrecord_env->ibrt_mode.mode);
+    bts_core_set_ui_role(nvrecord_env->ibrt_mode.mode);
 
     return 0;
 }
@@ -343,7 +342,7 @@ int app_ibrt_ui_v2_test_config_load(void *config)
 extern "C" void pmu_reboot(void);
 static void app_ibrt_soft_reset_test(const char* param, uint32 len)
 {
-    TRACE(1,"soft_reset_test");
+    EARBUDS_TRACE(1,"soft_reset_test");
     //app_reset();
     pmu_reboot();
 }
@@ -355,7 +354,7 @@ static void app_ibrt_trigger_assert_test(const char* param, uint32 len)
 
 static void app_ibrt_soft_reset_delete_bt_nv_test(const char* param, uint32 len)
 {
-    TRACE(1,"soft_reset_after_delete_nv_test");
+    EARBUDS_TRACE(1,"soft_reset_after_delete_nv_test");
     nvrec_btdevicerecord *l_NvRecord;
     uint8_t record_num = 0;
     record_num = nv_record_get_paired_dev_list(&l_NvRecord);
@@ -376,7 +375,7 @@ static void app_ibrt_nv_record_ble_delete_all_entry_test(const char* param, uint
 
 void app_ibrt_ui_tws_swtich_test(void)
 {
-    TRACE(1, "%s",__func__);
+    EARBUDS_TRACE(1, "%s",__func__);
 }
 
 static void app_ibrt_mgr_pairing_mode_test(const char* param, uint32_t len)
@@ -401,23 +400,17 @@ void app_ibrt_start_power_on_freeman_pairing(const char* param, uint32_t len)
     app_ibrt_if_enter_freeman_pairing();
 }
 
-static void app_ibrt_tws_connect_test(const char* param, uint32_t len)
-{
-    TRACE(0, "tws_connect_test");
-    app_ibrt_conn_tws_connect_request(false, 0);
-}
-
 static void app_ibrt_tws_disconnect_test(const char* param, uint32_t len)
 {
-    TRACE(0, "tws_disconnect_test");
-    app_ibrt_conn_tws_disconnect();
+    EARBUDS_TRACE(0, "tws_disconnect_test");
+    bts_tws_if_disconnect_acl_link();
 }
 
 static int parse_bt_addr(const char *addr_buf, bt_bdaddr_t *bt_addr, unsigned int lenth)
 {
     if(lenth < 12)
     {
-        TRACE(0, "invalid recv bt addr");
+        EARBUDS_TRACE(0, "invalid recv bt addr");
         return 0;
     }
     char bt_addr_buff[2];
@@ -436,39 +429,32 @@ static int parse_bt_addr(const char *addr_buf, bt_bdaddr_t *bt_addr, unsigned in
 
 void app_ibrt_print_log_with_bt_address(const char *tag, uint8_t *bt_addr)
 {
-    TRACE(7, "%s addr: %02x:%02x:%02x:%02x:%02x:%02x", tag ? tag : "",
+    EARBUDS_TRACE(7, "%s addr: %02x:%02x:%02x:%02x:%02x:%02x", tag ? tag : "",
         bt_addr[0], bt_addr[1], bt_addr[2], bt_addr[3], bt_addr[4], bt_addr[5]);
 }
 
 static void app_ibrt_mobile_connect_test(const char* param, uint32_t len)
 {
-    TRACE(0, "mobile_connect_test_1");
+    EARBUDS_TRACE(0, "mobile_connect_test_1");
     bt_bdaddr_t remote_addr = {0,};
     if (parse_bt_addr(param, &remote_addr, len) == 1) {
-        app_ibrt_conn_remote_dev_connect_request(&remote_addr,OUTGOING_CONNECTION_REQ, true, 0);
+        app_ibrt_if_choice_mobile_connect(&remote_addr, 0);
     }
 }
 
 static void app_ibrt_mobile_disconnect_test(const char* param, uint32_t len)
 {
-    TRACE(0, "mobile_disconnect_test_1");
+    EARBUDS_TRACE(0, "mobile_disconnect_test_1");
     bt_bdaddr_t remote_addr = {0,};
     if (parse_bt_addr(param, &remote_addr, len) == 1) {
-        app_ibrt_conn_remote_dev_disconnect_request(&remote_addr,NULL);
+        bts_bt_if_dev_disconnect_acl_link(&remote_addr);
     }
 }
 
 static void app_ibrt_connect_profiles_test(const char* param, uint32_t len)
 {
-    TRACE(0, "connect_profiles_test");
-    app_ibrt_conn_connect_profiles(NULL);
-}
-
-static void app_ibrt_host_connect_cancel_test(const char* param, uint32_t len)
-{
-    TRACE(0, "host_connect_cancel_test");
-    app_ibrt_conn_remote_dev_connect_request(NULL,OUTGOING_CONNECTION_REQ, true, 0);
-    app_ibrt_conn_remote_dev_connect_cancel_request(NULL);
+    EARBUDS_TRACE(0, "connect_profiles_test");
+    bts_bt_if_dev_connect_all_profiles(NULL);
 }
 
 static void app_ibrt_start_ibrt_test_with_addr(const char* param, uint32_t len)
@@ -477,9 +463,9 @@ static void app_ibrt_start_ibrt_test_with_addr(const char* param, uint32_t len)
 
     if (parse_bt_addr(param, &remote_addr, len) == 1)
     {
-        LOG_I("start_ibrt_test_with_addr:%02x:%02x:*:*:*:%02x",
+        EARBUDS_TRACE(0,"start_ibrt_test_with_addr:%02x:%02x:*:*:*:%02x",
             remote_addr.address[0], remote_addr.address[1], remote_addr.address[5]);
-        app_ibrt_conn_connect_ibrt(&remote_addr);
+        bts_ibrt_if_dev_connect_ibrt_link(&remote_addr);
     }
 }
 
@@ -489,16 +475,10 @@ static void app_ibrt_stop_ibrt_test_with_addr(const char* param, uint32_t len)
 
     if (parse_bt_addr(param, &remote_addr, len) == 1)
     {
-        LOG_I("stop_ibrt_test_with_addr:%02x:%02x:*:*:*:%02x",
+        EARBUDS_TRACE(0,"stop_ibrt_test_with_addr:%02x:%02x:*:*:*:%02x",
             remote_addr.address[0], remote_addr.address[1], remote_addr.address[5]);
-        app_ibrt_conn_disconnect_ibrt(&remote_addr);
+        bts_ibrt_if_dev_disconnect_ibrt_link(&remote_addr);
     }
-}
-
-static void app_ibrt_tws_role_get_request_test(const char* param, uint32_t len)
-{
-    tws_role_e role = app_ibrt_conn_tws_role_get_request(NULL);
-    TRACE(2, "%s Role=%d",__func__,role);
 }
 
 static void app_ibrt_tws_role_switch_test(const char* param, uint32_t len)
@@ -508,23 +488,56 @@ static void app_ibrt_tws_role_switch_test(const char* param, uint32_t len)
 
 static void app_ibrt_tws_role_switch_test_with_addr(const char* param, uint32_t len)
 {
-    ibrt_status_t status;
+    POSSIBLY_UNUSED ibrt_status_t status;
     bt_bdaddr_t remote_addr = {0,};
 
-    if (parse_bt_addr(param, &remote_addr, len) == 1) {
-        status = app_ibrt_conn_tws_role_switch(&remote_addr, false);
-        TRACE(2, "%s status=%d",__func__,status);
+    if (parse_bt_addr(param, &remote_addr, len) == 1)
+    {
+        if (bts_bt_if_is_profile_connecting(&remote_addr))
+        {
+            status = IBRT_STATUS_ERROR_OP_NOT_ALLOWED;
+        }
+        else
+        {
+            status = bts_ibrt_conn_tws_role_switch(&remote_addr);
+        }
+        EARBUDS_TRACE(2, "%s status=%d",__func__,status);
     }
+}
+
+void app_ibrt_a2dp_a2dp_set_codec_test(const char* param, uint32_t len)
+{
+    codec_act_param_t codec_act={0};
+    codec_act.action = CODEC_ACT_EN_OR_DISABLE_CODEC;
+    codec_act.device_id = 0xff;
+    uint32_t param_codec_type[1]={0};
+    uint32_t param_sub_codec_type[1]={0};
+    uint32_t param_codec_enable;
+    bool codec_enable=false;
+    uint8_t codec_type[1]={0};
+    uint8_t sub_codec_type[1]={0};
+    sscanf(param, "%02x%02x%d", &param_codec_type[0], &param_sub_codec_type[0], &param_codec_enable);
+    codec_enable = (uint8_t*)param_codec_enable;
+    for(int i=0;i<1;i++){
+        codec_type[i]=param_codec_type[i];
+    }
+    for(int i=0;i<1;i++){
+        sub_codec_type[i]=param_sub_codec_type[i];
+    }
+    codec_act.p.enable_codec.codec_type = codec_type[0];
+    codec_act.p.enable_codec.sub_codec_type = sub_codec_type[0];
+    codec_act.p.enable_codec.enable = codec_enable;
+    btif_a2dp_set_codec_parameters((codec_act_param_t *)&codec_act);
 }
 
 static void app_ibrt_get_remote_device_count(const char* param, uint32_t len)
 {
-    TRACE(1,"remote device count = %d",app_ibrt_conn_get_local_connected_mobile_count());
+    EARBUDS_TRACE(1,"remote device count = %d",bts_bt_if_get_dev_acl_connected_count());
 }
 
 static void app_ibrt_tws_dump_info_test(const char* param, uint32_t len)
 {
-    TRACE(1, "%s",__func__);
+    EARBUDS_TRACE(1, "%s",__func__);
     app_ibrt_conn_dump_ibrt_info();
 }
 
@@ -538,13 +551,13 @@ static void app_ibrt_enable_access_mode_test(const char* param, uint32_t len)
     gfps_enter_fastpairing_mode();
 #endif
 
-    TRACE(1, "%s",__func__);
+    EARBUDS_TRACE(1, "%s",__func__);
     app_ibrt_conn_set_discoverable_connectable(true,true);
 }
 
 static void app_ibrt_disable_access_mode_test(const char* param, uint32_t len)
 {
-    TRACE(1, "%s",__func__);
+    EARBUDS_TRACE(1, "%s",__func__);
     app_ibrt_conn_set_discoverable_connectable(false,false);
 }
 
@@ -555,43 +568,15 @@ static void app_ibrt_tws_freeman_pairing_test(const char* param, uint32_t len)
 
 static void app_ibrt_tws_disc_all_mobile_link_test(const char* param, uint32_t len)
 {
-    TRACE(1, "%s",__func__);
-    app_ibrt_conn_disc_all_mobile_link();
-}
-
-static void app_ibrt_service_fuction_test(const char* param, uint32_t len)
-{
-    bool result;
-
-    TRACE(1, "%s",__func__);
-    result  = app_ibrt_conn_is_tws_in_pairing_state();
-    TRACE(1, "tws is in pairing mode = %d", result);
-
-    result = app_ibrt_conn_is_ibrt_master(NULL);
-    TRACE(1, "tws current role is master = %d", result);
-
-    result = app_ibrt_conn_is_ibrt_slave(NULL);
-    TRACE(1, "tws current role is slave = %d",result);
-
-    result = app_ibrt_conn_is_freeman_mode();
-    TRACE(1, "tws is freeman mode = %d",result);
-
-    app_tws_buds_info_t buds_info;
-    memset((char*)&buds_info,0,sizeof(buds_info));
-    app_ibrt_conn_get_tws_buds_info(&buds_info);
-    TRACE(0, "tws local addr:");
-    DUMP8("%02x ", buds_info.local_addr.address, BT_ADDR_OUTPUT_PRINT_NUM);
-    TRACE(1, "tws current role=%d",buds_info.current_ibrt_role);
-    TRACE(0, "peer addr:");
-    DUMP8("%02x ", buds_info.peer_addr.address, BT_ADDR_OUTPUT_PRINT_NUM);
-    TRACE(1, "tws peer role=%d",buds_info.peer_ibrt_role);
+    EARBUDS_TRACE(1, "%s",__func__);
+    bts_bt_if_dev_disconnect_all_links();
 }
 
 static void app_ibrt_tws_w4_mobile_connect_test(const char* param, uint32_t len)
 {
-    TRACE(1, "%s",__func__);
+    EARBUDS_TRACE(1, "%s",__func__);
 
-    if(app_ibrt_conn_is_nv_master())
+    if(bts_tws_if_is_nv_master())
     {
          app_bt_set_access_mode(BTIF_BAM_GENERAL_ACCESSIBLE);
     }
@@ -603,14 +588,14 @@ static void app_ibrt_tws_w4_mobile_connect_test(const char* param, uint32_t len)
 
 static void app_ibrt_tws_mobile_connection_test(const char* param, uint32_t len)
 {
-    TRACE(1, "%s",__func__);
-    TRACE(1, "mobile connection state = %d",app_ibrt_conn_get_mobile_conn_state(NULL));
+    EARBUDS_TRACE(1, "%s",__func__);
+    EARBUDS_TRACE(1, "mobile connection state = %d",bts_bt_if_get_dev_acl_state(NULL));
 }
 
 
 static void app_ibrt_get_a2dp_state_test(const char* param, uint32_t len)
 {
-   const static char* a2dp_state_strings[] = {
+   POSSIBLY_UNUSED const static char* a2dp_state_strings[] = {
     "IDLE",
     "CODEC_CONFIGURED",
     "OPEN",
@@ -623,17 +608,17 @@ static void app_ibrt_get_a2dp_state_test(const char* param, uint32_t len)
         AppIbrtA2dpState a2dp_state;
         AppIbrtStatus  status = app_ibrt_if_get_a2dp_state(&remote_addr, &a2dp_state);
         if(IBRT_PROFILE_STATUS_SUCCESS == status){
-            TRACE(0,"ibrt_test:a2dp_state=%s",a2dp_state_strings[a2dp_state]);
+            EARBUDS_TRACE(0,"ibrt_test:a2dp_state=%s",a2dp_state_strings[a2dp_state]);
         }
         else{
-            TRACE(0,"ibrt_test:get a2dp state error");
+            EARBUDS_TRACE(0,"ibrt_test:get a2dp state error");
         }
     }
 }
 
 static void app_ibrt_get_avrcp_state_test(const char* param, uint32_t len)
 {
-    const static char* avrcp_state_strings[] = {
+    POSSIBLY_UNUSED const static char* avrcp_state_strings[] = {
         "DISCONNECTED",
         "CONNECTED",
         "PLAYING",
@@ -646,11 +631,11 @@ static void app_ibrt_get_avrcp_state_test(const char* param, uint32_t len)
         AppIbrtStatus status = app_ibrt_if_get_avrcp_state(&remote_addr, &avrcp_state);
         if(IBRT_PROFILE_STATUS_SUCCESS == status)
         {
-            TRACE(0,"ibrt_test:avrcp_state=%s",avrcp_state_strings[avrcp_state]);
+            EARBUDS_TRACE(0,"ibrt_test:avrcp_state=%s",avrcp_state_strings[avrcp_state]);
         }
         else
         {
-            TRACE(0,"ibrt_test:get avrcp state error");
+            EARBUDS_TRACE(0,"ibrt_test:get avrcp state error");
         }
     }
 }
@@ -658,7 +643,7 @@ static void app_ibrt_get_avrcp_state_test(const char* param, uint32_t len)
 #ifdef BT_HFP_SUPPORT
 static void app_ibrt_get_hfp_state_test(const char* param, uint32_t len)
 {
-    const static char* hfp_state_strings[] = {
+    POSSIBLY_UNUSED const static char* hfp_state_strings[] = {
         "SLC_DISCONNECTED",
         "CLOSED",
         "SCO_CLOSED",
@@ -677,18 +662,18 @@ static void app_ibrt_get_hfp_state_test(const char* param, uint32_t len)
         AppIbrtStatus status = app_ibrt_if_get_hfp_state(&remote_addr, &hfp_state);
         if(IBRT_PROFILE_STATUS_SUCCESS == status)
         {
-            TRACE(0,"ibrt_test:hfp_state=%s",hfp_state_strings[hfp_state]);
+            EARBUDS_TRACE(0,"ibrt_test:hfp_state=%s",hfp_state_strings[hfp_state]);
         }
         else
         {
-            TRACE(0,"ibrt_test:get hfp state error");
+            EARBUDS_TRACE(0,"ibrt_test:get hfp state error");
         }
     }
 }
 
 void app_ibrt_get_call_status_test(const char* param, uint32_t len)
 {
-    const static char* call_status_strings[] = {
+    POSSIBLY_UNUSED const static char* call_status_strings[] = {
         "NO_CALL",
         "CALL_ACTIVE",
         "HOLD",
@@ -703,11 +688,11 @@ void app_ibrt_get_call_status_test(const char* param, uint32_t len)
         AppIbrtStatus status = app_ibrt_if_get_hfp_call_status(&remote_addr, &call_status);
         if(IBRT_PROFILE_STATUS_SUCCESS == status)
         {
-            TRACE(0,"ibrt_test:call_status=%s",call_status_strings[call_status]);
+            EARBUDS_TRACE(0,"ibrt_test:call_status=%s",call_status_strings[call_status]);
         }
         else
         {
-            TRACE(0,"ibrt_test:get call status error");
+            EARBUDS_TRACE(0,"ibrt_test:get call status error");
         }
     }
 }
@@ -717,20 +702,20 @@ void app_ibrt_tws_role_get_request_test_with_parameter(const char* param, uint32
 {
     bt_bdaddr_t remote_addr = {0,};
     if(parse_bt_addr(param, &remote_addr, len) == 1){
-        tws_role_e role = app_ibrt_conn_tws_role_get_request(&remote_addr);
-        TRACE(1, "Role=%d",role);
+        POSSIBLY_UNUSED bool is_ibrt_master = bts_bt_if_is_dev_link_connected(&remote_addr);
+        EARBUDS_TRACE(1, "is_ibrt_master_connected=%d",is_ibrt_master);
     }
 }
 
 static void app_ibrt_get_tws_state_test(const char* param, uint32_t len)
 {
-    if(app_tws_ibrt_tws_link_connected())
+    if(bts_tws_if_is_tws_link_connected())
     {
-        TRACE(0,"ibrt_test:TWS CONNECTED");
+        EARBUDS_TRACE(0,"ibrt_test:TWS CONNECTED");
     }
     else
     {
-        TRACE(0,"ibrt_test:TWS DISCONNECTED");
+        EARBUDS_TRACE(0,"ibrt_test:TWS DISCONNECTED");
     }
 }
 void app_ibrt_tws_avrcp_pause_test(const char* param, uint32_t len)
@@ -792,7 +777,7 @@ static void app_ibrt_tws_avrcp_prev_track_test(const char* param, uint32_t len)
 
 static void app_ibrt_ui_print_active_address(const bt_bdaddr_t *remote)
 {
-    TRACE(6, "a2dp active phone addr: %02x:%02x:%02x:%02x:%02x:%02x", remote->address[0], remote->address[1],
+    EARBUDS_TRACE(6, "a2dp active phone addr: %02x:%02x:%02x:%02x:%02x:%02x", remote->address[0], remote->address[1],
         remote->address[2], remote->address[3], remote->address[4], remote->address[5]);
 }
 
@@ -800,27 +785,29 @@ static void app_ibrt_ui_get_a2dp_active_phone(const char* param, uint32_t len)
 {
     uint8_t device_id = app_bt_audio_get_curr_a2dp_device();
     struct BT_DEVICE_T *curr_device = app_bt_get_device(device_id);
+    PLAYBACK_INFO_T* playback_info = app_bt_get_music_playback_info();
+    BT_AUDIO_DEVICE_T* active_device = app_audio_adm_get_active_device();
 
     if(!curr_device->a2dp_conn_flag)
     {
-        TRACE(0,"a2dp active phone = None");
+        EARBUDS_TRACE(0,"a2dp active phone = None");
         return;
     }
     if (curr_device->a2dp_play_pause_flag == 0){
-        uint8_t last_paused_device = app_bt_manager.a2dp_last_paused_device;
-        if (last_paused_device != BT_DEVICE_INVALID_ID) {
-             struct BT_DEVICE_T  *last_paused_a2dp = app_bt_get_device(last_paused_device);
-             if(app_tws_ibrt_tws_link_connected()){
-                if (last_paused_a2dp->a2dp_conn_flag && IBRT_MASTER == app_tws_get_ibrt_role(&last_paused_a2dp->remote)){
-                    app_ibrt_ui_print_active_address(&last_paused_a2dp->remote);
+        uint8_t active_device_id = playback_info->device_id;
+        if (active_device_id == active_device->device_id && active_device_id != BT_DEVICE_INVALID_ID) {
+             struct BT_DEVICE_T  *active_device_a2dp = app_bt_get_device(active_device_id);
+             if(bts_tws_if_is_tws_link_connected()){
+                if (active_device_a2dp->a2dp_conn_flag && IBRT_MASTER == bts_bt_if_is_dev_link_connected(&active_device_a2dp->remote)){
+                    app_ibrt_ui_print_active_address(&active_device_a2dp->remote);
                     return;
                  }
                 else{
-                    TRACE(0,"a2dp active phone = None");
+                    EARBUDS_TRACE(0,"a2dp active phone = None");
                     return;
                 }
              }else{
-                    app_ibrt_ui_print_active_address(&last_paused_a2dp->remote);
+                    app_ibrt_ui_print_active_address(&active_device_a2dp->remote);
                     return;
              }
         }
@@ -879,7 +866,7 @@ static void app_ibrt_call_redial_test(const char* param, uint32_t len)
 
 static void app_ibrt_tws_factory_reset_test(const char* param, uint32_t len)
 {
-    TRACE(1,"%s", __func__);
+    EARBUDS_TRACE(1,"%s", __func__);
     nv_record_rebuild(NV_REBUILD_ALL);
     //pmu_reboot();
 }
@@ -914,12 +901,12 @@ static void app_ibrt_get_pnp_info_test(const char* param, uint32 len)
 
     if (pnp_info)
     {
-        TRACE(4, "%s vendor_id %04x product_id %04x product_version %04x",
+        EARBUDS_TRACE(4, "%s vendor_id %04x product_id %04x product_version %04x",
                 __func__, pnp_info->vend_id, pnp_info->prod_id, pnp_info->prod_ver);
     }
     else
     {
-        TRACE(1, "%s N/A", __func__);
+        EARBUDS_TRACE(1, "%s N/A", __func__);
     }
 #endif
 }
@@ -1017,7 +1004,7 @@ static void app_ibrt_send_tota_data_test(const char* param, uint32 len)
 
 static void app_ibrt_connect_tws_test(const char* param, uint32 len)
 {
-    app_ibrt_conn_tws_connect_request(false, 0);
+    bts_tws_if_connect_acl_link(0);
 }
 
 static void app_ibrt_connect_mobile_test(const char* param, uint32_t len)
@@ -1026,7 +1013,7 @@ static void app_ibrt_connect_mobile_test(const char* param, uint32_t len)
 
     if (len < 17)
     {
-        TRACE(0, "%s wrong len %d '%s'", __func__, len, param);
+        EARBUDS_TRACE(0, "%s wrong len %d '%s'", __func__, len, param);
         return;
     }
 
@@ -1040,9 +1027,9 @@ static void app_ibrt_connect_mobile_test(const char* param, uint32_t len)
         (uint8_t)(bytes[4]&0xff),
         (uint8_t)(bytes[5]&0xff)}};
 
-    DUMP8("%02x ", addr.address, BD_ADDR_LEN);
+    EARBUDS_DUMP8("%02x ", addr.address, BD_ADDR_LEN);
 
-    app_ibrt_conn_remote_dev_connect_request(&addr, OUTGOING_CONNECTION_REQ, true, 0);
+    app_ibrt_if_choice_mobile_connect(&addr, 0);
 }
 
 static void app_ibrt_connect_ibrt_test(const char* param, uint32_t len)
@@ -1051,7 +1038,7 @@ static void app_ibrt_connect_ibrt_test(const char* param, uint32_t len)
 
     if (len < 17)
     {
-        TRACE(0, "%s wrong len %d '%s'", __func__, len, param);
+        EARBUDS_TRACE(0, "%s wrong len %d '%s'", __func__, len, param);
         return;
     }
 
@@ -1065,9 +1052,9 @@ static void app_ibrt_connect_ibrt_test(const char* param, uint32_t len)
             (uint8_t)(bytes[4]&0xff),
             (uint8_t)(bytes[5]&0xff)}};
 
-    DUMP8("%02x ", addr.address, BD_ADDR_LEN);
+    EARBUDS_DUMP8("%02x ", addr.address, BD_ADDR_LEN);
 
-    app_ibrt_conn_connect_ibrt(&addr);
+    bts_ibrt_if_dev_connect_ibrt_link(&addr);
 }
 
 static void app_ibrt_role_switch_test(const char* param, uint32_t len)
@@ -1076,7 +1063,7 @@ static void app_ibrt_role_switch_test(const char* param, uint32_t len)
 
     if (len < 17)
     {
-        TRACE(0, "%s wrong len %d '%s'", __func__, len, param);
+        EARBUDS_TRACE(0, "%s wrong len %d '%s'", __func__, len, param);
         return;
     }
 
@@ -1090,9 +1077,9 @@ static void app_ibrt_role_switch_test(const char* param, uint32_t len)
             (uint8_t)(bytes[4]&0xff),
             (uint8_t)(bytes[5]&0xff)}};
 
-    DUMP8("%02x ", addr.address, BD_ADDR_LEN);
+    EARBUDS_DUMP8("%02x ", addr.address, BD_ADDR_LEN);
 
-    app_ibrt_conn_tws_role_switch(&addr, true);
+    bts_ibrt_conn_tws_role_switch(&addr);
 }
 
 #ifdef TOTA_v2
@@ -1100,61 +1087,61 @@ static void app_ibrt_tota_v2_send_data_test(const char* param, uint32_t len)
 {
     if (bt_defer_curr_func_0(app_ibrt_tota_v2_send_data_test))
     {
-        TRACE(0, "tota_v2_send_data: queue to bt thread");
+        EARBUDS_TRACE(0, "tota_v2_send_data: queue to bt thread");
         return;
     }
     struct BT_DEVICE_T *curr_device = NULL;
     curr_device = app_bt_get_connected_device_byaddr(app_bt_get_pts_address());
     if (curr_device == NULL)
     {
-        TRACE(0, "tota_send_data: device not connected");
+        EARBUDS_TRACE(0, "tota_send_data: device not connected");
         return;
     }
     uint8_t *data = (uint8_t *)curr_device;
-    TRACE(0, "tota_v2_send_data: %p", data);
+    EARBUDS_TRACE(0, "tota_v2_send_data: %p", data);
     app_ibrt_if_start_user_action_v2(curr_device->device_id, IBRT_ACTION_SEND_TOTA_DATA, (uint32_t)(uintptr_t)data, 128);
 }
 static void app_ibrt_tota_v2_more_data(const char* param, uint32_t len)
 {
     if (bt_defer_curr_func_0(app_ibrt_tota_v2_more_data))
     {
-        TRACE(0, "tota_v2_more_data: queue to bt thread");
+        EARBUDS_TRACE(0, "tota_v2_more_data: queue to bt thread");
         return;
     }
     struct BT_DEVICE_T *curr_device = NULL;
     curr_device = app_bt_get_connected_device_byaddr(app_bt_get_pts_address());
     if (curr_device == NULL)
     {
-        TRACE(0, "tota_v2_more_data: device not connected");
+        EARBUDS_TRACE(0, "tota_v2_more_data: device not connected");
         return;
     }
     uint8_t *data = (uint8_t *)curr_device;
-    TRACE(0, "tota_v2_more_data: 1st packet");
+    EARBUDS_TRACE(0, "tota_v2_more_data: 1st packet");
     app_ibrt_if_start_user_action_v2(curr_device->device_id, IBRT_ACTION_SEND_TOTA_DATA, (uint32_t)(uintptr_t)data, 128);
-    TRACE(0, "tota_v2_more_data: 2nd packet");
+    EARBUDS_TRACE(0, "tota_v2_more_data: 2nd packet");
     app_ibrt_if_start_user_action_v2(curr_device->device_id, IBRT_ACTION_SEND_TOTA_DATA, (uint32_t)(uintptr_t)data, 128);
-    TRACE(0, "tota_v2_more_data: 3rd packet");
+    EARBUDS_TRACE(0, "tota_v2_more_data: 3rd packet");
     app_ibrt_if_start_user_action_v2(curr_device->device_id, IBRT_ACTION_SEND_TOTA_DATA, (uint32_t)(uintptr_t)data, 128);
-    TRACE(0, "tota_v2_more_data: 4th packet");
+    EARBUDS_TRACE(0, "tota_v2_more_data: 4th packet");
     app_ibrt_if_start_user_action_v2(curr_device->device_id, IBRT_ACTION_SEND_TOTA_DATA, (uint32_t)(uintptr_t)data, 128);
-    TRACE(0, "tota_v2_more_data: 5th packet");
+    EARBUDS_TRACE(0, "tota_v2_more_data: 5th packet");
     app_ibrt_if_start_user_action_v2(curr_device->device_id, IBRT_ACTION_SEND_TOTA_DATA, (uint32_t)(uintptr_t)data, 128);
 }
 #endif
 
 static void bestest_tws_connect(const char* param, uint32_t len)
 {
-    best_btmgr_send_msg(BEST_TWS_CONNECT_SIG);
+    best_btmgr_send_msg(APP_UI_EV_TWS_CONNECT_SIG);
 }
 
 static void bestest_auto_connect(const char* param, uint32_t len)
 {
-    best_btmgr_send_msg(BEST_AUTO_CONNECT_SIG);
+    best_btmgr_send_msg(APP_UI_EV_AUTO_CONNECT_SIG);
 }
 
 static void bestest_all_disconnect(const char* param, uint32_t len)
 {
-    best_btmgr_send_msg(BEST_ALL_DISCONNECT_SIG);
+    best_btmgr_send_msg(APP_UI_EV_ALL_DISCONNECT_SIG);
 }
 
 void app_ibrt_tws_dump_audio_state_test(const char* param, uint32_t len)
@@ -1212,36 +1199,19 @@ static void app_ibrt_mgr_dump_ui_status_test(const char* param, uint32_t len)
     app_ibrt_if_dump_ui_status();
 }
 
-static void app_ibrt_mgr_switch_bt_single_mode_test(const char* param, uint32_t len)
+void app_ibrt_mgr_switch_single_point_test(const char* param, uint32_t len)
 {
-    if (!app_ui_change_mode_ext(false, false, NULL))
-    {
-        TRACE(0, "change mode failed!");
-    }
+    app_ui_change_support_max_links_ext(SINGLE_POINT_MODE, NULL, 0);
 }
 
-static void app_ibrt_mgr_switch_bt_multi_mode_test(const char* param, uint32_t len)
+void app_ibrt_mgr_switch_double_point_test(const char* param, uint32_t len)
 {
-    if (!app_ui_change_mode_ext(false, true, NULL))
-    {
-        TRACE(0, "change mode failed!");
-    }
+    app_ui_change_support_max_links_ext(DOUBLE_POINT_MODE, NULL, 0);
 }
 
-static void app_ibrt_mgr_switch_coex_single_mode_test(const char* param, uint32_t len)
+void app_ibrt_mgr_switch_triple_point_test(const char* param, uint32_t len)
 {
-    if (!app_ui_change_mode_ext(true, false, NULL))
-    {
-        TRACE(0, "change mode failed!");
-    }
-}
-
-static void app_ibrt_mgr_switch_coex_multi_mode_test(const char* param, uint32_t len)
-{
-    if (!app_ui_change_mode_ext(true, true, NULL))
-    {
-        TRACE(0, "change mode failed!");
-    }
+    app_ui_change_support_max_links_ext(TRIPLE_POINT_MODE, NULL, 0);
 }
 
 static void app_ibrt_mgr_switch2walkie_talkie_test(const char* param, uint32_t len)
@@ -1285,7 +1255,7 @@ static void app_ibrt_mgr_monitor_dump_test(const char* param, uint32_t len)
 
 void app_ibrt_mgr_user_role_switch_test0(const char* param, uint32_t len)
 {
-    uint8_t role = app_ui_get_current_role();
+    uint8_t role = bts_core_get_ui_role();
     if (role == TWS_UI_MASTER)
     {
         app_ui_user_role_switch(false);
@@ -1462,18 +1432,18 @@ static void app_trace_test_get_history_trace(const char* param, uint32_t len)
     const uint8_t* postBuf;
     uint32_t preBufLen, postBufLen;
     hal_trace_get_history_buffer(&preBuf, &preBufLen, &postBuf, &postBufLen);
-    TRACE(0, "prelen %d postlen %d", preBufLen, postBufLen);
+    EARBUDS_TRACE(0, "prelen %d postlen %d", preBufLen, postBufLen);
     uint8_t tmpTest[16];
     memset(tmpTest, 0, sizeof(tmpTest));
     memcpy(tmpTest, preBuf,
         (preBufLen > (sizeof(tmpTest)-1)?(sizeof(tmpTest)-1):preBufLen));
-    TRACE(0, "preBuf:");
-    TRACE(0, "%s", tmpTest);
+    EARBUDS_TRACE(0, "preBuf:");
+    EARBUDS_TRACE(0, "%s", tmpTest);
     memset(tmpTest, 0, sizeof(tmpTest));
     memcpy(tmpTest, postBuf,
         (postBufLen > (sizeof(tmpTest)-1)?(sizeof(tmpTest)-1):postBufLen));
-    TRACE(0, "postBuf:");
-    TRACE(0, "%s", tmpTest);
+    EARBUDS_TRACE(0, "postBuf:");
+    EARBUDS_TRACE(0, "%s", tmpTest);
 }
 
 static void app_trigger_rx_close_test(const char* param, uint32_t len)
@@ -1491,7 +1461,7 @@ static void app_trigger_rx_close_test(const char* param, uint32_t len)
 
 static void app_trigger_gpio_irq_wakeup_test_handler(enum HAL_GPIO_PIN_T pin)
 {
-    TRACE(0, "pull up pin:%d", pin);
+    EARBUDS_TRACE(0, "pull up pin:%d", pin);
     hal_trace_rx_wakeup();
 }
 
@@ -1503,7 +1473,7 @@ static void app_trigger_gpio_irq_wakeup_set(bool en)
         {WAKEUP_PIN, HAL_IOMUX_FUNC_GPIO, HAL_IOMUX_PIN_VOLTAGE_VIO, HAL_IOMUX_PIN_PULLDOWN_ENABLE},
     };
 
-    TRACE(0, "%s pull up en:%d", __func__, en);
+    EARBUDS_TRACE(0, "%s pull up en:%d", __func__, en);
 
     gpio_cfg.irq_enable = en;
     gpio_cfg.irq_handler = app_trigger_gpio_irq_wakeup_test_handler;
@@ -1777,12 +1747,12 @@ static void app_test_dip_test(const char* param, uint32_t len)
 
     if (pnp_info)
     {
-        TRACE(4, "%s vendor_id %04x product_id %04x product_version %04x",
+        EARBUDS_TRACE(4, "%s vendor_id %04x product_id %04x product_version %04x",
                 __func__, pnp_info->vend_id, pnp_info->prod_id, pnp_info->prod_ver);
     }
     else
     {
-        TRACE(1, "%s N/A", __func__);
+        EARBUDS_TRACE(1, "%s N/A", __func__);
     }
 #endif
 }
@@ -1883,7 +1853,7 @@ void app_test_bleaud_adv_test(const char* param, uint32_t len)
 #ifdef CFG_LE_PWR_CTRL
 void app_ibrt_path_loss_test(const char* param, uint32_t len)
 {
-    LOG_I("%s", __func__);
+    EARBUDS_TRACE(0,"%s", __func__);
     appm_set_path_loss_rep_param_cmd(0, 1, 1, 1, 0, 0, 1);
 }
 #endif
@@ -1951,7 +1921,7 @@ static void app_ibrt_tws_active_device_test(const char* param, uint32_t len)
     {
         state_action = IBRT_ACTION_PLAY;
     }
-    TRACE(2,"active_device is:d%x,action:%d",device_id, state_action);
+    EARBUDS_TRACE(2,"active_device is:d%x,action:%d",device_id, state_action);
     app_ibrt_if_start_user_action_v2(device_id, state_action , 0, 0);
 #endif
 }
@@ -2069,44 +2039,44 @@ static void app_ibrt_mgr_voice_server_playback_stop_test(const char* param, uint
 #ifdef SLT_TEST_ENABLE
 static void app_ibrt_slt_test_mcu_freq_clkout_enable(const char* param, uint32 len)
 {
-    LOG_I("%s", __func__);
+    EARBUDS_TRACE(0,"%s", __func__);
     hal_iomux_set_mcu_clock_out();
 }
 
 static void app_ibrt_slt_test_mcu_freq_clkout_disable(const char* param, uint32 len)
 {
-    LOG_I("%s", __func__);
+    EARBUDS_TRACE(0,"%s", __func__);
     hal_iomux_clr_clock_out();
 }
 
 static void app_ibrt_slt_test_mcu_req_208m(const char* param, uint32 len)
 {
-    LOG_I("%s", __func__);
+    EARBUDS_TRACE(0,"%s", __func__);
     app_sysfreq_req(APP_SYSFREQ_SLT_TEST, APP_SYSFREQ_208M);
 }
 
 static void app_ibrt_slt_test_mcu_req_104m(const char* param, uint32 len)
 {
-    LOG_I("%s", __func__);
+    EARBUDS_TRACE(0,"%s", __func__);
     app_sysfreq_req(APP_SYSFREQ_SLT_TEST, APP_SYSFREQ_104M);
 }
 
 static void app_ibrt_slt_test_mcu_req_52m(const char* param, uint32 len)
 {
-    LOG_I("%s", __func__);
+    EARBUDS_TRACE(0,"%s", __func__);
     app_sysfreq_req(APP_SYSFREQ_SLT_TEST, APP_SYSFREQ_52M);
 }
 
 static void app_ibrt_slt_test_mcu_req_26m(const char* param, uint32 len)
 {
-    LOG_I("%s", __func__);
+    EARBUDS_TRACE(0,"%s", __func__);
     app_sysfreq_req(APP_SYSFREQ_SLT_TEST, APP_SYSFREQ_26M);
 }
 
 // Need call this function before enter deep sleep!
 static void app_ibrt_slt_test_mcu_req_32k(const char* param, uint32 len)
 {
-    LOG_I("%s", __func__);
+    EARBUDS_TRACE(0,"%s", __func__);
     app_sysfreq_req(APP_SYSFREQ_SLT_TEST, APP_SYSFREQ_32K);
 }
 #endif
@@ -2116,7 +2086,7 @@ static void app_ibrt_slt_test_mcu_req_32k(const char* param, uint32 len)
 #include "hal_cmu.h"
 static void app_single_download_test(const char* param, uint32 len)
 {
-    TRACE (1, "%s ",__func__);
+    EARBUDS_TRACE (1, "%s ",__func__);
     hal_sw_bootmode_clear(HAL_SW_BOOTMODE_REBOOT);
     hal_sw_bootmode_set(HAL_SW_BOOTMODE_SINGLE_LINE_DOWNLOAD);
     pmu_reboot();
@@ -2134,11 +2104,11 @@ static void app_tz_audio_process_demo_func_enable_disable(const char* cmd, uint3
 
     if (1 != sscanf(cmd, "%d", &enable_disable))
     {
-        LOG_I("%s invalid param %s", __func__, cmd);
+        EARBUDS_TRACE(0,"%s invalid param %s", __func__, cmd);
         return;
     }
 
-    LOG_I("%s len %d param[0]: 0x%02x 0x%02x",__func__,cmd_len,cmd[0],enable_disable);
+    EARBUDS_TRACE(0,"%s len %d param[0]: 0x%02x 0x%02x",__func__,cmd_len,cmd[0],enable_disable);
     tz_audio_process_demo_func_enable_disable(enable_disable);
 }
 
@@ -2148,11 +2118,11 @@ static void app_ree_audio_process_demo_func_enable_disable(const char* cmd, uint
 
     if (1 != sscanf(cmd, "%d", &enable_disable))
     {
-        LOG_I("%s invalid param %s", __func__, cmd);
+        EARBUDS_TRACE(0,"%s invalid param %s", __func__, cmd);
         return;
     }
 
-    LOG_I("%s len %d param[0]: 0x%02x 0x%02x",__func__,cmd_len,cmd[0],enable_disable);
+    EARBUDS_TRACE(0,"%s len %d param[0]: 0x%02x 0x%02x",__func__,cmd_len,cmd[0],enable_disable);
     ree_audio_test_demo_enable_disable(enable_disable);
 }
 #endif
@@ -2192,7 +2162,6 @@ const static app_ibrt_test_cmd_table_t app_ibrt_test_cmd_table[]=
     {"ib_conn_a2dp",                app_ibrt_a2dp_profile_conn_test},
     {"ib_disc_a2dp",                app_ibrt_a2dp_profile_disc_test},
     {"ib_tota_send",                app_ibrt_send_tota_data_test},
-    {"ib_conn_tws",                 app_ibrt_connect_tws_test},
     {"ib_c_m",                      app_ibrt_connect_mobile_test},
     {"ib_c_i",                      app_ibrt_connect_ibrt_test},
     {"ib_r_s",                      app_ibrt_role_switch_test},
@@ -2220,10 +2189,9 @@ const static app_ibrt_test_cmd_table_t app_ibrt_test_cmd_table[]=
 #endif
     {"free_man_test",               app_ibrt_mgr_free_man_test_1},
     {"dump_ui_status_test",         app_ibrt_mgr_dump_ui_status_test},
-    {"switch_bt_single_mode_test",  app_ibrt_mgr_switch_bt_single_mode_test},
-    {"switch_bt_multi_mode_test",   app_ibrt_mgr_switch_bt_multi_mode_test},
-    {"switch_coex_single_mode_test",app_ibrt_mgr_switch_coex_single_mode_test},
-    {"switch_coex_multi_mode_test", app_ibrt_mgr_switch_coex_multi_mode_test},
+    {"switch2single_point",         app_ibrt_mgr_switch_single_point_test},
+    {"switch2double_point",         app_ibrt_mgr_switch_double_point_test},
+    {"switch2triple_point",         app_ibrt_mgr_switch_triple_point_test},
     {"switch2walkie_talkie",        app_ibrt_mgr_switch2walkie_talkie_test},
     {"monitor_dump_test",           app_ibrt_mgr_monitor_dump_test},
     {"user_rs_switch",              app_ibrt_mgr_user_role_switch_test0},
@@ -2247,17 +2215,14 @@ const static app_ibrt_test_cmd_table_t app_ibrt_test_cmd_table[]=
     {"enable_access_mode_test",app_ibrt_enable_access_mode_test},
     {"disable_access_mode_test", app_ibrt_disable_access_mode_test},
     {"enter_freeman_test",app_ibrt_tws_freeman_pairing_test},
-    {"tws_connect_test",app_ibrt_tws_connect_test},
+    {"tws_connect_test",app_ibrt_connect_tws_test},
     {"tws_disconnect_test",app_ibrt_tws_disconnect_test},
     {"connect_profiles_test",app_ibrt_connect_profiles_test},
-    {"host_cancel_connect_test",app_ibrt_host_connect_cancel_test},
-    {"tws_get_role_test",app_ibrt_tws_role_get_request_test},
     {"role_switch",app_ibrt_tws_role_switch_test},
     {"disc_all_mobile_test",app_ibrt_tws_disc_all_mobile_link_test},
     {"w4_mobile_connect_test",app_ibrt_tws_w4_mobile_connect_test},
     {"get_curr_link_count_test",app_ibrt_get_remote_device_count},
     {"dump_ibrt_conn_info",app_ibrt_tws_dump_info_test},
-    {"ibrt_function_test",app_ibrt_service_fuction_test},
     {"get_mobile_conn_status_test",app_ibrt_tws_mobile_connection_test},
     {"get_tws_state",app_ibrt_get_tws_state_test},
     {"pause_music_test",app_ibrt_tws_avrcp_pause_test},
@@ -2402,6 +2367,7 @@ const static app_ibrt_test_cmd_table_t app_ibrt_test_cmd_table[]=
     {"mobile1_connect_test",        app_ibrt_mobile_connect_test},
     {"mobile1_disconnect_test",     app_ibrt_mobile_disconnect_test},
     {"tws_role_swap_test",          app_ibrt_tws_role_switch_test_with_addr},
+    {"set_codec_test",              app_ibrt_a2dp_a2dp_set_codec_test}, // ldac enable set_codec_test|ff0301 disable set_codec_test|ff0300
 
 #ifdef ANC_APP
     {"anc_switch",                  app_ibrt_anc_switch_test},
@@ -2420,7 +2386,7 @@ const static app_ibrt_test_cmd_table_t app_ibrt_test_cmd_table[]=
 static unsigned int app_tws_ibrt_ui_cmd_callback(unsigned char *buf, unsigned int length)
 {
     // Check len
-    TRACE(0, "[%s] cmd: %s", __func__, buf);
+    EARBUDS_TRACE(0, "[%s] cmd: %s", __func__, buf);
     int cmd_count;
     uint8_t cmd_number;
     char *para_addr=NULL;
@@ -2447,7 +2413,7 @@ static unsigned int app_tws_ibrt_ui_cmd_callback(unsigned char *buf, unsigned in
 
     if (cmd_count >= cmd_number)
     {
-        TRACE(0,"bt host not found,cmd=%s", buf);
+        EARBUDS_TRACE(0,"bt host not found,cmd=%s", buf);
     }
 
     return 0;
@@ -2457,10 +2423,10 @@ static unsigned int app_tws_ibrt_ui_cmd_callback(unsigned char *buf, unsigned in
 void app_tws_ibrt_ui_cmd_init(void)
 {
 #ifdef APP_TRACE_RX_ENABLE
-    TRACE(0, "bt host cmd init");
+    EARBUDS_TRACE(0, "bt host cmd init");
     app_trace_rx_register("IBRT_UI", app_tws_ibrt_ui_cmd_callback);
 #else
-    TRACE(0, "bt host cmd init fail!, not open APP_TRACE_RX_ENABLE");
+    EARBUDS_TRACE(0, "bt host cmd init fail!, not open APP_TRACE_RX_ENABLE");
 #endif
 
     return;
@@ -2469,20 +2435,20 @@ void app_tws_ibrt_ui_cmd_init(void)
 void app_tws_ibrt_ui_cmd_deinit(void)
 {
 #ifdef APP_TRACE_RX_ENABLE
-    TRACE(0, "bt host cmd deinit");
+    EARBUDS_TRACE(0, "bt host cmd deinit");
     app_trace_rx_deregister("IBRT_UI");
 #else
-    TRACE(0, "bt host cmd deinit fail!, not open APP_TRACE_RX_ENABLE");
+    EARBUDS_TRACE(0, "bt host cmd deinit fail!, not open APP_TRACE_RX_ENABLE");
 #endif
 }
 
 void app_tws_ibrt_test_key_io_event(APP_KEY_STATUS *status, void *param)
 {
-    TRACE(0,"app_tws_ibrt_test_key_io_event");
-    TRACE(3, "%s 000%d,%d",__func__, status->code, status->event);
+    EARBUDS_TRACE(0,"app_tws_ibrt_test_key_io_event");
+    EARBUDS_TRACE(3, "%s 000%d,%d",__func__, status->code, status->event);
 #ifdef CUSTOMER_APP_BOAT
-    LOG_I("app_ibrt_get_raw_ui is %d",app_ibrt_if_is_right_side());
-    app_tota_general_button_event_handler(status, app_ibrt_if_is_right_side());
+    EARBUDS_TRACE(0,"app_ibrt_get_raw_ui is %d",bts_tws_if_is_local_right_side());
+    app_tota_general_button_event_handler(status, bts_tws_if_is_local_right_side());
 #endif
 #if 0//defined(IBRT_UI)
     switch(status->event)
@@ -2520,15 +2486,9 @@ void app_tws_ibrt_test_key_io_event(APP_KEY_STATUS *status, void *param)
         case APP_KEY_EVENT_LONGPRESS:
             if (status->code== APP_KEY_CODE_FN1)
             {
-#ifdef APP_BT_SPEAKER
-                app_speaker_setup_bt_stereo();
-#endif
             }
             else if (status->code== APP_KEY_CODE_FN2)
             {
-#ifdef APP_BT_SPEAKER
-                app_speaker_exit_bt_stereo();
-#endif
             }
             else
             {
@@ -2555,9 +2515,9 @@ void app_ibrt_raw_ui_test_key(APP_KEY_STATUS *status, void *param)
     uint8_t shutdown_key = HAL_KEY_EVENT_LONGLONGPRESS;
     uint8_t device_id = app_bt_audio_get_device_for_user_action();
     struct BT_DEVICE_T *curr_device = app_bt_get_device(device_id);
-    TRACE(4, "%s %d,%d curr_device %x", __func__, status->code, status->event, device_id);
+    EARBUDS_TRACE(4, "%s %d,%d curr_device %x", __func__, status->code, status->event, device_id);
 
-    if (IBRT_SLAVE == app_tws_get_ibrt_role(&curr_device->remote) && status->event != shutdown_key)
+    if (bts_ibrt_if_is_ibrt_link_connected(&curr_device->remote) && status->event != shutdown_key)
     {
         app_ibrt_if_keyboard_notify_v2(&curr_device->remote, status, param);
     }
@@ -2618,7 +2578,7 @@ const APP_KEY_HANDLE  app_ibrt_ui_v2_test_key_cfg[] =
 void app_tws_ibrt_raw_ui_test_key_init(void)
 {
 #ifdef APP_KEY_ENABLE
-    LOG_I("app_tws_ibrt_raw_ui_test_key_init");
+    EARBUDS_TRACE(0,"app_tws_ibrt_raw_ui_test_key_init");
     app_key_handle_clear();
     for (uint8_t i=0; i<ARRAY_SIZE(app_ibrt_ui_v2_test_key_cfg); i++)
     {

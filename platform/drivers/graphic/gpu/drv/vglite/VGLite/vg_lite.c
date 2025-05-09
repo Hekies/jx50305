@@ -1705,7 +1705,7 @@ static vg_lite_error_t fill_feature_table(uint32_t * feature)
     _memset(feature, 0, sizeof(uint32_t) * gcFEATURE_COUNT);
     vg_lite_get_product_info(NULL,&chip_id,&chip_rev);
     vg_lite_get_register(0x30, &cid);
-     TRACE(3,"%s  chipid: 0x%x rev: 0x%x cid: 0x%x", __func__,chip_id, chip_rev, cid );
+     DRIVERS_TRACE(3,"%s  chipid: 0x%x rev: 0x%x cid: 0x%x", __func__,chip_id, chip_rev, cid );
     for(i = 0;i < size; i++){
         if ((VGFeatureInfos[i].chip_id == chip_id)
             && (VGFeatureInfos[i].chip_version == chip_rev)
@@ -3285,7 +3285,7 @@ vg_lite_error_t vg_lite_blit(vg_lite_buffer_t * target,
 
     /* No need to draw. */
     if ((point_max.x - point_min.x) <= 0 || (point_max.y - point_min.y) <= 0){
-         TRACE(3,"%s !!!!!!!!!!!!!!!!!!!!!!!!!!!!", __func__);
+         DRIVERS_TRACE(3,"%s !!!!!!!!!!!!!!!!!!!!!!!!!!!!", __func__);
         return VG_LITE_SUCCESS;
     }
     error = set_render_target(target);
@@ -4300,7 +4300,7 @@ uint32_t vg_lite_get_product_info(char *name, uint32_t *chip_id, uint32_t *chip_
     {
         *chip_rev = rev;
     }
-    TRACE(3,"%s chip_id:0x%x rev:0x%x",__func__,id, rev);
+    DRIVERS_TRACE(3,"%s chip_id:0x%x rev:0x%x",__func__,id, rev);
 
     return name_len;
 }

@@ -15,15 +15,15 @@
 #include "audio_trigger_a2dp.h"
 #include "audioflinger.h"
 
-#if defined(IBRT)
-#include "app_tws_ctrl_thread.h"
+#if defined(BT_SVC_MODULE_IBRT_ENABLED)
 #include "app_tws_ibrt_audio_analysis.h"
 #include "app_tws_ibrt_audio_sync.h"
 #include "audio_trigger_ibrt.h"
 #include "app_ibrt_internal.h"
-#include "app_ibrt_a2dp.h"
 #include "earbud_ux_api.h"
-
+#include "app_tws_profile_sync.h"
+#include "app_tws_ibrt_cmd_handler.h"
+#include "bts_module_if.h"
 #if BLE_AUDIO_ENABLED
 #include "app_audio_active_device_manager.h"
 #endif
@@ -34,7 +34,7 @@
 #define APP_BT_STREAM_IBRT_AUTO_SYNCHRONIZE_INITSYNC_SKIP_FRAME (4)
 #endif
 #if defined(A2DP_LHDC_ON) || defined(A2DP_LHDCV5_ON)
-#define APP_BT_STREAM_IBRT_AUTO_SYNCHRONIZE_INITSYNC_SKIP_FRAME_LHDC (12)
+#define APP_BT_STREAM_IBRT_AUTO_SYNCHRONIZE_INITSYNC_SKIP_FRAME_LHDC (0)
 #endif
 
 extern uint32_t app_bt_stream_get_dma_buffer_delay_us(void);
@@ -53,19 +53,19 @@ int app_bt_stream_ibrt_auto_synchronize_initsync_dataind_cb(uint8_t device_id, b
     bool synchronize_ok = false;
     A2DP_AUDIO_LASTFRAME_INFO_T lastframe_info;
 
-    TRACE_AUD_STREAM_I("[AUTO_SYNC][INITSYNC][DATAIND] dataind_seq:%d/%d timestamp:%d/%d", header->sequenceNumber,
+    AUDIOPLAYERS_TRACE(0,"[AUTO_SYNC][INITSYNC][DATAIND] dataind_seq:%d/%d timestamp:%d/%d", header->sequenceNumber,
                                                                              sync_trigger->sequenceNumberStart,
                                                                              header->timestamp,
                                                                              sync_trigger->audio_info.timestamp);
 
     if (a2dp_audio_lastframe_info_get(&lastframe_info)<0){
-        TRACE_AUD_STREAM_W("[AUTO_SYNC][INITSYNC][DATAIND] force retrigger");
+        AUDIOPLAYERS_TRACE(0,"[AUTO_SYNC][INITSYNC][DATAIND] force retrigger");
         app_ibrt_if_force_audio_retrigger(RETRIGGER_BY_DECODE_STATUS_ERROR);
         return 0;
     }
 
     if (app_bt_stream_trigger_stauts_get() != BT_STREAM_TRIGGER_STATUS_WAIT){
-        TRACE_AUD_STREAM_W("[AUTO_SYNC][INITSYNC][DATAIND] already end");
+        AUDIOPLAYERS_TRACE(0,"[AUTO_SYNC][INITSYNC][DATAIND] already end");
         a2dp_audio_detect_next_packet_callback_register(NULL);
         a2dp_audio_detect_store_packet_callback_register(NULL);
         return 0;
@@ -75,20 +75,20 @@ int app_bt_stream_ibrt_auto_synchronize_initsync_dataind_cb(uint8_t device_id, b
 #ifdef A2DP_PLAYER_PLAYBACK_WATER_LINE
         A2DP_AUDIO_HEADFRAME_INFO_T headframe_info;
         if (a2dp_audio_decoder_headframe_info_get(&headframe_info) < 0) {
-            TRACE_AUD_STREAM_W("[AUTO_SYNC][INITSYNC][DATAIND] force retrigger");
+            AUDIOPLAYERS_TRACE(0,"[AUTO_SYNC][INITSYNC][DATAIND] force retrigger");
             app_ibrt_if_force_audio_retrigger(RETRIGGER_BY_DECODE_STATUS_ERROR);
             return 0;
         }
         if (sync_trigger->sequenceNumberStart >= headframe_info.sequenceNumber) {
-            TRACE_AUD_STREAM_W("[AUTO_SYNC][INITSYNC][DATAIND] seq:sync_trigger<header");
+            AUDIOPLAYERS_TRACE(0,"[AUTO_SYNC][INITSYNC][DATAIND] seq:sync_trigger<header");
             synchronize_ok = true;
         } else {
-            TRACE_AUD_STREAM_W("[AUTO_SYNC][INITSYNC][DATAIND] do not retrigger");
+            AUDIOPLAYERS_TRACE(0,"[AUTO_SYNC][INITSYNC][DATAIND] do not retrigger");
             synchronize_ok = true;
             //app_ibrt_if_force_audio_retrigger(RETRIGGER_BY_SEQ_MISMATCH);
         }
 #else
-        TRACE_AUD_STREAM_W("[AUTO_SYNC][INITSYNC][DATAIND] force retrigger");
+        AUDIOPLAYERS_TRACE(0,"[AUTO_SYNC][INITSYNC][DATAIND] force retrigger");
         app_ibrt_if_force_audio_retrigger(RETRIGGER_BY_SEQ_MISMATCH);
 #endif
     }else{
@@ -97,7 +97,7 @@ int app_bt_stream_ibrt_auto_synchronize_initsync_dataind_cb(uint8_t device_id, b
         }
 
         if (synchronize_ok && app_bt_stream_trigger_stauts_get() != BT_STREAM_TRIGGER_STATUS_WAIT){
-            TRACE_AUD_STREAM_W("[AUTO_SYNC][INITSYNC][DATAIND] synchronize_failed");
+            AUDIOPLAYERS_TRACE(0,"[AUTO_SYNC][INITSYNC][DATAIND] synchronize_failed");
             app_ibrt_if_force_audio_retrigger(RETRIGGER_BY_STATUS_ERROR);
             return 0;
         }
@@ -107,10 +107,10 @@ int app_bt_stream_ibrt_auto_synchronize_initsync_dataind_cb(uint8_t device_id, b
         uint32_t limter_water_line_samples = 0;
         limter_water_line_samples = (a2dp_audio_dest_packet_mut_get() * lastframe_info.list_samples);
         a2dp_audio_convert_list_to_samples(&list_samples);
-        TRACE_AUD_STREAM_W("[AUTO_SYNC][INITSYNC][DATAIND] synchronize:%d/%d", list_samples, limter_water_line_samples);
+        AUDIOPLAYERS_TRACE(0,"[AUTO_SYNC][INITSYNC][DATAIND] synchronize:%d/%d", list_samples, limter_water_line_samples);
         if (list_samples > limter_water_line_samples){
             is_need_discards_samples = true;
-            // TRACE_AUD_STREAM_W("[AUTO_SYNC][INITSYNC][DATAIND] skip discards:%d", list_samples - limter_water_line_samples);
+            // AUDIOPLAYERS_TRACE(0,"[AUTO_SYNC][INITSYNC][DATAIND] skip discards:%d", list_samples - limter_water_line_samples);
             // a2dp_audio_discards_samples(list_samples - limter_water_line_samples);
         }
 #else
@@ -122,7 +122,7 @@ int app_bt_stream_ibrt_auto_synchronize_initsync_dataind_cb(uint8_t device_id, b
     if (synchronize_ok){
         A2DP_AUDIO_HEADFRAME_INFO_T headframe_info;
         a2dp_audio_decoder_headframe_info_get(&headframe_info);
-        TRACE_AUD_STREAM_W("[AUTO_SYNC][INITSYNC][DATAIND] synchronize_ok :%d", headframe_info.sequenceNumber);
+        AUDIOPLAYERS_TRACE(0,"[AUTO_SYNC][INITSYNC][DATAIND] synchronize_ok :%d", headframe_info.sequenceNumber);
         a2dp_audio_detect_next_packet_callback_register(NULL);
         a2dp_audio_detect_store_packet_callback_register(NULL);
     }else{
@@ -133,7 +133,7 @@ int app_bt_stream_ibrt_auto_synchronize_initsync_dataind_cb(uint8_t device_id, b
 
 void app_bt_stream_ibrt_auto_synchronize_initsync_start(uint8_t device_id, APP_TWS_IBRT_AUDIO_SYNC_TRIGGER_T *sync_trigger)
 {
-    TRACE_AUD_STREAM_I("[AUTO_SYNC][INITSYNC] trigger_time:%d seq:%d timestamp:%d SubSeq:%d/%d", sync_trigger->trigger_time,
+    AUDIOPLAYERS_TRACE(0,"[AUTO_SYNC][INITSYNC] trigger_time:%d seq:%d timestamp:%d SubSeq:%d/%d", sync_trigger->trigger_time,
                                                                                        sync_trigger->audio_info.sequenceNumber,
                                                                                        sync_trigger->audio_info.timestamp,
                                                                                        sync_trigger->audio_info.curSubSequenceNumber,
@@ -144,9 +144,9 @@ void app_bt_stream_ibrt_auto_synchronize_initsync_start(uint8_t device_id, APP_T
     app_bt_stream_ibrt_auto_synchronize_initsync_trigger = *sync_trigger;
     a2dp_audio_detect_next_packet_callback_register(app_bt_stream_ibrt_auto_synchronize_initsync_dataind_cb);
     a2dp_audio_detect_first_packet();
-    if (APP_IBRT_SLAVE_IBRT_LINK_CONNECTED(&curr_device->remote))
+    if (bts_ibrt_if_is_ibrt_link_connected(&curr_device->remote))
     {
-        if (sync_trigger->trigger_time > bt_syn_get_curr_ticks(APP_IBRT_UI_GET_IBRT_HANDLE(&curr_device->remote)))
+        if (sync_trigger->trigger_time > bt_syn_get_curr_ticks(bts_ibrt_if_get_dev_ibrt_handle(&curr_device->remote)))
         {
             uint32_t tg_tick = sync_trigger->trigger_time;
             btdrv_syn_clr_trigger(0);
@@ -154,16 +154,16 @@ void app_bt_stream_ibrt_auto_synchronize_initsync_start(uint8_t device_id, APP_T
 #if BLE_AUDIO_ENABLED
             af_codec_set_device_bt_sync_source(AUD_STREAM_USE_INT_CODEC, AUD_STREAM_PLAYBACK, 0);
 #endif
-            bt_syn_set_tg_ticks(tg_tick, APP_IBRT_UI_GET_IBRT_HANDLE(&curr_device->remote), BT_TRIG_SLAVE_ROLE,0,false);
+            bt_syn_set_tg_ticks(tg_tick, bts_ibrt_if_get_dev_ibrt_handle(&curr_device->remote), BT_TRIG_SLAVE_ROLE,0,false);
             tg_acl_trigger_time = tg_tick;
             app_bt_stream_trigger_stauts_set(BT_STREAM_TRIGGER_STATUS_WAIT);
-            TRACE_AUD_STREAM_I("[AUTO_SYNC][INITSYNC] start slave trigger curr(%d)-->tg(%d)", bt_syn_get_curr_ticks(APP_IBRT_UI_GET_IBRT_HANDLE(&curr_device->remote)), tg_tick);
+            AUDIOPLAYERS_TRACE(0,"[AUTO_SYNC][INITSYNC] start slave trigger curr(%d)-->tg(%d)", bt_syn_get_curr_ticks(bts_ibrt_if_get_dev_ibrt_handle(&curr_device->remote)), tg_tick);
             app_tws_ibrt_audio_analysis_start(sync_trigger->handler_cnt, AUDIO_ANALYSIS_CHECKER_INTERVEL_INVALID);
             app_tws_ibrt_audio_sync_start();
             app_tws_ibrt_audio_sync_new_reference(sync_trigger->factor_reference);
         }else{
-            TRACE_AUD_STREAM_I("[AUTO_SYNC][INITSYNC] slave failed trigger(%d)-->tg(%d) need resume",
-                                                            bt_syn_get_curr_ticks(APP_IBRT_UI_GET_IBRT_HANDLE(NULL)),
+            AUDIOPLAYERS_TRACE(0,"[AUTO_SYNC][INITSYNC] slave failed trigger(%d)-->tg(%d) need resume",
+                                                            bt_syn_get_curr_ticks(bts_ibrt_if_get_dev_ibrt_handle(NULL)),
                                                             sync_trigger->trigger_time);
             app_tws_ibrt_audio_sync_mismatch_resume_notify(device_id);
         }
@@ -182,20 +182,20 @@ int app_bt_stream_ibrt_audio_master_detect_next_packet_cb(uint8_t device_id, bti
         int32_t dma_buffer_samples = app_bt_stream_get_dma_buffer_samples()/2;
         POSSIBLY_UNUSED struct BT_DEVICE_T *curr_device = app_bt_get_device(device_id);
 
-        if (APP_IBRT_SLAVE_IBRT_LINK_CONNECTED(&curr_device->remote)){
-            TRACE_AUD_STREAM_W("[AUTO_SYNC][MASTER]cache ok but currRole:%d mismatch\n", APP_IBAT_UI_GET_CURRENT_ROLE(&curr_device->remote));
+        if (bts_ibrt_if_is_ibrt_link_connected(&curr_device->remote)){
+            AUDIOPLAYERS_TRACE(0,"[AUTO_SYNC][MASTER]cache ok but is_ibrt_master_connected:%d mismatch\n", bts_bt_if_is_dev_link_connected(&curr_device->remote));
             app_ibrt_if_force_audio_retrigger(RETRIGGER_BY_ROLE_MISMATCH);
-        }else if (!APP_IBRT_IS_PROFILE_EXCHANGED(&curr_device->remote) &&
+        }else if (!bts_ibrt_if_is_profile_exchanged(&curr_device->remote) &&
                   !app_ibrt_if_start_ibrt_onprocess(&curr_device->remote) &&
                   !app_ibrt_sync_a2dp_status_onprocess(&curr_device->remote)){
-            if (APP_IBRT_UI_GET_MOBILE_MODE(&curr_device->remote) == IBRT_SNIFF_MODE){
+            if (bts_bt_if_get_dev_link_mode(&curr_device->remote) == IBRT_SNIFF_MODE){
                 //flush all
                 a2dp_audio_synchronize_dest_packet_mut(0);
                 a2dp_audio_detect_first_packet();
-                TRACE_AUD_STREAM_I("[AUTO_SYNC][MASTER] cache skip delay dma trigger1\n");
+                AUDIOPLAYERS_TRACE(0,"[AUTO_SYNC][MASTER] cache skip delay dma trigger1\n");
                 return 0;
             }
-            TRACE_AUD_STREAM_I("[AUTO_SYNC][MASTER] cache ok use dma trigger1\n");
+            AUDIOPLAYERS_TRACE(0,"[AUTO_SYNC][MASTER] cache ok use dma trigger1\n");
             a2dp_audio_detect_next_packet_callback_register(NULL);
             a2dp_audio_detect_store_packet_callback_register(NULL);
 #ifdef A2DP_PLAYER_PLAYBACK_WATER_LINE
@@ -205,7 +205,7 @@ int app_bt_stream_ibrt_audio_master_detect_next_packet_cb(uint8_t device_id, bti
 #endif
         }else if (app_ibrt_if_start_ibrt_onprocess(&curr_device->remote) ||
                   app_ibrt_sync_a2dp_status_onprocess(&curr_device->remote) ||
-                  !APP_IBRT_IS_A2DP_PROFILE_EXCHNAGED(&curr_device->remote)
+                  !bts_ibrt_if_a2dp_profile_is_exchanged(&curr_device->remote)
 #if BLE_AUDIO_ENABLED
                   || (app_audio_adm_get_le_audio_music_stream_device() != BT_DEVICE_INVALID_ID)
 #endif
@@ -213,19 +213,19 @@ int app_bt_stream_ibrt_audio_master_detect_next_packet_cb(uint8_t device_id, bti
             //flush all
             a2dp_audio_synchronize_dest_packet_mut(0);
             a2dp_audio_detect_first_packet();
-            TRACE_AUD_STREAM_I("[AUTO_SYNC][MASTER] ibrt_onporcess:%d,sync_a2dp_status_onporcess:%d,a2dp_profile_exchanged:%d",
+            AUDIOPLAYERS_TRACE(0,"[AUTO_SYNC][MASTER] ibrt_onporcess:%d,sync_a2dp_status_onporcess:%d,a2dp_profile_exchanged:%d",
                                 app_ibrt_if_start_ibrt_onprocess(&curr_device->remote),
                                 app_ibrt_sync_a2dp_status_onprocess(&curr_device->remote),
-                                APP_IBRT_IS_A2DP_PROFILE_EXCHNAGED(&curr_device->remote));
-            TRACE_AUD_STREAM_I("[AUTO_SYNC][MASTER] cache skip profile_exchanged sync_a2dp_status_onporcess\n");
+                                bts_ibrt_if_a2dp_profile_is_exchanged(&curr_device->remote));
+            AUDIOPLAYERS_TRACE(0,"[AUTO_SYNC][MASTER] cache skip profile_exchanged sync_a2dp_status_onporcess\n");
             return 0;
         }else{
             if (p_ibrt_ctrl->tws_mode == IBRT_SNIFF_MODE    ||
-                APP_IBRT_UI_GET_MOBILE_MODE(&curr_device->remote) == IBRT_SNIFF_MODE){
+                bts_bt_if_get_dev_link_mode(&curr_device->remote) == IBRT_SNIFF_MODE){
                 //flush all
                 a2dp_audio_synchronize_dest_packet_mut(0);
                 a2dp_audio_detect_first_packet();
-                TRACE_AUD_STREAM_I("[AUTO_SYNC][MASTER] cache skip delay dma trigger2\n");
+                AUDIOPLAYERS_TRACE(0,"[AUTO_SYNC][MASTER] cache skip delay dma trigger2\n");
                 return 0;
             }
 
@@ -236,7 +236,7 @@ int app_bt_stream_ibrt_audio_master_detect_next_packet_cb(uint8_t device_id, bti
             a2dp_audio_convert_list_to_samples(&list_samples);
             if (list_samples < dest_waterline_samples){
                 a2dp_audio_detect_first_packet();
-                TRACE_AUD_STREAM_I("[AUTO_SYNC][MASTER] cache skip fill data sample:%d\n", list_samples);
+                AUDIOPLAYERS_TRACE(0,"[AUTO_SYNC][MASTER] cache skip fill data sample:%d\n", list_samples);
                 return 0;
             }
             a2dp_audio_decoder_headframe_info_get(&headframe_info);
@@ -255,7 +255,7 @@ int app_bt_stream_ibrt_audio_master_detect_next_packet_cb(uint8_t device_id, bti
 #else
             a2dp_audio_synchronize_dest_packet_mut(0);
 #endif
-            TRACE_AUD_STREAM_I("[AUTO_SYNC][MASTER] cache ok use dma trigger2\n");
+            AUDIOPLAYERS_TRACE(0,"[AUTO_SYNC][MASTER] cache ok use dma trigger2\n");
 
 #ifdef A2DP_CP_ACCEL
 #if defined(A2DP_LHDC_ON) || defined(A2DP_LHDCV5_ON)
@@ -292,7 +292,7 @@ int app_bt_stream_ibrt_audio_master_detect_next_packet_cb(uint8_t device_id, bti
 
             a2dp_audio_decoder_headframe_info_get(&headframe_info);
             sync_trigger.sequenceNumberStart = headframe_info.sequenceNumber;
-            TRACE(0, "sequenceNumberStart %d", sync_trigger.sequenceNumberStart);
+            AUDIOPLAYERS_TRACE(0, "sequenceNumberStart %d", sync_trigger.sequenceNumberStart);
 #if defined(A2DP_LHDC_ON) || defined(A2DP_LHDCV5_ON)
             if(codec_type == BT_A2DP_CODEC_TYPE_LHDC)
             {
@@ -321,23 +321,23 @@ int app_bt_stream_ibrt_audio_master_detect_next_packet_cb(uint8_t device_id, bti
             sync_trigger.audio_info.totalSubSequenceNumber = lastframe_info.totalSubSequenceNumber;
             sync_trigger.audio_info.frame_samples = lastframe_info.frame_samples;
             sync_trigger.factor_reference = a2dp_audio_get_output_config()->factor_reference;
-            sync_trigger.a2dp_session = a2dp_ibrt_session_get(device_id);
+            sync_trigger.a2dp_session = bta_tws_a2dp_get_ibrt_session(device_id);
             sync_trigger.handler_cnt = 0;
 #if defined(IBRT_UI)
             sync_trigger.mobile_addr = curr_device->remote;
 #endif
             app_bt_stream_ibrt_auto_synchronize_initsync_start(device_id, &sync_trigger);
 
-            if (APP_IBRT_MOBILE_LINK_CONNECTED(&curr_device->remote) &&
-                APP_IBRT_IS_PROFILE_EXCHANGED(&curr_device->remote)){
+            if (bts_bt_if_is_dev_link_connected(&curr_device->remote) &&
+                bts_ibrt_if_is_profile_exchanged(&curr_device->remote)){
                 tws_ctrl_send_cmd(APP_TWS_CMD_SET_TRIGGER_TIME, (uint8_t*)&sync_trigger, sizeof(APP_TWS_IBRT_AUDIO_SYNC_TRIGGER_T));
             }
         }
     }else{
         if(app_bt_stream_trigger_stauts_get() == BT_STREAM_TRIGGER_STATUS_NULL){
-            TRACE_AUD_STREAM_W("[AUTO_SYNC][MASTER] audio not ready skip it");
+            AUDIOPLAYERS_TRACE(0,"[AUTO_SYNC][MASTER] audio not ready skip it");
         }else{
-            TRACE_AUD_STREAM_I("[AUTO_SYNC][MASTER] unhandle status:%d", app_bt_stream_trigger_stauts_get());
+            AUDIOPLAYERS_TRACE(0,"[AUTO_SYNC][MASTER] unhandle status:%d", app_bt_stream_trigger_stauts_get());
             app_ibrt_if_force_audio_retrigger(RETRIGGER_BY_UNKNOW);
         }
     }
@@ -347,7 +347,7 @@ exit:
 
 int app_bt_stream_ibrt_audio_master_detect_next_packet_start(void)
 {
-    TRACE_AUD_STREAM_I("[AUTO_SYNC][MASTER] start");
+    AUDIOPLAYERS_TRACE(0,"[AUTO_SYNC][MASTER] start");
 
     a2dp_audio_detect_next_packet_callback_register(app_bt_stream_ibrt_audio_master_detect_next_packet_cb);
     return 0;
@@ -358,13 +358,13 @@ static uint32_t slave_detect_next_packet_cnt = 0;
 int app_bt_stream_ibrt_audio_slave_detect_next_packet_waitforever_cb(uint8_t device_id, btif_media_header_t * header, unsigned char *buf, unsigned int len)
 {
     POSSIBLY_UNUSED struct BT_DEVICE_T *curr_device = app_bt_get_device(device_id);
-    if (APP_IBRT_MOBILE_LINK_CONNECTED(&curr_device->remote) || ++slave_detect_next_packet_cnt > SLAVE_DETECT_NEXT_PACKET_TO_RETRIGGER_THRESHOLD){
-        TRACE_AUD_STREAM_W("[AUTO_SYNC][SLAVE] detect_next_packet ok but currRole:%d mismatch packet_cnt:%d\n", APP_IBAT_UI_GET_CURRENT_ROLE(&curr_device->remote),
+    if (bts_bt_if_is_dev_link_connected(&curr_device->remote) || ++slave_detect_next_packet_cnt > SLAVE_DETECT_NEXT_PACKET_TO_RETRIGGER_THRESHOLD){
+        AUDIOPLAYERS_TRACE(0,"[AUTO_SYNC][SLAVE] detect_next_packet ok but is_ibrt_master_connected:%d mismatch packet_cnt:%d\n", bts_bt_if_is_dev_link_connected(&curr_device->remote),
                                                                                 slave_detect_next_packet_cnt);
         slave_detect_next_packet_cnt = 0;
         app_ibrt_if_force_audio_retrigger(RETRIGGER_BY_ROLE_MISMATCH);
     }else{
-        TRACE_AUD_STREAM_I("[AUTO_SYNC][SLAVE] detect_next_packet cnt:%d\n", slave_detect_next_packet_cnt);
+        AUDIOPLAYERS_TRACE(0,"[AUTO_SYNC][SLAVE] detect_next_packet cnt:%d\n", slave_detect_next_packet_cnt);
         a2dp_audio_detect_first_packet();
     }
     return 0;
@@ -377,25 +377,25 @@ int app_bt_stream_ibrt_audio_slave_detect_next_packet_cb(uint8_t device_id, btif
         int32_t dma_buffer_samples = app_bt_stream_get_dma_buffer_samples()/2;
         POSSIBLY_UNUSED struct BT_DEVICE_T *curr_device = app_bt_get_device(device_id);
 
-        if (APP_IBRT_MOBILE_LINK_CONNECTED(&curr_device->remote))
+        if (bts_bt_if_is_dev_link_connected(&curr_device->remote))
         {
-            TRACE_AUD_STREAM_W("[AUTO_SYNC][SLAVE] cache ok but currRole:%d mismatch\n", APP_IBAT_UI_GET_CURRENT_ROLE(&curr_device->remote));
+            AUDIOPLAYERS_TRACE(0,"[AUTO_SYNC][SLAVE] cache ok but is_ibrt_master_connected:%d mismatch\n", bts_bt_if_is_dev_link_connected(&curr_device->remote));
             app_ibrt_if_force_audio_retrigger(RETRIGGER_BY_ROLE_MISMATCH);
         }
         else
         {
-            if (APP_IBRT_SLAVE_IBRT_LINK_CONNECTED(&curr_device->remote) &&
+            if (bts_ibrt_if_is_ibrt_link_connected(&curr_device->remote) &&
                 (p_ibrt_ctrl->tws_mode == IBRT_SNIFF_MODE    ||
-                 APP_IBRT_UI_GET_MOBILE_MODE(&curr_device->remote) == IBRT_SNIFF_MODE ||
-                !APP_IBRT_IS_PROFILE_EXCHANGED(&curr_device->remote)))
+                 bts_bt_if_get_dev_link_mode(&curr_device->remote) == IBRT_SNIFF_MODE ||
+                !bts_ibrt_if_is_profile_exchanged(&curr_device->remote)))
             {
                 //flush all
                 a2dp_audio_synchronize_dest_packet_mut(0);
                 a2dp_audio_detect_first_packet();
-                TRACE_AUD_STREAM_W("[AUTO_SYNC][SLAVE]cache skip delay dma trigger2\n");
+                AUDIOPLAYERS_TRACE(0,"[AUTO_SYNC][SLAVE]cache skip delay dma trigger2\n");
                 return 0;
             }
-            TRACE_AUD_STREAM_I("[AUTO_SYNC][SLAVE]cache ok use dma trigger2\n");
+            AUDIOPLAYERS_TRACE(0,"[AUTO_SYNC][SLAVE]cache ok use dma trigger2\n");
             //flush all
             a2dp_audio_synchronize_dest_packet_mut(0);
 #if defined(A2DP_LHDC_ON) || defined(A2DP_LHDCV5_ON)
@@ -448,7 +448,7 @@ int app_bt_stream_ibrt_audio_slave_detect_next_packet_cb(uint8_t device_id, btif
             sync_trigger.audio_info.totalSubSequenceNumber = lastframe_info.totalSubSequenceNumber;
             sync_trigger.audio_info.frame_samples = lastframe_info.frame_samples;
             sync_trigger.factor_reference = a2dp_audio_get_output_config() ? a2dp_audio_get_output_config()->factor_reference : 1.0f;
-            sync_trigger.a2dp_session = a2dp_ibrt_session_get(device_id);
+            sync_trigger.a2dp_session = bta_tws_a2dp_get_ibrt_session(device_id);
             sync_trigger.handler_cnt = 0;
 
             app_bt_stream_ibrt_auto_synchronize_initsync_start(device_id, &sync_trigger);
@@ -460,7 +460,7 @@ exit:
 
 int app_bt_stream_ibrt_audio_slave_detect_next_packet_start(int need_autotrigger)
 {
-    TRACE_AUD_STREAM_I("[AUTO_SYNC][SLAVE] start");
+    AUDIOPLAYERS_TRACE(0,"[AUTO_SYNC][SLAVE] start");
     slave_detect_next_packet_cnt = 0;
     if (need_autotrigger){
         a2dp_audio_detect_next_packet_callback_register(app_bt_stream_ibrt_audio_slave_detect_next_packet_waitforever_cb);
@@ -491,14 +491,14 @@ static APP_TWS_IBRT_AUDIO_SYNCHRONIZE_STATUS_TYPE ibrt_auto_synchronize_status =
 
 int app_bt_stream_ibrt_auto_synchronize_status_set(APP_TWS_IBRT_AUDIO_SYNCHRONIZE_STATUS_TYPE status)
 {
-    TRACE_AUD_STREAM_I("[AUTO_SYNC] status set:%d", status);
+    AUDIOPLAYERS_TRACE(0,"[AUTO_SYNC] status set:%d", status);
     ibrt_auto_synchronize_status = status;
     return 0;
 }
 
 APP_TWS_IBRT_AUDIO_SYNCHRONIZE_STATUS_TYPE app_bt_stream_ibrt_auto_synchronize_status_get(void)
 {
-    TRACE_AUD_STREAM_I("[AUTO_SYNC] get status:%d", ibrt_auto_synchronize_status);
+    AUDIOPLAYERS_TRACE(0,"[AUTO_SYNC] get status:%d", ibrt_auto_synchronize_status);
     return ibrt_auto_synchronize_status;
 }
 
@@ -508,7 +508,7 @@ int app_bt_stream_ibrt_auto_synchronize_trigger_start(uint8_t device_id, btif_me
     struct BT_DEVICE_T *curr_device = app_bt_get_device(device_id);
 
     app_bt_stream_ibrt_auto_synchronize_stop();
-    TRACE_AUD_STREAM_I("[AUTO_SYNC] trigger:%d Seq:%d timestamp:%d SubSeq:%d/%d currSeq:%d",
+    AUDIOPLAYERS_TRACE(0,"[AUTO_SYNC] trigger:%d Seq:%d timestamp:%d SubSeq:%d/%d currSeq:%d",
                                                                                    sync_trigger->trigger_time,
                                                                                    sync_trigger->audio_info.sequenceNumber,
                                                                                    sync_trigger->audio_info.timestamp,
@@ -517,19 +517,19 @@ int app_bt_stream_ibrt_auto_synchronize_trigger_start(uint8_t device_id, btif_me
                                                                                    header->sequenceNumber
                                                                                    );
 
-    if (APP_IBRT_SLAVE_IBRT_LINK_CONNECTED(&curr_device->remote)){
-        if (sync_trigger->trigger_time >= bt_syn_get_curr_ticks(APP_IBRT_UI_GET_IBRT_HANDLE(&curr_device->remote))){
+    if (bts_ibrt_if_is_ibrt_link_connected(&curr_device->remote)){
+        if (sync_trigger->trigger_time >= bt_syn_get_curr_ticks(bts_ibrt_if_get_dev_ibrt_handle(&curr_device->remote))){
             app_bt_stream_ibrt_set_trigger_time(device_id, sync_trigger);
         }else{
-            TRACE_AUD_STREAM_W("[AUTO_SYNC]failed trigger(%d)-->tg(%d) need resume",
-                    bt_syn_get_curr_ticks(APP_IBRT_UI_GET_IBRT_HANDLE(&curr_device->remote)),
+            AUDIOPLAYERS_TRACE(0,"[AUTO_SYNC]failed trigger(%d)-->tg(%d) need resume",
+                    bt_syn_get_curr_ticks(bts_ibrt_if_get_dev_ibrt_handle(&curr_device->remote)),
                     sync_trigger->trigger_time);
 
             app_ibrt_if_force_audio_retrigger(RETRIGGER_BY_TRIGGER_FAIL);
             //app_tws_ibrt_audio_sync_mismatch_resume_notify(device_id);
         }
     }else{
-        TRACE_AUD_STREAM_I("[AUTO_SYNC] ok but currRole:%d mismatch\n", app_tws_get_ibrt_role(&curr_device->remote));
+        AUDIOPLAYERS_TRACE(0,"[AUTO_SYNC] ok but is_ibrt_master_connected:%d mismatch\n", bts_bt_if_is_dev_link_connected(&curr_device->remote));
         app_ibrt_if_force_audio_retrigger(RETRIGGER_BY_ROLE_MISMATCH);
     }
 
@@ -548,7 +548,7 @@ int app_bt_stream_ibrt_auto_synchronize_dataind_cb(uint8_t device_id, btif_media
     frame_totle_samples = sync_trigger->audio_info.totalSubSequenceNumber * sync_trigger->audio_info.frame_samples;
     timestamp_diff = sync_trigger->audio_info.timestamp - header->timestamp;
 
-    TRACE_AUD_STREAM_I("[AUTO_SYNC][DATAIND] seq:%d/%d timestamp:%d/%d cnt:%d", header->sequenceNumber,
+    AUDIOPLAYERS_TRACE(0,"[AUTO_SYNC][DATAIND] seq:%d/%d timestamp:%d/%d cnt:%d", header->sequenceNumber,
                                                                                     sync_trigger->audio_info.sequenceNumber,
                                                                                     header->timestamp,
                                                                                     sync_trigger->audio_info.timestamp,
@@ -556,15 +556,15 @@ int app_bt_stream_ibrt_auto_synchronize_dataind_cb(uint8_t device_id, btif_media
 
     if (++app_bt_stream_ibrt_auto_synchronize_cnt > APP_BT_STREAM_IBRT_AUTO_SYNCHRONIZE_CNT_LIMIT){
         app_bt_stream_ibrt_auto_synchronize_stop();
-        TRACE_AUD_STREAM_W("[AUTO_SYNC][DATAIND] SYNCHRONIZE_CNT_LIMIT, we need force retrigger");
+        AUDIOPLAYERS_TRACE(0,"[AUTO_SYNC][DATAIND] SYNCHRONIZE_CNT_LIMIT, we need force retrigger");
         app_ibrt_if_force_audio_retrigger(RETRIGGER_BY_SYNCHRONIZE_CNT_LIMIT);
-    }else if (APP_IBRT_MOBILE_LINK_CONNECTED(&curr_device->remote)){
+    }else if (bts_bt_if_is_dev_link_connected(&curr_device->remote)){
         app_bt_stream_ibrt_auto_synchronize_stop();
-        TRACE_AUD_STREAM_W("[AUTO_SYNC][DATAIND] find role to master, we need force retrigger");
+        AUDIOPLAYERS_TRACE(0,"[AUTO_SYNC][DATAIND] find role to master, we need force retrigger");
         app_ibrt_if_force_audio_retrigger(RETRIGGER_BY_ROLE_MISMATCH);
     }else if (sync_trigger->audio_info.sequenceNumber < header->sequenceNumber){
         app_bt_stream_ibrt_auto_synchronize_stop();
-        TRACE_AUD_STREAM_W("[AUTO_SYNC][DATAIND] seq timestamp:%d/%d mismatch need resume", header->timestamp,
+        AUDIOPLAYERS_TRACE(0,"[AUTO_SYNC][DATAIND] seq timestamp:%d/%d mismatch need resume", header->timestamp,
                                                                                                sync_trigger->audio_info.timestamp);
         app_ibrt_if_force_audio_retrigger(RETRIGGER_BY_SEQ_MISMATCH);
     }else{
@@ -579,21 +579,21 @@ int app_bt_stream_ibrt_auto_synchronize_dataind_cb(uint8_t device_id, btif_media
 
         if (sync_trigger->audio_info.timestamp >= header->timestamp && sync_trigger->audio_info.totalSubSequenceNumber){
             if (timestamp_diff < dma_buffer_samples){
-                TRACE_AUD_STREAM_I("[AUTO_SYNC][DATAIND] timestamp_diff < dma_buffer_samples synchronize ok");
+                AUDIOPLAYERS_TRACE(0,"[AUTO_SYNC][DATAIND] timestamp_diff < dma_buffer_samples synchronize ok");
                 synchronize_ok = true;
             }else if (timestamp_diff < frame_totle_samples){
-                TRACE_AUD_STREAM_I("[AUTO_SYNC][DATAIND] timestamp_diff < frame_totle_samples synchronize ok");
+                AUDIOPLAYERS_TRACE(0,"[AUTO_SYNC][DATAIND] timestamp_diff < frame_totle_samples synchronize ok");
                 synchronize_ok = true;
             }
         }
 
         if (!synchronize_ok && header->sequenceNumber >= sync_trigger->audio_info.sequenceNumber){
 
-            TRACE_AUD_STREAM_I("[AUTO_SYNC][DATAIND] timestamp %d vs %d", sync_trigger->audio_info.timestamp - header->timestamp,
+            AUDIOPLAYERS_TRACE(0,"[AUTO_SYNC][DATAIND] timestamp %d vs %d", sync_trigger->audio_info.timestamp - header->timestamp,
                                                                       frame_totle_samples);
             if ((sync_trigger->audio_info.timestamp - header->timestamp) <= (uint32_t)(frame_totle_samples*3)){
                 sync_trigger->audio_info.sequenceNumber++;
-                TRACE_AUD_STREAM_I("[AUTO_SYNC][DATAIND] timestamp try sequenceNumber:%d", header->sequenceNumber);
+                AUDIOPLAYERS_TRACE(0,"[AUTO_SYNC][DATAIND] timestamp try sequenceNumber:%d", header->sequenceNumber);
             }
         }
 
@@ -603,18 +603,18 @@ int app_bt_stream_ibrt_auto_synchronize_dataind_cb(uint8_t device_id, btif_media
         if (synchronize_ok){
             A2DP_AUDIO_LASTFRAME_INFO_T lastframe_info;
             if (a2dp_audio_lastframe_info_get(&lastframe_info) < 0){
-                TRACE_AUD_STREAM_I("[AUTO_SYNC][DATAIND]synchronize ok but lastframe error");
+                AUDIOPLAYERS_TRACE(0,"[AUTO_SYNC][DATAIND]synchronize ok but lastframe error");
                 goto exit;
             }
 
-            TRACE_AUD_STREAM_I("[AUTO_SYNC][DATAIND]synchronize ok timestamp_diff:%d frame_samples:%d", timestamp_diff,
+            AUDIOPLAYERS_TRACE(0,"[AUTO_SYNC][DATAIND]synchronize ok timestamp_diff:%d frame_samples:%d", timestamp_diff,
                                                                                                     lastframe_info.frame_samples);
             sync_trigger->trigger_type = APP_TWS_IBRT_AUDIO_TRIGGER_TYPE_LOCAL;
             sync_trigger->audio_info.sequenceNumber = header->sequenceNumber;
             sync_trigger->audio_info.timestamp = header->timestamp;
             if (sync_trigger->audio_info.totalSubSequenceNumber){
                 sync_trigger->audio_info.curSubSequenceNumber = timestamp_diff/lastframe_info.frame_samples;
-                TRACE_AUD_STREAM_I("[AUTO_SYNC][DATAIND]synchronize ok tstmp_diff:%d/%d SubSeq:%d", timestamp_diff, sync_trigger->audio_info.frame_samples,
+                AUDIOPLAYERS_TRACE(0,"[AUTO_SYNC][DATAIND]synchronize ok tstmp_diff:%d/%d SubSeq:%d", timestamp_diff, sync_trigger->audio_info.frame_samples,
                                                                                            sync_trigger->audio_info.curSubSequenceNumber);
             }else{
                 sync_trigger->audio_info.curSubSequenceNumber = 0;
@@ -623,7 +623,7 @@ int app_bt_stream_ibrt_auto_synchronize_dataind_cb(uint8_t device_id, btif_media
             sync_trigger->audio_info.frame_samples = lastframe_info.frame_samples;
             if (sync_trigger->audio_info.totalSubSequenceNumber &&
                 sync_trigger->audio_info.curSubSequenceNumber >= sync_trigger->audio_info.totalSubSequenceNumber){
-                TRACE_AUD_STREAM_W("[AUTO_SYNC][DATAIND]synchronize ok but sbc & timestamp is ms so force trigger");
+                AUDIOPLAYERS_TRACE(0,"[AUTO_SYNC][DATAIND]synchronize ok but sbc & timestamp is ms so force trigger");
                 app_bt_stream_ibrt_auto_synchronize_stop();
                 app_ibrt_if_force_audio_retrigger(RETRIGGER_BY_SEQ_MISMATCH);
             }else{
@@ -639,7 +639,7 @@ exit:
 
 void app_bt_stream_ibrt_auto_synchronize_start(APP_TWS_IBRT_AUDIO_SYNC_TRIGGER_T *sync_trigger)
 {
-    TRACE_AUD_STREAM_I("[AUTO_SYNC][DATAIND] trigger_time:%d seq:%d timestamp:%d SubSeq:%d/%d", sync_trigger->trigger_time,
+    AUDIOPLAYERS_TRACE(0,"[AUTO_SYNC][DATAIND] trigger_time:%d seq:%d timestamp:%d SubSeq:%d/%d", sync_trigger->trigger_time,
                                                                                        sync_trigger->audio_info.sequenceNumber,
                                                                                        sync_trigger->audio_info.timestamp,
                                                                                        sync_trigger->audio_info.curSubSequenceNumber,
@@ -684,10 +684,10 @@ bool app_bt_stream_ibrt_auto_synchronize_on_porcess(void)
 void app_bt_stream_ibrt_start_sbc_player_callback(uint8_t device_id, uint32_t status, uint32_t param)
 {
     if (app_bt_stream_isrun(APP_BT_STREAM_A2DP_SBC)){
-        TRACE_AUD_STREAM_I("start_sbc_player_cb trigger(%d)-->tg(%d)", param, ((APP_TWS_IBRT_AUDIO_SYNC_TRIGGER_T *)param)->trigger_time);
+        AUDIOPLAYERS_TRACE(0,"start_sbc_player_cb trigger(%d)-->tg(%d)", param, ((APP_TWS_IBRT_AUDIO_SYNC_TRIGGER_T *)param)->trigger_time);
         app_bt_stream_ibrt_set_trigger_time(device_id, (APP_TWS_IBRT_AUDIO_SYNC_TRIGGER_T *)param);
     }else{
-        TRACE_AUD_STREAM_I("start_sbc_player_cb try again");
+        AUDIOPLAYERS_TRACE(0,"start_sbc_player_cb try again");
         app_audio_manager_sendrequest_need_callback(
                                                     APP_BT_STREAM_MANAGER_START,BT_STREAM_MUSIC,
                                                     device_id,
@@ -699,7 +699,7 @@ void app_bt_stream_ibrt_start_sbc_player_callback(uint8_t device_id, uint32_t st
 
 int app_bt_stream_ibrt_start_sbc_player(uint8_t device_id, APP_TWS_IBRT_AUDIO_SYNC_TRIGGER_T *sync_trigger)
 {
-    TRACE_AUD_STREAM_I("start_sbc_player tg(%d)", sync_trigger->trigger_time);
+    AUDIOPLAYERS_TRACE(0,"start_sbc_player tg(%d)", sync_trigger->trigger_time);
     app_audio_manager_sendrequest_need_callback(
                                                 APP_BT_STREAM_MANAGER_START,BT_STREAM_MUSIC,
                                                 device_id,
@@ -738,14 +738,14 @@ int app_bt_stream_ibrt_auto_synchronize_initsync_dataind_cb_v2(uint8_t device_id
     POSSIBLY_UNUSED struct BT_DEVICE_T *curr_device = app_bt_get_device(device_id);
 
     synchronize_dataind_cnt++;
-    if (APP_IBRT_MOBILE_LINK_CONNECTED(&curr_device->remote)){
-        TRACE_AUD_STREAM_W("[AUTO_SYNCV2] mobile_link is connect retrigger because role switch");
+    if (bts_bt_if_is_dev_link_connected(&curr_device->remote)){
+        AUDIOPLAYERS_TRACE(0,"[AUTO_SYNCV2] mobile_link is connect retrigger because role switch");
         app_ibrt_if_force_audio_retrigger(RETRIGGER_BY_ROLE_SWITCH);
         return 0;
     }
 
     if (synchronize_dataind_cnt >= SYNCHRONIZE_DATAIND_CNT_LIMIT){
-        TRACE_AUD_STREAM_W("[AUTO_SYNCV2] mobile_link is connect retrigger because CNT_LIMIT");
+        AUDIOPLAYERS_TRACE(0,"[AUTO_SYNCV2] mobile_link is connect retrigger because CNT_LIMIT");
         app_ibrt_if_force_audio_retrigger(RETRIGGER_BY_SYNCHRONIZE_CNT_LIMIT);
         return 0;
     }
@@ -758,7 +758,7 @@ int app_bt_stream_ibrt_auto_synchronize_initsync_dataind_cb_v2(uint8_t device_id
         a2dp_audio_discards_samples(dest_discards_samples);
     }
     a2dp_audio_decoder_headframe_info_get(&headframe_info);
-    TRACE_AUD_STREAM_I("[AUTO_SYNCV2] sample:%d->%d seq:%d sub_seq:%d/%d",
+    AUDIOPLAYERS_TRACE(0,"[AUTO_SYNCV2] sample:%d->%d seq:%d sub_seq:%d/%d",
                                                       list_samples,dest_discards_samples,
                                                       headframe_info.sequenceNumber,
                                                       headframe_info.curSubSequenceNumber,
@@ -767,11 +767,11 @@ int app_bt_stream_ibrt_auto_synchronize_initsync_dataind_cb_v2(uint8_t device_id
     if (discards_samples_finished){
         uint32_t lock = int_lock();
         bool trig_valid = false;
-        curr_ticks = bt_syn_get_curr_ticks(APP_IBRT_UI_GET_IBRT_HANDLE(&curr_device->remote));
+        curr_ticks = bt_syn_get_curr_ticks(bts_ibrt_if_get_dev_ibrt_handle(&curr_device->remote));
         if (sync_trigger->trigger_time > curr_ticks){
             trig_valid =  true;
         }else{
-            TRACE_AUD_STREAM_I("[AUTO_SYNCV2] trig:%x/%x", curr_ticks, sync_trigger->trigger_time);
+            AUDIOPLAYERS_TRACE(0,"[AUTO_SYNCV2] trig:%x/%x", curr_ticks, sync_trigger->trigger_time);
         }
         if (trig_valid){
             synchronize_ok = true;
@@ -781,25 +781,25 @@ int app_bt_stream_ibrt_auto_synchronize_initsync_dataind_cb_v2(uint8_t device_id
 #if BLE_AUDIO_ENABLED
             af_codec_set_device_bt_sync_source(AUD_STREAM_USE_INT_CODEC, AUD_STREAM_PLAYBACK, 0);
 #endif
-            bt_syn_set_tg_ticks(sync_trigger->trigger_time, APP_IBRT_UI_GET_IBRT_HANDLE(&curr_device->remote), BT_TRIG_SLAVE_ROLE,0,false);
+            bt_syn_set_tg_ticks(sync_trigger->trigger_time, bts_ibrt_if_get_dev_ibrt_handle(&curr_device->remote), BT_TRIG_SLAVE_ROLE,0,false);
         }
         int_unlock(lock);
         if (trig_valid){
             app_tws_ibrt_audio_analysis_start(sync_trigger->handler_cnt, AUDIO_ANALYSIS_CHECKER_INTERVEL_INVALID);
             app_tws_ibrt_audio_sync_start();
             app_tws_ibrt_audio_sync_new_reference(sync_trigger->factor_reference);
-            TRACE_AUD_STREAM_I("[AUTO_SYNCV2] trigger curr(%d)-->tg(%d)",
-                                                                bt_syn_get_curr_ticks(APP_IBRT_UI_GET_IBRT_HANDLE(&curr_device->remote)),
+            AUDIOPLAYERS_TRACE(0,"[AUTO_SYNCV2] trigger curr(%d)-->tg(%d)",
+                                                                bt_syn_get_curr_ticks(bts_ibrt_if_get_dev_ibrt_handle(&curr_device->remote)),
                                                                 sync_trigger->trigger_time);
             synchronize_need_discards_dma_cnt = 0;
             synchronize_dataind_cnt = 0;
             a2dp_audio_detect_first_packet_clear();
             a2dp_audio_detect_next_packet_callback_register(NULL);
             a2dp_audio_detect_store_packet_callback_register(NULL);
-            TRACE_AUD_STREAM_I("[AUTO_SYNCV2] synchronize_ok");
+            AUDIOPLAYERS_TRACE(0,"[AUTO_SYNCV2] synchronize_ok");
             return 0;
         }else{
-            TRACE_AUD_STREAM_I("[AUTO_SYNCV2] synchronize_failed");
+            AUDIOPLAYERS_TRACE(0,"[AUTO_SYNCV2] synchronize_failed");
             app_ibrt_if_force_audio_retrigger(RETRIGGER_BY_SYNC_FAIL);
             return 0;
         }
@@ -822,8 +822,8 @@ void app_bt_stream_ibrt_mobile_link_playback_info_receive(uint8_t device_id, APP
     A2DP_AUDIO_HEADFRAME_INFO_T headframe_info;
     APP_TWS_IBRT_AUDIO_SYNC_TRIGGER_T *sync_trigger_loc = &app_bt_stream_ibrt_auto_synchronize_trigger;
     struct BT_DEVICE_T* POSSIBLY_UNUSED p_bt_device = app_bt_get_device(device_id);
-
-    TRACE_AUD_STREAM_I("[AUTO_SYNCV2][INFO_RECV] session:%d hdl:%d clk:%d cnt:%d seq:%d/%d/%d", sync_trigger->a2dp_session,
+    uint32_t a2dp_session_temp = bta_tws_a2dp_get_ibrt_session(device_id);
+    AUDIOPLAYERS_TRACE(0,"[AUTO_SYNCV2][INFO_RECV] session:%d hdl:%d clk:%d cnt:%d seq:%d/%d/%d", sync_trigger->a2dp_session,
                                                                                     sync_trigger->handler_cnt,
                                                                                     sync_trigger->trigger_bt_clk,
                                                                                     sync_trigger->trigger_bt_cnt,
@@ -832,26 +832,26 @@ void app_bt_stream_ibrt_mobile_link_playback_info_receive(uint8_t device_id, APP
                                                                                     sync_trigger->audio_info.totalSubSequenceNumber);
 
     if (app_bt_stream_ibrt_auto_synchronize_on_porcess()){
-        TRACE_AUD_STREAM_W("[AUTO_SYNCV2][INFO_RECV] auto_synchronize_on_porcess skip it");
+        AUDIOPLAYERS_TRACE(0,"[AUTO_SYNCV2][INFO_RECV] auto_synchronize_on_porcess skip it");
         return;
     }
 
     if (!app_bt_is_a2dp_streaming(device_id)){
-        TRACE_AUD_STREAM_W("[AUTO_SYNCV2][INFO_RECV] streaming not ready skip it");
+        AUDIOPLAYERS_TRACE(0,"[AUTO_SYNCV2][INFO_RECV] streaming not ready skip it");
         app_bt_stream_ibrt_audio_mismatch_stopaudio(device_id);
         return;
     }
 
-    if (a2dp_ibrt_session_get(device_id) != sync_trigger->a2dp_session){
-        TRACE_AUD_STREAM_W("[AUTO_SYNCV2][INFO_RECV] session mismatch skip it loc:%d rmt:%d", a2dp_ibrt_session_get(device_id), sync_trigger->a2dp_session);
-        TRACE_AUD_STREAM_W("[AUTO_SYNCV2][INFO_RECV] session froce resume and try retrigger");
-        a2dp_ibrt_session_set(sync_trigger->a2dp_session,device_id);
+    if (a2dp_session_temp != sync_trigger->a2dp_session){
+        AUDIOPLAYERS_TRACE(0,"[AUTO_SYNCV2][INFO_RECV] session mismatch skip it loc:%d rmt:%d", a2dp_session_temp, sync_trigger->a2dp_session);
+        AUDIOPLAYERS_TRACE(0,"[AUTO_SYNCV2][INFO_RECV] session froce resume and try retrigger");
+        bta_tws_a2dp_set_ibrt_session(sync_trigger->a2dp_session,device_id);
         app_bt_stream_ibrt_audio_mismatch_stopaudio(device_id);
         return;
     }
 
     if (a2dp_audio_lastframe_info_get(&lastframe_info) < 0){
-        TRACE_AUD_STREAM_W("[AUTO_SYNCV2][INFO_RECV] lastframe not ready mismatch_stopaudio");
+        AUDIOPLAYERS_TRACE(0,"[AUTO_SYNCV2][INFO_RECV] lastframe not ready mismatch_stopaudio");
         app_bt_stream_ibrt_audio_mismatch_stopaudio(device_id);
         return;
     }
@@ -879,20 +879,20 @@ void app_bt_stream_ibrt_mobile_link_playback_info_receive(uint8_t device_id, APP
     else
     {
         if (a2dp_audio_synchronize_packet(&sync_info, A2DP_AUDIO_SYNCFRAME_MASK_SEQ)){
-            TRACE(0,"[playback_info_receive] synchronize_packe mismatch");
+            AUDIOPLAYERS_TRACE(0,"[playback_info_receive] synchronize_packe mismatch");
             app_ibrt_if_force_audio_retrigger(RETRIGGER_BY_SYNC_MISMATCH);
             return;
         }
     }
 
-    TRACE_AUD_STREAM_I("[AUTO_SYNCV2][INFO_RECV] sync with master packet step1 seq:%d sub_seq:%d/%d",
+    AUDIOPLAYERS_TRACE(0,"[AUTO_SYNCV2][INFO_RECV] sync with master packet step1 seq:%d sub_seq:%d/%d",
                                                                   headframe_info.sequenceNumber,
                                                                   headframe_info.curSubSequenceNumber,
                                                                   headframe_info.totalSubSequenceNumber);
     is_need_discards_samples = false;
     a2dp_audio_discards_samples(lastframe_info.list_samples);
     a2dp_audio_decoder_headframe_info_get(&headframe_info);
-    TRACE_AUD_STREAM_I("[AUTO_SYNCV2][INFO_RECV] sync with master packet step2 seq:%d sub_seq:%d/%d",
+    AUDIOPLAYERS_TRACE(0,"[AUTO_SYNCV2][INFO_RECV] sync with master packet step2 seq:%d sub_seq:%d/%d",
                                                                   headframe_info.sequenceNumber,
                                                                   headframe_info.curSubSequenceNumber,
                                                                   headframe_info.totalSubSequenceNumber);
@@ -934,7 +934,7 @@ void app_bt_stream_ibrt_mobile_link_playback_info_receive(uint8_t device_id, APP
     tmp_mobile_master_us += dma_buffer_us * (MOBILE_LINK_PLAYBACK_INFO_TRIG_DUMMY_DMA_CNT-1);
     synchronize_need_discards_dma_cnt = next_dma_cnt + a2dp_audio_frame_delay_get() - 1 + discard_cnt;
     synchronize_dataind_cnt = 0;
-    TRACE_AUD_STREAM_I("[AUTO_SYNCV2][INFO_RECV] loc:%08x%08x rmt:%08x%08x tg:%08x%08x", (uint32_t)((uint64_t)mobile_master_us>>32U), (uint32_t)((uint64_t)mobile_master_us&0xffffffff),
+    AUDIOPLAYERS_TRACE(0,"[AUTO_SYNCV2][INFO_RECV] loc:%08x%08x rmt:%08x%08x tg:%08x%08x", (uint32_t)((uint64_t)mobile_master_us>>32U), (uint32_t)((uint64_t)mobile_master_us&0xffffffff),
                                                                              (uint32_t)((uint64_t)rmt_mobile_master_us>>32U), (uint32_t)((uint64_t)rmt_mobile_master_us&0xffffffff),
                                                                              (uint32_t)((uint64_t)tmp_mobile_master_us>>32U), (uint32_t)((uint64_t)tmp_mobile_master_us&0xffffffff));
 
@@ -950,10 +950,10 @@ void app_bt_stream_ibrt_mobile_link_playback_info_receive(uint8_t device_id, APP
     a2dp_audio_detect_first_packet();
 
 
-    TRACE_AUD_STREAM_I("[AUTO_SYNCV2][INFO_RECV] mobile clk:%x/%x tg:%x",
-    bt_syn_get_curr_ticks(APP_IBRT_UI_GET_IBRT_HANDLE(&p_bt_device->remote))/2,mobile_master_clk,tg_tick/2);
+    AUDIOPLAYERS_TRACE(0,"[AUTO_SYNCV2][INFO_RECV] mobile clk:%x/%x tg:%x",
+    bt_syn_get_curr_ticks(bts_ibrt_if_get_dev_ibrt_handle(&p_bt_device->remote))/2,mobile_master_clk,tg_tick/2);
 
-    TRACE_AUD_STREAM_I("[AUTO_SYNCV2][INFO_RECV] master_us:%x/%x/%x dma_cnt:%d/%d", (int32_t)mobile_master_us, (int32_t)rmt_mobile_master_us, (int32_t)tmp_mobile_master_us,
+    AUDIOPLAYERS_TRACE(0,"[AUTO_SYNCV2][INFO_RECV] master_us:%x/%x/%x dma_cnt:%d/%d", (int32_t)mobile_master_us, (int32_t)rmt_mobile_master_us, (int32_t)tmp_mobile_master_us,
                                                                          next_dma_cnt, sync_trigger_loc->handler_cnt);
 }
 
@@ -966,28 +966,29 @@ void app_bt_stream_ibrt_set_trigger_time(uint8_t device_id, APP_TWS_IBRT_AUDIO_S
     int synchronize_ret;
     A2DP_AUDIO_LASTFRAME_INFO_T lastframe_info;
     A2DP_AUDIO_HEADFRAME_INFO_T headframe_info;
+    uint32_t a2dp_session_temp = bta_tws_a2dp_get_ibrt_session(device_id);
 
     if (app_bt_stream_ibrt_auto_synchronize_on_porcess()){
-        TRACE_AUD_STREAM_W("[STRM_TRIG][A2DP][IBRT] auto_synchronize_on_porcess skip it");
+        AUDIOPLAYERS_TRACE(0,"[STRM_TRIG][A2DP][IBRT] auto_synchronize_on_porcess skip it");
         return;
     }
 
     if (!app_bt_is_a2dp_streaming(device_id)){
-        TRACE_AUD_STREAM_W("[STRM_TRIG][A2DP][IBRT] streaming not ready skip it");
+        AUDIOPLAYERS_TRACE(0,"[STRM_TRIG][A2DP][IBRT] streaming not ready skip it");
         app_bt_stream_ibrt_audio_mismatch_stopaudio(device_id);
         return;
     }
 
-    if (a2dp_ibrt_session_get(device_id) != sync_trigger->a2dp_session){
-        TRACE_AUD_STREAM_W("[STRM_TRIG][A2DP][IBRT] session mismatch skip it loc:%d rmt:%d", a2dp_ibrt_session_get(device_id), sync_trigger->a2dp_session);
-        TRACE_AUD_STREAM_W("[STRM_TRIG][A2DP][IBRT] session froce resume and try retrigger");
-        a2dp_ibrt_session_set(sync_trigger->a2dp_session,device_id);
+    if (a2dp_session_temp != sync_trigger->a2dp_session){
+        AUDIOPLAYERS_TRACE(0,"[STRM_TRIG][A2DP][IBRT] session mismatch skip it loc:%d rmt:%d", a2dp_session_temp, sync_trigger->a2dp_session);
+        AUDIOPLAYERS_TRACE(0,"[STRM_TRIG][A2DP][IBRT] session froce resume and try retrigger");
+        bta_tws_a2dp_set_ibrt_session(sync_trigger->a2dp_session,device_id);
         app_bt_stream_ibrt_audio_mismatch_stopaudio(device_id);
         return;
     }
 
     if (a2dp_audio_lastframe_info_get(&lastframe_info) < 0){
-        TRACE_AUD_STREAM_W("[STRM_TRIG][A2DP][IBRT] lastframe not ready mismatch_stopaudio");
+        AUDIOPLAYERS_TRACE(0,"[STRM_TRIG][A2DP][IBRT] lastframe not ready mismatch_stopaudio");
         app_bt_stream_ibrt_audio_mismatch_stopaudio(device_id);
         return;
     }
@@ -995,11 +996,11 @@ void app_bt_stream_ibrt_set_trigger_time(uint8_t device_id, APP_TWS_IBRT_AUDIO_S
     struct BT_DEVICE_T* POSSIBLY_UNUSED p_bt_device = app_bt_get_device(device_id);
 
     if (a2dp_audio_decoder_headframe_info_get(&headframe_info) < 0){
-        TRACE_AUD_STREAM_W("[STRM_TRIG][A2DP][IBRT] lastframe not ready mismatch_stopaudio");
+        AUDIOPLAYERS_TRACE(0,"[STRM_TRIG][A2DP][IBRT] lastframe not ready mismatch_stopaudio");
         app_bt_stream_ibrt_audio_mismatch_stopaudio(device_id);
         goto exit;
     }
-    TRACE_AUD_STREAM_W("[STRM_TRIG][A2DP][IBRT] info base_seq:%d/%d", headframe_info.sequenceNumber, sync_trigger->sequenceNumberStart);
+    AUDIOPLAYERS_TRACE(0,"[STRM_TRIG][A2DP][IBRT] info base_seq:%d/%d", headframe_info.sequenceNumber, sync_trigger->sequenceNumberStart);
 
     a2dp_audio_detect_next_packet_callback_register(NULL);
     a2dp_audio_detect_store_packet_callback_register(NULL);
@@ -1010,8 +1011,8 @@ void app_bt_stream_ibrt_set_trigger_time(uint8_t device_id, APP_TWS_IBRT_AUDIO_S
     if ((headframe_info.sequenceNumber>sync_trigger->sequenceNumberStart)
         &&((headframe_info.sequenceNumber-sync_trigger->sequenceNumberStart)<APP_BT_STREAM_MISMATCH_PACKET_THRESHOLD))
     {
-        TRACE_AUD_STREAM_W("[STRM_TRIG][A2DP][IBRT] synchronize_packet failed");
-        TRACE_AUD_STREAM_W("[STRM_TRIG][A2DP][IBRT] do_not_retrigger");
+        AUDIOPLAYERS_TRACE(0,"[STRM_TRIG][A2DP][IBRT] synchronize_packet failed");
+        AUDIOPLAYERS_TRACE(0,"[STRM_TRIG][A2DP][IBRT] do_not_retrigger");
         uint8_t diff_subframe = 0;
         if (0 == headframe_info.totalSubSequenceNumber)
         {
@@ -1028,17 +1029,17 @@ void app_bt_stream_ibrt_set_trigger_time(uint8_t device_id, APP_TWS_IBRT_AUDIO_S
         synchronize_ret = a2dp_audio_synchronize_packet(&sync_info, A2DP_AUDIO_SYNCFRAME_MASK_SEQ);
     }
     if (synchronize_ret){
-        TRACE_AUD_STREAM_I("[STRM_TRIG][A2DP][IBRT] synchronize_packet failed");
-        TRACE_AUD_STREAM_I("[STRM_TRIG][A2DP][IBRT] force_audio_retrigger");
+        AUDIOPLAYERS_TRACE(0,"[STRM_TRIG][A2DP][IBRT] synchronize_packet failed");
+        AUDIOPLAYERS_TRACE(0,"[STRM_TRIG][A2DP][IBRT] force_audio_retrigger");
         app_bt_stream_ibrt_auto_synchronize_stop();
         app_ibrt_if_force_audio_retrigger(RETRIGGER_BY_SYNC_FAIL);
         goto exit;
     }
 
-    curr_ticks = bt_syn_get_curr_ticks(APP_IBRT_UI_GET_IBRT_HANDLE(&p_bt_device->remote));
+    curr_ticks = bt_syn_get_curr_ticks(bts_ibrt_if_get_dev_ibrt_handle(&p_bt_device->remote));
     if (tg_tick < curr_ticks){
-        TRACE_AUD_STREAM_I("[STRM_TRIG][A2DP][IBRT] synchronize tick failed:%x->%x", curr_ticks, tg_tick);
-        TRACE_AUD_STREAM_I("[STRM_TRIG][A2DP][IBRT] force_audio_retrigger");
+        AUDIOPLAYERS_TRACE(0,"[STRM_TRIG][A2DP][IBRT] synchronize tick failed:%x->%x", curr_ticks, tg_tick);
+        AUDIOPLAYERS_TRACE(0,"[STRM_TRIG][A2DP][IBRT] force_audio_retrigger");
         app_bt_stream_ibrt_auto_synchronize_stop();
         app_ibrt_if_force_audio_retrigger(RETRIGGER_BY_SYNC_FAIL);
         goto exit;
@@ -1049,31 +1050,31 @@ void app_bt_stream_ibrt_set_trigger_time(uint8_t device_id, APP_TWS_IBRT_AUDIO_S
     sync_info.totalSubSequenceNumber = sync_trigger->audio_info.totalSubSequenceNumber;
     sync_info.frame_samples = sync_trigger->audio_info.frame_samples;
 
-    if (APP_IBRT_SLAVE_IBRT_LINK_CONNECTED(&p_bt_device->remote)){
+    if (bts_ibrt_if_is_ibrt_link_connected(&p_bt_device->remote)){
         if (app_bt_stream_isrun(APP_BT_STREAM_A2DP_SBC)){
             if (sync_trigger->trigger_type == APP_TWS_IBRT_AUDIO_TRIGGER_TYPE_INIT_SYNC){
-                TRACE_AUD_STREAM_I("[STRM_TRIG][A2DP][IBRT] TRIGGER_TYPE_INIT_SYNC needskip:%d", sync_trigger->trigger_skip_frame);
+                AUDIOPLAYERS_TRACE(0,"[STRM_TRIG][A2DP][IBRT] TRIGGER_TYPE_INIT_SYNC needskip:%d", sync_trigger->trigger_skip_frame);
                 //limter to water line upper
                 uint32_t list_samples = 0;
                 uint32_t limter_water_line_samples = 0;
                 limter_water_line_samples = (a2dp_audio_dest_packet_mut_get() * lastframe_info.list_samples);
                 a2dp_audio_convert_list_to_samples(&list_samples);
-                TRACE_AUD_STREAM_I("[STRM_TRIG][A2DP][IBRT] synchronize:%d/%d", list_samples, limter_water_line_samples);
+                AUDIOPLAYERS_TRACE(0,"[STRM_TRIG][A2DP][IBRT] synchronize:%d/%d", list_samples, limter_water_line_samples);
                 if (list_samples > limter_water_line_samples){
                     is_need_discards_samples = true;
-                    // TRACE_AUD_STREAM_I("[STRM_TRIG][A2DP][IBRT] skip discards:%d", list_samples - limter_water_line_samples);
+                    // AUDIOPLAYERS_TRACE(0,"[STRM_TRIG][A2DP][IBRT] skip discards:%d", list_samples - limter_water_line_samples);
                     // a2dp_audio_discards_samples(list_samples - limter_water_line_samples);
                 }
                 app_bt_stream_ibrt_auto_synchronize_initsync_start(device_id, sync_trigger);
                 app_bt_stream_ibrt_auto_synchronize_status_set(APP_TWS_IBRT_AUDIO_SYNCHRONIZE_STATUS_SYNCOK);
             }
         }else if (!app_bt_stream_isrun(APP_BT_STREAM_HFP_PCM)){
-            TRACE_AUD_STREAM_I("[STRM_TRIG][A2DP][IBRT] sbc player not active, so try to start it");
+            AUDIOPLAYERS_TRACE(0,"[STRM_TRIG][A2DP][IBRT] sbc player not active, so try to start it");
             app_bt_stream_ibrt_auto_synchronize_trigger = *sync_trigger;
             app_bt_stream_ibrt_audio_mismatch_stopaudio(device_id);
         }
     }else{
-        TRACE_AUD_STREAM_W("[STRM_TRIG][A2DP][IBRT] Not Connected");
+        AUDIOPLAYERS_TRACE(0,"[STRM_TRIG][A2DP][IBRT] Not Connected");
     }
 exit:
     return;
@@ -1085,13 +1086,13 @@ void app_bt_stream_ibrt_audio_mismatch_resume(uint8_t device_id)
 
     POSSIBLY_UNUSED struct BT_DEVICE_T *curr_device = app_bt_get_device(device_id);
 
-    a2dp_ibrt_sync_get_status(device_id, &a2dp_status);
+    bta_tws_ibrt_a2dp_sync_get_status(device_id, &a2dp_status);
 
-    TRACE_AUD_STREAM_I("[MISMATCH] resume state:%d", a2dp_status.state);
+    AUDIOPLAYERS_TRACE(0,"[MISMATCH] resume state:%d", a2dp_status.state);
 
     if (a2dp_status.state == BT_A2DP_STREAM_STATE_STREAMING){
-        if (APP_IBRT_MOBILE_LINK_CONNECTED(&curr_device->remote)){
-            TRACE_AUD_STREAM_I("[MISMATCH] resume find role switch so force retrigger");
+        if (bts_bt_if_is_dev_link_connected(&curr_device->remote)){
+            AUDIOPLAYERS_TRACE(0,"[MISMATCH] resume find role switch so force retrigger");
             app_ibrt_if_force_audio_retrigger(RETRIGGER_BY_ROLE_SWITCH);
         }else{
             app_tws_ibrt_audio_sync_mismatch_resume_notify(device_id);
@@ -1101,10 +1102,10 @@ void app_bt_stream_ibrt_audio_mismatch_resume(uint8_t device_id)
 
 void app_bt_stream_ibrt_audio_mismatch_stopaudio_cb(uint8_t device_id, uint32_t status, uint32_t param)
 {
-    TRACE_AUD_STREAM_I("[MISMATCH] stopaudio_cb");
+    AUDIOPLAYERS_TRACE(0,"[MISMATCH] stopaudio_cb");
 
     if (app_bt_stream_isrun(APP_BT_STREAM_A2DP_SBC)){
-        TRACE_AUD_STREAM_I("[MISMATCH] stopaudio_cb try again");
+        AUDIOPLAYERS_TRACE(0,"[MISMATCH] stopaudio_cb try again");
         app_audio_manager_sendrequest_need_callback(
                                                     APP_BT_STREAM_MANAGER_STOP,BT_STREAM_MUSIC,
                                                     device_id,
@@ -1121,22 +1122,22 @@ int app_bt_stream_ibrt_audio_mismatch_stopaudio(uint8_t device_id)
     ibrt_a2dp_status_t a2dp_status;
     POSSIBLY_UNUSED struct BT_DEVICE_T* curr_device = app_bt_get_device(device_id);
 
-    a2dp_ibrt_sync_get_status(device_id, &a2dp_status);
+    bta_tws_ibrt_a2dp_sync_get_status(device_id, &a2dp_status);
 
-    TRACE_AUD_STREAM_I("[MISMATCH] stopaudio state:%d sco:%d sbc:%d media:%d", a2dp_status.state,
+    AUDIOPLAYERS_TRACE(0,"[MISMATCH] stopaudio state:%d sco:%d sbc:%d media:%d", a2dp_status.state,
                                                  app_audio_manager_hfp_is_active(device_id),
                                                  app_audio_manager_a2dp_is_active(device_id),
                                                  app_bt_stream_isrun(APP_PLAY_BACK_AUDIO));
 
     if (a2dp_status.state == BT_A2DP_STREAM_STATE_STREAMING){
         if (app_audio_manager_a2dp_is_active(device_id)){
-            TRACE_AUD_STREAM_I("[MISMATCH] stopaudio");
+            AUDIOPLAYERS_TRACE(0,"[MISMATCH] stopaudio");
             app_audio_sendrequest_param(APP_BT_STREAM_A2DP_SBC, (uint8_t)APP_BT_SETTING_RESTART, 0, APP_SYSFREQ_52M);
             app_bt_stream_ibrt_audio_mismatch_resume(device_id);
         }else{
-            if (APP_IBRT_IS_PROFILE_EXCHANGED(&curr_device->remote)){
+            if (bts_ibrt_if_is_profile_exchanged(&curr_device->remote)){
                 if (!bt_media_is_music_media_active()){
-                    TRACE_AUD_STREAM_I("[MISMATCH] stopaudio not active resume it & force retrigger");
+                    AUDIOPLAYERS_TRACE(0,"[MISMATCH] stopaudio not active resume it & force retrigger");
                     app_ibrt_if_force_audio_retrigger(RETRIGGER_BY_PLAYER_NOT_ACTIVE);
                 }else{
                     if (app_bt_stream_isrun(APP_PLAY_BACK_AUDIO)
@@ -1144,14 +1145,14 @@ int app_bt_stream_ibrt_audio_mismatch_stopaudio(uint8_t device_id)
                         &&app_play_audio_get_aud_id() == AUDIO_ID_BT_MUTE
 #endif
                         ){
-                        TRACE_AUD_STREAM_I("[MISMATCH] stopaudio resum on process skip it");
+                        AUDIOPLAYERS_TRACE(0,"[MISMATCH] stopaudio resum on process skip it");
                     }else{
-                        TRACE_AUD_STREAM_I("[MISMATCH] stopaudio cancel_media and force retrigger");
+                        AUDIOPLAYERS_TRACE(0,"[MISMATCH] stopaudio cancel_media and force retrigger");
                         app_ibrt_if_force_audio_retrigger(RETRIGGER_BY_UNKNOW);
                     }
                 }
             }else{
-                TRACE_AUD_STREAM_I("[MISMATCH] stopaudio profile not exchanged skip it");
+                AUDIOPLAYERS_TRACE(0,"[MISMATCH] stopaudio profile not exchanged skip it");
             }
         }
     }

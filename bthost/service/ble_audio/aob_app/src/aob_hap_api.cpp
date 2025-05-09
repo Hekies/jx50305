@@ -23,6 +23,8 @@
 #include "aob_hap_api.h"
 #include "app_gaf_custom_api.h"
 
+#if (APP_GAF_HAP_ENABLE)
+
 /************************private macro defination***************************/
 
 /************************private type defination****************************/
@@ -93,3 +95,5 @@ void aob_hap_has_msg_set_preset_avtive_cfm(uint16_t status)
 {
     app_hap_has_msg_set_preset_active_cfm(status);
 }
+
+#endif /// APP_GAF_HAP_ENABLE

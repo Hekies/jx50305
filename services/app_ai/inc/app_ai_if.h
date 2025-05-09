@@ -80,14 +80,6 @@ typedef enum {
     AI_CAPTURE_MEMPOOL_USER_MAX_COUNT,
 } AI_CAPTURE_MEMPOOL_TYPE_E;
 
-#ifdef IS_MULTI_AI_ENABLED
-typedef enum {
-    AI_OPEN_MIC_USER_NONE,
-    AI_OPEN_MIC_USER_GVA,
-    AI_OPEN_MIC_USER_AMA,
-    AI_OPEN_MIC_USER_SCO,
-}AI_OPEN_MIC_USER_E;
-#endif
 typedef struct{
     uint32_t size_cost_phase_1;     //e.g bisto for text
     uint32_t size_cost_phase_2;     //e.g bisto for data
@@ -111,22 +103,6 @@ extern "C" {
 #endif
 
 const char *ai_spec_type2str(AI_SPEC_TYPE_E ai_spec);
-
-/*---------------------------------------------------------------------------
- *            app_ai_key_event_handle
- *---------------------------------------------------------------------------
- *
- *Synopsis:
- *    for AI handle key event
- *
- * Parameters:
- *    void *param1
- *    uint32_t param2
- *
- * Return:
- *    void
- */
-void app_ai_key_event_handle(void *param1, uint32_t param2);
 
 /*---------------------------------------------------------------------------
  *            app_ai_if_get_ai_spec
@@ -263,11 +239,10 @@ void app_ai_voice_resume_sleep(uint8_t aiIndex);
  */
 uint8_t app_ai_get_codec_type(uint8_t spec);
 
-#ifdef IS_MULTI_AI_ENABLED
-void app_ai_open_mic_user_set(AI_OPEN_MIC_USER_E user);
+void app_ai_open_mic_user_set(uint8_t user);
     
-AI_OPEN_MIC_USER_E app_ai_open_mic_user_get();
-#endif
+uint8_t app_ai_open_mic_user_get();
+
 bool app_ai_share_mem_pool_monolize(AI_SPEC_TYPE_E user,uint8_t**buf,uint32_t size);
 
 void app_ai_share_mem_pool_info_print(void);

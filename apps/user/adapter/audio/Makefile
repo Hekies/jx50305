@@ -31,5 +31,5 @@ endif
 
 ifeq ($(DOLBY_AUDIO_ENABLE), 1)
 subdir-ccflags-y += \
-	-Ithirdparty/dolby_lib/inc
+	-Ithirdparty/thirdparty_lib/inc
 endif

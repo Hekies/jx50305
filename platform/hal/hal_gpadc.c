@@ -39,8 +39,6 @@
 
 #define GPADC_INTERVAL_MODE_WORKAROUND
 
-#define HAL_GPADC_TRACE(n, s, ...)          //TRACE(n, s, ##__VA_ARGS__)
-
 #define gpadc_reg_read(reg,val)             pmu_read(reg,val)
 #define gpadc_reg_write(reg,val)            pmu_write(reg,val)
 
@@ -496,7 +494,7 @@ static int hal_gpadc_adc2volt_calib(void)
         g_adcIntcpt = ((y1 * x2) - (x1 * y2)) / ((x2 - x1));
         g_adcCalibrated = true;
 
-        TRACE(7,"%s efuse:%d/%d LV=%d, HV=%d, Slope:%d Intcpt:%d", __func__,
+        HAL_TRACE(7,"%s efuse:%d/%d LV=%d, HV=%d, Slope:%d Intcpt:%d", __func__,
             efuse_a, efuse_b, (int32_t)x1, (int32_t)x2, (int32_t)g_adcSlope, (int32_t)g_adcIntcpt);
     }
 
@@ -532,7 +530,7 @@ static int hal_gpadc_adc2volt_calib_ext(void)
             g_adcIntcpt_ext = g_adcIntcpt;
             g_adcIntcpt_ext2 = g_adcIntcpt_ext;
 
-            TRACE(0, "Use ch1 calibration values");
+            HAL_TRACE(0, "Use ch1 calibration values");
         } else {
             x1 = (ADC_COEF_T)(efuse_a_ext > 0 ? efuse_a_ext : HAL_GPADC_CALIB_DEFAULT_A);
             x2 = (ADC_COEF_T)(efuse_a2_ext > 0 ? efuse_a2_ext : HAL_GPADC_CALIB_DEFAULT_A2);
@@ -544,9 +542,9 @@ static int hal_gpadc_adc2volt_calib_ext(void)
             g_adcIntcpt_ext = ((y1 * x2) - (x1 * y2)) / ((x2 - x1));
             g_adcIntcpt_ext2 = ((y2 * x3) - (x2 * y3)) / ((x3 - x2));
 
-            TRACE(7,"%s efuse:%d/%d LV=%d, MV=%d, Slope:%d Intcpt:%d", __func__,
+            HAL_TRACE(7,"%s efuse:%d/%d LV=%d, MV=%d, Slope:%d Intcpt:%d", __func__,
                 efuse_a_ext, efuse_a2_ext, (int32_t)x1, (int32_t)x2, (int32_t)g_adcSlope_ext, (int32_t)g_adcIntcpt_ext);
-            TRACE(7,"%s efuse:%d/%d MV=%d, HV=%d, Slope2:%d Intcpt2:%d", __func__,
+            HAL_TRACE(7,"%s efuse:%d/%d MV=%d, HV=%d, Slope2:%d Intcpt2:%d", __func__,
                 efuse_a2_ext, efuse_b_ext, (int32_t)x2, (int32_t)x3, (int32_t)g_adcSlope_ext2, (int32_t)g_adcIntcpt_ext2);
         }
         g_adcCalibrated_ext = true;
@@ -572,7 +570,7 @@ static int hal_gpadc_adc2volt_calib_ext(void)
             g_adcSlope_ext = g_adcSlope;
             g_adcIntcpt_ext = g_adcIntcpt;
 
-            TRACE(0, "Use ch1 calibration values");
+            HAL_TRACE(0, "Use ch1 calibration values");
         } else {
             x1 = (ADC_COEF_T)(efuse_a_ext > 0 ? efuse_a_ext : HAL_GPADC_CALIB_DEFAULT_A);
             x2 = (ADC_COEF_T)(efuse_b_ext > 0 ? efuse_b_ext : HAL_GPADC_CALIB_DEFAULT_B);
@@ -580,7 +578,7 @@ static int hal_gpadc_adc2volt_calib_ext(void)
             g_adcSlope_ext = (y2 - y1) * ADC_CALC_FACTOR / (x2 - x1);
             g_adcIntcpt_ext = ((y1 * x2) - (x1 * y2)) / ((x2 - x1));
 
-            TRACE(7,"%s efuse:%d/%d LV=%d, HV=%d, Slope:%d Intcpt:%d", __func__,
+            HAL_TRACE(7,"%s efuse:%d/%d LV=%d, HV=%d, Slope:%d Intcpt:%d", __func__,
                 efuse_a_ext, efuse_b_ext, (int32_t)x1, (int32_t)x2, (int32_t)g_adcSlope_ext, (int32_t)g_adcIntcpt_ext);
         }
         g_adcCalibrated_ext = true;

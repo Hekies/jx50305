@@ -28,12 +28,6 @@
 #include "string.h"
 #include "tgt_hardware.h"
 
-#ifdef KEY_DEBUG
-#define HAL_KEY_TRACE(n, s, ...)            TRACE(n, "[%u]" s, TICKS_TO_MS(hal_sys_timer_get()), ##__VA_ARGS__)
-#else
-#define HAL_KEY_TRACE(n, s, ...)            TRACE_DUMMY(n, s, ##__VA_ARGS__)
-#endif
-
 // Warning on permanent press
 #define KEY_PERMPRESS_WARNING
 
@@ -246,7 +240,7 @@ static void hal_adckey_irqhandler(enum HAL_ADCKEY_IRQ_STATUS_T irq_status, HAL_G
     if ((irq_status & (HAL_ADCKEY_ERR0 | HAL_ADCKEY_ERR1)) == (HAL_ADCKEY_ERR0 | HAL_ADCKEY_ERR1)) {
         // Both key pressed and released irqs interleave
 _err:
-        HAL_KEY_TRACE(1,"irq,adckey err 0x%04X", irq_status);
+        HAL_TRACE(1,"irq,adckey err 0x%04X", irq_status);
         adc_key.debounce = true;
         adc_key.code_debounce = HAL_KEY_CODE_NONE;
         goto _debounce;
@@ -256,7 +250,7 @@ _err:
             // Key released while pressed irq not cleared
             goto _err;
         }
-        HAL_KEY_TRACE(0,"irq,adckey press");
+        HAL_TRACE(0,"irq,adckey press");
         adc_key.debounce = true;
         adc_key.code_debounce = HAL_KEY_CODE_NONE;
         adc_key.time = hal_sys_timer_get();
@@ -268,13 +262,13 @@ _err:
             // Key pressed while released irq not cleared
             goto _err;
         }
-        HAL_KEY_TRACE(0,"irq,adckey release");
+        HAL_TRACE(0,"irq,adckey release");
         adc_key.code_debounce = HAL_KEY_CODE_NONE;
         goto _debounce;
     }
     if(irq_status & HAL_ADCKEY_ADC_VALID) {
         code = hal_adckey_findkey(val);
-        HAL_KEY_TRACE(3,"irq,adckey cur:0x%X pre:0x%X volt:%d", code, adc_key.code_debounce, val);
+        HAL_TRACE(3,"irq,adckey cur:0x%X pre:0x%X volt:%d", code, adc_key.code_debounce, val);
 
         if (adc_key.code_debounce == HAL_KEY_CODE_NONE) {
             adc_key.code_debounce = code;
@@ -294,7 +288,7 @@ static void hal_adckey_open(void)
     uint16_t i;
     uint32_t basevolt;
 
-    HAL_KEY_TRACE(1,"%s\n", __func__);
+    HAL_TRACE(1,"%s\n", __func__);
 
     hal_adckey_reset();
 
@@ -312,7 +306,7 @@ static void hal_adckey_open(void)
 
 static void hal_adckey_close(void)
 {
-    HAL_KEY_TRACE(1,"%s\n", __func__);
+    HAL_TRACE(1,"%s\n", __func__);
 
     hal_adckey_reset();
 
@@ -382,14 +376,14 @@ static void hal_pwrkey_handle_irq_state(enum HAL_PWRKEY_IRQ_T state)
 #ifdef __POWERKEY_CTRL_ONOFF_ONLY__
 
     if (state & HAL_PWRKEY_IRQ_RISING_EDGE) {
-        HAL_KEY_TRACE(0,"pwr_key irq up");
+        HAL_TRACE(0,"pwr_key irq up");
         pwr_key.debounce = true;
     }
 
 #else // !__POWERKEY_CTRL_ONOFF_ONLY__
 
     if (state & HAL_PWRKEY_IRQ_FALLING_EDGE) {
-        HAL_KEY_TRACE(0,"pwr_key irq down");
+        HAL_TRACE(0,"pwr_key irq down");
 #ifdef CHIP_BEST1000
         if (hal_get_chip_metal_id() < HAL_CHIP_METAL_ID_2) {
             pwr_key.debounce = true;
@@ -411,7 +405,7 @@ static void hal_pwrkey_handle_irq_state(enum HAL_PWRKEY_IRQ_T state)
 #ifdef CHIP_BEST1000
     if (state & HAL_PWRKEY_IRQ_RISING_EDGE) {
         if (hal_get_chip_metal_id() < HAL_CHIP_METAL_ID_2) {
-            HAL_KEY_TRACE(0,"pwr_key irq up");
+            HAL_TRACE(0,"pwr_key irq up");
             pwr_key.pressed = false;
             hal_pwrkey_enable_falledge_int();
         }
@@ -438,7 +432,7 @@ static void hal_pwrkey_irqhandler(PWRKEY_IRQ_HDLR_PARAM)
     state = hal_pwrkey_get_irq_state();
 #endif
 
-    HAL_KEY_TRACE(2,"%s: %08x", __func__, state);
+    HAL_TRACE(2,"%s: %08x", __func__, state);
 
     hal_pwrkey_handle_irq_state(state);
 }
@@ -620,7 +614,7 @@ static void hal_gpiokey_irqhandler(enum HAL_GPIO_PIN_T pin)
 #endif
 
     pressed = hal_gpiokey_pressed(pin);
-    HAL_KEY_TRACE(2,"gpio_key trig=%d pressed=%d", pin, pressed);
+    HAL_TRACE(2,"gpio_key trig=%d pressed=%d", pin, pressed);
 
     time = hal_sys_timer_get();
 
@@ -700,7 +694,7 @@ static inline void hal_gpiokey_disable_allint(void)
 static void hal_gpiokey_open(void)
 {
     uint8_t i;
-    HAL_KEY_TRACE(1,"%s\n", __func__);
+    HAL_TRACE(1,"%s\n", __func__);
 
     hal_gpiokey_reset();
 
@@ -715,7 +709,7 @@ static void hal_gpiokey_open(void)
 
 static void hal_gpiokey_close(void)
 {
-    HAL_KEY_TRACE(1,"%s\n", __func__);
+    HAL_TRACE(1,"%s\n", __func__);
 
     hal_gpiokey_reset();
 
@@ -823,7 +817,7 @@ static void hal_key_debounce_handler(void *param)
     if (pwr_key.debounce || pwr_key.dither || pwr_key.pressed) {
         bool pressed = hal_pwrkey_get_status();
 
-        //HAL_KEY_TRACE(4,"keyDbnPwr: dbn=%d dither=%d pressed=%d/%d", pwr_key.debounce, pwr_key.dither, pwr_key.pressed, pressed);
+        //HAL_TRACE(4,"keyDbnPwr: dbn=%d dither=%d pressed=%d/%d", pwr_key.debounce, pwr_key.dither, pwr_key.pressed, pressed);
 
         if (pwr_key.debounce) {
             pwr_key.pressed = pressed;
@@ -872,7 +866,7 @@ static void hal_key_debounce_handler(void *param)
     if (adc_key.debounce || adc_key.dither || adc_key.code_down != HAL_KEY_CODE_NONE) {
         bool skip_check = false;
 
-        //HAL_KEY_TRACE(4,"keyDbnAdc: dbn=%d dither=%d code_dbn=0x%X code_down=0x%X", adc_key.debounce, adc_key.dither, adc_key.code_debounce, adc_key.code_down);
+        //HAL_TRACE(4,"keyDbnAdc: dbn=%d dither=%d code_dbn=0x%X code_down=0x%X", adc_key.debounce, adc_key.dither, adc_key.code_debounce, adc_key.code_down);
 
         if (adc_key.debounce) {
             if (adc_key.code_debounce == HAL_KEY_CODE_NONE) {
@@ -932,7 +926,7 @@ static void hal_key_debounce_handler(void *param)
     if (gpio_map_test_set_map(gpio_key.pin_debounce, gpio_key.pin_dither) ||
             gpio_map_test_set_map(gpio_key.pin_debounce, gpio_key.pin_down) ||
             gpio_map_test_set_map(gpio_key.pin_down, gpio_key.pin_dither)) {
-        TRACE_FLUSH();
+        NORM_LOG_FLUSH();
         gpio_map_to_str(buf, sizeof(buf), gpio_key.pin_debounce);
         TR_WARN(0, "gpio_dbn   =0x%s", buf);
         gpio_map_to_str(buf, sizeof(buf), gpio_key.pin_dither);
@@ -942,13 +936,13 @@ static void hal_key_debounce_handler(void *param)
         ASSERT(false, "Bad gpio_key pin map");
     } else {
 #if 0
-        HAL_KEY_TRACE(0, "keyDbnGpio:");
+        HAL_TRACE(0, "keyDbnGpio:");
         gpio_map_to_str(buf, sizeof(buf), gpio_key.pin_debounce);
-        HAL_KEY_TRACE(0, "gpio_dbn   =0x%s", buf);
+        HAL_TRACE(0, "gpio_dbn   =0x%s", buf);
         gpio_map_to_str(buf, sizeof(buf), gpio_key.pin_dither);
-        HAL_KEY_TRACE(0, "gpio_dither=0x%s", buf);
+        HAL_TRACE(0, "gpio_dither=0x%s", buf);
         gpio_map_to_str(buf, sizeof(buf), gpio_key.pin_down);
-        HAL_KEY_TRACE(0, "gpio_down  =0x%s", buf);
+        HAL_TRACE(0, "gpio_down  =0x%s", buf);
 #endif
     }
 
@@ -1045,7 +1039,7 @@ static void hal_key_debounce_handler(void *param)
     down_new = code_down & ~key_status.code_down;
     up_new = ~code_down & key_status.code_down;
 
-    //HAL_KEY_TRACE(5,"keyDbn: code_down=0x%X/0x%X down_new=0x%X up_new=0x%X event=%d", key_status.code_down, code_down, down_new, up_new, key_status.event);
+    //HAL_TRACE(5,"keyDbn: code_down=0x%X/0x%X down_new=0x%X up_new=0x%X event=%d", key_status.code_down, code_down, down_new, up_new, key_status.event);
 
     // Check newly up keys
     map = up_new;
@@ -1193,7 +1187,7 @@ static void hal_key_boot_handler(void *param)
     if (pwr_key.debounce || pwr_key.dither || pwr_key.pressed) {
         bool pressed = hal_pwrkey_get_status();
 
-        //HAL_KEY_TRACE(5,"keyBoot: dbn=%d dither=%d pressed=%d/%d event=%d", pwr_key.debounce, pwr_key.dither, pwr_key.pressed, pressed, key_status.event);
+        //HAL_TRACE(5,"keyBoot: dbn=%d dither=%d pressed=%d/%d event=%d", pwr_key.debounce, pwr_key.dither, pwr_key.pressed, pressed, key_status.event);
 
         if (pwr_key.debounce) {
             pwr_key.pressed = pressed;
@@ -1277,7 +1271,7 @@ int hal_key_open(int checkPwrKey, int (* cb)(uint32_t, uint8_t))
         do {
             hal_sys_timer_delay(MS_TO_TICKS(20));
             if (!hal_pwrkey_startup_pressed()) {
-                HAL_KEY_TRACE(0,"pwr_key init DITHERING");
+                HAL_TRACE(0,"pwr_key init DITHERING");
                 nRet = -1;
                 goto _exit;
             }

@@ -48,84 +48,68 @@ obj_c := $(filter %.c, $(src_obj))
 obj_cpp := $(filter %.cpp, $(src_obj))
 
 ifeq ($(IBRT), 1)
-BTAPI_LIB_NAME := ibrt_libbt_api
+GEN_LIB_NAME := ibrt_libbt_api
 else
-BTAPI_LIB_NAME := $(CHIP)_libbt_api
+GEN_LIB_NAME := $(CHIP)_libbt_api
 endif
 
 ifeq ($(AI_VOICE),1)
-BTAPI_LIB_NAME := $(BTAPI_LIB_NAME)_ai
+GEN_LIB_NAME := $(GEN_LIB_NAME)_ai
 endif
 
 ifeq ($(HFP_1_9_ENABLE), 1)
-BTAPI_LIB_NAME := $(BTAPI_LIB_NAME)_sbc_enc
+GEN_LIB_NAME := $(GEN_LIB_NAME)_sbc_enc
 endif
 
 ifeq ($(SBC_FUNC_IN_ROM), 1)
-BTAPI_LIB_NAME := $(BTAPI_LIB_NAME)_sbc_in_rom
+GEN_LIB_NAME := $(GEN_LIB_NAME)_sbc_in_rom
 endif
 
 ifeq ($(BT_RF_PREFER), 2M)
-BTAPI_LIB_NAME := $(BTAPI_LIB_NAME)_2m
+GEN_LIB_NAME := $(GEN_LIB_NAME)_2m
 endif
 
 ifeq ($(BT_RF_PREFER), 3M)
-BTAPI_LIB_NAME := $(BTAPI_LIB_NAME)_3m
+GEN_LIB_NAME := $(GEN_LIB_NAME)_3m
 endif
 
 ifeq ($(BT_ONE_BRING_TWO), 1)
-BTAPI_LIB_NAME := $(BTAPI_LIB_NAME)_1b2
+GEN_LIB_NAME := $(GEN_LIB_NAME)_1b2
 endif
 
 ifeq ($(SUPPORT_REMOTE_COD), 1)
-BTAPI_LIB_NAME := $(BTAPI_LIB_NAME)_cod
-endif
-
-ifeq ($(BLE), 1)
-BTAPI_LIB_NAME := $(BTAPI_LIB_NAME)_ble
+GEN_LIB_NAME := $(GEN_LIB_NAME)_cod
 endif
 
 ifeq ($(BT_HFP_SUPPORT), 1)
-BTAPI_LIB_NAME := $(BTAPI_LIB_NAME)_hfp
-endif
-
-ifeq ($(USE_TRACE_ID), 1)
-BTAPI_LIB_NAME := $(BTAPI_LIB_NAME)_log_compressed
+GEN_LIB_NAME := $(GEN_LIB_NAME)_hfp
 endif
 
 ifeq ($(BT_SOURCE), 1)
-BTAPI_LIB_NAME := $(BTAPI_LIB_NAME)_bt_src
+GEN_LIB_NAME := $(GEN_LIB_NAME)_bt_src
 endif
 
 ifeq ($(BLE_AUDIO_ENABLED), 1)
-BTAPI_LIB_NAME := $(BTAPI_LIB_NAME)_aob
-endif
-
-ifeq ($(GATT_OVER_BR_EDR), 1)
-BTAPI_LIB_NAME := $(BTAPI_LIB_NAME)_gatt
+GEN_LIB_NAME := $(GEN_LIB_NAME)_aob
 endif
 
 ifeq ($(mHDT_LE_SUPPORT),1)
-BTAPI_LIB_NAME := $(BTAPI_LIB_NAME)_mhdt
-endif
-
-ifeq ($(FREEMAN_ENABLED_STERO), 1)
-BTAPI_LIB_NAME := $(BTAPI_LIB_NAME)_stero
+GEN_LIB_NAME := $(GEN_LIB_NAME)_mhdt
 endif
 
 ifeq ($(BT_DIP_SUPPORT), 1)
-BTAPI_LIB_NAME := $(BTAPI_LIB_NAME)_dip
+GEN_LIB_NAME := $(GEN_LIB_NAME)_dip
 endif
-
-BTAPI_LIB_NAME := $(BTAPI_LIB_NAME)_ble_new_stack
 
 ifeq ($(ARM_CMNS), 1)
-BTAPI_LIB_NAME := $(BTAPI_LIB_NAME)_ARM_CMNS
+GEN_LIB_NAME := $(GEN_LIB_NAME)_ARM_CMNS
 endif
 
-$(BTAPI_LIB_NAME)-y := $(obj_c:.c=.o) $(obj_s:.S=.o) $(obj_cpp:.cpp=.o)
+root_dir := $(abspath $(dir $(realpath $(firstword $(MAKEFILE_LIST))))/..)
+sinclude $(root_dir)/config/lib.mk
+$(GEN_LIB_NAME)-y := $(obj_c:.c=.o) $(obj_s:.S=.o) $(obj_cpp:.cpp=.o)
 
-obj-y += $(BTAPI_LIB_NAME).a
+obj-y += $(GEN_LIB_NAME).a
 
 ccflags-y += -DBLUETOOTH_BT_IMPL
 
@@ -164,8 +148,6 @@ ccflags-y += \
     -Iservices/ble_audio_core/inc \
     -Iservices/nv_section/userdata_section \
     -Ibthost/porting \
-    -Ibthost/stack/bt_if/inc \
-    -Iutils/cqueue\
     -Ibthost/stack/common/patch
 
 CFLAGS_bt_if.o += -DBESLIB_INFO=$(BESLIB_INFO)

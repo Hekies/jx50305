@@ -137,11 +137,6 @@ void tws_playback_ticks_check_for_mix_prompt(uint8_t device_id);
 void app_tws_cmd_sync_mix_prompt_req_handler(uint8_t *ptrParam, uint16_t paramLen);
 #endif
 
-void app_tws_cmd_prompt_play_req_handler(uint8_t *ptrParam, uint32_t paramLen);
-
-bool app_tws_let_peer_device_play_audio_prompt(uint16_t promptId,
-    uint16_t aud_param, uint8_t dev_id);
-
 bool audio_prompt_clear_pending_stream(uint8_t op);
 
 #ifdef __cplusplus

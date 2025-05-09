@@ -69,6 +69,7 @@ int32_t app_anc_assist_is_runing(void);
 uint32_t app_anc_assist_get_mic_ch_num(enum AUD_IO_PATH_T path);
 uint32_t app_anc_assist_get_mic_ch_map(enum AUD_IO_PATH_T path);
 int32_t app_anc_assist_set_mode(anc_assist_mode_t mode);
+anc_assist_mode_t app_anc_assist_get_mode(void);
 int32_t app_anc_assist_set_playback_info(int32_t sample_rate);
 int32_t app_anc_assist_open(anc_assist_user_t user);
 int32_t app_anc_assist_close(anc_assist_user_t user);

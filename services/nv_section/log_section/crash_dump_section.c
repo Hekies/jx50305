@@ -117,10 +117,10 @@ static void _crash_dump_notify(enum HAL_TRACE_STATE_T state)
     {
         crash_dump_type = CRASH_DUMP_EXCEPTION_CODE;
     }
-    CRASH_DUMP_TRACE(2,"__CRASH_DUMP:%s: state = %d.",__func__,state);
-    CRASH_DUMP_TRACE(3,"__CRASH_DUMP:%s: start_addr = 0x%x,end_addr = 0x%x.",
+    NV_SECTION_TRACE(2,"__CRASH_DUMP:%s: state = %d.",__func__,state);
+    NV_SECTION_TRACE(3,"__CRASH_DUMP:%s: start_addr = 0x%x,end_addr = 0x%x.",
                 __func__,crash_dump_flash_start_addr,crash_dump_flash_end_addr);
-    CRASH_DUMP_TRACE(3,"__CRASH_DUMP:%s: dump_seqnum = 0x%x,flash_offset = 0x%x.",
+    NV_SECTION_TRACE(3,"__CRASH_DUMP:%s: dump_seqnum = 0x%x,flash_offset = 0x%x.",
                 __func__,crash_dump_cur_dump_seqnum,crash_dump_flash_offs);
 
     if(HAL_TRACE_STATE_CRASH_END == state)
@@ -216,7 +216,7 @@ void crash_dump_init(void)
     flash_id = norflash_api_get_dev_id_by_addr(crash_dump_flash_start_addr);
     hal_norflash_get_size(flash_id, NULL, &block_size, &sector_size, &page_size);
     buffer_len = CRASH_DUMP_NORFALSH_BUFFER_LEN;
-    CRASH_DUMP_TRACE(4,"__CRASH_DUMP:%s: crash_dump_start = 0x%x, crash_dump_end = 0x%x, buff_len = 0x%x.",
+    NV_SECTION_TRACE(4,"__CRASH_DUMP:%s: crash_dump_start = 0x%x, crash_dump_end = 0x%x, buff_len = 0x%x.",
                     __func__,
                     crash_dump_flash_start_addr,
                     crash_dump_flash_end_addr,
@@ -236,11 +236,11 @@ void crash_dump_init(void)
 
     if(result == NORFLASH_API_OK)
     {
-        CRASH_DUMP_TRACE(1,"__CRASH_DUMP:%s: norflash_api_register ok.", __func__);
+        NV_SECTION_TRACE(1,"__CRASH_DUMP:%s: norflash_api_register ok.", __func__);
     }
     else
     {
-        CRASH_DUMP_TRACE(2,"__CRASH_DUMP:%s: norflash_api_register failed,result = %d", __func__, result);
+        NV_SECTION_TRACE(2,"__CRASH_DUMP:%s: norflash_api_register failed,result = %d", __func__, result);
         return;
     }
 
@@ -274,7 +274,7 @@ int32_t crash_dump_read(uint32_t addr,uint8_t* ptr,uint32_t len)
                 len);
     if(ret != NORFLASH_API_OK)
     {
-        CRASH_DUMP_TRACE(4,"__CRASH_DUMP:%s: norflash_sync_read,addr = 0x%x,len = 0x%x,ret = %d.",
+        NV_SECTION_TRACE(4,"__CRASH_DUMP:%s: norflash_sync_read,addr = 0x%x,len = 0x%x,ret = %d.",
                         __func__,addr,len,ret);
         return ret;
     }
@@ -287,7 +287,7 @@ int32_t crash_dump_write(uint32_t addr,uint8_t* ptr,uint32_t len)
 
     if(CRASH_LOG_ALIGN(addr,CRASH_DUMP_SECTOR_SIZE) != addr)
     {
-        CRASH_DUMP_TRACE(2,"__CRASH_DUMP:%s: addr not aligned! addr = 0x%x.",__func__,addr);
+        NV_SECTION_TRACE(2,"__CRASH_DUMP:%s: addr not aligned! addr = 0x%x.",__func__,addr);
         return (int32_t)NORFLASH_API_BAD_ADDR;
     }
     ret = norflash_api_erase(NORFLASH_API_MODULE_ID_CRASH_DUMP,
@@ -296,7 +296,7 @@ int32_t crash_dump_write(uint32_t addr,uint8_t* ptr,uint32_t len)
                         false);
     if(ret != NORFLASH_API_OK)
     {
-        CRASH_DUMP_TRACE(3,"__CRASH_DUMP:%s: norflash_api_erase failed! addr = 0x%x,ret = %d.",
+        NV_SECTION_TRACE(3,"__CRASH_DUMP:%s: norflash_api_erase failed! addr = 0x%x,ret = %d.",
                         __func__,addr,ret);
         return (int32_t)ret;
     }
@@ -308,7 +308,7 @@ int32_t crash_dump_write(uint32_t addr,uint8_t* ptr,uint32_t len)
                 false);
     if(ret != NORFLASH_API_OK)
     {
-        CRASH_DUMP_TRACE(4,"__CRASH_DUMP:%s: norflash_api_write,addr = 0x%x,len = 0x%x,ret = %d.",
+        NV_SECTION_TRACE(4,"__CRASH_DUMP:%s: norflash_api_write,addr = 0x%x,len = 0x%x,ret = %d.",
                         __func__,addr,len,ret);
         return (int32_t)ret;
     }

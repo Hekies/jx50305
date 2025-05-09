@@ -10,19 +10,20 @@ ifeq ($(DIRAC_AUDIO_ENABLE),1)
 obj-y += libdirac/
 endif
 ccflags-y := \
-	-Iservices/multimedia/audio/process/filters/include \
-	-Iservices/multimedia/audio/process/common/include \
-	-Iservices/multimedia/audio/process/drc/include \
-	-Iservices/multimedia/audio/process/limiter/include \
-	-Iservices/multimedia/audio/process/reverb/include \
-	-Iservices/multimedia/audio/process/dynamic_eq/include \
-	-Iservices/multimedia/audio/process/bass_enhancer/include \
-	-Iservices/multimedia/audio/process/virtual_surround_process/include \
-	-Iservices/multimedia/speech/inc \
+	-Imultimedia/inc/audio/process/filters/include \
+	-Imultimedia/inc/audio/process/common/include \
+	-Imultimedia/inc/audio/process/drc/include \
+	-Imultimedia/inc/audio/process/limiter/include \
+	-Imultimedia/inc/audio/process/reverb/include \
+	-Imultimedia/inc/audio/process/dynamic_eq/include \
+	-Imultimedia/inc/audio/process/bass_enhancer/include \
+	-Imultimedia/inc/audio/process/virtual_surround_process/include \
+	-Imultimedia/inc \
+	-Imultimedia/inc/speech/inc \
 	-Iplatform/drivers/bt \
 	-Iservices/bt_app/a2dp_codecs/include \
 	-Iutils/cqueue \
-	-Iutils/crc32 \
+	-Iutils/crc \
 	-Iutils/heap \
 	-Iapps/anc/inc \
 	-Iapps/key \
@@ -45,8 +46,7 @@ ccflags-y := \
 	-Iservices/audio_bt/ \
 	-Ibthost/service/ble_app_new/inc \
 	-Imultimedia/inc/audio/process/psap/include \
-	-Iapps/user/audio\
-	-Iservices/multimedia/audio/process/dynamic_boost/include
+	-Imultimedia/inc/audio/process/dynamic_boost/include
 	
 ifeq ($(DIRAC_AUDIO_ENABLE),1)
 ccflags-y += \
@@ -63,26 +63,6 @@ subdir-ccflags-y += \
 	-Iservices/mcpp \
 	-Iutils/kfifo 
 endif
-
-ifeq ($(DOLBY_AUDIO_DAW_ENABLE),1)
-#ccflags-y += -Ithirdparty/dolby_lib/inc
-#ccflags-y += -Ithirdparty/dolby_lib/lib
-#ccflags-y += -Ithirdparty/dolby_lib
-
-subdir-ccflags-y += -Ithirdparty/dolby_lib/inc
-subdir-ccflags-y += -Ithirdparty/dolby_lib/lib
-subdir-ccflags-y += -Ithirdparty/dolby_lib
-
-
-ccflags-y += -Ithirdparty/dolby_lib/inc
-ccflags-y += -Ithirdparty/dolby_lib/lib
-ccflags-y += -Ithirdparty/dolby_lib
-
-endif
-
-
-
-
 
 ifeq ($(HW_FIR_EQ_PROCESS),1)
 ccflags-y += -D__HW_FIR_EQ_PROCESS__
@@ -205,3 +185,16 @@ ifeq ($(AUDIO_DYNAMIC_EQ),1)
 CFLAGS_audio_process.o += -D__AUDIO_DYNAMIC_EQ__
 endif
 
+
+ifeq ($(DOLBY_AUDIO_ENABLE),1)
+ccflags-y += \
+        -Ithirdparty/userapi/spa_dummy_app/inc \
+        -Ithirdparty/userapi/spa_dummy_app/sec \
+	    -Ithirdparty/thirdparty_lib \
+        -Ithirdparty/thirdparty_lib/inc
+endif
+
+ifeq ($(SDK_WITH_USER_PROGRAM),1)
+ccflags-y += \
+	-Iapps/user/audio
+endif

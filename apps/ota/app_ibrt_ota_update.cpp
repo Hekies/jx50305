@@ -25,13 +25,13 @@
 #include "app_media_player.h"
 #include "bt_drv_interface.h"
 #include "app_tws_ibrt_cmd_handler.h"
-#include "app_tws_ctrl_thread.h"
+#include "bts_core_if.h"
 #include "app_ibrt_ota_update.h"
 #include "app_interaction_ota.h"
 #include "app_interaction.h"
 #include "cmsis.h"
 #include "pmu.h"
-#include "crc32_c.h"
+#include "crc_c.h"
 extern uint32_t __ota_upgrade_log_start[];
 extern INTERACTION_OTA_VALIDATION_DONE_CFM_T Ota_validation_done_cfm;
 extern uint32_t get_upgradeSize_log(void);
@@ -81,24 +81,24 @@ static void app_ibrt_update_section_rsp_handler(uint16_t rsp_seq, uint8_t *p_buf
 
 void app_ibrt_view_update_list(void)
 {
-    LOG_I("view_update_list start: =====================");
+    OTA_TRACE(0,"view_update_list start: =====================");
     for(uint8_t i=0;i<16;i+=8)
-        LOG_I("0x%08x 0x%08x 0x%08x 0x%08x 0x%08x 0x%08x 0x%08x 0x%08x",error_list[i],error_list[i+1],error_list[i+2],error_list[i+3],error_list[i+4],error_list[i+5],error_list[i+6],error_list[i+7]);
-    LOG_I("view_update_list end: =====================");
+        OTA_TRACE(0,"0x%08x 0x%08x 0x%08x 0x%08x 0x%08x 0x%08x 0x%08x 0x%08x",error_list[i],error_list[i+1],error_list[i+2],error_list[i+3],error_list[i+4],error_list[i+5],error_list[i+6],error_list[i+7]);
+    OTA_TRACE(0,"view_update_list end: =====================");
 }
 
 void app_ibrt_view_update_sector(void)
 {
-    LOG_I("view_update_sector start: =====================");
-    LOG_I("0x%08x 0x%08x\n",__ota_upgrade_log_start[0],__ota_upgrade_log_start[1]);
+    OTA_TRACE(0,"view_update_sector start: =====================");
+    OTA_TRACE(0,"0x%08x 0x%08x\n",__ota_upgrade_log_start[0],__ota_upgrade_log_start[1]);
     for(uint16_t i=2;i<512;i+=8){
         if(i!=506){
-            LOG_I("%d 0x%08x 0x%08x 0x%08x 0x%08x 0x%08x 0x%08x 0x%08x 0x%08x",i,__ota_upgrade_log_start[i],__ota_upgrade_log_start[i+1],__ota_upgrade_log_start[i+2],__ota_upgrade_log_start[i+3],__ota_upgrade_log_start[i+4],__ota_upgrade_log_start[i+5],__ota_upgrade_log_start[i+6],__ota_upgrade_log_start[i+7]);
+            OTA_TRACE(0,"%d 0x%08x 0x%08x 0x%08x 0x%08x 0x%08x 0x%08x 0x%08x 0x%08x",i,__ota_upgrade_log_start[i],__ota_upgrade_log_start[i+1],__ota_upgrade_log_start[i+2],__ota_upgrade_log_start[i+3],__ota_upgrade_log_start[i+4],__ota_upgrade_log_start[i+5],__ota_upgrade_log_start[i+6],__ota_upgrade_log_start[i+7]);
         }else{
-            LOG_I("%d 0x%08x 0x%08x 0x%08x 0x%08x 0x%08x 0x%08x",i,__ota_upgrade_log_start[i],__ota_upgrade_log_start[i+1],__ota_upgrade_log_start[i+2],__ota_upgrade_log_start[i+3],__ota_upgrade_log_start[i+4],__ota_upgrade_log_start[i+5]);
+            OTA_TRACE(0,"%d 0x%08x 0x%08x 0x%08x 0x%08x 0x%08x 0x%08x",i,__ota_upgrade_log_start[i],__ota_upgrade_log_start[i+1],__ota_upgrade_log_start[i+2],__ota_upgrade_log_start[i+3],__ota_upgrade_log_start[i+4],__ota_upgrade_log_start[i+5]);
         }
     }    
-    LOG_I("view_update_sector end: =====================");
+    OTA_TRACE(0,"view_update_sector end: =====================");
 }
 
 void reset_error_list()
@@ -161,12 +161,12 @@ void app_ibrt_ota_update_now_handler(uint16_t rsp_seq, uint8_t *p_buff, uint16_t
 
 void app_ibrt_ota_update_now_rsp_timeout_handler(uint16_t rsp_seq, uint8_t *p_buff, uint16_t length)
 {
-    LOG_I("ibrt_ui_log:%s",__func__);
+    OTA_TRACE(0,"ibrt_ui_log:%s",__func__);
 }
 
 void app_ibrt_ota_update_now_rsp_handler(uint16_t rsp_seq, uint8_t *p_buff, uint16_t length)
 {
-    LOG_I("ibrt_ui_log:%p,%d",p_buff,length);
+    OTA_TRACE(0,"ibrt_ui_log:%p,%d",p_buff,length);
 }
 
 /*===============================================================================*/
@@ -181,7 +181,7 @@ void app_ibrt_ota_check_update_info(void)
 void app_ibrt_check_update_info(uint8_t *p_buff, uint16_t length)
 {
     if(ota_address_offset >= FLASH_SECTOR_SIZE_IN_BYTES){
-        LOG_I("ibrt_ui_log:app_ibrt_get_update_list before ota completed!!!!!!\n");
+        OTA_TRACE(0,"ibrt_ui_log:app_ibrt_get_update_list before ota completed!!!!!!\n");
         ota_check_md5 = 1;
         ota_address_offset = 0;
         ota_address = (uint8_t*)__ota_upgrade_log_start;
@@ -192,7 +192,7 @@ void app_ibrt_check_update_info(uint8_t *p_buff, uint16_t length)
         cmd.length = APP_TWS_CTRL_BUFFER_LEN;
         cmd.address = ota_address = (uint8_t*)__ota_upgrade_log_start + ota_address_offset;
         breakPoint_local = breakPoint_remote = 0;
-        LOG_I("== > addr:%p length:%d\n", cmd.address, cmd.length);
+        OTA_TRACE(0,"== > addr:%p length:%d\n", cmd.address, cmd.length);
         app_ibrt_send_cmd_without_rsp(APP_TWS_CMD_CHECK_UPDATE_INFO, (uint8_t*)&cmd, sizeof(ibrt_ota_check_cmd_t));
     }
 }
@@ -209,17 +209,17 @@ void app_ibrt_check_update_info2_handler(uint16_t rsp_seq, uint8_t *p_buff, uint
         if(ota_check_md5){
             ota_check_md5 = 0;
             if(*((uint32_t*)ota_address) != *((uint32_t*)p_buff)){
-                LOG_I("md5 header error!!!!!");
-                LOG_I("== >>>0 0x%08x 0x%08x",*((uint32_t*)ota_address),*((uint32_t*)p_buff));
+                OTA_TRACE(0,"md5 header error!!!!!");
+                OTA_TRACE(0,"== >>>0 0x%08x 0x%08x",*((uint32_t*)ota_address),*((uint32_t*)p_buff));
                 set_all_error_list();
                 ota_address_offset = FLASH_SECTOR_SIZE_IN_BYTES;
                 break;
             }
         }else{
             if((*((uint32_t*)ota_address+i) != *((uint32_t*)p_buff+i))||(*((uint32_t*)ota_address+i+1) != *((uint32_t*)p_buff+i+1))){
-                LOG_I("%d offset or crc error!!!!!",i);
-                LOG_I("== >>>1 0x%08x 0x%08x",*((uint32_t*)ota_address+i),*((uint32_t*)p_buff+i));
-                LOG_I("== >>>2 0x%08x 0x%08x",*((uint32_t*)ota_address+i+1),*((uint32_t*)p_buff+i+1));
+                OTA_TRACE(0,"%d offset or crc error!!!!!",i);
+                OTA_TRACE(0,"== >>>1 0x%08x 0x%08x",*((uint32_t*)ota_address+i),*((uint32_t*)p_buff+i));
+                OTA_TRACE(0,"== >>>2 0x%08x 0x%08x",*((uint32_t*)ota_address+i+1),*((uint32_t*)p_buff+i+1));
                 set_error_list(ota_address_offset/8+(i-2)/2);
             }
         }
@@ -303,22 +303,22 @@ void app_ibrt_ota_force_update(void)
         static uint8_t number = 0;
         ibrt_ota_update_cmd_t cmd = {0};
         cmd.point = get_error_list();
-        LOG_I("update_point: 0x%08x\n", cmd.point);
+        OTA_TRACE(0,"update_point: 0x%08x\n", cmd.point);
         if(cmd.point != 0){
             cmd.length = APP_TWS_CTRL_BUFFER_LEN;
             cmd.address = OTA_FLASH_ENTRY2_OFFSET + cmd.point + number*APP_TWS_CTRL_BUFFER_LEN;
             memcpy(cmd.buff,(uint8_t*)cmd.address,APP_TWS_CTRL_BUFFER_LEN);
             cmd.number = number%(FLASH_SECTOR_SIZE_IN_BYTES/APP_TWS_CTRL_BUFFER_LEN);
             number++;
-            LOG_I("ibrt_ui_log:app_ibrt_ota_force_update addr:0x%08x length:%d no:%d\n", cmd.address, cmd.length, cmd.number);
+            OTA_TRACE(0,"ibrt_ui_log:app_ibrt_ota_force_update addr:0x%08x length:%d no:%d\n", cmd.address, cmd.length, cmd.number);
             tws_ctrl_send_cmd(APP_TWS_CMD_UPDATE_SECTION, (uint8_t*)&cmd, sizeof(ibrt_ota_update_cmd_t));
-            //LOG_I("Calculate the crc32 of the segment.");
+            //OTA_TRACE(0,"Calculate the crc32 of the segment.");
             //uint32_t startFlashAddr = cmd.address/FLASH_SECTOR_SIZE_IN_BYTES;
             //ota_crc = cmd.crc = crc32(0, (uint8_t *)(startFlashAddr), FLASH_SECTOR_SIZE_IN_BYTES);
-            //LOG_I("CRC32 of the segement is 0x%x", cmd.crc);
-            //LOG_I("startFlashAddr is 0x%x, length is %d",startFlashAddr,FLASH_SECTOR_SIZE_IN_BYTES);
+            //OTA_TRACE(0,"CRC32 of the segement is 0x%x", cmd.crc);
+            //OTA_TRACE(0,"startFlashAddr is 0x%x, length is %d",startFlashAddr,FLASH_SECTOR_SIZE_IN_BYTES);
         }else{
-            LOG_I("ibrt_ui_log:app_ibrt_ota_force_update completed!!!!!!\n");
+            OTA_TRACE(0,"ibrt_ui_log:app_ibrt_ota_force_update completed!!!!!!\n");
             app_ibrt_ota_update_immediately();
         }                
     }
@@ -334,17 +334,17 @@ void app_ibrt_update_section_handler(uint16_t rsp_seq, uint8_t *p_buff, uint16_t
     ibrt_ota_update_cmd_t *p_ibrt_ota_update_cmd = (ibrt_ota_update_cmd_t *)p_buff;
     uint32_t lock;
     enum HAL_NORFLASH_RET_T ret = HAL_NORFLASH_OK;
-    LOG_I("ibrt_ui_log:app_ibrt_update_section_handler addr:0x%08x length:%d no:%d point:%d\n", p_ibrt_ota_update_cmd->address, p_ibrt_ota_update_cmd->length, p_ibrt_ota_update_cmd->number, p_ibrt_ota_update_cmd->point);
+    OTA_TRACE(0,"ibrt_ui_log:app_ibrt_update_section_handler addr:0x%08x length:%d no:%d point:%d\n", p_ibrt_ota_update_cmd->address, p_ibrt_ota_update_cmd->length, p_ibrt_ota_update_cmd->number, p_ibrt_ota_update_cmd->point);
 
     lock = int_lock();
     pmu_flash_write_config();
     if(p_ibrt_ota_update_cmd->number == 0){
         ret = hal_norflash_erase(HAL_FLASH_ID_0, p_ibrt_ota_update_cmd->address, FLASH_SECTOR_SIZE_IN_BYTES);
-        LOG_I("hal_norflash_erase Sector. %d",ret);
+        OTA_TRACE(0,"hal_norflash_erase Sector. %d",ret);
     }
 
     ret = hal_norflash_write(HAL_FLASH_ID_0, p_ibrt_ota_update_cmd->address, (uint8_t*)p_ibrt_ota_update_cmd->buff, p_ibrt_ota_update_cmd->length);
-    LOG_I("hal_norflash_write Sector. %d",ret);
+    OTA_TRACE(0,"hal_norflash_write Sector. %d",ret);
     pmu_flash_read_config();
     int_unlock(lock);
 
@@ -353,11 +353,11 @@ void app_ibrt_update_section_handler(uint16_t rsp_seq, uint8_t *p_buff, uint16_t
     cmd.point = p_ibrt_ota_update_cmd->point;
 /*    
     if(p_ibrt_ota_update_cmd->number == FLASH_SECTOR_SIZE_IN_BYTES/APP_TWS_CTRL_BUFFER_LEN-1){
-        LOG_I("Calculate the crc32 of the segment.");
+        OTA_TRACE(0,"Calculate the crc32 of the segment.");
         uint32_t startFlashAddr = p_ibrt_ota_update_cmd->address - FLASH_SECTOR_SIZE_IN_BYTES + APP_TWS_CTRL_BUFFER_LEN;
         cmd.crc = crc32(0, (uint8_t *)(startFlashAddr), FLASH_SECTOR_SIZE_IN_BYTES);
-        LOG_I("CRC32 of the segement is 0x%x", cmd.crc);
-        LOG_I("startFlashAddr is 0x%x, length is %d",startFlashAddr,FLASH_SECTOR_SIZE_IN_BYTES);
+        OTA_TRACE(0,"CRC32 of the segement is 0x%x", cmd.crc);
+        OTA_TRACE(0,"startFlashAddr is 0x%x, length is %d",startFlashAddr,FLASH_SECTOR_SIZE_IN_BYTES);
     }
 */    
     tws_ctrl_send_rsp(APP_TWS_CMD_UPDATE_SECTION, rsp_seq, (uint8_t*)&cmd, sizeof(ibrt_ota_update_cmd_t));
@@ -365,15 +365,15 @@ void app_ibrt_update_section_handler(uint16_t rsp_seq, uint8_t *p_buff, uint16_t
 
 void app_ibrt_update_section_rsp_timeout_handler(uint16_t rsp_seq, uint8_t *p_buff, uint16_t length)
 {
-    LOG_I("ibrt_ui_log:%s",__func__);
+    OTA_TRACE(0,"ibrt_ui_log:%s",__func__);
 }
 
 void app_ibrt_update_section_rsp_handler(uint16_t rsp_seq, uint8_t *p_buff, uint16_t length)
 {
     ibrt_ota_update_cmd_t *p_ibrt_ota_update_rsp = (ibrt_ota_update_cmd_t *)p_buff;    
-    LOG_I("ibrt_ui_log:app_ibrt_update_section_rsp_handler addr:0x%08x length:%d no:%d\n", p_ibrt_ota_update_rsp->address, p_ibrt_ota_update_rsp->length, p_ibrt_ota_update_rsp->number);
+    OTA_TRACE(0,"ibrt_ui_log:app_ibrt_update_section_rsp_handler addr:0x%08x length:%d no:%d\n", p_ibrt_ota_update_rsp->address, p_ibrt_ota_update_rsp->length, p_ibrt_ota_update_rsp->number);
     if(p_ibrt_ota_update_rsp->number == FLASH_SECTOR_SIZE_IN_BYTES/APP_TWS_CTRL_BUFFER_LEN-1){
-        LOG_I("CRC32 of the update is 0x%08x",p_ibrt_ota_update_rsp->crc);
+        OTA_TRACE(0,"CRC32 of the update is 0x%08x",p_ibrt_ota_update_rsp->crc);
         //if(p_ibrt_ota_update_rsp->crc == ota_crc)
             clr_error_list(p_ibrt_ota_update_rsp->point);
         app_ibrt_view_update_list();

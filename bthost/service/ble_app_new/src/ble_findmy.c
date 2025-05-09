@@ -238,7 +238,7 @@ void ble_findmy_notify_pair_complete_handler(uint8_t conidx, uint8_t *addr)
 {
     ble_findmy_event_param_t entry;
     ble_findmy_global_t *g = ble_finmy_get_global();
-    
+
     entry.conidx = conidx;
     entry.event = BLE_FINDMY_EVT_LE_PAIR_CMP;
     memcpy(entry.peerAddr.address, addr, sizeof(bt_bdaddr_t));
@@ -248,7 +248,7 @@ void ble_findmy_notify_pair_complete_handler(uint8_t conidx, uint8_t *addr)
     }
 }
 
-static int ble_findmy_server_callback(gatt_svc_t *svc, gatt_server_event_t event, gatt_server_callback_param_t param)
+static bool ble_findmy_server_callback(gatt_svc_t *svc, gatt_server_event_t event, gatt_server_callback_param_t param)
 {
     ble_findmy_event_param_t entry;
     ble_findmy_global_t *g = ble_finmy_get_global();
@@ -308,7 +308,7 @@ static int ble_findmy_server_callback(gatt_svc_t *svc, gatt_server_event_t event
                 entry.event = BLE_FINDMY_EVT_DEBUG_CTRL_IND_CFM;
             }
             else {
-                TRACE(0, "%s indicate cfm is error!!!", __func__);
+                DEBUG_INFO(0, "%s indicate cfm is error!!!", __func__);
             }
             break;
         }
@@ -369,7 +369,7 @@ static int ble_findmy_server_callback(gatt_svc_t *svc, gatt_server_event_t event
                 return false;
             }
             p->rsp_error_code = ATT_ERROR_NO_ERROR;
-            gatts_send_write_rsp(p->ctx, p->rsp_error_code);
+            gatts_send_write_rsp(p->conn->connhdl, p->token, p->rsp_error_code);
             break;
         }
 
@@ -386,7 +386,7 @@ static int ble_findmy_server_callback(gatt_svc_t *svc, gatt_server_event_t event
     return true;
 }
 
-static int ble_findmy_info_server_callback(gatt_svc_t *svc, gatt_server_event_t event, gatt_server_callback_param_t param)
+static bool ble_findmy_info_server_callback(gatt_svc_t *svc, gatt_server_event_t event, gatt_server_callback_param_t param)
 {
     switch (event)
     {
@@ -401,43 +401,43 @@ static int ble_findmy_info_server_callback(gatt_svc_t *svc, gatt_server_event_t 
             gatt_server_char_read_t *p = param.char_read;
             if (p->character == g_ble_findmy_info_proc_data_character)
             {
-                gatts_write_read_rsp_data(p->ctx, g_findmy_devInfo.productData, 8);
+                gatts_send_read_rsp(p->conn->connhdl, p->token, 0, (uint8_t *)g_findmy_devInfo.productData, 8);
             }
             else if(p->character == g_ble_findmy_info_manu_name_character)
             {
-                gatts_write_read_rsp_data(p->ctx, (uint8_t *)g_findmy_devInfo.manuName, 64);
+                gatts_send_read_rsp(p->conn->connhdl, p->token, 0, (uint8_t *)g_findmy_devInfo.manuName, 64);
             }
             else if(p->character == g_ble_findmy_info_model_name_character)
             {
-                gatts_write_read_rsp_data(p->ctx, (uint8_t *)g_findmy_devInfo.modelName, 64);
+                gatts_send_read_rsp(p->conn->connhdl, p->token, 0, (uint8_t *)g_findmy_devInfo.modelName, 64);
             }
             else if(p->character == g_ble_findmy_info_reserved_character)
             {
-                gatts_write_read_rsp_data(p->ctx, NULL, 0);
+                gatts_send_read_rsp(p->conn->connhdl, p->token, 0, NULL, 0);
             }
             else if(p->character == g_ble_findmy_info_category_character)
             {
-                gatts_write_read_rsp_data(p->ctx, g_findmy_devInfo.category, 8);
+                gatts_send_read_rsp(p->conn->connhdl, p->token, 0, g_findmy_devInfo.category, 8);
             }
             else if(p->character == g_ble_findmy_info_capability_character)
             {
-                gatts_write_read_rsp_data(p->ctx, (uint8_t *)&(g_findmy_devInfo.capability), sizeof(uint32_t));
+                gatts_send_read_rsp(p->conn->connhdl, p->token, 0, (uint8_t *)&(g_findmy_devInfo.capability), sizeof(uint32_t));
             }
             else if(p->character == g_ble_findmy_info_fw_ver_character)
             {
-                gatts_write_read_rsp_data(p->ctx, (uint8_t *)&(g_findmy_devInfo.fwVer), sizeof(uint32_t));
+                gatts_send_read_rsp(p->conn->connhdl, p->token, 0, (uint8_t *)&(g_findmy_devInfo.fwVer), sizeof(uint32_t));
             }
             else if(p->character == g_ble_findmy_info_fd_ver_character)
             {
-                gatts_write_read_rsp_data(p->ctx, (uint8_t *)&(g_findmy_devInfo.findmyVer), sizeof(uint32_t));
+                gatts_send_read_rsp(p->conn->connhdl, p->token, 0, (uint8_t *)&(g_findmy_devInfo.findmyVer), sizeof(uint32_t));
             }
             else if(p->character == g_ble_findmy_info_battery_type_character)
             {
-                gatts_write_read_rsp_data(p->ctx, (uint8_t *)&(g_findmy_devInfo.batteryType), sizeof(uint8_t));
+                gatts_send_read_rsp(p->conn->connhdl, p->token, 0, (uint8_t *)&(g_findmy_devInfo.batteryType), sizeof(uint8_t));
             }
             else if(p->character == g_ble_findmy_info_battery_lvl_character)
             {
-                gatts_write_read_rsp_data(p->ctx, (uint8_t *)&(g_findmy_devInfo.batteryLevel), sizeof(uint8_t));
+                gatts_send_read_rsp(p->conn->connhdl, p->token, 0, (uint8_t *)&(g_findmy_devInfo.batteryLevel), sizeof(uint8_t));
             }
             else
             {
@@ -454,29 +454,40 @@ static int ble_findmy_info_server_callback(gatt_svc_t *svc, gatt_server_event_t 
     return true;
 }
 
+static bt_status_t ble_findmy_send_char_indication(uint8_t conidx, const uint8_t *character, const uint8_t *value, uint16_t len)
+{
+    gatt_char_notify_t val_ind=
+    {
+        .character = character,
+        .service = g_ble_findmy_service,
+    };
+
+    return gatts_send_value_indication(gap_conn_bf(conidx), &val_ind, value, len);
+}
+
 bt_status_t ble_findmy_send_pairing_data(uint8_t conidx, const uint8_t *value, uint16_t len)
 {
-    return gatts_send_indication(gap_conn_bf(conidx), g_ble_findmy_pair_ctrl_character, value, len);
+    return ble_findmy_send_char_indication(conidx, g_ble_findmy_pair_ctrl_character, value, len);
 }
 
 bt_status_t ble_findmy_send_config_data(uint8_t conidx, const uint8_t *value, uint16_t len)
 {
-    return gatts_send_indication(gap_conn_bf(conidx), g_ble_findmy_config_ctrl_character, value, len);
+    return ble_findmy_send_char_indication(conidx, g_ble_findmy_config_ctrl_character, value, len);
 }
 
 bt_status_t ble_findmy_send_nonowner_data(uint8_t conidx, const uint8_t *value, uint16_t len)
 {
-    return gatts_send_indication(gap_conn_bf(conidx), g_ble_findmy_nonowner_ctrl_character, value, len);
+    return ble_findmy_send_char_indication(conidx, g_ble_findmy_nonowner_ctrl_character, value, len);
 }
 
 bt_status_t ble_findmy_send_paired_owner_data(uint8_t conidx, const uint8_t *value, uint16_t len)
 {
-    return gatts_send_indication(gap_conn_bf(conidx), g_ble_findmy_owner_ctrl_character, value, len);
+    return ble_findmy_send_char_indication(conidx, g_ble_findmy_owner_ctrl_character, value, len);
 }
 
 bt_status_t ble_findmy_send_debug_data(uint8_t conidx, const uint8_t *value, uint16_t len)
 {
-    return gatts_send_indication(gap_conn_bf(conidx), g_ble_findmy_debug_ctrl_character, value, len);
+    return ble_findmy_send_char_indication(conidx, g_ble_findmy_debug_ctrl_character, value, len);
 }
 
 void ble_findmy_init(app_ble_adv_activity_func advFunc, ble_findmy_event_cb evtCb, ble_findmy_dev_info_t *devInfo)

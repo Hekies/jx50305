@@ -18,8 +18,6 @@
 #include <stdlib.h>
 #include <string.h>
 #include "hal_trace.h"
-
-#include "tz_flash.h"
 #include "hal_timer.h"
 #include "string.h"
 
@@ -99,7 +97,7 @@ void sec_mem_heap_init(unsigned int size)
     unsigned int heap_size = 0;
 
     if (sec_mem_total_avalable() < size) {
-        TRACE(1,"*** WARNING:%s: pool too small: %u (< %u)", __func__, heap_size, size);
+        MAIN_TRACE(1,"*** WARNING:%s: pool too small: %u (< %u)", __func__, heap_size, size);
         ASSERT(0,"%s size = %d %d %d",__func__,sec_mem_total_avalable(),sec_mem_total_size_get(),size);
     } else {
         heap_size = size;
@@ -231,7 +229,7 @@ int cmse_flash_load_into_sram(uint32_t flash_start,uint32_t flash_end,uint32_t s
         }
         sec_flash_read(HAL_FLASH_ID_0,(uint32_t)op_file_pos,outbuf,crypt_iter_op_in_len);
 
-        DUMP8("%02x ",outbuf,(crypt_iter_op_in_len > 16)?(16):(crypt_iter_op_in_len));
+        OTA_DUMP8("%02x ",outbuf,(crypt_iter_op_in_len > 16)?(16):(crypt_iter_op_in_len));
         hal_sys_timer_delay_us(100);
 
         op_file_pos += crypt_iter_op_in_len;

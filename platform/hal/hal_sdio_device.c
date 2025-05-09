@@ -25,16 +25,6 @@
 #include "hal_iomux.h"
 #include <string.h>
 
-#ifdef SDIO_DEVICE_DEBUG
-#ifdef FPGA
-    #define HAL_SDIO_DEVICE_TRACE(n, s, ...)    TRACE(n, "[%u]" s, TICKS_TO_MS(hal_sys_timer_get()), ##__VA_ARGS__)
-#else
-    #define HAL_SDIO_DEVICE_TRACE(n, s, ...)    TRACE(n, s, ##__VA_ARGS__)
-#endif
-#else
-    #define HAL_SDIO_DEVICE_TRACE(n, s, ...)    TRACE_DUMMY(n, s, ##__VA_ARGS__)
-#endif
-
 static struct SDIO_DEVICE_T *const sdio_device = {
     (struct SDIO_DEVICE_T *)SDIO_DEVICE_BASE,
 };
@@ -294,18 +284,18 @@ static void hal_sdio_device_irq_handler(void)
     sdio_device->INTERRUPT_STATUS;
     sdio_device->INTERRUPT_STATUS2;
 
-    HAL_SDIO_DEVICE_TRACE(0, "   ");
-    HAL_SDIO_DEVICE_TRACE(1, "---sdio device irq status=0x%X", status);
-    HAL_SDIO_DEVICE_TRACE(1, "---sdio device irq status2=0x%X", status2);
+    HAL_TRACE(0, "   ");
+    HAL_TRACE(1, "---sdio device irq status=0x%X", status);
+    HAL_TRACE(1, "---sdio device irq status2=0x%X", status2);
 #ifdef SDIO_DEVICE_DEBUG
     //print interrupt status
     for (i = 0; i < 32; i++) {
         if (status & (1 << i))
-            HAL_SDIO_DEVICE_TRACE(1, "%s", sdio_int_status[i].name);
+            HAL_TRACE(1, "%s", sdio_int_status[i].name);
     }
     for (i = 0; i < 7; i++) {
         if (status2 & (1 << i))
-            HAL_SDIO_DEVICE_TRACE(1, "%s", sdio_int_status2[i].name);
+            HAL_TRACE(1, "%s", sdio_int_status2[i].name);
     }
 #endif
 
@@ -315,7 +305,7 @@ static void hal_sdio_device_irq_handler(void)
 
         hal_iomux_set_sdio_voltage(HAL_IOMUX_PIN_VOLTAGE_MEM);
         //Complete voltage switching within 5ms,2021-07-04
-        HAL_SDIO_DEVICE_TRACE(0, "------sdio device signal voltage switching completed");
+        HAL_TRACE(0, "------sdio device signal voltage switching completed");
     }
     if (status2 & SDIO_ADMA_ERROR_INT) {
         status2 &= ~SDIO_ADMA_ERROR_INT;
@@ -407,7 +397,7 @@ static void hal_sdio_device_irq_handler(void)
                         length = sdio_rxtx_ctrl.txlen;
                     }
                 }
-                HAL_SDIO_DEVICE_TRACE(1, "***length:%d", length);
+                HAL_TRACE(1, "***length:%d", length);
 
                 sdio_rxtx_ctrl.error = 0;
 
@@ -428,13 +418,13 @@ static void hal_sdio_device_irq_handler(void)
                         sdio_device_adma_desc[0].adma_desc_addr = address;
                         cfg_done = 1;
 
-                        HAL_SDIO_DEVICE_TRACE(3, "***adma_desc[%02d].addr ctrl=0x%08X 0x%08X@0x%08X", 0, sdio_device_adma_desc[0].adma_desc_addr,
+                        HAL_TRACE(3, "***adma_desc[%02d].addr ctrl=0x%08X 0x%08X@0x%08X", 0, sdio_device_adma_desc[0].adma_desc_addr,
                                               sdio_device_adma_desc[0].adma_desc_ctrl, (uint32_t)&sdio_device_adma_desc[0].adma_desc_ctrl);
 
                         //add an nop link
                         sdio_device_adma_desc[1].adma_desc_ctrl = SDIO_DEVICE_ADMA_ATT_NOP | SDIO_DEVICE_ADMA_ATT_VALID | SDIO_DEVICE_ADMA_ATT_END;
                         sdio_device_adma_desc[1].adma_desc_addr = 0;
-                        HAL_SDIO_DEVICE_TRACE(3, "***adma_desc[%02d].addr ctrl=0x%08X 0x%08X@0x%08X", 1, sdio_device_adma_desc[1].adma_desc_addr,
+                        HAL_TRACE(3, "***adma_desc[%02d].addr ctrl=0x%08X 0x%08X@0x%08X", 1, sdio_device_adma_desc[1].adma_desc_addr,
                                               sdio_device_adma_desc[1].adma_desc_ctrl, (uint32_t)&sdio_device_adma_desc[1].adma_desc_ctrl);
 
                     } else {                    //More than 1 link
@@ -443,7 +433,7 @@ static void hal_sdio_device_irq_handler(void)
                         sdio_device_adma_desc[0].adma_desc_addr = address;
                         cfg_done = 0;
 
-                        HAL_SDIO_DEVICE_TRACE(3, "***adma_desc[%02d].addr ctrl=0x%08X 0x%08X@0x%08X", 0, sdio_device_adma_desc[0].adma_desc_addr,
+                        HAL_TRACE(3, "***adma_desc[%02d].addr ctrl=0x%08X 0x%08X@0x%08X", 0, sdio_device_adma_desc[0].adma_desc_addr,
                                               sdio_device_adma_desc[0].adma_desc_ctrl, (uint32_t)&sdio_device_adma_desc[0].adma_desc_ctrl);
                     }
 
@@ -460,14 +450,14 @@ static void hal_sdio_device_irq_handler(void)
                                     sdio_device_adma_desc[1 + i].adma_desc_ctrl |= SDIO_DEVICE_ADMA_ATT_TRAN | SDIO_DEVICE_ADMA_ATT_VALID;
                                     sdio_device_adma_desc[1 + i].adma_desc_addr = address + temp_addr + i * ADMA_BOUNDARY_SIZE;
 
-                                    HAL_SDIO_DEVICE_TRACE(3, "***adma_desc[%02d].addr ctrl=0x%08X 0x%08X@0x%08X", 1 + i, sdio_device_adma_desc[1 + i].adma_desc_addr,
+                                    HAL_TRACE(3, "***adma_desc[%02d].addr ctrl=0x%08X 0x%08X@0x%08X", 1 + i, sdio_device_adma_desc[1 + i].adma_desc_addr,
                                                           sdio_device_adma_desc[1 + i].adma_desc_ctrl, (uint32_t)&sdio_device_adma_desc[1 + i].adma_desc_ctrl);
                                 }
 
                                 //add an nop link
                                 sdio_device_adma_desc[1 + i].adma_desc_ctrl = SDIO_DEVICE_ADMA_ATT_NOP | SDIO_DEVICE_ADMA_ATT_VALID | SDIO_DEVICE_ADMA_ATT_END;
                                 sdio_device_adma_desc[1 + i].adma_desc_addr = 0;
-                                HAL_SDIO_DEVICE_TRACE(3, "***adma_desc[%02d].addr ctrl=0x%08X 0x%08X@0x%08X", 1 + i, sdio_device_adma_desc[1 + i].adma_desc_addr,
+                                HAL_TRACE(3, "***adma_desc[%02d].addr ctrl=0x%08X 0x%08X@0x%08X", 1 + i, sdio_device_adma_desc[1 + i].adma_desc_addr,
                                                       sdio_device_adma_desc[1 + i].adma_desc_ctrl, (uint32_t)&sdio_device_adma_desc[1 + i].adma_desc_ctrl);
                             } else {
                                 //process integer
@@ -476,7 +466,7 @@ static void hal_sdio_device_irq_handler(void)
                                     sdio_device_adma_desc[1 + i].adma_desc_ctrl |= SDIO_DEVICE_ADMA_ATT_TRAN | SDIO_DEVICE_ADMA_ATT_VALID;
                                     sdio_device_adma_desc[1 + i].adma_desc_addr = address + temp_addr + i * ADMA_BOUNDARY_SIZE;
 
-                                    HAL_SDIO_DEVICE_TRACE(3, "***adma_desc[%02d].addr ctrl=0x%08X 0x%08X@0x%08X", 1 + i, sdio_device_adma_desc[1 + i].adma_desc_addr,
+                                    HAL_TRACE(3, "***adma_desc[%02d].addr ctrl=0x%08X 0x%08X@0x%08X", 1 + i, sdio_device_adma_desc[1 + i].adma_desc_addr,
                                                           sdio_device_adma_desc[1 + i].adma_desc_ctrl, (uint32_t)&sdio_device_adma_desc[1 + i].adma_desc_ctrl);
                                 }
 
@@ -485,13 +475,13 @@ static void hal_sdio_device_irq_handler(void)
                                 sdio_device_adma_desc[1 + i].adma_desc_ctrl |= SDIO_DEVICE_ADMA_ATT_TRAN | SDIO_DEVICE_ADMA_ATT_VALID;
                                 sdio_device_adma_desc[1 + i].adma_desc_addr = address + temp_addr + i * ADMA_BOUNDARY_SIZE;
 
-                                HAL_SDIO_DEVICE_TRACE(3, "***adma_desc[%02d].addr ctrl=0x%08X 0x%08X@0x%08X", 1 + i, sdio_device_adma_desc[1 + i].adma_desc_addr,
+                                HAL_TRACE(3, "***adma_desc[%02d].addr ctrl=0x%08X 0x%08X@0x%08X", 1 + i, sdio_device_adma_desc[1 + i].adma_desc_addr,
                                                       sdio_device_adma_desc[1 + i].adma_desc_ctrl, (uint32_t)&sdio_device_adma_desc[1 + i].adma_desc_ctrl);
 
                                 //add an nop link
                                 sdio_device_adma_desc[2 + i].adma_desc_ctrl = SDIO_DEVICE_ADMA_ATT_NOP | SDIO_DEVICE_ADMA_ATT_VALID | SDIO_DEVICE_ADMA_ATT_END;
                                 sdio_device_adma_desc[2 + i].adma_desc_addr = 0;
-                                HAL_SDIO_DEVICE_TRACE(3, "***adma_desc[%02d].addr ctrl=0x%08X 0x%08X@0x%08X", 2 + i, sdio_device_adma_desc[2 + i].adma_desc_addr,
+                                HAL_TRACE(3, "***adma_desc[%02d].addr ctrl=0x%08X 0x%08X@0x%08X", 2 + i, sdio_device_adma_desc[2 + i].adma_desc_addr,
                                                       sdio_device_adma_desc[2 + i].adma_desc_ctrl, (uint32_t)&sdio_device_adma_desc[2 + i].adma_desc_ctrl);
                             }
                         }
@@ -503,45 +493,45 @@ static void hal_sdio_device_irq_handler(void)
                         sdio_device_adma_desc[0].adma_desc_ctrl = (uint32_t)(length << 16);
                     sdio_device_adma_desc[0].adma_desc_ctrl |= SDIO_DEVICE_ADMA_ATT_TRAN | SDIO_DEVICE_ADMA_ATT_VALID;
                     sdio_device_adma_desc[0].adma_desc_addr = address;
-                    HAL_SDIO_DEVICE_TRACE(3, "***adma_desc[%02d].addr ctrl=0x%08X 0x%08X@0x%08X", 0, sdio_device_adma_desc[0].adma_desc_addr,
+                    HAL_TRACE(3, "***adma_desc[%02d].addr ctrl=0x%08X 0x%08X@0x%08X", 0, sdio_device_adma_desc[0].adma_desc_addr,
                                           sdio_device_adma_desc[0].adma_desc_ctrl, (uint32_t)&sdio_device_adma_desc[0].adma_desc_ctrl);
 
                     //add an nop link
                     sdio_device_adma_desc[1].adma_desc_ctrl = SDIO_DEVICE_ADMA_ATT_NOP | SDIO_DEVICE_ADMA_ATT_VALID | SDIO_DEVICE_ADMA_ATT_END;
                     sdio_device_adma_desc[1].adma_desc_addr = 0;
-                    HAL_SDIO_DEVICE_TRACE(3, "***adma_desc[%02d].addr ctrl=0x%08X 0x%08X@0x%08X", 1, sdio_device_adma_desc[1].adma_desc_addr,
+                    HAL_TRACE(3, "***adma_desc[%02d].addr ctrl=0x%08X 0x%08X@0x%08X", 1, sdio_device_adma_desc[1].adma_desc_addr,
                                           sdio_device_adma_desc[1].adma_desc_ctrl, (uint32_t)&sdio_device_adma_desc[1].adma_desc_ctrl);
                 }
 
                 sdio_device->DMA1_ADDRESS = (uint32_t)&sdio_device_adma_desc[0].adma_desc_ctrl;
-                HAL_SDIO_DEVICE_TRACE(1, "***sdio_device->DMA1_ADDRESS=0x%X", sdio_device->DMA1_ADDRESS);
+                HAL_TRACE(1, "***sdio_device->DMA1_ADDRESS=0x%X", sdio_device->DMA1_ADDRESS);
                 sdio_device->DMA1_CONTROL = SDIO_DEVICE_ADMA_ATT_VALID;
 #endif
-                HAL_SDIO_DEVICE_TRACE(1, "cmd=0x%X received", cmd);
-                HAL_SDIO_DEVICE_TRACE(1, "   Application cmd :%s", (cmd & 0x1) ? "Application cmd" : "Not an Application cmd");
-                HAL_SDIO_DEVICE_TRACE(1, "   block/byte size :%d", block_size);
-                HAL_SDIO_DEVICE_TRACE(1, "   cmd             :cmd%d", (cmd >> 13) & 0x3F);
+                HAL_TRACE(1, "cmd=0x%X received", cmd);
+                HAL_TRACE(1, "   Application cmd :%s", (cmd & 0x1) ? "Application cmd" : "Not an Application cmd");
+                HAL_TRACE(1, "   block/byte size :%d", block_size);
+                HAL_TRACE(1, "   cmd             :cmd%d", (cmd >> 13) & 0x3F);
                 if (((cmd >> 19) & 0x3) == 0)
-                    HAL_SDIO_DEVICE_TRACE(1, "   bus width       :1 bit");
+                    HAL_TRACE(1, "   bus width       :1 bit");
                 else if (((cmd >> 19) & 0x3) == 1)
-                    HAL_SDIO_DEVICE_TRACE(1, "   bus width       :4 bit");
+                    HAL_TRACE(1, "   bus width       :4 bit");
                 else if (((cmd >> 19) & 0x3) == 2)
-                    HAL_SDIO_DEVICE_TRACE(1, "   bus width       :5 bit");
+                    HAL_TRACE(1, "   bus width       :5 bit");
                 else
-                    HAL_SDIO_DEVICE_TRACE(1, "   bus width       :Reserved");
-                HAL_SDIO_DEVICE_TRACE(1, "   current speed   :0x%X", (cmd >> 21) & 0x7);
-                HAL_SDIO_DEVICE_TRACE(1, "   card state      :0x%X", (cmd >> 24) & 0xF);
-                HAL_SDIO_DEVICE_TRACE(1, "arg=0x%X received", arg);
-                HAL_SDIO_DEVICE_TRACE(1, "   byte/block count:%d", arg & 0x1FF);
-                HAL_SDIO_DEVICE_TRACE(1, "   register addr   :0x%X", register_address);
-                HAL_SDIO_DEVICE_TRACE(1, "   OP code         :%s", ((arg >> 26) & 0x1) ? "incrementing address" : "fixed address");
-                HAL_SDIO_DEVICE_TRACE(1, "   block mode      :%s", ((arg >> 27) & 0x1) ? "block mode" : "byte mode");
-                HAL_SDIO_DEVICE_TRACE(1, "   function number :%d", (arg >> 28) & 0x7);
-                HAL_SDIO_DEVICE_TRACE(1, "   r/w flag        :%s", ((arg >> 31) & 0x1) ? "write mode" : "read mode");
-                HAL_SDIO_DEVICE_TRACE(1, "sdio_device->DMA1_ADDRESS=0x%X@0x%X",
+                    HAL_TRACE(1, "   bus width       :Reserved");
+                HAL_TRACE(1, "   current speed   :0x%X", (cmd >> 21) & 0x7);
+                HAL_TRACE(1, "   card state      :0x%X", (cmd >> 24) & 0xF);
+                HAL_TRACE(1, "arg=0x%X received", arg);
+                HAL_TRACE(1, "   byte/block count:%d", arg & 0x1FF);
+                HAL_TRACE(1, "   register addr   :0x%X", register_address);
+                HAL_TRACE(1, "   OP code         :%s", ((arg >> 26) & 0x1) ? "incrementing address" : "fixed address");
+                HAL_TRACE(1, "   block mode      :%s", ((arg >> 27) & 0x1) ? "block mode" : "byte mode");
+                HAL_TRACE(1, "   function number :%d", (arg >> 28) & 0x7);
+                HAL_TRACE(1, "   r/w flag        :%s", ((arg >> 31) & 0x1) ? "write mode" : "read mode");
+                HAL_TRACE(1, "sdio_device->DMA1_ADDRESS=0x%X@0x%X",
                                       (uint32_t)sdio_device->DMA1_ADDRESS,
                                       (uint32_t)&sdio_device->DMA1_ADDRESS);
-                HAL_SDIO_DEVICE_TRACE(1, "sdio_device->DMA1_CONTROL=0x%X@0x%X",
+                HAL_TRACE(1, "sdio_device->DMA1_CONTROL=0x%X@0x%X",
                                       (uint32_t)sdio_device->DMA1_CONTROL,
                                       (uint32_t)&sdio_device->DMA1_CONTROL);
                 break;
@@ -553,8 +543,8 @@ static void hal_sdio_device_irq_handler(void)
                         if (sdio_rxtx_ctrl.sdio_callback->hal_sdio_device_send_done) {
                             sdio_rxtx_ctrl.sdio_callback->hal_sdio_device_send_done(sdio_rxtx_ctrl.txaddr, sdio_rxtx_ctrl.txlen);
                         }
-                        HAL_SDIO_DEVICE_TRACE(0, "---device tx ok");
-                        HAL_SDIO_DEVICE_TRACE(TR_ATTR_NO_TS | TR_ATTR_NO_ID, "  ");
+                        HAL_TRACE(0, "---device tx ok");
+                        HAL_TRACE(TR_ATTR_NO_TS | TR_ATTR_NO_ID, "  ");
                     }
                 } else if (sdio_rxtx_ctrl.status == HAL_SDIO_DEVICE_RX) { //read from host
                     sdio_rxtx_ctrl.status = HAL_SDIO_DEVICE_IDLE;
@@ -568,8 +558,8 @@ static void hal_sdio_device_irq_handler(void)
                         if (sdio_rxtx_ctrl.sdio_callback->hal_sdio_device_recv_done) {
                             sdio_rxtx_ctrl.sdio_callback->hal_sdio_device_recv_done(rxaddr, sdio_rxtx_ctrl.rxlen);
                         }
-                        HAL_SDIO_DEVICE_TRACE(0, "---device rx ok");
-                        HAL_SDIO_DEVICE_TRACE(TR_ATTR_NO_TS | TR_ATTR_NO_ID, "  ");
+                        HAL_TRACE(0, "---device rx ok");
+                        HAL_TRACE(TR_ATTR_NO_TS | TR_ATTR_NO_ID, "  ");
                     }
                     //enable next block transfer
                     sdio_device->CONTROL |= SDIO_PROGRAM_DONE;
@@ -577,7 +567,7 @@ static void hal_sdio_device_irq_handler(void)
                 break;
             }
             case SDIO_DMA1_INT: {
-                HAL_SDIO_DEVICE_TRACE(1, "---DMA1 int ,After enabling adma, the interrupt is no longer used");
+                HAL_TRACE(1, "---DMA1 int ,After enabling adma, the interrupt is no longer used");
                 break;
             }
             default: {
@@ -591,7 +581,7 @@ static void hal_sdio_device_irq_handler(void)
 
     switch (status2) {
         default:
-            HAL_SDIO_DEVICE_TRACE(2, "%s:%d,error:Unknown status2=0x%X", __func__, __LINE__, status2);
+            HAL_TRACE(2, "%s:%d,error:Unknown status2=0x%X", __func__, __LINE__, status2);
             break;
     }
 
@@ -617,8 +607,8 @@ void hal_sdio_device_open(struct HAL_SDIO_DEVICE_CB_T *callback)
 {
     uint32_t val = 0;
 
-    HAL_SDIO_DEVICE_TRACE(TR_ATTR_NO_TS | TR_ATTR_NO_ID, "  ");
-    HAL_SDIO_DEVICE_TRACE(2, "%s:%d, start", __func__, __LINE__);
+    HAL_TRACE(TR_ATTR_NO_TS | TR_ATTR_NO_ID, "  ");
+    HAL_TRACE(2, "%s:%d, start", __func__, __LINE__);
 
     hal_cmu_clock_enable(HAL_CMU_MOD_H_SDIO_SLAVE);
     hal_cmu_reset_clear(HAL_CMU_MOD_H_SDIO_SLAVE);
@@ -649,70 +639,70 @@ void hal_sdio_device_open(struct HAL_SDIO_DEVICE_CB_T *callback)
     sdio_rxtx_ctrl.sdio_callback = callback;
     hal_sdio_device_irq_enable();
 
-    HAL_SDIO_DEVICE_TRACE(2, "sdio_device->SDIO_CCCR_CONTROL=0x%X@0x%X",
+    HAL_TRACE(2, "sdio_device->SDIO_CCCR_CONTROL=0x%X@0x%X",
                           (uint32_t)sdio_device->SDIO_CCCR_CONTROL,
                           (uint32_t)&sdio_device->SDIO_CCCR_CONTROL);
-    HAL_SDIO_DEVICE_TRACE(2, "sdio_device->CARD_ADDRESS=0x%X@0x%X",
+    HAL_TRACE(2, "sdio_device->CARD_ADDRESS=0x%X@0x%X",
                           (uint32_t)sdio_device->CARD_ADDRESS,
                           (uint32_t)&sdio_device->CARD_ADDRESS);
-    HAL_SDIO_DEVICE_TRACE(2, "sdio_device->INTERRUPT_STATUS_ENABLE=0x%X@0x%X",
+    HAL_TRACE(2, "sdio_device->INTERRUPT_STATUS_ENABLE=0x%X@0x%X",
                           (uint32_t)sdio_device->INTERRUPT_STATUS_ENABLE,
                           (uint32_t)&sdio_device->INTERRUPT_STATUS_ENABLE);
-    HAL_SDIO_DEVICE_TRACE(2, "sdio_device->INTERRUPT_STATUS2_ENABLE=0x%X@0x%X",
+    HAL_TRACE(2, "sdio_device->INTERRUPT_STATUS2_ENABLE=0x%X@0x%X",
                           (uint32_t)sdio_device->INTERRUPT_STATUS2_ENABLE,
                           (uint32_t)&sdio_device->INTERRUPT_STATUS2_ENABLE);
-    HAL_SDIO_DEVICE_TRACE(2, "sdio_device->IO_READY=0x%X@0x%X",
+    HAL_TRACE(2, "sdio_device->IO_READY=0x%X@0x%X",
                           (uint32_t)sdio_device->IO_READY,
                           (uint32_t)&sdio_device->IO_READY);
-    HAL_SDIO_DEVICE_TRACE(2, "sdio_device->CARD_OCR=0x%X@0x%X",
+    HAL_TRACE(2, "sdio_device->CARD_OCR=0x%X@0x%X",
                           (uint32_t)sdio_device->CARD_OCR,
                           (uint32_t)&sdio_device->CARD_OCR);
-    HAL_SDIO_DEVICE_TRACE(2, "sdio_device->CONTROL=0x%X@0x%X",
+    HAL_TRACE(2, "sdio_device->CONTROL=0x%X@0x%X",
                           (uint32_t)sdio_device->CONTROL,
                           (uint32_t)&sdio_device->CONTROL);
-    HAL_SDIO_DEVICE_TRACE(2, "sdio_device->CONTROL2=0x%X@0x%X",
+    HAL_TRACE(2, "sdio_device->CONTROL2=0x%X@0x%X",
                           (uint32_t)sdio_device->CONTROL2,
                           (uint32_t)&sdio_device->CONTROL2);
-    HAL_SDIO_DEVICE_TRACE(2, "%s:%d,end", __func__, __LINE__);
-    HAL_SDIO_DEVICE_TRACE(TR_ATTR_NO_TS | TR_ATTR_NO_ID, "  ");
+    HAL_TRACE(2, "%s:%d,end", __func__, __LINE__);
+    HAL_TRACE(TR_ATTR_NO_TS | TR_ATTR_NO_ID, "  ");
 }
 
 void hal_sdio_device_reopen(struct HAL_SDIO_DEVICE_CB_T *callback)
 {
-    HAL_SDIO_DEVICE_TRACE(TR_ATTR_NO_TS | TR_ATTR_NO_ID, "  ");
-    HAL_SDIO_DEVICE_TRACE(2, "%s:%d, start", __func__, __LINE__);
+    HAL_TRACE(TR_ATTR_NO_TS | TR_ATTR_NO_ID, "  ");
+    HAL_TRACE(2, "%s:%d, start", __func__, __LINE__);
 
     memset(&sdio_rxtx_ctrl, 0, sizeof(struct SDIO_DEVICE_RXTX_CTRL_T));
     sdio_rxtx_ctrl.status = HAL_SDIO_DEVICE_IDLE;
     sdio_rxtx_ctrl.sdio_callback = callback;
     hal_sdio_device_irq_enable();
 
-    HAL_SDIO_DEVICE_TRACE(2, "sdio_device->SDIO_CCCR_CONTROL=0x%X@0x%X",
+    HAL_TRACE(2, "sdio_device->SDIO_CCCR_CONTROL=0x%X@0x%X",
                           (uint32_t)sdio_device->SDIO_CCCR_CONTROL,
                           (uint32_t)&sdio_device->SDIO_CCCR_CONTROL);
-    HAL_SDIO_DEVICE_TRACE(2, "sdio_device->CARD_ADDRESS=0x%X@0x%X",
+    HAL_TRACE(2, "sdio_device->CARD_ADDRESS=0x%X@0x%X",
                           (uint32_t)sdio_device->CARD_ADDRESS,
                           (uint32_t)&sdio_device->CARD_ADDRESS);
-    HAL_SDIO_DEVICE_TRACE(2, "sdio_device->INTERRUPT_STATUS_ENABLE=0x%X@0x%X",
+    HAL_TRACE(2, "sdio_device->INTERRUPT_STATUS_ENABLE=0x%X@0x%X",
                           (uint32_t)sdio_device->INTERRUPT_STATUS_ENABLE,
                           (uint32_t)&sdio_device->INTERRUPT_STATUS_ENABLE);
-    HAL_SDIO_DEVICE_TRACE(2, "sdio_device->INTERRUPT_STATUS2_ENABLE=0x%X@0x%X",
+    HAL_TRACE(2, "sdio_device->INTERRUPT_STATUS2_ENABLE=0x%X@0x%X",
                           (uint32_t)sdio_device->INTERRUPT_STATUS2_ENABLE,
                           (uint32_t)&sdio_device->INTERRUPT_STATUS2_ENABLE);
-    HAL_SDIO_DEVICE_TRACE(2, "sdio_device->IO_READY=0x%X@0x%X",
+    HAL_TRACE(2, "sdio_device->IO_READY=0x%X@0x%X",
                           (uint32_t)sdio_device->IO_READY,
                           (uint32_t)&sdio_device->IO_READY);
-    HAL_SDIO_DEVICE_TRACE(2, "sdio_device->CARD_OCR=0x%X@0x%X",
+    HAL_TRACE(2, "sdio_device->CARD_OCR=0x%X@0x%X",
                           (uint32_t)sdio_device->CARD_OCR,
                           (uint32_t)&sdio_device->CARD_OCR);
-    HAL_SDIO_DEVICE_TRACE(2, "sdio_device->CONTROL=0x%X@0x%X",
+    HAL_TRACE(2, "sdio_device->CONTROL=0x%X@0x%X",
                           (uint32_t)sdio_device->CONTROL,
                           (uint32_t)&sdio_device->CONTROL);
-    HAL_SDIO_DEVICE_TRACE(2, "sdio_device->CONTROL2=0x%X@0x%X",
+    HAL_TRACE(2, "sdio_device->CONTROL2=0x%X@0x%X",
                           (uint32_t)sdio_device->CONTROL2,
                           (uint32_t)&sdio_device->CONTROL2);
-    HAL_SDIO_DEVICE_TRACE(2, "%s:%d,end", __func__, __LINE__);
-    HAL_SDIO_DEVICE_TRACE(TR_ATTR_NO_TS | TR_ATTR_NO_ID, "  ");
+    HAL_TRACE(2, "%s:%d,end", __func__, __LINE__);
+    HAL_TRACE(TR_ATTR_NO_TS | TR_ATTR_NO_ID, "  ");
 }
 
 void hal_sdio_device_close(void)
@@ -726,7 +716,7 @@ void hal_sdio_device_close(void)
 enum HAL_SDIO_DEVICE_STATUS hal_sdio_device_send(const uint8_t *buf, uint16_t buf_attr)//buf_attr:buf function + buf len
 {
     if (sdio_rxtx_ctrl.status != HAL_SDIO_DEVICE_IDLE) {
-        HAL_SDIO_DEVICE_TRACE(1, "***sdio device status:%d,device is not idle", sdio_rxtx_ctrl.status);
+        HAL_TRACE(1, "***sdio device status:%d,device is not idle", sdio_rxtx_ctrl.status);
         return sdio_rxtx_ctrl.status;
     }
 
@@ -734,10 +724,10 @@ enum HAL_SDIO_DEVICE_STATUS hal_sdio_device_send(const uint8_t *buf, uint16_t bu
     sdio_rxtx_ctrl.tx_reg_addr = buf_attr;
     hal_sdio_device_gen_int_to_host(buf_attr);//Notify the host to read data from the device
 
-    HAL_SDIO_DEVICE_TRACE(1, "---Notify the host to read data:0x%X", buf_attr);
-    HAL_SDIO_DEVICE_TRACE(1, "sdio_rxtx_ctrl.txaddr=0x%X",
+    HAL_TRACE(1, "---Notify the host to read data:0x%X", buf_attr);
+    HAL_TRACE(1, "sdio_rxtx_ctrl.txaddr=0x%X",
                           (uint32_t)sdio_rxtx_ctrl.txaddr);
-    HAL_SDIO_DEVICE_TRACE(1, "sdio_rxtx_ctrl.tx_reg_addr=0x%X",
+    HAL_TRACE(1, "sdio_rxtx_ctrl.tx_reg_addr=0x%X",
                           (uint32_t)sdio_rxtx_ctrl.tx_reg_addr);
 
     return HAL_SDIO_DEVICE_IDLE;
@@ -745,7 +735,7 @@ enum HAL_SDIO_DEVICE_STATUS hal_sdio_device_send(const uint8_t *buf, uint16_t bu
 
 void hal_sdio_device_recv(uint8_t *buf, uint32_t buf_len, uint8_t buf_cnt)
 {
-    HAL_SDIO_DEVICE_TRACE(1, "%s, buf:%p, len:%d, buf_cnt:%d", __func__, buf, buf_len, buf_cnt);
+    HAL_TRACE(1, "%s, buf:%p, len:%d, buf_cnt:%d", __func__, buf, buf_len, buf_cnt);
 
     if (buf == NULL || buf_len == 0) {
         TR_ERROR(0, "rx buf is NULL. buf:%p, len:%d", buf, buf_len);

@@ -25,13 +25,13 @@
 
 static void app_wt_entry(uint8_t cmd_len, uint8_t *cmd_param)
 {
-    LOG_I("%s",__func__);
+    BTAPP_TRACE(0,"%s",__func__);
     app_walkie_talkie_init();
 }
 
 static void app_wt_exit(uint8_t cmd_len, uint8_t *cmd_param)
 {
-    LOG_I("%s",__func__);
+    BTAPP_TRACE(0,"%s",__func__);
     app_walkie_talkie_exit();
 }
 
@@ -71,7 +71,7 @@ void app_wt_uart_cmd_register(void)
 #endif
 
 #ifdef APP_TRACE_RX_ENABLE
-    TRACE(0,"%s",__func__);
+    BTAPP_TRACE(0,"%s",__func__);
     app_trace_rx_register("APP_WT", app_wt_uart_cmd_callback);
 #endif
 }

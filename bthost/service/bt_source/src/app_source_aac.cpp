@@ -50,10 +50,10 @@ static void * aac_malloc(const unsigned size)
     multi_heap_info_t info;
     heap_get_info(aac_memhandle, &info);
     if (size >= info.total_free_bytes){
-        TRACE(0, "aac_malloc failed need:%d, free_bytes:%d \n", size, info.total_free_bytes);
+        DEBUG_INFO(0, "aac_malloc failed need:%d, free_bytes:%d \n", size, info.total_free_bytes);
         return ptr;
     }
-    TRACE(0, "aac_malloc size=%u free=%u alloc=%u", size, info.total_free_bytes, info.total_allocated_bytes);
+    DEBUG_INFO(0, "aac_malloc size=%u free=%u alloc=%u", size, info.total_free_bytes, info.total_allocated_bytes);
     ptr = heap_malloc(aac_memhandle,size);
     return ptr;
 }
@@ -98,7 +98,7 @@ int aacenc_init(void)
         ///get media param from curr device
         uint8_t device_id = app_bt_source_get_streaming_a2dp();
         struct BT_SOURCE_DEVICE_T *curr_device = NULL;
-        if (device_id == BT_SOURCE_DEVICE_INVALID_ID){
+        if (device_id == BT_DEVICE_INVALID_ID){
             return false;
         }
         app_overlay_select(APP_OVERLAY_A2DP_AAC);
@@ -109,7 +109,7 @@ int aacenc_init(void)
         vbr = curr_device->base_device->vbr_support;
         bitrate = curr_device->aud_bit_rate;
         int sample_bits = curr_device->base_device->sample_bit;
-        TRACE(2,"\n@@@aacenc_init:rate=%d,ch=%d,br=%d,vbr=%d,bits=%d,%dms\n"
+        DEBUG_INFO(2,"\n@@@aacenc_init:rate=%d,ch=%d,br=%d,vbr=%d,bits=%d,%dms\n"
             ,sample_rate,channels
             ,(int)bitrate
             ,(int)vbr
@@ -117,10 +117,10 @@ int aacenc_init(void)
             ,(int)1024000/sample_rate
         );
 
-        TRACE(1,"start aacEncOpen sample_rate=%d",sample_rate);
+        DEBUG_INFO(1,"start aacEncOpen sample_rate=%d",sample_rate);
         if (source_aac_meminit() < 0)
         {
-            TRACE(0,"aac_meminit error\n");
+            DEBUG_INFO(0,"aac_meminit error\n");
             return 1;
         }
         aac_enc_para_t enc_para;
@@ -132,7 +132,7 @@ int aacenc_init(void)
         enc_para.package = AAC_PACKAGE_MCP1;
         aacEnc_handle = aac_encoder_open(aac_heap_api, enc_para);
         if (aacEnc_handle == NULL) {
-            TRACE(1,"Unable to open encoder \n");
+            DEBUG_INFO(1,"Unable to open encoder \n");
             return 1;
         }
     }
@@ -141,7 +141,7 @@ int aacenc_init(void)
 
 int aacenc_deinit(void)
 {
-    TRACE(0, "%s", __func__);
+    DEBUG_INFO(0, "%s", __func__);
     if (aacEnc_handle != NULL) {
         aac_encoder_close(&aacEnc_handle);
         aacEnc_handle = NULL;
@@ -151,7 +151,7 @@ int aacenc_deinit(void)
 
 bool a2dp_source_encode_aac_packet(a2dp_source_packet_t *source_packet)
 {
-#ifndef A2DP_ENCODER_CROSS_CORE
+#if !defined(A2DP_ENCODER_CROSS_CORE) && !defined(SMF_A2DP_SOURCE_AAC_ON)
     btif_a2dp_sbc_packet_t *packet = &(source_packet->packet);
     aacenc_init();
 
@@ -163,11 +163,13 @@ bool a2dp_source_encode_aac_packet(a2dp_source_packet_t *source_packet)
     aac_data.aac_data = (uint8_t*)aacout_buffer;
     aac_data.buffer_size =  AAC_OUT_SIZE;
     aac_data.valid_size = 0;
-    int err = aac_encoder_process_frame(aacEnc_handle, &pcm_data, &aac_data);
 
+    int err = AAC_OK;
+    err = aac_encoder_process_frame(aacEnc_handle, &pcm_data, &aac_data);
+    
     if(err != AAC_OK || aac_data.valid_size <= 0)
     {
-        TRACE(2,"aac_encoder_process_frame err %x len %d", err, aac_data.valid_size);
+        DEBUG_INFO(2,"aac_encoder_process_frame err %x len %d", err, aac_data.valid_size);
         return false;
     }
     packet->dataLen = aac_data.valid_size;
@@ -178,8 +180,10 @@ bool a2dp_source_encode_aac_packet(a2dp_source_packet_t *source_packet)
 
     source_packet->codec_type = BT_A2DP_CODEC_TYPE_MPEG2_4_AAC;
 #else //A2DP_ENCODER_CROSS_CORE
-    //TRACE(1, "%s, %d", __func__, __LINE__);
+    //DEBUG_INFO(1, "%s, %d", __func__, __LINE__);
+#ifndef SMF_A2DP_SOURCE_AAC_ON
     return a2dp_encoder_bth_fetch_encoded_data(source_packet);
+#endif
 #endif //A2DP_ENCODER_CROSS_CORE
     return true;
 }

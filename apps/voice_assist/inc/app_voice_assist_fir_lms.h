@@ -54,11 +54,14 @@ int32_t app_anc_assist_fir_lms_close(void);
 int32_t app_voice_assist_fir_lms_start_fir(void);
 int32_t app_voice_assist_fir_lms_stop_fir(void);
 
-int voice_assist_fir_lms_open(void *calib_gain);
+int voice_assist_fir_lms_open(void *share_list_buf);
 int voice_assist_fir_lms_close(void);
 int voice_assist_fir_lms_set_cfg(uint32_t ctrl, uint8_t *tgt_cfg, uint32_t ptr_len);
 
 void app_voice_assist_fir_lms_set_fir_HW_work_mode(int mode);
+
+void fir_tool_fir_anc_open(int32_t current_mode);
+void fir_tool_fir_anc_close(void);
 #ifdef __cplusplus
 }
 #endif

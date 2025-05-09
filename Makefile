@@ -273,6 +273,7 @@ NON_CLEAN_GOALS := $(filter-out $(CLEAN_GOALS),$(MAKECMDGOALS))
 endif
 
 sub-make: FORCE
+	@python $(CURDIR)/tools/change_git_filemode.py
 	@echo MAKE START: $(START_DATE_TIME)
 ifneq ($(CLEAN_GOALS),)
 ifeq ($(wildcard $(KBUILD_OUTPUT)),)
@@ -684,6 +685,10 @@ else
 all: $(IMAGE_BIN) ;
 endif
 
+ifneq ($(LTO_CFLAGS),)
+	@python $(srctree)/tools/generate_macro_for_lto_restore.py $(KBUILD_OUTPUT)
+endif
+
 ifeq ($(filter 1,$(ROM_BUILD) $(PROGRAMMER)),)
 ifeq ($(CHIP_SUBSYS),)
 ifneq ($(BTH_AS_MAIN_MCU),1)
@@ -1084,9 +1089,14 @@ endif
 # tweaks to this spot to avoid wrong language settings when running
 # make menuconfig etc.
 # Error messages still appears in the original language
+PHONY += run_python_scripts
+run_python_scripts: scripts
+ifneq ($(LTO_CFLAGS),)
+	@python $(srctree)/tools/generate_macro_for_lto.py $(srctree) $(srctree)/scripts/link/$(LDS_FILE).S
+endif
 
 PHONY += $(IMAGE-dirs)
-$(IMAGE-dirs): scripts
+$(IMAGE-dirs): run_python_scripts 
 	$(Q)$(MAKE) $(build)=$@ $(submodgoals)
 
 # clean - Delete most, but leave enough to build external modules

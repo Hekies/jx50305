@@ -1,6 +1,6 @@
 cur_dir := $(dir $(lastword $(MAKEFILE_LIST)))
 
-ALEXA_LIB_NAME := libpryon_lite-PRL1000
+GEN_LIB_NAME := libpryon_lite-PRL1000
 
 obj-y :=
 
@@ -12,7 +12,9 @@ obj-y := $(obj-y:.cpp=.o)
 obj-y := $(obj-y:.S=.o)
 
 LIB_BIN_DIR := lib/thirdparty/kws/alexa_lite
-obj-y += $(ALEXA_LIB_NAME).a
+root_dir := $(abspath $(dir $(realpath $(firstword $(MAKEFILE_LIST))))/..)
+sinclude $(root_dir)/config/lib.mk
+obj-y += $(GEN_LIB_NAME).a
 
 C_ONLY_FLAGS += -std=gnu99 -Wimplicit-function-declaration
 

@@ -88,7 +88,7 @@ extern bool bt_sco_codec_is_cvsd(void);
 static bool g_mcpp_enable = false;
 POSSIBLY_UNUSED int speech_enable_mcpp(bool en)
 {
-    TRACE(0, "%s, old:%d, new:%d", __func__, g_mcpp_enable, en);
+    AUDIOPLAYERS_TRACE(0, "%s, old:%d, new:%d", __func__, g_mcpp_enable, en);
     g_mcpp_enable = en;
     return 0;
 }
@@ -99,7 +99,7 @@ int speech_store_config(const SpeechConfig *cfg)
     if (speech_cfg) {
         memcpy(speech_cfg, cfg, sizeof(SpeechConfig));
     } else {
-        TRACE(1,"[%s] WARNING: Please phone call...", __func__);
+        AUDIOPLAYERS_TRACE(1,"[%s] WARNING: Please phone call...", __func__);
     }
 
     return 0;
@@ -316,7 +316,7 @@ int speech_deinit(void)
 
     size_t total = 0, used = 0, max_used = 0;
     speech_memory_info(&total, &used, &max_used);
-    TRACE(3,"SPEECH MALLOC MEM: total - %d, used - %d, max_used - %d.", total, used, max_used);
+    AUDIOPLAYERS_TRACE(3,"SPEECH MALLOC MEM: total - %d, used - %d, max_used - %d.", total, used, max_used);
     ASSERT(used == 0, "[%s] used != 0", __func__);
 
     return 0;
@@ -327,10 +327,10 @@ CP_TEXT_SRAM_LOC
 int sco_cp_algo(short *pcm_buf, short *ref_buf, short *fb_buf, int *_pcm_len, sco_status_t *status)
 {
 #if defined(SCO_TRACE_CP_ACCEL)
-    TRACE(1,"[%s] ...", __func__);
+    AUDIOPLAYERS_TRACE(1,"[%s] ...", __func__);
 #endif
 
-    //TRACE("[%s] cp vad = %d", __FUNCTION__, status->vad);
+    //AUDIOPLAYERS_TRACE(0,"[%s] cp vad = %d", __FUNCTION__, status->vad);
 
     return 0;
 }

@@ -32,37 +32,29 @@ obj_c += $(patsubst $(cur_dir)%,%,$(wildcard $(cur_dir)dec_src/lhdc_v5_dec/*.c))
 obj_c += $(patsubst $(cur_dir)%,%,$(wildcard $(cur_dir)*.c))
 obj_cpp := $(patsubst $(cur_dir)%,%,$(wildcard $(cur_dir)*.cpp))
 
-
-ifneq (,$(findstring best2200_,$(T)))
-PLATFORM_NAME := BEST2200
-DEF := -DPLAT_BES  -DFLASH_SIZE=$(FLASH_SIZE) $(auth_type) $(demo_flg)
-else ifneq (,$(findstring best2300p_,$(T)))
-PLATFORM_NAME := BEST2300P
-DEF := -DPLAT_BES  -march="armv7e-m" -DFLASH_SIZE=$(FLASH_SIZE) $(auth_type) $(demo_flg) ${codec_type}
-else ifneq (,$(findstring best2500p_,$(T)))
-PLATFORM_NAME := BEST2500P
-DEF := -Wno-implicit-fallthrough -Wno-unused-function -Wno-unused-variable -Wno-maybe-uninitialized -DPLAT_BES -DFLASH_SIZE=$(FLASH_SIZE) $(auth_type) $(demo_flg) ${codec_type}
-else ifneq (,$(findstring best2500i_,$(T)))
-PLATFORM_NAME := BEST2500I
-DEF := -Wno-implicit-fallthrough -Wno-unused-function -Wno-unused-variable -DPLAT_BES -DFLASH_SIZE=$(FLASH_SIZE) $(auth_type) $(demo_flg) ${codec_type}
-else ifneq (,$(findstring best2300_,$(T)))
-PLATFORM_NAME := BEST2300
-DEF := -DPLAT_BES -DFLASH_SIZE=$(FLASH_SIZE) $(auth_type) $(demo_flg)
-else ifneq (,$(findstring best2300a_,$(T)))
-PLATFORM_NAME := BEST2300A
-DEF := -DPLAT_BES -DFLASH_SIZE=$(FLASH_SIZE) $(auth_type) $(demo_flg)
+ifneq (,$(findstring dsp_, $(T)))
+PLATFORM_NAME := m55
+else
+PLATFORM_NAME := m33
 endif
+
+$(warning $(PLATFORM_NAME))
+ifeq ($(PLATFORM_NAME), m33)
+ifneq (,$(findstring 1502, $(CHIP)))
+LHDC_LIB_NAME := BEST2800_libLHDC_V5_5_4_6_SAVI_DEMO
+else
+LHDC_LIB_NAME := BEST2700P_libLHDC_V5_5_0_11_SAVI_KEYPRO_UUID
+endif
+else ifeq ($(PLATFORM_NAME), m55)
+LHDC_LIB_NAME := DSP_M55_libLHDC_V5_5_0_11_SAVI_KEYPRO_UUID
+
+endif
+
 
 ## Add Platform flag
 DEF += -D$(PLATFORM_NAME)
 ## Modify Version number to a string for library name use.
 VERSION_STRING := $(subst .,_,$(VERSION_NUM))
-
-ifneq ($(PLATFORM_NAME),)
-LHDC_LIB_NAME := $(PLATFORM_NAME)_$(SV_LIB_NAME)_$(VERSION_STRING)_$(CORP_NAME)_KEYPRO_UUID
-else
-LHDC_LIB_NAME := BEST2500P_libLHDC_V5_5_2_0_SAVI_KEYPRO_UUID
-endif
 
 $(LHDC_LIB_NAME)-y := $(obj_c:.c=.o) $(obj_s:.S=.o) $(obj_cpp:.cpp=.o)
 
@@ -74,25 +66,24 @@ ccflags-y += -lc -O3 -Wchar-subscripts $(DEF)
 ccflags-y +=  -DLHDC_V5_DEC_MODEL
 
 subdir-ccflags-y += \
-	-Iservices/tws/inc \
-	-Iutils/heap \
-	-Iutils/cqueue \
-	-Iapps/audioplayers \
-	-Iservices/bt_app \
-	-Iplatform \
-	-Iplatform/hal \
+    -Iservices/tws/inc \
+    -Iutils/heap \
+    -Iutils/cqueue \
+    -Iapps/audioplayers \
+    -Iservices/bt_app \
+    -Iplatform \
+    -Iplatform/hal \
     -Ithirdparty/audio_codec_lib/liblhdcv5-dec/dec_src \
-	-Ithirdparty/audio_codec_lib/liblhdcv5-dec \
-	-Iservices/ble_stack/ke/api \
-	-Iservices/ble_stack/ble_ip \
-	$(BT_PROFILES_INCLUDES) \
-	-Iservices/nvrecord \
-	-Iservices/bt_if/inc \
-	-Iservices/bt_if_enhanced/inc \
-	-Iconfig \
-	-Iinclude/cmsis_dsp \
-	-Iservices/ble_stack/hl/api
+    -Ithirdparty/audio_codec_lib/liblhdcv5-dec \
+    -Iservices/ble_stack/ke/api \
+    -Iservices/ble_stack/ble_ip \
+    $(BT_PROFILES_INCLUDES) \
+    -Iservices/nvrecord \
+    -Iservices/bt_if/inc \
+    -Iservices/bt_if_enhanced/inc \
+    -Iconfig \
+    -Iinclude/cmsis_dsp \
+    -Iservices/ble_stack/hl/api
 
 subdir-ccflags-y += -Ithirdparty/audio_codec_lib/liblhdcv5-dec/dec_src/lhdc_v5_dec
 subdir-ccflags-y += -Ithirdparty/audio_codec_lib/liblhdcv5-dec/inc
-

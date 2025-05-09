@@ -37,7 +37,7 @@ int32_t assist_ai_voice_kws_open(struct AF_STREAM_CONFIG_T *stream_cfg)
     ASSERT(stream_cfg->bits == AUD_BITS_16, "[%s] bits(%d) is invalid", __func__, stream_cfg->bits);
     ASSERT(stream_cfg->channel_num == AUD_CHANNEL_NUM_1, "[%s] ch(%d) is invalid", __func__, stream_cfg->channel_num);
 
-    TRACE(0, "[%s] KWS open stream: fs: %d, ch: %d, bits: %d, size: %d", __func__,
+    VOICE_ASSIST_TRACE(0, "[%s] KWS open stream: fs: %d, ch: %d, bits: %d, size: %d", __func__,
         stream_cfg->sample_rate,
         stream_cfg->channel_num,
         stream_cfg->bits,
@@ -53,7 +53,7 @@ int32_t assist_ai_voice_kws_open(struct AF_STREAM_CONFIG_T *stream_cfg)
 
 int32_t assist_ai_voice_kws_close(void)
 {
-    TRACE(0, "[%s] KWS close stream", __func__);
+    VOICE_ASSIST_TRACE(0, "[%s] KWS close stream", __func__);
 
     app_anc_assist_close(ANC_ASSIST_USER_KWS);
     g_stream_buf_ptr = NULL;
@@ -76,7 +76,7 @@ int32_t assist_ai_voice_kws_close(void)
 
 static int32_t _assist_ai_voice_kws_callback(void *buf, uint32_t len, void *other)
 {
-    // TRACE(0, "[%s] len = %d", __func__, len);
+    // VOICE_ASSIST_TRACE(0, "[%s] len = %d", __func__, len);
 
     if ((g_stream_handler == NULL) || (g_stream_buf_ptr == NULL)) {
         return 1;
@@ -90,7 +90,7 @@ static int32_t _assist_ai_voice_kws_callback(void *buf, uint32_t len, void *othe
     }
     g_stream_handler((uint8_t *)out_pcm_buf, len * sizeof(int16_t));
 
-    // TRACE(0, "[%s] Max: %d", __func__, (uint32_t)_get_max_pcm_val(out_pcm_buf, len));
+    // VOICE_ASSIST_TRACE(0, "[%s] Max: %d", __func__, (uint32_t)_get_max_pcm_val(out_pcm_buf, len));
 
     return 0;
 }

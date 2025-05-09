@@ -4,7 +4,7 @@
 #include "stdlib.h"
 #include <string.h>
 #include "hal_trace.h"
-#include "crc32_c.h"
+#include "crc_c.h"
 #include "hal_norflash.h"
 #include "pmu.h"
 #include "cmsis.h"
@@ -132,7 +132,7 @@ static void pc_usb_cmd_set (struct USB_AUDIO_VENDOR_MSG_T* msg)
 	}
 
     s_cur_cmd = cmd_id;
-    //TRACE(3,"%s: cmd[%s], id[%d]", __func__, s_pc_cmd_lst[cmd_id], s_cur_cmd);
+    //ANC_USB_TRACE(3,"%s: cmd[%s], id[%d]", __func__, s_pc_cmd_lst[cmd_id], s_cur_cmd);
     msg->data += strlen((char*)s_pc_cmd_lst[cmd_id]);
 #ifdef USB_ANC_MC_EQ_TUNING
     msg->length -=strlen((char*)s_pc_cmd_lst[cmd_id]);
@@ -147,14 +147,14 @@ static void pc_usb_cmd_set (struct USB_AUDIO_VENDOR_MSG_T* msg)
 
 #ifdef USB_ANC_MC_EQ_TUNING
 	case PC_TOOL_CMD_ANC_MC_EQ_TUNING:
-        //TRACE(1,"recev len:%d",msg->length);
+        //ANC_USB_TRACE(1,"recev len:%d",msg->length);
         /*
-      	       TRACE(0,"***********recev test*************");
+      	       ANC_USB_TRACE(0,"***********recev test*************");
                for(int i=0;i<msg->length;i++)
                {
-                     TRACE(2,"msg->data[%d]:0x%x",i,msg->data[i]);
+                     ANC_USB_TRACE(2,"msg->data[%d]:0x%x",i,msg->data[i]);
                }
-               TRACE(0,"***********recev test*************");
+               ANC_USB_TRACE(0,"***********recev test*************");
                */
                anc_cmd_receve_process(msg->data,msg->length);
 		break;
@@ -166,7 +166,7 @@ static void pc_usb_cmd_set (struct USB_AUDIO_VENDOR_MSG_T* msg)
 
 static void pc_usb_cmd_exec (struct USB_AUDIO_VENDOR_MSG_T* msg)
 {
-    //TRACE(2,"%s: cmd[%d]", __func__, s_cur_cmd);
+    //ANC_USB_TRACE(2,"%s: cmd[%d]", __func__, s_cur_cmd);
     static const char* s_str_ret1 = "1";
 #ifdef USB_EQ_TUNING
     static const char* s_str_ret0 = "0";
@@ -185,7 +185,7 @@ static void pc_usb_cmd_exec (struct USB_AUDIO_VENDOR_MSG_T* msg)
 			break;
 
         case PC_TOOL_CMD_SYS_REBOOT:
-            //TRACE(0,"-> cmd_exec: reboot.....");
+            //ANC_USB_TRACE(0,"-> cmd_exec: reboot.....");
             hal_sys_timer_delay(MS_TO_TICKS(500));
             pmu_reboot();
             break;
@@ -229,14 +229,14 @@ static void pc_usb_cmd_exec (struct USB_AUDIO_VENDOR_MSG_T* msg)
 #ifdef USB_ANC_MC_EQ_TUNING
 	case PC_TOOL_CMD_ANC_MC_EQ_TUNING:
                anc_cmd_send_process(&msg->data, &msg->length);
-               TRACE(1,"sned len:%d",msg->length);
+               ANC_USB_TRACE(1,"sned len:%d",msg->length);
 
-/*      	       TRACE(0,"***********send test*************");
+/*      	       ANC_USB_TRACE(0,"***********send test*************");
                for(int i=0;i<msg->length;i++)
                {
-                    TRACE(2,"msg->data[%d]:0x%x",i,msg->data[i]);
+                    ANC_USB_TRACE(2,"msg->data[%d]:0x%x",i,msg->data[i]);
                }
-               TRACE(0,"***********send test*************");
+               ANC_USB_TRACE(0,"***********send test*************");
                */
                break;
 #endif

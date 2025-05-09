@@ -557,7 +557,7 @@ static src_event_handler_t src_event_cb =
 
 static bool aob_bis_src_cfg_info_cb_func(app_bap_bc_src_cfg_info_t *info)
 {
-    TRACE(1, "aob src cfg init info");
+    DEBUG_INFO(1, "aob src cfg init info");
     info->nb_streams = APP_BAP_DFT_BC_SRC_NB_STREAMS;
     info->nb_subgroups = APP_BAP_DFT_BC_SRC_NB_SUBGRPS;
     info->sdu_intv_us = APP_BAP_DFT_BC_SRC_SDU_INTV_US;
@@ -1051,7 +1051,7 @@ void aob_bis_sink_stop(void)
         app_bap_bc_scan_stop();
     }
 
-    aob_bis_sink_env.ble_bis_select_bf = 0;
+//    aob_bis_sink_env.ble_bis_select_bf = 0;
 }
 
 void aob_bis_restart_deleg_bis_sink(void)
@@ -1507,7 +1507,7 @@ static void aob_bis_sink_enabled_cb(uint8_t grp_lid)
         nb_ase = aob_media_get_curr_streaming_ase_lid_list(con_lid, ase_lid_list);
         for (int idx = 0; idx < nb_ase; idx++)
         {
-            TRACE(2, "stop cis before bis start, ase_lid = %d", ase_lid_list[idx]);
+            DEBUG_INFO(2, "stop cis before bis start, ase_lid = %d", ase_lid_list[idx]);
             aob_media_disable_stream(ase_lid_list[idx]);
         }
     }
@@ -1717,7 +1717,10 @@ static void aob_bis_scan_state_scanning_cb(void)
 
 static void aob_bis_scan_state_synchronizing_cb(uint16_t status)
 {
-    LOG_I("%s scan_state_synchronizing status =%d", __func__, status);
+    if (status)
+    {
+        LOG_I("scan_state_synchronizing status:0x%x", status);
+    }
 }
 
 static void aob_bis_scan_state_synchronized_cb(void)

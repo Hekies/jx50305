@@ -13,10 +13,6 @@
  * trademark and other intellectual property rights.
  *
  ****************************************************************************/
-/***
- * besbt_cfg.h
- */
-
 #ifndef __BESUX_CFG_H__
 #define __BESUX_CFG_H__
 #include <stdbool.h>
@@ -70,14 +66,6 @@ struct btservice_cfg_t{
     bool ux_hf_siri_support;
 };
 
-#ifndef BT_HFP_SUPPORT
-#define BTIF_HF_CALL_SETUP_NONE   0
-typedef uint8_t bt_hfp_chan_state_t;
-typedef uint8_t hfp_sco_codec_t;
-typedef uint8_t ibrt_hfp_status_t;
-typedef uint8_t btif_hf_channel_t;
-#endif
-
 #ifndef BISTO_ENABLED
 #define  GSOUND_CHANNEL_CONTROL   0
 #define  GSOUND_CHANNEL_AUDIO     1
@@ -127,13 +115,13 @@ void btservice_receive_peer_sco_codec_info(const void* remote, uint8_t codec);
 int btservice_hfp_ibrt_service_connected_mock(uint8_t device_id);
 
 void btservice_hfp_update_local_volume(int id, uint8_t localVol);
-
+#ifdef IBRT
 int btservice_sync_get_hfp_status(uint8_t device_id,ibrt_hfp_status_t *hfp_status);
 
 int btservice_sync_set_hfp_status(uint8_t device_id,ibrt_hfp_status_t *hfp_status);
 
 int btservice_sync_set_hfp_status(uint8_t device_id,ibrt_hfp_status_t *hfp_status);
-
+#endif
 uint32_t btservice_hfp_profile_save_ctx(const bt_bdaddr_t *remote, uint8_t *buf, uint32_t buf_len);
 
 /**
@@ -161,9 +149,9 @@ uint32_t btservice_hid_profile_restore_ctx(bt_bdaddr_t *bdaddr_p, uint8_t *buf, 
 
 uint32_t btservice_restore_hid_app_ctx(bt_bdaddr_t *bdaddr_p, uint8_t *buf, uint32_t buf_len);
 
-bt_status_t btservice_hid_profile_connect(const bt_bdaddr_t *remote, int capture);
+bt_status_t btservice_hid_device_profile_connect(const bt_bdaddr_t *remote, int capture);
 
-bt_status_t btservice_hid_profile_disconnect(const bt_bdaddr_t *remote);
+bt_status_t btservice_hid_device_profile_disconnect(const bt_bdaddr_t *remote);
 
 /**
  * bt dip to ux
@@ -195,10 +183,6 @@ void btservice_ota_send_role_switch_complete(void);
  * other app to ux
  */
 
-bool btservice_custom_stop_ibrt_ongoing(void);
-
-void btservice_custom_all_safe_disconnect(void);
-
 void btservice_gma_secret_key_send(void);
 
 bool btservice_bixby_hotword_detect_value_get(void);
@@ -224,8 +208,6 @@ void btservice_ai_tws_role_switch_prepare_done(void);
 
 void btservice_ai_if_mobile_connect_handle(void *addr);
 
-void btservice_ai_tws_gsound_sync_init(void);
-
 void btservice_ai_tws_role_switch_complete(void);
 
 void btservice_ai_tws_sync_init(void);
@@ -235,8 +217,6 @@ uint8_t btservice_ai_tws_get_local_role(void);
 void btservice_tws_update_roleswitch_initiator(uint8_t role);
 
 bool btservice_tws_request_roleswitch(void);
-
-void btservice_gsound_set_ble_connect_state(uint8_t chnl, bool state);
 
 void btservice_gsound_on_bt_link_disconnected(uint8_t *addr);
 

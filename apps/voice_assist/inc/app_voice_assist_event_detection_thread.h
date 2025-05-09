@@ -25,7 +25,21 @@ extern "C" {
 #endif
 
 #define EVENT_DETECTION_MAILBOX_MAX (10)
-#define HEAP_BUFF_EVENT_SIZE (34 * 1024 * FIR_CHANNEL_NUM)
+// #define HEAP_BUFF_EVENT_SIZE (34 * 1024 * FIR_CHANNEL_NUM)
+
+#if (FIR_CHANNEL_NUM == 2)
+#if defined(VOICE_ASSIST_FF_FIR_LMS_M55)
+#define HEAP_BUFF_EVENT_SIZE (49 * 1024)
+#else
+#define HEAP_BUFF_EVENT_SIZE (49 * 1024)
+#endif
+#else
+#if defined(VOICE_ASSIST_FF_FIR_LMS_M55)
+#define HEAP_BUFF_EVENT_SIZE (33 * 1024)
+#else
+#define HEAP_BUFF_EVENT_SIZE (29 * 1024)
+#endif
+#endif
 
 typedef enum {
    EVENT_DETECTION_CLOSE = 0,

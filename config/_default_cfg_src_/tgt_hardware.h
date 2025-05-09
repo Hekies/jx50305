@@ -43,7 +43,12 @@ extern "C" {
 #define CFG_HW_GPIOKEY_NUM (0)
 
 // audio codec
-#define CFG_HW_AUD_INPUT_PATH_NUM           3
+#define CFG_HW_AUD_INPUT_PATH_NUM           4
+
+#ifndef CFG_ADC_DC_CALIB_MIC_DEV
+#define CFG_ADC_DC_CALIB_MIC_DEV            (AUD_CHANNEL_MAP_CH0)
+#define CFG_ADC_DC_CALIB_CH_NUM             (AUD_CHANNEL_NUM_1)
+#endif
 
 #define CFG_HW_AUD_SIDETONE_MIC_DEV         (AUD_CHANNEL_MAP_CH0)
 #define CFG_HW_AUD_SIDETONE_GAIN_DBVAL      (-20)

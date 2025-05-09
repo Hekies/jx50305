@@ -39,12 +39,13 @@
 #include "bt_drv_interface.h"
 
 #include "app_tws_ibrt.h"
-
+#include "bts_core_if.h"
+#include "bts_tws_if.h"
 #include "gaf_stream_dbg.h"
 
 void gaf_media_prepare_playback_trigger(uint8_t trigger_channel)
 {
-    LOG_D("%s start", __func__);
+    LEA_PLAYER_TRACE(0,"%s start", __func__);
     uint8_t adma_ch = HAL_DMA_CHAN_NONE;
     uint32_t dma_base;
     af_stream_dma_tc_irq_enable(AUD_STREAM_ID_0, AUD_STREAM_PLAYBACK);
@@ -56,18 +57,18 @@ void gaf_media_prepare_playback_trigger(uint8_t trigger_channel)
     }
     else
     {
-        LOG_I("error adma_ch HAL_DMA_CHAN_NONE %d", adma_ch);
+        LEA_PLAYER_TRACE(0,"error adma_ch HAL_DMA_CHAN_NONE %d", adma_ch);
     }
 
     btdrv_syn_clr_trigger(trigger_channel);
     af_codec_sync_config(AUD_STREAM_PLAYBACK, AF_CODEC_SYNC_TYPE_BT, false);
     af_codec_sync_config(AUD_STREAM_PLAYBACK, AF_CODEC_SYNC_TYPE_BT, true);
-    LOG_D("%s end", __func__);
+    LEA_PLAYER_TRACE(0,"%s end", __func__);
 }
 
 void gaf_media_prepare_capture_trigger(uint8_t trigger_channel)
 {
-    LOG_D("%s start", __func__);
+    LEA_PLAYER_TRACE(0,"%s start", __func__);
     uint8_t adma_ch = 0;
     uint32_t dma_base;
     btdrv_syn_clr_trigger(trigger_channel);
@@ -82,7 +83,7 @@ void gaf_media_prepare_capture_trigger(uint8_t trigger_channel)
 
     af_codec_sync_config(AUD_STREAM_CAPTURE, AF_CODEC_SYNC_TYPE_BT, false);
     af_codec_sync_config(AUD_STREAM_CAPTURE, AF_CODEC_SYNC_TYPE_BT, true);
-    LOG_D("%s end", __func__);
+    LEA_PLAYER_TRACE(0,"%s end", __func__);
 }
 
 uint32_t gaf_media_sync_get_curr_time(void)   //uinit -- us
@@ -92,9 +93,7 @@ uint32_t gaf_media_sync_get_curr_time(void)   //uinit -- us
 
 uint32_t gaf_media_sync_get_curr_bt_clk_in_us(void)   //uinit -- us
 {
-    ibrt_ctrl_t *p_ibrt_ctrl = app_tws_ibrt_get_bt_ctrl_ctx();
-    uint32_t curr_ticks = 0;
-    curr_ticks = bt_syn_get_curr_ticks(p_ibrt_ctrl->tws_conhandle);
+    uint32_t curr_ticks = bt_syn_get_curr_ticks(bts_tws_if_get_tws_acl_handle());
     return BTCLKS_TO_US(curr_ticks);
 }
 

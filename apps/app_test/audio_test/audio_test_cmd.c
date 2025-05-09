@@ -47,14 +47,14 @@ extern void app_debug_tool_printf(const char *fmt, ...);
 
 static void audio_test_anc_switch(const char *cmd)
 {
-    AUDIO_TEST_LOG_I("[%s] cmd len: %d", __func__, strlen(cmd) - 2);
+    APP_TEST_TRACE(0,"[%s] cmd len: %d", __func__, strlen(cmd) - 2);
 
 #if defined(ANC_APP)
     if (strlen(cmd) > 2) {
         uint32_t mode = 0;
         sscanf(cmd, "%d", &mode);
 
-        AUDIO_TEST_LOG_I("[%s] mode: %d", __func__, mode);
+        APP_TEST_TRACE(0,"[%s] mode: %d", __func__, mode);
         ASSERT(mode < APP_ANC_MODE_QTY, "[%s] mode is invalid: %d", __func__, mode);
         app_anc_switch(mode);
     } else {
@@ -91,7 +91,7 @@ static void audio_test_virtual_surround_off(const char *cmd){
 
 static void audio_test_anc_gain_switch(const char *cmd)
 {
-    AUDIO_TEST_LOG_I("[%s] ...", __func__);
+    APP_TEST_TRACE(0,"[%s] ...", __func__);
 
 #if defined(ANC_APP)
     static bool flag = false;
@@ -108,7 +108,7 @@ static void audio_test_anc_gain_switch(const char *cmd)
 extern int32_t audio_test_stream(void);
 static void audio_test_stream_switch(const char *cmd)
 {
-    AUDIO_TEST_LOG_I("[%s] ...", __func__);
+    APP_TEST_TRACE(0,"[%s] ...", __func__);
 
 #if defined(AUDIO_TEST_STREAM)
     audio_test_stream();
@@ -117,7 +117,7 @@ static void audio_test_stream_switch(const char *cmd)
 
 static void audio_test_karaoke_switch(const char *cmd)
 {
-    AUDIO_TEST_LOG_I("[%s] ...", __func__);
+    APP_TEST_TRACE(0,"[%s] ...", __func__);
 
 #ifdef A2DP_KARAOKE
     static bool stream_status = true;
@@ -129,13 +129,13 @@ static void audio_test_karaoke_switch(const char *cmd)
 
 static void audio_test_switch_app_mcpp(const char *cmd)
 {
-    AUDIO_TEST_LOG_I("[%s] %s", __func__, cmd);
+    APP_TEST_TRACE(0,"[%s] %s", __func__, cmd);
 
 #ifdef APP_MCPP_CLI
     extern int32_t audio_test_app_mcpp(const char *cmd);
     audio_test_app_mcpp(cmd);
 #else
-    AUDIO_TEST_LOG_I("please define APP_MCPP_CLI first!!!");
+    APP_TEST_TRACE(0,"please define APP_MCPP_CLI first!!!");
 #endif
 }
 
@@ -144,7 +144,7 @@ static void audio_test_switch_app_mcpp(const char *cmd)
 #endif
 static void audio_test_anc_assist_switch(const char *cmd)
 {
-    AUDIO_TEST_LOG_I("[%s] ...", __func__);
+    APP_TEST_TRACE(0,"[%s] ...", __func__);
 #if defined(ANC_ASSIST_ENABLED)
     static bool flag = true;
     if (flag) {
@@ -159,7 +159,7 @@ static void audio_test_anc_assist_switch(const char *cmd)
 
 static void audio_test_assist_noise_switch(const char *cmd)
 {
-    AUDIO_TEST_LOG_I("[%s] ...", __func__);
+    APP_TEST_TRACE(0,"[%s] ...", __func__);
 #if defined(ANC_ASSIST_ENABLED) && defined(VOICE_ASSIST_NOISE)
     static bool flag = true;
     if (flag) {
@@ -174,7 +174,7 @@ static void audio_test_assist_noise_switch(const char *cmd)
 
 static void audio_test_assist_noise_classify_switch(const char *cmd)
 {
-    AUDIO_TEST_LOG_I("[%s] ...", __func__);
+    APP_TEST_TRACE(0,"[%s] ...", __func__);
 #if defined(ANC_ASSIST_ENABLED) && defined(VOICE_ASSIST_NOISE_CLASSIFY)
     static bool flag = true;
     if (flag) {
@@ -194,7 +194,7 @@ static void audio_test_assist_noise_classify_switch(const char *cmd)
 
 static void audio_test_kws_switch(const char *cmd)
 {
-    AUDIO_TEST_LOG_I("[%s] ...", __func__);
+    APP_TEST_TRACE(0,"[%s] ...", __func__);
 #if defined(ANC_ASSIST_ENABLED)
 
     struct AF_STREAM_CONFIG_T kws_stream_cfg;
@@ -207,7 +207,7 @@ static void audio_test_kws_switch(const char *cmd)
     kws_stream_cfg.handler        = NULL;
     kws_stream_cfg.data_ptr       = NULL;
     kws_stream_cfg.data_size      = 0;
-    TRACE(0,"111");
+    APP_TEST_TRACE(0,"111");
     static bool flag = true;
     if (flag) {
         // FIXME: Create a stream_cfg
@@ -226,7 +226,7 @@ int32_t app_voice_assist_wd_close(void);
 #endif
 static void audio_test_wd_switch(const char *cmd)
 {
-    AUDIO_TEST_LOG_I("[%s] ...", __func__);
+    APP_TEST_TRACE(0,"[%s] ...", __func__);
 #if defined(ANC_ASSIST_ENABLED)
     static bool flag = true;
     if (flag) {
@@ -239,17 +239,26 @@ static void audio_test_wd_switch(const char *cmd)
 #endif
 }
 
-#if defined(ANC_ASSIST_ENABLED)
-int32_t app_voice_assist_optimal_tf_anc_open(void);
+#if defined(ANC_APP)
+#include "app_voice_assist_optimal_tf.h"
+int32_t app_voice_assist_optimal_tf_anc_open(int32_t mode);
 int32_t app_voice_assist_optimal_tf_anc_close(void);
 #endif
 
 static void audio_test_optimal_tf_switch(const char *cmd)
 {
-    AUDIO_TEST_LOG_I("[%s] ...", __func__);
-#if defined(ANC_ASSIST_ENABLED)
-    app_voice_assist_optimal_tf_anc_open();
+    APP_TEST_TRACE(0,"[%s] ...", __func__);
+
+#if defined(ANC_APP)
+    uint32_t mode = 0;
+    sscanf(cmd, "%d", &mode);
+
+    APP_TEST_TRACE(0,"[%s] mode: %d", __func__, mode);
+    ASSERT(mode < APP_ANC_MODE_QTY, "[%s] mode is invalid: %d", __func__, mode);
+
+    app_voice_assist_optimal_tf_anc_open(mode);
 #endif
+
 }
 
 #if defined(SPEECH_BONE_SENSOR)
@@ -257,7 +266,7 @@ static void audio_test_optimal_tf_switch(const char *cmd)
 #endif
 static void audio_test_bone_sensor_switch(const char *cmd)
 {
-    AUDIO_TEST_LOG_I("[%s] ...", __func__);
+    APP_TEST_TRACE(0,"[%s] ...", __func__);
 #if defined(SPEECH_BONE_SENSOR)
     static bool flag = true;
     if (flag) {
@@ -274,13 +283,13 @@ static void audio_test_bone_sensor_switch(const char *cmd)
 
 static void audio_test_prompt_switch(const char *cmd)
 {
-    AUDIO_TEST_LOG_I("[%s] ...", __func__);
+    APP_TEST_TRACE(0,"[%s] ...", __func__);
 #if 1//defined(ANC_ASSIST_ENABLED)
     int prompt_buf[6] = {14, 15, 16, 17, 18, 19};
     static int prompt_cnt = 0;
 
     AUD_ID_ENUM id_tmp = (AUD_ID_ENUM)prompt_buf[prompt_cnt];
-    TRACE(1,"[%s],id = 0x%x",__func__,(int)id_tmp);
+    APP_TEST_TRACE(1,"[%s],id = 0x%x",__func__,(int)id_tmp);
     media_PlayAudio(id_tmp, 0);
 
     prompt_cnt++;
@@ -298,7 +307,7 @@ int32_t app_voice_assist_pnc_adapt_anc_close(void);
 
 static void audio_test_pnc_adapt_switch(const char *cmd)
 {
-    AUDIO_TEST_LOG_I("[%s] ...", __func__);
+    APP_TEST_TRACE(0,"[%s] ...", __func__);
 #if defined(ANC_ASSIST_ENABLED)
     static bool flag = false;
     if (flag == false) {
@@ -311,15 +320,10 @@ static void audio_test_pnc_adapt_switch(const char *cmd)
 #endif
 }
 
-#if defined(ANC_ASSIST_ENABLED)
-int32_t app_voice_assist_optimal_tf_anc_open(void);
-int32_t app_voice_assist_optimal_tf_anc_close(void);
-#endif
-
 extern void switch_virtual_filt(uint32_t index);
 static void audio_test_lms_vir(const char *cmd)
 {
-    AUDIO_TEST_LOG_I("[%s] ...", __func__);
+    APP_TEST_TRACE(0,"[%s] ...", __func__);
     uint32_t ch = 0;
     sscanf(cmd, "%d", &ch);
 #ifdef VOICE_ASSIST_FF_FIR_LMS
@@ -332,12 +336,12 @@ static void audio_test_lms_vir(const char *cmd)
 #endif
 static void audio_test_fir(const char *cmd)
 {
-    AUDIO_TEST_LOG_I("[%s] ...", __func__);
+    APP_TEST_TRACE(0,"[%s] ...", __func__);
 #ifdef VOICE_ASSIST_FF_FIR_LMS
     uint32_t mode = 0;
     sscanf(cmd, "%d", &mode);
 
-    AUDIO_TEST_LOG_I("[%s] mode: %d", __func__, mode);
+    APP_TEST_TRACE(0,"[%s] mode: %d", __func__, mode);
     ASSERT(mode < APP_ANC_MODE_QTY, "[%s] mode is invalid: %d", __func__, mode);
 
     app_voice_assist_fir_lms_switch(mode);
@@ -349,7 +353,7 @@ static void audio_test_fir(const char *cmd)
 #endif
 static void audio_test_ada_iir(const char *cmd)
 {
-    AUDIO_TEST_LOG_I("[%s] ...", __func__);
+    APP_TEST_TRACE(0,"[%s] ...", __func__);
 #ifdef VOICE_ASSIST_ADA_IIR
     static int cnt = 0;
     switch (cnt)
@@ -370,7 +374,7 @@ static void audio_test_ada_iir(const char *cmd)
 extern void set_fir_lms_step(uint32_t step);
 static void audio_test_set_lms_step(const char *cmd)
 {
-    AUDIO_TEST_LOG_I("[%s] ...", __func__);
+    APP_TEST_TRACE(0,"[%s] ...", __func__);
     uint32_t ch = 0;
     sscanf(cmd, "%d", &ch);
 #ifdef VOICE_ASSIST_FF_FIR_LMS
@@ -381,35 +385,35 @@ static void audio_test_set_lms_step(const char *cmd)
 extern int32_t bt_sco_chain_bypass_tx_algo(uint32_t sel_ch);
 static void audio_test_bypass_tx_algo(const char *cmd)
 {
-    AUDIO_TEST_LOG_I("[%s] %s", __func__, cmd);
+    APP_TEST_TRACE(0,"[%s] %s", __func__, cmd);
 
     uint32_t ch = 0;
     sscanf(cmd, "ch=%d", &ch);
 
-    AUDIO_TEST_LOG_I("[%s] ch: %d", __func__, ch);
+    APP_TEST_TRACE(0,"[%s] ch: %d", __func__, ch);
     bt_sco_chain_bypass_tx_algo(ch);
 }
 
 static void audio_test_input_param(const char *cmd)
 {
-    AUDIO_TEST_LOG_I("[%s] %s", __func__, cmd);
+    APP_TEST_TRACE(0,"[%s] %s", __func__, cmd);
 
     int32_t val1 = 0;
     int32_t val2 = 0;
     sscanf(cmd, "val1=%d val2=%d", &val1, &val2);
 
-    AUDIO_TEST_LOG_I("[%s] val1: %d, val2: %d", __func__, val1, val2);
+    APP_TEST_TRACE(0,"[%s] val1: %d, val2: %d", __func__, val1, val2);
 }
 
 static void audio_test_call_algo_cfg(const char *cmd)
 {
-    AUDIO_TEST_LOG_I("[%s] %s", __func__, cmd);
+    APP_TEST_TRACE(0,"[%s] %s", __func__, cmd);
 
 }
 
 static void audio_test_hifi(const char *cmd)
 {
-    AUDIO_TEST_LOG_I("[%s] %s", __func__, cmd);
+    APP_TEST_TRACE(0,"[%s] %s", __func__, cmd);
 
 #if defined(AUDIO_TEST_HIFI)
     extern int32_t audio_test_hifi_tx_data(void);
@@ -423,27 +427,27 @@ extern int switch_cfg(void);
 
 static void audio_test_dynamic_boost(const char *cmd)
 {
-    AUDIO_TEST_LOG_I("[%s] ...", __func__);
+    APP_TEST_TRACE(0,"[%s] ...", __func__);
 
 #ifdef __AUDIO_DYNAMIC_BOOST__
     switch_cfg();
 #endif
 }
 
-extern void audio_virtual_bass_switch(int val);
+extern void audio_virtual_bass_switch(bool onoff);
 static void audio_test_virtual_bass_switch(const char *cmd)
 {
 #ifdef AUDIO_BASS_ENHANCER
     if (!strcmp(cmd, "on")) {
         audio_virtual_bass_switch(1);
-        AUDIO_TEST_LOG_I("[%s]:open", __FUNCTION__);
+        APP_TEST_TRACE(0,"[%s]:open", __FUNCTION__);
     } else if (!strcmp(cmd, "off")) {
         audio_virtual_bass_switch(0);
-        AUDIO_TEST_LOG_I("[%s]:close", __FUNCTION__);
+        APP_TEST_TRACE(0,"[%s]:close", __FUNCTION__);
     } else {
-        AUDIO_TEST_LOG_I("invalid cmd: %s", cmd);
-        AUDIO_TEST_LOG_I("cmd usage: audio_test:virtual_bass on");
-        AUDIO_TEST_LOG_I("cmd usage: audio_test:virtual_bass off");
+        APP_TEST_TRACE(0,"invalid cmd: %s", cmd);
+        APP_TEST_TRACE(0,"cmd usage: audio_test:virtual_bass on");
+        APP_TEST_TRACE(0,"cmd usage: audio_test:virtual_bass off");
     }
 #endif
 }
@@ -518,12 +522,12 @@ static uint32_t audio_test_cmd_callback(uint8_t *buf, uint32_t len)
 
     if (func_handler) {
         func_handler(cmd + index);
-        AUDIO_TEST_LOG_I("[audio_test] cmd: OK!");
-        TRACE(0, "[CMD] res : 0;");
+        APP_TEST_TRACE(0,"[audio_test] cmd: OK!");
+        APP_TEST_TRACE(0, "[CMD] res : 0;");
         app_debug_tool_printf("cmd, Process %s", cmd);
     } else {
-        AUDIO_TEST_LOG_I("[audio_test] cmd: Can not found cmd: %s", cmd);
-        TRACE(0, "[CMD] res : 1; info : Can not found cmd(%s);", cmd);
+        APP_TEST_TRACE(0,"[audio_test] cmd: Can not found cmd: %s", cmd);
+        APP_TEST_TRACE(0, "[CMD] res : 1; info : Can not found cmd(%s);", cmd);
         app_debug_tool_printf("cmd, Invalid %s", cmd);
     }
 

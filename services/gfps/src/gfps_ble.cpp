@@ -13,6 +13,7 @@
 #ifdef IBRT
 #include "app_ibrt_conn_evt.h"
 #include "earbud_ux_api.h"
+#include "bts_tws_if.h"
 #endif
 #ifdef BT_SERVICE_ENABLE
 #include "app_ui_devices_mgr.h"
@@ -38,7 +39,7 @@
 #include "app_ble.h"
 #include "bes_gfps_api.h"
 #include "app_tws_ibrt_cmd_handler.h"
-#include "app_tws_ctrl_thread.h"
+#include "bts_core_if.h"
 
 /************************private macro defination***************************/
 #define USE_BLE_ADDR_AS_SALT      (0)
@@ -122,7 +123,7 @@ void gfps_ble_get_addr(uint8_t *addr)
 {
     if (!addr)
     {
-        TRACE(0, "%s invalid param", __func__);
+        GFPS_TRACE(0, "%s invalid param", __func__);
         return;
     }
 
@@ -226,7 +227,7 @@ uint8_t gfps_ble_generate_accountkey_data(uint8_t *outputData)
     gfps_sass_encrypt_connection_state(iv, inUseKey, sassAdv, &sassAdvLen, true, true, NULL);
 #endif
 #endif
-    TRACE(1, "the number of the account key is %d %d", useKey, keyCount);
+    GFPS_TRACE(1, "the number of the account key is %d %d", useKey, keyCount);
 
     for (uint8_t keyIndex = 0; keyIndex < keyCount; keyIndex++)
     {
@@ -263,12 +264,12 @@ uint8_t gfps_ble_generate_accountkey_data(uint8_t *outputData)
             if (gfps_sass_is_adv_in_use_key())
             {
                 VArray[0] = IN_USE_ACCOUNT_KEY_HEADER;
-                TRACE(0, "is inuse account key!!");
+                GFPS_TRACE(0, "is inuse account key!!");
             }
             else
             {
                 VArray[0] = MOST_RECENT_USED_ACCOUNT_KEY_HEADER;
-                TRACE(0, "is most recently account key!!");
+                GFPS_TRACE(0, "is most recently account key!!");
             }
         }
 #endif
@@ -341,12 +342,12 @@ uint8_t gfps_ble_generate_accountkey_data(uint8_t *outputData)
     memcpy(outputData + dataLen, sassAdv, sassAdvLen);
     dataLen += sassAdvLen;
 #else
-	gfps_sass_encrypt_adv_data(FArray, sizeOfFilter, inUseKey, outputData, &dataLen);
+    gfps_sass_encrypt_adv_data(FArray, sizeOfFilter, inUseKey, outputData, &dataLen);
 #endif
 #endif
 
-    TRACE(1,"Generated accountkey data len:%d", dataLen);
-    DUMP8("%02x ", outputData, dataLen);
+    GFPS_TRACE(1,"Generated accountkey data len:%d", dataLen);
+    GFPS_DUMP8("%02x ", outputData, dataLen);
 
     return dataLen;
 }
@@ -398,9 +399,9 @@ static bool gfps_ble_adv_activity_prepare(ble_adv_activity_t *adv)
     {
         uint32_t modelId = 0;
         uint8_t model_id_data[3];
-        TRACE(0, "fast pair mode");
+        GFPS_TRACE(0, "fast pair mode");
 
-#ifdef BLE_AUDIO_ENABLED
+#if BLE_AUDIO_ENABLED
         if(gfps_ble_env.bondMode == GFPS_BOND_OVER_BLE)
         {
             isUseRPA = false;
@@ -421,6 +422,7 @@ static bool gfps_ble_adv_activity_prepare(ble_adv_activity_t *adv)
     }
     else
     {
+        GFPS_TRACE(0, "not in fast pair mode");
 #if BLE_APP_GFPS_VER == FAST_PAIR_REV_2_0
         uint8_t service_data[32];
         uint16_t data_len = 0;
@@ -527,7 +529,7 @@ osTimerDef (SPOT_AUTO_RESET_TIME, app_gfps_spot_auto_reset_handler);
 
 void app_gfps_spot_auto_reset_timer_init(void)
 {
-    TRACE(1,"%s",__func__);
+    GFPS_TRACE(1,"%s",__func__);
     if (spot_auto_reset_timer_id == NULL)
     {
         spot_auto_reset_timer_id = osTimerCreate(osTimer(SPOT_AUTO_RESET_TIME), osTimerOnce, NULL);
@@ -536,7 +538,7 @@ void app_gfps_spot_auto_reset_timer_init(void)
 }
 void app_gfps_spot_auto_reset_timer_stop(void)
 {
-    TRACE(1,"%s",__func__);
+    GFPS_TRACE(1,"%s",__func__);
     if(spot_auto_reset_timer_id)
         osTimerStop(spot_auto_reset_timer_id);
 }
@@ -574,7 +576,7 @@ void gfps_ble_spot_send_beacon_provisioning_state(uint8_t *ptrData, uint32_t len
 
 void gfps_ble_spot_ring_timer_set()
 {
-    TRACE(1,"%s,", __func__);
+    GFPS_TRACE(1,"%s,", __func__);
     if (spot_ring_timeout_timer_id == NULL)
     {
         spot_ring_timeout_timer_id = osTimerCreate(osTimer(SPOT_FIND_DEVICES_RING_TIMEOUT), osTimerPeriodic, NULL);
@@ -589,7 +591,7 @@ static void gfps_ble_spot_find_devices_ring_timeout_handler(void const *n)
 
     if(spot_ring_nums*2 >= gfps_ble_env.remaining_ring_time/10)
     {
-        TRACE(0,"ring time out");
+        GFPS_TRACE(0,"ring time out");
         spot_ring_nums=0;
         osTimerStop(spot_ring_timeout_timer_id);
         gfps_stop_find_ringtone();
@@ -622,7 +624,7 @@ static void gfps_ble_spot_get_current_beacon_timer(void)
     current_time = nv_record_fp_get_current_beacon_time() + GET_CURRENT_MS()/1000;
     uint8_t time[4];
     memcpy(time, &current_time, sizeof(uint32_t));
-    TRACE(1,"gfps_ble_spot_get_current_beacon_timer, time is %d", current_time);
+    GFPS_TRACE(1,"gfps_ble_spot_get_current_beacon_timer, time is %d", current_time);
     
     gfps_ble_env.beacon_time[0] = time[0]&0x00;
     gfps_ble_env.beacon_time[1]=  time[1]&0xFC;
@@ -644,29 +646,29 @@ void gfps_ble_spot_generate_EID_handler(uint8_t* orig_eph_identity_key)
     
     Ephemeral_ID_seed[27] = 0x0a;
     big_little_switch(gfps_ble_env.beacon_time, &Ephemeral_ID_seed[28], 4);
-    TRACE(0,"Ephemeral_ID_seed is");
-    DUMP8("0x%x ",  &Ephemeral_ID_seed[12],4);
+    GFPS_TRACE(0,"Ephemeral_ID_seed is");
+    GFPS_DUMP8("0x%x ",  &Ephemeral_ID_seed[12],4);
 
     gfps_crypto_encrypt(Ephemeral_ID_seed, 32, orig_eph_identity_key, random);
     gfps_crypto_encrypt(&Ephemeral_ID_seed[16], 32, orig_eph_identity_key, &random[16]);
 
-    TRACE(0,"random is:");
-    DUMP8("0X%x ", random, 32);
+    GFPS_TRACE(0,"random is:");
+    GFPS_DUMP8("0X%x ", random, 32);
     //ECC to get ephemeral identifier
     uint8_t Ecc_private_key[20];
     uint8_t Ecc_public_key[20];
 
-    TRACE(0,"gfps_beacon_ecc_mod");
+    GFPS_TRACE(0,"gfps_beacon_ecc_mod");
     uint8_t random_output[48];
     big_little_switch(random, random_output, 32);
     memset(&random_output[32],0,16);
 
     uEcc_160r1_mod(Ecc_private_key, random_output);
     memcpy(gfps_ble_env.Ecc_private_key, Ecc_private_key, 20);
-    DUMP8("0X%x ",Ecc_private_key, 20);
-    TRACE(0,"gfps_beacon_ecc_mult");
+    GFPS_DUMP8("0X%x ",Ecc_private_key, 20);
+    GFPS_TRACE(0,"gfps_beacon_ecc_mult");
     uEcc_160r1_mult(Ecc_public_key, Ecc_private_key);
-    DUMP8("0X%x ",Ecc_public_key, 20);
+    GFPS_DUMP8("0X%x ",Ecc_public_key, 20);
 
    big_little_switch(Ecc_public_key, gfps_ble_env.adv_identifer, 20);
 
@@ -683,7 +685,7 @@ void gfps_ble_spot_generate_hashed_value()
 
 void gfps_ble_spot_EID_adv_timer_set(void)
 {
-    TRACE(1,"%s,", __func__);
+    GFPS_TRACE(1,"%s,", __func__);
     if (spot_EID_adv_timer_id == NULL)
     {
         spot_EID_adv_timer_id = hwtimer_alloc((HWTIMER_CALLBACK_T)gfps_ble_spot_EID_adv_time_handler, NULL);
@@ -692,13 +694,13 @@ void gfps_ble_spot_EID_adv_timer_set(void)
     rand_generator((uint8_t *)&rand_timer_value, 4);
     uint16_t timer_value = rand_timer_value%512;
 
-    TRACE(1,"gfps_ble_spot_EID_adv_timer_set %d", timer_value);
+    GFPS_TRACE(1,"gfps_ble_spot_EID_adv_timer_set %d", timer_value);
     hwtimer_start(spot_EID_adv_timer_id, MS_TO_TICKS(timer_value*1000)); 
 }
 
 static void gfps_ble_spot_EID_adv_time_handler(const void * param)
 {
-    TRACE(0,"gfps_ble_spot_EID_adv_time_handler");
+    GFPS_TRACE(0,"gfps_ble_spot_EID_adv_time_handler");
     nv_record_fp_update_spot_adv_data(gfps_ble_env.adv_identifer);
     nv_record_fp_update_spot_hash_value(gfps_ble_env.hashed_flag);
     if(gfps_ble_env.enable_unwanted_tracking_mode == false)
@@ -711,7 +713,7 @@ static void gfps_ble_spot_EID_adv_time_handler(const void * param)
 
 void gfps_ble_spot_rotate_hard_timer_start()
 {
-    TRACE(0,"gfps_ble_spot_rotate_hard_timer_start");
+    GFPS_TRACE(0,"gfps_ble_spot_rotate_hard_timer_start");
     if (spot_EID_timeout_hard_timer_id == NULL) {
         spot_EID_timeout_hard_timer_id = hwtimer_alloc((HWTIMER_CALLBACK_T)gfps_ble_spot_EID_hard_timer_rotation_handler, NULL);
     }
@@ -721,7 +723,7 @@ void gfps_ble_spot_rotate_hard_timer_start()
 
 static void gfps_ble_spot_EID_hard_timer_rotation_handler(void const *param)
 {
-    TRACE(0,"gfps_ble_spot_EID_hard_timer_rotation_handler");
+    GFPS_TRACE(0,"gfps_ble_spot_EID_hard_timer_rotation_handler");
     gfps_ble_spot_generate_EID_handler(nv_record_fp_get_eph_identity_key());
     gfps_ble_spot_generate_hashed_value();
     gfps_ble_spot_rotate_hard_timer_start();
@@ -730,7 +732,7 @@ static void gfps_ble_spot_EID_hard_timer_rotation_handler(void const *param)
 
 static uint8_t gfps_ble_write_spot_beacon_actions_hander(uint8_t condix, uint8_t *param, uint16_t len)
 {
-    TRACE(0,"%s, data_id is %d", __func__, param[0]);
+    GFPS_TRACE(0,"%s, data_id is %d", __func__, param[0]);
     uint8_t status = GFPS_SUCCESS;
     if (!param)
     {
@@ -766,14 +768,14 @@ static uint8_t gfps_ble_write_spot_beacon_actions_hander(uint8_t condix, uint8_t
 
             if(!memcmp(calculatedHmacFirst8Bytes, &param[2], 8))
             {
-               TRACE(0,"matched");
+               GFPS_TRACE(0,"matched");
                status = GFPS_SUCCESS;
                memcpy(matched_account_key, VArray, FP_ACCOUNT_KEY_SIZE);
                break;
             }
             else
             {
-                TRACE(0,"not matched");
+                GFPS_TRACE(0,"not matched");
                 status = GFPS_ERROR_UNAUTHENTICATED;
             }
         }
@@ -785,7 +787,6 @@ static uint8_t gfps_ble_write_spot_beacon_actions_hander(uint8_t condix, uint8_t
             uint8_t encrypted_data[16];
             uint32_t current_time;
             uint8_t auth_segment[28];
-            ibrt_ctrl_t *p_ibrt_ctrl = app_ibrt_if_get_bt_ctrl_ctx();
             current_time = nv_record_fp_get_current_beacon_time() + GET_CURRENT_MS()/1000;
             uint8_t time[4];
             memcpy(time, &current_time, sizeof(uint32_t));
@@ -797,10 +798,10 @@ static uint8_t gfps_ble_write_spot_beacon_actions_hander(uint8_t condix, uint8_t
             additional_data.numbesr_of_ringing = GFPS_BEACON_TWO_CAPABLE_OF_RING;
             additional_data.ringing_capability = GFPS_BEACON_RINGING_VOLUME_AVAILABLE;
             int8_t tx_power_id = 0;
-            app_bt_get_tx_power_idx(p_ibrt_ctrl->tws_conhandle, &tx_power_id);
+            app_bt_get_tx_power_idx(bts_tws_if_get_tws_acl_handle(), &tx_power_id);
             additional_data.power_value = btdrv_reg_op_txpwr_idx_to_rssidbm(tx_power_id);
 
-            TRACE(1,"tx power is %x", additional_data.power_value);
+            GFPS_TRACE(1,"tx power is %x", additional_data.power_value);
             big_little_switch(time, additional_data.clock_value, sizeof(uint32_t));
             //memcpy(beacon_rsp.clock_value, &time, 4);
             memset(additional_data.padgding, 0x00, 8);
@@ -821,9 +822,9 @@ static uint8_t gfps_ble_write_spot_beacon_actions_hander(uint8_t condix, uint8_t
            gfps_ble_env.beacon_time[1]=  time[1]&0xFC;
            gfps_ble_env.beacon_time[2] = time[2]&0xFF;
            gfps_ble_env.beacon_time[3] = time[3]&0xFF;
-           TRACE(1,"time is %d, ", current_time);
-           DUMP8("0x%x ", additional_data.clock_value,4);
-           DUMP8("0x%x ",gfps_ble_env.beacon_time,4);
+           GFPS_TRACE(1,"time is %d, ", current_time);
+           GFPS_DUMP8("0x%x ", additional_data.clock_value,4);
+           GFPS_DUMP8("0x%x ",gfps_ble_env.beacon_time,4);
 
            gfps_ble_spot_send_beacon_provisioning_state((uint8_t *)&beacon_rsp, sizeof(beacon_rsp));
          }
@@ -857,7 +858,7 @@ static uint8_t gfps_ble_write_spot_beacon_actions_hander(uint8_t condix, uint8_t
 
             if (!memcmp(calculatedHmacFirst8Bytes, &param[2], 8))
             {
-               TRACE(0,"matched");
+               GFPS_TRACE(0,"matched");
                status = GFPS_SUCCESS;
                memcpy(matched_account_key, VArray, FP_ACCOUNT_KEY_SIZE);
                accountkey_Index = keyIndex;
@@ -869,7 +870,7 @@ static uint8_t gfps_ble_write_spot_beacon_actions_hander(uint8_t condix, uint8_t
             }
             else
             {
-                TRACE(0,"not matched");
+                GFPS_TRACE(0,"not matched");
                 gfps_ble_env.not_allowed_retry_flag = true;
                 status = GFPS_ERROR_UNAUTHENTICATED;
             }
@@ -884,7 +885,7 @@ static uint8_t gfps_ble_write_spot_beacon_actions_hander(uint8_t condix, uint8_t
         {
             if(nv_record_fp_get_spot_adv_enable_value() == false)
             {
-                TRACE(0,"spot adv is not enable");
+                GFPS_TRACE(0,"spot adv is not enable");
                 gfps_ble_spot_read_beacon_provision_resp beacon_rsp;
                 uint8_t auth_segment[13];
 
@@ -911,7 +912,7 @@ static uint8_t gfps_ble_write_spot_beacon_actions_hander(uint8_t condix, uint8_t
             }
             else
             {
-                TRACE(0,"spot adv has been enable yet");
+                GFPS_TRACE(0,"spot adv has been enable yet");
                 gfps_ble_spot_read_EIK_beacon_provision_resp beacon_rsp;
                 uint8_t auth_segment[33];
 
@@ -925,7 +926,7 @@ static uint8_t gfps_ble_write_spot_beacon_actions_hander(uint8_t condix, uint8_t
                     auth_segment[11] = 0x01;
                 memcpy(&auth_segment[12], gfps_ble_env.adv_identifer, 20);
                 auth_segment[32] = 0x01;
-                DUMP8("%02x ", auth_segment, 33);
+                GFPS_DUMP8("%02x ", auth_segment, 33);
 
                 gfps_beacon_encrpt_data(matched_account_key, auth_segment, 33, beacon_rsp.auth_data);
 
@@ -975,36 +976,36 @@ static uint8_t gfps_ble_write_spot_beacon_actions_hander(uint8_t condix, uint8_t
 
                  if (!memcmp(calculatedHmacFirst8Bytes, &param[2], 8))
                  {
-                    TRACE(0,"matched");
+                    GFPS_TRACE(0,"matched");
                     status = GFPS_SUCCESS;
                     memcpy(matched_account_key, VArray, FP_ACCOUNT_KEY_SIZE);
                     break;
                  }
                  else
                  {
-                     TRACE(0,"not matched");
+                     GFPS_TRACE(0,"not matched");
                      status = GFPS_ERROR_UNAUTHENTICATED;
                  }
              }
 
              if (memcmp(owner_accountkey, matched_account_key, 16))
              {
-                 TRACE(0,"it is non-owner accout key");
+                 GFPS_TRACE(0,"it is non-owner accout key");
                  status = GFPS_ERROR_UNAUTHENTICATED;
              }
              else
              {
-                 TRACE(0,"it is owner account key");
+                 GFPS_TRACE(0,"it is owner account key");
              }
 
              if (status == GFPS_SUCCESS)
             {
-                TRACE(0,"set key");
+                GFPS_TRACE(0,"set key");
                 gfps_crypto_decrypt(&param[10], 16, matched_account_key, orig_eph_identity_key);
                 gfps_crypto_decrypt(&param[26], 16, matched_account_key, &orig_eph_identity_key[16]);
 
-                TRACE(0,"orig_eph_identity_key is:");
-                DUMP8("%02x", orig_eph_identity_key, 32);
+                GFPS_TRACE(0,"orig_eph_identity_key is:");
+                GFPS_DUMP8("%02x", orig_eph_identity_key, 32);
                 nv_record_fp_update_eph_identity_key(orig_eph_identity_key);
                
                 gfps_ble_spot_generate_EID_handler(orig_eph_identity_key);
@@ -1038,7 +1039,7 @@ static uint8_t gfps_ble_write_spot_beacon_actions_hander(uint8_t condix, uint8_t
          }
          else //has been set EIK
          {
-             TRACE(0,"has been set the EIK");
+             GFPS_TRACE(0,"has been set the EIK");
              uint8_t VArray[FP_ACCOUNT_KEY_SIZE];
              uint8_t calculatedHmacFirst8Bytes[8];
              uint8_t input_encrpyt_data[51];
@@ -1055,26 +1056,26 @@ static uint8_t gfps_ble_write_spot_beacon_actions_hander(uint8_t condix, uint8_t
 
                  if (!memcmp(calculatedHmacFirst8Bytes, &param[2], 8))
                  {
-                    TRACE(0,"matched");
+                    GFPS_TRACE(0,"matched");
                     status = GFPS_SUCCESS;
                     memcpy(matched_account_key, VArray, FP_ACCOUNT_KEY_SIZE);
                     break;
                  }
                  else
                  {
-                     TRACE(0,"not matched");
+                     GFPS_TRACE(0,"not matched");
                      status = GFPS_ERROR_UNAUTHENTICATED;
                  }
              }
 
              if (memcmp(owner_accountkey, matched_account_key, 16))
              {
-                 TRACE(0,"it is non-owner accout key");
+                 GFPS_TRACE(0,"it is non-owner accout key");
                  status = GFPS_ERROR_UNAUTHENTICATED;
              }
              else
              {
-                 TRACE(0,"it is owner account key");
+                 GFPS_TRACE(0,"it is owner account key");
              }
 
              if (status == GFPS_SUCCESS)
@@ -1085,15 +1086,15 @@ static uint8_t gfps_ble_write_spot_beacon_actions_hander(uint8_t condix, uint8_t
                  memcpy(Eph_identity_key,nv_record_fp_get_eph_identity_key(),FP_EPH_IDENTITY_KEY_LEN);
                  memcpy(&Eph_identity_key[32], gfps_ble_spot_get_nonce(), 8);
                  gfps_SHA256_hash(Eph_identity_key, FP_EPH_IDENTITY_KEY_LEN+8, hash_eph_result);
-                 DUMP8("%02x ", hash_eph_result, 8);
+                 GFPS_DUMP8("%02x ", hash_eph_result, 8);
                  if (!memcmp(hash_eph_result, &param[42], 8))
                  {
-                     TRACE(0,"eph key mathed");
+                     GFPS_TRACE(0,"eph key mathed");
                      status = BES_GATT_NO_ERR;
                  }
                  else
                  {
-                     TRACE(0,"eph key not matched");
+                     GFPS_TRACE(0,"eph key not matched");
                      status = GFPS_ERROR_UNAUTHENTICATED;
                  }
 
@@ -1154,18 +1155,18 @@ static uint8_t gfps_ble_write_spot_beacon_actions_hander(uint8_t condix, uint8_t
 
             nv_record_fp_account_key_get_by_index(keyIndex, VArray);
             gfps_beacon_encrpt_data(VArray, input_encrpyt_data, 19, calculatedHmacFirst8Bytes);
-            DUMP8("0x%02x ", calculatedHmacFirst8Bytes, 8);
+            GFPS_DUMP8("0x%02x ", calculatedHmacFirst8Bytes, 8);
 
             if(!memcmp(calculatedHmacFirst8Bytes, &param[2], 8))
             {
-               TRACE(0,"matched");
+               GFPS_TRACE(0,"matched");
                status = GFPS_SUCCESS;
                memcpy(matched_account_key, VArray, FP_ACCOUNT_KEY_SIZE);
                break;
             }
             else
             {
-                TRACE(0,"not matched");
+                GFPS_TRACE(0,"not matched");
                 status = GFPS_ERROR_UNAUTHENTICATED;
             }
         }
@@ -1181,12 +1182,12 @@ static uint8_t gfps_ble_write_spot_beacon_actions_hander(uint8_t condix, uint8_t
             gfps_SHA256_hash(current_eph_identity_key, (FP_EPH_IDENTITY_KEY_LEN+8), hash256ResultOfEphKey);
             if(!memcmp(&param[10], hash256ResultOfEphKey, 8))
             {
-                TRACE(0,"eph key matched");
+                GFPS_TRACE(0,"eph key matched");
                 status = BES_GATT_NO_ERR;
             }
             else
             {
-                TRACE(0,"eph key not matched");
+                GFPS_TRACE(0,"eph key not matched");
                 status = GFPS_ERROR_UNAUTHENTICATED;
             }
         }
@@ -1243,12 +1244,12 @@ static uint8_t gfps_ble_write_spot_beacon_actions_hander(uint8_t condix, uint8_t
             gfps_beacon_encrpt_data(hashed_recover_key, input_encrpyt_data, 11, calculatedHmacFirst8Bytes);
             if(!memcmp(calculatedHmacFirst8Bytes, &param[2], 8))
             {
-                TRACE(0,"matched");
+                GFPS_TRACE(0,"matched");
                 status = GFPS_SUCCESS;
             }
             else
             {
-                TRACE(0,"not matched");
+                GFPS_TRACE(0,"not matched");
                 status = GFPS_ERROR_UNAUTHENTICATED;
             }
 
@@ -1258,7 +1259,7 @@ static uint8_t gfps_ble_write_spot_beacon_actions_hander(uint8_t condix, uint8_t
                 uint8_t encrpted_ep_key[32];
                 //uint8_t matched_account_key[16];
                 //nv_record_fp_account_key_get_by_index(0, matched_account_key);
-                DUMP8("%02x ", matched_account_key, 16);
+                GFPS_DUMP8("%02x ", matched_account_key, 16);
                 gfps_crypto_encrypt(eph_identity_key, 16, matched_account_key, encrpted_ep_key);
                 gfps_crypto_encrypt(&eph_identity_key[16], 16, matched_account_key, &encrpted_ep_key[16]);
 
@@ -1281,7 +1282,7 @@ static uint8_t gfps_ble_write_spot_beacon_actions_hander(uint8_t condix, uint8_t
         }
         else
         {
-            TRACE(0,"not in fast pair mode");
+            GFPS_TRACE(0,"not in fast pair mode");
             status = GFPS_ERROR_NO_USER_CONSENT;
         }
     }
@@ -1317,12 +1318,12 @@ static uint8_t gfps_ble_write_spot_beacon_actions_hander(uint8_t condix, uint8_t
         {
             if (!memcmp(calculatedHmacFirst8Bytes, &param[2], 8))
             {
-                TRACE(0,"ring, key matched");
+                GFPS_TRACE(0,"ring, key matched");
                 status = GFPS_SUCCESS;
             }
             else
             {
-                TRACE(0,"ring ,key not matched");
+                GFPS_TRACE(0,"ring ,key not matched");
                 status = GFPS_ERROR_UNAUTHENTICATED;
             }
         }
@@ -1342,7 +1343,7 @@ static uint8_t gfps_ble_write_spot_beacon_actions_hander(uint8_t condix, uint8_t
             big_little_switch(&param[11], big_ring_time, 2);
             memcpy(&ring_time, big_ring_time, 2);
             ring_time = ring_time/10;
-            TRACE(2,"ring_state is %x, remaining_ring_time is %d",ring_state, ring_time);
+            GFPS_TRACE(2,"ring_state is %x, remaining_ring_time is %d",ring_state, ring_time);
 
             if (ring_state != 0x00)
             {
@@ -1451,7 +1452,7 @@ static uint8_t gfps_ble_write_spot_beacon_actions_hander(uint8_t condix, uint8_t
 
         if (!memcmp(calculatedHmacFirst8Bytes, &param[2], 8))
         {
-            TRACE(0,"matched");
+            GFPS_TRACE(0,"matched");
             status = GFPS_SUCCESS;
             uint16_t remaining_time;
             gfps_ble_spot_read_beacon_ring_state_resp beacon_rsp;
@@ -1484,7 +1485,7 @@ static uint8_t gfps_ble_write_spot_beacon_actions_hander(uint8_t condix, uint8_t
         }
         else
         {
-            TRACE(0,"not matched");
+            GFPS_TRACE(0,"not matched");
             status = GFPS_ERROR_UNAUTHENTICATED;
         }
     }
@@ -1541,12 +1542,12 @@ static uint8_t gfps_ble_write_spot_beacon_actions_hander(uint8_t condix, uint8_t
 
         if (!memcmp(calculatedHmacFirst8Bytes, &param[2], 8))
         {
-            TRACE(0,"acitve unwanted, key matched");
+            GFPS_TRACE(0,"acitve unwanted, key matched");
             status = GFPS_SUCCESS;
         }
         else
         {
-            TRACE(0,"acitve unwanted, key not matched");
+            GFPS_TRACE(0,"acitve unwanted, key not matched");
             status = GFPS_ERROR_UNAUTHENTICATED;
         }
 
@@ -1610,23 +1611,23 @@ static uint8_t gfps_ble_write_spot_beacon_actions_hander(uint8_t condix, uint8_t
 
         if (!memcmp(calculatedHmacFirst8Bytes, &param[2], 8))
         {
-            TRACE(0,"matched");
+            GFPS_TRACE(0,"matched");
 
             if(!memcmp(hashed_of_eik_and_nonce, &param[10], 8))
             {
-                TRACE(0,"track key matched");
+                GFPS_TRACE(0,"track key matched");
                 status = GFPS_SUCCESS;
             }
             else
             {
-                TRACE(0, "track key not matched");
+                GFPS_TRACE(0, "track key not matched");
                 status = GFPS_ERROR_UNAUTHENTICATED;
             }
 
         }
         else
         {
-            TRACE(0,"not matched");
+            GFPS_TRACE(0,"not matched");
             status = GFPS_ERROR_UNAUTHENTICATED;
         }
 
@@ -1689,14 +1690,14 @@ static uint8_t gfps_ble_write_spot_beacon_actions_hander(uint8_t condix, uint8_t
 
             if(!memcmp(calculatedHmacFirst8Bytes, &param[2], 8))
             {
-               TRACE(0,"matched");
+               GFPS_TRACE(0,"matched");
                status = GFPS_SUCCESS;
                memcpy(matched_account_key, VArray, FP_ACCOUNT_KEY_SIZE);
                break;
             }
             else
             {
-                TRACE(0,"not matched");
+                GFPS_TRACE(0,"not matched");
                 status = GFPS_ERROR_UNAUTHENTICATED;
             }
         }
@@ -1751,13 +1752,13 @@ static uint8_t gfps_ble_write_spot_beacon_actions_hander(uint8_t condix, uint8_t
             }
             else
             {
-                TRACE(0,"no this components");
+                GFPS_TRACE(0,"no this components");
             }
         }
     }
     else
     {
-        TRACE(0,"error, no this data id");
+        GFPS_TRACE(0,"error, no this data id");
     }
 
      return status;
@@ -1765,7 +1766,7 @@ static uint8_t gfps_ble_write_spot_beacon_actions_hander(uint8_t condix, uint8_t
 
 void gfps_ble_spot_press_stop_ring_handle(APP_KEY_STATUS *status, void *param)
 {
-    TRACE(0,"gfps_ble_spot_press_stop_ring_handle");
+    GFPS_TRACE(0,"gfps_ble_spot_press_stop_ring_handle");
     gfps_ble_spot_beacon_ring_resp beacon_rsp;
 
     uint16_t remaining_ring_time;
@@ -1807,7 +1808,7 @@ void gfps_ble_spot_init(void)
 
 void app_gfps_spot_press_to_factory_handle(APP_KEY_STATUS *status, void *param)
 {
-    TRACE(1,"%s", __func__);
+    GFPS_TRACE(1,"%s", __func__);
     nv_record_fp_account_key_delete();
 }
 
@@ -1828,7 +1829,7 @@ uint8_t gfps_ble_get_hashed_value(void)
 
 #endif
 
-void gfps_process_bt_user_confirmation(struct bdaddr_t *bdaddr, uint32 numeric_value)
+static void gfps_process_bt_user_confirmation(struct bdaddr_t *bdaddr, uint32 numeric_value)
 {
     uint8_t passkey[GFPS_PASSKEY_LEN];
     memcpy(passkey, &numeric_value, GFPS_PASSKEY_LEN);
@@ -1836,6 +1837,31 @@ void gfps_process_bt_user_confirmation(struct bdaddr_t *bdaddr, uint32 numeric_v
 
     bes_bt_me_confirmation_resp(bdaddr, true);
 }
+
+static void gfps_process_ble_user_confirmation(ble_event_handled_t param, ble_evnet_type_e type)
+{
+    ble_event_handled_t *ble_event = &param;
+    if(BLE_CONNECT_NC_EXCH_EVENT == type)
+    {
+        uint8_t passkey[GFPS_PASSKEY_LEN] = {0};
+        big_little_switch((uint8_t *)&ble_event->connect_nc_exch_handled.confirm_value, passkey, GFPS_PASSKEY_LEN);
+    
+#if defined(IBRT) && !defined(FREEMAN_ENABLED_STERO)
+        ibrt_ctrl_t *p_ibrt_ctrl = app_tws_ibrt_get_bt_ctrl_ctx();
+        if (TWS_UI_SLAVE != bts_core_get_ui_role()&& p_ibrt_ctrl->init_done)
+#endif
+        {
+            gfps_set_pass_key(passkey, GFPS_PASSKEY_LEN);
+        }
+#if defined(IBRT) && !defined(FREEMAN_ENABLED_STERO)
+        else
+        {
+            gfps_set_additional_pass_key(passkey, GFPS_PASSKEY_LEN);
+        }
+#endif
+    }
+}
+
 static uint8_t gfps_ble_handle_decrypted_keybase_pairing_request(gfps_ble_req_resp *raw_req, uint8_t *out_key)
 {
     uint8_t rawData[KEY_BASE_RSP_LEN] = {0};
@@ -1846,12 +1872,12 @@ static uint8_t gfps_ble_handle_decrypted_keybase_pairing_request(gfps_ble_req_re
     memcpy(&gfps_ble_env.seeker_bt_addr.address[0] ,&raw_req->rx_tx.key_based_pairing_req.seeker_addr[0],6);
     if(raw_req->rx_tx.key_based_pairing_req.flags_discoverability ==RAW_REQ_FLAGS_DISCOVERABILITY_BIT0_EN)
     {
-        TRACE(0,"TODO discoverable 10S");
+        GFPS_TRACE(0,"TODO discoverable 10S");
         //TODO start a timer keep discoverable 10S...
         //TODO make sure there is no ble ADV with the MODEL ID data
     }
 
-    if(!raw_req->rx_tx.key_based_pairing_req.flags_support_le_audio && !raw_req->rx_tx.key_based_pairing_req.flags_retroactively_write_account_key)
+    if(!raw_req->rx_tx.key_based_pairing_req.flags_retroactively_write_account_key)
     {
         bes_bt_me_confirmation_register_callback(gfps_process_bt_user_confirmation);
     }
@@ -1927,14 +1953,14 @@ static uint8_t gfps_ble_handle_decrypted_keybase_pairing_request(gfps_ble_req_re
         rawData[offsetOfSalt + index] = ( uint8_t )rand();
     }
 
-    TRACE(2,"%d %d raw_rsp:", offsetOfSalt, rawDataLen);
-    DUMP8("%02x ", rawData, 16);
+    GFPS_TRACE(2,"%d %d raw_rsp:", offsetOfSalt, rawDataLen);
+    GFPS_DUMP8("%02x ", rawData, 16);
 
     gfps_crypto_encrypt(rawData, rawDataLen, gfps_ble_env.keybase_pair_key, en_rsp.uint128_array);
 
-    TRACE(1,"message type is 0x%x", raw_req->rx_tx.raw_req.message_type);
-    DUMP8("%2x ", &(raw_req->rx_tx.key_based_pairing_req), 16);
-    TRACE(6,"req bit 0: %d, bit 1: %d, bit 2: %d, bit 3: %d, bit 4:%d, bit 5:%d",
+    GFPS_TRACE(1,"message type is 0x%x", raw_req->rx_tx.raw_req.message_type);
+    GFPS_DUMP8("%2x ", &(raw_req->rx_tx.key_based_pairing_req), 16);
+    GFPS_TRACE(6,"req bit 0: %d, bit 1: %d, bit 2: %d, bit 3: %d, bit 4:%d, bit 5:%d",
         raw_req->rx_tx.key_based_pairing_req.flags_discoverability,
         raw_req->rx_tx.key_based_pairing_req.flags_bonding_addr,
         raw_req->rx_tx.key_based_pairing_req.flags_get_existing_name,
@@ -1946,7 +1972,7 @@ static uint8_t gfps_ble_handle_decrypted_keybase_pairing_request(gfps_ble_req_re
 
     if(raw_req->rx_tx.key_based_pairing_req.flags_bonding_addr == RAW_REQ_FLAGS_INTBONDING_SEEKERADDR_BIT1_EN)
     {
-        TRACE(0,"try connect to remote BR/EDR addr");
+        GFPS_TRACE(0,"try connect to remote BR/EDR addr");
         // TODO:
         bes_ble_gfps_send_keybase_pairing(gfps_ble_env.connectionIndex, ( uint8_t * )en_rsp.uint128_array, sizeof(en_rsp));
     }
@@ -1990,7 +2016,7 @@ static uint8_t gfps_ble_handle_decrypted_keybase_pairing_request(gfps_ble_req_re
     if (isReturnName)
     {
         gfps_ble_env.isPendingForWritingNameReq = true;
-        TRACE(0,"get existing name.");
+        GFPS_TRACE(0,"get existing name.");
         uint8_t response[16+FP_MAX_NAME_LEN];
         uint8_t* ptrRawName;
         uint32_t rawNameLen;
@@ -2007,7 +2033,7 @@ static uint8_t gfps_ble_handle_decrypted_keybase_pairing_request(gfps_ble_req_re
     }
     else
     {
-        TRACE(0,"Unusable bit.");
+        GFPS_TRACE(0,"Unusable bit.");
     }
 
     return BT_STS_SUCCESS;
@@ -2028,8 +2054,8 @@ static bool gfps_ble_decrypt_keybase_pairing_request(uint8_t *pairing_req, uint8
         nv_record_fp_account_key_get_by_index(keyIndex, accountKey);
 
         AES128_ECB_decrypt(pairing_req, ( const uint8_t * )accountKey, ( uint8_t * )&raw_req);
-        TRACE(0,"Decrypted keybase pairing req result:");
-        DUMP8("0x%02x ", ( uint8_t * )&raw_req, 16);
+        GFPS_TRACE(0,"Decrypted keybase pairing req result:");
+        GFPS_DUMP8("0x%02x ", ( uint8_t * )&raw_req, 16);
 
         if ((memcmp(raw_req.rx_tx.key_based_pairing_req.provider_addr,
                 gfps_ble_env.local_bt_addr.address , 6)==0) ||
@@ -2037,7 +2063,7 @@ static bool gfps_ble_decrypt_keybase_pairing_request(uint8_t *pairing_req, uint8
                  gfps_ble_env.local_le_addr.address , 6)==0))
         {
             memcpy(output, accountKey, FP_ACCOUNT_KEY_SIZE);
-            TRACE(1,"fp message type 0x%02x.", raw_req.rx_tx.raw_req.message_type);
+            GFPS_TRACE(1,"fp message type 0x%02x.", raw_req.rx_tx.raw_req.message_type);
             if (KEY_BASED_PAIRING_REQ == raw_req.rx_tx.raw_req.message_type)
             {
                 gfps_ble_handle_decrypted_keybase_pairing_request(&raw_req, accountKey);
@@ -2054,8 +2080,8 @@ static bool gfps_ble_decrypt_keybase_pairing_request(uint8_t *pairing_req, uint8
                 raw_rsp.message_type = KEY_BASED_PAIRING_RSP;// Key-based Pairing Response
                 memcpy(raw_rsp.provider_addr, gfps_ble_env.local_bt_addr.address, 6);
 
-                TRACE(0,"raw_rsp.provider_addr:");
-                DUMP8("%02x ",raw_rsp.provider_addr, BT_ADDR_OUTPUT_PRINT_NUM);
+                GFPS_TRACE(0,"raw_rsp.provider_addr:");
+                GFPS_DUMP8("%02x ",raw_rsp.provider_addr, BT_ADDR_OUTPUT_PRINT_NUM);
 
                 for (uint8_t index = 0;index < 9;index++)
                 {
@@ -2074,7 +2100,7 @@ static bool gfps_ble_decrypt_keybase_pairing_request(uint8_t *pairing_req, uint8
                 else if (raw_req.rx_tx.action_req.isFollowedByAdditionalDataCh)
                 {
                     // write name request will be received
-                    TRACE(0,"FP write name request will be received.");
+                    GFPS_TRACE(0,"FP write name request will be received.");
                     gfps_ble_env.isPendingForWritingNameReq = true;
                 }
                 return true;
@@ -2103,8 +2129,8 @@ static uint8_t gfps_ble_write_key_based_pairing_handler(uint8_t condix, uint8_t 
     uint8_t out_key[16]      = {0};
     uint8_t decryptdata[16]  = {0};
 
-    TRACE(3,"length = %d value = 0x%x  0x%x", len, param[0], param[1]);
-    DUMP8("%02x ", param, 80);
+    GFPS_TRACE(3,"length = %d value = 0x%x  0x%x", len, param[0], param[1]);
+    GFPS_DUMP8("%02x ", param, 80);
 
     if (len == GFPSP_KEY_BASED_PAIRING_REQ_LEN_WITH_PUBLIC_KEY)
     {
@@ -2118,11 +2144,11 @@ static uint8_t gfps_ble_write_key_based_pairing_handler(uint8_t condix, uint8_t 
             memcpy(gfps_ble_env.aesKeyFromECDH, out_key, 16);
             gfps_ble_env.isInitialPairing = true;
             ptr_raw_req = (gfps_ble_req_resp *)decryptdata;
-            TRACE(0,"raw req provider's addr:");
-            DUMP8("%02x ", ptr_raw_req->rx_tx.key_based_pairing_req.provider_addr, BT_ADDR_OUTPUT_PRINT_NUM);
-            TRACE(0,"raw req seeker's addr:");
-            DUMP8("%02x ", ptr_raw_req->rx_tx.key_based_pairing_req.seeker_addr, BT_ADDR_OUTPUT_PRINT_NUM);
-            TRACE(1,"fp message type 0x%02x.", ptr_raw_req->rx_tx.raw_req.message_type);
+            GFPS_TRACE(0,"raw req provider's addr:");
+            GFPS_DUMP8("%02x ", ptr_raw_req->rx_tx.key_based_pairing_req.provider_addr, BT_ADDR_OUTPUT_PRINT_NUM);
+            GFPS_TRACE(0,"raw req seeker's addr:");
+            GFPS_DUMP8("%02x ", ptr_raw_req->rx_tx.key_based_pairing_req.seeker_addr, BT_ADDR_OUTPUT_PRINT_NUM);
+            GFPS_TRACE(1,"fp message type 0x%02x.", ptr_raw_req->rx_tx.raw_req.message_type);
             if ((KEY_BASED_PAIRING_REQ == ptr_raw_req->rx_tx.raw_req.message_type) &&
             ((memcmp(ptr_raw_req->rx_tx.key_based_pairing_req.provider_addr,
                 gfps_ble_env.local_bt_addr.address , 6)==0) ||
@@ -2133,23 +2159,23 @@ static uint8_t gfps_ble_write_key_based_pairing_handler(uint8_t condix, uint8_t 
             }
             else
             {
-                TRACE(0,"decrypt false..ingore");
+                GFPS_TRACE(0,"decrypt false..ingore");
             }
 
         }else{
-            TRACE(1,"error = %x",gfps_state);
+            GFPS_TRACE(1,"error = %x",gfps_state);
         }
     }
     else if (len == GFPSP_KEY_BASED_PAIRING_REQ_LEN_WITHOUT_PUBLIC_KEY)
     {
         gfps_ble_env.isInitialPairing = false;
-        bool isDecryptedSuccessful =
+        POSSIBLY_UNUSED bool isDecryptedSuccessful =
             gfps_ble_decrypt_keybase_pairing_request(( uint8_t * )en_req.en_req, out_key);
-        TRACE(1,"Decrypt keybase pairing req without public key result: %d", isDecryptedSuccessful);
+        GFPS_TRACE(1,"Decrypt keybase pairing req without public key result: %d", isDecryptedSuccessful);
     }
     else
     {
-        TRACE(0,"who you are??");
+        GFPS_TRACE(0,"who you are??");
     }
 
     return status;
@@ -2160,15 +2186,15 @@ static uint8_t gfps_ble_write_passkey_ind_handler(uint8_t conidx, uint8_t *param
     gfps_ble_raw_pass_key_resp raw_rsp;
     gfps_ble_encrypted_resp en_rsp;
     uint8_t decryptdata[16] = {0};
-    TRACE(1,"length = %d value = 0x", len);
-    DUMP8("%02X, ", param, 16);
+    GFPS_TRACE(1,"length = %d value = 0x", len);
+    GFPS_DUMP8("%02X, ", param, 16);
     gfps_crypto_decrypt(param, 16, gfps_ble_env.keybase_pair_key, decryptdata);
-    TRACE(0,"decrypt data =0x");
-    TRACE(0,"===============================");
-    DUMP8("%02X", decryptdata, 16);
-    TRACE(0,"===============================");
+    GFPS_TRACE(0,"decrypt data =0x");
+    GFPS_TRACE(0,"===============================");
+    GFPS_DUMP8("%02X", decryptdata, 16);
+    GFPS_TRACE(0,"===============================");
 
-    TRACE(0,"pass key = 1-3 bytes");
+    GFPS_TRACE(0,"pass key = 1-3 bytes");
     if(!memcmp(&decryptdata[1], gfps_ble_env.passkey, 3))
     {
         raw_rsp.message_type = 0x03;  //Provider's passkey
@@ -2192,7 +2218,7 @@ static uint8_t gfps_ble_write_passkey_ind_handler(uint8_t conidx, uint8_t *param
     }
     else
     {
-        TRACE(0,"PIN error");
+        GFPS_TRACE(0,"PIN error");
         return BES_GATT_ERR_INVALID;
     }
 
@@ -2251,11 +2277,11 @@ static uint8_t  gfps_ble_write_additional_passkey_ind_handler(uint8_t conidx, ui
 {
     POSSIBLY_UNUSED gfpsp_ble_additional_pass_key_resp raw_rsp;
     uint8_t decryptdata[16] = {0};
-    TRACE(2,"%s, length = %d", __func__, len);
-    DUMP8("%02X, ", param, 16);
+    GFPS_TRACE(2,"%s, length = %d", __func__, len);
+    GFPS_DUMP8("%02X, ", param, 16);
     gfps_crypto_decrypt(param, 16, gfps_ble_env.keybase_pair_key, decryptdata);
-    TRACE(0,"decrypt data =0x");
-    DUMP8("%02X", decryptdata, 16);
+    GFPS_TRACE(0,"decrypt data =0x");
+    GFPS_DUMP8("%02X", decryptdata, 16);
     raw_rsp.message_type = GFPS_PROVIDER_PASSKEY_KEY;
     raw_rsp.passkey[0]   = decryptdata[1];
     raw_rsp.passkey[1]   = decryptdata[2];
@@ -2274,7 +2300,7 @@ static uint8_t gfps_ble_write_name_hander(uint8_t conidx, uint8_t *param, uint16
     uint8_t status = BES_GATT_NO_ERR;
     if (!gfps_ble_env.isPendingForWritingNameReq)
     {
-        TRACE(0,"Pre fp write name request is not received.");
+        GFPS_TRACE(0,"Pre fp write name request is not received.");
     }
     else
     {
@@ -2290,12 +2316,12 @@ static uint8_t gfps_ble_write_name_hander(uint8_t conidx, uint8_t *param, uint16
         }
         isSuccessful = gfps_decrypt_name(key, param, &(param[8]), &(param[16]), rawName, len-16);
 
-        TRACE(2,"write name successful flag %d %d", isSuccessful, conidx);
+        GFPS_TRACE(2,"write name successful flag %d %d", isSuccessful, conidx);
 
         if (isSuccessful)
         {
             nv_record_fp_update_name(rawName, len-16);
-            TRACE(1,"Rename BT name: [%s]", rawName);
+            GFPS_TRACE(1,"Rename BT name: [%s]", rawName);
         #if defined(IBRT) && !defined(FREEMAN_ENABLED_STERO)
             app_tws_send_fastpair_info_to_slave();
         #endif
@@ -2320,13 +2346,13 @@ static uint8_t gfps_ble_write_accountkey_hander(uint8_t conidx, uint8_t *param, 
 {
     NV_FP_ACCOUNT_KEY_ENTRY_T accountkey;
 
-    TRACE(1,"length = %d value = 0x", len);
-    DUMP8("%02X, ", param, FP_ACCOUNT_KEY_SIZE);
+    GFPS_TRACE(1,"length = %d value = 0x", len);
+    GFPS_DUMP8("%02X, ", param, FP_ACCOUNT_KEY_SIZE);
     gfps_crypto_decrypt(param, FP_ACCOUNT_KEY_SIZE, gfps_ble_env.keybase_pair_key, accountkey.key);
-    TRACE(0,"decrypt account key:");
-    //TRACE(0,"===============================");
-    DUMP8("%02X", accountkey.key, FP_ACCOUNT_KEY_SIZE);
-    //TRACE(0,"===============================");
+    GFPS_TRACE(0,"decrypt account key:");
+    //GFPS_TRACE(0,"===============================");
+    GFPS_DUMP8("%02X", accountkey.key, FP_ACCOUNT_KEY_SIZE);
+    //GFPS_TRACE(0,"===============================");
 
     nv_record_fp_account_key_add(&accountkey);
     app_exit_fastpairing_mode();
@@ -2392,8 +2418,8 @@ void gfps_ble_connected_evt_handler(uint8_t conidx, bt_bdaddr_t *localAddr)
         }
     }
 
-    TRACE(0,"local LE addr: ");
-    DUMP8("0x%02x ", gfps_ble_env.local_le_addr.address, 6);
+    GFPS_TRACE(0,"local LE addr: ");
+    GFPS_DUMP8("0x%02x ", gfps_ble_env.local_le_addr.address, 6);
 
 #if !defined(IBRT)
     big_little_switch(bt_get_ble_local_address(), &gfps_ble_env.local_bt_addr.address[0], 6);
@@ -2403,8 +2429,8 @@ void gfps_ble_connected_evt_handler(uint8_t conidx, bt_bdaddr_t *localAddr)
     big_little_switch(bt_local_addr,
         &gfps_ble_env.local_bt_addr.address[0], 6);
 #endif
-    TRACE(0,"local bt addr: ");
-    DUMP8("0x%02x ", gfps_ble_env.local_bt_addr.address, 6);
+    GFPS_TRACE(0,"local bt addr: ");
+    GFPS_DUMP8("0x%02x ", gfps_ble_env.local_bt_addr.address, 6);
 }
 
 void gfps_ble_disconnected_evt_handler(uint8_t conidx)
@@ -2470,17 +2496,13 @@ uint8_t gfps_ble_gatt_callback(ble_app_gfps_event_param_t *param)
             break;
 
         case GFPS_BLE_EVT_KEY_BASE_PAIRING_CCCD:
-            //gfps_ble_env.isKeyBasedPairingNotificationEnabled = param->p.enabled;
-            //gfps_ble_update_connection_state(conidx, param->p.enabled);
+        case GFPS_BLE_EVT_PASS_KEY_CCCD:
+        case GFPS_BLE_EVT_ADDITIONAL_PASS_KEY_CCCD:
+            gfps_ble_tx_ccc_changed(gap_zero_based_conidx(conidx), param->p.enabled);
             break;
 
         case GFPS_BLE_EVT_PASS_KEY_IND:
             status = gfps_ble_write_passkey_ind_handler(conidx, param->p.packet.pBuf, param->p.packet.len);
-            break;
-
-        case GFPS_BLE_EVT_PASS_KEY_CCCD:
-            //gfps_ble_env.isPassKeyNotificationEnabled = param->p.enabled;
-            //gfps_ble_update_connection_state(conidx, param->p.enabled);
             break;
 
         case GFPS_BLE_EVT_ACCOUNT_KEY_IND:
@@ -2489,8 +2511,6 @@ uint8_t gfps_ble_gatt_callback(ble_app_gfps_event_param_t *param)
 
         case GFPS_BLE_EVT_WRITE_NAME_IND:
             status = gfps_ble_write_name_hander(conidx, param->p.packet.pBuf, param->p.packet.len);
-            break;
-        case GFPS_BLE_EVT_ADDITIONAL_PASS_KEY_CCCD:
             break;
 
         case GFPS_BLE_EVT_ADDITIONAL_PASS_KEY_IND:
@@ -2503,7 +2523,7 @@ uint8_t gfps_ble_gatt_callback(ble_app_gfps_event_param_t *param)
             break;
 
         case GFPS_BLE_EVT_SPOT_BEACON_CCCD:
-            //gfps_ble_update_connection_state(conidx, param->p.enabled);
+             gfps_ble_tx_ccc_changed(gap_zero_based_conidx(conidx), param->p.enabled);
             break;
 #endif
         case GFPS_BLE_EVT_L2CAP_CONNECTED:
@@ -2559,7 +2579,7 @@ uint8_t gfps_ble_gatt_callback(ble_app_gfps_event_param_t *param)
                  rsp_data[0] = KEY_BASED_PAIRING_RSP;
                  memcpy(&rsp_data[1], gfps_get_additional_passkey(), 3);
                  //copy address
-                 if (app_tws_ibrt_tws_link_connected())
+                 if (bts_tws_if_is_tws_link_connected())
                  {
                      big_little_switch(nv_record_get_ibrt_peer_addr(), &rsp_data[4], sizeof(bt_bdaddr_t));
                      if (gfps_get_if_send_passkey())
@@ -2585,7 +2605,7 @@ uint8_t gfps_ble_gatt_callback(ble_app_gfps_event_param_t *param)
             {
 #if defined(IBRT) && !defined(FREEMAN_ENABLED_STERO)
                 ibrt_ctrl_t *p_ibrt_ctrl = app_tws_ibrt_get_bt_ctrl_ctx();
-                if (TWS_UI_SLAVE != app_ibrt_if_get_ui_role()&& p_ibrt_ctrl->init_done)
+                if (TWS_UI_SLAVE != bts_core_get_ui_role()&& p_ibrt_ctrl->init_done)
             
                 {
                     param->outData[0] = STATE_READY_CONNECT;
@@ -2623,5 +2643,6 @@ void gfps_ble_init(void)
     bes_ble_dult_init(&gfps_ble_dult_callback);
 #endif
     ble_app_gfps_register_event_callback(gfps_ble_gatt_callback);
+    bes_ble_customif_link_event_callback_register(gfps_process_ble_user_confirmation);
 }
 #endif

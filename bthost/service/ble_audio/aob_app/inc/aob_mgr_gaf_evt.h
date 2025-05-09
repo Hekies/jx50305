@@ -377,6 +377,7 @@ typedef struct
     void (*media_track_change_cb)(uint8_t con_lid);
     void (*media_stream_status_change_cb)(uint8_t con_lid, uint8_t ase_lid, AOB_MGR_STREAM_STATE_E state);
     void (*media_playback_status_change_cb)(uint8_t con_lid, AOB_MGR_PLAYBACK_STATE_E state);
+    void (*media_mcc_set_cfg_cmp_cb)(uint8_t con_lid, uint8_t media_lid, uint8_t char_type, uint8_t err_code);
     void (*media_mic_state_cb)(uint8_t mute);
     void (*media_iso_link_quality_cb)(void *event);
     void (*media_pacs_cccd_written_cb)(uint8_t con_lid);
@@ -519,6 +520,11 @@ typedef struct
     void (*pacs_cccd_written_cb)(uint8_t con_lid);
 } pacs_event_handler_t;
 
+typedef struct
+{
+    void (*tmap_role_value_read_cmp_cb)(uint8_t con_lid, uint16_t status, uint16_t role_bf);
+} tmap_event_handler_t;
+
 #ifdef AOB_MOBILE_ENABLED
 typedef struct
 {
@@ -563,6 +569,8 @@ void aob_mgr_dts_coc_evt_handler_register(dts_coc_event_handler_t *handlerBundle
 void aob_mgr_cis_conn_evt_handler_t_register(cis_conn_evt_handler_t *handlerBundle);
 
 void aob_mgr_pacs_evt_handler_t_register(pacs_event_handler_t *handlerBundle);
+
+void aob_mgr_tmap_evt_handler_register(tmap_event_handler_t *handlerBundle);
 
 /****************************for client(mobile)****************************/
 #ifdef AOB_MOBILE_ENABLED

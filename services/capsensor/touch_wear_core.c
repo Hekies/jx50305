@@ -24,6 +24,9 @@
 #include "app_utils.h"
 #if (CHIP_CAPSENSOR_VER < 1 || CHIP_CAPSENSOR_VER == 3)
 #include CHIP_SPECIFIC_HDR(hal_capsensor)
+#else
+#include CHIP_SPECIFIC_HDR(capsensor_driver)
+#include CHIP_SPECIFIC_HDR(capsensor_spi)
 #endif
 #ifdef CAPSENSOR_SPP_SERVER
 #include "capsensor_debug_server.h"
@@ -32,8 +35,6 @@
 #include "app_sensor_hub.h"
 #endif
 #include "capsensor_factory_cal.h"
-//#include "capsensor_driver_best1502p.h"
-//#include "capsensor_spi_best1502p.h"
 
 // Global variables
 static void capsensor_thread(const void *arg);
@@ -69,7 +70,7 @@ static int capsensor_polling_rawdata(int * rawdata_ready)
         *rawdata_ready = 1;
         ret = 0;
     } else {
-        TRACE(0, "%s error ret:%d", __func__, ret);
+        CAPSENSOR_TRACE(0, "%s error ret:%d", __func__, ret);
         ret = -1;
     }
     return ret;
@@ -118,7 +119,7 @@ static void app_sensor_hub_core_transmit_touch_no_rsp_cmd_handler(uint8_t* ptr, 
 static void app_sensor_hub_core_touch_no_rsp_cmd_received_handler(uint8_t* ptr, uint16_t len)
 {
     CAPSENSOR_TRACE(0, "Get touch no rsp command from mcu:");
-    DUMP8("%02x ", ptr, len);
+    CAPSENSOR_DUMP8("%02x ", ptr, len);
 }
 
 /***************************************************************************
@@ -181,7 +182,7 @@ static void app_sensor_hub_core_touch_instant_req_handler(uint8_t* ptr, uint16_t
     // but as instant cmd handler will be directly called in intersys irq context,
     // for realistic use, should never do log print
     CAPSENSOR_TRACE(0, "Get demo instant req command from mcu:");
-    DUMP8("%02x ", ptr, len);
+    CAPSENSOR_DUMP8("%02x ", ptr, len);
 }
 
 CORE_BRIDGE_INSTANT_COMMAND_TO_ADD(MCU_SENSOR_HUB_INSTANT_CMD_TOUCH_REQ,
@@ -213,7 +214,7 @@ void capsensor_median_filter(struct capsensor_sample_data *sample, int num)
     for(int j = 0; j < len; j++) {
         for (int i=0;i<CUR_SDM_BUF_LENGTH;i++) {
             sdm_temp_samp[i][j] = cur_last_samp[i][j];
-            // TRACE(0, "cur_last_samp[%d][%d]:%d", i, j, cur_last_samp[i][j]);
+            // CAPSENSOR_TRACE(0, "cur_last_samp[%d][%d]:%d", i, j, cur_last_samp[i][j]);
         }
     }
 

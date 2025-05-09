@@ -87,7 +87,7 @@ static uint32_t gaf_bis_external_stream_calculate_trigger(gaf_bis_external_strea
     {
         time_delay = (trigger_bt_time + stream_info->stream_param.send_interval_us) - current_bt_time;
     }
-    LOG_I("last=%d us, current=%d us,trigger=%d us, delay %d us",
+    LEA_PLAYER_TRACE(0,"last=%d us, current=%d us,trigger=%d us, delay %d us",
         latest_iso_bt_time, current_bt_time, trigger_bt_time, time_delay);
 
     return time_delay;

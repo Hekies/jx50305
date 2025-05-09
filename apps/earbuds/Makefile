@@ -5,6 +5,9 @@ obj_s := $(patsubst $(cur_dir)%,%,$(wildcard $(cur_dir)conn/*.S))
 obj_c := $(patsubst $(cur_dir)%,%,$(wildcard $(cur_dir)conn/*.c))
 obj_cpp := $(patsubst $(cur_dir)%,%,$(wildcard $(cur_dir)conn/*.cpp))
 
+obj_s += $(patsubst $(cur_dir)%,%,$(wildcard $(cur_dir)app_ibrt/src/*.s))
+obj_c += $(patsubst $(cur_dir)%,%,$(wildcard $(cur_dir)app_ibrt/src/*.c))
+obj_cpp += $(patsubst $(cur_dir)%,%,$(wildcard $(cur_dir)app_ibrt/src/*.cpp))
 obj-y := $(obj_c:.c=.o) $(obj_s:.S=.o) $(obj_cpp:.cpp=.o)
 
 subdir-ccflags-y += \
@@ -25,7 +28,6 @@ subdir-ccflags-y += \
     -Iutils/list \
     -Iapps \
     -Iapps/key \
-    -Iapps/app_ibrt/inc \
     -Iapps/main \
     -Iapps/common \
     -Iapps/audioplayers \
@@ -33,7 +35,6 @@ subdir-ccflags-y += \
     -Iapps/factory \
     -Iservices/nv_section/log_section \
     -Iservices/audio_bt/ \
-    -Iservices/voicepath \
     -Iservices/ai_voice/protocol/gma/gma_manager \
     -Iservices/ai_voice/protocol/gma/gma_crypto \
     -Iservices/ai_voice/protocol/dual_mic_recording/voice_manager \
@@ -73,6 +74,18 @@ subdir-ccflags-y += -Ithirdparty/userapi/spa_dummy_app/inc
 ifeq ($(SPA_AUDIO_SEC),1)
 ccflags-y += -Ithirdparty/userapi/spa_dummy_app/sec
 endif
+endif
+
+ifeq ($(BISTO_ENABLE),1)
+subdir-ccflags-y += \
+    -Iservices/ai_voice/protocol/gva/gsound_custom/inc \
+    -Iservices/ai_voice/protocol/gva/gsound_target_api_read_only
+endif
+
+ifeq ($(FINDMY_ENABLE),1)
+subdir-ccflags-y += \
+    -Ithirdparty/ios-find-my/inc \
+    -Iutils/kfifo
 endif
 
 ifeq ($(SDK_WITH_USER_PROGRAM), 1)

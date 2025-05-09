@@ -45,7 +45,7 @@ static app_tota_event_callback app_tota_event_cb = NULL;
 
 static bool ntf_enabled[BLE_CONNECTION_MAX] = {0};
 
-static int ble_tota_server_callback(gatt_svc_t *svc, gatt_server_event_t event, gatt_server_callback_param_t param)
+static bool ble_tota_server_callback(gatt_svc_t *svc, gatt_server_event_t event, gatt_server_callback_param_t param)
 {
     app_tota_event_param_t cb_param = {0};
 
@@ -68,7 +68,7 @@ static int ble_tota_server_callback(gatt_svc_t *svc, gatt_server_event_t event, 
                 cb_param.param.receive_data.data     = (uint8_t *)p->value;
                 app_tota_event_cb(&cb_param);
             }
-            gatts_send_write_rsp(p->ctx, ATT_ERROR_NO_ERROR);
+            gatts_send_write_rsp(p->conn->connhdl, p->token, ATT_ERROR_NO_ERROR);
             return true;
         }
         case GATT_SERV_EVENT_DESC_WRITE:
@@ -95,7 +95,7 @@ static int ble_tota_server_callback(gatt_svc_t *svc, gatt_server_event_t event, 
             gatt_server_desc_read_t *p = param.desc_read;
             uint16_t cccd_config = ntf_enabled[gap_zero_based_conidx(svc->con_idx)] ? 0x0001 : 0x0000;
             cccd_config = co_host_to_uint16_le(cccd_config);
-            gatts_write_read_rsp_data(p->ctx, (uint8_t *)&cccd_config, sizeof(uint16_t));
+            gatts_send_read_rsp(p->conn->connhdl, p->token, 0, (uint8_t *)&cccd_config, sizeof(uint16_t));
             return true;
         }
         case GATT_SERV_EVENT_NTF_TX_DONE:
@@ -166,14 +166,30 @@ void app_tota_event_unreg(void)
 bool app_tota_send_notification(uint8_t conidx, uint8_t* data, uint32_t len)
 {
     bt_status_t status = BT_STS_SUCCESS;
-    status = gatts_send_notification(gap_conn_bf(conidx), g_ble_tota_character, data, (uint16_t)len);
+
+    gatt_char_notify_t val_ind=
+    {
+        .character = g_ble_tota_character,
+        .service = g_ble_tota_service,
+    };
+
+    status = gatts_send_value_notification(gap_conn_bf(conidx), &val_ind, data, (uint16_t)len);
+
     return (status != BT_STS_FAILED);
 }
 
 bool app_tota_send_indication(uint8_t conidx, uint8_t* data, uint32_t len)
 {
     bt_status_t status = BT_STS_SUCCESS;
-    status = gatts_send_indication(gap_conn_bf(conidx), g_ble_tota_character, data, (uint16_t)len);
+
+    gatt_char_notify_t val_ind=
+    {
+        .character = g_ble_tota_character,
+        .service = g_ble_tota_service,
+    };
+
+    status = gatts_send_value_indication(gap_conn_bf(conidx), &val_ind, data, (uint16_t)len);
+
     return (status != BT_STS_FAILED);
 }
 

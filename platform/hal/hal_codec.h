@@ -222,6 +222,8 @@ int hal_codec_stop_interface(enum HAL_CODEC_ID_T id, enum AUD_STREAM_T stream);
 int hal_codec_setup_stream(enum HAL_CODEC_ID_T id, enum AUD_STREAM_T stream, const struct HAL_CODEC_CONFIG_T *cfg);
 int hal_codec_anc_adc_enable(enum ANC_TYPE_T type);
 int hal_codec_anc_adc_disable(enum ANC_TYPE_T type);
+int hal_codec_press_adc_enable(void);
+int hal_codec_press_adc_disable(void);
 enum AUD_SAMPRATE_T hal_codec_anc_convert_rate(enum AUD_SAMPRATE_T rate);
 int hal_codec_anc_dma_enable(enum HAL_CODEC_ID_T id);
 int hal_codec_anc_dma_disable(enum HAL_CODEC_ID_T id);
@@ -411,6 +413,8 @@ bool hal_codec_adc_dc_auto_calib_check(void);
 int hal_codec_adc_dc_auto_calib_enable(enum AUD_CHANNEL_MAP_T ch_map);
 int hal_codec_adc_dc_auto_calib_disable(enum AUD_CHANNEL_MAP_T ch_map);
 void hal_codec_adc_dc_offset_update(enum AUD_CHANNEL_MAP_T ch_map, uint16_t calib_step, uint16_t calib_value);
+int hal_codec_adc_dc_dout_ch3_data(void);
+int hal_codec_adc_dc_dout_ch4_data(void);
 #ifdef __cplusplus
 }
 #endif

@@ -54,13 +54,20 @@ static const gatt_attribute_t g_ble_ai_tencent_attr_list[] = {
 void ble_ai_tencent_voice_send_data(app_ble_ai_data_send_param_t *param)
 {
     enum gatt_evt_type evt_type = param->gatt_event_type;
+
+    gatt_char_notify_t val_ind_ntf=
+    {
+        .character = g_ble_ai_tencent_tx_character,
+        .service = g_ble_ai_tencent_service,
+    };
+
     if (evt_type == GATT_NOTIFY)
     {
-        gatts_send_notification(gap_conn_bf(param->conidx), g_ble_ai_tencent_tx_character, param->data, (uint16_t)param->data_len);
+        gatts_send_value_notification(gap_conn_bf(param->conidx), &val_ind_ntf, param->data, (uint16_t)param->data_len);
     }
     else
     {
-        gatts_send_indication(gap_conn_bf(param->conidx), g_ble_ai_tencent_tx_character, param->data, (uint16_t)param->data_len);
+        gatts_send_value_indication(gap_conn_bf(param->conidx), &val_ind_ntf, param->data, (uint16_t)param->data_len);
     }
 }
 
@@ -105,7 +112,7 @@ static int ble_ai_tencent_server_callback(gatt_svc_t *svc, gatt_server_event_t e
             gatt_server_desc_read_t *p = param.desc_read;
             uint16_t cccd_config = ntf_enabled[gap_zero_based_conidx(svc->con_idx)] ? 0x0001 : 0x0000;
             cccd_config = co_host_to_uint16_le(cccd_config);
-            gatts_write_read_rsp_data(p->ctx, (uint8_t *)&cccd_config, sizeof(uint16_t));
+            gatts_send_read_rsp(p->conn->connhdl, p->token, 0, (uint8_t *)&cccd_config, sizeof(uint16_t));
             return true;
         }
         case GATT_SERV_EVENT_NTF_TX_DONE:

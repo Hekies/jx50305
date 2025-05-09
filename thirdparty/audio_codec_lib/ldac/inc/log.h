@@ -8,19 +8,6 @@
 extern "C" {
 #endif /* __cplusplus */
 
-//#define BCO_TRACE_OPEN 1
-#ifndef BCO_TRACE_OPEN
-#define INFO(fmt, ...)
-#define DBG(fmt, ... )
-#define DBG_NOINFO(fmt, ... )
-#define ERR(fmt, ...)
-#else
-#define INFO(str, ...)       TRACE(2, str, ##__VA_ARGS__)
-#define DBG(str, ...)        TRACE(2, str, ##__VA_ARGS__)
-#define DBG_NOINFO(str, ...) TRACE(2, str, ##__VA_ARGS__)
-#define ERR(str, ...)        TRACE(2, str, ##__VA_ARGS__)
-#endif
-
 #include "string.h"
 #include <stdlib.h>
 #include <time.h>
@@ -31,7 +18,7 @@ extern "C" {
 #include "cmsis.h"
 #include "stdlib.h"
 #include "ldac_pthread_undefine.h"
-
+#include "hal_trace.h"
 
 struct time_ldac_spec{
     uint32_t tv_sec;    //time_t tv_sec	整秒数（合法值 >= 0）
@@ -46,7 +33,7 @@ static POSSIBLY_UNUSED void *ldac_bco_malloc(size_t size)
 {
 	void *ptr = NULL;
 
-	INFO("[%s]", __FUNCTION__);
+	AUDIO_CODEC_LIB_TRACE(0,"[%s]", __FUNCTION__);
 	syspool_get_buff((uint8_t **)&ptr, size);
 
 	return ptr;
@@ -62,7 +49,7 @@ static POSSIBLY_UNUSED void *ldac_bco_calloc(size_t nmemb, size_t size)
 
 static POSSIBLY_UNUSED void ldac_bco_free(void *ptr)
 {
-    INFO("[%s]", __FUNCTION__);
+    AUDIO_CODEC_LIB_TRACE(0,"[%s]", __FUNCTION__);
 	/*
 	syspool_free_size();
 	*/

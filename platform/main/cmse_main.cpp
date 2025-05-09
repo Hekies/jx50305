@@ -44,14 +44,6 @@
 #include "hwtest.h"
 #endif
 
-
-//#include "lwh.h"
-
-
-#if defined(SE_OTP_DEMO_TEST)
-#include "cmse/tz_otp_handler_demo.h"
-#endif
-
 #ifdef RTOS
 extern "C" void rtx_show_all_threads(void);
 #endif
@@ -75,19 +67,15 @@ typedef void (*funcptr_void) (void) NS_CALL;
 
 // GDB can set a breakpoint on the main function only if it is
 // declared as below, when linking with STD libraries.
-#if defined(DLB_SEC_BOOT_LIB)
+#if defined(DLB_SEC_LOAD_DEMO)
 extern "C" void dlb_cmse_setup(unsigned int key_addr_otp);
 #endif
-
-//extern "C" void lwh_static_init(void);
-//extern "C" int dlb_setup_succeeded(void);
 
 int MAIN_ENTRY(void)
 {
     int POSSIBLY_UNUSED ret;
     uint32_t ns_app_start_addr = (FLASHX_BASE + NS_APP_START_OFFSET);
-	
-	
+
     hal_audma_open();
     hal_gpdma_open();
 #ifdef DEBUG
@@ -132,14 +120,12 @@ int MAIN_ENTRY(void)
 #endif
 
 #ifndef NO_PMU
-#if 0
     ret = pmu_open();
-#endif
     ASSERT(ret == 0, "Failed to open pmu");
 #endif
 
-    hal_sysfreq_req(HAL_SYSFREQ_USER_INIT, HAL_CMU_FREQ_208M);
-    //TR_INFO(TR_MOD(MAIN), "CPU freq: %u", hal_sys_timer_calc_cpu_freq(5, 0));
+    hal_sysfreq_req(HAL_SYSFREQ_USER_INIT, HAL_CMU_FREQ_52M);
+    TR_INFO(TR_MOD(MAIN), "CPU freq: %u", hal_sys_timer_calc_cpu_freq(5, 0));
 
 #ifndef  CMSE_RAM_RAMX_LEND_NSE
     hal_sec_init();
@@ -168,16 +154,16 @@ int MAIN_ENTRY(void)
 #endif
 
 #ifdef CMSE_RAM_RAMX_LEND_NSE
-    TRACE(0,"CMSE_RAM_RAMX_LEND_NSE start");
+    MAIN_TRACE(0,"CMSE_RAM_RAMX_LEND_NSE start");
 
     cmse_flash_load_into_sram_if((unsigned int )__cmse_ramx_lend_text_section_start_flash__,(unsigned int )__cmse_ramx_lend_text_section_end_flash__,
                                 (unsigned int )__cmse_ramx_lend_text_section_ram_start__,(unsigned int )__cmse_ramx_lend_text_section_ram_end__);
     cmse_flash_load_into_sram_if((unsigned int )__cmse_ram_lend_data_section_start_flash__,(unsigned int )__cmse_ram_ramx_data_text_end_flash__,
                                 (unsigned int )__cmse_ram_lend_data_section_exec_start__,(unsigned int )__cmse_ram_lend_data_section_exec_end__);
 
-    TRACE(0,"CMSE_RAM_RAMX_LEND_NSE finished");
-//    DUMP8("%02x ",__cmse_ramx_lend_text_section_ram_start__,16);
-//    DUMP8("%02x ",__cmse_ram_lend_data_section_exec_start__,16);
+    MAIN_TRACE(0,"CMSE_RAM_RAMX_LEND_NSE finished");
+//    MAIN_DUMP8("%02x ",__cmse_ramx_lend_text_section_ram_start__,16);
+//    MAIN_DUMP8("%02x ",__cmse_ram_lend_data_section_exec_start__,16);
 #endif
 
 #ifdef CMSE_CRYPT_TEST_DEMO
@@ -189,13 +175,9 @@ int MAIN_ENTRY(void)
     info.dst_data_sram_addr_end = (unsigned int )__customer_load_ram_data_end__;
     if(sec_decrypted_section_load_init((void *)&info) == 0){
         //rsa_test();
-#if defined(DLB_SEC_BOOT_LIB)
-       dlb_cmse_setup(DOLBY_PRIVATE_KEY_ADDR);
-        TRACE(2,"%s, dlb_cmse_setup = 0x%04X", __func__, DOLBY_PRIVATE_KEY_ADDR);
-	//static int dolby_dec = 0;
-	//lwh_static_init();
-    //dolby_dec = dlb_setup_succeeded();
-	//TRACE(2,"%s, dolby_dec = %d", __func__, dolby_dec);
+#if defined(DLB_SEC_LOAD_DEMO)
+        dlb_cmse_setup(THIRD_ALGO_PRIVATE_KEY_ADDR);
+        MAIN_TRACE(2,"%s, dlb_cmse_setup = 0x%04X", __func__, THIRD_ALGO_PRIVATE_KEY_ADDR);
 #endif
     }
 #endif
@@ -213,13 +195,11 @@ int MAIN_ENTRY(void)
     ///TODO: check SECURE_BOOT
     /* Get non-secure reset handler */
 #ifdef USER_SECURE_BOOT
-    if(user_secure_boot_check() !=0){  //here will update freq to 208m，so release cpu freq put after
+    if(user_secure_boot_check() !=0){
         ASSERT(0,"security check fail");
         return 0;
     }
 #endif
-
-
 #ifdef CMSE_RAM_RAMX_LEND_NSE
     hal_sec_init();
 
@@ -237,10 +217,9 @@ int MAIN_ENTRY(void)
     NonSecure_ResetHandler = (funcptr_void)((uint32_t)(&((struct boot_struct_t *)ns_app_start_addr)->hdr + 1));
 #endif
     if (*(uint32_t *)ns_app_start_addr != BOOT_MAGIC_NUMBER) {
-        TRACE(0, "nonsec image(0x%08x) magic(0x%08x) error", ns_app_start_addr, *(uint32_t *)ns_app_start_addr);
+        MAIN_TRACE(0, "nonsec image(0x%08x) magic(0x%08x) error", ns_app_start_addr, *(uint32_t *)ns_app_start_addr);
     } else {
-        //TR_INFO(TR_MOD(MAIN), "jzx cmse bin CPU freq3: %u", hal_sys_timer_calc_cpu_freq(5, 0));
-        TRACE(0, "Call nonsec App. start addr:0x%08x", ns_app_start_addr);
+        MAIN_TRACE(0, "Call nonsec App. start addr:0x%08x", ns_app_start_addr);
         /* Start non-secure state software application */
 #ifdef DEBUG
         cmse_set_ns_start_flag(true);
@@ -251,4 +230,3 @@ int MAIN_ENTRY(void)
     SAFE_PROGRAM_STOP();
     return 0;
 }
-

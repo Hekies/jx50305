@@ -215,7 +215,7 @@ int anc_usb_app_fadein(enum ANC_TYPE_T anc_type)
         }
     }
 
-    //TRACE(3,"[%s] cur gain: %d %d", __func__, gain0_curr, gain1_curr);
+    //ANC_USB_TRACE(3,"[%s] cur gain: %d %d", __func__, gain0_curr, gain1_curr);
     anc_set_gain(gain0_curr, gain1_curr,anc_type);
 
     if ((gain0_curr == gain0_tg) && (gain1_curr == gain1_tg)) {
@@ -266,7 +266,7 @@ int anc_usb_app_fadeout(enum ANC_TYPE_T anc_type)
         }
     }
 
-    // TRACE(3,"[%s] gain: %d, %d", __func__, gain0_curr, gain1_curr);
+    // ANC_USB_TRACE(3,"[%s] gain: %d, %d", __func__, gain0_curr, gain1_curr);
     anc_set_gain(gain0_curr, gain1_curr,anc_type);
 
     if ((gain0_curr == 0) && (gain1_curr == 0)) {
@@ -278,7 +278,7 @@ int anc_usb_app_fadeout(enum ANC_TYPE_T anc_type)
 
 void anc_usb_app(bool on)
 {
-    TRACE(2,"%s: on=%d", __func__, on);
+    ANC_USB_TRACE(2,"%s: on=%d", __func__, on);
 
     if (anc_running==on)
         return;
@@ -387,9 +387,9 @@ enum ANC_KEY_STATE_T anc_key_get_state(bool init_state)
 
     if (hal_gpadc_get_volt(ANC_SWITCH_GPADC_CHAN, &volt)) {
         level = volt > ANC_SWITCH_VOLTAGE_THRESHOLD ? ANC_SWITCH_LEVEL_HIGH : ANC_SWITCH_LEVEL_LOW;
-        // TRACE(3,"[%s] level = %d, volt = %d", __func__, level, volt);
+        // ANC_USB_TRACE(3,"[%s] level = %d, volt = %d", __func__, level, volt);
     } else {
-        // TRACE(1,"[%s] else...", __func__);
+        // ANC_USB_TRACE(1,"[%s] else...", __func__);
         return ANC_KEY_STATE_NULL;
     }
 #else
@@ -442,57 +442,57 @@ static void anc_key_proc_open(bool from_key)
     time = hal_sys_timer_get();
 
     if (anc_status == ANC_STATUS_INIT_CLOSE) {
-        TRACE(1,"[ANC KEY PROC] ANC INIT_CLOSE => INIT T:%u", time);
+        ANC_USB_TRACE(1,"[ANC KEY PROC] ANC INIT_CLOSE => INIT T:%u", time);
 
         anc_status = ANC_STATUS_INIT;
     } else if (anc_status == ANC_STATUS_NULL) {
-        TRACE(1,"[ANC KEY PROC] ANC NULL => INIT T:%u", time);
+        ANC_USB_TRACE(1,"[ANC KEY PROC] ANC NULL => INIT T:%u", time);
 
         anc_full_open();
 #ifdef ANC_MODE_SWITCH_WITHOUT_FADE
     } else if (anc_status == ANC_STATUS_ENABLE) {
 #ifdef ANC_FF_ENABLED
         ret = anc_select_coef(anc_sample_rate[AUD_STREAM_PLAYBACK],cur_coef_index,ANC_FEEDFORWARD,ANC_GAIN_NO_DELAY);
-        TRACE(2,"[ANC KEY PROC] updata coefs ff %d: ret=%d", cur_coef_index, ret);
+        ANC_USB_TRACE(2,"[ANC KEY PROC] updata coefs ff %d: ret=%d", cur_coef_index, ret);
 #endif
 #ifdef ANC_FB_ENABLED
 	 ret = anc_select_coef(anc_sample_rate[AUD_STREAM_PLAYBACK],cur_coef_index,ANC_FEEDBACK,ANC_GAIN_NO_DELAY);
-        TRACE(2,"[ANC KEY PROC] updata coefs fb %d: ret=%d", cur_coef_index, ret);
+        ANC_USB_TRACE(2,"[ANC KEY PROC] updata coefs fb %d: ret=%d", cur_coef_index, ret);
 #endif
 #if defined(AUDIO_ANC_FB_MC_HW)
         ret = anc_select_coef(anc_sample_rate[AUD_STREAM_PLAYBACK],cur_coef_index, ANC_MUSICCANCLE, ANC_GAIN_NO_DELAY);
-        TRACE(2,"[ANC KEY PROC] anc_select_coef mc %d: ret=%d", cur_coef_index, ret);
+        ANC_USB_TRACE(2,"[ANC KEY PROC] anc_select_coef mc %d: ret=%d", cur_coef_index, ret);
 #endif
 #if defined(AUDIO_ANC_TT_HW)
         ret = anc_select_coef(anc_sample_rate[AUD_STREAM_PLAYBACK],cur_coef_index, ANC_TALKTHRU, ANC_GAIN_NO_DELAY);
-        TRACE(2,"[ANC KEY PROC] anc_select_coef tt %d: ret=%d", cur_coef_index, ret);
+        ANC_USB_TRACE(2,"[ANC KEY PROC] anc_select_coef tt %d: ret=%d", cur_coef_index, ret);
 #endif
 
 #endif
     }else{
         if (from_key && anc_status == ANC_STATUS_INIT) {
-            TRACE(1,"[ANC KEY PROC] ANC ON2 T:%u", time);
+            ANC_USB_TRACE(1,"[ANC KEY PROC] ANC ON2 T:%u", time);
             // Let state machine enable ANC
             return;
         }
 
-        TRACE(1,"[ANC KEY PROC] ANC ON T:%u", time);
+        ANC_USB_TRACE(1,"[ANC KEY PROC] ANC ON T:%u", time);
 
 #ifdef ANC_FF_ENABLED
         ret = anc_select_coef(anc_sample_rate[AUD_STREAM_PLAYBACK],cur_coef_index,ANC_FEEDFORWARD,ANC_GAIN_DELAY);
-        TRACE(2,"[ANC KEY PROC] anc_select_coef ff %d: ret=%d", cur_coef_index, ret);
+        ANC_USB_TRACE(2,"[ANC KEY PROC] anc_select_coef ff %d: ret=%d", cur_coef_index, ret);
 #endif
 #ifdef ANC_FB_ENABLED
 	 ret = anc_select_coef(anc_sample_rate[AUD_STREAM_PLAYBACK],cur_coef_index,ANC_FEEDBACK,ANC_GAIN_DELAY);
-        TRACE(2,"[ANC KEY PROC] anc_select_coef fb %d: ret=%d", cur_coef_index, ret);
+        ANC_USB_TRACE(2,"[ANC KEY PROC] anc_select_coef fb %d: ret=%d", cur_coef_index, ret);
 #endif
 #if defined(AUDIO_ANC_FB_MC_HW)
         ret = anc_select_coef(anc_sample_rate[AUD_STREAM_PLAYBACK],cur_coef_index, ANC_MUSICCANCLE, ANC_GAIN_DELAY);
-        TRACE(2,"[ANC KEY PROC] anc_select_coef mc %d: ret=%d", cur_coef_index, ret);
+        ANC_USB_TRACE(2,"[ANC KEY PROC] anc_select_coef mc %d: ret=%d", cur_coef_index, ret);
 #endif
 #if defined(AUDIO_ANC_TT_HW)
         ret = anc_select_coef(anc_sample_rate[AUD_STREAM_PLAYBACK],cur_coef_index, ANC_TALKTHRU, ANC_GAIN_DELAY);
-        TRACE(2,"[ANC KEY PROC] anc_select_coef tt %d: ret=%d", cur_coef_index, ret);
+        ANC_USB_TRACE(2,"[ANC KEY PROC] anc_select_coef tt %d: ret=%d", cur_coef_index, ret);
 #endif
 
         anc_usb_app(true);
@@ -532,21 +532,21 @@ static void anc_key_proc_close(bool from_key)
     anc_close_time = time;
 
     if (anc_status == ANC_STATUS_INIT) {
-        TRACE(1,"[ANC KEY PROC] ANC INIT => INIT_CLOSE T:%u", time);
+        ANC_USB_TRACE(1,"[ANC KEY PROC] ANC INIT => INIT_CLOSE T:%u", time);
 
         anc_status = ANC_STATUS_INIT_CLOSE;
     } else if (anc_status == ANC_STATUS_INIT_CLOSE || anc_status == ANC_STATUS_DISABLE) {
         if (from_key) {
-            TRACE(1,"[ANC KEY PROC] ANC OFF2 T:%u", time);
+            ANC_USB_TRACE(1,"[ANC KEY PROC] ANC OFF2 T:%u", time);
             // Let state machine to shutdown ANC
             return;
         }
 
-        TRACE(1,"[ANC KEY PROC] ANC CLOSE => NULL T:%u", time);
+        ANC_USB_TRACE(1,"[ANC KEY PROC] ANC CLOSE => NULL T:%u", time);
 
         anc_full_close();
     } else {
-        TRACE(1,"[ANC KEY PROC] ANC OFF T:%u", time);
+        ANC_USB_TRACE(1,"[ANC KEY PROC] ANC OFF T:%u", time);
 
 #ifdef ANC_FADE_IN_OUT
         fadeout_cnt = 0;
@@ -628,10 +628,10 @@ void anc_click_on_off(void)
         if (talk_through) {
             state_update = ANC_STATE_UPDATE_TALK_THROUGH;
             cur_coef_index = ANC_COEF_NUM;
-            TRACE(0,"[ANC KEY PROC] anc_talk_through on");
+            ANC_USB_TRACE(0,"[ANC KEY PROC] anc_talk_through on");
         } else {
             state_update = ANC_STATE_UPDATE_COEF;
-            TRACE(0,"[ANC KEY PROC] anc_talk_through off");
+            ANC_USB_TRACE(0,"[ANC KEY PROC] anc_talk_through off");
         }
 #endif
     } else if (event == HAL_KEY_EVENT_CLICK) {
@@ -699,7 +699,7 @@ void anc_state_transition(void)
 
     if (anc_status == ANC_STATUS_INIT) {
         if (t_time - anc_init_time >= MS_TO_TICKS(ANC_INIT_ON_TIMEOUT_MS)) {
-            //TRACE(2,"[%s] anc init on T:%u", __func__, t_time);
+            //ANC_USB_TRACE(2,"[%s] anc init on T:%u", __func__, t_time);
             anc_key_proc_open(false);
             // fadein or open
         }
@@ -711,7 +711,7 @@ void anc_state_transition(void)
         // process
         if(fadein_cnt == 0)
         {
-            TRACE(2,"[%s] anc fadein started T:%u", __func__, t_time);
+            ANC_USB_TRACE(2,"[%s] anc fadein started T:%u", __func__, t_time);
             prev_fade_time = t_time;
             fadein_cnt++;
         }
@@ -729,7 +729,7 @@ void anc_state_transition(void)
             // delay 1 ticks
             if(t_time > prev_fade_time)
             {
-                //TRACE(2,"[%s] anc_usb_app_fadein T:%u", __func__, t_time);
+                //ANC_USB_TRACE(2,"[%s] anc_usb_app_fadein T:%u", __func__, t_time);
 #ifdef AUDIO_ANC_TT_HW
                 res_tt = anc_usb_app_fadein(ANC_TALKTHRU);
 #endif
@@ -752,7 +752,7 @@ void anc_state_transition(void)
                     )
                 {
                     anc_status = ANC_STATUS_ENABLE;
-                    TRACE(2,"[%s] anc fadein done T:%u", __func__, t_time);
+                    ANC_USB_TRACE(2,"[%s] anc fadein done T:%u", __func__, t_time);
                 }
                 else
                 {
@@ -766,7 +766,7 @@ void anc_state_transition(void)
         // process
         if(fadeout_cnt == 0)
         {
-            TRACE(2,"[%s] anc fadeout started T:%u", __func__, t_time);
+            ANC_USB_TRACE(2,"[%s] anc fadeout started T:%u", __func__, t_time);
             prev_fade_time = t_time;
             fadeout_cnt++;
         }
@@ -775,7 +775,7 @@ void anc_state_transition(void)
             // delay 1 ticks
             if(t_time > prev_fade_time)
             {
-                //TRACE(2,"[%s] anc_usb_app_fadeout T:%u", __func__, t_time);
+                //ANC_USB_TRACE(2,"[%s] anc_usb_app_fadeout T:%u", __func__, t_time);
 #ifdef AUDIO_ANC_TT_HW
                 res_tt = anc_usb_app_fadeout(ANC_TALKTHRU);
 #endif
@@ -807,14 +807,14 @@ void anc_state_transition(void)
         {
             anc_usb_app(false);
             anc_status = ANC_STATUS_DISABLE;
-            TRACE(2,"[%s] anc fadeout done T:%u", __func__, t_time);
+            ANC_USB_TRACE(2,"[%s] anc fadeout done T:%u", __func__, t_time);
         }
     }
 #endif
 
     if (anc_status == ANC_STATUS_INIT_CLOSE || anc_status == ANC_STATUS_DISABLE) {
         if(t_time - anc_close_time >= MS_TO_TICKS(ANC_SHUTDOWN_TIMEOUT_MS)) {
-            //TRACE(2,"[%s] anc shutdown T:%u", __func__, t_time);
+            //ANC_USB_TRACE(2,"[%s] anc shutdown T:%u", __func__, t_time);
             anc_key_proc_close(false);
         }
     }
@@ -954,7 +954,7 @@ static void anc_sample_rate_change(enum AUD_STREAM_T stream, enum AUD_SAMPRATE_T
 
 #endif
 
-        TRACE(5,"%s: Update anc sample rate from %u/%u to %u/%u", __func__,
+        ANC_USB_TRACE(5,"%s: Update anc sample rate from %u/%u to %u/%u", __func__,
             anc_sample_rate[AUD_STREAM_PLAYBACK], anc_sample_rate[AUD_STREAM_CAPTURE], play_rate, cap_rate);
 
         if (new_play) {

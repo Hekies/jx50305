@@ -20,7 +20,6 @@
 
 #define LCDC_WARN(...) TR_WARN(TR_MOD(TEST), "//" __VA_ARGS__)
 #define LCDC_ERR(...) TR_ERROR(TR_MOD(TEST), "//" __VA_ARGS__)
-#define LCDC_INFO(...) TR_INFO(TR_MOD(TEST), "//" __VA_ARGS__)
 
 typedef struct lpcmd_cmds_s
 {
@@ -94,14 +93,14 @@ int lpcmds_register_cmds(void* cmds, int nums, int flag)
     /* too many params, support max num LPCMDS_MAX_PARAMS_NUM, default 4  */
 
     if (pcmds->count > LPCMDS_MAX_PARAMS_NUM) {
-        LCDC_ERR("lpcmd mode register lpcmds failed, cmds too many params.");
+        DRIVERS_TRACE(0,"lpcmd mode register lpcmds failed, cmds too many params.");
         goto _exit;
     }
 
     /* busy */
 
     if (priv->groups >= LPCMDS_MAX_GROUP_NUM) {
-        LCDC_ERR("lpcmd mode register failed, no memory to store new cmds.");
+        DRIVERS_TRACE(0,"lpcmd mode register failed, no memory to store new cmds.");
         goto _exit;
     }
 
@@ -180,7 +179,7 @@ int lpcmds_flush(void)
             case LPCMD_TYPE_WRITE:
                 hal_dsi_send_cmd_list(gcmds->cmds[j].cmd, gcmds->cmds[j].count,
                                       gcmds->cmds[j].params);
-                LCDC_INFO("count = %d, cmd write cmd = 0x%02x, count = %d, "
+                DRIVERS_TRACE(0,"count = %d, cmd write cmd = 0x%02x, count = %d, "
                           "param = 0x%02x, 0x%02x, 0x%02x, 0x%02x\n", count,
                           gcmds->cmds[j].cmd, gcmds->cmds[j].count,
                           gcmds->cmds[j].params[0], gcmds->cmds[j].params[1],
@@ -196,7 +195,7 @@ int lpcmds_flush(void)
 
                 hal_dsi_read_cmd(gcmds->cmds[j].cmd, gcmds->cmds[j].pbuf,
                                  gcmds->cmds[j].count);
-                LCDC_INFO("count = %d, cmd read cmd = 0x%02x, count = %d, "
+                DRIVERS_TRACE(0,"count = %d, cmd read cmd = 0x%02x, count = %d, "
                           "param = 0x%02x, 0x%02x\n", count,
                           gcmds->cmds[j].cmd, gcmds->cmds[j].count,
                           gcmds->cmds[j].pbuf[0], gcmds->cmds[j].pbuf[1]);

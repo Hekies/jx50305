@@ -27,7 +27,7 @@
 #if defined(TOTA_EQ_TUNING)
 #include "hal_cmd.h"
 #include "audio_cfg.h"
-#include "crc32_c.h"
+#include "crc_c.h"
 #endif
 extern uint8_t app_audio_get_eq();
 extern int app_audio_set_eq(uint8_t index);
@@ -40,9 +40,9 @@ static void _audio_EQ_cmd_handle(APP_TOTA_CMD_CODE_E funcCode, uint8_t* ptrParam
 /*-----------------------------------------------------------------------------*/
 static void _audio_EQ_cmd_handle(APP_TOTA_CMD_CODE_E funcCode, uint8_t* ptrParam, uint32_t paramLen)
 {
-    TOTA_LOG_DBG(3,"%s Func code 0x%x, param len %d", __func__, funcCode, paramLen);
-    TOTA_LOG_DBG(0,"Param content:");
-    DUMP8("%02x ", ptrParam, paramLen);
+    TOTA_V2_TRACE(3,"%s Func code 0x%x, param len %d", __func__, funcCode, paramLen);
+    TOTA_V2_TRACE(0,"Param content:");
+    TOTA_V2_DUMP8("%02x ", ptrParam, paramLen);
     APP_TOTA_CMD_RET_STATUS_E rsp_status = TOTA_NO_ERROR;
     uint8_t resData[48]={0};
     uint32_t resLen=1;
@@ -67,7 +67,7 @@ static void _audio_EQ_cmd_handle(APP_TOTA_CMD_CODE_E funcCode, uint8_t* ptrParam
 #if defined(TOTA_EQ_TUNING) && defined(AUDIO_SECTION_ENABLE)
             APP_TOTA_AUDIO_EQ_SECTION_INFO_T  *secInfo = (APP_TOTA_AUDIO_EQ_SECTION_INFO_T *)resData;
             audio_cfg_get_eq_section_info(&secInfo->startAddr, &secInfo->totalSize, &secInfo->version);
-            app_tota_send_data(funcCode, resData, sizeof(APP_TOTA_AUDIO_EQ_SECTION_INFO_T));
+            app_tota_v2_send_data(funcCode, resData, sizeof(APP_TOTA_AUDIO_EQ_SECTION_INFO_T));
             return;
 #else
             rsp_status = TOTA_EQ_GET_FAILED;
@@ -80,7 +80,7 @@ static void _audio_EQ_cmd_handle(APP_TOTA_CMD_CODE_E funcCode, uint8_t* ptrParam
             uint8_t * pdata = (uint8_t *)audio_cfg_get_default_audio_section();
             if(NULL != pdata)
             {
-                app_tota_send_data(funcCode,pdata,sizeof_audio_section());
+                app_tota_v2_send_data(funcCode,pdata,sizeof_audio_section());
                 return;
             }
             else

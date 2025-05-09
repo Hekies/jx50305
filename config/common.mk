@@ -139,6 +139,8 @@ export CHIP_HAS_MULTI_DMA_TC := 1
 export CHIP_HAS_SUPPORT_ME_MEDIATOR := 1
 export PMU_IRQ_UNIFIED ?= 1
 export POWER_MODE := DIG_DCDC
+export BOOT_LOADER_ENTRY_HOOK ?= 1
+export PROGRAMMER_BOOT_ENTRY_HOOK ?= 1
 else ifeq ($(CHIP),best1400)
 ifeq ($(CHIP_SUBTYPE),best1402)
 SUBTYPE_VALID := 1
@@ -1384,7 +1386,7 @@ export AAC_IN_ROM ?= 0
 ifeq ($(AAC_IN_ROM),1)
 KBUILD_CPPFLAGS += -DAAC_IN_ROM
 else
-export AAC_PNS_SKIP ?= 1
+export AAC_PNS_SKIP ?= 0
 endif
 
 export CVSD_IN_ROM ?= 0
@@ -1540,6 +1542,10 @@ KBUILD_CPPFLAGS += -DANC_ASSIST_ENABLED
 KBUILD_CPPFLAGS += -DGLOBAL_SRAM_CMSIS_FFT
 ifeq ($(CUSTOMER_APP_BOAT),1)
 KBUILD_CPPFLAGS += -DVOICE_ASSIST_CUSTOM_LEAK_DETECT
+endif
+
+ifeq ($(ANC_ASSIST_VPU),1)
+KBUILD_CPPFLAGS += -DANC_ASSIST_VPU
 endif
 
 export SPEECH_TX_24BIT := 1
@@ -1722,9 +1728,15 @@ ifeq ($(BT_SPP_SUPPORT),1)
 KBUILD_CPPFLAGS += -DBT_SPP_SUPPORT
 endif
 
+#----- HID features -----#
 export BT_HID_DEVICE ?= 0
 ifeq ($(BT_HID_DEVICE),1)
 KBUILD_CPPFLAGS += -DBT_HID_DEVICE
+endif
+
+export BT_HID_HOST ?= 0
+ifeq ($(BT_HID_HOST),1)
+KBUILD_CPPFLAGS += -DBT_HID_HOST
 endif
 
 export BT_HID_HEAD_TRACKER_PROTOCOL ?= 0
@@ -1994,6 +2006,17 @@ ifeq ($(BT_ALWAYS_IN_DISCOVERABLE_MODE),1)
 KBUILD_CPPFLAGS += -DBT_ALWAYS_IN_DISCOVERABLE_MODE
 endif
 
+export HFP_1_9_ENABLE ?= 1
+ifeq ($(HFP_1_9_ENABLE),1)
+KBUILD_CPPFLAGS += -DHFP_1_9_ENABLE
+export HFP_SUPPORT_LC3_SWB ?= 0
+ifeq ($(HFP_SUPPORT_LC3_SWB),1)
+KBUILD_CPPFLAGS += -DHFP_SUPPORT_LC3_SWB
+export SPEECH_CODEC_FIXED_SAMPLE_RATE := 16000
+export SPEECH_VQE_FIXED_SAMPLE_RATE := 16000
+endif
+endif
+
 # Fix codec and vqe sample rate
 ifeq ($(SPEECH_BONE_SENSOR),1)
 export SPEECH_CODEC_FIXED_SAMPLE_RATE := 16000
@@ -2090,6 +2113,10 @@ endif
 export A2DP_LHDC_ON ?= 0
 ifeq ($(A2DP_LHDC_ON),1)
 KBUILD_CPPFLAGS += -DA2DP_LHDC_ON
+export A2DP_LHDC_V3 ?= 0
+ifeq ($(A2DP_LHDC_V3),1)
+KBUILD_CPPFLAGS += -DA2DP_LHDC_V3
+endif
 export FLASH_UNIQUE_ID ?= 1
 core-y += thirdparty/audio_codec_lib/liblhdc-dec/
 endif
@@ -2530,12 +2557,6 @@ ifeq ($(IBRT_SEARCH_UI),1)
 KBUILD_CPPFLAGS += -DIBRT_SEARCH_UI
 endif
 
-export SEARCH_UI_COMPATIBLE_UI_V2 ?= 0
-ifeq ($(SEARCH_UI_COMPATIBLE_UI_V2),1)
-KBUILD_CPPFLAGS += -DIBRT_SEARCH_UI
-KBUILD_CPPFLAGS += -DSEARCH_UI_COMPATIBLE_UI_V2
-endif
-
 ifeq ($(IBRT),1)
 ifeq ($(IBRT_UI),1)
 KBUILD_CPPFLAGS += -DIBRT_UI
@@ -2595,11 +2616,6 @@ export POWER_ON_OPEN_BOX_ENABLED ?= 0
 ifeq ($(POWER_ON_OPEN_BOX_ENABLED),1)
 IGNORE_POWER_ON_KEY_DURING_BOOT_UP ?= 1
 KBUILD_CPPFLAGS += -DPOWER_ON_OPEN_BOX_ENABLED
-endif
-
-export FREEMAN_OTA_ENABLE ?= 0
-ifeq ($(FREEMAN_OTA_ENABLE),1)
-KBUILD_CPPFLAGS += -DFREEMAN_OTA_ENABLED
 endif
 
 export IGNORE_POWER_ON_KEY_DURING_BOOT_UP ?= 0
@@ -2683,7 +2699,7 @@ ECOMM_INCLUDES += \
     -Iutils/eindexfifo \
     -Iutils/evf/ \
     -Iutils/evf/impl \
-    -Iutils/crc32
+    -Iutils/crc
 
 export ESHELL_INCLUDES ?=
 ESHELL_INCLUDES += \
@@ -2701,8 +2717,7 @@ EAUDIO_INCLUDES += \
     -Iservices/bt_app \
     -Iutils/cqueue \
     -Iutils/heap \
-    -Iservices/multimedia/audio/process/resample/include \
-    -Iservices/multimedia/audio/process/resample/coef/include
+    -Imultimedia/inc/audio/process/resample/include
 
 export BT_SERVICE_INCLUDES ?=
 BT_SERVICE_INCLUDES += \
@@ -2783,6 +2798,11 @@ ifeq ($(APP_LINEIN_A2DP_SOURCE),1)
 KBUILD_CPPFLAGS += -DAPP_LINEIN_A2DP_SOURCE
 endif
 
+ifeq ($(A2DP_SOURCE_AAC_ON),1)
+KBUILD_CPPFLAGS += -DA2DP_SOURCE_AAC_ON
+KBUILD_CPPFLAGS += -D__A2DP_AVDTP_CP__
+endif
+
 ifeq ($(A2DP_SOURCE_LHDC_ON),1)
 KBUILD_CPPFLAGS += -DA2DP_SOURCE_LHDC_ON
 KBUILD_CPPFLAGS += -DFLASH_UNIQUE_ID
@@ -2837,16 +2857,11 @@ KBUILD_CPPFLAGS += -DA2DP_SOURCE_TEST
 endif
 endif
 
-ifeq ($(APP_BT_SPEAKER),1)
-KBUILD_CPPFLAGS += -DAPP_BT_SPEAKER
-endif
-
 endif # BT_APP
 
 # -------------------------------------------
 # BLE features
 # -------------------------------------------
-
 ifeq ($(BT_BUILD_WITH_CUSTOMER_HOST),1)
 export GOOGLE_SERVICE_ENABLE := 0
 export BISTO_ENABLE := 0
@@ -2862,6 +2877,17 @@ export TENCENT_VOICE := 0
 export TILE_DATAPATH_ENABLED := 0
 export BLE_ONLY_ENABLED := 0
 export USE_THIRDPARTY := 0
+else
+export GOOGLE_SERVICE_ENABLE ?= 0
+export BISTO_ENABLE ?= 0
+export AMA_VOICE ?= 0
+export DMA_VOICE ?= 0
+export CUSTOMIZE_VOICE ?= 0
+export GMA_VOICE ?= 0
+export SMART_VOICE ?= 0
+export TENCENT_VOICE ?= 0
+export BIXBY_VOICE ?= 0
+export TILE_DATAPATH_ENABLED ?= 0
 endif
 
 ifeq ($(GOOGLE_SERVICE_ENABLE), 1)
@@ -2875,7 +2901,6 @@ export SASS_ENABLE ?= 0
 
 ifeq ($(BISTO_ENABLE),1)
 export BISTO_ENABLE
-export VOICE_DATAPATH_ENABLED := 1
 export CRASH_REBOOT ?= 1
 export BLE_SECURITY_ENABLED := 1
 ifeq ($(CHIP),best1400)
@@ -2886,22 +2911,10 @@ endif
 export VOICE_DATAPATH_TYPE ?= gsound
 #export TRACE_DUMP2FLASH ?= 1
 export FLASH_SUSPEND := 1
+# GEMINI may not support OTA
 export AI_OTA := 1
 ifeq ($(BISTO_IOS_DISABLE), 1)
 KBUILD_CFLAGS += -DBISTO_IOS_DISABLED
-else
-# ANC service server enable
-ANCS := 1
-# ANC service client enable
-ANCC := 1
-
-# AMS server enable
-AMS := 1
-# AMS client enable
-AMSC := 1
-
-# BMS server enable
-BMS := 1
 endif
 endif # ifeq ($(BISTO_ENABLE),1)
 
@@ -3195,8 +3208,18 @@ ifeq ($(BT_BLEAUDIO_COEXIST),1)
 KBUILD_CPPFLAGS += -DBT_BLEAUDIO_COEXIST
 endif
 
+export BLE_ISO_ENABLED ?= 0
+ifeq ($(BLE_ISO_ENABLED),1)
+KBUILD_CPPFLAGS += -DBLE_ISO_ENABLED=1
+export ISO_BEARER_SUPPORT := 1
+KBUILD_CPPFLAGS += -DISO_BEARER_SUPPORT=1
 ifeq ($(BLE_AUDIO_ENABLED),1)
-BLE_ISO_ENABLED = 1
+$(error BLE_AUDIO_ENABLED BLE_ISO_ENABLED can not be enable botogetherth.)
+endif
+endif
+
+ifeq ($(BLE_AUDIO_ENABLED),1)
+ISO_BEARER_SUPPORT = 1
 KBUILD_CPPFLAGS += -DBLE_AUDIO_ENABLED=1
 export LC3PLUS_SUPPORT ?= 0
 ifeq ($(LC3PLUS_SUPPORT),1)
@@ -3258,7 +3281,7 @@ endif
 
 export BLE_HOST_PTS_TEST_ENABLED ?= 0
 ifeq ($(BLE_HOST_PTS_TEST_ENABLED),1)
-export BLE_ISO_ENABLED = 1
+export ISO_BEARER_SUPPORT = 1
 KBUILD_CPPFLAGS += -DBLE_HOST_PTS_TEST_ENABLED
 endif
 
@@ -3493,11 +3516,6 @@ export TEST_OVER_THE_AIR_v2
 KBUILD_CPPFLAGS += -DTEST_OVER_THE_AIR_ENANBLED=1
 endif
 
-ifeq ($(USE_THIRDPARTY),1)
-KBUILD_CPPFLAGS += -D__THIRDPARTY
-core-y += thirdparty/
-endif
-
 ifeq ($(SENSOR),1)
 export SENSOR
 KBUILD_CPPFLAGS += -D__SENSOR__
@@ -3686,6 +3704,13 @@ ifeq ($(GSOUND_HOTWORD_EXTERNAL), 1)
 export GSOUND_HOTWORD_EXTERNAL
 KBUILD_CFLAGS += -DGSOUND_HOTWORD_EXTERNAL
 endif
+ifeq ($(GSOUND_HOTWORD_EXTERNAL_M55), 1)
+KBUILD_CFLAGS += -DGSOUND_HOTWORD_EXTERNAL_M55
+endif
+ifeq ($(MODEL_FILE_EMBEDED), 1)
+KBUILD_CFLAGS += -DMODEL_FILE_EMBEDED
+LDS_CPPFLAGS += -DMODEL_FILE_EMBEDED
+endif
 endif
 
 REDUCED_GUESTURE_ENABLE ?= 0
@@ -3694,6 +3719,20 @@ ifeq ($(REDUCED_GUESTURE_ENABLE), 1)
 KBUILD_CFLAGS += -DREDUCED_GUESTURE_ENABLED
 endif
 endif # BISTO_ENABLE
+
+# vvvvvvvvvvvvvvvvvvvvvvvvvvvvv
+# FINDMY feature
+# ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ifeq ($(FINDMY_ENABLE),1)
+export MBEDTLS_CONFIG_FILE := config-findmy.h
+BT_DIP_SUPPORT := 1
+BLE_PRF_TXP := 1
+KBUILD_CPPFLAGS += -DFINDMY_ENABLED
+KBUILD_CPPFLAGS += -DFINDMY_TRACE_LEVEL
+FINDMY_INFO_SECTION_SIZE ?= 0x1000
+core-y += thirdparty/ios-find-my/
+#KBUILD_CFLAGS += -DRTC_ENABLE
+endif # FINDMY_ENABLE
 
 # vvvvvvvvvvvvvvvvvvvvvvvvvvvvv
 # GFPS feature
@@ -3765,6 +3804,12 @@ endif
 ifeq ($(SMART_VOICE),1)
 export SMART_VOICE
 KBUILD_CPPFLAGS += -D__SMART_VOICE__
+ifeq ($(SMART_VOICE_KWS_AQE),1)
+export SMART_VOICE_KWS_AQE
+export AQE_KWS := 1
+AQE_KWS_NAME := ALEXA
+KBUILD_CPPFLAGS += -D__SMART_VOICE_KWS_AQE__
+endif
 #SPEECH_CODEC_CAPTURE_CHANNEL_NUM ?= 2
 #KBUILD_CPPFLAGS += -DMCU_HIGH_PERFORMANCE_MODE
 #KBUILD_CPPFLAGS += -DSPEECH_CAPTURE_TWO_CHANNEL
@@ -3837,7 +3882,9 @@ endif # MMA_VOICE
 # ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 ifneq ($(filter 1,$(BISTO_ENABLE) $(AMA_VOICE) $(DMA_VOICE) $(SMART_VOICE) $(TENCENT_VOICE) $(GMA_VOICE) $(CUSTOMIZE_VOICE) $(DUAL_MIC_RECORDING) $(BIXBY_VOICE) $(MMA_VOICE)),)
 export AI_VOICE := 1
+ifneq ($(filter 1,$(ALEXA_WWE) $(ALEXA_WWE_LITE) $(SMART_VOICE_KWS_AQE) $(BIXBY_VOICE)),)
 USE_THIRDPARTY := 1
+endif
 endif
 
 ifeq ($(AI_VOICE),1)
@@ -3852,6 +3899,11 @@ ifeq ($(ALEXA_WWE),1)
 KBUILD_CPPFLAGS += -DAPP_THREAD_STACK_SIZE=3072
 endif
 endif # AI_VOICE
+
+ifeq ($(USE_THIRDPARTY),1)
+KBUILD_CPPFLAGS += -D__THIRDPARTY
+core-y += thirdparty/
+endif
 
 export AI_VOICE_MAX_TX_CREDIT ?= 3
 export AI_VOICE_AI_CMD_TRANSPORT_BUFF_FIFO_SIZE ?= 1024
@@ -3913,13 +3965,15 @@ endif
 # MULTI_AI feature
 # ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 # NOTE: value of AI_VOICE and BISTO_ENABLE must already confirmed above here
-ifeq ($(AI_VOICE)-$(BISTO_ENABLE),1-1)
-IS_MULTI_AI_ENABLE := 1
-endif
-ifeq ($(IS_MULTI_AI_ENABLE),1)
-export SHA256_ROM ?= 1
+AI_COUNT := $(BISTO_ENABLE)+$(AMA_VOICE)+$(DMA_VOICE)+$(SMART_VOICE)+$(TENCENT_VOICE)+$(GMA_VOICE)+$(CUSTOMIZE_VOICE)+$(DUAL_MIC_RECORDING)+$(BIXBY_VOICE)
+IS_MULTI_AI_ENABLE := $(shell echo $(AI_COUNT) | bc)
+ifeq ($(AI_VOICE),1)
+export VOC_ENCODE_ENABLE := 1
+KBUILD_CPPFLAGS += -DVOC_ENCODE_ENABLE
+ifneq ($(IS_MULTI_AI_ENABLE),1)
 KBUILD_CPPFLAGS += -DIS_MULTI_AI_ENABLED
 endif # MULTI_AI
+endif
 
 # vvvvvvvvvvvvvvvvvvvvvvvvvvvvv
 # VOICE COMPRESSION feature
@@ -3928,11 +3982,6 @@ DUAL_MIC_RECORDING ?= 0
 RECORDING_USE_OPUS ?= 0
 RECORDING_USE_OPUS_LOWER_BANDWIDTH ?= 0
 RECORDING_USE_SCALABLE ?= 0
-## determine the value of VOC_ENCODE_ENABLE
-ifneq ($(filter 1, $(AMA_VOICE) $(DMA_VOICE) $(GMA_VOICE) $(SMART_VOICE) $(TENCENT_VOICE) $(CUSTOMIZE_VOICE) $(DUAL_MIC_RECORDING) $(BIXBY_VOICE) $(MMA_VOICE)),)
-export VOC_ENCODE_ENABLE := 1
-KBUILD_CPPFLAGS += -DVOC_ENCODE_ENABLE
-endif
 
 ## voice compression use ADPCM
 # KBUILD_CPPFLAGS += -DVOC_ENCODE_ADPCM=1
@@ -3981,11 +4030,6 @@ endif
 # vvvvvvvvvvvvvvvvvvvvvvvvvvvvv
 # VOICE_DATAPATH feature
 # ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-ifeq ($(VOICE_DATAPATH_ENABLED),1)
-export VOICE_DATAPATH_ENABLED
-KBUILD_CPPFLAGS += -DVOICE_DATAPATH
-endif # VOICE_DATAPATH
-
 export SLAVE_ADV_BLE_ENABLED ?= 0
 ifeq ($(SLAVE_ADV_BLE_ENABLED),1)
 KBUILD_CPPFLAGS += -DSLAVE_ADV_BLE
@@ -4043,7 +4087,7 @@ KBUILD_CPPFLAGS += -DOTA_OVER_TOTA_ENABLED
 endif
 KBUILD_CPPFLAGS += -DOTA_ENABLE
 KBUILD_CPPFLAGS += -DOTA_CODE_OFFSET=$(OTA_CODE_OFFSET)
-KBUILD_CPPFLAGS += -D__APP_IMAGE_FLASH_OFFSET__=0x10000
+KBUILD_CPPFLAGS += -D__APP_IMAGE_FLASH_OFFSET__=$(OTA_CODE_OFFSET)
 KBUILD_CPPFLAGS += -DFIRMWARE_REV
 
 ifeq ($(FLASH_REMAP),1)
@@ -4085,8 +4129,8 @@ endif
 endif # OTA
 
 ifneq ($(BT_BUILD_WITH_CUSTOMER_HOST),1)
-ifeq ($(BES_OTA),1)
-export BES_OTA
+ifneq ($(filter 1, $(BES_OTA) $(AI_OTA)),)
+export BES_OTA := 1
 KBUILD_CPPFLAGS += -DBES_OTA
 
 ifeq ($(IBRT),1)
@@ -4486,6 +4530,7 @@ export BECO ?= 1
 export SPEECH_NS_BECO ?= 1
 export LIBM_ALL_IN_RAM := 1
 export SPEECH_TX_AEC_CODEC_REF := 1
+export AEC_OUT_BUF_CHAN_NUM = 3
 endif
 
 ifeq ($(SPEECH_TX_3MIC_NS2),1)
@@ -4767,9 +4812,20 @@ ifeq ($(VOICE_ASSIST_FF_FIR_LMS),1)
 KBUILD_CPPFLAGS += -DVOICE_ASSIST_FF_FIR_LMS
 KBUILD_CPPFLAGS += -DGLOBAL_SRAM_KISS_FFT
 AUDIO_ANC_FIR_HW := 1
-export BECO ?= 1
 ifeq ($(FIR_LMS_AEC_ENABLED),1)
 KBUILD_CPPFLAGS += -DFIR_LMS_AEC_ENABLED
+endif
+ifeq ($(APP_MCPP_CLI),M55)
+KBUILD_CPPFLAGS += -DVOICE_ASSIST_FF_FIR_LMS_M55
+else ifeq ($(APP_MCPP_CLI),SENS)
+KBUILD_CPPFLAGS += -DVOICE_ASSIST_FF_FIR_LMS_SENS
+export BECO ?= 1
+endif
+
+ifeq ($(VOICE_ASSIST_FF_FIR_LMS_BTH_M55),1)
+KBUILD_CPPFLAGS += -DVOICE_ASSIST_FF_FIR_LMS_BTH_M55
+else ifeq ($(VOICE_ASSIST_FF_FIR_LMS_BTH_SENS),1)
+KBUILD_CPPFLAGS += -DVOICE_ASSIST_FF_FIR_LMS_BTH_SENS
 endif
 endif
 
@@ -4834,6 +4890,10 @@ endif
 
 ifeq ($(VOICE_ASSIST_NOISE_CLASSIFY),1)
 KBUILD_CPPFLAGS += -DVOICE_ASSIST_NOISE_CLASSIFY
+endif
+
+ifeq ($(AUDIO_DYNAMIC_EQ),1)
+export USE_CMSIS_FFT_LEN_1024 := 1
 endif
 
 ifeq ($(VOICE_ASSIST_PROMPT_LEAK_DETECT),1)
@@ -5392,6 +5452,10 @@ KBUILD_CPPFLAGS += -DMTEST_BUILTIN
 endif
 
 #capsensor
+ifneq ($(CHIP_CAPSENSOR_VER),)
+KBUILD_CPPFLAGS += -DCHIP_CAPSENSOR_VER=$(CHIP_CAPSENSOR_VER)
+endif
+
 ifeq ($(CAPSENSOR_ENABLE),1)
 KBUILD_CPPFLAGS += -DCAPSENSOR_ENABLE
 #CHIP_CAPSENSOR_VER:0 =>1501/1501p/1502x
@@ -5407,9 +5471,6 @@ else
 CHIP_CAPSENSOR_VER ?= 0
 endif
 
-ifneq ($(CHIP_CAPSENSOR_VER),)
-KBUILD_CPPFLAGS += -DCHIP_CAPSENSOR_VER=$(CHIP_CAPSENSOR_VER)
-endif
 ifeq ($(CAPSENSOR_SLIDE),1)
 KBUILD_CFLAGS += -DCAPSENSOR_SLIDE
 endif
@@ -5419,6 +5480,10 @@ endif
 ifeq ($(CAP_CHNL_BONDING_WITH_GPIO),1)
 KBUILD_CPPFLAGS += -DCAP_CHNL_BONDING_WITH_GPIO
 endif
+endif
+
+ifeq ($(PRESSURE_ENABLE),1)
+KBUILD_CPPFLAGS += -DPRESSURE_ENABLE
 endif
 
 # vvvvvvvvvvvvvvvvvvvvvvvvvvvvv
@@ -5637,7 +5702,11 @@ endif
 ifeq ($(GSOUND_HOTWORD_ENABLE),1)
 # used to store hotword model, currently 240KB
 # this value is used in link file
+ifeq ($(MODEL_FILE_EMBEDED), 1)
+HOTWORD_SECTION_SIZE ?= 0x12000
+else
 HOTWORD_SECTION_SIZE ?= 0x3C000
+endif
 else
 HOTWORD_SECTION_SIZE ?= 0x0
 endif
@@ -5674,6 +5743,7 @@ export LDS_SECTION_FLAGS := \
 	-DFACTORY_SECTION_SIZE=$(FACTORY_SECTION_SIZE) \
 	-DRAM_DUMP_SECTION_SIZE=$(RAM_DUMP_SECTION_SIZE) \
 	-DBT_CONTROLLER_RAM_DUMP_SECTION_SIZE=$(BT_CONTROLLER_RAM_DUMP_SECTION_SIZE) \
+    -DFINDMY_INFO_SECTION_SIZE=$(FINDMY_INFO_SECTION_SIZE)\
 	-DLICENSE_SECTION_SIZE=$(LICENSE_SECTION_SIZE) \
     -DCYWEE_LICENSE_SECTION_SIZE=$(CYWEE_LICENSE_SECTION_SIZE)
 
@@ -5818,6 +5888,10 @@ ifeq ($(KARAOKE_ALGO_NS),1)
 LDS_CPPFLAGS += -DKARAOKE_ALGO_NS
 endif
 
+ifeq ($(FINDMY_ENABLE),1)
+core-y += utils/mbedtls/
+endif
+
 # -------------------------------------------
 # General
 # -------------------------------------------
@@ -5919,8 +5993,16 @@ else
 CPU_CFLAGS += -mno-unaligned-access
 endif
 
+KBUILD_CPPFLAGS += $(CPU_CFLAGS) $(SPECS_CFLAGS)
+LINK_CFLAGS += $(CPU_CFLAGS) $(SPECS_CFLAGS)
+CFLAGS_IMAGE += $(CPU_CFLAGS) $(SPECS_CFLAGS)
+
 ifneq ($(ALLOW_WARNING),1)
 KBUILD_CPPFLAGS += -Werror
+endif
+
+ifeq ($(NO_STARTFILES), 1)
+LIB_LDFLAGS += -nostartfiles
 endif
 
 ifeq ($(STACK_USAGE),1)
@@ -5944,9 +6026,48 @@ LDFLAGS += -z now
 #LDFLAGS += -z relro
 endif
 
-KBUILD_CPPFLAGS += $(CPU_CFLAGS) $(SPECS_CFLAGS)
-LINK_CFLAGS += $(CPU_CFLAGS) $(SPECS_CFLAGS)
-CFLAGS_IMAGE += $(CPU_CFLAGS) $(SPECS_CFLAGS)
+ifeq ($(TOOLCHAIN),armclang)
+ifeq ($(OMAX),1)
+export LTO_CFLAGS := -Omax
+export LTO_CPPFLAGS := -DLTO_OPTIMIZE
+KBUILD_CFLAGS += $(LTO_CFLAGS)
+KBUILD_CPPFLAGS += $(LTO_CPPFLAGS)
+LDFLAGS += -Omax
+else ifeq ($(LTO),1)
+export LTO_CFLAGS := -flto
+export LTO_CPPFLAGS := -DLTO_OPTIMIZE
+KBUILD_CFLAGS += $(LTO_CFLAGS)
+KBUILD_CPPFLAGS += $(LTO_CPPFLAGS)
+LDFLAGS += --lto
+endif
+else # GCC
+ifeq ($(LTO),1)
+ifeq ($(NOSTD),1)
+# Link libgcc as whole archive
+IMAGE_EXTRA += -lgcc
+endif
+ifeq ($(NO_FAT_LTO_OBJ),1)
+LTO_PLUGIN_PATH := $(shell arm-none-eabi-gcc --print-file-name=liblto_plugin.so)
+AR := $(AR) --plugin=$(LTO_PLUGIN_PATH)
+export LTO_CFLAGS := -flto --use-linker-plugin -fno-fat-lto-objects
+else
+export LTO_CFLAGS := -flto -ffat-lto-objects
+endif
+export LTO_CPPFLAGS := -DLTO_OPTIMIZE
+KBUILD_CFLAGS += $(LTO_CFLAGS)
+KBUILD_CPPFLAGS += $(LTO_CPPFLAGS)
+CFLAGS_IMAGE += -flto --use-linker-plugin
+endif
+endif # GCC
+
+ifeq ($(SAVE_TEMPS),1)
+ifeq ($(TOOLCHAIN),armclang)
+KBUILD_CFLAGS += -save-temps
+else
+KBUILD_CFLAGS += -save-temps=obj
+CFLAGS_IMAGE += -save-temps=obj
+endif
+endif
 
 # Save 100+ bytes by filling less alignment holes
 # TODO: Array alignment?
@@ -5977,11 +6098,6 @@ endif
 export APP_UI_THREAD_SIZE ?= 2048
 ifneq ($(APP_UI_THREAD_SIZE), )
 KBUILD_CPPFLAGS += -DAPP_UI_THREAD_SIZE=$(APP_UI_THREAD_SIZE)
-endif
-
-export AAC_REDUCE_SIZE ?= 0
-ifeq ($(AAC_REDUCE_SIZE),1)
-KBUILD_CPPFLAGS += -DAAC_REDUCE_SIZE
 endif
 
 export SBC_REDUCE_SIZE ?= 0
@@ -6158,8 +6274,11 @@ ifeq ($(HEAD_TRACK_ENABLE),1)
 KBUILD_CPPFLAGS += -DHEAD_TRACK_ENABLE
 endif
 
-ifeq ($(USER_SECURE_BOOT),1)
+ifeq ($(SECURE_BOOT),1)
 export OTA_SEC_BOOT_INFO_OFFSET ?= 0x18000
+endif
+
+ifneq ($(OTA_SEC_BOOT_INFO_OFFSET),)
 KBUILD_CPPFLAGS += -DOTA_SEC_BOOT_INFO_OFFSET=$(OTA_SEC_BOOT_INFO_OFFSET)
 endif
 
@@ -6186,6 +6305,11 @@ export POWER_ON_OPEN_BOX_ENABLED ?= 0
 ifeq ($(BES_OTA),1)
 export FREEMAN_OTA_ENABLE := 1
 endif
+endif
+
+export FREEMAN_OTA_ENABLE ?= 0
+ifeq ($(FREEMAN_OTA_ENABLE),1)
+KBUILD_CPPFLAGS += -DFREEMAN_OTA_ENABLED
 endif
 
 export CUSTOMER_APP_BOAT ?= 0

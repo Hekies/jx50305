@@ -89,7 +89,7 @@ static uint32_t adda_data_playback(uint8_t *buf, uint32_t len)
     static uint32_t cnt;
 
     if (++cnt >= 2000) {
-        TRACE(0, "[%X] playback: cnt=%u", hal_sys_timer_get(), cnt);
+        ANC_USB_TRACE(0, "[%X] playback: cnt=%u", hal_sys_timer_get(), cnt);
         cnt = 0;
     }
 #else
@@ -130,7 +130,7 @@ static uint32_t adda_data_playback(uint8_t *buf, uint32_t len)
         memset(buf, 0, len);
     }
 
-    TRACE(5,"[%X] playback: len=%4u wpos=%4u rpos=%4u avail=%4u", cur_time, len, cap_wpos, cap_rpos, avail);
+    ANC_USB_TRACE(5,"[%X] playback: len=%4u wpos=%4u rpos=%4u avail=%4u", cur_time, len, cap_wpos, cap_rpos, avail);
 #endif
     return 0;
 }
@@ -147,7 +147,7 @@ static uint32_t adda_data_capture(uint8_t *buf, uint32_t len)
         cap_wpos = 0;
     }
 
-    TRACE(4,"[%X] capture : len=%4u wpos=%4u rpos=%4u", cur_time, len, cap_wpos, cap_rpos);
+    ANC_USB_TRACE(4,"[%X] capture : len=%4u wpos=%4u rpos=%4u", cur_time, len, cap_wpos, cap_rpos);
     return 0;
 }
 #endif
@@ -171,7 +171,7 @@ static void adda_loop_start(void)
     stream_cfg.data_ptr = adda_playback_buf;
     stream_cfg.data_size = sizeof(adda_playback_buf);
 
-    TRACE(3,"[%s] playback sample_rate: %d, bits = %d", __func__, stream_cfg.sample_rate, stream_cfg.bits);
+    ANC_USB_TRACE(3,"[%s] playback sample_rate: %d, bits = %d", __func__, stream_cfg.sample_rate, stream_cfg.bits);
 
     ret = af_stream_open(AUD_STREAM_ID_0, AUD_STREAM_PLAYBACK, &stream_cfg);
     ASSERT(ret == 0, "af_stream_open playback failed: %d", ret);
@@ -189,7 +189,7 @@ static void adda_loop_start(void)
     stream_cfg.data_ptr = adda_capture_buf;
     stream_cfg.data_size = sizeof(adda_capture_buf);
 
-    TRACE(3,"[%s] capture sample_rate: %d, bits = %d", __func__, stream_cfg.sample_rate, stream_cfg.bits);
+    ANC_USB_TRACE(3,"[%s] capture sample_rate: %d, bits = %d", __func__, stream_cfg.sample_rate, stream_cfg.bits);
 
     ret = af_stream_open(AUD_STREAM_ID_0, AUD_STREAM_CAPTURE, &stream_cfg);
     ASSERT(ret == 0, "af_stream_open catpure failed: %d", ret);

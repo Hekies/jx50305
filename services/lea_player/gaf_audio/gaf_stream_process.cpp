@@ -128,7 +128,7 @@ uint32_t gaf_stream_process_need_capture_buf_size(uint16_t stream)
 #ifndef GAF_ENCODER_CROSS_CORE_USE_M55
     } else if (gaf_stream_process_context_is_call(stream)) {
         size = 1024 * 60;
-        TRACE(1, "[%s] FIXME: Check Call tx algo RAM usage", __func__);
+        LEA_PLAYER_TRACE(1, "[%s] FIXME: Check Call tx algo RAM usage", __func__);
 #endif
 #ifdef BINAURAL_RECORD_PROCESS
     } else if (gaf_stream_process_context_is_binaural_record(stream)) {
@@ -136,14 +136,14 @@ uint32_t gaf_stream_process_need_capture_buf_size(uint16_t stream)
 #endif
     }
 
-    TRACE(3, "[%s] stream:0x%x, size: %d", __func__, stream, size);
+    LEA_PLAYER_TRACE(3, "[%s] stream:0x%x, size: %d", __func__, stream, size);
 
     return size;
 }
 
 int32_t gaf_stream_process_set_capture_buf(uint8_t *buf, uint32_t size)
 {
-    TRACE(2, "[%s] size: %d", __func__, size);
+    LEA_PLAYER_TRACE(2, "[%s] size: %d", __func__, size);
 
     g_capture_stream_buf = buf;
     g_capture_stream_buf_size = size;
@@ -161,7 +161,7 @@ uint32_t gaf_stream_process_need_upsampling_buf_size(uint16_t stream)
 
 int32_t gaf_stream_process_set_upsampling_buf(uint8_t *buf, uint32_t size)
 {
-    TRACE(2, "[%s] size: %d", __func__, size);
+    LEA_PLAYER_TRACE(2, "[%s] size: %d", __func__, size);
 
     g_capture_upsampling_buf = buf;
     g_capture_upsampling_buf_size = size;
@@ -178,7 +178,7 @@ int32_t gaf_stream_process_capture_open(uint16_t stream, struct AF_STREAM_CONFIG
 {
     uint32_t frame_len = stream_cfg->data_size / stream_cfg->channel_num / (stream_cfg->bits <= AUD_BITS_16 ? 2 : 4) / 2;
 
-    TRACE(6, "[%s] stream: %d, sample_rate: %d, bits: %d, ch_num: %d, frame_len: %d", __func__, stream,
+    LEA_PLAYER_TRACE(6, "[%s] stream: %d, sample_rate: %d, bits: %d, ch_num: %d, frame_len: %d", __func__, stream,
         stream_cfg->sample_rate,
         stream_cfg->bits,
         stream_cfg->channel_num,
@@ -210,7 +210,7 @@ int32_t gaf_stream_process_capture_open(uint16_t stream, struct AF_STREAM_CONFIG
         g_aec_echo_buf = (uint8_t *)speech_calloc(frame_len, (stream_cfg->bits <= AUD_BITS_16 ? 2 : 4));
 #endif
     } else if (gaf_stream_process_context_is_binaural_record(stream)) {
-        TRACE(1, "[%s] Binaural Recording...", __func__);
+        LEA_PLAYER_TRACE(1, "[%s] Binaural Recording...", __func__);
 #ifdef BINAURAL_RECORD_PROCESS
         uint32_t sample_rate = stream_cfg->sample_rate;
 #ifdef BINAURAL_RECORD_ADC_HIGH_SAMPLE_RATE
@@ -220,7 +220,7 @@ int32_t gaf_stream_process_capture_open(uint16_t stream, struct AF_STREAM_CONFIG
         binaural_record_process_init(sample_rate, stream_cfg->bits, stream_cfg->channel_num, frame_len, g_capture_stream_buf, g_capture_stream_buf_size);
 #endif
     } else {
-        TRACE(2, "[%s] WARNING: %d is invalid stream", __func__, stream);
+        LEA_PLAYER_TRACE(2, "[%s] WARNING: %d is invalid stream", __func__, stream);
         return -1;
     }
 
@@ -242,12 +242,12 @@ int32_t gaf_stream_process_capture_upsampling_init(GAF_AUDIO_STREAM_INFO_T *stre
             ASSERT(stream_info->captureInfo.sample_rate % stream_cfg->sample_rate == 0, "[%s] %d, %d. Can not do resample", __func__, stream_info->captureInfo.sample_rate, stream_cfg->sample_rate);
             g_capture_upsampling_factor = stream_info->captureInfo.sample_rate / stream_cfg->sample_rate;
             if (stream_cfg->channel_num < g_capture_upsampling_factor){
-                TRACE(3, "[%s] ch_num: %d, factor: %d",  __func__, stream_cfg->channel_num, g_capture_upsampling_factor);
+                LEA_PLAYER_TRACE(3, "[%s] ch_num: %d, factor: %d",  __func__, stream_cfg->channel_num, g_capture_upsampling_factor);
                 g_capture_upsampling_buf_size = stream_cfg->data_size * g_capture_upsampling_factor / stream_cfg->channel_num / 2;
             } else {
                 g_capture_upsampling_buf_size = 0;
             }
-            TRACE(4, "[%s] Resample %d--> %d. factor: %d", __func__, stream_cfg->sample_rate, stream_info->captureInfo.sample_rate, g_capture_upsampling_factor);
+            LEA_PLAYER_TRACE(4, "[%s] Resample %d--> %d. factor: %d", __func__, stream_cfg->sample_rate, stream_info->captureInfo.sample_rate, g_capture_upsampling_factor);
 
             g_capture_upsampling_st = multi_iir_resample_init(frame_len,
                                                             stream_cfg->bits,
@@ -270,7 +270,7 @@ int32_t gaf_stream_process_capture_upsampling_init(GAF_AUDIO_STREAM_INFO_T *stre
 
 int32_t gaf_stream_process_capture_close(void)
 {
-    TRACE(2, "[%s] stream: %d", __func__, g_capture_stream);
+    LEA_PLAYER_TRACE(2, "[%s] stream: %d", __func__, g_capture_stream);
 
 #ifdef GAF_STREAM_CAPTURE_1K_TONE
     signal_generator_deinit();
@@ -282,12 +282,12 @@ int32_t gaf_stream_process_capture_close(void)
         speech_deinit();
 #endif
     } else if (gaf_stream_process_context_is_binaural_record(g_capture_stream)) {
-        TRACE(1, "[%s] Binaural Recording...", __func__);
+        LEA_PLAYER_TRACE(1, "[%s] Binaural Recording...", __func__);
 #ifdef BINAURAL_RECORD_PROCESS
         binaural_record_process_deinit();
 #endif
     } else {
-        TRACE(2, "[%s] %d is invalid stream", __func__, g_capture_stream);
+        LEA_PLAYER_TRACE(2, "[%s] %d is invalid stream", __func__, g_capture_stream);
         return -1;
     }
 
@@ -473,20 +473,20 @@ uint32_t gaf_stream_process_need_playback_buf_size(uint16_t stream)
          *  32k sample rate: 25k RAM
          */
         // size = 1024 * 30;
-        TRACE(1, "[%s] FIXME: Check Call rx algo RAM usage", __func__);
+        LEA_PLAYER_TRACE(1, "[%s] FIXME: Check Call rx algo RAM usage", __func__);
 #endif
     } else if (stream == BES_BLE_GAF_CONTEXT_TYPE_MEDIA_BIT) {
         size = audio_process_need_audio_buf_size();
     }
 
-    TRACE(3, "[%s] stream:0x%x, size: %d", __func__, stream, size);
+    LEA_PLAYER_TRACE(3, "[%s] stream:0x%x, size: %d", __func__, stream, size);
 
     return size;
 }
 
 int32_t gaf_stream_process_set_playback_buf(uint8_t *buf, uint32_t size)
 {
-    TRACE(2, "[%s] size: %d", __func__, size);
+    LEA_PLAYER_TRACE(2, "[%s] size: %d", __func__, size);
 
     g_playback_stream_buf = buf;
     g_playback_stream_buf_size = size;
@@ -498,7 +498,7 @@ int32_t gaf_stream_process_playback_open(uint16_t stream, struct AF_STREAM_CONFI
 {
     uint32_t frame_len = stream_cfg->data_size / stream_cfg->channel_num / (stream_cfg->bits <= AUD_BITS_16 ? 2 : 4) / 2;
 
-    TRACE(6, "[%s] stream: %d, sample_rate: %d, bits: %d, ch_num: %d, frame_len: %d", __func__, stream,
+    LEA_PLAYER_TRACE(6, "[%s] stream: %d, sample_rate: %d, bits: %d, ch_num: %d, frame_len: %d", __func__, stream,
         stream_cfg->sample_rate,
         stream_cfg->bits,
         stream_cfg->channel_num,
@@ -519,7 +519,7 @@ int32_t gaf_stream_process_playback_open(uint16_t stream, struct AF_STREAM_CONFI
         void app_le_set_dac_eq(void);
         app_le_set_dac_eq();
     } else {
-        TRACE(2, "[%s] WARNING: %d is invalid stream", __func__, stream);
+        LEA_PLAYER_TRACE(2, "[%s] WARNING: %d is invalid stream", __func__, stream);
         return -1;
     }
 #if defined(AUDIO_OUTPUT_SW_GAIN) && defined(AUDIO_OUTPUT_SW_GAIN_BEFORE_DRC)
@@ -532,7 +532,7 @@ int32_t gaf_stream_process_playback_open(uint16_t stream, struct AF_STREAM_CONFI
 
 int32_t gaf_stream_process_playback_close(void)
 {
-    TRACE(2, "[%s] stream: %d", __func__, g_playback_stream);
+    LEA_PLAYER_TRACE(2, "[%s] stream: %d", __func__, g_playback_stream);
 
     if (gaf_stream_process_context_is_call(g_playback_stream)) {
 #ifdef GAF_ENCODER_CROSS_CORE_USE_M55
@@ -541,7 +541,7 @@ int32_t gaf_stream_process_playback_close(void)
     } else if (g_playback_stream == BES_BLE_GAF_CONTEXT_TYPE_MEDIA_BIT) {
         audio_process_close();
     } else {
-        TRACE(2, "[%s] %d is invalid stream", __func__, g_playback_stream);
+        LEA_PLAYER_TRACE(2, "[%s] %d is invalid stream", __func__, g_playback_stream);
         return -1;
     }
 

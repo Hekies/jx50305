@@ -183,7 +183,7 @@ GSoundStatus GSoundTargetBtTransmit(GSoundChannelType channel,
                                     uint32_t length,
                                     uint32_t *bytes_consumed)
 {
-    GLOG_I("GSound BT Transmit Callback: channel=%s, len=%d",
+    VOICEPATH_TRACE(0,"GSound BT Transmit Callback: channel=%s, len=%d",
            gsound_chnl2str(channel),
            length);
     bt_status_t status = BT_STS_FAILED;
@@ -191,9 +191,9 @@ GSoundStatus GSoundTargetBtTransmit(GSoundChannelType channel,
 
 #ifdef IBRT
     // slave is not allowed to send data out
-    if (IBRT_SLAVE == app_ibrt_if_get_ui_role())
+    if (IBRT_SLAVE == bts_core_get_ui_role())
     {
-        GLOG_I("slave is not allowed to send data.");
+        VOICEPATH_TRACE(0,"slave is not allowed to send data.");
         *bytes_consumed = length;
         return GSOUND_STATUS_OK;
     }
@@ -201,7 +201,7 @@ GSoundStatus GSoundTargetBtTransmit(GSoundChannelType channel,
 
     if (!gsound_bt_is_channel_connected(channel))
     {
-        GLOG_I("%s not connected", gsound_chnl2str(channel));
+        VOICEPATH_TRACE(0,"%s not connected", gsound_chnl2str(channel));
         return GSOUND_STATUS_ERROR;
     }
 
@@ -258,7 +258,7 @@ GSoundStatus GSoundTargetBtMapSendSms(const GSoundTargetBtMapSmsNumber *number,
     struct bt_map_sms_t sms;
     if (!curr_device->acl_is_connected)
     {
-        GLOG_I("gsound target map client send sms: acl not connected %02x:%02x:...:%02x",
+        VOICEPATH_TRACE(0,"gsound target map client send sms: acl not connected %02x:%02x:...:%02x",
             remote.address[0], remote.address[1], remote.address[5]);
         return GSOUND_STATUS_ERROR;
     }
@@ -284,7 +284,7 @@ GSoundStatus GSoundTargetBtPauseSecondary(const GSoundBTAddr *gsound_addr)
         uint8_t bisto_addr[BTIF_BD_ADDR_SIZE];
 
         gsound_convert_bdaddr_to_plateform(gsound_addr, bisto_addr);
-        GLOG_I("GSound: Multi-point detected: %d", GSoundTargetBtNumDevicesConnected());
+        VOICEPATH_TRACE(0,"GSound: Multi-point detected: %d", GSoundTargetBtNumDevicesConnected());
 
         // This call will pause inactive device if streaming
         app_gsound_a2dp_streaming_handler_pre_voice_query(bisto_addr);
@@ -325,14 +325,14 @@ bool GSoundTargetBtIsConnected(GSoundBTAddr const *gsound_addr)
 
     gsound_convert_bdaddr_to_plateform(gsound_addr, convertedBtAddr);
 
-    GLOG_I("converted add:");
-    DUMP8("%02x ", convertedBtAddr, BT_ADDR_OUTPUT_PRINT_NUM);
+    VOICEPATH_TRACE(0,"converted add:");
+    VOICEPATH_DUMP8("%02x ", convertedBtAddr, BT_ADDR_OUTPUT_PRINT_NUM);
 
     for (uint8_t devIndex = 0; devIndex < BT_DEVICE_NUM; devIndex++)
     {
         if (app_bt_get_device_bdaddr(devIndex, connectedBtAddr))
         {
-            DUMP8("%02x ", connectedBtAddr, BT_ADDR_OUTPUT_PRINT_NUM);
+            VOICEPATH_DUMP8("%02x ", connectedBtAddr, BT_ADDR_OUTPUT_PRINT_NUM);
             if (!memcmp(connectedBtAddr, convertedBtAddr, BTIF_BD_ADDR_SIZE))
             {
                 return true;

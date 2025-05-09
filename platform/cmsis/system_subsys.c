@@ -296,22 +296,22 @@ int subsys_loader_check_image(uint32_t addr, uint32_t len, int check_magic)
 
     hdr_size = sizeof(*hdr) + sizeof(*desc);
     if (len < hdr_size) {
-        TRACE(0, "%s: Bad len=%u", __func__, len);
+        CMSIS_TRACE(0, "%s: Bad len=%u", __func__, len);
         return 1;
     }
 
     hdr = (const struct boot_hdr_t *)addr;
     if (check_magic && hdr->magic != BOOT_MAGIC_NUMBER) {
-        TRACE(0, "%s: Bad magic=0x%08X", __func__, hdr->magic);
+        CMSIS_TRACE(0, "%s: Bad magic=0x%08X", __func__, hdr->magic);
         return 2;
     }
 
     desc = (const struct SUBSYS_IMAGE_DESC_T *)(hdr + 1);
-    TRACE(0, "%s: version=%u type=%d image_size=%u", __func__, desc->version, desc->type, desc->image_size);
-    TRACE(0, "%s: code_start_offset=%u exec_addr/seg_map_size=0x%08X", __func__, desc->code_start_offset, desc->u.exec_addr);
+    CMSIS_TRACE(0, "%s: version=%u type=%d image_size=%u", __func__, desc->version, desc->type, desc->image_size);
+    CMSIS_TRACE(0, "%s: code_start_offset=%u exec_addr/seg_map_size=0x%08X", __func__, desc->code_start_offset, desc->u.exec_addr);
 
     if (desc->version != SUBSYS_IMAGE_DESC_VERSION) {
-        TRACE(0, "%s: Bad version=%u", __func__, desc->version);
+        CMSIS_TRACE(0, "%s: Bad version=%u", __func__, desc->version);
         return 3;
     }
 
@@ -325,24 +325,24 @@ int subsys_loader_check_image(uint32_t addr, uint32_t len, int check_magic)
         seg_map_size = desc->u.seg_map_size;
         overlay_size = sizeof(struct OVERLAY_INFO_T);
     } else {
-        TRACE(0, "%s: Bad type=%u", __func__, desc->type);
+        CMSIS_TRACE(0, "%s: Bad type=%u", __func__, desc->type);
         return 4;
     }
 
     if (desc->type == SUBSYS_IMAGE_TYPE_SEGMENT || desc->type == SUBSYS_IMAGE_TYPE_OVERLAY) {
         if (seg_map_size == 0) {
-            TRACE(0, "%s: seg_map_size cannot be 0 for type=%u", __func__, desc->type);
+            CMSIS_TRACE(0, "%s: seg_map_size cannot be 0 for type=%u", __func__, desc->type);
             return 5;
         }
     }
 
     hdr_size += seg_map_size + overlay_size;
     if (desc->code_start_offset < hdr_size) {
-        TRACE(0, "%s: Bad code_start_offset=%u (should >= %u)", __func__, desc->code_start_offset, hdr_size);
+        CMSIS_TRACE(0, "%s: Bad code_start_offset=%u (should >= %u)", __func__, desc->code_start_offset, hdr_size);
         return 6;
     }
     if (desc->image_size < desc->code_start_offset) {
-        TRACE(0, "%s: Bad image_size=%u code_start_offset=%u", __func__, desc->image_size, desc->code_start_offset);
+        CMSIS_TRACE(0, "%s: Bad image_size=%u code_start_offset=%u", __func__, desc->image_size, desc->code_start_offset);
         return 7;
     }
 

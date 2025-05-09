@@ -33,6 +33,7 @@
 #include "gatt_service.h"
 #include "bap_service.h"
 #include "app_ble.h"
+#include "bes_me_api.h"
 
 #ifdef USB_AUDIO_CUSTOM_USB_HID_KEY
 #include "app_ble_cmd_handler.h"
@@ -41,7 +42,7 @@
 #if BLE_AUDIO_ENABLED
 #include "bap_uc_test.h"
 #include "app_bap.h"
-#include "app_ahp.h"
+#include "app_shp.h"
 #include "app_arc.h"
 #include "aob_conn_api.h"
 #include "aob_media_api.h"
@@ -59,9 +60,12 @@
 
 #endif
 
-#ifdef IBRT
+#if IBRT
 #include "app_tws_ibrt.h"
-#endif
+#include "bts_tws_if.h"
+#include "bts_tws_conn.h"
+#include "bts_core_if.h"
+#endif /* IBRT */
 
 #ifdef BLE_CPS_ENABLED
 #include "ble_cycling_power_sens.h"
@@ -105,6 +109,7 @@ extern "C"
     void nv_record_ble_delete_entry(const uint8_t *pBdAddr);
     void nv_record_ble_delete_all_entry(void);
     int app_ble_server_callback(uintptr_t connhdl, gap_adv_event_t event, gap_adv_callback_param_t param);
+    bool app_ble_get_nv_ble_device_by_index(uint32_t i, gap_bond_sec_t *out);
 }
 
 #ifdef USB_AUDIO_CUSTOM_USB_HID_KEY
@@ -136,7 +141,7 @@ static void send_hid_cmd_hook_accept_to_dongle_by_datapath(void)
                                     (uint8_t*)&_hid_cmd,
                                     sizeof(_hid_cmd),
                                     TRANSMISSION_VIA_NOTIFICATION);
-    TRACE(0,"%s ret:%d ",__func__,ret);
+    DEBUG_INFO(0,"%s ret:%d ",__func__,ret);
 }
 
 static void send_hid_cmd_hook_reject_to_dongle_by_datapath(void)
@@ -148,7 +153,7 @@ static void send_hid_cmd_hook_reject_to_dongle_by_datapath(void)
                                     (uint8_t*)&_hid_cmd,
                                     sizeof(_hid_cmd),
                                     TRANSMISSION_VIA_NOTIFICATION);
-    TRACE(0,"%s ret:%d ",__func__,ret);
+    DEBUG_INFO(0,"%s ret:%d ",__func__,ret);
 }
 
 static void send_hid_cmd_mic_mute_to_dongle_by_datapath(void)
@@ -160,7 +165,7 @@ static void send_hid_cmd_mic_mute_to_dongle_by_datapath(void)
                                     (uint8_t*)&_hid_cmd,
                                     sizeof(_hid_cmd),
                                     TRANSMISSION_VIA_NOTIFICATION);
-    TRACE(0,"%s ret:%d ",__func__,ret);
+    DEBUG_INFO(0,"%s ret:%d ",__func__,ret);
 }
 
 extern "C" void vol_hid_test_hook_accept(void);
@@ -189,95 +194,95 @@ extern "C" void vol_hid_test_down(void);
 
 void ble_hid_vol_down_test(void)
 {
-    TRACE(0,"======================> ble_hid_vol_down_test");
+    DEBUG_INFO(0,"======================> ble_hid_vol_down_test");
     vol_hid_test_down();
 }
 
 void ble_hid_vol_up_test(void)
 {
-    TRACE(0,"======================> ble_hid_vol_up_test");
+    DEBUG_INFO(0,"======================> ble_hid_vol_up_test");
     vol_hid_test_up();
 }
 
 
 void ble_hid_vol_mute_test(void)
 {
-    TRACE(0,"======================> ble_hid_vol_mute_test");
+    DEBUG_INFO(0,"======================> ble_hid_vol_mute_test");
     vol_hid_test_vol_mute();
 }
 
 void ble_hid_test_play_swich_test(void)
 {
-    TRACE(0,"======================> ble_hid_test_play_swich_test");
+    DEBUG_INFO(0,"======================> ble_hid_test_play_swich_test");
     vol_hid_test_play_swich();
     osDelay(10);
-    TRACE(0,"======================> vol_hid_test_hook_accept_test");
+    DEBUG_INFO(0,"======================> vol_hid_test_hook_accept_test");
     vol_hid_test_hook_accept();
 }
 
 void ble_hid_test_hang_up_test(void)
 {
-    TRACE(0,"======================> ble_hid_test_play_swich_test");
+    DEBUG_INFO(0,"======================> ble_hid_test_play_swich_test");
     vol_hid_test_hang_up();
     osDelay(10);
-    TRACE(0,"======================> vol_hid_test_hook_reject_test");
+    DEBUG_INFO(0,"======================> vol_hid_test_hook_reject_test");
     vol_hid_test_hook_reject();
 }
 
 void ble_hid_test_answer_calls_test(void)
 {
-    TRACE(0,"======================> ble_hid_test_play_swich_test");
+    DEBUG_INFO(0,"======================> ble_hid_test_play_swich_test");
     vol_hid_test_answer_calls();
     osDelay(10);
-    TRACE(0,"======================> vol_hid_test_hook_accept_test");
+    DEBUG_INFO(0,"======================> vol_hid_test_hook_accept_test");
     vol_hid_test_hook_accept();
 }
 
 void ble_hid_test_pause_swich_test(void)
 {
-    TRACE(0,"======================> ble_hid_test_pause_swich_test");
+    DEBUG_INFO(0,"======================> ble_hid_test_pause_swich_test");
     vol_hid_test_pause_swich();
 }
 
 void ble_hid_test_next_track_test(void)
 {
-    TRACE(0,"======================> ble_hid_test_next_track_test");
+    DEBUG_INFO(0,"======================> ble_hid_test_next_track_test");
     vol_hid_test_next_track();
 }
 
 void ble_hid_test_previous_track_test(void)
 {
-    TRACE(0,"======================> ble_hid_test_previous_track_test");
+    DEBUG_INFO(0,"======================> ble_hid_test_previous_track_test");
     vol_hid_test_previou_track();
 }
 
 void ble_hid_mic_mute_test(void)
 {
-    TRACE(0,"======================> ble_hid_mic_mute_test");
+    DEBUG_INFO(0,"======================> ble_hid_mic_mute_test");
     vol_hid_test_mic_mute();
 }
 
 void ble_hid_test_hood_swich_test(void)
 {
-    TRACE(0,"======================> ble_hid_test_hood_swich_test");
+    DEBUG_INFO(0,"======================> ble_hid_test_hood_swich_test");
     vol_hid_test_hood_swich();
 }
 
 void ble_hid_test_play_pause_test(void)
 {
-    TRACE(0,"======================> ble_hid_test_play_pause_test");
+    DEBUG_INFO(0,"======================> ble_hid_test_play_pause_test");
     vol_hid_test_play_pause();
 }
 
 void vol_hid_test_hook_accept_test(void)
 {
-    TRACE(0,"======================> vol_hid_test_hook_accept_test");
+    DEBUG_INFO(0,"======================> vol_hid_test_hook_accept_test");
     vol_hid_test_hook_accept();
 }
 
 void vol_hid_test_hook_reject_test(void)
 {
-    TRACE(0,"======================> vol_hid_test_hook_reject_test");
+    DEBUG_INFO(0,"======================> vol_hid_test_hook_reject_test");
     vol_hid_test_hook_reject();
 }
 #endif
@@ -493,7 +498,7 @@ static uint8_t app_ble_test_get_hex_value(char c)
 
 static uint16_t app_ble_scan_hex_data_from_string(const char **p, const char *param_end, uint8_t *data_out, int data_max_len)
 {
-    const char *param_start = *p;
+    POSSIBLY_UNUSED const char *param_start = *p;
     const char *param = *p;
     const uint8_t *data_end = data_out + data_max_len;
     uint8_t *data = data_out;
@@ -517,7 +522,7 @@ static uint16_t app_ble_scan_hex_data_from_string(const char **p, const char *pa
         *data = (app_ble_test_get_hex_value(high) << 4) | app_ble_test_get_hex_value(low);
     }
 
-    TRACE(0, "ble test %d %d '%s'", param_end-param_start, data-data_out, param_start);
+    DEBUG_INFO(0, "ble test %d %d '%s'", param_end-param_start, data-data_out, param_start);
 
     DUMP8("%02x", data_out, data-data_out);
 
@@ -1323,7 +1328,7 @@ static void smp_test_set_key_size(const char *Default_Conidx_KeyLen_MITM, uint32
     {
         return;
     }
-    TRACE(0, "smp_test_set_key_size %d mitm_auth %d", key_size, mitm_auth);
+    DEBUG_INFO(0, "smp_test_set_key_size %d mitm_auth %d", key_size, mitm_auth);
     if (set_default_key_size)
     {
         gap_set_default_key_size(key_size);
@@ -1488,7 +1493,7 @@ static void gatts_test_send_notify(const char *Ntf00Ind01_HandleCount_CharValueH
     }
 }
 
-int app_ble_test_server_callback(gatt_svc_t *svc, gatt_server_event_t event, gatt_server_callback_param_t param)
+bool app_ble_test_server_callback(gatt_svc_t *svc, gatt_server_event_t event, gatt_server_callback_param_t param)
 {
     static uint8_t long_value[32] = {0};
     if (event == GATT_SERV_EVENT_DESC_READ)
@@ -1499,7 +1504,7 @@ int app_ble_test_server_callback(gatt_svc_t *svc, gatt_server_event_t event, gat
             uint8_t long_data_len = 32;
             if (desc_read->value_offset <= 32)
             {
-                gatts_write_read_rsp_data(desc_read->ctx, long_value+desc_read->value_offset, long_data_len-desc_read->value_offset);
+                gatts_send_read_rsp(desc_read->conn->connhdl, desc_read->token, 0, long_value+desc_read->value_offset, long_data_len-desc_read->value_offset);
                 return true;
             }
             else
@@ -1541,7 +1546,7 @@ int app_ble_test_server_callback(gatt_svc_t *svc, gatt_server_event_t event, gat
             uint8_t long_data_len = 22; // MTU-1
             if (char_read->value_offset <= 22)
             {
-                gatts_write_read_rsp_data(char_read->ctx, long_value+char_read->value_offset, long_data_len-char_read->value_offset);
+                gatts_send_read_rsp(char_read->conn->connhdl, char_read->token, 0, long_value+char_read->value_offset, long_data_len-char_read->value_offset);
                 return true;
             }
             else
@@ -1555,7 +1560,7 @@ int app_ble_test_server_callback(gatt_svc_t *svc, gatt_server_event_t event, gat
             uint8_t long_data_len = 255;
             if (char_read->value_offset <= 255)
             {
-                gatts_write_read_rsp_data(char_read->ctx, long_value+char_read->value_offset, long_data_len-char_read->value_offset);
+                gatts_send_read_rsp(char_read->conn->connhdl, char_read->token, 0, long_value+char_read->value_offset, long_data_len-char_read->value_offset);
                 return true;
             }
             else
@@ -1567,7 +1572,7 @@ int app_ble_test_server_callback(gatt_svc_t *svc, gatt_server_event_t event, gat
         else if (char_read->character == g_app_test_mitm_auth_7f08)
         {
             uint8_t data[2] = {0xAA, 0xBB};
-            gatts_write_read_rsp_data(char_read->ctx, data, sizeof(data));
+            gatts_send_read_rsp(char_read->conn->connhdl, char_read->token, 0, data, sizeof(data));
             return true;
         }
         else if (char_read->character == g_app_char_require_author_7f0c)
@@ -1590,7 +1595,7 @@ int app_ble_test_server_callback(gatt_svc_t *svc, gatt_server_event_t event, gat
             uint8_t long_data_len = 10; // < MTU-3
             if (char_read->value_offset <= 10)
             {
-                gatts_write_read_rsp_data(char_read->ctx, long_value+char_read->value_offset, long_data_len-char_read->value_offset);
+                gatts_send_read_rsp(char_read->conn->connhdl, char_read->token, 0, long_value+char_read->value_offset, long_data_len-char_read->value_offset);
                 return true;
             }
             else
@@ -1713,7 +1718,7 @@ static void gattc_test_discover_service_by_uuid(const char *Conidx_Serviceuuid, 
         return;
     }
     g_discover_service_by_uuid = CO_COMBINE_UINT16_BE(uuid_be);
-    TRACE(0, "%s conidx %d uuid %04x", __func__, conidx, g_discover_service_by_uuid);
+    DEBUG_INFO(0, "%s conidx %d uuid %04x", __func__, conidx, g_discover_service_by_uuid);
 
     prf = (cli_prf_t *)gattc_get_profile(g_test_prf_id, gap_zero_based_ble_conidx_as_hdl(conidx));
     if (prf == NULL)
@@ -1736,7 +1741,7 @@ static void gattc_test_discover_all_services(const char *Conidx, uint32_t str_le
     }
     g_read_char_by_uuid = 0;
     g_read_char_by_128_uuid = NULL;
-    gattc_discover_all_services(g_test_prf_id, gap_zero_based_ble_conidx_as_hdl(conidx));
+    gattc_discover_all_primary_services(g_test_prf_id, gap_zero_based_ble_conidx_as_hdl(conidx));
 }
 
 static void gattc_test_discover_char_by_uuid(const char *Conidx_CharUuid_Char128Uuid, uint32_t str_len)
@@ -1772,17 +1777,17 @@ static void gattc_test_discover_char_by_uuid(const char *Conidx_CharUuid_Char128
     {
         g_read_char_by_128_uuid = g_128_uuid_le;
     }
-    gattc_discover_all_services(g_test_prf_id, gap_zero_based_ble_conidx_as_hdl(conidx));
+    gattc_discover_all_primary_services(g_test_prf_id, gap_zero_based_ble_conidx_as_hdl(conidx));
 }
 
-static int app_ble_test_client_callback(gatt_prf_t *prf, gatt_profile_event_t event, gatt_profile_callback_param_t param)
+static bool app_ble_test_client_callback(gatt_prf_t *prf, gatt_profile_event_t event, gatt_profile_callback_param_t param)
 {
     switch (event)
     {
         case GATT_PROF_EVENT_SERVICE:
             {
                 gatt_profile_service_t *p = param.service;
-                TRACE(0, "app_ble_test_client service %p uuid %x, cmpl %d",
+                DEBUG_INFO(0, "app_ble_test_client service %p uuid %x, cmpl %d",
                                                             p->service, p->service_uuid, p->discover_cmpl);
                 if (g_read_char_by_uuid || g_read_char_by_128_uuid)
                 {
@@ -1805,8 +1810,8 @@ static int app_ble_test_client_callback(gatt_prf_t *prf, gatt_profile_event_t ev
             break;
         case GATT_PROF_EVENT_INCLUDE:
             {
-                gatt_profile_include_t *p = param.incl_service;
-                TRACE(0, "app_ble_test_client inc service %p uuid %x service %p, cmpl %d ",
+                POSSIBLY_UNUSED gatt_profile_include_t *p = param.incl_service;
+                DEBUG_INFO(0, "app_ble_test_client inc service %p uuid %x service %p, cmpl %d ",
                                                             p->service, p->service_uuid, p->owner_service, p->discover_cmpl);
             }
             break;
@@ -1815,7 +1820,7 @@ static int app_ble_test_client_callback(gatt_prf_t *prf, gatt_profile_event_t ev
                 gatt_profile_character_t *p = param.character;
                 bool notify = (p->char_prop & GATT_NTF_PROP) ? true : false;
                 bool indicate = (p->char_prop & GATT_IND_PROP) ? true : false;
-                TRACE(0, "app_ble_test_client char_uuid %02x value_handle %04x service %p, cmpl %d",
+                DEBUG_INFO(0, "app_ble_test_client char_uuid %02x value_handle %04x service %p, cmpl %d",
                                                             gatt_char_16_uuid_le(p->character), p->char_value_handle,
                                                             p->service, p->discover_cmpl);
                 if (p->char_value_handle != 0 && gatt_char_16_uuid_le(p->character) == 0)
@@ -1833,7 +1838,7 @@ static int app_ble_test_client_callback(gatt_prf_t *prf, gatt_profile_event_t ev
                 gatt_profile_descriptor_t *p = param.descriptor;
                 uint16_t cccd_config = (p->char_prop & GATT_NTF_PROP) ? GATT_CCCD_SET_NOTIFICATION : 0;
                 cccd_config |= (p->char_prop & GATT_IND_PROP) ? GATT_CCCD_SET_INDICATION : 0;
-                TRACE(0, "app_ble_test_client desc_uuid %04x desc_handle %04x character %p, cmpl %d",
+                DEBUG_INFO(0, "app_ble_test_client desc_uuid %04x desc_handle %04x character %p, cmpl %d",
                                                             p->desc_uuid, p->desc_handle, p->owner_character, p->discover_cmpl);
                 if (p->desc_uuid_le)
                 {
@@ -1849,7 +1854,8 @@ static int app_ble_test_client_callback(gatt_prf_t *prf, gatt_profile_event_t ev
         default:
             break;
     }
-    return 0;
+
+    return true;
 }
 #endif
 
@@ -1877,7 +1883,7 @@ static void gattc_test_add_profile(void)
     }
     profile_added = true;
     g_test_prf_id = gattc_register_profile(app_ble_test_client_callback, NULL);
-    TRACE(0, "g_test_prf_id %d", g_test_prf_id);
+    DEBUG_INFO(0, "g_test_prf_id %d", g_test_prf_id);
 }
 #endif
 
@@ -1897,7 +1903,7 @@ static void ble_audio_set_audio_configuration_test(const char *cmdParam, uint32_
 #if !defined (BLE_AUDIO_STEREO_CHAN_OVER_CIS_CNT)
     if (aud_cfg_select > AOB_AUD_CFG_TWS_MONO)
     {
-        TRACE(1, "%s unsupport stereo %d", __func__, aud_cfg_select);
+        DEBUG_INFO(1, "%s unsupport stereo %d", __func__, aud_cfg_select);
         return;
     }
 #endif
@@ -1922,7 +1928,7 @@ static void ble_audio_set_audio_configuration_test(const char *cmdParam, uint32_
             bes_app_mode = NV_APP_HEADSET_STEREO_TWO_CIS;
             break;
         default:
-            TRACE(1, "%s unsupport %d", __func__, aud_cfg_select);
+            DEBUG_INFO(1, "%s unsupport %d", __func__, aud_cfg_select);
             return;
     }
 #if defined(BT_WATCH_APP)
@@ -1950,8 +1956,8 @@ static void bap_test_start_uc_srv_ase_operation(const char *cmdParam, uint32_t c
         }
         else
         {
-            TRACE(1, "OPCODE 0%d: DISABLE 05, RELEASE 08", op_code_ase_lid_list[0]);
-            TRACE(1, "eg. [AOB,uc_srv_ase_op|0501], will disable ase_lid = 1");
+            DEBUG_INFO(1, "OPCODE 0%d: DISABLE 05, RELEASE 08", op_code_ase_lid_list[0]);
+            DEBUG_INFO(1, "eg. [AOB,uc_srv_ase_op|0501], will disable ase_lid = 1");
         }
     }
 }
@@ -1961,27 +1967,31 @@ static void bap_test_gaf_set_presdelay_test(const char *param, uint32_t len)
     uint32_t presdelay_us = 0;
     if (param == NULL || len <= 0)
     {
-        TRACE(3, "%s invalid param %p %d", __func__, param, len);
+        DEBUG_INFO(3, "%s invalid param %p %d", __func__, param, len);
         return;
     }
 
     sscanf(param, "%d", &presdelay_us);
-    TRACE(3, "%s input presDelay: %d", __func__, presdelay_us);
+    DEBUG_INFO(3, "%s input presDelay: %d", __func__, presdelay_us);
 
     gaf_stream_common_set_custom_presdelay_us(presdelay_us);
 }
 
 static void bap_test_start_direct_connection(const char *cmdParam, uint32_t cmdParam_len)
 {
+#ifdef AOB_MOBILE_ENABLED
+    uint8_t phy = GAP_PHY_LE_2M;
+    uint8_t rates_bf = APP_GAF_PHY_RATES_BIT_LE_HDT_3;
+#endif
     uint8_t dev_num = cmdParam_len / (2*sizeof(ble_bdaddr_t));
 
     dev_num = (dev_num > BLE_CONNECTION_MAX) ?  BLE_CONNECTION_MAX : dev_num;
 
     if (dev_num == 0)
     {
-        TRACE(1, "err dev num %d, use param: [addr1type1|...addrNtypeN] format please",
+        DEBUG_INFO(1, "err dev num %d, use param: [addr1type1|...addrNtypeN] format please",
               dev_num);
-        TRACE(1, "ex. [11222333336001|11222333336100]");
+        DEBUG_INFO(1, "ex. [11222333336001|11222333336100]");
         return;
     }
 
@@ -2009,6 +2019,12 @@ static void bap_test_start_direct_connection(const char *cmdParam, uint32_t cmdP
         app_bap_set_device_num_to_be_connected(dev_num);
         /// preset cis num in cig
         app_bap_uc_cli_set_cis_num_in_cig(dev_num);
+#if (HDT_LE_SUPPORT)
+        phy = GAP_PHY_LE_HDT;
+#elif (mHDT_LE_SUPPORT)
+        phy = GAP_PHY_LE_MHDT;
+#endif
+        aob_media_mobile_set_pref_phy_rate(phy, rates_bf);
         app_bap_set_activity_type(GAF_BAP_ACT_TYPE_CIS_AUDIO);
 #endif
 
@@ -2110,11 +2126,11 @@ static void bap_test_start_uc_cli_cfg_codec(const char *cmdParam, uint32_t cmdPa
     }
     else
     {
-        TRACE(1, "eg. [AOB,aob_uc_cli_cfg_codec|000100064000]");
-        TRACE(1, "will codec cfg ase_lid 0, with cis id 1, fs enum 6, fr octs 0x40");
+        DEBUG_INFO(1, "eg. [AOB,aob_uc_cli_cfg_codec|000100064000]");
+        DEBUG_INFO(1, "will codec cfg ase_lid 0, with cis id 1, fs enum 6, fr octs 0x40");
     }
 
-    TRACE(1, "ase_lid = %d, cis_id = %d, fs = %d, octs = %d",
+    DEBUG_INFO(1, "ase_lid = %d, cis_id = %d, fs = %d, octs = %d",
                                 param[0],
                                 param[1],
                                 param[3],
@@ -2470,20 +2486,20 @@ static void ble_test_dump_record(void)
     gap_bond_sec_t record = {{{0}}, (bt_addr_type_t)0};
     uint32_t i = 0;
     NV_RECORD_PAIRED_BLE_DEV_INFO_T *dev_info = nv_record_blerec_get_ptr();
-    uint32_t count = dev_info->saved_list_num;
+    POSSIBLY_UNUSED uint32_t count = dev_info->saved_list_num;
 
-    while (gap_get_ble_device_record_by_index(i++, &record))
+    while (app_ble_get_nv_ble_device_by_index(i++, &record))
     {
-        TRACE(0, "ble record [%d/%d] %02x %08x:%04x flags %08x", i, count,
+        DEBUG_INFO(0, "ble record [%d/%d] %02x %08x:%04x flags %08x", i, count,
             record.peer_type, CO_COMBINE_UINT32_LE(record.peer_addr.address + 2), CO_COMBINE_UINT16_LE(record.peer_addr.address),
             (record.device_bonded<<28)|(record.secure_pairing<<24)|(record.bonded_with_num_compare<<20)|(record.bonded_with_passkey_entry<<16)|
             (record.peer_irk_distributed<<12)|(record.peer_csrk_distributed<<8)|(record.enc_key_size));
-        TRACE(0, "ble record ltk %08x %08x %08x %08x rand %08x %08x ediv %04x",
+        DEBUG_INFO(0, "ble record ltk %08x %08x %08x %08x rand %08x %08x ediv %04x",
             CO_COMBINE_UINT32_LE(record.ltk+12), CO_COMBINE_UINT32_LE(record.ltk+8),
             CO_COMBINE_UINT32_LE(record.ltk+4), CO_COMBINE_UINT32_LE(record.ltk),
             CO_COMBINE_UINT32_LE(record.rand+4), CO_COMBINE_UINT32_LE(record.rand),
             CO_COMBINE_UINT16_LE(record.ediv));
-        TRACE(0, "ble record irk %08x %08x %08x %08x local ediv %08x %08x %04x",
+        DEBUG_INFO(0, "ble record irk %08x %08x %08x %08x local ediv %08x %08x %04x",
             CO_COMBINE_UINT32_LE(record.peer_irk+12), CO_COMBINE_UINT32_LE(record.peer_irk+8),
             CO_COMBINE_UINT32_LE(record.peer_irk+4), CO_COMBINE_UINT32_LE(record.peer_irk),
             CO_COMBINE_UINT32_LE(record.local_rand+4), CO_COMBINE_UINT32_LE(record.local_rand),
@@ -2506,10 +2522,10 @@ static void bt_record_dump_test(void)
         {
             return;
         }
-        TRACE(0, "bt record [%d/%d] %08x:%04x flags %08x", i, count,
+        DEBUG_INFO(0, "bt record [%d/%d] %08x:%04x flags %08x", i, count,
             CO_COMBINE_UINT32_LE(record.bdAddr.address + 2), CO_COMBINE_UINT16_LE(record.bdAddr.address),
             (record.for_bt_source<<24)|(record.trusted<<16)|(record.keyType<<8)|(record.pinLen));
-        TRACE(0, "bt record linkkey %08x %08x %08x %08x",
+        DEBUG_INFO(0, "bt record linkkey %08x %08x %08x %08x",
             CO_COMBINE_UINT32_LE(record.linkKey+12), CO_COMBINE_UINT32_LE(record.linkKey+8),
             CO_COMBINE_UINT32_LE(record.linkKey+4), CO_COMBINE_UINT32_LE(record.linkKey));
     }
@@ -2649,7 +2665,7 @@ static void bt_reconnect_hfp_test(void)
 
 static void bt_reconnect_a2dp_test(void)
 {
-    app_bt_reconnect_a2dp_profile((bt_bdaddr_t *)app_test_get_bt_address());
+    app_bt_reconnect_a2dp_profile((bt_bdaddr_t *)app_test_get_bt_address(), A2DP_ROLE_SNK);
 }
 
 static void bt_reconnect_test(void)
@@ -2665,7 +2681,7 @@ static void bt_start_auth_test(void)
     conn = hci_find_conn_by_address(HCI_CONN_TYPE_BT_ACL, BT_ADDR_TYPE_PUBLIC, bdaddr);
     if (conn == NULL)
     {
-        TRACE(0, "bt_start_auth_test: invalid address");
+        DEBUG_INFO(0, "bt_start_auth_test: invalid address");
         return;
     }
     btif_me_auth_req(conn->connhdl);
@@ -2673,7 +2689,9 @@ static void bt_start_auth_test(void)
 
 static void bt_test_set_pts_mode(void)
 {
-    besbt_cfg.pts_test_dont_bt_role_switch = true;
+    bthost_cfg_t* bt_host_cfg = bt_host_get_cfg();
+
+    bt_host_cfg->pts_test_dont_bt_role_switch = true;
 }
 
 static void bt_disconnect_test(void)
@@ -2683,7 +2701,7 @@ static void bt_disconnect_test(void)
     conn = hci_find_conn_by_address(HCI_CONN_TYPE_BT_ACL, BT_ADDR_TYPE_PUBLIC, bdaddr);
     if (conn == NULL)
     {
-        TRACE(0, "bt_start_auth_test: invalid address");
+        DEBUG_INFO(0, "bt_start_auth_test: invalid address");
         return;
     }
     bt_defer_call_func_2(btlib_hcicmd_disconnect,
@@ -2736,19 +2754,19 @@ static void bt_l2cap_close_or_send_data(const char *Conidx_Dcid_DataLen_SendEcho
     gap_conn_item_t *conn = gap_get_conn_item(gap_conn_idx_as_hdl(conidx));
     if (conn == NULL)
     {
-        TRACE(0, "invalid bt device_id d%x", conidx);
+        DEBUG_INFO(0, "invalid bt device_id d%x", conidx);
         return;
     }
     l2cap_conn_t *l2cap_conn = l2cap_conn_search_by_handle(conn->connhdl);
     if (l2cap_conn == NULL)
     {
-        TRACE(0, "invalid bt connhdl %04x", conn->connhdl);
+        DEBUG_INFO(0, "invalid bt connhdl %04x", conn->connhdl);
         return;
     }
     l2cap_channel_t *chan = l2cap_channel_search_dcid(l2cap_conn, dcid);
     if (chan == NULL)
     {
-        TRACE(0, "invalid l2cap dcid %04x", dcid);
+        DEBUG_INFO(0, "invalid l2cap dcid %04x", dcid);
         return;
     }
     if (data_len)
@@ -2772,15 +2790,15 @@ static void bt_l2cap_close_or_send_data(const char *Conidx_Dcid_DataLen_SendEcho
 
 static void ble_test_print_local_irk(void)
 {
-    const uint8_t *l_irk = gap_get_local_irk();
-    TRACE(0, "local irk: %08x %08x %08x %08x",
+    POSSIBLY_UNUSED const uint8_t *l_irk = gap_get_local_irk();
+    DEBUG_INFO(0, "local irk: %08x %08x %08x %08x",
         CO_COMBINE_UINT32_LE(l_irk+12), CO_COMBINE_UINT32_LE(l_irk+8),
         CO_COMBINE_UINT32_LE(l_irk+4), CO_COMBINE_UINT32_LE(l_irk));
 }
 
 static void ble_test_resolving_list_size(void)
 {
-    TRACE(0, "resolving list size: %d/%d enabled %d",
+    DEBUG_INFO(0, "resolving list size: %d/%d enabled %d",
         gap_resolving_list_curr_size(),
         gap_resolving_list_max_size(),
         gap_address_reso_is_enabled());
@@ -2801,10 +2819,10 @@ static void ble_test_resolving_list_dump(void)
         item = gap_resolving_list_get_item(i);
         if (item)
         {
-            TRACE(0, "resolving list item: [%d] %02x %04x:%02x device mode %d",
+            DEBUG_INFO(0, "resolving list item: [%d] %02x %04x:%02x device mode %d",
                 i, item->peer_type, CO_COMBINE_UINT32_LE(item->peer_addr.address+2),
                 CO_COMBINE_UINT16_LE(item->peer_addr.address), item->device_privacy_mode);
-            TRACE(0, "resolving list item: [%d] p_irk %08x %08x %08x %08x",
+            DEBUG_INFO(0, "resolving list item: [%d] p_irk %08x %08x %08x %08x",
                 i, CO_COMBINE_UINT32_LE(item->peer_irk+12), CO_COMBINE_UINT32_LE(item->peer_irk+8),
                 CO_COMBINE_UINT32_LE(item->peer_irk+4), CO_COMBINE_UINT32_LE(item->peer_irk));
         }
@@ -2919,7 +2937,7 @@ static void ble_test_nv_resolving_list_add(const char *BdAddr, uint32_t str_len)
     }
     else
     {
-        TRACE(0, "no record in nv!");
+        DEBUG_INFO(0, "no record in nv!");
     }
 }
 
@@ -2938,7 +2956,7 @@ static void ble_test_ble_enable_addr_reso(const char *Enable, uint32_t str_len)
 
 static void ble_test_filter_list_size(void)
 {
-    TRACE(0, "filter list size: %d/%d",
+    DEBUG_INFO(0, "filter list size: %d/%d",
         gap_filter_list_curr_size(),
         gap_filter_list_max_size());
 }
@@ -2958,7 +2976,7 @@ static void ble_test_filter_list_dump(void)
         item = gap_filter_list_get_item(i);
         if (item)
         {
-            TRACE(0, "filter list item: [%d] %02x %04x:%02x",
+            DEBUG_INFO(0, "filter list item: [%d] %02x %04x:%02x",
                 i, item->peer_type, CO_COMBINE_UINT32_LE(item->peer_addr.address+2),
                 CO_COMBINE_UINT16_LE(item->peer_addr.address));
         }
@@ -3078,7 +3096,7 @@ static void ble_test_filter_list_add(const char *Type_BdaddrLsb2Msb, uint32_t st
 
 static void ble_test_monitored_list_size(void)
 {
-    TRACE(0, "monitored list size: %d/%d",
+    DEBUG_INFO(0, "monitored list size: %d/%d",
         gap_adv_monitored_list_curr_size(),
         gap_adv_monitored_list_max_size());
 }
@@ -3712,7 +3730,7 @@ static int bap_test_event_callback(uintptr_t group_id, bap_event_t event, bap_ev
         bap_big_opened_t *big_opened = param.big_opened;
         if (!big_opened->err_code)
         {
-            TRACE(0, "bap_test_callback big opened: broadcaster %d big_id %d bis_count %d iso_handle %04x",
+            DEBUG_INFO(0, "bap_test_callback big opened: broadcaster %d big_id %d bis_count %d iso_handle %04x",
                 big_opened->is_broadcaster, big_opened->big_id, big_opened->bis_count, big_opened->stream[0]->iso_handle);
             bap_big_id = big_opened->big_id;
             if (big_opened->is_broadcaster)
@@ -3726,13 +3744,13 @@ static int bap_test_event_callback(uintptr_t group_id, bap_event_t event, bap_ev
     }
     else if (event == BAP_EVENT_BIG_CLOSED)
     {
-        TRACE(0, "bap_test_callback big closed");
+        DEBUG_INFO(0, "bap_test_callback big closed");
         bap_big_id = BAP_INVALID_BIG_ID;
     }
     else if (event == BAP_EVENT_ISO_PATH_SETUP)
     {
         bap_iso_path_setup_t *iso_setup = param.iso_path_setup;
-        TRACE(0, "bap_test_callback iso setup: %02x iso_handle %04x", iso_setup->error_code, iso_setup->stream->iso_handle);
+        DEBUG_INFO(0, "bap_test_callback iso setup: %02x iso_handle %04x", iso_setup->error_code, iso_setup->stream->iso_handle);
         if (!iso_setup->error_code)
         {
 #if BLE_AUDIO_ENABLED
@@ -3743,7 +3761,7 @@ static int bap_test_event_callback(uintptr_t group_id, bap_event_t event, bap_ev
     }
     else if (event == BAP_EVENT_ISO_PATH_REMOVED)
     {
-        TRACE(0, "bap_test_callback iso removed");
+        DEBUG_INFO(0, "bap_test_callback iso removed");
     }
     return 0;
 }
@@ -3754,7 +3772,7 @@ static int ble_test_pa_callback(uintptr_t adv, gap_adv_event_t event, gap_adv_ca
     {
         gap_pa_enabled_t *pa_enabled = param.pa_enabled;
         bap_big_param_t big_param = {0};
-        TRACE(0, "pa_test_callback pa enabled");
+        DEBUG_INFO(0, "pa_test_callback pa enabled");
         big_param.bis_count = 0x01; // 0x01 to 0x1F
         big_param.phy_bits = 0x01; // bit 0: transmitter phy is LE 1M, bit 1: LE 2M, bit 2: LE Coded, Host shall set at least one bit
         big_param.max_sdu_size = 20; // 0x01 to 0x0FFFF, max octets of an SDU
@@ -3768,13 +3786,13 @@ static int ble_test_pa_callback(uintptr_t adv, gap_adv_event_t event, gap_adv_ca
     }
     else if (event == GAP_ADV_EVENT_PA_DISABLED)
     {
-        TRACE(0, "pa_test_callback pa disabled");
+        DEBUG_INFO(0, "pa_test_callback pa disabled");
     }
     else if (event == GAP_ADV_EVENT_PA_SUBEVENT_DATA_REQ)
     {
         gap_pa_subevent_data_t data = {0};
         uint8_t subevent_data[2] = {0xAB, 0xCD};
-        TRACE(0, "pa_test_callback pa subevent data req");
+        DEBUG_INFO(0, "pa_test_callback pa subevent data req");
         data.subevent = 0x00;
         data.response_slot_start = 0x00; // the first response slot to be used in the subevent
         data.response_slot_count = 0x01; // num of response slots to be used
@@ -3785,7 +3803,7 @@ static int ble_test_pa_callback(uintptr_t adv, gap_adv_event_t event, gap_adv_ca
     else if (event == GAP_ADV_EVENT_CONN_OPENED)
     {
         gap_conn_param_t *conn_opened = param.conn_opened;
-        TRACE(0, "pa_test_callback pawr conn opened");
+        DEBUG_INFO(0, "pa_test_callback pawr conn opened");
         gap_pa_set_info_transfer(conn_opened->con_idx, 0xAABB, pa_adv_handle);
     }
     return 0;
@@ -3885,14 +3903,18 @@ static int ble_test_scan_callback(uintptr_t scan, gap_scan_event_t event, gap_sc
     static uint8_t broadcast_code[16] = {0};
     static bool pa_sync_established = false;
     static bool create_big_sync_pending = false;
+    gap_dt_parsed_t parsed_adv = {0};
+
     if (event == GAP_SCAN_EVENT_ADV_REPORT)
     {
         const gap_adv_report_t *adv_report = param.adv_report;
         if (adv_report->adv_set_id != GAP_INVALID_ADV_SET_ID && adv_report->peer_type == g_test_le_pts_addr[0] &&
             memcmp(&adv_report->peer_addr, g_test_le_pts_addr+1, sizeof(bt_bdaddr_t)) == 0)
         {
-            TRACE(0, "sync_test_callback adv report: adv_sid %d peer addr %d %04x bc %d %p", adv_report->adv_set_id, adv_report->peer_type,
-                CO_COMBINE_UINT16_BE(adv_report->peer_addr.address), adv_report->parsed.big_info_data_len, adv_report->parsed.broadcast_code);
+            gap_dt_parse_ltv_data_types(adv_report->data, adv_report->data_length, &parsed_adv);
+
+            DEBUG_INFO(0, "sync_test_callback adv report: adv_sid %d peer addr %d %04x bc %d %p", adv_report->adv_set_id, adv_report->peer_type,
+                CO_COMBINE_UINT16_BE(adv_report->peer_addr.address), parsed_adv.big_info_data_len, parsed_adv.broadcast_code);
             if (!pa_sync_established)
             {
                 gap_pa_sync_param_t sync_param;
@@ -3903,9 +3925,9 @@ static int ble_test_scan_callback(uintptr_t scan, gap_scan_event_t event, gap_sc
                 sync_param.skip = 0x0000;
                 sync_param.sync_timeout_10ms = 1000;
                 sync_param.sync_cte_type = 0x00;
-                if (adv_report->parsed.broadcast_code)
+                if (parsed_adv.broadcast_code)
                 {
-                    memcpy(broadcast_code, adv_report->parsed.broadcast_code, sizeof(broadcast_code));
+                    memcpy(broadcast_code, parsed_adv.broadcast_code, sizeof(broadcast_code));
                 }
                 gap_pa_create_sync(&sync_param, ble_test_scan_callback);
             }
@@ -3913,32 +3935,33 @@ static int ble_test_scan_callback(uintptr_t scan, gap_scan_event_t event, gap_sc
     }
     else if (event == GAP_SCAN_EVENT_PA_SYNC_ESTABLISHED)
     {
-        const gap_pa_sync_establish_t *pa_sync = param.pa_sync_estb;
+        POSSIBLY_UNUSED const gap_pa_sync_establish_t *pa_sync = param.pa_sync_estb;
         pa_sync_established = true;
         create_big_sync_pending = false;
-        TRACE(0, "sync_test_callback pa established: %02x sync_handle %04x service_data %04x num_subevents %d",
+        DEBUG_INFO(0, "sync_test_callback pa established: %02x sync_handle %04x service_data %04x num_subevents %d",
             pa_sync->error_code, pa_sync->pa_sync_hdl, pa_sync->service_data, pa_sync->num_subevents);
     }
     else if (event == GAP_SCAN_EVENT_PA_SYNC_TERMINATED)
     {
-        TRACE(0, "sync_test_callback pa terminated");
+        DEBUG_INFO(0, "sync_test_callback pa terminated");
         pa_sync_established = false;
     }
     else if (event == GAP_SCAN_EVENT_PA_REPORT)
     {
         const gap_adv_report_t *pa_report = param.per_adv_report;
-        TRACE(0, "sync_test_callback pa report: sync_handle %04x adv_sid %d peer addr %d %04x bc %d %p",
+        gap_dt_parse_ltv_data_types(pa_report->data, pa_report->data_length, &parsed_adv);
+        DEBUG_INFO(0, "sync_test_callback pa report: sync_handle %04x adv_sid %d peer addr %d %04x bc %d %p",
             pa_report->sync_handle, pa_report->adv_set_id, pa_report->peer_type,
-            CO_COMBINE_UINT16_BE(pa_report->peer_addr.address), pa_report->parsed.big_info_data_len, pa_report->parsed.broadcast_code);
-        if (pa_report->parsed.broadcast_code)
+            CO_COMBINE_UINT16_BE(pa_report->peer_addr.address), parsed_adv.big_info_data_len, parsed_adv.broadcast_code);
+        if (parsed_adv.broadcast_code)
         {
-            memcpy(broadcast_code, pa_report->parsed.broadcast_code, sizeof(broadcast_code));
+            memcpy(broadcast_code, parsed_adv.broadcast_code, sizeof(broadcast_code));
         }
     }
     else if (event == GAP_SCAN_EVENT_BIG_INFO_REPORT)
     {
         const gap_big_info_adv_report_t *big_info = param.big_info_report;
-        TRACE(0, "sync_test_callback big info: sync_handle %04x num_bis %d nse %d encrypted %d",
+        DEBUG_INFO(0, "sync_test_callback big info: sync_handle %04x num_bis %d nse %d encrypted %d",
             big_info->sync_handle, big_info->num_bis, big_info->nse, big_info->encrypted);
         if (big_info->num_bis && !create_big_sync_pending)
         {
@@ -4606,6 +4629,84 @@ static void gattc_test_send_data(const char *Conidx_Eatt_DataLen_Data, uint32_t 
         gattc_send_l2cap_packet(gap_zero_based_ble_conidx_as_hdl(conidx), data, data_len, eatt_preferred);
     }
 }
+
+static void gattc_test_restore_cache(const char *Conidx, uint32_t str_len)
+{
+    const char *pend = Conidx + str_len;
+    uint8_t conidx = 0;
+    int len = 0;
+    len = app_ble_scan_hex_data_from_string(&Conidx, pend, &conidx, 1);
+    if (len != 1)
+    {
+        return;
+    }
+
+    const gattc_cache_inc_svc_t incs =
+    {
+        // included service start handle
+        .handle = 0x1235,
+        // included service start handle
+        .start_hdl = 0x1357,
+        // included service  end handle
+        .end_hdl = 0x1368,
+        // UUID length
+        .uuid_len = 2,
+        // UUID
+        .uuid = {0x12, 0x58},
+    };
+
+    const gattc_cache_desc_t descs =
+    {
+        .desc_hdl = 0x1237,
+        .uuid_len = 2,
+        .uuid = {0x12, 0x56},
+    };
+
+    const gattc_cache_char_t chars =
+    {
+        // attribute handle
+        .handle = 0x1237,
+        // Value handle
+        .val_hdl = 0x1238,
+        // End handle
+        .end_hdl = 0x1239,
+        // Characteristic properties
+        .prop = 0xFF,
+        // Ext prop when set in @see prop
+        .reliable_write = true,
+        .writable_aux = true,
+        // UUID length
+        .uuid_len = 2,
+        // UUID
+        .uuid = {0x12, 0x78},
+        // Descriptor count
+        .desc_count = 1,
+        // Descriptor list
+        .p_desc = &descs,
+    };
+
+    gattc_cache_svc_t svcs =
+    {
+        // start handle
+        .shdl = 0x1234,
+        // end handle
+        .ehdl = 0x1256,
+        // UUID length
+        .uuid_len = 2,
+        // UUID
+        .uuid = {0x12, 0x34},
+        // Include service count
+        .inc_svc_count = 1,
+        // Characteristic count
+        .char_count = 1,
+        // Include service list
+        .p_inc_svc = &incs,
+        // Characteristic list
+        .p_char = &chars,
+    };
+
+    gatts_client_restore_service(gap_zero_based_ble_conidx_as_hdl(conidx), 1, &svcs);
+}
 #endif
 
 #if (BLE_AUDIO_ENABLED)
@@ -4619,9 +4720,9 @@ static void bap_test_stop_advertising(void)
     aob_conn_stop_adv();
 }
 
-#if (BLE_AHP_SERVER_SUPPORT)
-#define APP_AHP_MAX_DATA_PRESENT_BUF_SIZE   (sizeof(app_gaf_pref_aud_cfg_data_t) +\
-                                                sizeof(app_gaf_pref_ac_data_aud_cfg_u) +\
+#if (BLE_SHP_SERVER_SUPPORT)
+#define APP_SHP_MAX_DATA_PRESENT_BUF_SIZE   (sizeof(app_gaf_pref_aud_cfg_data_t) +\
+                                                sizeof(app_gaf_pref_ac_data_aud_cfg_id_u) +\
                                                 sizeof(app_gaf_pref_ac_data_chan_capa_idx_t) +\
                                                 sizeof(app_gaf_pref_ac_data_pac_rec_t) +\
                                                 sizeof(app_gaf_pref_ac_data_qos_setting_t) +\
@@ -4630,12 +4731,12 @@ static void bap_test_stop_advertising(void)
                                                 sizeof(app_gaf_pref_ac_data_specific_cc_t) +\
                                                 2 * sizeof(app_gaf_pref_ac_data_pres_delay_t))
 
-static app_gaf_pref_aud_cfg_data_t *ahp_amt_pref_aud_cfg_test_alloc(uint8_t pref_pac_sink_num, uint8_t pref_pac_src_num, uint8_t add_cc_len)
+static app_gaf_pref_aud_cfg_data_t *shp_amt_pref_aud_cfg_test_alloc(uint8_t pref_pac_sink_num, uint8_t pref_pac_src_num, uint8_t add_cc_len)
 {
     uint8_t *data_present = NULL;
     // Total buf
     app_gaf_pref_aud_cfg_data_t *pref_aud_cfg =
-        (app_gaf_pref_aud_cfg_data_t *)bes_bt_buf_malloc(APP_AHP_MAX_DATA_PRESENT_BUF_SIZE + (pref_pac_sink_num +  pref_pac_src_num) * sizeof(uint16_t) + add_cc_len);
+        (app_gaf_pref_aud_cfg_data_t *)bes_bt_buf_malloc(APP_SHP_MAX_DATA_PRESENT_BUF_SIZE + (pref_pac_sink_num +  pref_pac_src_num) * sizeof(uint16_t) + add_cc_len);
 
     if (pref_aud_cfg == NULL)
     {
@@ -4644,8 +4745,8 @@ static app_gaf_pref_aud_cfg_data_t *ahp_amt_pref_aud_cfg_test_alloc(uint8_t pref
 
     data_present = (uint8_t *)(pref_aud_cfg + 1);
 
-    pref_aud_cfg->pref_aud_cfg = (app_gaf_pref_ac_data_aud_cfg_u *)data_present;
-    data_present += sizeof(*pref_aud_cfg->pref_aud_cfg);
+    pref_aud_cfg->pref_aud_cfg_id = (app_gaf_pref_ac_data_aud_cfg_id_u *)data_present;
+    data_present += sizeof(*pref_aud_cfg->pref_aud_cfg_id);
     pref_aud_cfg->pref_chan_capa = (app_gaf_pref_ac_data_chan_capa_idx_t *)data_present;
     data_present += sizeof(*pref_aud_cfg->pref_chan_capa);
     pref_aud_cfg->pref_pac_sink = (app_gaf_pref_ac_data_pac_rec_t *)data_present;
@@ -4666,10 +4767,10 @@ static app_gaf_pref_aud_cfg_data_t *ahp_amt_pref_aud_cfg_test_alloc(uint8_t pref
     return pref_aud_cfg;
 }
 
-static void ahp_amt_pref_aud_cfg_common_fill(app_gaf_pref_aud_cfg_data_t *pref_aud_cfg, app_gaf_pref_ac_data_aud_cfg_u aud_cfg)
+static void shp_amt_pref_aud_cfg_common_fill(app_gaf_pref_aud_cfg_data_t *pref_aud_cfg, app_gaf_pref_ac_data_aud_cfg_id_u aud_cfg)
 {
     // Preferred Aud cfg
-    memcpy(pref_aud_cfg->pref_aud_cfg->aud_cfg, aud_cfg.aud_cfg, sizeof(aud_cfg));
+    memcpy(pref_aud_cfg->pref_aud_cfg_id->ac_id, aud_cfg.ac_id, sizeof(aud_cfg));
     // Preferred Chan capa
     pref_aud_cfg->pref_chan_capa->chan_capa_idx = 0;
     // Preferred Sink PAC record
@@ -4695,14 +4796,14 @@ static void ahp_amt_pref_aud_cfg_common_fill(app_gaf_pref_aud_cfg_data_t *pref_a
     // Preferred Codec Cfg
     app_gaf_pref_ac_data_specific_cc_t pref_cc =
     {
-        .codec_id = {0xFF, 0x02, 0x00, 0x00, 0x00},
+        .codec_id = {0x06, 0x00, 0x00, 0x00, 0x00},
         .codec_cfg =
         {
             .param =
             {
                 .location_bf = 0x01,
                 .frame_octet = 120,
-                .sampling_freq = APP_GAF_BAP_SAMPLING_FREQ_48000HZ_BIT,
+                .sampling_freq = APP_GAF_BAP_SAMPLING_FREQ_48000HZ,
                 .frame_dur = APP_GAF_BAP_FRAME_DURATION_10MS,
                 .frames_sdu = 1,
             },
@@ -4719,100 +4820,78 @@ static void ahp_amt_pref_aud_cfg_common_fill(app_gaf_pref_aud_cfg_data_t *pref_a
     pref_aud_cfg->pref_pres_delay_src->pres_delay_us = 40000;
 }
 
-static void ahp_amt_pref_aud_cfg_test_free(void *pref_aud_cfg)
+static void shp_amt_pref_aud_cfg_test_free(void *pref_aud_cfg)
 {
     bes_bt_buf_free(pref_aud_cfg);
 }
 
-static void ahp_amt_case_a_pref_1_add_test(void)
+static void shp_amt_case_a_pref_1_add_test(void)
 {
     // Preferred Audio Configurations
     uint16_t data_present = APP_GAF_PREF_AC_DATA_PRES_MASK;
+    data_present &= (~APP_GAF_PREF_AC_DATA_BROADCAST_AC_ID);
     // Total buf
-    app_gaf_pref_aud_cfg_data_t *pref_aud_cfg = ahp_amt_pref_aud_cfg_test_alloc(1, 1, 0);
-    // Aud cfg
-    app_gaf_pref_ac_data_aud_cfg_u ac_data =
-    {
-        .data =
-        {
-            .uc_aud_cfg = {0},
-            .bc_aud_cfg = APP_AHP_AC_B4,
-        },
-    };
+    app_gaf_pref_aud_cfg_data_t *pref_aud_cfg = shp_amt_pref_aud_cfg_test_alloc(1, 1, 0);
     // Fill common part
-    ahp_amt_pref_aud_cfg_common_fill(pref_aud_cfg, ac_data);
+    shp_amt_pref_aud_cfg_common_fill(pref_aud_cfg, (app_gaf_pref_ac_data_aud_cfg_id_u)APP_SHP_AC_U2);
     // Preferred Audio Configurations add for use case id APP_GAF_USE_CASE_ID_SPA_MEDIA_AV_SYNC
     aob_pacs_add_pref_aud_cfg_record(APP_GAF_USE_CASE_ID_SPA_MEDIA_AV_SYNC, data_present, pref_aud_cfg);
 
-    ahp_amt_pref_aud_cfg_test_free(pref_aud_cfg);
+    shp_amt_pref_aud_cfg_test_free(pref_aud_cfg);
 }
 
-static void ahp_amt_case_a_pref_2_add_test(void)
+static void shp_amt_case_a_pref_2_add_test(void)
 {
     // Preferred Audio Configurations
     uint16_t data_present = APP_GAF_PREF_AC_DATA_PRES_MASK;
+    data_present &= (~APP_GAF_PREF_AC_DATA_UNICAST_AC_ID);
     // Total buf
-    app_gaf_pref_aud_cfg_data_t *pref_aud_cfg = ahp_amt_pref_aud_cfg_test_alloc(1, 1, 0);
+    app_gaf_pref_aud_cfg_data_t *pref_aud_cfg = shp_amt_pref_aud_cfg_test_alloc(1, 1, 0);
     // Fill common part
-    ahp_amt_pref_aud_cfg_common_fill(pref_aud_cfg, (app_gaf_pref_ac_data_aud_cfg_u)APP_AHP_AC_U2);
+    shp_amt_pref_aud_cfg_common_fill(pref_aud_cfg, (app_gaf_pref_ac_data_aud_cfg_id_u)APP_BAP_AC_B14);
     // Preferred Audio Configurations add for use case id APP_GAF_USE_CASE_ID_SPA_MEDIA_AV_SYNC
     aob_pacs_add_pref_aud_cfg_record(APP_GAF_USE_CASE_ID_SPA_MEDIA_AV_SYNC, data_present, pref_aud_cfg);
 
-    ahp_amt_pref_aud_cfg_test_free(pref_aud_cfg);
+    shp_amt_pref_aud_cfg_test_free(pref_aud_cfg);
 }
 
-static void ahp_amt_case_b_pref_1_add_test(void)
+static void shp_amt_case_b_pref_1_add_test(void)
 {
     // Preferred Audio Configurations
     uint16_t data_present = APP_GAF_PREF_AC_DATA_PRES_MASK;
+    data_present &= (~APP_GAF_PREF_AC_DATA_UNICAST_AC_ID);
     data_present &= ~(APP_GAF_PREF_AC_DATA_SRC_PAC_RECORD_LIST | APP_GAF_PREF_AC_DATA_SRC_QOS_SETTING | APP_GAF_PREF_AC_DATA_PRES_DELAY_US_SRC);
     // Total buf
-    app_gaf_pref_aud_cfg_data_t *pref_aud_cfg = ahp_amt_pref_aud_cfg_test_alloc(1, 1, 0);
-    // Aud cfg
-    app_gaf_pref_ac_data_aud_cfg_u ac_data =
-    {
-        .data =
-        {
-            .uc_aud_cfg = {0},
-            .bc_aud_cfg = APP_AHP_AC_B5,
-        },
-    };
+    app_gaf_pref_aud_cfg_data_t *pref_aud_cfg = shp_amt_pref_aud_cfg_test_alloc(1, 1, 0);
     // Fill common part
-    ahp_amt_pref_aud_cfg_common_fill(pref_aud_cfg, ac_data);
+    shp_amt_pref_aud_cfg_common_fill(pref_aud_cfg, (app_gaf_pref_ac_data_aud_cfg_id_u)APP_BAP_AC_B13);
     // Preferred Audio Configurations add for use case id APP_GAF_USE_CASE_ID_SPA_MEDIA
     aob_pacs_add_pref_aud_cfg_record(APP_GAF_USE_CASE_ID_SPA_MEDIA, data_present, pref_aud_cfg);
 
-    ahp_amt_pref_aud_cfg_test_free(pref_aud_cfg);
+    shp_amt_pref_aud_cfg_test_free(pref_aud_cfg);
 }
 
-static void ahp_amt_case_b_pref_2_add_test(void)
+static void shp_amt_case_b_pref_2_add_test(void)
 {
     // Preferred Audio Configurations
     uint16_t data_present = APP_GAF_PREF_AC_DATA_PRES_MASK;
+    data_present &= (~APP_GAF_PREF_AC_DATA_BROADCAST_AC_ID);
     data_present &= ~(APP_GAF_PREF_AC_DATA_SRC_PAC_RECORD_LIST | APP_GAF_PREF_AC_DATA_SRC_QOS_SETTING | APP_GAF_PREF_AC_DATA_PRES_DELAY_US_SRC);
     // Total buf
-    app_gaf_pref_aud_cfg_data_t *pref_aud_cfg = ahp_amt_pref_aud_cfg_test_alloc(1, 1, 0);
-    // Aud cfg
-    app_gaf_pref_ac_data_aud_cfg_u ac_data =
-    {
-        .data =
-        {
-            .uc_aud_cfg = {0},
-            .bc_aud_cfg = APP_BAP_AC_B13,
-        },
-    };
+    app_gaf_pref_aud_cfg_data_t *pref_aud_cfg = shp_amt_pref_aud_cfg_test_alloc(1, 1, 0);
     // Fill common part
-    ahp_amt_pref_aud_cfg_common_fill(pref_aud_cfg, ac_data);
+    shp_amt_pref_aud_cfg_common_fill(pref_aud_cfg, (app_gaf_pref_ac_data_aud_cfg_id_u)APP_SHP_AC_U1);
     // Preferred Audio Configurations add for use case id APP_GAF_USE_CASE_ID_SPA_MEDIA
     aob_pacs_add_pref_aud_cfg_record(APP_GAF_USE_CASE_ID_SPA_MEDIA, data_present, pref_aud_cfg);
 
-    ahp_amt_pref_aud_cfg_test_free(pref_aud_cfg);
+    shp_amt_pref_aud_cfg_test_free(pref_aud_cfg);
 }
 
-static void ahp_amt_case_add_test(char case_voc)
+static void shp_amt_case_add_test(char case_voc)
 {
     // Preferred Audio Configurations
     uint16_t data_present = APP_GAF_PREF_AC_DATA_PRES_MASK;
+    data_present &= (~APP_GAF_PREF_AC_DATA_BROADCAST_AC_ID);
     uint16_t use_case_id = 0;
     bool coversational_exist = false;
 
@@ -4822,15 +4901,15 @@ static void ahp_amt_case_add_test(char case_voc)
     {
         case 'A':
         {
-            ahp_amt_case_a_pref_1_add_test();
-            ahp_amt_case_a_pref_2_add_test();
+            shp_amt_case_a_pref_1_add_test();
+            shp_amt_case_a_pref_2_add_test();
             return;
         }
         break;
         case 'B':
         {
-            ahp_amt_case_b_pref_1_add_test();
-            ahp_amt_case_b_pref_2_add_test();
+            shp_amt_case_b_pref_1_add_test();
+            shp_amt_case_b_pref_2_add_test();
             return;
         }
         break;
@@ -4887,13 +4966,13 @@ static void ahp_amt_case_add_test(char case_voc)
         }
         break;
         default:
-        TRACE(1, "%s case err %c", __func__, case_voc);
+        DEBUG_INFO(1, "%s case err %c", __func__, case_voc);
         return;
     }
 
-    TRACE(1, "%s case %c", __func__, case_voc);
+    DEBUG_INFO(1, "%s case %c", __func__, case_voc);
 
-    app_gaf_pref_ac_data_aud_cfg_u aud_cfg = APP_BAP_AC_U1;
+    app_gaf_pref_ac_data_aud_cfg_id_u aud_cfg = APP_BAP_AC_U1;
 
     if (use_case_id & APP_GAF_BAP_CONTEXT_TYPE_CONVERSATIONAL)
     {
@@ -4905,24 +4984,24 @@ static void ahp_amt_case_add_test(char case_voc)
 
     if (aob_aud_cfg == AOB_AUD_CFG_TWS_STEREO_ONE_CIS)
     {
-        aud_cfg = coversational_exist ? (app_gaf_pref_ac_data_aud_cfg_u)APP_AHP_AC_U4 : (app_gaf_pref_ac_data_aud_cfg_u)APP_AHP_AC_U2;
+        aud_cfg = coversational_exist ? (app_gaf_pref_ac_data_aud_cfg_id_u)APP_SHP_AC_U4 : (app_gaf_pref_ac_data_aud_cfg_id_u)APP_SHP_AC_U2;
     }
     else if (aob_aud_cfg == AOB_AUD_CFG_FREEMAN_STEREO_TWO_CIS)
     {
-        aud_cfg = coversational_exist ? (app_gaf_pref_ac_data_aud_cfg_u)APP_AHP_AC_U3 : (app_gaf_pref_ac_data_aud_cfg_u)APP_AHP_AC_U1;
+        aud_cfg = coversational_exist ? (app_gaf_pref_ac_data_aud_cfg_id_u)APP_SHP_AC_U3 : (app_gaf_pref_ac_data_aud_cfg_id_u)APP_SHP_AC_U1;
     }
 
     // Total buf
-    app_gaf_pref_aud_cfg_data_t *pref_aud_cfg = ahp_amt_pref_aud_cfg_test_alloc(1, 1, 0);
+    app_gaf_pref_aud_cfg_data_t *pref_aud_cfg = shp_amt_pref_aud_cfg_test_alloc(1, 1, 0);
     // Fill common part
-    ahp_amt_pref_aud_cfg_common_fill(pref_aud_cfg, aud_cfg);
+    shp_amt_pref_aud_cfg_common_fill(pref_aud_cfg, aud_cfg);
     // Preferred Audio Configurations add for use case id APP_GAF_USE_CASE_ID_SPA_MEDIA
     aob_pacs_add_pref_aud_cfg_record(use_case_id, data_present, pref_aud_cfg);
 
-    ahp_amt_pref_aud_cfg_test_free(pref_aud_cfg);
+    shp_amt_pref_aud_cfg_test_free(pref_aud_cfg);
 }
 
-static void ahp_amt_case_del_test(char case_voc)
+static void shp_amt_case_del_test(char case_voc)
 {
     uint16_t use_case_id = 0;
 
@@ -4989,33 +5068,33 @@ static void ahp_amt_case_del_test(char case_voc)
         }
         break;
         default:
-        TRACE(1, "%s case err %c", __func__, case_voc);
+        DEBUG_INFO(1, "%s case err %c", __func__, case_voc);
         return;
     }
 
-    TRACE(1, "%s case %c", __func__, case_voc);
+    DEBUG_INFO(1, "%s case %c", __func__, case_voc);
 
     aob_pacs_del_pref_aud_cfg_record(use_case_id);
 }
 
-static void ahp_amt_case_add_test(const char *cmdParam, uint32_t cmdParam_len)
+static void shp_amt_case_add_test(const char *cmdParam, uint32_t cmdParam_len)
 {
     while (cmdParam_len--)
     {
-        ahp_amt_case_add_test(*cmdParam);
+        shp_amt_case_add_test(*cmdParam);
         cmdParam++;
     }
 }
 
-static void ahp_amt_case_delete_test(const char *cmdParam, uint32_t cmdParam_len)
+static void shp_amt_case_delete_test(const char *cmdParam, uint32_t cmdParam_len)
 {
     while (cmdParam_len--)
     {
-        ahp_amt_case_del_test(*cmdParam);
+        shp_amt_case_del_test(*cmdParam);
         cmdParam++;
     }
 }
-#endif /* BLE_AHP_SERVER_SUPPORT */
+#endif /* BLE_SHP_SERVER_SUPPORT */
 
 #ifdef AOB_MOBILE_ENABLED
 static void aob_mobile_scan_start_handler(void)
@@ -5102,9 +5181,9 @@ static void aob_media_start_2_5ms_test(void)
                         APP_GAF_BAP_SAMPLING_FREQ_48000HZ, 40);
 }
 
-#if (BLE_AHP_SERVER_SUPPORT)
-#define AOB_TEST_AHP_ASE_SRC_LID (3)
-static void aob_ahp_spatial_audio_codec_cfg_test(void)
+#if (BLE_SHP_SERVER_SUPPORT)
+#define AOB_TEST_SHP_ASE_SRC_LID (3)
+static void aob_shp_spatial_audio_codec_cfg_test(void)
 {
     app_gaf_bap_ht_cfg_fmt_ltv_t *ht_fmt = NULL;
     app_gaf_bap_ht_cfg_intv_ltv_t *ht_intv = NULL;
@@ -5141,21 +5220,21 @@ static void aob_ahp_spatial_audio_codec_cfg_test(void)
     // 7.5ms
     ht_intv->intv = APP_GAF_BAP_HT_FRAME_INTV_7_5MS;
 
-    aob_media_mobile_configure_codec_with_cfg(AOB_TEST_AHP_ASE_SRC_LID, 0, (app_gaf_codec_id_t *)"\xFF\x00\x00\x00\x00", p_cfg);
+    aob_media_mobile_configure_codec_with_cfg(AOB_TEST_SHP_ASE_SRC_LID, 0, (app_gaf_codec_id_t *)"\x06\x00\x00\x00\x00", p_cfg);
 
     bes_bt_buf_free(p_cfg);
 }
 
-static void aob_ahp_spatial_audio_qos_cfg_test(void)
+static void aob_shp_spatial_audio_qos_cfg_test(void)
 {
-    aob_media_mobile_cfg_qos(AOB_TEST_AHP_ASE_SRC_LID, 0, 13);
+    aob_media_mobile_cfg_qos(AOB_TEST_SHP_ASE_SRC_LID, 0, 13);
 }
 
-static void aob_ahp_spatial_audio_enable_test(void)
+static void aob_shp_spatial_audio_enable_test(void)
 {
-    aob_media_mobile_enable(AOB_TEST_AHP_ASE_SRC_LID, APP_GAF_BAP_CONTEXT_TYPE_UNSPECIFIED, 0, NULL);
+    aob_media_mobile_enable(AOB_TEST_SHP_ASE_SRC_LID, APP_GAF_BAP_CONTEXT_TYPE_UNSPECIFIED, 0, NULL);
 }
-#endif /* BLE_AHP_SERVER_SUPPORT */
+#endif /* BLE_SHP_SERVER_SUPPORT */
 
 static void aob_media_start_test(void)
 {
@@ -5271,13 +5350,13 @@ static void aob_get_media_state_test(void)
     for (uint8_t i = 0; i < connected_num; i++)
     {
         ble_bdaddr_t *p_lid1_addr = NULL;
-        AOB_MGR_PLAYBACK_STATE_E media_state = aob_media_get_state(con_lid[i]);
-        AOB_MGR_STREAM_STATE_E ase_state = aob_media_get_cur_ase_state(con_lid[i]);
-        AOB_MGR_CONTEXT_TYPE_BF_E ase_context = aob_media_get_cur_context_type(con_lid[i]);
+        POSSIBLY_UNUSED AOB_MGR_PLAYBACK_STATE_E media_state = aob_media_get_state(con_lid[i]);
+        POSSIBLY_UNUSED AOB_MGR_STREAM_STATE_E ase_state = aob_media_get_cur_ase_state(con_lid[i]);
+        POSSIBLY_UNUSED AOB_MGR_CONTEXT_TYPE_BF_E ase_context = aob_media_get_cur_context_type(con_lid[i]);
         p_lid1_addr = ble_audio_get_mobile_address_by_lid(con_lid[i]);
         if(NULL != p_lid1_addr)
         {
-            TRACE(10, "[BLE Audio]device: %d media: %d, ase: %d, context: %d, addr: %02x:%02x:%02x:%02x:%02x:%02x",
+            DEBUG_INFO(10, "[BLE Audio]device: %d media: %d, ase: %d, context: %d, addr: %02x:%02x:%02x:%02x:%02x:%02x",
                     con_lid[i], media_state, ase_state, ase_context,
                     p_lid1_addr->addr[0], p_lid1_addr->addr[1], p_lid1_addr->addr[2],
                     p_lid1_addr->addr[3], p_lid1_addr->addr[4], p_lid1_addr->addr[5]);
@@ -5299,11 +5378,11 @@ static void aob_get_call_state_test(void)
         if (NULL != info && true == info->connected)
         {
             conidx = info->conidx;
-            ble_bdaddr_t *p_lid_addr = NULL;
+            POSSIBLY_UNUSED ble_bdaddr_t *p_lid_addr = NULL;
             p_lid_addr = ble_audio_get_mobile_address_by_lid(conidx);
             if (0xFF != conidx)
             {
-                TRACE(8, "[BLE Audio]: device: %d, call: %d, addr: %02x:%02x:%02x:%02x:%02x:%02x",
+                DEBUG_INFO(8, "[BLE Audio]: device: %d, call: %d, addr: %02x:%02x:%02x:%02x:%02x:%02x",
                     conidx, info->call_env_info.single_call_info[0].state,
                     p_lid_addr->addr[0], p_lid_addr->addr[1], p_lid_addr->addr[2],
                     p_lid_addr->addr[3], p_lid_addr->addr[4], p_lid_addr->addr[5]);
@@ -5380,7 +5459,9 @@ static void ccp_test_tbc_call_originate(const char *cmdParam, uint32_t cmdParam_
 
 static void ble_switch_focus_test(void)
 {
-    app_ble_audio_switch_focus(app_tws_ibrt_get_local_tws_role());
+#if IBRT
+    app_ble_audio_switch_focus(bts_tws_if_get_local_tws_role());
+#endif
 }
 
 #endif /// (BLE_AUDIO_ENABLED)
@@ -5389,22 +5470,22 @@ static void ble_switch_focus_test(void)
 
 static void ble_cps_cb_meas_send_cmp(uint16_t status)
 {
-    TRACE(1, "%s %d", __func__, status);
+    DEBUG_INFO(1, "%s %d", __func__, status);
 }
 
 static void ble_cps_cb_vector_send_cmp(uint16_t status)
 {
-    TRACE(1, "%s %d", __func__, status);
+    DEBUG_INFO(1, "%s %d", __func__, status);
 }
 
 static void ble_cps_cb_bond_data_upd(uint8_t conidx, uint8_t char_code, uint16_t cfg_val)
 {
-    TRACE(1, "%s %d %d %d", __func__, conidx, char_code, cfg_val);
+    DEBUG_INFO(1, "%s %d %d %d", __func__, conidx, char_code, cfg_val);
 }
 
 static void ble_cps_cb_ctrl_pt_req(uint8_t conidx, uint8_t op_code, const union ble_cps_ctrl_pt_req_val *p_value)
 {
-    TRACE(1, "%s %d %d", __func__, conidx, op_code);
+    DEBUG_INFO(1, "%s %d %d", __func__, conidx, op_code);
     DUMP8("%02x ", p_value, sizeof(union ble_cps_ctrl_pt_req_val));
 
     union ble_cps_ctrl_pt_rsp_val resp_val = {0};
@@ -5414,7 +5495,7 @@ static void ble_cps_cb_ctrl_pt_req(uint8_t conidx, uint8_t op_code, const union 
 
 static void ble_cps_cb_ctrl_pt_rsp_send_cmp(uint8_t conidx, uint16_t status)
 {
-    TRACE(1, "%s %d %d", __func__, conidx, status);
+    DEBUG_INFO(1, "%s %d %d", __func__, conidx, status);
 }
 
 const ble_cps_cb_t ble_cycling_power_sens_test_cbs =
@@ -5445,45 +5526,45 @@ static void ble_cycling_power_sens_test_init(void)
 
 void ble_cpc_cb_svc_discover_cmp(uint8_t conidx, uint16_t status)
 {
-    TRACE(1, "%s %d %d", __func__, conidx, status);
+    DEBUG_INFO(1, "%s %d %d", __func__, conidx, status);
 }
 
 void ble_cpc_cb_read_sensor_feat_cmp(uint8_t conidx, uint16_t status, uint32_t sensor_feat)
 {
-    TRACE(1, "%s %d %d 0x%x", __func__, conidx, status, sensor_feat);
+    DEBUG_INFO(1, "%s %d %d 0x%x", __func__, conidx, status, sensor_feat);
 }
 
 void ble_cpc_cb_read_sensor_loc_cmp(uint8_t conidx, uint16_t status, uint8_t sensor_loc)
 {
-    TRACE(1, "%s %d %d %x", __func__, conidx, status, sensor_loc);
+    DEBUG_INFO(1, "%s %d %d %x", __func__, conidx, status, sensor_loc);
 }
 
 void ble_cpc_cb_read_cfg_cmp(uint8_t conidx, uint16_t status, uint8_t desc_code, uint16_t cfg_val)
 {
-    TRACE(1, "%s %d %d %d 0x%2x", __func__, conidx, status, desc_code, cfg_val);
+    DEBUG_INFO(1, "%s %d %d %d 0x%2x", __func__, conidx, status, desc_code, cfg_val);
 }
 
 void ble_cpc_cb_write_cfg_cmp(uint8_t conidx, uint16_t status, uint8_t desc_code)
 {
-    TRACE(1, "%s %d %d %d", __func__, conidx, status, desc_code);
+    DEBUG_INFO(1, "%s %d %d %d", __func__, conidx, status, desc_code);
 }
 
 void ble_cpc_cb_meas(uint8_t conidx, const ble_cps_cp_meas_t* p_meas)
 {
-    TRACE(1, "%s %d", __func__, conidx);
+    DEBUG_INFO(1, "%s %d", __func__, conidx);
     DUMP8("%02x ", p_meas, sizeof(*p_meas));
 }
 
 void ble_cpc_cb_vector(uint8_t conidx, const ble_cps_cp_vector_t* p_vector)
 {
-    TRACE(1, "%s %d", __func__, conidx);
+    DEBUG_INFO(1, "%s %d", __func__, conidx);
     DUMP8("%02x ", p_vector, sizeof(*p_vector));
 }
 
 void ble_cpc_cb_ctrl_pt_req_cmp(uint8_t conidx, uint16_t status, uint8_t req_op_code, uint8_t resp_value,
                                 const union ble_cps_ctrl_pt_rsp_val* p_value)
 {
-    TRACE(1, "%s %d %d %d %d", __func__, conidx, status, req_op_code, resp_value);
+    DEBUG_INFO(1, "%s %d %d %d %d", __func__, conidx, status, req_op_code, resp_value);
     DUMP8("%02x ", p_value, sizeof(*p_value));
 }
 
@@ -5516,22 +5597,22 @@ static void ble_cycling_power_ctrl_discover_test(void)
 
 static void ble_udp_cb_ntf_send_cmp(uint16_t status)
 {
-    TRACE(1, "%s %d", __func__, status);
+    DEBUG_INFO(1, "%s %d", __func__, status);
 }
 
 static void ble_udp_cb_bond_data_upd(uint8_t conidx, uint16_t cfg_val)
 {
-    TRACE(1, "%s %d %d", __func__, conidx, cfg_val);
+    DEBUG_INFO(1, "%s %d %d", __func__, conidx, cfg_val);
 }
 
 static void ble_udp_cb_ctrl_pt_req(uint8_t conidx, uint8_t op_code, const uds_cpt_opcode *p_value)
 {
-    TRACE(1, "%s %d %d", __func__, conidx, op_code);
+    DEBUG_INFO(1, "%s %d %d", __func__, conidx, op_code);
 }
 
 static void ble_udp_cb_ctrl_pt_rsp_send_cmp(uint8_t conidx, uint16_t status)
 {
-    TRACE(1, "%s %d %d", __func__, conidx, status);
+    DEBUG_INFO(1, "%s %d %d", __func__, conidx, status);
 }
 
 const ble_uds_cb_t ble_udp_test_cbs =
@@ -5551,22 +5632,22 @@ static void ble_udp_test_init(void)
 
 static void ble_ftms_cb_ntf_send_cmp(uint16_t status)
 {
-    TRACE(1, "%s %d", __func__, status);
+    DEBUG_INFO(1, "%s %d", __func__, status);
 }
 
 static void ble_ftms_cb_bond_data_upd(uint8_t conidx, uint8_t char_code, uint16_t cfg_val)
 {
-    TRACE(1, "%s %d %d %d", __func__, conidx, char_code, cfg_val);
+    DEBUG_INFO(1, "%s %d %d %d", __func__, conidx, char_code, cfg_val);
 }
 
 static void ble_ftms_cb_ctrl_pt_req(uint8_t conidx, uint8_t op_code, const ftm_cpt_opcode *p_value)
 {
-    TRACE(1, "%s %d %d", __func__, conidx, op_code);
+    DEBUG_INFO(1, "%s %d %d", __func__, conidx, op_code);
 }
 
 static void ble_ftms_cb_ctrl_pt_rsp_send_cmp(uint8_t conidx, uint16_t status)
 {
-    TRACE(1, "%s %d %d", __func__, conidx, status);
+    DEBUG_INFO(1, "%s %d %d", __func__, conidx, status);
 }
 
 const ble_ftms_cb_t ble_ftms_test_cbs =
@@ -5595,28 +5676,28 @@ static void ble_ftms_test_init(void)
 
 void cb_svc_discover_cmp(uint8_t conidx, uint16_t status)
 {
-    TRACE(1, "%s %d %d", __func__, conidx, status);
+    DEBUG_INFO(1, "%s %d %d", __func__, conidx, status);
 }
 
 void cb_read_char_cmp(uint8_t conidx, uint16_t status, const uint8_t *value, uint8_t len)
 {
-    TRACE(1, "%s %d %d 0x%x", __func__, conidx, status, len);
+    DEBUG_INFO(1, "%s %d %d 0x%x", __func__, conidx, status, len);
 }
 
 void cb_read_cfg_cmp(uint8_t conidx, uint16_t status, uint8_t desc_code, uint16_t cfg_val)
 {
-    TRACE(1, "%s %d %d %d 0x%2x", __func__, conidx, status, desc_code, cfg_val);
+    DEBUG_INFO(1, "%s %d %d %d 0x%2x", __func__, conidx, status, desc_code, cfg_val);
 }
 
 void cb_write_cfg_cmp(uint8_t conidx, uint16_t status, uint8_t desc_code)
 {
-    TRACE(1, "%s %d %d %d", __func__, conidx, status, desc_code);
+    DEBUG_INFO(1, "%s %d %d %d", __func__, conidx, status, desc_code);
 }
 
 void cb_ctrl_pt_req_cmp(uint8_t conidx, uint16_t status, uint8_t req_op_code, uint8_t resp_value,
                                ble_ftm_ctrl_pt_rsp_val *p_value)
 {
-    TRACE(1, "%s %d %d %d %d", __func__, conidx, status, req_op_code, resp_value);
+    DEBUG_INFO(1, "%s %d %d %d %d", __func__, conidx, status, req_op_code, resp_value);
     DUMP8("%02x ", p_value, sizeof(*p_value));
 }
 
@@ -5644,17 +5725,17 @@ static void ble_ftmc_discover_test(void)
 
 static void ble_hrps_cb_meas_send_cmp(uint16_t status)
 {
-    TRACE(0, "%s %d", __func__, status);
+    DEBUG_INFO(0, "%s %d", __func__, status);
 }
 
 static void ble_hrps_cb_bond_data_upd(uint8_t conidx, uint16_t cfg_val)
 {
-    TRACE(0, "%s %d %d", __func__, conidx, cfg_val);
+    DEBUG_INFO(0, "%s %d %d", __func__, conidx, cfg_val);
 }
 
 static void ble_hrps_cb_energy_exp_reset(uint8_t conidx)
 {
-    TRACE(0, "%s %d", __func__, conidx);
+    DEBUG_INFO(0, "%s %d", __func__, conidx);
 }
 
 const hrps_cb_t ble_hrps_test_cbs =
@@ -5666,7 +5747,7 @@ const hrps_cb_t ble_hrps_test_cbs =
 
 static void ble_hrps_test_init(void)
 {
-    TRACE(1, "%s", __func__);
+    DEBUG_INFO(1, "%s", __func__);
     struct hrps_init_cfg hrps_cfg =
     {
         .features = 0x07,
@@ -5687,33 +5768,33 @@ static void ble_hrps_send_meas()
 
 static void ble_hrpc_cb_enable_cmp(uint8_t conidx, uint16_t status)
 {
-    TRACE(1, "%s %d %d", __func__, conidx, status);
+    DEBUG_INFO(1, "%s %d %d", __func__, conidx, status);
 }
 
 static void ble_hrpc_cb_read_sensor_loc_cmp(uint8_t conidx, uint16_t status, uint8_t sensor_loc)
 {
-    TRACE(1, "%s %d %d %d", __func__, conidx, status, sensor_loc);
+    DEBUG_INFO(1, "%s %d %d %d", __func__, conidx, status, sensor_loc);
 }
 
 static void ble_hrpc_cb_read_cfg_cmp(uint8_t conidx, uint16_t status, uint16_t cfg_val)
 {
-    TRACE(1, "%s %d %d %d", __func__, conidx, status, cfg_val);
+    DEBUG_INFO(1, "%s %d %d %d", __func__, conidx, status, cfg_val);
 }
 
 static void ble_hrpc_cb_write_cfg_cmp(uint8_t conidx, uint16_t status)
 {
-    TRACE(1, "%s %d %d", __func__, conidx, status);
+    DEBUG_INFO(1, "%s %d %d", __func__, conidx, status);
 }
 
 static void ble_hrpc_cb_meas(uint8_t conidx, const hrs_hr_meas_t* p_meas)
 {
-    TRACE(1, "%s %d", __func__, conidx);
+    DEBUG_INFO(1, "%s %d", __func__, conidx);
     DUMP8("%02x ", p_meas, sizeof(hrs_hr_meas_t));
 }
 
 static void ble_hrpc_cb_ctnl_pt_req_cmp(uint8_t conidx, uint16_t status)
 {
-    TRACE(1, "%s %d %d", __func__, conidx, status);
+    DEBUG_INFO(1, "%s %d %d", __func__, conidx, status);
 }
 
 const hrpc_cb_t ble_hrpc_test_cbs =
@@ -5728,7 +5809,7 @@ const hrpc_cb_t ble_hrpc_test_cbs =
 
 static void ble_hrpc_test_init(void)
 {
-    TRACE(1, "%s", __func__);
+    DEBUG_INFO(1, "%s", __func__);
     ble_hrpc_init(&ble_hrpc_test_cbs);
 }
 
@@ -5743,28 +5824,28 @@ static void ble_hrpc_discover_test(void)
 
 static void ble_cscps_cb_meas_send_cmp(uint16_t status)
 {
-    TRACE(0, "%s %d", __func__, status);
+    DEBUG_INFO(0, "%s %d", __func__, status);
 }
 static void ble_cscps_cb_bond_data_upd(uint8_t conidx, uint8_t char_code, uint16_t cfg_val)
 {
-    TRACE(0, "%s %d %d %d", __func__, conidx, char_code, cfg_val);
+    DEBUG_INFO(0, "%s %d %d %d", __func__, conidx, char_code, cfg_val);
 }
 
 static void ble_cscps_cb_ctnl_pt_req(uint8_t conidx, uint8_t op_code, const union cscp_sc_ctnl_pt_req_val* p_value)
 {
     if (op_code == CSCP_CTNL_PT_OP_SET_CUMUL_VAL)
     {
-        TRACE(0, "%s %d %d", __func__, op_code, p_value->cumul_val);
+        DEBUG_INFO(0, "%s %d %d", __func__, op_code, p_value->cumul_val);
     }
     else
     {
-        TRACE(0, "%s %d %d", __func__, op_code, p_value->sensor_loc);
+        DEBUG_INFO(0, "%s %d %d", __func__, op_code, p_value->sensor_loc);
     }
 }
 
 static void ble_cscps_cb_ctnl_pt_rsp_send_cmp(uint8_t conidx, uint16_t status)
 {
-    TRACE(0, "%s %d", __func__, status);
+    DEBUG_INFO(0, "%s %d", __func__, status);
 }
 
 const cscps_cb_t ble_cscps_test_cbs =
@@ -5777,7 +5858,7 @@ const cscps_cb_t ble_cscps_test_cbs =
 
 static void ble_cscps_test_init(void)
 {
-    TRACE(1, "%s", __func__);
+    DEBUG_INFO(1, "%s", __func__);
     struct cscps_db_cfg cscps_cfg =
     {
         .csc_feature = 0x07,
@@ -5795,39 +5876,39 @@ static void ble_cscps_test_init(void)
 
 static void ble_cscpc_cb_enable_cmp(uint8_t conidx, uint16_t status)
 {
-    TRACE(1, "%s %d %d", __func__, conidx, status);
+    DEBUG_INFO(1, "%s %d %d", __func__, conidx, status);
 }
 
 static void ble_cscpc_cb_read_sensor_feat_cmp(uint8_t conidx, uint16_t status, uint16_t sensor_feat)
 {
-    TRACE(1, "%s %d %d %d", __func__, conidx, status, sensor_feat);
+    DEBUG_INFO(1, "%s %d %d %d", __func__, conidx, status, sensor_feat);
 }
 
 static void ble_cscpc_cb_read_sensor_loc_cmp(uint8_t conidx, uint16_t status, uint8_t sensor_loc)
 {
-    TRACE(1, "%s %d %d %d", __func__, conidx, status, sensor_loc);
+    DEBUG_INFO(1, "%s %d %d %d", __func__, conidx, status, sensor_loc);
 }
 
 static void ble_cscpc_cb_read_cfg_cmp(uint8_t conidx, uint16_t status, uint8_t desc_code, uint16_t cfg_val)
 {
-    TRACE(1, "%s %d %d %d %d", __func__, conidx, status, desc_code, cfg_val);
+    DEBUG_INFO(1, "%s %d %d %d %d", __func__, conidx, status, desc_code, cfg_val);
 }
 
 static void ble_cscpc_cb_write_cfg_cmp(uint8_t conidx, uint16_t status, uint8_t desc_code)
 {
-    TRACE(1, "%s %d %d %d", __func__, conidx, status, desc_code);
+    DEBUG_INFO(1, "%s %d %d %d", __func__, conidx, status, desc_code);
 }
 
 static void ble_cscpc_cb_meas(uint8_t conidx, const cscp_csc_meas_t* p_meas)
 {
-    TRACE(1, "%s %d", __func__, conidx);
+    DEBUG_INFO(1, "%s %d", __func__, conidx);
     DUMP8("%02x ", p_meas, sizeof(cscp_csc_meas_t));
 }
 
 static void ble_cscpc_cb_ctnl_pt_req_cmp(uint8_t conidx, uint16_t status, uint8_t req_op_code, uint8_t resp_value,
                                         const union cscp_sc_ctnl_pt_rsp_val* p_value)
 {
-    TRACE(1, "%s %d %d %d %d", __func__, conidx, status, req_op_code, resp_value);
+    DEBUG_INFO(1, "%s %d %d %d %d", __func__, conidx, status, req_op_code, resp_value);
     DUMP8("%02x ", p_value, sizeof(*p_value));
 }
 
@@ -5844,13 +5925,13 @@ const cscpc_cb_t ble_cscpc_test_cbs =
 
 static void ble_cscpc_test_init(void)
 {
-    TRACE(1, "%s", __func__);
+    DEBUG_INFO(1, "%s", __func__);
     ble_cscpc_init(&ble_cscpc_test_cbs);
 }
 
 static void ble_cscpc_discover_test(void)
 {
-    TRACE(1, "%s", __func__);
+    DEBUG_INFO(1, "%s", __func__);
     ble_cscpc_enable(0);
 }
 
@@ -5934,7 +6015,7 @@ struct test_start_params
 
 static void cs_test_read_local_capas(const char *cmd_params, const uint32_t params_len)
 {
-    TRACE(0, "TEST %s: (%.4d) %s", __func__, params_len, cmd_params);
+    DEBUG_INFO(0, "TEST %s: (%.4d) %s", __func__, params_len, cmd_params);
 
     cs_read_local_supp_capas();
 }
@@ -5947,14 +6028,14 @@ static void cs_test_read_local_capas(const char *cmd_params, const uint32_t para
  */
 static void cs_test_read_remote_capas(const char *cmd_params, const uint32_t params_len)
 {
-    TRACE(0, "TEST: %s: (%.4d) %s", __func__, params_len, cmd_params);
+    DEBUG_INFO(0, "TEST: %s: (%.4d) %s", __func__, params_len, cmd_params);
 
     // conn_handle
     uint32_t typing_params_len = 4;
 
     if (params_len != typing_params_len && params_len != sizeof(struct cs_read_remote_capas_params))
     {
-        TRACE(0, "TEST: %s: incorrect cmd params %s, expect `<conn_handle>`", __func__, cmd_params);
+        DEBUG_INFO(0, "TEST: %s: incorrect cmd params %s, expect `<conn_handle>`", __func__, cmd_params);
         return;
     }
 
@@ -5964,28 +6045,28 @@ static void cs_test_read_remote_capas(const char *cmd_params, const uint32_t par
 
         _str_to_hex(cmd_params, (uint8_t *)&params, sizeof(params));
 
-        TRACE(0, "TEST: %s: conn_handle=%d", __func__, params.conn_handle);
+        DEBUG_INFO(0, "TEST: %s: conn_handle=%d", __func__, params.conn_handle);
 
         cs_read_remote_supp_capas(params.conn_handle);
     }
     else
     {
         struct cs_read_remote_capas_params *params = (struct cs_read_remote_capas_params *)cmd_params;
-        TRACE(0, "TEST: %s: conn_handle=%d", __func__, params->conn_handle);
+        DEBUG_INFO(0, "TEST: %s: conn_handle=%d", __func__, params->conn_handle);
         cs_read_remote_supp_capas(params->conn_handle);
     }
 }
 
 static void cs_test_cache_remote_capas(const char *cmd_params, const uint32_t params_len)
 {
-    TRACE(0, "TEST: %s: (%.4d) %s", __func__, params_len, cmd_params);
+    DEBUG_INFO(0, "TEST: %s: (%.4d) %s", __func__, params_len, cmd_params);
 
     // conn_handle
     uint32_t typing_params_len = 4;
 
     if (params_len != typing_params_len && params_len != sizeof(struct cs_cache_remote_capas_params))
     {
-        TRACE(0, "TEST: %s: incorrect cmd params %s, expect `<conn_handle>`", __func__, cmd_params);
+        DEBUG_INFO(0, "TEST: %s: incorrect cmd params %s, expect `<conn_handle>`", __func__, cmd_params);
         return;
     }
 
@@ -5995,68 +6076,68 @@ static void cs_test_cache_remote_capas(const char *cmd_params, const uint32_t pa
         _str_to_hex(cmd_params, (uint8_t *)&conn_handle, sizeof(conn_handle));
         cs_supp_capas_t supp_capas = {0};
 
-        TRACE(0, "TEST: %s: conn_handle=%d", __func__, conn_handle);
+        DEBUG_INFO(0, "TEST: %s: conn_handle=%d", __func__, conn_handle);
 
         cs_write_cached_remote_supp_capas(conn_handle, &supp_capas);
     }
     else
     {
         struct cs_cache_remote_capas_params *params = (struct cs_cache_remote_capas_params *)cmd_params;
-        TRACE(0, "TEST: %s: conn_handle=%d", __func__, params->conn_handle);
+        DEBUG_INFO(0, "TEST: %s: conn_handle=%d", __func__, params->conn_handle);
         cs_write_cached_remote_supp_capas(params->conn_handle, params->capas);
     }
 }
 
 static void cs_test_security_enable(const char *cmd_params, const uint32_t params_len)
 {
-    TRACE(0, "TEST: %s: (%.4d) %s", __func__, params_len, cmd_params);
+    DEBUG_INFO(0, "TEST: %s: (%.4d) %s", __func__, params_len, cmd_params);
 
     // conn_handle
     uint32_t typing_params_len = 4;
 
     if (params_len != typing_params_len && params_len != sizeof(struct cs_security_enable_params))
     {
-        TRACE(0, "TEST: %s: incorrect cmd params %s, expect `<conn_handle>`", __func__, cmd_params);
+        DEBUG_INFO(0, "TEST: %s: incorrect cmd params %s, expect `<conn_handle>`", __func__, cmd_params);
         return;
     }
 
     if (params_len == typing_params_len)
     {
-        struct cs_security_enable_params *params = (struct cs_security_enable_params *)cobuf_malloc(sizeof(struct cs_security_enable_params));
+        struct cs_security_enable_params *params = (struct cs_security_enable_params *)bes_bt_buf_malloc(sizeof(struct cs_security_enable_params));
 
         _str_to_hex(cmd_params, (uint8_t *)&params->conn_handle, sizeof(params->conn_handle));
 
-        TRACE(0, "TEST: %s: conn_handle=%d", __func__, params->conn_handle);
+        DEBUG_INFO(0, "TEST: %s: conn_handle=%d", __func__, params->conn_handle);
 
         cs_enable_security(params->conn_handle);
 
-        cobuf_free(params);
+        bes_bt_buf_free(params);
     }
     else
     {
         struct cs_security_enable_params *params = (struct cs_security_enable_params *)cmd_params;
-        TRACE(0, "TEST: %s: conn_handle=%d", __func__, params->conn_handle);
+        DEBUG_INFO(0, "TEST: %s: conn_handle=%d", __func__, params->conn_handle);
         cs_enable_security(params->conn_handle);
     }
 }
 
 static void cs_test_set_default_settings(const char *cmd_params, const uint32_t params_len)
 {
-    TRACE(0, "TEST: %s: (%.4d) %s", __func__, params_len, cmd_params);
+    DEBUG_INFO(0, "TEST: %s: (%.4d) %s", __func__, params_len, cmd_params);
 
     // conn_handle + ' ' + role_enable + ' ' + cs_sync_antenna_selection + ' ' + max_tx_power
     uint32_t typing_params_len = 4 + 1 + 2 + 1 + 2 + 1 + 2;
 
     if (params_len != typing_params_len && params_len != sizeof(struct cs_set_default_settings_params))
     {
-        TRACE(0, "TEST: %s: incorrect cmd params %s, expect `<conn_handle>` `<role_enable>` `<cs_sync_antenna_selection>` `<max_tx_power>`",
+        DEBUG_INFO(0, "TEST: %s: incorrect cmd params %s, expect `<conn_handle>` `<role_enable>` `<cs_sync_antenna_selection>` `<max_tx_power>`",
                 __func__, cmd_params);
         return;
     }
 
     if (params_len == typing_params_len)
     {
-        struct cs_set_default_settings_params *params = (struct cs_set_default_settings_params *)cobuf_malloc(sizeof(struct cs_set_default_settings_params));
+        struct cs_set_default_settings_params *params = (struct cs_set_default_settings_params *)bes_bt_buf_malloc(sizeof(struct cs_set_default_settings_params));
 
         _str_to_hex(cmd_params, (uint8_t *)&params->conn_handle, sizeof(params->conn_handle));
         cmd_params += 2 * sizeof(params->conn_handle);
@@ -6073,103 +6154,103 @@ static void cs_test_set_default_settings(const char *cmd_params, const uint32_t 
         _str_to_hex(cmd_params, (uint8_t *)&params->max_tx_power, sizeof(params->max_tx_power));
         cmd_params += 2 * sizeof(params->max_tx_power);
 
-        TRACE(0, "TEST: %s: conn_handle=%d", __func__, params->conn_handle);
+        DEBUG_INFO(0, "TEST: %s: conn_handle=%d", __func__, params->conn_handle);
 
         cs_set_default_settings(params->conn_handle, (cs_default_settings_t *)(params + sizeof(params->conn_handle)));
 
-        cobuf_free(params);
+        bes_bt_buf_free(params);
     }
     else
     {
         struct cs_set_default_settings_params *params = (struct cs_set_default_settings_params *)cmd_params;
-        TRACE(0, "TEST: %s: conn_handle=%d", __func__, params->conn_handle);
+        DEBUG_INFO(0, "TEST: %s: conn_handle=%d", __func__, params->conn_handle);
         cs_set_default_settings(params->conn_handle, (cs_default_settings_t *)((uint8_t *)params + sizeof(params->conn_handle)));
     }
 }
 
 static void cs_test_read_remote_fae_table(const char *cmd_params, const uint32_t params_len)
 {
-    TRACE(0, "TEST: %s: (%.4d) %s", __func__, params_len, cmd_params);
+    DEBUG_INFO(0, "TEST: %s: (%.4d) %s", __func__, params_len, cmd_params);
 
     // conn_handle
     uint32_t typing_params_len = 4;
 
     if (params_len != typing_params_len && params_len != sizeof(struct cs_read_remote_fae_table_params))
     {
-        TRACE(0, "TEST: %s: incorrect cmd params %s, expect `<conn_handle>`", __func__, cmd_params);
+        DEBUG_INFO(0, "TEST: %s: incorrect cmd params %s, expect `<conn_handle>`", __func__, cmd_params);
         return;
     }
 
     if (params_len == typing_params_len)
     {
-        struct cs_read_remote_fae_table_params *params = (struct cs_read_remote_fae_table_params *)cobuf_malloc(sizeof(struct cs_read_remote_fae_table_params));
+        struct cs_read_remote_fae_table_params *params = (struct cs_read_remote_fae_table_params *)bes_bt_buf_malloc(sizeof(struct cs_read_remote_fae_table_params));
 
         _str_to_hex(cmd_params, (uint8_t *)&params->conn_handle, sizeof(params->conn_handle));
 
-        TRACE(0, "TEST: %s: conn_handle=%d", __func__, params->conn_handle);
+        DEBUG_INFO(0, "TEST: %s: conn_handle=%d", __func__, params->conn_handle);
 
         cs_read_remote_fae_table(params->conn_handle);
 
-        cobuf_free(params);
+        bes_bt_buf_free(params);
     }
     else
     {
         struct cs_read_remote_fae_table_params *params = (struct cs_read_remote_fae_table_params *)cmd_params;
-        TRACE(0, "TEST: %s: conn_handle=%d", __func__, params->conn_handle);
+        DEBUG_INFO(0, "TEST: %s: conn_handle=%d", __func__, params->conn_handle);
         cs_read_remote_fae_table(params->conn_handle);
     }
 }
 
 static void cs_test_cache_remote_fae_table(const char *cmd_params, const uint32_t params_len)
 {
-    TRACE(0, "TEST: %s: (%.4d) %s", __func__, params_len, cmd_params);
+    DEBUG_INFO(0, "TEST: %s: (%.4d) %s", __func__, params_len, cmd_params);
 
     // conn_handle
     uint32_t typing_params_len = 4;
 
     if (params_len != typing_params_len && params_len != sizeof(struct cs_cache_remote_fae_table_params))
     {
-        TRACE(0, "TEST: %s: incorrect cmd params %s", __func__, cmd_params);
+        DEBUG_INFO(0, "TEST: %s: incorrect cmd params %s", __func__, cmd_params);
         return;
     }
 
     if (params_len == typing_params_len)
     {
-        struct cs_cache_remote_fae_table_params *params = (struct cs_cache_remote_fae_table_params *)cobuf_malloc(sizeof(struct cs_cache_remote_fae_table_params));
+        struct cs_cache_remote_fae_table_params *params = (struct cs_cache_remote_fae_table_params *)bes_bt_buf_malloc(sizeof(struct cs_cache_remote_fae_table_params));
 
         _str_to_hex(cmd_params, (uint8_t *)&params->conn_handle, sizeof(params->conn_handle));
 
-        TRACE(0, "TEST: %s: conn_handle=%d", __func__, params->conn_handle);
+        DEBUG_INFO(0, "TEST: %s: conn_handle=%d", __func__, params->conn_handle);
 
         memset(params->fae_table, 0, sizeof(params->fae_table));
 
         cs_write_cached_remote_fae_table(params->conn_handle, params->fae_table);
-        cobuf_free(params);
+        bes_bt_buf_free(params);
     }
     else
     {
         struct cs_cache_remote_fae_table_params *params = (struct cs_cache_remote_fae_table_params *)cmd_params;
-        TRACE(0, "TEST: %s: conn_handle=%d", __func__, params->conn_handle);
+        DEBUG_INFO(0, "TEST: %s: conn_handle=%d", __func__, params->conn_handle);
         cs_write_cached_remote_fae_table(params->conn_handle, params->fae_table);
     }
 }
 
 static void cs_test_create_config(const char *cmd_params, const uint32_t params_len)
 {
-    TRACE(0, "TEST: %s: (%.4d) %s", __func__, params_len, cmd_params);
+    DEBUG_INFO(0, "TEST: %s: (%.4d) %s", __func__, params_len, cmd_params);
 
     // conn_handle + ' ' + config_id + ' ' + create_context
     uint32_t typing_params_len = 4 + 1 + 2 + 1 + 2;
 
     if (params_len != typing_params_len && params_len != sizeof(struct cs_create_config_params))
     {
-        TRACE(0, "TEST: %s: incorrect cmd params %s", __func__, cmd_params);
+        DEBUG_INFO(0, "TEST: %s: incorrect cmd params %s", __func__, cmd_params);
         return;
     }
 
     if (params_len == typing_params_len)
     {
-        struct cs_create_config_params *params = (struct cs_create_config_params *)cobuf_malloc(sizeof(struct cs_create_config_params));
+        struct cs_create_config_params *params = (struct cs_create_config_params *)bes_bt_buf_malloc(sizeof(struct cs_create_config_params));
 
         _str_to_hex(cmd_params, (uint8_t *)&params->conn_handle, sizeof(params->conn_handle));
         cmd_params += sizeof(2 * (sizeof(params->conn_handle)));
@@ -6182,40 +6263,40 @@ static void cs_test_create_config(const char *cmd_params, const uint32_t params_
         _str_to_hex(cmd_params, (uint8_t *)&params->create_context, sizeof(params->create_context));
         cmd_params += 2 * sizeof(params->create_context);
 
-        params->basic_config = (cs_basic_config_t *)cobuf_malloc(sizeof(cs_basic_config_t));
+        params->basic_config = (cs_basic_config_t *)bes_bt_buf_malloc(sizeof(cs_basic_config_t));
         memset(params->basic_config, 0, sizeof(cs_basic_config_t));
 
-        TRACE(0, "TEST: %s: conn_handle=%d", __func__, params->conn_handle);
+        DEBUG_INFO(0, "TEST: %s: conn_handle=%d", __func__, params->conn_handle);
 
         cs_create_config(params->conn_handle, params->config_id, params->create_context, params->basic_config);
 
-        cobuf_free(params->basic_config);
-        cobuf_free(params);
+        bes_bt_buf_free(params->basic_config);
+        bes_bt_buf_free(params);
     }
     else
     {
         struct cs_create_config_params *params = (struct cs_create_config_params *)cmd_params;
-        TRACE(0, "TEST: %s: conn_handle=%d", __func__, params->conn_handle);
+        DEBUG_INFO(0, "TEST: %s: conn_handle=%d", __func__, params->conn_handle);
         cs_create_config(params->conn_handle, params->config_id, params->create_context, params->basic_config);
     }
 }
 
 static void cs_test_remove_config(const char *cmd_params, const uint32_t params_len)
 {
-    TRACE(0, "TEST: %s: (%.4d) %s", __func__, params_len, cmd_params);
+    DEBUG_INFO(0, "TEST: %s: (%.4d) %s", __func__, params_len, cmd_params);
 
     uint32_t typing_params_len = 4 + 1 + 2;
 
     if (params_len != typing_params_len && params_len != sizeof(struct cs_remove_config_params))
     {
-        TRACE(0, "TEST: %s: incorrect cmd params %s", __func__, cmd_params);
+        DEBUG_INFO(0, "TEST: %s: incorrect cmd params %s", __func__, cmd_params);
         return;
     }
 
     // conn_handle + ' ' + config_id
     if (params_len == typing_params_len)
     {
-        struct cs_remove_config_params *params = (struct cs_remove_config_params *)cobuf_malloc(sizeof(struct cs_remove_config_params));
+        struct cs_remove_config_params *params = (struct cs_remove_config_params *)bes_bt_buf_malloc(sizeof(struct cs_remove_config_params));
 
         _str_to_hex(cmd_params, (uint8_t *)&params->conn_handle, sizeof(params->conn_handle));
         cmd_params += sizeof(2 * (sizeof(params->conn_handle)));
@@ -6224,27 +6305,27 @@ static void cs_test_remove_config(const char *cmd_params, const uint32_t params_
         _str_to_hex(cmd_params, (uint8_t *)&params->config_id, sizeof(params->config_id));
         cmd_params += 2 * sizeof(params->config_id);
 
-        TRACE(0, "TEST: %s: conn_handle=%d", __func__, params->conn_handle);
+        DEBUG_INFO(0, "TEST: %s: conn_handle=%d", __func__, params->conn_handle);
 
         cs_remove_config(params->conn_handle, params->config_id);
 
-        cobuf_free(params);
+        bes_bt_buf_free(params);
     }
     else
     {
         struct cs_remove_config_params *params = (struct cs_remove_config_params *)cmd_params;
-        TRACE(0, "TEST: %s: conn_handle=%d", __func__, params->conn_handle);
+        DEBUG_INFO(0, "TEST: %s: conn_handle=%d", __func__, params->conn_handle);
         cs_remove_config(params->conn_handle, params->config_id);
     }
 }
 
 static void cs_test_set_channel_classification(const char *cmd_params, const uint32_t params_len)
 {
-    TRACE(0, "TEST: %s: (%.4d) %s", __func__, params_len, cmd_params);
+    DEBUG_INFO(0, "TEST: %s: (%.4d) %s", __func__, params_len, cmd_params);
 
     if (params_len != 2 * CS_CHANNEL_MAP_SIZE)
     {
-        TRACE(0, "TEST: %s: incorrect cmd params %s", __func__, cmd_params);
+        DEBUG_INFO(0, "TEST: %s: incorrect cmd params %s", __func__, cmd_params);
         return;
     }
 
@@ -6253,20 +6334,20 @@ static void cs_test_set_channel_classification(const char *cmd_params, const uin
 
 static void cs_test_set_proc_params(const char *cmd_params, const uint32_t params_len)
 {
-    TRACE(0, "TEST: %s: (%.4d) %s", __func__, params_len, cmd_params);
+    DEBUG_INFO(0, "TEST: %s: (%.4d) %s", __func__, params_len, cmd_params);
 
     uint32_t typing_params_len = 4 + 1 + 2;
 
     if (params_len != typing_params_len && params_len != sizeof(struct cs_set_proc_params_params))
     {
-        TRACE(0, "TEST: %s: incorrect cmd params %s", __func__, cmd_params);
+        DEBUG_INFO(0, "TEST: %s: incorrect cmd params %s", __func__, cmd_params);
         return;
     }
 
     // conn_handle + ' ' + config_id
     if (params_len == typing_params_len)
     {
-        struct cs_set_proc_params_params *params = (struct cs_set_proc_params_params *)cobuf_malloc(sizeof(struct cs_remove_config_params));
+        struct cs_set_proc_params_params *params = (struct cs_set_proc_params_params *)bes_bt_buf_malloc(sizeof(struct cs_remove_config_params));
 
         _str_to_hex(cmd_params, (uint8_t *)&params->conn_handle, sizeof(params->conn_handle));
         cmd_params += sizeof(2 * (sizeof(params->conn_handle)));
@@ -6275,40 +6356,40 @@ static void cs_test_set_proc_params(const char *cmd_params, const uint32_t param
         _str_to_hex(cmd_params, (uint8_t *)&params->config_id, sizeof(params->config_id));
         cmd_params += 2 * sizeof(params->config_id);
 
-        cs_set_proc_config_t *set_proc_config = (cs_set_proc_config_t *)cobuf_malloc(sizeof(cs_set_proc_config_t));
+        cs_set_proc_config_t *set_proc_config = (cs_set_proc_config_t *)bes_bt_buf_malloc(sizeof(cs_set_proc_config_t));
         memset(set_proc_config, 0, sizeof(cs_set_proc_config_t));
 
-        TRACE(0, "TEST: %s: conn_handle=%d", __func__, params->conn_handle);
+        DEBUG_INFO(0, "TEST: %s: conn_handle=%d", __func__, params->conn_handle);
 
         cs_set_procedure_parameters(params->conn_handle, params->config_id, set_proc_config);
 
-        cobuf_free(set_proc_config);
-        cobuf_free(params);
+        bes_bt_buf_free(set_proc_config);
+        bes_bt_buf_free(params);
     }
     else
     {
         struct cs_set_proc_params_params *params = (struct cs_set_proc_params_params *)cmd_params;
-        TRACE(0, "TEST: %s: conn_handle=%d", __func__, params->conn_handle);
+        DEBUG_INFO(0, "TEST: %s: conn_handle=%d", __func__, params->conn_handle);
         cs_set_procedure_parameters(params->conn_handle, params->config_id, params->set_proc_config);
     }
 }
 
 static void cs_test_proc_enable(const char *cmd_params, const uint32_t params_len)
 {
-    TRACE(0, "TEST: %s: (%.4d) %s", __func__, params_len, cmd_params);
+    DEBUG_INFO(0, "TEST: %s: (%.4d) %s", __func__, params_len, cmd_params);
 
     uint32_t typing_params_len = 4 + 1 + 2 + 1 + 2;
 
     if (params_len != typing_params_len && params_len != sizeof(struct cs_proc_enable_params))
     {
-        TRACE(0, "TEST: %s: incorrect cmd params %s", __func__, cmd_params);
+        DEBUG_INFO(0, "TEST: %s: incorrect cmd params %s", __func__, cmd_params);
         return;
     }
 
     // conn_handle + ' ' + config_id + ' ' + enable
     if (params_len == typing_params_len)
     {
-        struct cs_proc_enable_params *params = (struct cs_proc_enable_params *)cobuf_malloc(sizeof(struct cs_proc_enable_params));
+        struct cs_proc_enable_params *params = (struct cs_proc_enable_params *)bes_bt_buf_malloc(sizeof(struct cs_proc_enable_params));
 
         _str_to_hex(cmd_params, (uint8_t *)&params->conn_handle, sizeof(params->conn_handle));
         cmd_params += sizeof(2 * (sizeof(params->conn_handle)));
@@ -6320,30 +6401,30 @@ static void cs_test_proc_enable(const char *cmd_params, const uint32_t params_le
         cmd_params += sizeof(uint8_t);
         _str_to_hex(cmd_params, (uint8_t *)&params->enable, sizeof(params->enable));
 
-        TRACE(0, "TEST: %s: conn_handle=%d", __func__, params->conn_handle);
+        DEBUG_INFO(0, "TEST: %s: conn_handle=%d", __func__, params->conn_handle);
 
         cs_enable_procedure(params->conn_handle, params->config_id, params->enable);
 
-        cobuf_free(params);
+        bes_bt_buf_free(params);
     }
     else
     {
         struct cs_proc_enable_params *params = (struct cs_proc_enable_params *)cmd_params;
-        TRACE(0, "TEST: %s: conn_handle=%d", __func__, params->conn_handle);
+        DEBUG_INFO(0, "TEST: %s: conn_handle=%d", __func__, params->conn_handle);
         cs_enable_procedure(params->conn_handle, params->config_id, params->enable);
     }
 }
 
 static void cs_test_test_start(const char *cmd_params, const uint32_t params_len)
 {
-    TRACE(0, "TEST: %s: (%.4d) %s", __func__, params_len, cmd_params);
+    DEBUG_INFO(0, "TEST: %s: (%.4d) %s", __func__, params_len, cmd_params);
     cs_test_params_t params = {0};
     cs_start_test(&params);
 }
 
 static void cs_test_test_end(const char *cmd_params, const uint32_t params_len)
 {
-    TRACE(0, "TEST: %s: (%.4d) %s", __func__, params_len, cmd_params);
+    DEBUG_INFO(0, "TEST: %s: (%.4d) %s", __func__, params_len, cmd_params);
     cs_end_test();
 }
 
@@ -6355,12 +6436,12 @@ static int cs_test_app_event_callback(cs_event_t event, cs_event_param_t params)
     {
         case CS_EVENT_CONN_CONNECTED:
         {
-            TRACE(0, "TEST: CS app connected");
+            DEBUG_INFO(0, "TEST: CS app connected");
             cs_test_read_local_capas("No cmd params", 0);
         }
             break;
         case CS_EVENT_CONN_DISCONNECTED:
-            TRACE(0, "TEST: CS app disconnected");
+            DEBUG_INFO(0, "TEST: CS app disconnected");
             break;
         case CS_EVENT_READ_REMOTE_CAPAS_STATUS:
             break;
@@ -6510,7 +6591,7 @@ static int cs_test_app_event_callback(cs_event_t event, cs_event_param_t params)
         case CS_EVENT_START_TEST_CMPL:
             break;
         default:
-            TRACE(0, "WARN: unknown cs app event");
+            DEBUG_INFO(0, "WARN: unknown cs app event");
             break;
     }
     return 0;
@@ -6518,7 +6599,7 @@ static int cs_test_app_event_callback(cs_event_t event, cs_event_param_t params)
 
 static void  cs_test_app_init(const char *cmd_params, const uint32_t params_len)
 {
-    TRACE(0, "TEST: %s: (%.4d) %s", __func__, params_len, cmd_params);
+    DEBUG_INFO(0, "TEST: %s: (%.4d) %s", __func__, params_len, cmd_params);
 
     cs_register_ctrl_evt_callback(cs_test_app_event_callback);
 }
@@ -6575,10 +6656,6 @@ static const app_ble_test_handler_t g_app_ble_test_cmd_table[] =
     {"ble_monitored_clear",         ble_test_monitored_list_clear},
     {"ble_monitored_set_bonded",    ble_test_monitored_list_set_bonded_devices},
 
-#if BLE_GAP_CENTRAL_ROLE
-    {"ble_decision_instructs_test", ble_test_set_decision_instructs},
-#endif
-
     // advertising
     {"ble_legacy_none_adv",         ble_test_legacy_non_discoverable_adv},
     {"ble_legacy_none_conn_adv",    ble_test_legacy_non_discoverable_connectable_adv},
@@ -6594,6 +6671,8 @@ static const app_ble_test_handler_t g_app_ble_test_cmd_table[] =
     {"ble_close_all_adv",           ble_test_close_all_adv},
 
 #if BLE_GAP_CENTRAL_ROLE
+    {"ble_decision_instructs_test", ble_test_set_decision_instructs},
+
     {"open_scan",                   ble_test_start_scanning},
     {"close_scan",                  ble_test_stop_scanning},
     {"ble_cancel_initiating",       app_ble_cancel_connecting},
@@ -6651,10 +6730,10 @@ static const app_ble_test_handler_t g_app_ble_test_cmd_table[] =
     {"uc_media_2_5_start",          aob_media_start_2_5ms_test},
     {"uc_media_5ms_start",          aob_media_start_5ms_test},
 
-#if (BLE_AHP_SERVER_SUPPORT)
-    {"uc_ahp_spa_aud_codec_cfg",    aob_ahp_spatial_audio_codec_cfg_test},
-    {"uc_ahp_spa_aud_qos_cfg",      aob_ahp_spatial_audio_qos_cfg_test},
-    {"uc_ahp_spa_aud_enable",       aob_ahp_spatial_audio_enable_test},
+#if (BLE_SHP_SERVER_SUPPORT)
+    {"uc_shp_spa_aud_codec_cfg",    aob_shp_spatial_audio_codec_cfg_test},
+    {"uc_shp_spa_aud_qos_cfg",      aob_shp_spatial_audio_qos_cfg_test},
+    {"uc_shp_spa_aud_enable",       aob_shp_spatial_audio_enable_test},
 #endif /* */
 
     {"vcc_discovery",               app_arc_discovery_test},
@@ -6709,12 +6788,12 @@ static const app_ble_test_handler_t g_app_ble_test_cmd_table[] =
 
     {"aob_focus_switch",            ble_switch_focus_test},
 
-#if (BLE_AHP_SERVER_SUPPORT)
-    {"ahp_amt_a_pref_1",            ahp_amt_case_a_pref_1_add_test},
-    {"ahp_amt_a_pref_2",            ahp_amt_case_a_pref_2_add_test},
-    {"ahp_amt_b_pref_1",            ahp_amt_case_b_pref_1_add_test},
-    {"ahp_amt_b_pref_2",            ahp_amt_case_b_pref_2_add_test},
-#endif /* BLE_AHP_SERVER_SUPPORT */
+#if (BLE_SHP_SERVER_SUPPORT)
+    {"shp_amt_a_pref_1",            shp_amt_case_a_pref_1_add_test},
+    {"shp_amt_a_pref_2",            shp_amt_case_a_pref_2_add_test},
+    {"shp_amt_b_pref_1",            shp_amt_case_b_pref_1_add_test},
+    {"shp_amt_b_pref_2",            shp_amt_case_b_pref_2_add_test},
+#endif /* BLE_SHP_SERVER_SUPPORT */
 
 #endif /// (BLE_AUDIO_ENABLED)
 
@@ -6848,6 +6927,7 @@ static const app_ble_test_with_param_handler_t g_app_ble_test_cmd_with_param_tab
     {"gattc_write_req",             gattc_test_write_request},          // [BLE,gattc_write_req|000007000001AA] Conidx_AttrHandle_Char00Desc01_WriteCmd_DataLen_Data
     {"gattc_prep_write",            gattc_test_prepare_write},          // [BLE,gattc_prep_write|000007000001AA] Conidx_AttrHandle_Prepare00Execute01_CancelOrOffset_DataLen_Data
     {"gattc_send_data",             gattc_test_send_data},              // [BLE,gattc_send_data|000140] Conidx_Eatt_DataLen_Data
+    {"gattc_restore_cache",         gattc_test_restore_cache},          // [BLE,gattc_restore_cache|00] Conidx
 #endif
 
 #if (BLE_AUDIO_ENABLED)
@@ -6874,10 +6954,10 @@ static const app_ble_test_with_param_handler_t g_app_ble_test_cmd_with_param_tab
     {"bc_deleg_add_src",            bap_test_start_deleg_add_source},
 #endif /// APP_BLE_BIS_DELEG_ENABLE
 
-#if (BLE_AHP_SERVER_SUPPORT)
-    {"ahp_amt_case_add",            ahp_amt_case_add_test},
-    {"ahp_amt_case_del",            ahp_amt_case_delete_test},
-#endif /* BLE_AHP_SERVER_SUPPORT */
+#if (BLE_SHP_SERVER_SUPPORT)
+    {"shp_amt_case_add",            shp_amt_case_add_test},
+    {"shp_amt_case_del",            shp_amt_case_delete_test},
+#endif /* BLE_SHP_SERVER_SUPPORT */
 
 #ifdef AOB_MOBILE_ENABLED
     {"bc_assist_add_src",           bap_test_start_assist_add_source},
@@ -6950,7 +7030,7 @@ static app_ble_test_cmd_with_param_handler_t app_ble_test_cmd_with_param_get_han
         if (strncmp((char*)buf, g_app_ble_test_cmd_with_param_table[i].string, strlen((char*)buf))==0 ||
             strstr(g_app_ble_test_cmd_with_param_table[i].string, (char*)buf))
         {
-            TRACE(1, "ble cmd:%s", g_app_ble_test_cmd_with_param_table[i].string);
+            DEBUG_INFO(1, "ble cmd:%s", g_app_ble_test_cmd_with_param_table[i].string);
             p = g_app_ble_test_cmd_with_param_table[i].function;
             break;
         }
@@ -6970,7 +7050,7 @@ static int app_ble_test_cmd_with_param_handler(char* cmd, uint32_t cmdLen, char*
     else
     {
         ret = -1;
-        TRACE(0,"can not find handle function");
+        DEBUG_INFO(0,"can not find handle function");
     }
     return ret;
 }
@@ -6983,7 +7063,7 @@ static app_ble_test_cmd_handler_t app_ble_test_cmd_get_handler(unsigned char* bu
         if (strncmp((char*)buf, g_app_ble_test_cmd_table[i].string, strlen((char*)buf))==0 ||
             strstr(g_app_ble_test_cmd_table[i].string, (char*)buf))
         {
-            TRACE(1, "ble cmd:%s", g_app_ble_test_cmd_table[i].string);
+            DEBUG_INFO(1, "ble cmd:%s", g_app_ble_test_cmd_table[i].string);
             p = g_app_ble_test_cmd_table[i].function;
             break;
         }
@@ -7004,7 +7084,7 @@ static int app_ble_test_cmd_handler(unsigned char *buf, unsigned int length)
     else
     {
         ret = -1;
-        TRACE(0,"can not find handle function");
+        DEBUG_INFO(0,"can not find handle function");
     }
     return ret;
 }
@@ -7037,25 +7117,31 @@ static unsigned int app_ble_test_cmd_callback(unsigned char *cmd, unsigned int c
 
 #endif /* APP_TRACE_RX_ENABLE */
 
+extern void app_cis_iso_test_cmd_init(void);
+
 void app_ble_test_cmd_init(void)
 {
 #ifdef APP_TRACE_RX_ENABLE
-    TRACE(0,"app_ble_test_cmd_init");
+    DEBUG_INFO(0,"app_ble_test_cmd_init");
     app_trace_rx_register("BLE", app_ble_test_cmd_callback);
     app_trace_rx_register("AOB", app_ble_test_cmd_callback);
 #else
-    TRACE(0, "bt ble host cmd init not open APP_TRACE_RX_ENABLE");
+    DEBUG_INFO(0, "bt ble host cmd init not open APP_TRACE_RX_ENABLE");
+#endif
+
+#ifdef BLE_ISO_ENABLED
+    app_cis_iso_test_cmd_init();
 #endif
 }
 
 void app_ble_test_cmd_deinit(void)
 {
 #ifdef APP_TRACE_RX_ENABLE
-    TRACE(0,"app_ble_test_cmd_init");
+    DEBUG_INFO(0,"app_ble_test_cmd_init");
     app_trace_rx_deregister("BLE");
     app_trace_rx_deregister("AOB");
 #else
-    TRACE(0, "bt ble host cmd init not open APP_TRACE_RX_ENABLE");
+    DEBUG_INFO(0, "bt ble host cmd init not open APP_TRACE_RX_ENABLE");
 #endif
 }
 

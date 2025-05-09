@@ -11,17 +11,19 @@ obj-y += ../../apps/anc/src/app_anc_table.o
 endif
 
 subdir-ccflags-y += \
-	-Iservices/multimedia/speech/inc \
-	-Iservices/multimedia/speech/src/process/anc_assist/ \
-	-Iservices/multimedia/audio/process/resample/include \
+	-Imultimedia/inc \
+	-Imultimedia/inc/speech/inc \
+	-Imultimedia/speech/src/process/anc_assist/ \
+	-Imultimedia/inc/audio/process/resample/include \
 	-Iservices/audio_dump/include \
 	-Iinclude/cmsis_dsp \
-	-Iservices/multimedia/audio/process/anc/include \
+	-Imultimedia/inc/audio/process/anc/include \
 	-Iservices/nv_section/aud_section \
 	-Iservices/nv_section/include \
 	-Iservices/app_ai/inc\
+	-Imultimedia/inc\
 	-Imultimedia/inc/speech/inc\
-	-Iservices/multimedia/audio/process/filters/include \
+	-Imultimedia/inc/audio/process/filters/include \
 	-Iapps/anc/src/assist\
 	-Iapps/anc/src\
 	-Iapps/anc/inc\

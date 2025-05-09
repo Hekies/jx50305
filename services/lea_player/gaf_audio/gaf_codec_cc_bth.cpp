@@ -373,7 +373,7 @@ static void gaf_encoder_mcu_rm_m55_received_pcm_packet(GAF_AUDIO_STREAM_ENV_T* p
     gaf_stream_buff_list_t* list_info = NULL;
     list_info = &(pLocalStreamEnvPtr->stream_context.m55_capture_buff_list.buff_list);
     if (!list_info) {
-        LOG_W("%s, list null", __func__);
+        LEA_PLAYER_TRACE(0,"%s, list null", __func__);
         return;
     }
     gaf_list_remove_generic(list_info, gaf_encoder_cc_mcu_env.coorespondingpcmDataPointer);
@@ -392,7 +392,7 @@ static void gaf_encoder_mcu_ack_feed_encoded_data_success_received_handler(uint8
             if ((GAF_CAPTURE_STREAM_STREAMING_TRIGGERED != pLocalCaptureStreamEnvPtr->stream_context.capture_stream_state) ||
                 (false == is_capture_state))
             {
-                LOG_I("m55 capture deint or capture stream is not TRIGGERED state!");
+                LEA_PLAYER_TRACE(0,"m55 capture deint or capture stream is not TRIGGERED state!");
                 return ;
             }
             gaf_encoder_mcu_rm_m55_received_pcm_packet(pLocalCaptureStreamEnvPtr);
@@ -401,7 +401,7 @@ static void gaf_encoder_mcu_ack_feed_encoded_data_success_received_handler(uint8
         if (NULL != pLocalCaptureBisStreamEnvPtr){
             if (GAF_CAPTURE_STREAM_STREAMING_TRIGGERED != pLocalCaptureBisStreamEnvPtr->stream_context.capture_stream_state)
             {
-                LOG_I("BIS m55 capture deint or capture stream is not TRIGGERED state!");
+                LEA_PLAYER_TRACE(0,"BIS m55 capture deint or capture stream is not TRIGGERED state!");
                 return ;
             }
             gaf_encoder_mcu_rm_m55_received_pcm_packet(pLocalCaptureBisStreamEnvPtr);
@@ -438,7 +438,7 @@ static void gaf_encoder_mcu_deinit_req_transmit_handler(uint8_t* ptr, uint16_t l
 
 static void gaf_encoder_mcu_deinit_wait_rsp_timeout_handler(uint8_t* ptr, uint16_t len)
 {
-    LOG_I("BTH get gaf_encoder_deinit_rsp from m55 timeout");
+    LEA_PLAYER_TRACE(0,"BTH get gaf_encoder_deinit_rsp from m55 timeout");
     memcpy((uint8_t *)&(gaf_bth_encoder_recived_deinit_req), ptr, sizeof(GAF_AUDIO_M55_DEINIT_T));
     gaf_encoder_mcu_deinit_handler();
 }
@@ -446,7 +446,7 @@ static void gaf_encoder_mcu_deinit_wait_rsp_timeout_handler(uint8_t* ptr, uint16
 static void gaf_encoder_mcu_deinit_rsp_received_handler(uint8_t* ptr, uint16_t len)
 {
     /// bth received m55_deinit_rsp,and to close m55
-    LOG_I("BTH gets gaf_encoder_deinit_rsp from m55");
+    LEA_PLAYER_TRACE(0,"BTH gets gaf_encoder_deinit_rsp from m55");
     memcpy((uint8_t *)&(gaf_bth_encoder_recived_deinit_req), ptr, sizeof(GAF_AUDIO_M55_DEINIT_T));
     gaf_encoder_mcu_deinit_handler();
 }
@@ -471,7 +471,7 @@ static void gaf_encoder_mcu_feed_encoded_data_received_handler(uint8_t* param, u
 
         if (CQ_OK != ret)
         {
-            LOG_E("local mcu audio encoded cache overflow: %u",
+            LEA_PLAYER_TRACE(0,"local mcu audio encoded cache overflow: %u",
                 LengthOfCQueue(&gaf_encoder_cc_mcu_env.cachedEncodedDataFromCoreQueue)/
                 sizeof(GAF_ENCODER_CC_MEDIA_DATA_T));
             // To do:force gaf audio trigger
@@ -538,7 +538,7 @@ bool gaf_encoder_core_fetch_encoded_data(void* _pStreamEnv,
 
         if (NULL == pMediaData)
         {
-            LOG_W("cached encoded data queue is empty, wait %d ms until now!",
+            LEA_PLAYER_TRACE(0,"cached encoded data queue is empty, wait %d ms until now!",
                 waitencodedDataCount*GAF_WAITING_ENCODED_DATA_MS_PER_ROUND);
             waitencodedDataCount++;
             if (GAF_MAXIMUM_WAITING_ENCODED_DATA_CNT >= waitencodedDataCount)
@@ -554,7 +554,7 @@ bool gaf_encoder_core_fetch_encoded_data(void* _pStreamEnv,
 
         if (gaf_encoder_cc_mcu_env.isEncodingFirstRun)
         {
-            LOG_I("core cross encoding is first run!");
+            LEA_PLAYER_TRACE(0,"core cross encoding is first run!");
             gaf_encoder_cc_mcu_env.isEncodingFirstRun = false;
         }
 
@@ -566,7 +566,7 @@ bool gaf_encoder_core_fetch_encoded_data(void* _pStreamEnv,
         // BES intentional code. gapUs will not overflow.
 
         int32_t gapUs_abs = GAF_AUDIO_ABS(gapUs);
-        LOG_D("cur dma ts %d - pkt ts: %d - exp %d - gap %d",
+        LEA_PLAYER_TRACE(0,"cur dma ts %d - pkt ts: %d - exp %d - gap %d",
             currentDmaIrqTimeUs, pMediaData->time_stamp, expectedDmaIrqHappeningTimeUs, gapUs_abs);
 
         if (gapUs_abs < (int32_t)pStreamEnv->stream_info.captureInfo.dmaChunkIntervalUs/2)
@@ -579,12 +579,12 @@ bool gaf_encoder_core_fetch_encoded_data(void* _pStreamEnv,
             if (gapUs > 0)
             {
                 // not arriving yet, do nothing
-                LOG_I("encoded packet's transmission time is not arriving yet.");
+                LEA_PLAYER_TRACE(0,"encoded packet's transmission time is not arriving yet.");
             }
             else
             {
                 // expired, just pop it and move to the next one
-                LOG_I("encoded packet is expired, discard it.");
+                LEA_PLAYER_TRACE(0,"encoded packet is expired, discard it.");
                 gaf_audio_encoder_core_pop_oldest_cached_encoded_data(pStreamEnv);
                 goto peek_a_packet;
             }
@@ -833,14 +833,14 @@ static void gaf_decoder_mcu_deinit_handler(void)
 
 static void gaf_decoder_mcu_deinit_wait_rsp_timeout_handler(uint8_t* ptr, uint16_t len)
 {
-    LOG_I("BTH wait for gaf_deinit_rsp from m55 time out!");
+    LEA_PLAYER_TRACE(0,"BTH wait for gaf_deinit_rsp from m55 time out!");
     memcpy((uint8_t *)&(gaf_bth_decoder_recived_deinit_req), ptr, sizeof(GAF_AUDIO_M55_DEINIT_T));
     gaf_decoder_mcu_deinit_handler();
 }
 
 static void gaf_decoder_mcu_deinit_rsp_received_handler(uint8_t* ptr, uint16_t len)
 {
-    LOG_I("BTH gets gaf_decoder_deinit_rsp from m55");
+    LEA_PLAYER_TRACE(0,"BTH gets gaf_decoder_deinit_rsp from m55");
     memcpy((uint8_t *)&(gaf_bth_decoder_recived_deinit_req), ptr, sizeof(GAF_AUDIO_M55_DEINIT_T));
     gaf_decoder_mcu_deinit_handler();
 }
@@ -874,8 +874,8 @@ static void gaf_decoder_mcu_fed_pcm_data_received_handler(uint8_t* param, uint16
     while (packetCnt--)
     {
         GAF_DECODER_CC_MEDIA_DATA_T* p_src_media_data_info = (GAF_DECODER_CC_MEDIA_DATA_T *)param;
-        LOG_D("rec_fed_pcm_data_len %d", p_src_media_data_info->data_len);
-        LOG_D("rec_fed_pcm_seq %d", p_src_media_data_info->pkt_seq_nb);
+        LEA_PLAYER_TRACE(0,"rec_fed_pcm_data_len %d", p_src_media_data_info->data_len);
+        LEA_PLAYER_TRACE(0,"rec_fed_pcm_seq %d", p_src_media_data_info->pkt_seq_nb);
         uint32_t lock = int_lock();
         int ret = EnCQueue(&gaf_decoder_cc_mcu_env.cachedDecodedDataFromCoreQueue,
             (uint8_t *)p_src_media_data_info, sizeof(GAF_DECODER_CC_MEDIA_DATA_T));
@@ -890,7 +890,7 @@ static void gaf_decoder_mcu_fed_pcm_data_received_handler(uint8_t* param, uint16
                 {
                     if ((pLocalStreamEnvPtr->stream_context.playback_stream_state < GAF_PLAYBACK_STREAM_INITIALIZED) || (false == is_playback_state))
                     {
-                        LOG_I("m55 playback deint or playback stream is not TRIGGERED state!");
+                        LEA_PLAYER_TRACE(0,"m55 playback deint or playback stream is not TRIGGERED state!");
                         return ;
                     }
                     gaf_stream_buff_list_t *list_info = NULL;
@@ -902,7 +902,7 @@ static void gaf_decoder_mcu_fed_pcm_data_received_handler(uint8_t* param, uint16
                 {
                     if (pLocalBisStreamEnvPtr->stream_context.playback_stream_state < GAF_PLAYBACK_STREAM_INITIALIZED)
                     {
-                        LOG_I("BIS m55 playback deint or playback stream is not TRIGGERED state!");
+                        LEA_PLAYER_TRACE(0,"BIS m55 playback deint or playback stream is not TRIGGERED state!");
                         return ;
                     }
                     gaf_stream_buff_list_t *bis_list_info = NULL;
@@ -934,7 +934,7 @@ static void gaf_decoder_mcu_fed_pcm_data_received_handler(uint8_t* param, uint16
 
         if (CQ_OK != ret)
         {
-            LOG_E("local gaf pcm cache overflow: %u",
+            LEA_PLAYER_TRACE(0,"local gaf pcm cache overflow: %u",
                 LengthOfCQueue(&gaf_decoder_cc_mcu_env.cachedDecodedDataFromCoreQueue)/
                 sizeof(GAF_DECODER_CC_MEDIA_DATA_T));
             // To do:force gaf audio trigger
@@ -995,7 +995,7 @@ bool gaf_decoder_mcu_feed_low_latency_encoded_data_into_off_m55_core(
     uint16_t data_len, uint8_t* pData, bool plc)
 {
     if (!gaf_decoder_cc_mcu_env.offCoreIsReady) {
-        LOG_W("gaf feed_low_latency_encoded_pkt, off core not ready");
+        LEA_PLAYER_TRACE(0,"gaf feed_low_latency_encoded_pkt, off core not ready");
         return false;
     }
 
@@ -1020,7 +1020,7 @@ bool gaf_decoder_mcu_feed_encoded_data_into_off_m55_core(
     uint16_t data_len, uint8_t* pData, bool plc)
 {
     if (!gaf_decoder_cc_mcu_env.offCoreIsReady) {
-        LOG_W("gaf feed_encoded_pkt, off core not ready");
+        LEA_PLAYER_TRACE(0,"gaf feed_encoded_pkt, off core not ready");
         return false;
     }
 
@@ -1052,7 +1052,7 @@ void gaf_stream_packet_recover_proc(GAF_AUDIO_STREAM_ENV_T* pStreamEnv, gaf_medi
         gaf_decoder_cc_mcu_env.isGafReceivingJustStarted = false;
     }
     gaf_stream_buff_list_t *list = &pStreamEnv->stream_context.playback_buff_list[0].buff_list;
-    LOG_D("rec iso data: len %d list len-> %d seq 0x%x timestamp %u status %d",
+    LEA_PLAYER_TRACE(0,"rec iso data: len %d list len-> %d seq 0x%x timestamp %u status %d",
          header->data_len, gaf_list_length(list), header->pkt_seq_nb,
          header->time_stamp, header->pkt_status);
     uint16_t diff_frame = actualSeqNum - gaf_decoder_cc_mcu_env.lastReceivedSeqNum;
@@ -1062,7 +1062,7 @@ void gaf_stream_packet_recover_proc(GAF_AUDIO_STREAM_ENV_T* pStreamEnv, gaf_medi
     }
     uint16_t lastSeqNum = gaf_decoder_cc_mcu_env.lastReceivedSeqNum;
     uint32_t lastTimeStamp = gaf_decoder_cc_mcu_env.lastReceivedTimeStamp;
-    LOG_W("[ISO] SEQ ERR seq: %d/ %d, timestamp: %d %d", actualSeqNum, lastSeqNum, actualTimeStamp, lastTimeStamp);
+    LEA_PLAYER_TRACE(0,"[ISO] SEQ ERR seq: %d/ %d, timestamp: %d %d", actualSeqNum, lastSeqNum, actualTimeStamp, lastTimeStamp);
     if ((gaf_list_length(list) + diff_frame) <= pStreamEnv->stream_info.playbackInfo.maxCachedEncodedAudioPacketCount)
     {
         for (uint8_t plc_cnt=1; plc_cnt<diff_frame; plc_cnt++)
@@ -1076,7 +1076,7 @@ void gaf_stream_packet_recover_proc(GAF_AUDIO_STREAM_ENV_T* pStreamEnv, gaf_medi
             decoder_frame_p->pkt_status = header->pkt_status;
             decoder_frame_p->data_len   = header->data_len;
             decoder_frame_p->isPLC      = true;
-            LOG_W("[ISO] PLC insert seq %d timestamp %d", decoder_frame_p->pkt_seq_nb, decoder_frame_p->time_stamp);
+            LEA_PLAYER_TRACE(0,"[ISO] PLC insert seq %d timestamp %d", decoder_frame_p->pkt_seq_nb, decoder_frame_p->time_stamp);
             gaf_list_append(list, decoder_frame_p);
         }
     }  
@@ -1121,7 +1121,7 @@ static GAF_DECODER_CC_MEDIA_DATA_T* gaf_decoder_core_peek_from_cached_pcm(void)
 {
     GAF_DECODER_CC_MEDIA_DATA_T* pRet = NULL;
     uint32_t lock = int_lock();
-    LOG_D("cachedDecodedDataFromCoreQueue_len:%d", LengthOfCQueue(&gaf_decoder_cc_mcu_env.cachedDecodedDataFromCoreQueue));
+    LEA_PLAYER_TRACE(0,"cachedDecodedDataFromCoreQueue_len:%d", LengthOfCQueue(&gaf_decoder_cc_mcu_env.cachedDecodedDataFromCoreQueue));
     if (LengthOfCQueue(&gaf_decoder_cc_mcu_env.cachedDecodedDataFromCoreQueue))
     {
         pRet = (GAF_DECODER_CC_MEDIA_DATA_T *)GetCQueueReadPointer(&gaf_decoder_cc_mcu_env.cachedDecodedDataFromCoreQueue);
@@ -1167,7 +1167,7 @@ static uint16_t gaf_decoder_cc_common_get_packet_status(GAF_AUDIO_STREAM_ENV_T* 
 
     bt_time_diff = GAF_AUDIO_CLK_32_BIT_DIFF(pReadData->time_stamp, _dmaIrqHappeningTimeUs);
 
-    LOG_D("bt_diff_time:%u  time_stamp:%u  dmairqtime:%u    preDelayus:%u", bt_time_diff,
+    LEA_PLAYER_TRACE(0,"bt_diff_time:%u  time_stamp:%u  dmairqtime:%u    preDelayus:%u", bt_time_diff,
                     pReadData->time_stamp, _dmaIrqHappeningTimeUs, PStreamEnv->stream_info.playbackInfo.presDelayUs);
 #ifdef AOB_MOBILE_ENABLED
     if (is_support_ble_audio_mobile_m55_decode == true)
@@ -1176,13 +1176,13 @@ static uint16_t gaf_decoder_cc_common_get_packet_status(GAF_AUDIO_STREAM_ENV_T* 
         {
             time_stamp = _dmaIrqHappeningTimeUs - GAF_AUDIO_FIXED_MOBILE_SIDE_PRESENT_LATENCY_US;
             isPacketValid = GAF_DECODER_TIME_CHECK_RESULT_EARLIER_THAN_DMAIRQ;
-            LOG_D("received packet's playtime has passed.");
+            LEA_PLAYER_TRACE(0,"received packet's playtime has passed.");
         }
         else if ((bt_time_diff < 0) && ((int32_t)(abs(bt_time_diff) - GAF_AUDIO_FIXED_MOBILE_SIDE_PRESENT_LATENCY_US) > GAF_MOBILE_AUDIO_MAX_DIFF_BT_TIME))
         {
             time_stamp = _dmaIrqHappeningTimeUs - GAF_AUDIO_FIXED_MOBILE_SIDE_PRESENT_LATENCY_US;
             isPacketValid = GAF_DECODER_TIME_CHECK_RESULT_LATER_THAN_DMAIRQ;
-            LOG_D("received packet's playtime hasn't arrived.");
+            LEA_PLAYER_TRACE(0,"received packet's playtime hasn't arrived.");
         }
         else
         {
@@ -1208,13 +1208,13 @@ static uint16_t gaf_decoder_cc_common_get_packet_status(GAF_AUDIO_STREAM_ENV_T* 
         {
             time_stamp = _dmaIrqHappeningTimeUs - PStreamEnv->stream_info.playbackInfo.presDelayUs;
             isPacketValid = GAF_DECODER_TIME_CHECK_RESULT_EARLIER_THAN_DMAIRQ;
-            LOG_D("received packet's playtime has passed.");
+            LEA_PLAYER_TRACE(0,"received packet's playtime has passed.");
         }
         else if ((bt_time_diff < 0) && ((int32_t)(abs(bt_time_diff) - PStreamEnv->stream_info.playbackInfo.presDelayUs) > GAF_AUDIO_MAX_DIFF_BT_TIME))
         {
             time_stamp = _dmaIrqHappeningTimeUs - PStreamEnv->stream_info.playbackInfo.presDelayUs;
             isPacketValid = GAF_DECODER_TIME_CHECK_RESULT_LATER_THAN_DMAIRQ;
-            LOG_D("received packet's playtime hasn't arrived.");
+            LEA_PLAYER_TRACE(0,"received packet's playtime hasn't arrived.");
         }
         else
         {
@@ -1241,7 +1241,7 @@ static uint16_t gaf_bis_decoder_cc_common_get_packet_status(GAF_AUDIO_STREAM_ENV
 
     bt_time_diff = GAF_AUDIO_CLK_32_BIT_DIFF(pReadData->time_stamp, _dmaIrqHappeningTimeUs);
 
-    LOG_D("bt_diff_time:%u  time_stamp:%u  dmairqtime:%u   preDelayus:%u", bt_time_diff,
+    LEA_PLAYER_TRACE(0,"bt_diff_time:%u  time_stamp:%u  dmairqtime:%u   preDelayus:%u", bt_time_diff,
                     pReadData->time_stamp, _dmaIrqHappeningTimeUs, PStreamEnv->stream_info.playbackInfo.presDelayUs);
 
 
@@ -1249,13 +1249,13 @@ static uint16_t gaf_bis_decoder_cc_common_get_packet_status(GAF_AUDIO_STREAM_ENV
     {
         time_stamp = _dmaIrqHappeningTimeUs - PStreamEnv->stream_info.playbackInfo.presDelayUs;
         isPacketValid = GAF_DECODER_TIME_CHECK_RESULT_EARLIER_THAN_DMAIRQ;
-        LOG_D("received packet's playtime has passed.");
+        LEA_PLAYER_TRACE(0,"received packet's playtime has passed.");
     }
     else if ((bt_time_diff < 0) && ((int32_t)(abs(bt_time_diff) - PStreamEnv->stream_info.playbackInfo.presDelayUs) > GAF_AUDIO_MAX_DIFF_BT_TIME))
     {
         time_stamp = _dmaIrqHappeningTimeUs - PStreamEnv->stream_info.playbackInfo.presDelayUs;
         isPacketValid = GAF_DECODER_TIME_CHECK_RESULT_LATER_THAN_DMAIRQ;
-        LOG_D("received packet's playtime hasn't arrived.");
+        LEA_PLAYER_TRACE(0,"received packet's playtime hasn't arrived.");
     }
     else
     {
@@ -1286,7 +1286,7 @@ static uint16_t gaf_bis_decoder_cc_common_get_packet_status(GAF_AUDIO_STREAM_ENV
             diff_bt_time = revlersal_current_time - revlersal_expected_time;
         }
     }
-    LOG_I("bth BIS_bt_time_diff:%d", diff_bt_time);
+    LEA_PLAYER_TRACE(0,"bth BIS_bt_time_diff:%d", diff_bt_time);
     gaf_media_pid_adjust(AUD_STREAM_PLAYBACK, &(PStreamEnv->stream_context.playback_pid_env), diff_bt_time);
     return isPacketValid;
 }
@@ -1315,7 +1315,7 @@ peek_again:
 
         if (NULL == pMediaData)
         {
-            LOG_W("cached pcm data queue is empty, wait %d ms until now!",
+            LEA_PLAYER_TRACE(0,"cached pcm data queue is empty, wait %d ms until now!",
                 waitPcmDataCount*GAF_WAITING_DECODED_DATA_MS_PER_ROUND);
             waitPcmDataCount++;
             if (maxwaitPcmDataCount  >= waitPcmDataCount)
@@ -1334,12 +1334,12 @@ peek_again:
             expectedSeqNum = pStreamEnv->stream_context.lastestPlaybackSeqNum[GAF_AUDIO_DFT_PLAYBACK_LIST_IDX];
         }
 
-        LOG_D("bth fetch_pcm_data act_packet_numb:%d expected_numb:%d", pMediaData->pkt_seq_nb, expectedSeqNum);
+        LEA_PLAYER_TRACE(0,"bth fetch_pcm_data act_packet_numb:%d expected_numb:%d", pMediaData->pkt_seq_nb, expectedSeqNum);
 
         uint16_t checkRet = gaf_decoder_cc_check_seq_num(pMediaData->pkt_seq_nb, expectedSeqNum);
         if (GAF_DECODER_SEQ_CHECK_RESULT_MATCH != checkRet)
         {
-            LOG_W("fetch_pcm_data SEQ check : %d, seq: %d-%d", checkRet, pMediaData->pkt_seq_nb, expectedSeqNum);
+            LEA_PLAYER_TRACE(0,"fetch_pcm_data SEQ check : %d, seq: %d-%d", checkRet, pMediaData->pkt_seq_nb, expectedSeqNum);
         }
 
         if (checkRet & GAF_DECODER_SEQ_CHECK_RESULT_DIFF_EXCEEDS_LIMIT)
@@ -1359,7 +1359,7 @@ peek_again:
             }
             if (GAF_DECODER_TIME_CHECK_RESULT_MATCH_DMAIRQ != isVaildPacket)
             {
-                LOG_W("fetch_pcm_data TIME check : %d", isVaildPacket);
+                LEA_PLAYER_TRACE(0,"fetch_pcm_data TIME check : %d", isVaildPacket);
             }
             if (GAF_DECODER_TIME_CHECK_RESULT_MATCH_DMAIRQ == isVaildPacket)
             {
@@ -1436,7 +1436,7 @@ peek_again:
 
         if (NULL == pMediaData)
         {
-            LOG_W("cached pcm data queue is empty, wait %d ms until now!",
+            LEA_PLAYER_TRACE(0,"cached pcm data queue is empty, wait %d ms until now!",
                 waitPcmDataCount*GAF_WAITING_DECODED_DATA_MS_PER_ROUND);
             waitPcmDataCount++;
             if (GAF_MAXIMUM_WAITING_DECODED_DATA_CNT >= waitPcmDataCount)
@@ -1450,7 +1450,7 @@ peek_again:
             }
         }
 
-        LOG_I("%s   packet_numb:%d    expected_numb:%d", __func__, pMediaData->pkt_seq_nb, expectedSeqNum);
+        LEA_PLAYER_TRACE(0,"%s   packet_numb:%d    expected_numb:%d", __func__, pMediaData->pkt_seq_nb, expectedSeqNum);
         uint16_t checkRet = gaf_decoder_cc_check_seq_num(pMediaData->pkt_seq_nb, expectedSeqNum);
 
         if (checkRet & GAF_DECODER_SEQ_CHECK_RESULT_DIFF_EXCEEDS_LIMIT)

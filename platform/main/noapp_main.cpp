@@ -100,9 +100,9 @@
 #endif
 
 #ifdef DEBUG_TIME
-#define TR_INFO_TIME(attr, str, ...)    TRACE(attr, TIME_STR " " str, CUR_TIME, ##__VA_ARGS__)
+#define TR_INFO_TIME(attr, str, ...)    MAIN_TRACE(attr, TIME_STR " " str, CUR_TIME, ##__VA_ARGS__)
 #else
-#define TR_INFO_TIME(attr, str, ...)    TRACE(attr, str, ##__VA_ARGS__)
+#define TR_INFO_TIME(attr, str, ...)    MAIN_TRACE(attr, str, ##__VA_ARGS__)
 #endif
 
 const static unsigned char bytes[FLASH_FILL] = { 0x1, };
@@ -119,7 +119,7 @@ static void switch_between_i2c_and_uart(bool to_i2c, bool flush_trace)
     if (to_i2c) {
         TR_INFO(TR_MOD(MAIN), "Switch to I2C");
         if (flush_trace) {
-            TRACE_FLUSH();
+            NORM_LOG_FLUSH();
         }
         while (hal_trace_busy());
         hal_trace_pause();
@@ -130,7 +130,7 @@ static void switch_between_i2c_and_uart(bool to_i2c, bool flush_trace)
 
         hal_trace_continue();
         if (flush_trace) {
-            TRACE_FLUSH();
+            NORM_LOG_FLUSH();
         }
         TR_INFO(TR_MOD(MAIN), "Switch to UART0");
     }

@@ -863,6 +863,11 @@ typedef enum {
     BT_EVENT_MAP_READ_STATUS_CHANGED,
     BT_EVENT_MAP_END,
 
+    BT_EVENT_DIP_START  = BT_EVENT_ID_GROUP_START(BT_GROUP_INDEX_DIP), // 0x1900
+    BT_EVENT_DIP_QUIRED_SUCCESS,
+    BT_EVENT_DIP_QUIRED_FAIL,
+    BT_EVENT_DIP_END,
+
     BT_EVENT_SPP_OPENED = BT_EVENT_ID_GROUP_START(BT_GROUP_INDEX_SPP), // 0x1C00
     BT_EVENT_SPP_CLOSED,
     BT_EVENT_SPP_END = BT_EVENT_SPP_OPENED + 0xf,
@@ -941,6 +946,11 @@ typedef struct {
     void *set_sock_priv;
 } bt_socket_accept_t;
 
+typedef struct {
+    bt_socket_t *socket;
+    uint8_t credits;
+} bt_socket_give_credits_t;
+
 typedef union {
     void *param_ptr;
     bt_socket_opened_t *opened;
@@ -948,6 +958,7 @@ typedef union {
     bt_socket_tx_done_t *tx_done;
     bt_socket_rx_data_t *rx_data;
     bt_socket_accept_t *accept;
+    bt_socket_give_credits_t *give_credits;
 } bt_socket_callback_param_t;
 
 typedef enum {
@@ -956,6 +967,7 @@ typedef enum {
     BT_SOCKET_EVENT_TX_DONE,
     BT_SOCKET_EVENT_RX_DATA,
     BT_SOCKET_EVENT_ACCEPT,
+    BT_SOCKET_EVENT_GIVE_CREDITS,
 } bt_socket_event_t;
 
 typedef enum {
@@ -1019,6 +1031,7 @@ bool bt_socket_is_connected(uint32_t channel_handle);
 #include "spp_service.h"
 #include "hid_service.h"
 #include "map_service.h"
+#include "pan_service.h"
 
 typedef enum {
     BT_PROPERTY_TYPE_LOCAL_BDNAME = 0x01,   // only set
@@ -1185,6 +1198,7 @@ bt_status_t bt_adapter_init(bt_adapter_callback_t callback);
 bt_status_t bt_adapter_cleanup(void);
 bt_status_t bt_adapter_start_inquiry(void);
 bt_status_t bt_adapter_cancel_inquiry(void);
+bt_status_t bt_adapter_connect_acl_with_page_timeout(const bt_bdaddr_t *bd_addr, uint16_t page_timeout);
 bt_status_t bt_adapter_connect_acl(const bt_bdaddr_t *bd_addr);
 bt_status_t bt_adapter_disconnect_acl(const bt_bdaddr_t *bd_addr);
 bt_status_t bt_adapter_create_bond(const bt_bdaddr_t *bd_addr);
@@ -1208,7 +1222,7 @@ typedef union {
 #ifdef BT_AVRCP_SUPPORT
     bt_avrcp_callback_param_t ar;
 #endif
-#ifdef BT_HID_DEVICE
+#if defined(BT_HID_DEVICE) || defined(BT_HID_HOST)
     bt_hid_callback_param_t hid;
 #endif
 #ifdef BT_MAP_SUPPORT
@@ -1263,11 +1277,10 @@ struct BT_ADAPTER_DEVICE_T {
     AVRCP_ADAPTER_CONTEXT avrcp_ctx;
 };
 
-#define BT_ADAPTER_MAX_DEVICE_NUM (BT_DEVICE_NUM+BT_SOURCE_DEVICE_NUM)
+#define BT_ADAPTER_MAX_DEVICE_NUM BT_DEVICE_NUM
 
 struct BT_ADAPTER_MANAGER_T {
-    struct BT_ADAPTER_DEVICE_T bt_sink_device[BT_ADAPTER_MAX_DEVICE_NUM];
-    struct BT_ADAPTER_DEVICE_T bt_source_device[BT_ADAPTER_MAX_DEVICE_NUM];
+    struct BT_ADAPTER_DEVICE_T bt_device[BT_DEVICE_NUM];
     struct BT_ADAPTER_DEVICE_T bt_tws_device;
 #ifdef RTOS
     osMutexId adapter_lock;
@@ -1284,7 +1297,7 @@ typedef struct bes_aud_bt_t {
     uint8_t (*aud_get_curr_sco_device)(void); // app_bt_audio_get_curr_sco_device
     bool (*aud_is_sco_prompt_play_mode)(void); // app_bt_manager.config.sco_prompt_play_mode
     uint8_t (*aud_get_max_sco_number)(void); // btif_sco_get_max_number
-    uint8_t (*aud_get_a2dp_codec_type)(int device_id); // bt_sbc_player_get_codec_type
+    uint8_t (*aud_get_a2dp_codec_type)(int device_id); // bt_a2dp_player_get_codec_type
     int (*aud_switch_sco)(uint16_t sco_handle); // app_bt_Me_switch_sco
     void (*aud_report_hfp_speak_gain)(void); // btapp_hfp_report_speak_gain
     void (*aud_report_a2dp_speak_gain)(void); // btapp_a2dp_report_speak_gain
@@ -1314,7 +1327,6 @@ struct BT_ADAPTER_DEVICE_T *bt_adapter_get_device(int device_id);
 struct BT_ADAPTER_DEVICE_T *bt_adapter_get_connected_device_by_id(int device_id);
 struct BT_ADAPTER_DEVICE_T *bt_adapter_get_connected_device_by_connhdl(uint16_t connhdl);
 struct BT_ADAPTER_DEVICE_T *bt_adapter_get_connected_device_byaddr(const bt_bdaddr_t *remote);
-uint8_t bt_adapter_reset_device_id(struct BT_ADAPTER_DEVICE_T *curr_device, bool reset_to_source);
 uint8_t bt_adapter_get_hfp_sco_codec_type(int device_id);
 uint8_t bt_adapter_count_mobile_link(void);
 uint8_t bt_adapter_count_connected_hfp(void);
@@ -1346,7 +1358,6 @@ void bt_adapter_report_authenticated(const bt_bdaddr_t *bd_addr, const bt_adapte
 void bt_adapter_report_enc_change(const bt_bdaddr_t *bd_addr, const bt_adapter_enc_change_param_t *enc_change);
 void bt_adapter_report_inquiry_result(const bt_bdaddr_t *bd_addr, const bt_adapter_inquiry_result_param_t *inq_result);
 void bt_adapter_report_inquiry_complete(const bt_bdaddr_t *bd_addr, const bt_adapter_inquiry_complete_param_t *inq_complete);
-void bt_adapter_reconfig_hci_trace(uint8_t cfg_type, bool enable);
 void bt_adapter_echo_register(void(*echo_req)(uint8_t device_id, uint16_t conhdl, uint8_t id, uint16_t len, uint8_t *data),
                                      void(*echo_rsp)(uint8_t device_id, uint16_t conhdl, uint8_t *rxdata, uint16_t rxle));
 void bt_adapter_echo_req_send(uint8_t device_id, void *conn, uint8_t *data, uint16_t data_len);
@@ -1384,6 +1395,13 @@ void bt_adapter_register_hci_log_report_callback(uint16_t max_len,
                 int (*rx_cb)(const uint8_t *buf, uint16_t len));
 
 void bt_adapter_register_key_evt_handle_cb(const bta_key_click_event_cb_t *cbs);
+
+void bta_register_bt_sink_callback(void *cbs);
+
+void bta_register_tws_ibrt_callback(void *cbs);
+
+void bta_register_tws_callback(void *cbs);
+
 #ifdef __cplusplus
 }
 #endif

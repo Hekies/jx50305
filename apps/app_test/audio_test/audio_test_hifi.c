@@ -71,7 +71,7 @@ static unsigned int bth_dsp_rx_data_handler(const void *data, unsigned int len)
 
 static void bth_dsp_tx_data_done_handler(const void* data, unsigned int len)
 {
-    TRACE(0, "[%s] len=%d", __func__, len);
+    APP_TEST_TRACE(0, "[%s] len=%d", __func__, len);
 }
 
 static int bth_dsp_tx_data(const void *data, uint32_t len)
@@ -95,7 +95,7 @@ static void bth_dsp_core_close(void)
 
 int speech_algo_dsp_init(sco_dsp_cfg_t *cfg, uint32_t len)
 {
-    TRACE(0, "[%s] len=%d", __func__, len);
+    APP_TEST_TRACE(0, "[%s] len=%d", __func__, len);
 
     g_debug_tx_cnt = 0;
     g_debug_rx_cnt = 0;
@@ -107,7 +107,7 @@ int speech_algo_dsp_init(sco_dsp_cfg_t *cfg, uint32_t len)
 
 int speech_algo_dsp_deinit(void)
 {
-    TRACE(0,"%s...", __func__);
+    APP_TEST_TRACE(0,"%s...", __func__);
 
     bth_dsp_core_close();
 

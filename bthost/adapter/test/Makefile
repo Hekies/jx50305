@@ -1,9 +1,22 @@
 cur_dir := $(dir $(lastword $(MAKEFILE_LIST)))
 
+
+ifeq ($(UTILS_ESHELL_EN),1)
+obj_cpp := $(patsubst $(cur_dir)%,%,$(wildcard $(cur_dir)bt_eshell_test.cpp))
+
+ifeq ($(BLE_HOST_SUPPORT),1)
+obj_cpp += $(patsubst $(cur_dir)%,%,$(wildcard $(cur_dir)ble_eshell_test.cpp))
+endif
+
+else
 obj_cpp := $(patsubst $(cur_dir)%,%,$(wildcard $(cur_dir)app_bt_cmd.cpp))
 
 ifeq ($(BLE_HOST_SUPPORT),1)
 obj_cpp += $(patsubst $(cur_dir)%,%,$(wildcard $(cur_dir)app_ble_test.cpp))
+ifeq ($(BLE_ISO_ENABLED),1)
+obj_cpp += $(patsubst $(cur_dir)%,%,$(wildcard $(cur_dir)app_cis_iso_test.cpp))
+endif
+endif
 endif
 
 src_obj := $(obj_c:.c=.o) $(obj_s:.S=.o) $(obj_cpp:.cpp=.o)
@@ -58,8 +71,7 @@ subdir-ccflags-y += \
     -Iservices/ai_voice/manager \
     -Iservices/app_ai/inc \
     -Iapps/battery/ \
-    -Iutils/crc16 \
-    -Iutils/crc32 \
+    -Iutils/crc \
     -Iutils/rom_utils \
     $(BES_MULTIMEDIA_INCLUDES) \
     -Iservices/bt_app/a2dp_codecs/include \

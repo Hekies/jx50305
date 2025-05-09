@@ -89,7 +89,7 @@ static void _ext_buf_usage_start(void)
 
 static void _ext_buf_usage_end(void)
 {
-    TRACE(0, "[AI VOICE Rsample] RAM usage: %d bytes", g_ext_buf_used_size);
+    VOICE_ASSIST_TRACE(0, "[AI VOICE Rsample] RAM usage: %d bytes", g_ext_buf_used_size);
 }
 
 #if _RESAMPLE_ENABLE
@@ -270,7 +270,7 @@ static void _resample_get_data(uint8_t *buf, uint32_t len)
 
 static int _resample_cb(uint8_t *buf, uint32_t len)
 {
-    // TRACE(2,"[%s] len = %d", __func__, len);
+    // VOICE_ASSIST_TRACE(2,"[%s] len = %d", __func__, len);
 
     _resample_store_data(buf, len);
 
@@ -397,7 +397,7 @@ int32_t assist_ai_voice_record_open(struct AF_STREAM_CONFIG_T *stream_cfg, mempo
 
     _ext_buf_usage_end();
 
-    TRACE(0, "[%s]: sample rate: %d, bits: %d, channel number: %d, data size:%d",
+    VOICE_ASSIST_TRACE(0, "[%s]: sample rate: %d, bits: %d, channel number: %d, data size:%d",
         __func__,
         g_stream_cfg.sample_rate,
         g_stream_cfg.bits,

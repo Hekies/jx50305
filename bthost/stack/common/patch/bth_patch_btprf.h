@@ -238,13 +238,11 @@ uint32_t btif_avrcp_profile_save_ctxs(const bt_bdaddr_t *remote, uint8_t *buf, u
 uint32_t btif_avrcp_profile_restore_ctxs(const bt_bdaddr_t *bdaddr_p, uint8_t *buf, uint32_t buf_len);
 bt_status_t btif_avrcp_force_disconnect_avrcp_profile(uint8_t device_id,uint8_t reason);
 void btif_avrcp_ibrt_slave_restore_sdp_info(uint8_t device_id, uint16_t avctp_version, uint16_t avrcp_version, uint16_t support_feature);
-void btif_dip_get_remote_info(btif_remote_device_t *bt_dev);
-bt_status_t btif_dip_query_for_service(uint16_t conn_handle, btif_dip_client_t *client_t);
+void btif_dip_query_remote_info(btif_remote_device_t *bt_dev);
 void _dip_callback(struct dip_control_t *ctrl, struct dip_callback_param *param);
-void btif_dip_clear(const bt_bdaddr_t *remote);
 int _dip_sdp_callback(const bt_bdaddr_t *remote, bt_sdp_event_t event, bt_sdp_callback_param_t param);
 int8 dip_register_sdp(void);
-int8 dip_send_sdp_request(struct dip_control_t *ctrl, struct bdaddr_t *remote);
+int8 dip_send_sdp_request(struct bdaddr_t *remote);
 bt_hfp_chan_state_t btif_get_hf_chan_state(btif_hf_channel_t* chan_h);
 void btif_hfp_callback(struct hshf_control *chan, uint8_t event, void *Info);
 bool is_response(const char *prefix, enum hfp_result *result, enum hfp_error *cme_err, struct hfp_response *context);
@@ -392,7 +390,7 @@ bt_sdp_remote_record_t *sdp_parse_received_service_records(struct sdp_control_t 
 bt_status_t _sdp_match_service_pattern_in_record_list(struct sdp_control_t *sdp_chan, const uint8_t *search_pattern_uuid_list, uint16_t uuid_list_length, uint16_t max_service_record_count);
 bt_status_t _sdp_gether_attr_in_record(struct sdp_control_t *sdp_chan, struct sdp_record_entry_t *record, const uint8_t *attr_id_list_ptr, uint16_t attr_id_list_bytes, bool store_record_handle);
 struct rfcomm_dlc *rfcomm_dlc_add_new(struct rfcomm_session *s, uint8 dlci, struct bt_service_port_t *port);
-struct rfcomm_registered_server_item_t *rfcomm_check_conn_req_acceptable(struct rfcomm_session *s, bt_socket_accept_t *accept);
+int8 rfcomm_dlc_connect_ind(struct rfcomm_session *s, uint8 dlci, struct rfcomm_dlc **d);
 void rfcomm_recv_data(struct rfcomm_session *s, uint8 dlci, int pf, struct pp_buff *ppb);
 struct rfcomm_dlc* rfcomm_client_create_new_dlc(struct rfcomm_session *s, struct rfcomm_open_request_t *req);
 
@@ -431,7 +429,6 @@ typedef uint32_t (*btif_avrcp_profile_save_ctxs_func_t)(const bt_bdaddr_t *remot
 typedef uint32_t (*btif_avrcp_profile_restore_ctxs_func_t)(const bt_bdaddr_t *bdaddr_p, uint8_t *buf, uint32_t buf_len);
 typedef bt_status_t (*btif_avrcp_force_disconnect_avrcp_profile_func_t)(uint8_t device_id,uint8_t reason);
 typedef void (*btif_dip_get_remote_info_func_t)(btif_remote_device_t *bt_dev);
-typedef bt_status_t (*btif_dip_query_for_service_func_t)(uint16_t conn_handle, btif_dip_client_t *client_t);
 typedef void (*_dip_callback_func_t)(struct dip_control_t *ctrl, struct dip_callback_param *param);
 typedef void (*btif_dip_clear_func_t)(const bt_bdaddr_t *remote);
 typedef int (*_dip_sdp_callback_func_t)(const bt_bdaddr_t *remote, bt_sdp_event_t event, bt_sdp_callback_param_t param);

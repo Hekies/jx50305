@@ -32,12 +32,6 @@
     #include "cmsis_os.h"
 #endif
 
-#ifdef SDMMC_DEBUG
-    #define HAL_SDMMC_TRACE(n, s, ...)   TRACE(n, s , ##__VA_ARGS__)
-#else
-    #define HAL_SDMMC_TRACE(...)
-#endif
-
 #ifdef SDMMC_ASSERT
     #define HAL_SDMMC_ASSERT(n, s, ...)  ASSERT(n, s , ##__VA_ARGS__)
 #else
@@ -794,7 +788,7 @@ struct mmc *find_mmc_device(int dev_num)
 
 static void mmc_do_preinit(struct mmc *mmc)
 {
-    HAL_SDMMC_TRACE(0, "%s:%d", __func__, __LINE__);
+    HAL_TRACE(0, "%s:%d", __func__, __LINE__);
     if (mmc->preinit) {
         mmc_start_init(mmc);
     }
@@ -938,8 +932,8 @@ int mmc_getwp(struct mmc *mmc)
 #ifdef SDMMC_DEBUG
 static void mmmc_trace_before_send(struct mmc *mmc, struct mmc_cmd *cmd)
 {
-    HAL_SDMMC_TRACE(0, "CMD_SEND:%d", cmd->cmdidx);
-    HAL_SDMMC_TRACE(0, "\t\tARG\t\t\t 0x%08x", cmd->cmdarg);
+    HAL_TRACE(0, "CMD_SEND:%d", cmd->cmdidx);
+    HAL_TRACE(0, "\t\tARG\t\t\t 0x%08x", cmd->cmdarg);
 }
 
 static void mmmc_trace_after_send(struct mmc *mmc, struct mmc_cmd *cmd, int ret)
@@ -948,47 +942,47 @@ static void mmmc_trace_after_send(struct mmc *mmc, struct mmc_cmd *cmd, int ret)
     uint8_t *ptr;
 
     if (ret) {
-        HAL_SDMMC_TRACE(0, "\t\tRET\t\t\t %d", ret);
+        HAL_TRACE(0, "\t\tRET\t\t\t %d", ret);
     } else {
         switch (cmd->resp_type) {
             case MMC_RSP_NONE:
-                HAL_SDMMC_TRACE(0, "\t\tMMC_RSP_NONE");
+                HAL_TRACE(0, "\t\tMMC_RSP_NONE");
                 break;
             case MMC_RSP_R1:
-                HAL_SDMMC_TRACE(0, "\t\tMMC_RSP_R1,5,6,7 \t 0x%08x ",
+                HAL_TRACE(0, "\t\tMMC_RSP_R1,5,6,7 \t 0x%08x ",
                                 cmd->response[0]);
                 break;
             case MMC_RSP_R1b:
-                HAL_SDMMC_TRACE(0, "\t\tMMC_RSP_R1b\t\t 0x%08x ",
+                HAL_TRACE(0, "\t\tMMC_RSP_R1b\t\t 0x%08x ",
                                 cmd->response[0]);
                 break;
             case MMC_RSP_R2:
-                HAL_SDMMC_TRACE(0, "\t\tMMC_RSP_R2\t\t 0x%08x ",
+                HAL_TRACE(0, "\t\tMMC_RSP_R2\t\t 0x%08x ",
                                 cmd->response[0]);
-                HAL_SDMMC_TRACE(0, "\t\t          \t\t 0x%08x ",
+                HAL_TRACE(0, "\t\t          \t\t 0x%08x ",
                                 cmd->response[1]);
-                HAL_SDMMC_TRACE(0, "\t\t          \t\t 0x%08x ",
+                HAL_TRACE(0, "\t\t          \t\t 0x%08x ",
                                 cmd->response[2]);
-                HAL_SDMMC_TRACE(0, "\t\t          \t\t 0x%08x ",
+                HAL_TRACE(0, "\t\t          \t\t 0x%08x ",
                                 cmd->response[3]);
-                HAL_SDMMC_TRACE(0, " ");
-                HAL_SDMMC_TRACE(0, "\t\t\t\t\tDUMPING DATA");
+                HAL_TRACE(0, " ");
+                HAL_TRACE(0, "\t\t\t\t\tDUMPING DATA");
                 for (i = 0; i < 4; i++) {
                     uint8_t j;
-                    HAL_SDMMC_TRACE(TR_ATTR_NO_LF, "\t\t\t\t\t%03d - ", i * 4);
+                    HAL_TRACE(TR_ATTR_NO_LF, "\t\t\t\t\t%03d - ", i * 4);
                     ptr = (uint8_t *)&cmd->response[i];
                     ptr += 3;
                     for (j = 0; j < 4; j++)
-                        HAL_SDMMC_TRACE(TR_ATTR_NO_LF | TR_ATTR_NO_TS | TR_ATTR_NO_ID, "%02X ", *ptr--);
-                    HAL_SDMMC_TRACE(TR_ATTR_NO_TS | TR_ATTR_NO_ID, " ");
+                        HAL_TRACE(TR_ATTR_NO_LF | TR_ATTR_NO_TS | TR_ATTR_NO_ID, "%02X ", *ptr--);
+                    HAL_TRACE(TR_ATTR_NO_TS | TR_ATTR_NO_ID, " ");
                 }
                 break;
             case MMC_RSP_R3:
-                HAL_SDMMC_TRACE(0, "\t\tMMC_RSP_R3,4\t\t 0x%08x ",
+                HAL_TRACE(0, "\t\tMMC_RSP_R3,4\t\t 0x%08x ",
                                 cmd->response[0]);
                 break;
             default:
-                HAL_SDMMC_TRACE(0, "\t\tERROR MMC rsp not supported");
+                HAL_TRACE(0, "\t\tERROR MMC rsp not supported");
                 break;
         }
     }
@@ -999,7 +993,7 @@ static void mmc_trace_state(struct mmc *mmc, struct mmc_cmd *cmd)
     uint32_t status;
 
     status = (cmd->response[0] & MMC_STATUS_CURR_STATE) >> 9;
-    HAL_SDMMC_TRACE(0, "CURR STATE:%d", status);
+    HAL_TRACE(0, "CURR STATE:%d", status);
 }
 
 static const char *mmc_mode_name(enum bus_mode mode)
@@ -1058,8 +1052,10 @@ static int mmc_select_mode(struct mmc *mmc, enum bus_mode mode)
     mmc->selected_mode = mode;
     mmc->tran_speed = mmc_mode2freq(mmc, mode);
     mmc->ddr_mode = mmc_is_mode_ddr(mode);
-    HAL_SDMMC_TRACE(0, "selecting mode %s (freq : %d MHz)", mmc_mode_name(mode),
+#ifdef SDMMC_DEBUG
+    HAL_TRACE(0, "selecting mode %s (freq : %d MHz)", mmc_mode_name(mode),
                     mmc->tran_speed / 1000000);
+#endif
     return HAL_SDMMC_ERR_NONE;
 }
 
@@ -1143,7 +1139,7 @@ static int mmc_poll_for_busy(struct mmc *mmc, int timeout_ms)
 
         if (status & MMC_STATUS_MASK) {
 #if !defined(CONFIG_SPL_BUILD) || defined(CONFIG_SPL_LIBCOMMON_SUPPORT)
-            HAL_SDMMC_TRACE(0, "Status Error: 0x%08x", status);
+            HAL_TRACE(0, "Status Error: 0x%08x", status);
 #endif
             return HAL_SDMMC_COMM_ERR;/* Communication error on send */
         }
@@ -1156,7 +1152,7 @@ static int mmc_poll_for_busy(struct mmc *mmc, int timeout_ms)
 
     if (timeout_ms <= 0) {
 #if !defined(CONFIG_SPL_BUILD) || defined(CONFIG_SPL_LIBCOMMON_SUPPORT)
-        HAL_SDMMC_TRACE(0, "Timeout waiting card ready");
+        HAL_TRACE(0, "Timeout waiting card ready");
 #endif
         return HAL_SDMMC_COMM_TIMEOUT;
     }
@@ -1281,7 +1277,7 @@ static int mmc_read_blocks(struct mmc *mmc, void *dst, lbaint_t start,
         cmd.resp_type = MMC_RSP_R1b;
         if (mmc_send_cmd(mmc, &cmd, NULL)) {
 #if !defined(CONFIG_SPL_BUILD) || defined(CONFIG_SPL_LIBCOMMON_SUPPORT)
-            HAL_SDMMC_TRACE(0, "mmc fail to send stop cmd");
+            HAL_TRACE(0, "mmc fail to send stop cmd");
 #endif
             return 0;
         }
@@ -1313,7 +1309,7 @@ static int blk_dselect_hwpart(uint32_t dev_num, uint32_t hwpart)
         return HAL_SDMMC_ERR_NONE;
 
     if (mmc->part_config == MMCPART_NOAVAILABLE) {
-        HAL_SDMMC_TRACE(0, "Card doesn't support part_switch");
+        HAL_TRACE(0, "Card doesn't support part_switch");
         return HAL_SDMMC_MEDIUM_TYPE_ERR;
     }
 
@@ -1357,14 +1353,14 @@ lbaint_t mmc_bread(struct blk_desc *block_dev, lbaint_t start, lbaint_t blkcnt,
 
     if ((start + blkcnt) > block_dev->lba) {
 #if !defined(CONFIG_SPL_BUILD) || defined(CONFIG_SPL_LIBCOMMON_SUPPORT)
-        HAL_SDMMC_TRACE(0, "MMC: block number 0x" LBAF " exceeds max(0x" LBAF ")",
+        HAL_TRACE(0, "MMC: block number 0x" LBAF " exceeds max(0x" LBAF ")",
                         start + blkcnt, block_dev->lba);
 #endif
         return 0;
     }
 
     if (mmc_set_blocklen(mmc, mmc->read_bl_len)) {
-        HAL_SDMMC_TRACE(0, "%s: Failed to set blocklen", __FUNCTION__);
+        HAL_TRACE(0, "%s: Failed to set blocklen", __FUNCTION__);
         return 0;
     }
 
@@ -1373,7 +1369,7 @@ lbaint_t mmc_bread(struct blk_desc *block_dev, lbaint_t start, lbaint_t blkcnt,
     do {
         cur = (blocks_todo > b_max) ? b_max : blocks_todo;
         if (mmc_read_blocks(mmc, dst, start, cur) != cur) {
-            HAL_SDMMC_TRACE(0, "%s: Failed to read blocks", __FUNCTION__);
+            HAL_TRACE(0, "%s: Failed to read blocks", __FUNCTION__);
             return 0;
         }
         blocks_todo -= cur;
@@ -1431,7 +1427,7 @@ static int mmc_erase_t(struct mmc *mmc, lbaint_t start, lbaint_t blkcnt)
     return HAL_SDMMC_ERR_NONE;
 
 err_out:
-    HAL_SDMMC_TRACE(0, "mmc erase failed");
+    HAL_TRACE(0, "mmc erase failed");
     return err;
 }
 
@@ -1466,7 +1462,7 @@ err_out:
     err = div_u64_rem(start, mmc->erase_grp_size, &start_rem);
     err = div_u64_rem(blkcnt, mmc->erase_grp_size, &blkcnt_rem);
     if (start_rem || blkcnt_rem)
-        HAL_SDMMC_TRACE(0, "\n\nCaution! Your devices Erase group is 0x%x\n"
+        HAL_TRACE(0, "\n\nCaution! Your devices Erase group is 0x%x\n"
                         "The erase range would be change to "
                         "0x" LBAF "~0x" LBAF "\n\n",
                         mmc->erase_grp_size, start & ~(mmc->erase_grp_size - 1),
@@ -1503,7 +1499,7 @@ static lbaint_t mmc_write_blocks(struct mmc *mmc, lbaint_t start,
     uint32_t timeout_ms = 1000;
 
     if ((start + blkcnt) > mmc_get_blk_desc(mmc)->lba) {
-        HAL_SDMMC_TRACE(0, "MMC: block number 0x" LBAF " exceeds max(0x" LBAF ")",
+        HAL_TRACE(0, "MMC: block number 0x" LBAF " exceeds max(0x" LBAF ")",
                         start + blkcnt, mmc_get_blk_desc(mmc)->lba);
         return 0;
     }
@@ -1528,7 +1524,7 @@ static lbaint_t mmc_write_blocks(struct mmc *mmc, lbaint_t start,
     data.flags = MMC_DATA_WRITE;
 
     if (mmc_send_cmd(mmc, &cmd, &data)) {
-        HAL_SDMMC_TRACE(0, "mmc write failed");
+        HAL_TRACE(0, "mmc write failed");
         return 0;
     }
 
@@ -1540,7 +1536,7 @@ static lbaint_t mmc_write_blocks(struct mmc *mmc, lbaint_t start,
         cmd.cmdarg = 0;
         cmd.resp_type = MMC_RSP_R1b;
         if (mmc_send_cmd(mmc, &cmd, NULL)) {
-            HAL_SDMMC_TRACE(0, "mmc fail to send stop cmd");
+            HAL_TRACE(0, "mmc fail to send stop cmd");
             return 0;
         }
     }
@@ -1921,7 +1917,7 @@ static int __mmc_switch(struct mmc *mmc, uint8_t set, uint8_t index, uint8_t val
         ret = mmc_send_status(mmc, &status);
 
         if (!ret && (status & MMC_STATUS_SWITCH_ERROR)) {
-            HAL_SDMMC_TRACE(0, "switch failed %d/%d/0x%x !", set, index, value);
+            HAL_TRACE(0, "switch failed %d/%d/0x%x !", set, index, value);
             return HAL_SDMMC_IO_ERR;
         }
         if (!ret && (status & MMC_STATUS_RDY_FOR_DATA) &&
@@ -2028,7 +2024,7 @@ static int mmc_get_capabilities(struct mmc *mmc)
         return HAL_SDMMC_ERR_NONE;
 
     if (!ext_csd) {
-        HAL_SDMMC_TRACE(0, "No ext_csd found!"); /* this should enver happen */
+        HAL_TRACE(0, "No ext_csd found!"); /* this should enver happen */
         return HAL_SDMMC_OP_NOT_SUPPORTED;
     }
 
@@ -2140,17 +2136,17 @@ int mmc_hwpart_config(struct mmc *mmc,
         return HAL_SDMMC_INVALID_PARAMETER;
 
     if (IS_SD(mmc) || (mmc->version < MMC_VERSION_4_41)) {
-        HAL_SDMMC_TRACE(0, "eMMC >= 4.4 required for enhanced user data area");
+        HAL_TRACE(0, "eMMC >= 4.4 required for enhanced user data area");
         return HAL_SDMMC_MEDIUM_TYPE_ERR;
     }
 
     if (!(mmc->part_support & PART_SUPPORT)) {
-        HAL_SDMMC_TRACE(0, "Card does not support partitioning");
+        HAL_TRACE(0, "Card does not support partitioning");
         return HAL_SDMMC_MEDIUM_TYPE_ERR;
     }
 
     if (!mmc->hc_wp_grp_size) {
-        HAL_SDMMC_TRACE(0, "Card does not define HC WP group size");
+        HAL_TRACE(0, "Card does not define HC WP group size");
         return HAL_SDMMC_MEDIUM_TYPE_ERR;
     }
 
@@ -2158,7 +2154,7 @@ int mmc_hwpart_config(struct mmc *mmc,
     if (conf->user.enh_size) {
         if (conf->user.enh_size % mmc->hc_wp_grp_size ||
             conf->user.enh_start % mmc->hc_wp_grp_size) {
-            HAL_SDMMC_TRACE(0, "User data enhanced area not HC WP group size aligned");
+            HAL_TRACE(0, "User data enhanced area not HC WP group size aligned");
             return HAL_SDMMC_INVALID_PARAMETER;
         }
         part_attrs |= EXT_CSD_ENH_USR;
@@ -2176,7 +2172,7 @@ int mmc_hwpart_config(struct mmc *mmc,
 
     for (pidx = 0; pidx < 4; pidx++) {
         if (conf->gp_part[pidx].size % mmc->hc_wp_grp_size) {
-            HAL_SDMMC_TRACE(0, "GP%i partition not HC WP group size "
+            HAL_TRACE(0, "GP%i partition not HC WP group size "
                             "aligned", pidx + 1);
             return HAL_SDMMC_INVALID_PARAMETER;
         }
@@ -2188,7 +2184,7 @@ int mmc_hwpart_config(struct mmc *mmc,
     }
 
     if (part_attrs && !(mmc->part_support & ENHNCD_SUPPORT)) {
-        HAL_SDMMC_TRACE(0, "Card does not support enhanced attribute");
+        HAL_TRACE(0, "Card does not support enhanced attribute");
         return HAL_SDMMC_MEDIUM_TYPE_ERR;
     }
 
@@ -2201,7 +2197,7 @@ int mmc_hwpart_config(struct mmc *mmc,
         (ext_csd[EXT_CSD_MAX_ENH_SIZE_MULT + 1] << 8) +
         ext_csd[EXT_CSD_MAX_ENH_SIZE_MULT];
     if (tot_enh_size_mult > max_enh_size_mult) {
-        HAL_SDMMC_TRACE(0, "Total enhanced size exceeds maximum (%u > %u)",
+        HAL_TRACE(0, "Total enhanced size exceeds maximum (%u > %u)",
                         tot_enh_size_mult, max_enh_size_mult);
         return HAL_SDMMC_MEDIUM_TYPE_ERR;
     }
@@ -2228,14 +2224,14 @@ int mmc_hwpart_config(struct mmc *mmc,
 
     if (wr_rel_set != ext_csd[EXT_CSD_WR_REL_SET] &&
         !(ext_csd[EXT_CSD_WR_REL_PARAM] & EXT_CSD_HS_CTRL_REL)) {
-        HAL_SDMMC_TRACE(0, "Card does not support host controlled partition write "
+        HAL_TRACE(0, "Card does not support host controlled partition write "
                         "reliability settings");
         return HAL_SDMMC_MEDIUM_TYPE_ERR;
     }
 
     if (ext_csd[EXT_CSD_PARTITION_SETTING] &
         EXT_CSD_PARTITION_SETTING_COMPLETED) {
-        HAL_SDMMC_TRACE(0, "Card already partitioned");
+        HAL_TRACE(0, "Card already partitioned");
         return HAL_SDMMC_OP_NOT_PERMITTED;
     }
 
@@ -2625,7 +2621,7 @@ static int sd_read_ssr(struct mmc *mmc)
             mmc->ssr.erase_offset = eo * 1000;
         }
     } else {
-        HAL_SDMMC_TRACE(0, "Invalid Allocation Unit Size.");
+        HAL_TRACE(0, "Invalid Allocation Unit Size.");
     }
 
     return HAL_SDMMC_ERR_NONE;
@@ -2671,7 +2667,7 @@ static int bus_width(uint32_t cap)
         return 4;
     if (cap == MMC_MODE_1BIT)
         return 1;
-    HAL_SDMMC_TRACE(0, "invalid bus witdh capability 0x%x", cap);
+    HAL_TRACE(0, "invalid bus witdh capability 0x%x", cap);
     return 0;
 }
 
@@ -2716,7 +2712,7 @@ static int mmc_set_clock(struct mmc *mmc, uint32_t clock, bool disable)
 
     mmc->clock = clock;
     mmc->clk_disable = disable;
-    HAL_SDMMC_TRACE(0, "%s, clock is %s (%dHz)", __FUNCTION__, disable ? "disabled" : "enabled", clock);
+    HAL_TRACE(0, "%s, clock is %s (%dHz)", __FUNCTION__, disable ? "disabled" : "enabled", clock);
 
     return mmc_set_ios(mmc);
 }
@@ -2724,7 +2720,7 @@ static int mmc_set_clock(struct mmc *mmc, uint32_t clock, bool disable)
 static int mmc_set_bus_width(struct mmc *mmc, uint32_t width)
 {
     mmc->bus_width = width;
-    HAL_SDMMC_TRACE(0, "%s, width is %d", __FUNCTION__, width);
+    HAL_TRACE(0, "%s, width is %d", __FUNCTION__, width);
 
     return mmc_set_ios(mmc);
 }
@@ -2734,20 +2730,20 @@ static void mmc_dump_capabilities(const char *text, uint32_t caps)
 {
     enum bus_mode mode;
 
-    HAL_SDMMC_TRACE(0, "  ");
-    HAL_SDMMC_TRACE(TR_ATTR_NO_LF, "%s: widths [", text);
+    HAL_TRACE(0, "  ");
+    HAL_TRACE(TR_ATTR_NO_LF, "%s: widths [", text);
     if (caps & MMC_MODE_8BIT)
-        HAL_SDMMC_TRACE(TR_ATTR_NO_LF | TR_ATTR_NO_TS | TR_ATTR_NO_ID, "8, ");
+        HAL_TRACE(TR_ATTR_NO_LF | TR_ATTR_NO_TS | TR_ATTR_NO_ID, "8, ");
     if (caps & MMC_MODE_4BIT)
-        HAL_SDMMC_TRACE(TR_ATTR_NO_LF | TR_ATTR_NO_TS | TR_ATTR_NO_ID, "4, ");
+        HAL_TRACE(TR_ATTR_NO_LF | TR_ATTR_NO_TS | TR_ATTR_NO_ID, "4, ");
     if (caps & MMC_MODE_1BIT)
-        HAL_SDMMC_TRACE(TR_ATTR_NO_LF | TR_ATTR_NO_TS | TR_ATTR_NO_ID, "1, ");
-    HAL_SDMMC_TRACE(TR_ATTR_NO_TS | TR_ATTR_NO_ID, "]");
-    HAL_SDMMC_TRACE(0, "modes [");
+        HAL_TRACE(TR_ATTR_NO_LF | TR_ATTR_NO_TS | TR_ATTR_NO_ID, "1, ");
+    HAL_TRACE(TR_ATTR_NO_TS | TR_ATTR_NO_ID, "]");
+    HAL_TRACE(0, "modes [");
     for (mode = MMC_LEGACY; mode < MMC_MODES_END; mode++)
         if (MMC_CAP(mode) & caps)
-            HAL_SDMMC_TRACE(0, "        %s, ", mmc_mode_name(mode));
-    HAL_SDMMC_TRACE(0, "      ]");
+            HAL_TRACE(0, "        %s, ", mmc_mode_name(mode));
+    HAL_TRACE(0, "      ]");
 }
 #endif
 
@@ -2777,11 +2773,11 @@ static int mmc_set_signal_voltage(struct mmc *mmc, uint32_t signal_voltage)
         return HAL_SDMMC_ERR_NONE;
 
     mmc->signal_voltage = signal_voltage;
-    HAL_SDMMC_TRACE(0, "%s, signal_voltage is %d", __FUNCTION__, signal_voltage);
+    HAL_TRACE(0, "%s, signal_voltage is %d", __FUNCTION__, signal_voltage);
 
     err = mmc_set_ios(mmc);
     if (err)
-        HAL_SDMMC_TRACE(0, "unable to set voltage (err %d)", err);
+        HAL_TRACE(0, "unable to set voltage (err %d)", err);
 
     return err;
 }
@@ -2869,7 +2865,7 @@ static int sd_select_mode_and_width(struct mmc *mmc, uint32_t card_caps)
 #ifdef MMC_WRITE
         err = sd_read_ssr(mmc);
         if (err)
-            HAL_SDMMC_TRACE(0, "unable to read ssr");
+            HAL_TRACE(0, "unable to read ssr");
 #endif
         return HAL_SDMMC_ERR_NONE;
     }
@@ -2885,11 +2881,12 @@ static int sd_select_mode_and_width(struct mmc *mmc, uint32_t card_caps)
 
         for (w = widths; w < widths + ARRAY_SIZE(widths); w++) {
             if (*w & caps & mwt->widths) {
-                HAL_SDMMC_TRACE(0, "trying mode %s width %d (at %d MHz)",
+#ifdef SDMMC_DEBUG
+                HAL_TRACE(0, "trying mode %s width %d (at %d MHz)",
                                 mmc_mode_name(mwt->mode),
                                 bus_width(*w),
                                 mmc_mode2freq(mmc, mwt->mode) / 1000000);
-
+#endif
                 /* configure the bus width (card + host) */
                 err = sd_select_bus_width(mmc, bus_width(*w));
                 if (err)
@@ -2912,7 +2909,7 @@ static int sd_select_mode_and_width(struct mmc *mmc, uint32_t card_caps)
                     err = mmc_execute_tuning(mmc,
                                              mwt->tuning);
                     if (err) {
-                        HAL_SDMMC_TRACE(0, "tuning failed");
+                        HAL_TRACE(0, "tuning failed");
                         goto error;
                     }
                 }
@@ -2921,7 +2918,7 @@ static int sd_select_mode_and_width(struct mmc *mmc, uint32_t card_caps)
 #ifdef MMC_WRITE
                 err = sd_read_ssr(mmc);
                 if (err)
-                    HAL_SDMMC_TRACE(0, "unable to read ssr");
+                    HAL_TRACE(0, "unable to read ssr");
 #endif
                 if (!err)
                     return HAL_SDMMC_ERR_NONE;
@@ -2934,7 +2931,7 @@ error:
         }
     }
 
-    HAL_SDMMC_TRACE(0, "unable to select a mode");
+    HAL_TRACE(0, "unable to select a mode");
     return HAL_SDMMC_OP_NOT_SUPPORTED;
 }
 
@@ -3007,7 +3004,7 @@ static int mmc_set_lowest_voltage(struct mmc *mmc, enum bus_mode mode,
 {
     uint32_t card_mask = 0;
 
-    HAL_SDMMC_TRACE(0, "%s:%d, bus_mode:%d, mask:0x%X", __func__, __LINE__, (uint32_t)mode, allowed_mask);
+    HAL_TRACE(0, "%s:%d, bus_mode:%d, mask:0x%X", __func__, __LINE__, (uint32_t)mode, allowed_mask);
     switch (mode) {
         case MMC_HS_400_ES:
         case MMC_HS_400:
@@ -3035,7 +3032,7 @@ static int mmc_set_lowest_voltage(struct mmc *mmc, enum bus_mode mode,
         enum mmc_voltage best_match;
 
         best_match = 1 << (generic_ffs(card_mask & allowed_mask) - 1);
-        HAL_SDMMC_TRACE(0, "best match:0x%X", best_match);
+        HAL_TRACE(0, "best match:0x%X", best_match);
         if (!mmc_set_signal_voltage(mmc,  best_match))
             return HAL_SDMMC_ERR_NONE;
 
@@ -3128,7 +3125,7 @@ static int mmc_select_hs400(struct mmc *mmc)
     err = mmc_execute_tuning(mmc, MMC_CMD_SEND_TUNING_BLOCK_HS200);
     mmc->hs400_tuning = 0;
     if (err) {
-        HAL_SDMMC_TRACE(0, "tuning failed");
+        HAL_TRACE(0, "tuning failed");
         return err;
     }
 
@@ -3181,7 +3178,7 @@ static int mmc_select_hs400es(struct mmc *mmc)
                      EXT_CSD_BUS_WIDTH_8 | EXT_CSD_DDR_FLAG |
                      EXT_CSD_BUS_WIDTH_STROBE);
     if (err) {
-        HAL_SDMMC_TRACE(0, "switch to bus width for hs400 failed");
+        HAL_TRACE(0, "switch to bus width for hs400 failed");
         return err;
     }
     /* TODO: driver strength */
@@ -3235,7 +3232,7 @@ static int mmc_select_mode_and_width(struct mmc *mmc, uint32_t card_caps)
         return HAL_SDMMC_ERR_NONE;
 
     if (!mmc->ext_csd) {
-        HAL_SDMMC_TRACE(0, "No ext_csd found!"); /* this should enver happen */
+        HAL_TRACE(0, "No ext_csd found!"); /* this should enver happen */
         return HAL_SDMMC_OP_NOT_SUPPORTED;
     }
 
@@ -3259,10 +3256,12 @@ static int mmc_select_mode_and_width(struct mmc *mmc, uint32_t card_caps)
         for_each_supported_width(card_caps & mwt->widths,
                                  mmc_is_mode_ddr(mwt->mode), ecbw) {
             enum mmc_voltage old_voltage;
-            HAL_SDMMC_TRACE(0, "trying mode %s width %d (at %d MHz)",
+#ifdef SDMMC_DEBUG
+            HAL_TRACE(0, "trying mode %s width %d (at %d MHz)",
                             mmc_mode_name(mwt->mode),
                             bus_width(ecbw->cap),
                             mmc_mode2freq(mmc, mwt->mode) / 1000000);
+#endif
             old_voltage = mmc->signal_voltage;
             err = mmc_set_lowest_voltage(mmc, mwt->mode,
                                          MMC_ALL_SIGNAL_VOLTAGE);
@@ -3280,13 +3279,13 @@ static int mmc_select_mode_and_width(struct mmc *mmc, uint32_t card_caps)
             if (mwt->mode == MMC_HS_400) {
                 err = mmc_select_hs400(mmc);
                 if (err) {
-                    HAL_SDMMC_TRACE(0, "Select HS400 failed %d", err);
+                    HAL_TRACE(0, "Select HS400 failed %d", err);
                     goto error;
                 }
             } else if (mwt->mode == MMC_HS_400_ES) {
                 err = mmc_select_hs400es(mmc);
                 if (err) {
-                    HAL_SDMMC_TRACE(0, "Select HS400ES failed %d",
+                    HAL_TRACE(0, "Select HS400ES failed %d",
                                     err);
                     goto error;
                 }
@@ -3320,7 +3319,7 @@ static int mmc_select_mode_and_width(struct mmc *mmc, uint32_t card_caps)
                     err = mmc_execute_tuning(mmc,
                                              mwt->tuning);
                     if (err) {
-                        HAL_SDMMC_TRACE(0, "tuning failed : %d", err);
+                        HAL_TRACE(0, "tuning failed : %d", err);
                         goto error;
                     }
                 }
@@ -3341,7 +3340,7 @@ error:
         }
     }
 
-    HAL_SDMMC_TRACE(0, "unable to select a mode : %d", err);
+    HAL_TRACE(0, "unable to select a mode : %d", err);
 
     return HAL_SDMMC_OP_NOT_SUPPORTED;
 }
@@ -3678,7 +3677,7 @@ static int mmc_startup(struct mmc *mmc)
         cmd.cmdarg = (mmc->dsr & 0xffff) << 16;
         cmd.resp_type = MMC_RSP_NONE;
         if (mmc_send_cmd(mmc, &cmd, NULL))
-            HAL_SDMMC_TRACE(0, "MMC: SET_DSR failed");
+            HAL_TRACE(0, "MMC: SET_DSR failed");
     }
 
     /* Select the card, and put it into Transfer Mode */
@@ -3803,12 +3802,12 @@ static int mmc_power_init(struct mmc *mmc)
     ret = device_get_supply_regulator(mmc->dev, "vmmc-supply",
                                       &mmc->vmmc_supply);
     if (ret)
-        HAL_SDMMC_TRACE(0, "%s: No vmmc supply", mmc->dev->name);
+        HAL_TRACE(0, "%s: No vmmc supply", mmc->dev->name);
 
     ret = device_get_supply_regulator(mmc->dev, "vqmmc-supply",
                                       &mmc->vqmmc_supply);
     if (ret)
-        HAL_SDMMC_TRACE(0, "%s: No vqmmc supply", mmc->dev->name);
+        HAL_TRACE(0, "%s: No vqmmc supply", mmc->dev->name);
 #endif
 #else /* !CONFIG_DM_MMC */
     /*
@@ -3829,7 +3828,7 @@ static void mmc_set_initial_state(struct mmc *mmc)
     if (err != 0)
         err = mmc_set_signal_voltage(mmc, MMC_SIGNAL_VOLTAGE_180);
     if (err != 0)
-        HAL_SDMMC_TRACE(0, "mmc: failed to set signal voltage");
+        HAL_TRACE(0, "mmc: failed to set signal voltage");
 
     mmc_select_mode(mmc, MMC_LEGACY);
     mmc_set_bus_width(mmc, 1);
@@ -3843,7 +3842,7 @@ static int mmc_power_on(struct mmc *mmc)
         int ret = regulator_set_enable(mmc->vmmc_supply, true);
 
         if (ret && ret != -EACCES) {
-            HAL_SDMMC_TRACE(0, "Error enabling VMMC supply : %d", ret);
+            HAL_TRACE(0, "Error enabling VMMC supply : %d", ret);
             return ret;
         }
     }
@@ -3859,7 +3858,7 @@ static int mmc_power_off(struct mmc *mmc)
         int ret = regulator_set_enable(mmc->vmmc_supply, false);
 
         if (ret && ret != -EACCES) {
-            HAL_SDMMC_TRACE(0, "Error disabling VMMC supply : %d", ret);
+            HAL_TRACE(0, "Error disabling VMMC supply : %d", ret);
             return ret;
         }
     }
@@ -3893,7 +3892,7 @@ static int mmc_get_op_cond(struct mmc *mmc, bool quiet)
     bool uhs_en = supports_uhs(mmc->cfg->host_caps);
     int err;
 
-    HAL_SDMMC_TRACE(0, "%s:%d, quiet:%d", __func__, __LINE__, quiet);
+    HAL_TRACE(0, "%s:%d, quiet:%d", __func__, __LINE__, quiet);
     if (mmc->has_init)
         return HAL_SDMMC_ERR_NONE;
 
@@ -3914,7 +3913,7 @@ static int mmc_get_op_cond(struct mmc *mmc, bool quiet)
          * to use the UHS modes, because we wouldn't be able to
          * recover from an error during the UHS initialization.
          */
-        HAL_SDMMC_TRACE(0, "Unable to do a full power cycle. Disabling the UHS modes for safety");
+        HAL_TRACE(0, "Unable to do a full power cycle. Disabling the UHS modes for safety");
         uhs_en = false;
         mmc->host_caps &= ~UHS_CAPS;
         err = mmc_power_on(mmc);
@@ -3966,7 +3965,7 @@ retry:
         if (err) {
 #if !defined(CONFIG_SPL_BUILD) || defined(CONFIG_SPL_LIBCOMMON_SUPPORT)
             if (!quiet)
-                HAL_SDMMC_TRACE(0, "Card did not respond to voltage select! : %d", err);
+                HAL_TRACE(0, "Card did not respond to voltage select! : %d", err);
 #endif
             return HAL_SDMMC_OP_NOT_SUPPORTED_EP;
         }
@@ -3980,7 +3979,7 @@ static int mmc_start_init(struct mmc *mmc)
     bool no_card;
     int err = 0;
 
-    HAL_SDMMC_TRACE(0, "%s:%d", __func__, __LINE__);
+    HAL_TRACE(0, "%s:%d", __func__, __LINE__);
     /*
      * all hosts are capable of 1 bit bus-width and able to use the legacy
      * timings.
@@ -3999,7 +3998,7 @@ static int mmc_start_init(struct mmc *mmc)
             mmc->host_caps |= (MMC_CAP(mmc->user_speed_mode)
                                | MMC_CAP(MMC_LEGACY) | MMC_MODE_1BIT);
         } else {
-            HAL_SDMMC_TRACE(0, "bus_mode requested is not supported");
+            HAL_TRACE(0, "bus_mode requested is not supported");
             return HAL_SDMMC_INVALID_PARAMETER;
         }
     }
@@ -4020,7 +4019,7 @@ static int mmc_start_init(struct mmc *mmc)
     if (no_card) {
         mmc->has_init = 0;
 #if !defined(CONFIG_SPL_BUILD) || defined(CONFIG_SPL_LIBCOMMON_SUPPORT)
-        HAL_SDMMC_TRACE(0, "MMC: no card present");
+        HAL_TRACE(0, "MMC: no card present");
 #endif
         return HAL_SDMMC_NO_MEDIUM_FOUND;
     }
@@ -4067,7 +4066,7 @@ static int mmc_init(struct mmc *mmc)
     if (!err)
         err = mmc_complete_init(mmc);
     if (err)
-        HAL_SDMMC_TRACE(0, "%s: %d, time %ums", __FUNCTION__, err, TICKS_TO_MS(hal_sys_timer_get() - start));
+        HAL_TRACE(0, "%s: %d, time %ums", __FUNCTION__, err, TICKS_TO_MS(hal_sys_timer_get() - start));
 
     return err;
 }
@@ -4133,7 +4132,7 @@ static int mmc_probe(struct bd_info *bis)
     uclass_foreach_dev(dev, uc) {
         ret = device_probe(dev);
         if (ret)
-            HAL_SDMMC_TRACE(0, "%s - probe failed: %d", dev->name, ret);
+            HAL_TRACE(0, "%s - probe failed: %d", dev->name, ret);
     }
 
     return HAL_SDMMC_ERR_NONE;
@@ -4148,7 +4147,7 @@ static int mmc_probe(struct mmc *mmc)
 static int mmc_initialize(struct mmc *mmc)
 {
     int ret = 0;
-    HAL_SDMMC_TRACE(0, "%s:%d", __func__, __LINE__);
+    HAL_TRACE(0, "%s:%d", __func__, __LINE__);
 
 #ifndef BLK
 #ifndef MMC_TINY
@@ -4200,27 +4199,27 @@ int mmc_set_bkops_enable(struct mmc *mmc)
 
     err = mmc_send_ext_csd(mmc, ext_csd);
     if (err) {
-        HAL_SDMMC_TRACE(0, "Could not get ext_csd register values");
+        HAL_TRACE(0, "Could not get ext_csd register values");
         return err;
     }
 
     if (!(ext_csd[EXT_CSD_BKOPS_SUPPORT] & 0x1)) {
-        HAL_SDMMC_TRACE(0, "Background operations not supported on device");
+        HAL_TRACE(0, "Background operations not supported on device");
         return HAL_SDMMC_MEDIUM_TYPE_ERR;
     }
 
     if (ext_csd[EXT_CSD_BKOPS_EN] & 0x1) {
-        HAL_SDMMC_TRACE(0, "Background operations already enabled");
+        HAL_TRACE(0, "Background operations already enabled");
         return HAL_SDMMC_ERR_NONE;
     }
 
     err = mmc_switch(mmc, EXT_CSD_CMD_SET_NORMAL, EXT_CSD_BKOPS_EN, 1);
     if (err) {
-        HAL_SDMMC_TRACE(0, "Failed to enable manual background operations");
+        HAL_TRACE(0, "Failed to enable manual background operations");
         return err;
     }
 
-    HAL_SDMMC_TRACE(0, "Enabled manual background operations");
+    HAL_TRACE(0, "Enabled manual background operations");
 
     return HAL_SDMMC_ERR_NONE;
 }
@@ -4409,10 +4408,10 @@ static void sdmmc_base_dma_tx_handler(enum HAL_SDMMC_ID_T id, uint8_t chan, uint
     struct sdmmc_ip_host *host = &sdmmc_host[id];
 
     ip_raw_int_status = sdmmc_ip_readl(host, SDMMCIP_REG_RINTSTS);
-    HAL_SDMMC_TRACE(3, "%s:%d, tx ip_raw_int_status 0x%x", __FUNCTION__, __LINE__, (uint32_t)ip_raw_int_status);
-    HAL_SDMMC_TRACE(4, "---tx dma handler,chan:%d,remain:%d,error:%d,lli:0x%X", chan, remain_tsize, error, (uint32_t)lli);
+    HAL_TRACE(3, "%s:%d, tx ip_raw_int_status 0x%x", __FUNCTION__, __LINE__, (uint32_t)ip_raw_int_status);
+    HAL_TRACE(4, "---tx dma handler,chan:%d,remain:%d,error:%d,lli:0x%X", chan, remain_tsize, error, (uint32_t)lli);
     if (ip_raw_int_status & (SDMMCIP_REG_DATA_ERR | SDMMCIP_REG_DATA_TOUT)) {
-        HAL_SDMMC_TRACE(3, "%s:%d, sdmmcip0 tx dma error 0x%x", __FUNCTION__, __LINE__, (uint32_t)ip_raw_int_status);
+        HAL_TRACE(3, "%s:%d, sdmmcip0 tx dma error 0x%x", __FUNCTION__, __LINE__, (uint32_t)ip_raw_int_status);
     }
 
     sdmmc_ip_reset_dma(host);
@@ -4425,10 +4424,10 @@ static void sdmmc_base_dma_rx_handler(enum HAL_SDMMC_ID_T id, uint8_t chan, uint
     struct sdmmc_ip_host *host = &sdmmc_host[id];
 
     ip_raw_int_status = sdmmc_ip_readl(host, SDMMCIP_REG_RINTSTS);
-    HAL_SDMMC_TRACE(3, "%s:%d, ip_raw_int_status 0x%x", __FUNCTION__, __LINE__, (uint32_t)ip_raw_int_status);
-    HAL_SDMMC_TRACE(4, "---rx dma handler,chan:%d,remain:%d,error:%d,lli:0x%X", chan, remain_rsize, error, (uint32_t)lli);
+    HAL_TRACE(3, "%s:%d, ip_raw_int_status 0x%x", __FUNCTION__, __LINE__, (uint32_t)ip_raw_int_status);
+    HAL_TRACE(4, "---rx dma handler,chan:%d,remain:%d,error:%d,lli:0x%X", chan, remain_rsize, error, (uint32_t)lli);
     if (ip_raw_int_status & (SDMMCIP_REG_DATA_ERR | SDMMCIP_REG_DATA_TOUT)) {
-        HAL_SDMMC_TRACE(3, "%s:%d, sdmmcip0 rx dma error 0x%x", __FUNCTION__, __LINE__, (uint32_t)ip_raw_int_status);
+        HAL_TRACE(3, "%s:%d, sdmmcip0 rx dma error 0x%x", __FUNCTION__, __LINE__, (uint32_t)ip_raw_int_status);
     }
 
     sdmmc_ip_reset_dma(host);
@@ -4518,17 +4517,17 @@ static int sdmmc_ip_prepare_data(struct sdmmc_ip_host *host, struct mmc_data *da
         dma_cfg.ch = hal_gpdma_get_chan(dma_cfg.src_periph, HAL_DMA_HIGH_PRIO);
         real_src_width = dma_cfg.src_width ? dma_cfg.src_width * 2 : 1;
 
-        HAL_SDMMC_TRACE(0, "  ");
-        HAL_SDMMC_TRACE(0, "---sdmmc host use dma read");
-        HAL_SDMMC_TRACE(1, "---dma read len      :%d", real_size);
-        HAL_SDMMC_TRACE(1, "---dma_cfg.dst       :0x%x", dma_cfg.dst);
-        HAL_SDMMC_TRACE(1, "---dma_cfg.dst_width :%d", dma_cfg.dst_width ? dma_cfg.dst_width * 2 : 1);
-        HAL_SDMMC_TRACE(1, "---dma_cfg.src_width :%d", real_src_width);
-        HAL_SDMMC_TRACE(1, "---dma_cfg.dst_bsize :%d", dma_cfg.dst_bsize ? (2 * (2 << dma_cfg.dst_bsize)) : 1);
-        HAL_SDMMC_TRACE(1, "---dma_cfg.src_bsize :%d", dma_cfg.src_bsize ? (2 * (2 << dma_cfg.src_bsize)) : 1);
-        HAL_SDMMC_TRACE(1, "---dma_cfg.src_periph:%d", dma_cfg.src_periph);
-        HAL_SDMMC_TRACE(1, "---dma_cfg.ch        :%d", dma_cfg.ch);
-        //HAL_SDMMC_TRACE(TR_ATTR_NO_TS | TR_ATTR_NO_ID, "  ");
+        HAL_TRACE(0, "  ");
+        HAL_TRACE(0, "---sdmmc host use dma read");
+        HAL_TRACE(1, "---dma read len      :%d", real_size);
+        HAL_TRACE(1, "---dma_cfg.dst       :0x%x", dma_cfg.dst);
+        HAL_TRACE(1, "---dma_cfg.dst_width :%d", dma_cfg.dst_width ? dma_cfg.dst_width * 2 : 1);
+        HAL_TRACE(1, "---dma_cfg.src_width :%d", real_src_width);
+        HAL_TRACE(1, "---dma_cfg.dst_bsize :%d", dma_cfg.dst_bsize ? (2 * (2 << dma_cfg.dst_bsize)) : 1);
+        HAL_TRACE(1, "---dma_cfg.src_bsize :%d", dma_cfg.src_bsize ? (2 * (2 << dma_cfg.src_bsize)) : 1);
+        HAL_TRACE(1, "---dma_cfg.src_periph:%d", dma_cfg.src_periph);
+        HAL_TRACE(1, "---dma_cfg.ch        :%d", dma_cfg.ch);
+        //HAL_TRACE(TR_ATTR_NO_TS | TR_ATTR_NO_ID, "  ");
 
         remain_transfer_size = real_size / 4;
         if (remain_transfer_size > SDMMC_DMA_TSIZE_MAX) {
@@ -4540,7 +4539,7 @@ static int sdmmc_ip_prepare_data(struct sdmmc_ip_host *host, struct mmc_data *da
         } else {
             link_cnt = 1;
         }
-        //HAL_SDMMC_TRACE(TR_ATTR_NO_TS | TR_ATTR_NO_ID, "---link_cnt          :%d", link_cnt);
+        //HAL_TRACE(TR_ATTR_NO_TS | TR_ATTR_NO_ID, "---link_cnt          :%d", link_cnt);
 
         //Generate dma link configuration
         for (i = 0; i < link_cnt; i++) {
@@ -4559,12 +4558,12 @@ static int sdmmc_ip_prepare_data(struct sdmmc_ip_host *host, struct mmc_data *da
             }
             HAL_SDMMC_ASSERT(dret == HAL_DMA_OK, "%s:%d,sdmmc dma: Failed to init rx desc %d", __FUNCTION__, __LINE__, i);
 
-            //HAL_SDMMC_TRACE(TR_ATTR_NO_TS | TR_ATTR_NO_ID, "---dma_cfg.dst       :0x%x", dma_cfg.dst);
-            //HAL_SDMMC_TRACE(TR_ATTR_NO_TS | TR_ATTR_NO_ID, "---dma_cfg.src_tsize :%d", dma_cfg.src_tsize);
-            //HAL_SDMMC_TRACE(TR_ATTR_NO_TS | TR_ATTR_NO_ID, "sdmmc_dma_desc[%d][%d].src/dst/lli/ctrl=0x%08X 0x%08X 0x%08X 0x%08X@0x%08X", id, i,
+            //HAL_TRACE(TR_ATTR_NO_TS | TR_ATTR_NO_ID, "---dma_cfg.dst       :0x%x", dma_cfg.dst);
+            //HAL_TRACE(TR_ATTR_NO_TS | TR_ATTR_NO_ID, "---dma_cfg.src_tsize :%d", dma_cfg.src_tsize);
+            //HAL_TRACE(TR_ATTR_NO_TS | TR_ATTR_NO_ID, "sdmmc_dma_desc[%d][%d].src/dst/lli/ctrl=0x%08X 0x%08X 0x%08X 0x%08X@0x%08X", id, i,
             //                    sdmmc_dma_desc[id][i].src, sdmmc_dma_desc[id][i].dst, sdmmc_dma_desc[id][i].lli, sdmmc_dma_desc[id][i].ctrl, (uint32_t)&sdmmc_dma_desc[id][i]);
         }
-        //HAL_SDMMC_TRACE(TR_ATTR_NO_TS | TR_ATTR_NO_ID, "  ");
+        //HAL_TRACE(TR_ATTR_NO_TS | TR_ATTR_NO_ID, "  ");
     } else {
         dma_cfg.dst = 0; // useless
         dma_cfg.dst_bsize = HAL_DMA_BSIZE_1;
@@ -4596,17 +4595,17 @@ static int sdmmc_ip_prepare_data(struct sdmmc_ip_host *host, struct mmc_data *da
         dma_cfg.ch = hal_gpdma_get_chan(dma_cfg.dst_periph, HAL_DMA_HIGH_PRIO);
         real_src_width = dma_cfg.src_width ? dma_cfg.src_width * 2 : 1;
 
-        HAL_SDMMC_TRACE(0, "  ");
-        HAL_SDMMC_TRACE(0, "---sdmmc host use dma write");
-        HAL_SDMMC_TRACE(1, "---dma write len     :%d", real_size);
-        HAL_SDMMC_TRACE(1, "---dma_cfg.src       :0x%x", dma_cfg.src);
-        HAL_SDMMC_TRACE(1, "---dma_cfg.dst_width :%d", dma_cfg.dst_width ? dma_cfg.dst_width * 2 : 1);
-        HAL_SDMMC_TRACE(1, "---dma_cfg.src_width :%d", real_src_width);
-        HAL_SDMMC_TRACE(1, "---dma_cfg.dst_bsize :%d", dma_cfg.dst_bsize ? (2 * (2 << dma_cfg.dst_bsize)) : 1);
-        HAL_SDMMC_TRACE(1, "---dma_cfg.src_bsize :%d", dma_cfg.src_bsize ? (2 * (2 << dma_cfg.src_bsize)) : 1);
-        HAL_SDMMC_TRACE(1, "---dma_cfg.dst_periph:%d", dma_cfg.dst_periph);
-        HAL_SDMMC_TRACE(1, "---dma_cfg.ch        :%d", dma_cfg.ch);
-        //HAL_SDMMC_TRACE(TR_ATTR_NO_TS | TR_ATTR_NO_ID, "  ");
+        HAL_TRACE(0, "  ");
+        HAL_TRACE(0, "---sdmmc host use dma write");
+        HAL_TRACE(1, "---dma write len     :%d", real_size);
+        HAL_TRACE(1, "---dma_cfg.src       :0x%x", dma_cfg.src);
+        HAL_TRACE(1, "---dma_cfg.dst_width :%d", dma_cfg.dst_width ? dma_cfg.dst_width * 2 : 1);
+        HAL_TRACE(1, "---dma_cfg.src_width :%d", real_src_width);
+        HAL_TRACE(1, "---dma_cfg.dst_bsize :%d", dma_cfg.dst_bsize ? (2 * (2 << dma_cfg.dst_bsize)) : 1);
+        HAL_TRACE(1, "---dma_cfg.src_bsize :%d", dma_cfg.src_bsize ? (2 * (2 << dma_cfg.src_bsize)) : 1);
+        HAL_TRACE(1, "---dma_cfg.dst_periph:%d", dma_cfg.dst_periph);
+        HAL_TRACE(1, "---dma_cfg.ch        :%d", dma_cfg.ch);
+        //HAL_TRACE(TR_ATTR_NO_TS | TR_ATTR_NO_ID, "  ");
 
         if (remain_transfer_size > SDMMC_DMA_TSIZE_MAX) {
             if (remain_transfer_size % SDMMC_DMA_TSIZE_MAX) {
@@ -4617,7 +4616,7 @@ static int sdmmc_ip_prepare_data(struct sdmmc_ip_host *host, struct mmc_data *da
         } else {
             link_cnt = 1;
         }
-        //HAL_SDMMC_TRACE(TR_ATTR_NO_TS | TR_ATTR_NO_ID, "---link_cnt          :%d", link_cnt);
+        //HAL_TRACE(TR_ATTR_NO_TS | TR_ATTR_NO_ID, "---link_cnt          :%d", link_cnt);
 
         //Generate dma link configuration
         for (i = 0; i < link_cnt; i++) {
@@ -4636,12 +4635,12 @@ static int sdmmc_ip_prepare_data(struct sdmmc_ip_host *host, struct mmc_data *da
             }
             HAL_SDMMC_ASSERT(dret == HAL_DMA_OK, "%s:%d,sdmmc dma: Failed to init rx desc %d", __FUNCTION__, __LINE__, i);
 
-            //HAL_SDMMC_TRACE(TR_ATTR_NO_TS | TR_ATTR_NO_ID, "---dma_cfg.src       :0x%x", dma_cfg.src);
-            //HAL_SDMMC_TRACE(TR_ATTR_NO_TS | TR_ATTR_NO_ID, "---dma_cfg.src_tsize :%d", dma_cfg.src_tsize);
-            //HAL_SDMMC_TRACE(TR_ATTR_NO_TS | TR_ATTR_NO_ID, "sdmmc_dma_desc[%d][%d].src/dst/lli/ctrl=0x%08X 0x%08X 0x%08X 0x%08X@0x%08X", id, i,
+            //HAL_TRACE(TR_ATTR_NO_TS | TR_ATTR_NO_ID, "---dma_cfg.src       :0x%x", dma_cfg.src);
+            //HAL_TRACE(TR_ATTR_NO_TS | TR_ATTR_NO_ID, "---dma_cfg.src_tsize :%d", dma_cfg.src_tsize);
+            //HAL_TRACE(TR_ATTR_NO_TS | TR_ATTR_NO_ID, "sdmmc_dma_desc[%d][%d].src/dst/lli/ctrl=0x%08X 0x%08X 0x%08X 0x%08X@0x%08X", id, i,
             //                    sdmmc_dma_desc[id][i].src, sdmmc_dma_desc[id][i].dst, sdmmc_dma_desc[id][i].lli, sdmmc_dma_desc[id][i].ctrl, (uint32_t)&sdmmc_dma_desc[id][i]);
         }
-        //HAL_SDMMC_TRACE(TR_ATTR_NO_TS | TR_ATTR_NO_ID, "  ");
+        //HAL_TRACE(TR_ATTR_NO_TS | TR_ATTR_NO_ID, "  ");
     }
 
     host->dma_in_use = 1;
@@ -4699,7 +4698,7 @@ static int sdmmc_ip_send_cmd(struct mmc *mmc, struct mmc_cmd *cmd, struct mmc_da
 
     busy_t = hal_sys_timer_get();
     while ((sdmmc_ip_readl(host, SDMMCIP_REG_STATUS) & SDMMCIP_REG_BUSY) && hal_sys_timer_get() < (busy_t + busy_timeout)) {
-        HAL_SDMMC_TRACE(0, "[sdmmc host]busy");
+        HAL_TRACE(0, "[sdmmc host]busy");
     }
 
 #ifdef HAL_SDMMC_USE_DMA
@@ -4757,7 +4756,7 @@ static int sdmmc_ip_send_cmd(struct mmc *mmc, struct mmc_cmd *cmd, struct mmc_da
     }
 
     if (i == retry) {
-        HAL_SDMMC_TRACE(1, "%s: Timeout.", __FUNCTION__);
+        HAL_TRACE(1, "%s: Timeout.", __FUNCTION__);
 
         sdmmc_ip_reset_fifo(host);
 #ifdef HAL_SDMMC_USE_DMA
@@ -4774,10 +4773,10 @@ static int sdmmc_ip_send_cmd(struct mmc *mmc, struct mmc_cmd *cmd, struct mmc_da
          * will splat here when they receive CMD55 as they do
          * not support this command and that is exactly the way
          * to tell them apart from SD cards. Thus, this output
-         * below shall be TRACE(). eMMC cards also do not favor
+         * below shall be HAL_TRACE(). eMMC cards also do not favor
          * CMD8, please keep that in mind.
          */
-        HAL_SDMMC_TRACE(1, "%s: Response Timeout.", __FUNCTION__);
+        HAL_TRACE(1, "%s: Response Timeout.", __FUNCTION__);
 
         sdmmc_ip_reset_fifo(host);
 #ifdef HAL_SDMMC_USE_DMA
@@ -4788,7 +4787,7 @@ static int sdmmc_ip_send_cmd(struct mmc *mmc, struct mmc_cmd *cmd, struct mmc_da
         return HAL_SDMMC_COMM_TIMEOUT;
         //return HAL_SDMMC_RESPONSE_TIMEOUT;
     } else if (mask & SDMMCIP_REG_RINTSTS_RE) {
-        HAL_SDMMC_TRACE(1, "%s: Response Error.", __FUNCTION__);
+        HAL_TRACE(1, "%s: Response Error.", __FUNCTION__);
 
         sdmmc_ip_reset_fifo(host);
 #ifdef HAL_SDMMC_USE_DMA
@@ -4824,7 +4823,7 @@ static int sdmmc_ip_send_cmd(struct mmc *mmc, struct mmc_cmd *cmd, struct mmc_da
         while (1) {
             mask = sdmmc_ip_readl(host, SDMMCIP_REG_RINTSTS);
             if (mask & (SDMMCIP_REG_DATA_ERR | SDMMCIP_REG_DATA_TOUT)) {
-                HAL_SDMMC_TRACE(1, "%s: READ DATA ERROR!", __FUNCTION__);
+                HAL_TRACE(1, "%s: READ DATA ERROR!", __FUNCTION__);
                 ret = HAL_SDIO_READ_DATA_ERR;
                 goto out;
             }
@@ -4832,13 +4831,13 @@ static int sdmmc_ip_send_cmd(struct mmc *mmc, struct mmc_cmd *cmd, struct mmc_da
             if (data->flags == MMC_DATA_READ) {
                 if (status & SDMMCIP_REG_FIFO_COUNT_MASK) {
                     fifo_data = sdmmc_ip_readl(host, SDMMCIP_REG_FIFO_OFFSET);
-                    //HAL_SDMMC_TRACE(3,"%s: count %d, read -> 0x%x", __FUNCTION__, i, fifo_data);
+                    //HAL_TRACE(3,"%s: count %d, read -> 0x%x", __FUNCTION__, i, fifo_data);
                     /* FIXME: now we just deal with 32bit width fifo one time */
                     if (i < data->blocks * data->blocksize) {
                         memcpy(data->dest + i, &fifo_data, sizeof(fifo_data));
                         i += sizeof(fifo_data);
                     } else {
-                        HAL_SDMMC_TRACE(1, "%s: fifo data too much", __FUNCTION__);
+                        HAL_TRACE(1, "%s: fifo data too much", __FUNCTION__);
                         ret = HAL_SDIO_FIFO_OVERFLOW;
                         goto out;
                     }
@@ -4846,7 +4845,7 @@ static int sdmmc_ip_send_cmd(struct mmc *mmc, struct mmc_cmd *cmd, struct mmc_da
                 /* nothing to read from fifo and DTO is set */
                 else if (mask & SDMMCIP_REG_RINTSTS_DTO) {
                     if (i != data->blocks * data->blocksize) {
-                        HAL_SDMMC_TRACE(3, "%s: need to read %d, actually read %d", __FUNCTION__, data->blocks * data->blocksize, i);
+                        HAL_TRACE(3, "%s: need to read %d, actually read %d", __FUNCTION__, data->blocks * data->blocksize, i);
                     }
                     ret = HAL_SDMMC_ERR_NONE;
                     goto out;
@@ -4856,7 +4855,7 @@ static int sdmmc_ip_send_cmd(struct mmc *mmc, struct mmc_cmd *cmd, struct mmc_da
                 if (mask & SDMMCIP_REG_RINTSTS_DTO) {
                     /* check if number is right */
                     if (i != data->blocks * data->blocksize) {
-                        HAL_SDMMC_TRACE(3, "%s: need to write %d, actually written %d", __FUNCTION__, data->blocks * data->blocksize, i);
+                        HAL_TRACE(3, "%s: need to write %d, actually written %d", __FUNCTION__, data->blocks * data->blocksize, i);
                     }
                     ret = HAL_SDMMC_ERR_NONE;
                     goto out;
@@ -4864,11 +4863,11 @@ static int sdmmc_ip_send_cmd(struct mmc *mmc, struct mmc_cmd *cmd, struct mmc_da
                     /* FIXME: now we just deal with 32bit width fifo one time */
                     if (i < data->blocks * data->blocksize) {
                         memcpy(&fifo_data, data->src + i, sizeof(fifo_data));
-                        //HAL_SDMMC_TRACE(4,"%s: fifo %d, count %d, write -> 0x%x", __FUNCTION__, ((status & SDMMCIP_REG_FIFO_COUNT_MASK)>>SDMMCIP_REG_FIFO_COUNT_SHIFT), i, fifo_data);
+                        //HAL_TRACE(4,"%s: fifo %d, count %d, write -> 0x%x", __FUNCTION__, ((status & SDMMCIP_REG_FIFO_COUNT_MASK)>>SDMMCIP_REG_FIFO_COUNT_SHIFT), i, fifo_data);
                         i += sizeof(fifo_data);
                         sdmmc_ip_writel(host, SDMMCIP_REG_FIFO_OFFSET, fifo_data);
                     } else {
-                        HAL_SDMMC_TRACE(1, "%s: no data to write to fifo, do nothing", __FUNCTION__);
+                        HAL_TRACE(1, "%s: no data to write to fifo, do nothing", __FUNCTION__);
                     }
                 }
             }
@@ -4894,7 +4893,7 @@ static int sdmmc_ip_setup_bus(struct sdmmc_ip_host *host, uint32_t freq)
     if (host->bus_hz)
         sclk = host->bus_hz;
     else {
-        HAL_SDMMC_TRACE(1, "%s: Didn't get source clock value.", __FUNCTION__);
+        HAL_TRACE(1, "%s: Didn't get source clock value.", __FUNCTION__);
         return HAL_SDMMC_INVALID_PARAMETER;
     }
 
@@ -4903,7 +4902,7 @@ static int sdmmc_ip_setup_bus(struct sdmmc_ip_host *host, uint32_t freq)
     else
         div = __SDMMC_DIV_ROUND_UP(sclk, 2 * freq);
 
-    HAL_SDMMC_TRACE(5, "%s: freq %d, sclk %d, reg div %d, final div %d", __FUNCTION__, freq, sclk, div, div * 2);
+    HAL_TRACE(5, "%s: freq %d, sclk %d, reg div %d, final div %d", __FUNCTION__, freq, sclk, div, div * 2);
     host->div = div * 2;
     host->final_bus_speed = host->div ? sclk / host->div : sclk;
 
@@ -4915,7 +4914,7 @@ static int sdmmc_ip_setup_bus(struct sdmmc_ip_host *host, uint32_t freq)
     do {
         status = sdmmc_ip_readl(host, SDMMCIP_REG_CMD);
         if (timeout-- < 0) {
-            HAL_SDMMC_TRACE(2, "%s:%d: Timeout!", __FUNCTION__, __LINE__);
+            HAL_TRACE(2, "%s:%d: Timeout!", __FUNCTION__, __LINE__);
             return HAL_SDMMC_CMD_START_TIMEOUT1;
         }
     } while (status & SDMMCIP_REG_CMD_START);
@@ -4928,7 +4927,7 @@ static int sdmmc_ip_setup_bus(struct sdmmc_ip_host *host, uint32_t freq)
     do {
         status = sdmmc_ip_readl(host, SDMMCIP_REG_CMD);
         if (timeout-- < 0) {
-            HAL_SDMMC_TRACE(2, "%s:%d: Timeout!", __FUNCTION__, __LINE__);
+            HAL_TRACE(2, "%s:%d: Timeout!", __FUNCTION__, __LINE__);
             return HAL_SDMMC_CMD_START_TIMEOUT2;
         }
     } while (status & SDMMCIP_REG_CMD_START);
@@ -4942,7 +4941,7 @@ static int sdmmc_ip_setup_bus(struct sdmmc_ip_host *host, uint32_t freq)
     do {
         status = sdmmc_ip_readl(host, SDMMCIP_REG_CMD);
         if (timeout-- < 0) {
-            HAL_SDMMC_TRACE(2, "%s:%d: Timeout!", __FUNCTION__, __LINE__);
+            HAL_TRACE(2, "%s:%d: Timeout!", __FUNCTION__, __LINE__);
             return HAL_SDMMC_CMD_START_TIMEOUT3;
         }
     } while (status & SDMMCIP_REG_CMD_START);
@@ -4965,7 +4964,7 @@ static int sdmmc_ip_clk_disable_low_power(struct sdmmc_ip_host *host)
     do {
         status = sdmmc_ip_readl(host, SDMMCIP_REG_CMD);
         if (timeout-- < 0) {
-            HAL_SDMMC_TRACE(2, "%s:%d: Timeout!", __FUNCTION__, __LINE__);
+            HAL_TRACE(2, "%s:%d: Timeout!", __FUNCTION__, __LINE__);
             return HAL_SDMMC_CMD_START_TIMEOUT4;
         }
     } while (status & SDMMCIP_REG_CMD_START);
@@ -4978,7 +4977,7 @@ static int sdmmc_ip_clk_disable_low_power(struct sdmmc_ip_host *host)
     do {
         status = sdmmc_ip_readl(host, SDMMCIP_REG_CMD);
         if (timeout-- < 0) {
-            HAL_SDMMC_TRACE(2, "%s:%d: Timeout!", __FUNCTION__, __LINE__);
+            HAL_TRACE(2, "%s:%d: Timeout!", __FUNCTION__, __LINE__);
             return HAL_SDMMC_CMD_START_TIMEOUT5;
         }
     } while (status & SDMMCIP_REG_CMD_START);
@@ -4992,7 +4991,7 @@ static int sdmmc_ip_set_ios(struct mmc *mmc)
     struct sdmmc_ip_host *host = (struct sdmmc_ip_host *)mmc->priv;
     uint32_t ctype, regs;
 
-    HAL_SDMMC_TRACE(3, "%s, Buswidth = %d, clock: %d", __FUNCTION__, mmc->bus_width, mmc->clock);
+    HAL_TRACE(3, "%s, Buswidth = %d, clock: %d", __FUNCTION__, mmc->bus_width, mmc->clock);
 
     if (mmc->clock) {
         ret = sdmmc_ip_setup_bus(host, mmc->clock);
@@ -5033,12 +5032,12 @@ SRAM_TEXT_LOC static void sdmmc_base_irq_handler(enum HAL_SDMMC_ID_T id)
     raw_int_status = sdmmc_ip_readl(host, SDMMCIP_REG_RINTSTS);//read raw interrupt status
     sdmmc_ip_writel(host, SDMMCIP_REG_RINTSTS, raw_int_status & (~SDMMCIP_REG_RINTSTS_CDONE)); //clear interrupt status
     __DSB();
-    HAL_SDMMC_TRACE(3, "%s:%d,raw_int_status=0x%X", __FUNCTION__, __LINE__, raw_int_status);
+    HAL_TRACE(3, "%s:%d,raw_int_status=0x%X", __FUNCTION__, __LINE__, raw_int_status);
 
 #if 0
     uint32_t int_status;
     int_status = sdmmc_ip_readl(host, SDMMCIP_REG_RINTSTS);
-    HAL_SDMMC_TRACE(3, "++++++int_status=0x%X", int_status);
+    HAL_TRACE(3, "++++++int_status=0x%X", int_status);
 #endif
 
     //Clear the redundant signs, because they are not used, the purpose is to reduce the number of subsequent cycles
@@ -5053,28 +5052,28 @@ SRAM_TEXT_LOC static void sdmmc_base_irq_handler(enum HAL_SDMMC_ID_T id)
         raw_int_status &= ~(1 << i);
         switch (branch) {
             case SDMMCIP_REG_RINTSTS_DTO: {
-                HAL_SDMMC_TRACE(0, "bit 3:Data transfer over (DTO)");
+                HAL_TRACE(0, "bit 3:Data transfer over (DTO)");
                 if (sdmmc_callback[id]->hal_sdmmc_txrx_done) {
                     sdmmc_callback[id]->hal_sdmmc_txrx_done();
                 }
                 break;
             }
             case SDMMCIP_REG_RINTSTS_EBE: {
-                HAL_SDMMC_TRACE(0, "bit 15:End-bit error (read)/write no CRC (EBE)");
+                HAL_TRACE(0, "bit 15:End-bit error (read)/write no CRC (EBE)");
                 if (sdmmc_callback[id]->hal_sdmmc_host_error) {
                     sdmmc_callback[id]->hal_sdmmc_host_error(HAL_SDMMC_HOST_READ_END_BIT_ERR_WRITE_NOCRC);
                 }
                 break;
             }
             case SDMMCIP_REG_RINTSTS_SBE: {
-                HAL_SDMMC_TRACE(0, "bit 13:Start-bit error (SBE)");
+                HAL_TRACE(0, "bit 13:Start-bit error (SBE)");
                 if (sdmmc_callback[id]->hal_sdmmc_host_error) {
                     sdmmc_callback[id]->hal_sdmmc_host_error(HAL_SDMMC_HOST_START_BIT_ERR);
                 }
                 break;
             }
             case SDMMCIP_REG_RINTSTS_HLE: {
-                HAL_SDMMC_TRACE(0, "bit 12:Hardware locked write error (HLE)");
+                HAL_TRACE(0, "bit 12:Hardware locked write error (HLE)");
                 if (sdmmc_callback[id]->hal_sdmmc_host_error) {
                     sdmmc_callback[id]->hal_sdmmc_host_error(HAL_SDMMC_HOST_HARDWARE_LOCKED_WRITE_ERR);
                 }
@@ -5082,49 +5081,49 @@ SRAM_TEXT_LOC static void sdmmc_base_irq_handler(enum HAL_SDMMC_ID_T id)
             }
             case SDMMCIP_REG_RINTSTS_FRUN: {
                 sdmmc_ip_reset_fifo(host);
-                HAL_SDMMC_TRACE(0, "bit 11:FIFO underrun/overrun error (FRUN)");
+                HAL_TRACE(0, "bit 11:FIFO underrun/overrun error (FRUN)");
                 if (sdmmc_callback[id]->hal_sdmmc_host_error) {
                     sdmmc_callback[id]->hal_sdmmc_host_error(HAL_SDMMC_HOST_FIFO_ERR);
                 }
                 break;
             }
             case SDMMCIP_REG_RINTSTS_HTO: {
-                HAL_SDMMC_TRACE(0, "bit 10:Data starvation-by-host timeout (HTO)");
+                HAL_TRACE(0, "bit 10:Data starvation-by-host timeout (HTO)");
                 if (sdmmc_callback[id]->hal_sdmmc_host_error) {
                     sdmmc_callback[id]->hal_sdmmc_host_error(HAL_SDMMC_HOST_STARVATION_TIMEOUT);
                 }
                 break;
             }
             case SDMMCIP_REG_RINTSTS_DRTO: {
-                HAL_SDMMC_TRACE(0, "bit 9:Data read timeout (DRTO)/Boot Data Start (BDS)");
+                HAL_TRACE(0, "bit 9:Data read timeout (DRTO)/Boot Data Start (BDS)");
                 if (sdmmc_callback[id]->hal_sdmmc_host_error) {
                     sdmmc_callback[id]->hal_sdmmc_host_error(HAL_SDMMC_HOST_DATA_READ_TIMEOUT_BDS);
                 }
                 break;
             }
             case SDMMCIP_REG_RINTSTS_RTO: {
-                HAL_SDMMC_TRACE(0, "bit 8:Response timeout (RTO)/Boot Ack Received (BAR)");
+                HAL_TRACE(0, "bit 8:Response timeout (RTO)/Boot Ack Received (BAR)");
                 if (sdmmc_callback[id]->hal_sdmmc_host_error) {
                     sdmmc_callback[id]->hal_sdmmc_host_error(HAL_SDMMC_HOST_RESPONSE_TIMEOUT_BAR);
                 }
                 break;
             }
             case SDMMCIP_REG_RINTSTS_DCRC: {
-                HAL_SDMMC_TRACE(0, "bit 7:Data CRC error (DCRC)");
+                HAL_TRACE(0, "bit 7:Data CRC error (DCRC)");
                 if (sdmmc_callback[id]->hal_sdmmc_host_error) {
                     sdmmc_callback[id]->hal_sdmmc_host_error(HAL_SDMMC_HOST_DATA_CRC_ERR);
                 }
                 break;
             }
             case SDMMCIP_REG_RINTSTS_RCRC: {
-                HAL_SDMMC_TRACE(0, "bit 6:Response CRC error (RCRC)");
+                HAL_TRACE(0, "bit 6:Response CRC error (RCRC)");
                 if (sdmmc_callback[id]->hal_sdmmc_host_error) {
                     sdmmc_callback[id]->hal_sdmmc_host_error(HAL_SDMMC_HOST_RESPONSE_CRC_ERR);
                 }
                 break;
             }
             case SDMMCIP_REG_RINTSTS_RE: {
-                HAL_SDMMC_TRACE(0, "bit 1:Response error (RE)");
+                HAL_TRACE(0, "bit 1:Response error (RE)");
                 if (sdmmc_callback[id]->hal_sdmmc_host_error) {
                     sdmmc_callback[id]->hal_sdmmc_host_error(HAL_SDMMC_HOST_RESPONSE_ERR);
                 }
@@ -5132,7 +5131,7 @@ SRAM_TEXT_LOC static void sdmmc_base_irq_handler(enum HAL_SDMMC_ID_T id)
             }
             case SDMMCIP_REG_RINTSTS_CD: {
                 //ip does not support, detect signal is tie to 1, 2022-06-02
-                HAL_SDMMC_TRACE(0, "bit 0:Card detect (RE)");
+                HAL_TRACE(0, "bit 0:Card detect (RE)");
                 break;
             }
             case SDMMCIP_REG_RINTSTS_SDIO_FUNC1:
@@ -5142,7 +5141,7 @@ SRAM_TEXT_LOC static void sdmmc_base_irq_handler(enum HAL_SDMMC_ID_T id)
             case SDMMCIP_REG_RINTSTS_SDIO_FUNC5:
             case SDMMCIP_REG_RINTSTS_SDIO_FUNC6:
             case SDMMCIP_REG_RINTSTS_SDIO_FUNC7: {
-                HAL_SDMMC_TRACE(0, "bit 16:funcX int");
+                HAL_TRACE(0, "bit 16:funcX int");
                 break;
             }
             default : {
@@ -5169,7 +5168,7 @@ static int hal_sdmmc_host_int_enable(struct sdmmc_ip_host *host)
     uint32_t val;
     uint32_t irq_num = SDMMC0_IRQn;
 
-    HAL_SDMMC_TRACE(2, "%s:%d", __FUNCTION__, __LINE__);
+    HAL_TRACE(2, "%s:%d", __FUNCTION__, __LINE__);
     sdmmc_ip_writel(host, SDMMCIP_REG_RINTSTS, SDMMCIP_REG_RINTSTS_ALL); //clear interrupt status
 
     val = ~(SDMMCIP_REG_INTMSK_CDONE | SDMMCIP_REG_INTMSK_ACD | SDMMCIP_REG_INTMSK_TXDR |
@@ -5205,7 +5204,7 @@ static int sdmmc_ip_init(struct mmc *mmc)
     struct sdmmc_ip_host *host = mmc->priv;
 
     sdmmc_ip_writel(host, SDMMCIP_REG_PWREN, 1);
-    HAL_SDMMC_TRACE(2, "%s, host->ioaddr:0x%X, ip_pwr:%d", __func__, (uint32_t)host->ioaddr, sdmmc_ip_readl(host, SDMMCIP_REG_PWREN));
+    HAL_TRACE(2, "%s, host->ioaddr:0x%X, ip_pwr:%d", __func__, (uint32_t)host->ioaddr, sdmmc_ip_readl(host, SDMMCIP_REG_PWREN));
 
     if (sdmmc_ip_wait_reset(host, SDMMCIP_REG_RESET_ALL)) {
         HAL_SDMMC_ASSERT(0, "%s:%d,Fail-reset!!", __FUNCTION__, __LINE__);
@@ -5227,7 +5226,7 @@ static int sdmmc_ip_wait_dat0(struct mmc *mmc, int state, int timeout_us)
     struct sdmmc_ip_host *host = mmc->priv;
     uint32_t busy_timeout = US_TO_TICKS(timeout_us), busy_t = 0;
 
-    HAL_SDMMC_TRACE(2, "timeout_us:%d,busy_timeout:%d", timeout_us, busy_timeout);
+    HAL_TRACE(2, "timeout_us:%d,busy_timeout:%d", timeout_us, busy_timeout);
     busy_t = hal_sys_timer_get();
     do {
         val = sdmmc_ip_readl(host, SDMMCIP_REG_STATUS);
@@ -5345,7 +5344,7 @@ static int hal_sdmmc_host_device_cfg(enum HAL_SDMMC_ID_T id, struct HAL_SDMMC_CB
         }
         HAL_SDMMC_ASSERT(!ret, "The SDMMC_SPEED value is invalid, causing the div to be out of range, ret %d, div is %d", ret, div);
         HAL_SDMMC_ASSERT(bus_clk <= SDMMC_SPEED, "%s:%d, div clk %d > SDMMC_SPEED %d", __FUNCTION__, __LINE__, bus_clk, SDMMC_SPEED);
-        HAL_SDMMC_TRACE(1, "PERIPH_PLL_FREQ is %d, the final PLL div is %d", PERIPH_PLL_FREQ, div);
+        HAL_TRACE(1, "PERIPH_PLL_FREQ is %d, the final PLL div is %d", PERIPH_PLL_FREQ, div);
 #endif
     } else if (SDMMC_SPEED >= 3 * hal_cmu_get_crystal_freq() / 2) {  //sdmmc ip may also be divided(Only even division)
         switch (id) {
@@ -5379,7 +5378,7 @@ static int hal_sdmmc_host_device_cfg(enum HAL_SDMMC_ID_T id, struct HAL_SDMMC_CB
         HAL_SDMMC_ASSERT(bus_clk >= SDMMC_SPEED, "%s:%d, SDMMC_SPEED %d > src clk %d", __FUNCTION__, __LINE__, SDMMC_SPEED, bus_clk);
     }
 #endif
-    HAL_SDMMC_TRACE(2, "SDMMC_SPEED %d, bus clk(Not necessarily the final speed) %d", SDMMC_SPEED, bus_clk);
+    HAL_TRACE(2, "SDMMC_SPEED %d, bus clk(Not necessarily the final speed) %d", SDMMC_SPEED, bus_clk);
 
     /* sdmmc host clock and iomux */
     switch (id) {
@@ -5417,7 +5416,7 @@ static int hal_sdmmc_host_device_cfg(enum HAL_SDMMC_ID_T id, struct HAL_SDMMC_CB
     host->cfg.f_max = SDMMC_SPEED;
     host->cfg.b_max = CONFIG_SYS_MMC_MAX_BLK_COUNT;
     host->mmc = mmc_create(host->host_id, &host->cfg, host);
-    HAL_SDMMC_TRACE(4, "%s:%d, sdmmc clk min %d, max %d", __FUNCTION__, __LINE__, host->cfg.f_min, host->cfg.f_max);
+    HAL_TRACE(4, "%s:%d, sdmmc clk min %d, max %d", __FUNCTION__, __LINE__, host->cfg.f_min, host->cfg.f_max);
 
 #ifdef HAL_SDMMC_USE_DMA
     host->dma_ch = 0;
@@ -5459,10 +5458,10 @@ static int hal_sdmmc_host_device_cfg(enum HAL_SDMMC_ID_T id, struct HAL_SDMMC_CB
     sdmmc_start_freq *= hal_cmu_get_crystal_freq();
     sdmmc_start_freq = sdmmc_start_freq / 1000 / 1000;
     host->period_st_ns = (1000 * host->div) / sdmmc_start_freq;
-    HAL_SDMMC_TRACE(1, "sdmmc period of start frequency:%dns", host->period_st_ns);
+    HAL_TRACE(1, "sdmmc period of start frequency:%dns", host->period_st_ns);
 
     if (host->mmc->has_init) {
-        HAL_SDMMC_TRACE(2, "%s:%d,sdmmc host has been initialized", __FUNCTION__, __LINE__);
+        HAL_TRACE(2, "%s:%d,sdmmc host has been initialized", __FUNCTION__, __LINE__);
         return HAL_SDMMC_ERR_NONE;
     }
     if (!host->mmc->init_in_progress) {
@@ -5471,15 +5470,15 @@ static int hal_sdmmc_host_device_cfg(enum HAL_SDMMC_ID_T id, struct HAL_SDMMC_CB
         if (device_init) {
             sdmmc_callback[id] = &sdmmc_callback_default[id];
             memset(sdmmc_callback[id], 0, sizeof(struct HAL_SDMMC_CB_T));
-            HAL_SDMMC_TRACE(0, "default callback[%d] addr:0x%X", id, (uint32_t)sdmmc_callback[id]);
+            HAL_TRACE(0, "default callback[%d] addr:0x%X", id, (uint32_t)sdmmc_callback[id]);
             if (callback) {
-                HAL_SDMMC_TRACE(0, "new callback addr:0x%X", (uint32_t)callback);
+                HAL_TRACE(0, "new callback addr:0x%X", (uint32_t)callback);
                 sdmmc_callback[id] = callback;
             }
 
             mmc_set_preinit(host->mmc, 1);
             if (mmc_initialize(host->mmc)) {
-                HAL_SDMMC_TRACE(1, "%s failed", __func__);
+                HAL_TRACE(1, "%s failed", __func__);
             }
             ret = mmc_init(host->mmc);
             if (ret) {
@@ -5493,11 +5492,11 @@ static int hal_sdmmc_host_device_cfg(enum HAL_SDMMC_ID_T id, struct HAL_SDMMC_CB
             //Disable the function of stopping output when clk is idle
             sdmmc_ip_clk_disable_low_power(host);
         }
-        HAL_SDMMC_TRACE(2, "%s:%d,sdmmc device init complete", __FUNCTION__, __LINE__);
-        HAL_SDMMC_TRACE(0, "  ");
-        HAL_SDMMC_TRACE(0, "  ");
+        HAL_TRACE(2, "%s:%d,sdmmc device init complete", __FUNCTION__, __LINE__);
+        HAL_TRACE(0, "  ");
+        HAL_TRACE(0, "  ");
     } else {
-        HAL_SDMMC_TRACE(2, "%s:%d,sdmmc host is being initialized", __FUNCTION__, __LINE__);
+        HAL_TRACE(2, "%s:%d,sdmmc host is being initialized", __FUNCTION__, __LINE__);
     }
 
     return ret;
@@ -5550,7 +5549,7 @@ void hal_sdmmc_close(enum HAL_SDMMC_ID_T id)
 {
     struct sdmmc_ip_host *host = NULL;
     HAL_SDMMC_ASSERT(id < HAL_SDMMC_ID_NUM, "Invalid sdmmc host id: %d", id);
-    HAL_SDMMC_TRACE(2, "%s:%d", __FUNCTION__, __LINE__);
+    HAL_TRACE(2, "%s:%d", __FUNCTION__, __LINE__);
 
     host = &sdmmc_host[id];
     if (host->mmc == NULL) {
@@ -5558,7 +5557,7 @@ void hal_sdmmc_close(enum HAL_SDMMC_ID_T id)
     }
 
     if (host->mmc->has_init == 0) {
-        HAL_SDMMC_TRACE(2, "%s:%d,sdmmc host has been closed", __FUNCTION__, __LINE__);
+        HAL_TRACE(2, "%s:%d,sdmmc host has been closed", __FUNCTION__, __LINE__);
         return;
     }
 
@@ -5619,73 +5618,73 @@ void hal_sdmmc_dump(enum HAL_SDMMC_ID_T id)
     struct mmc *mmc = sdmmc_host[id].mmc;
     HAL_SDMMC_ASSERT(id < HAL_SDMMC_ID_NUM, invalid_id, id);
 
-    TRACE(0, "-----------hal_sdmmc_dump-------------");
-    TRACE(1, "[sdmmc id]                       : %d", id);
-    TRACE(1, "[io register address]            : 0x%x", sdmmc_ip_base[id]);
-    TRACE(1, "[ddr mode]                       : %d", mmc->ddr_mode);
+    HAL_TRACE(0, "-----------hal_sdmmc_dump-------------");
+    HAL_TRACE(1, "[sdmmc id]                       : %d", id);
+    HAL_TRACE(1, "[io register address]            : 0x%x", sdmmc_ip_base[id]);
+    HAL_TRACE(1, "[ddr mode]                       : %d", mmc->ddr_mode);
     switch (mmc->version) {
         case SD_VERSION_1_0:
-            TRACE(0, "[version]                        : SD_VERSION_1_0");
+            HAL_TRACE(0, "[version]                        : SD_VERSION_1_0");
             break;
         case SD_VERSION_1_10:
-            TRACE(0, "[version]                        : SD_VERSION_1_10");
+            HAL_TRACE(0, "[version]                        : SD_VERSION_1_10");
             break;
         case SD_VERSION_2:
-            TRACE(0, "[version]                        : SD_VERSION_2");
+            HAL_TRACE(0, "[version]                        : SD_VERSION_2");
             break;
         case SD_VERSION_3:
-            TRACE(0, "[version]                        : SD_VERSION_3");
+            HAL_TRACE(0, "[version]                        : SD_VERSION_3");
             break;
         case MMC_VERSION_5_0:
-            TRACE(0, "[version]                        : MMC_VERSION_5_0");
+            HAL_TRACE(0, "[version]                        : MMC_VERSION_5_0");
             break;
         case MMC_VERSION_4_5:
-            TRACE(0, "[version]                        : MMC_VERSION_4_5");
+            HAL_TRACE(0, "[version]                        : MMC_VERSION_4_5");
             break;
         case MMC_VERSION_4_41:
-            TRACE(0, "[version]                        : MMC_VERSION_4_41");
+            HAL_TRACE(0, "[version]                        : MMC_VERSION_4_41");
             break;
         case MMC_VERSION_4_3:
-            TRACE(0, "[version]                        : MMC_VERSION_4_3");
+            HAL_TRACE(0, "[version]                        : MMC_VERSION_4_3");
             break;
         case MMC_VERSION_4_2:
-            TRACE(0, "[version]                        : MMC_VERSION_4_2");
+            HAL_TRACE(0, "[version]                        : MMC_VERSION_4_2");
             break;
         case MMC_VERSION_4_1:
-            TRACE(0, "[version]                        : MMC_VERSION_4_1");
+            HAL_TRACE(0, "[version]                        : MMC_VERSION_4_1");
             break;
         case MMC_VERSION_4:
-            TRACE(0, "[version]                        : MMC_VERSION_4");
+            HAL_TRACE(0, "[version]                        : MMC_VERSION_4");
             break;
         case MMC_VERSION_3:
-            TRACE(0, "[version]                        : MMC_VERSION_3");
+            HAL_TRACE(0, "[version]                        : MMC_VERSION_3");
             break;
         case MMC_VERSION_2_2:
-            TRACE(0, "[version]                        : MMC_VERSION_2_2");
+            HAL_TRACE(0, "[version]                        : MMC_VERSION_2_2");
             break;
         case MMC_VERSION_1_4:
-            TRACE(0, "[version]                        : MMC_VERSION_1_4");
+            HAL_TRACE(0, "[version]                        : MMC_VERSION_1_4");
             break;
         case MMC_VERSION_1_2:
-            TRACE(0, "[version]                        : MMC_VERSION_1_2");
+            HAL_TRACE(0, "[version]                        : MMC_VERSION_1_2");
             break;
         default:
-            TRACE(0, "[version]                        : unkown version");
+            HAL_TRACE(0, "[version]                        : unkown version");
             break;
     }
-    TRACE(1, "[is SD card]                     : 0x%x", IS_SD(mmc));
-    TRACE(1, "[high_capacity]                  : 0x%x", mmc->high_capacity);
-    TRACE(1, "[bus_width]                      : 0x%x", mmc->bus_width);
-    TRACE(1, "[clock]                          : %d", mmc->clock);
-    TRACE(1, "[card_caps]                      : 0x%x", mmc->card_caps);
-    TRACE(1, "[ocr]                            : 0x%x", mmc->ocr);
-    TRACE(1, "[dsr]                            : 0x%x", mmc->dsr);
-    TRACE(1, "[capacity_user/1024]             : %d(K)", (uint32_t)(mmc->capacity_user / 1024));
-    TRACE(1, "[capacity_user/1024/1024]        : %d(M)", (uint32_t)(mmc->capacity_user / 1024 / 1024));
-    TRACE(1, "[capacity_user/1024/1024/1024]   : %d(G)", (uint32_t)(mmc->capacity_user / 1024 / 1024 / 1024));
-    TRACE(1, "[read_bl_len]                    : %d", mmc->read_bl_len);
-    TRACE(1, "[write_bl_len]                   : %d", mmc->write_bl_len);
-    TRACE(0, "--------------------------------------");
+    HAL_TRACE(1, "[is SD card]                     : 0x%x", IS_SD(mmc));
+    HAL_TRACE(1, "[high_capacity]                  : 0x%x", mmc->high_capacity);
+    HAL_TRACE(1, "[bus_width]                      : 0x%x", mmc->bus_width);
+    HAL_TRACE(1, "[clock]                          : %d", mmc->clock);
+    HAL_TRACE(1, "[card_caps]                      : 0x%x", mmc->card_caps);
+    HAL_TRACE(1, "[ocr]                            : 0x%x", mmc->ocr);
+    HAL_TRACE(1, "[dsr]                            : 0x%x", mmc->dsr);
+    HAL_TRACE(1, "[capacity_user/1024]             : %d(K)", (uint32_t)(mmc->capacity_user / 1024));
+    HAL_TRACE(1, "[capacity_user/1024/1024]        : %d(M)", (uint32_t)(mmc->capacity_user / 1024 / 1024));
+    HAL_TRACE(1, "[capacity_user/1024/1024/1024]   : %d(G)", (uint32_t)(mmc->capacity_user / 1024 / 1024 / 1024));
+    HAL_TRACE(1, "[read_bl_len]                    : %d", mmc->read_bl_len);
+    HAL_TRACE(1, "[write_bl_len]                   : %d", mmc->write_bl_len);
+    HAL_TRACE(0, "--------------------------------------");
 }
 
 void hal_sdmmc_info(enum HAL_SDMMC_ID_T id, uint32_t *sector_count, uint32_t *sector_size)
@@ -5695,14 +5694,14 @@ void hal_sdmmc_info(enum HAL_SDMMC_ID_T id, uint32_t *sector_count, uint32_t *se
 
     if (sector_size) {
         *sector_size = mmc->read_bl_len;
-        HAL_SDMMC_TRACE(1, "[sdmmc] sector_size %d", *sector_size);
+        HAL_TRACE(1, "[sdmmc] sector_size %d", *sector_size);
     }
     if (sector_count) {
         if (mmc->read_bl_len != 0)
             *sector_count = mmc->capacity_user / mmc->read_bl_len;
         else
             *sector_count = 0;
-        HAL_SDMMC_TRACE(1, "[sdmmc] sector_count %d", *sector_count);
+        HAL_TRACE(1, "[sdmmc] sector_count %d", *sector_count);
     }
 }
 

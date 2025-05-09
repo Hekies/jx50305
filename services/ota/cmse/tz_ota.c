@@ -19,7 +19,7 @@
 #include "plat_types.h"
 #include "hal_trace.h"
 #include "hal_location.h"
-#include "crc32_c.h"
+#include "crc_c.h"
 #include "hal_cmu.h"
 #include "hal_norflash.h"
 #include "tz_flash.h"
@@ -162,7 +162,7 @@ static bool cmse_ota_check_image_data_sanity_crc(uint32_t total_image_size)
 
     uint32_t sanity_start_addr = start_addr + ((total_image_size - LEN_OF_IMAGE_TAIL_TO_FIND_SANITY_CRC) / 512) * 512;
     uint32_t sanity_length = LEN_OF_IMAGE_TAIL_TO_FIND_SANITY_CRC + (total_image_size - LEN_OF_IMAGE_TAIL_TO_FIND_SANITY_CRC) % 512;
-    TRACE(2, "cmse sanity_crc read addr 0x%x length %d", sanity_start_addr, sanity_length);
+    MAIN_TRACE(2, "cmse sanity_crc read addr 0x%x length %d", sanity_start_addr, sanity_length);
     sec_flash_read(CMSE_OTA_FLASH_ID, sanity_start_addr, cmse_ota_rw_buffer, sanity_length);
     last_4k_image = cmse_ota_rw_buffer;
 
@@ -171,11 +171,11 @@ static bool cmse_ota_check_image_data_sanity_crc(uint32_t total_image_size)
                                                 strlen(image_info_sanity_crc_key_word));
     if (-1 == sanity_crc_location)
     {
-        TRACE(0, "%s error: no crc_key_word", __func__);
+        MAIN_TRACE(0, "%s error: no crc_key_word", __func__);
         return false;
     }
 
-    TRACE(0, "sanity_crc_location is %d", sanity_crc_location);
+    MAIN_TRACE(0, "sanity_crc_location is %d", sanity_crc_location);
 
     uint8_t *crcString = (uint8_t *)(last_4k_image + sanity_crc_location + strlen(image_info_sanity_crc_key_word));
 
@@ -184,12 +184,12 @@ static bool cmse_ota_check_image_data_sanity_crc(uint32_t total_image_size)
         sanity_crc32 |= (asciiToHex(crcString[index]) << (28 - 4 * index));
     }
 
-    TRACE(0, "sanity_crc32 is 0x%x", sanity_crc32);
+    MAIN_TRACE(0, "sanity_crc32 is 0x%x", sanity_crc32);
 
     // generate the CRC from image data
     todo_check_length = sanity_crc_location + total_image_size -
                          sanity_length + strlen(image_info_sanity_crc_key_word);
-    TRACE(0, "Bytes to generate crc32 is %d", todo_check_length);
+    MAIN_TRACE(0, "Bytes to generate crc32 is %d", todo_check_length);
 
     while (todo_check_length > check_done_length)
     {
@@ -201,7 +201,7 @@ static bool cmse_ota_check_image_data_sanity_crc(uint32_t total_image_size)
         calculated_crc32 = crc32_c(calculated_crc32, cmse_ota_rw_buffer, check_now_length);
     }
 
-    TRACE(0, "calculated_crc32 is 0x%x", calculated_crc32);
+    MAIN_TRACE(0, "calculated_crc32 is 0x%x", calculated_crc32);
 
     return (sanity_crc32 == calculated_crc32);
 }
@@ -221,7 +221,7 @@ static uint32_t  cmse_ota_flush_data_to_flash(uint8_t *buf, uint32_t len, bool f
     uint32_t write_len = 0;
     uint32_t left_len = 0;
 
-    TRACE(2, "cmse flush %d bytes to flash offset 0x%x", len, g_flash_write_offset);
+    MAIN_TRACE(2, "cmse flush %d bytes to flash offset 0x%x", len, g_flash_write_offset);
     uint32_t start_addr = FLASH_NC_BASE + OTA_NEW_IMAGE_START_ADDRESS + g_flash_write_offset;
 
     if ((g_ota_rw_buf_length + len) >= FLASH_SECTOR_SIZE_IN_BYTES)
@@ -280,7 +280,7 @@ static uint32_t cmse_ota_get_boot_word(void)
     {
         FLASH_OTA_BOOT_INFO_T otaBootInfo;
         sec_flash_read(CMSE_OTA_FLASH_ID, OTA_SEC_BOOT_INFO_OFFSET, (uint8_t*)&otaBootInfo, sizeof(FLASH_OTA_BOOT_INFO_T));
-        TRACE(0, "%s boot word 0x%x", __func__, otaBootInfo.boot_word);
+        MAIN_TRACE(0, "%s boot word 0x%x", __func__, otaBootInfo.boot_word);
         return otaBootInfo.boot_word;
     }
     else
@@ -407,11 +407,11 @@ POSSIBLY_UNUSED static int sec_decypt_operation_handler(char * infile,
 POSSIBLY_UNUSED static int cmse_ota_decypt_handler(const char * infile,
                                         uint32_t infile_len,const char * outfile,uint32_t *outfile_len)
 {
-    TRACE(0,"%s start",__func__);
+    MAIN_TRACE(0,"%s start",__func__);
 
     sec_decypt_operation_handler((char *)infile,infile_len,(char *)outfile,outfile_len);
 
-    TRACE(1,"%s success",__func__);
+    MAIN_TRACE(1,"%s success",__func__);
 
     return 0;
 }
@@ -539,7 +539,7 @@ CMSE_API uint32_t cmse_ota_get_whole_crc(void)
     {
         transfer_crc = 0;
     }
-    TRACE(0, "%s check_flag %d whole_crc 0x%x", __func__, ota_check_flag, g_whole_crc);
+    MAIN_TRACE(0, "%s check_flag %d whole_crc 0x%x", __func__, ota_check_flag, g_whole_crc);
     g_whole_crc = 0;
 
    return transfer_crc;
@@ -553,10 +553,10 @@ CMSE_API uint32_t cmse_ota_write_packet(uint32_t offset, uint8_t *buf, uint32_t 
     uint32_t raw_len = 0;
     static uint32_t last_offset = 0;
 
-    TRACE(2, "cmse write %d bytes to flash offset 0x%x", len, offset);
+    MAIN_TRACE(2, "cmse write %d bytes to flash offset 0x%x", len, offset);
     if ((g_total_len + len) > OTA_NEW_IMAGE_SIZE)
     {
-        TRACE(0, "%s error: total len %d > %d", __func__, g_total_len, OTA_NEW_IMAGE_SIZE);
+        MAIN_TRACE(0, "%s error: total len %d > %d", __func__, g_total_len, OTA_NEW_IMAGE_SIZE);
         return 0;
     }
 
@@ -614,7 +614,9 @@ CMSE_API uint32_t cmse_ota_apply(uint32_t ns_offset, uint32_t ns_length, uint32_
 
 CMSE_API uint32_t cmse_ota_decypt_handler_test(void)
 {
+#ifdef DEBUG
     static const char* buf_plain = "1234567887654321";
+#endif
     // static const uint8_t buf_encryption[] = {0x47,0x42,0x33,0x7D,0x24,0x62,0x86,0x66,0xCB,0x62,0x02,
     //                                         0x4B,0xA1,0x72,0x42,0x56,0x86,0x03,0x31,0x95,0x72,0xF9,0x3D,
     //                                         0xDA,0xF2,0x49,0xAA,0x26,0xD8,0x2E,0x3D,0x2E};
@@ -626,10 +628,10 @@ CMSE_API uint32_t cmse_ota_decypt_handler_test(void)
     uint32_t decrypt_buf_len = 0;
     memset(cmse_ota_decryption_buffer, 0, sizeof(cmse_ota_decryption_buffer));
     cmse_ota_decypt_handler((const char *)buf_encryption, sizeof(buf_encryption), (const char *)cmse_ota_decryption_buffer, &decrypt_buf_len);
-    TRACE(0, "DECRYPT:");
-    DUMP8("%02x ", cmse_ota_decryption_buffer, decrypt_buf_len);
-    TRACE(0, "PLAIN:");
-    DUMP8("%02x ", buf_plain, strlen(buf_plain));
+    MAIN_TRACE(0, "DECRYPT:");
+    OTA_DUMP8("%02x ", cmse_ota_decryption_buffer, decrypt_buf_len);
+    MAIN_TRACE(0, "PLAIN:");
+    OTA_DUMP8("%02x ", buf_plain, strlen(buf_plain));
 
     return 0;
 }

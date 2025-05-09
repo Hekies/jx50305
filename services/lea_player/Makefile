@@ -46,8 +46,8 @@ subdir-ccflags-y += \
     -Iservices/resources \
     -Iservices/audio_bt \
     -Iservices/lea_player/inc \
-    -Iservices/multimedia/audio/process/resample/include \
-    -Iservices/multimedia/audio/process/filters/include \
+    -Imultimedia/inc/audio/process/resample/include \
+    -Imultimedia/inc/audio/process/filters/include \
     -Iservices/nv_section/factory_section \
     -Iservices/nv_section/fpga_section \
     -Iplatform/drivers/uarthci \
@@ -82,13 +82,12 @@ subdir-ccflags-y += \
     -Iapps/anc_assist/inc \
     -Iapps/anc_assist/src/assist/ \
     -Iapps/battery/ \
-    -Iutils/crc16 \
-    -Iutils/crc32 \
+    -Iutils/crc \
     -Iutils/signal_generator \
     -Iutils/rom_utils \
-    -Iservices/multimedia/speech/inc \
+	-Imultimedia/inc \
+    -Imultimedia/inc/speech/inc \
     -Iservices/bt_app/a2dp_codecs/include \
-    -Iservices/voicepath/gsound/gsound_target \
     -Iapps/earbuds/conn/ \
     -Iservices/ota \
     -Iservices/audioflinger \
@@ -100,8 +99,8 @@ subdir-ccflags-y += \
     -Iapps/dsp_m55 \
     -Ibthost/service/ble_audio/aob_app/gaf_audio \
     -Iplatform/drivers/hifi4 \
-    -Iservices/multimedia/audio/process/sbcplc/include \
-    -Iservices/multimedia/audio/process/musicplc
+    -Imultimedia/inc/audio/process/sbcplc/include \
+    -Imultimedia/audio/process/musicplc
 
 ifeq ($(BLE_USB_AUDIO_SUPPORT),1)
 subdir-ccflags-y += \

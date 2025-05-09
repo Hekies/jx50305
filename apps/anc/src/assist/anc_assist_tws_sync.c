@@ -24,8 +24,9 @@
 #include "app_ibrt_internal.h"
 #include "app_tws_ibrt_cmd_handler.h"
 #include "app_ibrt_customif_cmd.h"
-#include "app_tws_ctrl_thread.h"
+#include "bts_core_if.h"
 #include "besaud_api.h"
+#include "bts_tws_if.h"
 
 #define _TWS_SYNC_INFO_ENABLED
 #define _SYNC_ARBITRATION_MECHANISM_ENABLED
@@ -83,7 +84,7 @@ osMutexDef(_tws_sync_mutex);
 
 int32_t anc_assist_tws_reset_curr_info(void)
 {
-    TRACE(0, "%s ...", __func__);
+    ANC_TRACE(0, "%s ...", __func__);
 
     g_curr_info.ff_gain_coef = 1.0;
     g_curr_info.fb_gain_coef = 1.0;
@@ -142,12 +143,12 @@ static void _tws_sync_unlock(void)
 
 static bool _check_tws_connected(void)
 {
-    return app_tws_ibrt_tws_link_connected();
+    return bts_tws_if_is_tws_link_connected();
 }
 
 static uint32_t _get_tws_role(void)
 {
-    return app_tws_ibrt_get_local_tws_role();
+    return bts_tws_if_get_local_tws_role();
 }
 
 static int32_t _send_sync_info(anc_assist_sync_info_t *info)
@@ -163,7 +164,7 @@ static int32_t _send_sync_info(anc_assist_sync_info_t *info)
 
 int32_t anc_assist_send_sync_info(void)
 {
-    TRACE(0, "%s ...", __func__);
+    ANC_TRACE(0, "%s ...", __func__);
 
     anc_assist_sync_info_t sync_info;
     sync_info.trigger_cnt = 1;
@@ -174,10 +175,10 @@ int32_t anc_assist_send_sync_info(void)
     sync_info.tws_role = _TWS_ROLE_SLAVE;
 
     if (_get_tws_role() == _TWS_ROLE_SLAVE) {
-        TRACE(0, "%s _TWS_ROLE_SLAVE", __func__);
+        ANC_TRACE(0, "%s _TWS_ROLE_SLAVE", __func__);
         _send_sync_info(&sync_info);
     } else {
-        TRACE(0, "%s _TWS_ROLE_MASTER", __func__);
+        ANC_TRACE(0, "%s _TWS_ROLE_MASTER", __func__);
     }
 
     return 0;
@@ -214,10 +215,10 @@ static bool anc_assist_tws_arbitration_mechanism(anc_assist_sync_info_t info)
     ret_info.fb_gain_coef = MAX(local_info->fb_gain_coef, remote_info->fb_gain_coef);
     ret_info.fir_flag = anc_ff_fir_lms_sync_fir_flag(local_info->fir_flag, remote_info->fir_flag);
 
-    TRACE(8, "[%s] opt role: %d, Gain(x100) FF: (%d, %d) --> %d", __func__, info.tws_role,
+    ANC_TRACE(8, "[%s] opt role: %d, Gain(x100) FF: (%d, %d) --> %d", __func__, info.tws_role,
         (int32_t)(g_local_info.ff_gain_coef * 100), (int32_t)(g_remote_info.ff_gain_coef * 100), (int32_t)(ret_info.ff_gain_coef * 100));
 
-    TRACE(8, "[%s] FB: (%d, %d) --> %d, FIR: (%d, %d) --> %d", __func__,
+    ANC_TRACE(8, "[%s] FB: (%d, %d) --> %d, FIR: (%d, %d) --> %d", __func__,
         (int32_t)(g_local_info.fb_gain_coef * 100), (int32_t)(g_remote_info.fb_gain_coef * 100), (int32_t)(ret_info.fb_gain_coef * 100),
         g_local_info.fir_flag, g_remote_info.fir_flag, ret_info.fir_flag);
 
@@ -229,7 +230,7 @@ static bool anc_assist_tws_arbitration_mechanism(anc_assist_sync_info_t info)
     }
 
     if (sync_flag) {
-        TRACE(1, "[%s] Sync change status!", __func__);
+        ANC_TRACE(1, "[%s] Sync change status!", __func__);
         ret_info.tws_role = _TWS_ROLE_MASTER;
         _send_sync_info(&ret_info);
         anc_assist_status_change_impl(&ret_info);
@@ -245,10 +246,10 @@ int32_t anc_assist_tws_sync_status_change(uint8_t *buf, uint32_t len)
 
     anc_assist_sync_info_t info = *((anc_assist_sync_info_t *)buf);
 
-    // TRACE(2, "[%s] gain_coef: %d", __func__, (uint32_t)(info.ff_gain_coef * 100));
+    // ANC_TRACE(2, "[%s] gain_coef: %d", __func__, (uint32_t)(info.ff_gain_coef * 100));
 
 #if defined(_SYNC_ARBITRATION_MECHANISM_ENABLED)
-    TRACE(3, "[%s] Local role: %d, sync role: %d", __func__, _get_tws_role(), info.tws_role);
+    ANC_TRACE(3, "[%s] Local role: %d, sync role: %d", __func__, _get_tws_role(), info.tws_role);
     if ((_get_tws_role() == _TWS_ROLE_MASTER) && (info.tws_role == _TWS_ROLE_SLAVE)) {
         _tws_sync_lock();
         g_remote_info_new = info;
@@ -295,13 +296,13 @@ int32_t anc_assist_tws_sync_info_impl(anc_assist_sync_info_t info)
 
 int32_t anc_assist_tws_sync_info(anc_assist_sync_info_t info)
 {
-    // TRACE(2, "[%s] ff_gain_coef: %d", __func__, (uint32_t)(info.ff_gain_coef * 100));
+    // ANC_TRACE(2, "[%s] ff_gain_coef: %d", __func__, (uint32_t)(info.ff_gain_coef * 100));
 
     info.tws_role = _get_tws_role();
     g_local_info = info;
     if (g_heartbeat_cnt < g_heartbeat_cnt_threshold) {
         g_opt_info_cache_flag = true;
-        TRACE(1, "[%s] The sending interval is too short! Cache sync info.", __func__);
+        ANC_TRACE(1, "[%s] The sending interval is too short! Cache sync info.", __func__);
         return 1;
     } else {
         anc_assist_tws_sync_info_impl(info);
@@ -313,7 +314,7 @@ int32_t anc_assist_tws_sync_info(anc_assist_sync_info_t info)
 
 int32_t anc_assist_tws_force_sync_info(anc_assist_sync_info_t info)
 {
-    // TRACE(2, "[%s] ff_gain_coef: %d", __func__, (uint32_t)(info.ff_gain_coef * 100));
+    // ANC_TRACE(2, "[%s] ff_gain_coef: %d", __func__, (uint32_t)(info.ff_gain_coef * 100));
 
     info.tws_role = _get_tws_role();
     g_local_info = info;
@@ -407,14 +408,14 @@ int32_t anc_assist_tws_sync_set_anc_gain_coef(uint32_t *ff_gain_changed, anc_ass
 
 int32_t anc_assist_tws_sync_set_anc_curve(anc_assist_algo_id_t id, uint32_t index)
 {
-    TRACE(3, "[%s] Switch curve: id = 0x%x, index = %d", __func__, id, index);
+    ANC_TRACE(3, "[%s] Switch curve: id = 0x%x, index = %d", __func__, id, index);
 
 #if defined(_TWS_SYNC_INFO_ENABLED)
     if(bes_bt_tws_besaud_is_connected())
     {
         if (_get_tws_role() == _TWS_ROLE_SLAVE)
         {
-            TRACE(1, "[%s] SLAVE has not access to change anc curve!", __func__);
+            ANC_TRACE(1, "[%s] SLAVE has not access to change anc curve!", __func__);
         } 
         else
         {    // _TWS_ROLE_MASTER or _TWS_ROLE_UNKNOWN
@@ -431,11 +432,11 @@ int32_t anc_assist_tws_sync_set_anc_curve(anc_assist_algo_id_t id, uint32_t inde
 
 int32_t anc_assist_tws_sync_set_fir_flag(anc_assist_algo_id_t id, uint32_t flag)
 {
-    TRACE(3, "[%s] id = 0x%x, flag = %d", __FUNCTION__, id, flag);
+    ANC_TRACE(3, "[%s] id = 0x%x, flag = %d", __FUNCTION__, id, flag);
 
 #if defined(_TWS_SYNC_INFO_ENABLED)
     if (0/*_get_tws_role() == _TWS_ROLE_SLAVE*/) {
-        TRACE(1, "[%s] SLAVE has not access to change fir flag!", __FUNCTION__);
+        ANC_TRACE(1, "[%s] SLAVE has not access to change fir flag!", __FUNCTION__);
     } else { // _TWS_ROLE_MASTER or _TWS_ROLE_UNKNOWN
         g_opt_info.fir_flag = flag;
         anc_assist_tws_force_sync_info(g_opt_info);
@@ -471,7 +472,7 @@ int32_t anc_assist_tws_sync_init(float frame_ms)
 
     _tws_sync_create_lock();
 
-    // TRACE(0, "[%s] Heartbeat counter threshold: %d", __func__, g_heartbeat_cnt_threshold);
+    // ANC_TRACE(0, "[%s] Heartbeat counter threshold: %d", __func__, g_heartbeat_cnt_threshold);
 #endif
 
     return 0;
@@ -493,7 +494,7 @@ int32_t anc_assist_tws_sync_heartbeat(void)
 
     if (sync_info_flag) {
         if ((g_remote_info.trigger_cnt == 1) && (_get_tws_role() == _TWS_ROLE_MASTER)) {
-            TRACE(0, "need update g_monitor_sync_cnt !!!");
+            ANC_TRACE(0, "need update g_monitor_sync_cnt !!!");
             if (g_monitor_sync_cnt <  (uint32_t)(g_monitor_sync_cnt_threshold*0.8)) {
                 g_monitor_sync_cnt =  (uint32_t)(g_monitor_sync_cnt_threshold*0.8);
             }
@@ -519,7 +520,7 @@ int32_t anc_assist_tws_sync_heartbeat(void)
 
     if (g_monitor_sync_cnt++ >= g_monitor_sync_cnt_threshold) {
         if (_get_tws_role() == _TWS_ROLE_MASTER) {
-            TRACE(2, "[%s] Monitor sync: %d", __func__, monitor_sync_flag);
+            ANC_TRACE(2, "[%s] Monitor sync: %d", __func__, monitor_sync_flag);
             if (monitor_sync_flag) {
                 _send_sync_info(&g_curr_info);
             }

@@ -7,4 +7,4 @@ obj-y := $(obj-y:.S=.o)
 
 subdir-ccflags-y += \
 					-Iservices/audio_process \
-					-Iservices/multimedia/audio/process/filters/include
+					-Imultimedia/inc/audio/process/filters/include

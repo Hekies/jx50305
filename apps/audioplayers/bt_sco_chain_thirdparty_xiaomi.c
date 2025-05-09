@@ -41,14 +41,14 @@ int speech_init(int tx_sample_rate, int rx_sample_rate,
                      int sco_frame_ms,
                      uint8_t *buf, int len)
 {
-    TRACE(2,"[%s] xiaomi enc start....", __func__);
-    TRACE(2,"tx_sample_rate =%d  tx_frame_ms = %d sco_frame_ms = %d ",tx_sample_rate,tx_frame_ms,sco_frame_ms);
-	TRACE(2,"SPEECH_CODEC_CAPTURE_CHANNEL_NUM = %d", SPEECH_CODEC_CAPTURE_CHANNEL_NUM);
-	TRACE(2,"SPEECH_PROCESS_FRAME_MS = %d", SPEECH_PROCESS_FRAME_MS);
-	TRACE(2,"rx_frame_ms = %d", rx_frame_ms);
-	TRACE(2,"rx_sample_rate = %d", rx_sample_rate);
+    AUDIOPLAYERS_TRACE(2,"[%s] xiaomi enc start....", __func__);
+    AUDIOPLAYERS_TRACE(2,"tx_sample_rate =%d  tx_frame_ms = %d sco_frame_ms = %d ",tx_sample_rate,tx_frame_ms,sco_frame_ms);
+	AUDIOPLAYERS_TRACE(2,"SPEECH_CODEC_CAPTURE_CHANNEL_NUM = %d", SPEECH_CODEC_CAPTURE_CHANNEL_NUM);
+	AUDIOPLAYERS_TRACE(2,"SPEECH_PROCESS_FRAME_MS = %d", SPEECH_PROCESS_FRAME_MS);
+	AUDIOPLAYERS_TRACE(2,"rx_frame_ms = %d", rx_frame_ms);
+	AUDIOPLAYERS_TRACE(2,"rx_sample_rate = %d", rx_sample_rate);
     #if defined(SPEECH_TX_24BIT)
-    TRACE(2,"[%s] SPEECH_TX_24BIT SET", __func__);
+    AUDIOPLAYERS_TRACE(2,"[%s] SPEECH_TX_24BIT SET", __func__);
     #endif
     // we shoule keep a minmum buffer for speech heap
     // sample rate 8k : 4k bytes
@@ -56,7 +56,7 @@ int speech_init(int tx_sample_rate, int rx_sample_rate,
     speech_heap_init(buf, len);
 
     int frame_len = SPEECH_FRAME_MS_TO_LEN(tx_sample_rate, tx_frame_ms);
-	TRACE(1,"speech_init buf_len=%d,frame_len=%d,is_cvsd=%d,is_ancon=%d",len,frame_len,bt_sco_codec_is_cvsd(),app_anc_work_status());
+	AUDIOPLAYERS_TRACE(1,"speech_init buf_len=%d,frame_len=%d,is_cvsd=%d,is_ancon=%d",len,frame_len,bt_sco_codec_is_cvsd(),app_anc_work_status());
 
 #if defined(SPEECH_TX_24BIT)
     aec_echo_buf = (int32_t *)speech_calloc(frame_len, sizeof(int32_t));
@@ -93,7 +93,7 @@ int speech_deinit(void)
 
     size_t total = 0, used = 0, max_used = 0;
     speech_memory_info(&total, &used, &max_used);
-    TRACE(4,"SPEECH MALLOC MEM: total - %d, used - %d, max_used - %d.", total, used, max_used);
+    AUDIOPLAYERS_TRACE(4,"SPEECH MALLOC MEM: total - %d, used - %d, max_used - %d.", total, used, max_used);
     ASSERT(used == 0, "[%s] used != 0", __func__);
 
     return 0;
@@ -107,11 +107,11 @@ int speech_tx_process(void *pcm_buf, void *ref_buf, int *pcm_len)
     int16_t *ref_dump = (int16_t *)ref_buf;
 	int pcm16_len = *pcm_len;
     int tmp_len;
-    // TRACE(1,"speech_tx_process pcm_len=%d",pcm16_len);
+    // AUDIOPLAYERS_TRACE(1,"speech_tx_process pcm_len=%d",pcm16_len);
 
     int frame_len = *pcm_len/SPEECH_CODEC_CAPTURE_CHANNEL_NUM;
 #if defined(SPEECH_TX_24BIT)
-    // TRACE(2, "[%s] pcm len = %d channel_num = %d\n", __func__, pcm_len, SPEECH_CODEC_CAPTURE_CHANNEL_NUM);
+    // AUDIOPLAYERS_TRACE(2, "[%s] pcm len = %d channel_num = %d\n", __func__, pcm_len, SPEECH_CODEC_CAPTURE_CHANNEL_NUM);
     arm_q23_to_q15((int32_t *)ref_buf, (int16_t *)ref_buf, frame_len);
     arm_q23_to_q15((int32_t *)pcm_buf, (int16_t *)pcm_buf, frame_len * SPEECH_CODEC_CAPTURE_CHANNEL_NUM);
 #endif
@@ -162,7 +162,7 @@ int speech_tx_process(void *pcm_buf, void *ref_buf, int *pcm_len)
 
 #if defined(XIAOMI_TX_3MIC_TIME_ENABLE)
     // end_ticks = hal_fast_sys_timer_get();
-    // TRACE(4,"[xiaomi_mcu_process] takes %d us\n", FAST_TICKS_TO_US(end_ticks - start_ticks));
+    // AUDIOPLAYERS_TRACE(4,"[xiaomi_mcu_process] takes %d us\n", FAST_TICKS_TO_US(end_ticks - start_ticks));
 #endif
 
     // memcpy(buf, pcm_dump, sizeof(short) * (tmp_len / 3)); 
@@ -179,11 +179,11 @@ CP_TEXT_SRAM_LOC
 int sco_cp_algo(short *pcm_buf, short *ref_buf, int *_pcm_len, sco_status_t *status)
 {
 #if defined(SCO_TRACE_CP_ACCEL)
-    TRACE(1,"[%s] ...", __func__);
+    AUDIOPLAYERS_TRACE(1,"[%s] ...", __func__);
 #endif
-    // TRACE(1, "[%s] cp vad = %d", __FUNCTION__, status->vad);
+    // AUDIOPLAYERS_TRACE(1, "[%s] cp vad = %d", __FUNCTION__, status->vad);
     int pcm_len = *_pcm_len / SPEECH_CODEC_CAPTURE_CHANNEL_NUM;
-    // TRACE(1, "[%s] pcm_len = %d", __FUNCTION__, pcm_len);
+    // AUDIOPLAYERS_TRACE(1, "[%s] pcm_len = %d", __FUNCTION__, pcm_len);
     // xiaomi_enc_cp_process(pcm_buf, pcm_buf, ref_buf, pcm_len);
     xiaomi_enc_deal_Tx(pcm_buf, pcm_buf, ref_buf, pcm_len);
     return 0;
@@ -201,7 +201,7 @@ int speech_rx_process(void *pcm_buf, int *pcm_len)
 int speech_tx_process_audio_dump(void *pcm_buf, int *_pcm_len, int channel_num)
 {
 #if defined(BT_SCO_CHAIN_AUDIO_DUMP)
-	//TRACE(1,"[%s] ...channel_num: %d", __func__, channel_num);
+	//AUDIOPLAYERS_TRACE(1,"[%s] ...channel_num: %d", __func__, channel_num);
 	int pcm_len = *_pcm_len;
 
 	for(int i = 0; i < channel_num; i++) {
@@ -223,7 +223,7 @@ int speech_store_config(const SpeechConfig *cfg)
     if (speech_cfg) {
         memcpy(speech_cfg, cfg, sizeof(SpeechConfig));
     } else {
-        TRACE(1,"[%s] WARNING: Please phone call...", __func__);
+        AUDIOPLAYERS_TRACE(1,"[%s] WARNING: Please phone call...", __func__);
     }
     return 0;
 }

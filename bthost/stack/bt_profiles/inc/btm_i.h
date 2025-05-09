@@ -20,6 +20,7 @@
 #include "hci_i.h"
 #include "btm_vendor.h"
 #include "btm_mhdt.h"
+#include "me_common_define.h"
 #if defined(__cplusplus)
 extern "C" {
 #endif
@@ -95,12 +96,25 @@ enum btm_l2cap_event_enum {
     BTM_EV_SECURITY_AUTORITY_FAILURE
 };
 
+
 enum conn_sco_stat_enum{
+
+    //disconnected
     BTM_CONN_SCO_CLOSED,
+    BTM_CONN_SCO_WAIT,     //the sco connection is waiting for the acl connection to be connected first
+
+    //outgoing connecting
     BTM_CONN_SCO_CONNECTING,
+
+    //incoming connecting
+    BTM_CONN_SCO_INCOMING_REQ,
+    BTM_CONN_SCO_INCOMING_ACCEPT,
+    BTM_CONN_SCO_INCOMING_REJECT,
+
+    //connected
     BTM_CONN_SCO_OPENED,
-    BTM_CONN_SCO_CONN_FAIL,
-    BTM_CONN_SCO_WAIT      /*the sco connection is waiting for the acl connection to be connected first*/
+    //MAX
+    BTM_CONN_SCO_INVAILD
 };
 
 enum btm_pairing_event
@@ -534,8 +548,6 @@ typedef uint8  connection_role;
 #define BCR_ANY      0x02
 #define BCR_UNKNOWN  0x03
 
-#define GAP_INVALID_CONIDX  0xFF
-
 #define BTM_MAX_xSCO_NUMS BT_ACL_MAX_LINK_NUMS
 
 #define BTM_FEAT_3SLOT_PACKETS      0,0,0x01
@@ -623,23 +635,12 @@ struct btm_feature_t
 
 #define BTM_DEVICE_INVALID_ID 0xff
 #define BT_TWS_DEVICE_ID 0x0f
-#define BT_SOURCE_DEVICE_ID_BASE 0x10
 
 struct btm_acl_open_report
 {
     struct acl_open_data edata;
     uint8 event;
     bool report;
-};
-
-struct btm_dip_info
-{
-    uint16 spec_id;
-    uint16 vend_id;
-    uint16 prod_id;
-    uint16 prod_ver;
-    uint8  prim_rec;
-    uint16 vend_id_source;
 };
 
 struct btm_conn_item_t
@@ -651,15 +652,12 @@ struct btm_conn_item_t
     void *cmgr_handler;
     uint16 conn_handle;
     bool marked_as_source;
-    bool dip_is_in_query;
-    bool dip_is_queried;
     bool is_tws_link;
     uint8 sco_req_type;
     bool conn_perferred_as_slave;
     bool conn_perferred_as_master;
     bool ibrt_both_side_save_credit_before_danger;
     bool ibrt_master_wait_remote_new_master_ready;
-    struct btm_dip_info dip_info;
 
     uint8 used;
     /*1: positive connet to the remote or 0: negtive be connected*/
@@ -740,7 +738,7 @@ struct btm_sco_conn_item_t
     struct btm_conn_item_t *conn;  /*acl connection*/
     uint16 conn_handle;
     uint8 link_type;  /* HCI_LINK_TYPE_ESCO or HCI_LINK_TYPE_SCO */
-    enum conn_sco_stat_enum status;
+    enum conn_sco_stat_enum conn_status;
     connection_role role;
     uint8 index;
     uint8 used;
@@ -806,6 +804,12 @@ struct btm_sync_conn_param {
     uint32 transmit_bandwidth;
 };
 
+struct btm_nv_operator {
+    bool (*find_record_device)(const bt_bdaddr_t *bd_addr, btif_device_record_t *rec_dev);
+    bool (*link_key_notify)(const bt_bdaddr_t *bd_addr, btif_device_record_t *rec_dev);
+    bool (*encrypt_changed)(const bt_bdaddr_t *bd_addr);
+};
+
 struct btm_ctrl_t {
     enum btm_stack_state stack_state;
     enum btm_stack_init_sub_state init_sub_state;
@@ -829,7 +833,7 @@ struct btm_ctrl_t {
 
     // security
     uint8 security_bonding_mode;
-    uint8 security_auth_requirements;
+    uint8 security_mitm_protection;
     uint8 security_io_capability;
     uint8 security_oob_present;
     uint8 pin_code[16];
@@ -864,6 +868,11 @@ struct btm_ctrl_t {
     uint8_t le_mhdt_host_support;//local le host mhdt support,used for enable/disable le mHDT feature
     uint32_t le_mhdt_feature;//bit0(BLE4M),bit8(BLE Audio ABR),local le controller mhdt feature
 #endif
+
+#ifdef SUPPORT_ME_MEDIATOR
+    uint16_t last_page_timeout;
+#endif
+    struct btm_nv_operator nv_operator;
 };
 
 extern struct btm_ctrl_t btm_ctrl;
@@ -884,8 +893,6 @@ void btm_event_handle(struct hci_evt_packet_t *pkt);
 void btm_acl_handle(uint16_t conn_handle, struct pp_buff *ppb);
 void btm_acl_tx_done(uint16_t connhdl, struct pp_buff *ppb);
 void btm_debug_trace_handle(struct hci_evt_packet_t *pkt);
-
-typedef bool (*ibrt_io_capbility_callback)(void *bdaddr);
 
 void btm_security_link_key_notify(struct bdaddr_t *remote, uint8 *linkkey, uint8 key_type);
 void btm_security_pin_code_req(struct bdaddr_t *remote);
@@ -944,7 +951,7 @@ uint16 btm_conn_acl_get_conn_handle ( struct bdaddr_t *remote_bdaddr);
 
 uint32_t btm_get_class_of_device(void);
 
-int8 btm_conn_acl_req ( struct bdaddr_t *remote_bdaddr);
+int8 btm_conn_acl_req(const struct bdaddr_t *remote_bdaddr);
 bool btm_conn_acl_is_open( struct bdaddr_t *remote_bdaddr);
 
 int8 btm_conn_acl_senddata (struct bdaddr_t *remote_bdaddr, uint8 *data_buf_p, uint16 data_buf_len);
@@ -992,10 +999,9 @@ void register_hci_read_avg_rssi_callback(void (*cb)(uint8_t status, uint16_t con
 int8 btm_acl_conn_connected(struct bdaddr_t *bdAddr, uint16 conn_handle);
 int8 btm_acl_conn_disconnected(struct bdaddr_t *bdAddr, uint16 conn_handle, uint8_t status, uint8_t reason);
 
-void btm_conn_reset_as_source_device_id(struct btm_conn_item_t *conn);
-struct btm_conn_item_t *btm_conn_reset_this_device_to_source_device_id(uint8_t device_id);
-
 bool btm_conn_accept_extra_acl_req_check(struct bdaddr_t *remote, bool connected);
+
+bool btm_find_record_device(const struct bdaddr_t *bd_addr, btif_device_record_t *record);
 
 const char *btm_state2str(uint8 state);
 const char *btm_errorcode2str(uint32 errorcode);
@@ -1024,8 +1030,8 @@ void btif_report_bt_event(const bt_bdaddr_t *bd_addr, BT_EVENT_T event, void *pa
 
 struct btm_inquiry_result_item_t *btm_inquiry_result_search ( struct bdaddr_t *bdaddr );
 struct btm_inquiry_result_item_t *btm_inquiry_result_find_or_add ( struct bdaddr_t *bdaddr );
-struct btm_conn_item_t *btm_conn_add_new ( struct bdaddr_t *bdaddr );
-struct btm_conn_item_t *btm_conn_search ( struct bdaddr_t *bdaddr );
+struct btm_conn_item_t *btm_conn_add_new(const struct bdaddr_t *bdaddr);
+struct btm_conn_item_t *btm_conn_search(const struct bdaddr_t *bdaddr);
 struct btm_conn_item_t *btm_conn_search_by_device_id(uint8 device_id);
 struct btm_conn_item_t *btm_conn_search_linkup ( struct bdaddr_t *bdaddr );
 struct btm_sco_conn_item_t *btm_conn_sco_find_or_add( struct btm_conn_item_t *conn);
@@ -1063,8 +1069,8 @@ bool btm_acl_role_switch_pending(uint16_t conn_handle);
 uint8_t btm_conn_get_device_id(struct bdaddr_t* remote);
 void btm_chip_init_noraml_test_mode_switch(void);
 bool btm_is_stack_ready(void);
-bt_status_t hci_send_cmd_packet_immediately(struct pp_buff *ppb);
-int8 btlib_hcicmd_acl_connect(struct bdaddr_t *bdaddr,
+
+int8 btlib_hcicmd_acl_connect(const struct bdaddr_t *bdaddr,
                               uint16 pkt_type,
                               uint8 page_scan_repetition_mode,
                               uint16 clk_off,
@@ -1106,7 +1112,7 @@ int8 btlib_hcicmd_authentication_req (uint16 conn_handle);
 int8 btlib_hcicmd_write_auth_enable(uint8 flag);
 int8 btlib_hcicmd_set_conn_encryption (uint16 conn_handle, uint8 encry_enable);
 int8 btlib_hcicmd_disconnect (uint16 conn_handle, uint8 reason);
-int8 btlib_hcicmd_fault_free_link(uint16 conn_handle, uint8 reason);
+
 int8 btlib_hcicmd_write_class_of_device(uint8 *cod);
 int8 btlib_hcicmd_write_localname (uint8 *local_name);
 int8 btlib_hcicmd_set_bdaddr (uint8 *address);

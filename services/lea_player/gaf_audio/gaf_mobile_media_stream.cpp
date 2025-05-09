@@ -132,7 +132,7 @@ static uint8_t gaf_mobile_get_connected_device_count(void)
 
 static void gaf_mobile_audio_add_ase_into_playback_ase_list(uint8_t con_lid, uint8_t ase_lid)
 {
-    LOG_D("set con_lid %d playback ase lid %d", con_lid, ase_lid);
+    LEA_PLAYER_TRACE(0,"set con_lid %d playback ase lid %d", con_lid, ase_lid);
     uint8_t idx = 0;
     if (ase_lid < GAF_AUDIO_ASE_TOTAL_COUNT)
     {
@@ -144,7 +144,7 @@ static void gaf_mobile_audio_add_ase_into_playback_ase_list(uint8_t con_lid, uin
                     &gaf_cis_mobile_media_dwelling_info[con_lid].playback_ase_id[0]);
             if (idx == GAF_AUDIO_USED_ASE_PER_DIR_MAX_CNT)
             {
-                LOG_E("no more space for adding playback ase lid: %d into list!!!", ase_lid);
+                LEA_PLAYER_TRACE(0,"no more space for adding playback ase lid: %d into list!!!", ase_lid);
             }
             else
             {
@@ -153,18 +153,18 @@ static void gaf_mobile_audio_add_ase_into_playback_ase_list(uint8_t con_lid, uin
         }
         else
         {
-            LOG_E("ase_lid: %d already in playback ase list!!!", ase_lid);
+            LEA_PLAYER_TRACE(0,"ase_lid: %d already in playback ase list!!!", ase_lid);
         }
     }
     else
     {
-        LOG_E("no more space for adding playback ase list!!!");
+        LEA_PLAYER_TRACE(0,"no more space for adding playback ase list!!!");
     }
 }
 
 static void gaf_mobile_audio_remove_ase_from_playback_ase_list(uint8_t con_lid, uint8_t ase_lid)
 {
-    LOG_D("set con_lid %d playback ase lid %d", con_lid, ase_lid);
+    LEA_PLAYER_TRACE(0,"set con_lid %d playback ase lid %d", con_lid, ase_lid);
     uint8_t idx = 0;
     if (ase_lid < GAF_AUDIO_ASE_TOTAL_COUNT)
     {
@@ -172,20 +172,20 @@ static void gaf_mobile_audio_remove_ase_from_playback_ase_list(uint8_t con_lid, 
                 &gaf_cis_mobile_media_dwelling_info[con_lid].playback_ase_id[0], ase_lid);
         if (idx == GAF_AUDIO_USED_ASE_PER_DIR_MAX_CNT)
         {
-            LOG_E("ase lid: %d is not in the list!!!", ase_lid);
+            LEA_PLAYER_TRACE(0,"ase lid: %d is not in the list!!!", ase_lid);
             return;
         }
         gaf_cis_mobile_media_dwelling_info[con_lid].playback_ase_id[idx] = GAF_INVALID_ASE_INDEX;
     }
     else
     {
-        LOG_E("no more space for removing playback ase list!!!");
+        LEA_PLAYER_TRACE(0,"no more space for removing playback ase list!!!");
     }
 }
 
 static void gaf_mobile_audio_add_ase_into_capture_ase_list(uint8_t con_lid, uint8_t ase_lid)
 {
-    LOG_D("set con_lid %d capture ase lid %d", con_lid, ase_lid);
+    LEA_PLAYER_TRACE(0,"set con_lid %d capture ase lid %d", con_lid, ase_lid);
     uint8_t idx = 0;
     if (ase_lid < GAF_AUDIO_ASE_TOTAL_COUNT)
     {
@@ -197,7 +197,7 @@ static void gaf_mobile_audio_add_ase_into_capture_ase_list(uint8_t con_lid, uint
                     &gaf_cis_mobile_media_dwelling_info[con_lid].capture_ase_id[0]);
             if (idx == GAF_AUDIO_USED_ASE_PER_DIR_MAX_CNT)
             {
-                LOG_E("no more space for adding capture ase lid: %d into list!!!", ase_lid);
+                LEA_PLAYER_TRACE(0,"no more space for adding capture ase lid: %d into list!!!", ase_lid);
             }
             else
             {
@@ -206,18 +206,18 @@ static void gaf_mobile_audio_add_ase_into_capture_ase_list(uint8_t con_lid, uint
         }
         else
         {
-            LOG_E("ase_lid: %d already in capture ase list!!!", ase_lid);
+            LEA_PLAYER_TRACE(0,"ase_lid: %d already in capture ase list!!!", ase_lid);
         }
     }
     else
     {
-        LOG_E("no more space for adding capture ase list!!!");
+        LEA_PLAYER_TRACE(0,"no more space for adding capture ase list!!!");
     }
 }
 
 static void gaf_mobile_audio_remove_ase_from_capture_ase_list(uint8_t con_lid, uint8_t ase_lid)
 {
-    LOG_D("set con_lid %d capture ase lid %d", con_lid, ase_lid);
+    LEA_PLAYER_TRACE(0,"set con_lid %d capture ase lid %d", con_lid, ase_lid);
     uint8_t idx = 0;
     if (ase_lid < GAF_AUDIO_ASE_TOTAL_COUNT)
     {
@@ -225,32 +225,32 @@ static void gaf_mobile_audio_remove_ase_from_capture_ase_list(uint8_t con_lid, u
                 &gaf_cis_mobile_media_dwelling_info[con_lid].capture_ase_id[0], ase_lid);
         if (idx == GAF_AUDIO_USED_ASE_PER_DIR_MAX_CNT)
         {
-            LOG_E("ase lid: %d is not in the list!!!", ase_lid);
+            LEA_PLAYER_TRACE(0,"ase lid: %d is not in the list!!!", ase_lid);
             return;
         }
         gaf_cis_mobile_media_dwelling_info[con_lid].capture_ase_id[idx] = GAF_INVALID_ASE_INDEX;
     }
     else
     {
-        LOG_E("no more space for removing capture ase list!!!");
+        LEA_PLAYER_TRACE(0,"no more space for removing capture ase list!!!");
     }
 }
 
 static uint8_t* gaf_mobile_audio_get_playback_ase_index_list(uint8_t con_lid)
 {
-    LOG_D("get playback con_lid %d", con_lid);
+    LEA_PLAYER_TRACE(0,"get playback con_lid %d", con_lid);
     return &gaf_cis_mobile_media_dwelling_info[con_lid].playback_ase_id[0];
 }
 
 static uint8_t* gaf_mobile_audio_get_capture_ase_index_list(uint8_t con_lid)
 {
-    LOG_D("get capture con_lid %d", con_lid);
+    LEA_PLAYER_TRACE(0,"get capture con_lid %d", con_lid);
     return &gaf_cis_mobile_media_dwelling_info[con_lid].capture_ase_id[0];
 }
 
 static void gaf_mobile_audio_clear_playback_ase_index_list(uint8_t con_lid)
 {
-    LOG_D("clear playback ase list con_lid %d", con_lid);
+    LEA_PLAYER_TRACE(0,"clear playback ase list con_lid %d", con_lid);
     memset_s(&gaf_cis_mobile_media_dwelling_info[con_lid].playback_ase_id[0],
         GAF_AUDIO_USED_ASE_PER_DIR_MAX_CNT*sizeof(uint8_t), GAF_INVALID_ASE_INDEX,
         GAF_AUDIO_USED_ASE_PER_DIR_MAX_CNT*sizeof(uint8_t));
@@ -258,7 +258,7 @@ static void gaf_mobile_audio_clear_playback_ase_index_list(uint8_t con_lid)
 
 static void gaf_mobile_audio_clear_capture_ase_index_list(uint8_t con_lid)
 {
-    LOG_D("clear capture ase list con_lid %d", con_lid);
+    LEA_PLAYER_TRACE(0,"clear capture ase list con_lid %d", con_lid);
     memset_s(&gaf_cis_mobile_media_dwelling_info[con_lid].capture_ase_id[0],
         GAF_AUDIO_USED_ASE_PER_DIR_MAX_CNT*sizeof(uint8_t), GAF_INVALID_ASE_INDEX,
         GAF_AUDIO_USED_ASE_PER_DIR_MAX_CNT*sizeof(uint8_t));
@@ -266,7 +266,7 @@ static void gaf_mobile_audio_clear_capture_ase_index_list(uint8_t con_lid)
 
 static gaf_stream_buff_list_t * gaf_mobile_audio_get_playback_buf_list_by_cis_channel(GAF_AUDIO_STREAM_ENV_T* _pStreamEnv, uint8_t cisChannel)
 {
-    LOG_D("%s %d", __func__, cisChannel);
+    LEA_PLAYER_TRACE(0,"%s %d", __func__, cisChannel);
     for (uint8_t i = 0; i < gaf_cis_mobile_stream_type_op_rule_all.playback_ase_count; i++)
     {
         if (_pStreamEnv->stream_context.playback_buff_list[i].cisChannel == cisChannel)
@@ -312,11 +312,11 @@ gaf_media_data_t *gaf_mobile_audio_get_packet(GAF_AUDIO_STREAM_ENV_T* pStreamEnv
         list->node = gaf_list_begin(list);
         if (NULL == list->node)
         {
-            LOG_W("gaf playback list is empty.");
+            LEA_PLAYER_TRACE(0,"gaf playback list is empty.");
             break;
         }
         decoder_frame_read = (gaf_media_data_t *)gaf_list_node(list);
-        LOG_D("%s pkt_seq_nb 0x%x expectedSeq 0x%x pkt_status 0x%x channel %d", __func__,
+        LEA_PLAYER_TRACE(0,"%s pkt_seq_nb 0x%x expectedSeq 0x%x pkt_status 0x%x channel %d", __func__,
             decoder_frame_read->pkt_seq_nb, expectedSeq, decoder_frame_read->pkt_status,
             cisChannel);
 #ifndef GAF_MOBILE_TEMP_SOLUTION_ENABLE
@@ -331,8 +331,8 @@ gaf_media_data_t *gaf_mobile_audio_get_packet(GAF_AUDIO_STREAM_ENV_T* pStreamEnv
             // check the time-stamp
             if (GAF_MOBILE_AUDIO_MAX_DIFF_BT_TIME < (int32_t)(bt_time_diff - GAF_AUDIO_FIXED_MOBILE_SIDE_PRESENT_LATENCY_US))
             {
-                LOG_I("received packet's playtime has passed.");
-                LOG_I("Seq: 0x%x Local time: %d packet's time stampt: %d time diff: %d",
+                LEA_PLAYER_TRACE(0,"received packet's playtime has passed.");
+                LEA_PLAYER_TRACE(0,"Seq: 0x%x Local time: %d packet's time stampt: %d time diff: %d",
                     decoder_frame_read->pkt_seq_nb,
                     dmaIrqHappeningTimeUs,
                     decoder_frame_read->time_stamp,
@@ -365,8 +365,8 @@ gaf_media_data_t *gaf_mobile_audio_get_packet(GAF_AUDIO_STREAM_ENV_T* pStreamEnv
             }
             else if (GAF_MOBILE_AUDIO_MAX_DIFF_BT_TIME < (int32_t)(GAF_AUDIO_FIXED_MOBILE_SIDE_PRESENT_LATENCY_US - bt_time_diff))
             {
-                LOG_I("received packet's playtime hasn't arrived.");
-                LOG_I("Seq: 0x%x Local time: %d packet's time stampt: %d time diff: %d",
+                LEA_PLAYER_TRACE(0,"received packet's playtime hasn't arrived.");
+                LEA_PLAYER_TRACE(0,"Seq: 0x%x Local time: %d packet's time stampt: %d time diff: %d",
                     decoder_frame_read->pkt_seq_nb,
                     dmaIrqHappeningTimeUs,
                     decoder_frame_read->time_stamp,
@@ -437,11 +437,11 @@ gaf_media_data_t *gaf_mobile_audio_get_packet(GAF_AUDIO_STREAM_ENV_T* pStreamEnv
 #else
                         pStreamEnv->stream_context.lastestPlaybackSeqNum[GAF_AUDIO_DFT_PLAYBACK_LIST_IDX] = expectedSeq;
 #endif
-                    LOG_I("Get frame with right ts %d local ts %d",
+                    LEA_PLAYER_TRACE(0,"Get frame with right ts %d local ts %d",
                         decoder_frame_read->time_stamp, dmaIrqHappeningTimeUs);
                     continue;
                 }
-                LOG_I("Seq num error: expected 0x%x actual 0x%x",
+                LEA_PLAYER_TRACE(0,"Seq num error: expected 0x%x actual 0x%x",
                     expectedSeq, decoder_frame_read->pkt_seq_nb);
                 if (expectedSeq > 0)
                 {
@@ -470,7 +470,7 @@ gaf_media_data_t *gaf_mobile_audio_get_packet(GAF_AUDIO_STREAM_ENV_T* pStreamEnv
             }
             else if (GAF_ISO_PKT_STATUS_VALID != decoder_frame_read->pkt_status)
             {
-                LOG_I("packet is invalid, status %d", decoder_frame_read->pkt_status);
+                LEA_PLAYER_TRACE(0,"packet is invalid, status %d", decoder_frame_read->pkt_status);
                 // for those valid seq number but invalid content packets, consume them
                 gaf_list_remove_generic(list, decoder_frame_read);
             }
@@ -485,7 +485,7 @@ gaf_media_data_t *gaf_mobile_audio_get_packet(GAF_AUDIO_STREAM_ENV_T* pStreamEnv
     }
     else
     {
-        LOG_I("Hit PLC event!");
+        LEA_PLAYER_TRACE(0,"Hit PLC event!");
         decoder_frame_p = (gaf_media_data_t *)gaf_stream_data_frame_malloc(0);
         decoder_frame_p->time_stamp = dmaIrqHappeningTimeUs - GAF_AUDIO_FIXED_MOBILE_SIDE_PRESENT_LATENCY_US;
         if (decoder_frame_read)
@@ -517,13 +517,13 @@ static gaf_media_data_t* gaf_mobile_audio_store_received_packet(void* _pStreamEn
 #endif
 
         gaf_list_append(list, decoder_frame_p);
-        LOG_D("received iso data: data_len %d list len updated to %d seq 0x%x timestamp %d",
+        LEA_PLAYER_TRACE(0,"received iso data: data_len %d list len updated to %d seq 0x%x timestamp %d",
              header->data_len, gaf_list_length(list), header->pkt_seq_nb, header->time_stamp);
         return decoder_frame_p;
     }
     else
     {
-        LOG_W("%s list full current list_len:%d data_len:%d", __func__, gaf_list_length(list), header->data_len);
+        LEA_PLAYER_TRACE(0,"%s list full current list_len:%d data_len:%d", __func__, gaf_list_length(list), header->data_len);
         return NULL;
     }
 }
@@ -566,7 +566,7 @@ void gaf_mobile_audio_receive_data(uint16_t conhdl, GAF_ISO_PKT_STATUS_E pkt_sta
         ASSERT(p_decoder_frame->data_len <= pStreamEnv->stream_info.playbackInfo.maxEncodedAudioPacketSize,
             "%s len %d %d, channel:%d, playbackInfo:%p", __func__, p_decoder_frame->data_len,
             pStreamEnv->stream_info.playbackInfo.maxEncodedAudioPacketSize, channel, &(pStreamEnv->stream_info.playbackInfo));
-        LOG_I("%s pkt_status %d pkt_seq_nb 0x%x channel %d, len %d", __func__,
+        LEA_PLAYER_TRACE(0,"%s pkt_status %d pkt_seq_nb 0x%x channel %d, len %d", __func__,
             pkt_status, p_decoder_frame->pkt_seq_nb, channel, p_decoder_frame->data_len);
 
         if ((pStreamEnv->stream_context.playback_stream_state >=
@@ -629,14 +629,14 @@ void gaf_mobile_audio_receive_data(uint16_t conhdl, GAF_ISO_PKT_STATUS_E pkt_sta
                         decoder_frame_read = (gaf_media_data_t *)gaf_list_node(list);
 
                         current_bt_time = gaf_media_sync_get_curr_time();
-                        LOG_I("%s expected play us %u current us %u seq 0x%x", __func__,
+                        LEA_PLAYER_TRACE(0,"%s expected play us %u current us %u seq 0x%x", __func__,
                             decoder_frame_read->time_stamp, current_bt_time, decoder_frame_read->pkt_seq_nb);
                         trigger_bt_time = decoder_frame_read->time_stamp + GAF_AUDIO_FIXED_MOBILE_SIDE_PRESENT_LATENCY_US -
                             (uint32_t)(pStreamEnv->stream_info.playbackInfo.dmaChunkIntervalUs);
-                        LOG_I("calculated trigger ticks %u", trigger_bt_time);
+                        LEA_PLAYER_TRACE(0,"calculated trigger ticks %u", trigger_bt_time);
                         if (current_bt_time < trigger_bt_time)
                         {
-                            LOG_I("Starting playback seq num 0x%x", decoder_frame_read->pkt_seq_nb);
+                            LEA_PLAYER_TRACE(0,"Starting playback seq num 0x%x", decoder_frame_read->pkt_seq_nb);
 #ifdef GAF_DECODER_CROSS_CORE_USE_M55
                             if (true == is_support_ble_audio_mobile_m55_decode)
                             {
@@ -672,7 +672,7 @@ void gaf_mobile_audio_receive_data(uint16_t conhdl, GAF_ISO_PKT_STATUS_E pkt_sta
                         }
                         else
                         {
-                            LOG_I("time_stamp error");
+                            LEA_PLAYER_TRACE(0,"time_stamp error");
                             gaf_list_remove(list, decoder_frame_read);
                         }
                     } while (1);
@@ -740,7 +740,7 @@ static void gaf_mobile_audio_process_pcm_data_send(void *pStreamEnv_,void *paylo
         {
             gaf_uc_cli_custom_data_callback->encoded_packet_send_cb(payload + channel_shift, payload_len_per_channel);
         }
-        LOG_D("[CAPTURE SEND] p_len:%d stereo supp: %d, allocation_bf: 0x%x, shift :%d",
+        LEA_PLAYER_TRACE(0,"[CAPTURE SEND] p_len:%d stereo supp: %d, allocation_bf: 0x%x, shift :%d",
               payload_len_per_channel, stereo_channel_support, audio_allocation_bf, channel_shift);
         bes_ble_bap_iso_dp_send_data(pStreamEnv->stream_info.captureInfo.aseChInfo[i].cis_hdl,
                                 pStreamEnv->stream_context.latestCaptureSeqNum,
@@ -774,7 +774,7 @@ static void gaf_mobile_audio_process_pcm_data(GAF_AUDIO_STREAM_ENV_T *_pStreamEn
         ((GAF_CAPTURE_STREAM_STREAMING_TRIGGERED == _pStreamEnv->stream_context.capture_stream_state) &&
         (dmaIrqHappeningTimeUs == _pStreamEnv->stream_context.lastCaptureDmaIrqTimeUs)))
     {
-        LOG_W("accumulated irq messages happen!");
+        LEA_PLAYER_TRACE(0,"accumulated irq messages happen!");
         memset(ptrBuf, 0x0, length);
         return;
     }
@@ -786,7 +786,7 @@ static void gaf_mobile_audio_process_pcm_data(GAF_AUDIO_STREAM_ENV_T *_pStreamEn
     }
     gaf_stream_common_capture_timestamp_checker(_pStreamEnv, dmaIrqHappeningTimeUs);
     dmaIrqHappeningTimeUs += (uint32_t)_pStreamEnv->stream_info.captureInfo.dmaChunkIntervalUs;
-    LOG_D("length %d encoded_len %d filled timestamp %u", length,
+    LEA_PLAYER_TRACE(0,"length %d encoded_len %d filled timestamp %u", length,
         _pStreamEnv->stream_info.captureInfo.encoded_frame_size,
         dmaIrqHappeningTimeUs);
 
@@ -879,7 +879,7 @@ static void gaf_mobile_audio_process_encoded_data(GAF_AUDIO_STREAM_ENV_T *pStrea
 #else
             pStreamEnv->stream_context.lastestPlaybackSeqNum[GAF_AUDIO_DFT_PLAYBACK_LIST_IDX]--;
 #endif
-        LOG_I("Update playback seq to 0x%x", pStreamEnv->stream_context.lastestPlaybackSeqNum[GAF_AUDIO_DFT_PLAYBACK_LIST_IDX]);
+        LEA_PLAYER_TRACE(0,"Update playback seq to 0x%x", pStreamEnv->stream_context.lastestPlaybackSeqNum[GAF_AUDIO_DFT_PLAYBACK_LIST_IDX]);
     }
 
     /*******************************************stream encode and send*********************************************/
@@ -908,7 +908,7 @@ static void gaf_mobile_audio_process_encoded_data(GAF_AUDIO_STREAM_ENV_T *pStrea
         // only can handle 2 iso data
         if (connected_iso_num > 2)
         {
-            LOG_E("iso connected num is more than 2");
+            LEA_PLAYER_TRACE(0,"iso connected num is more than 2");
             connected_iso_num = 2;
             break;
         }
@@ -948,7 +948,7 @@ static void gaf_mobile_audio_process_encoded_data(GAF_AUDIO_STREAM_ENV_T *pStrea
         gaf_media_data_t * decoder_frame_p_fill = NULL;
         gaf_media_data_t *decoder_frame_p = NULL;
         decoder_frame_p = gaf_mobile_audio_get_packet(pStreamEnv, dmaIrqHappeningTimeUs, playback_Info.aseChInfo[i].iso_channel_hdl);
-        LOG_D("%s %d %d %d length %d", __func__, i, decoder_frame_p->data_len, playback_Info.aseChInfo[i].iso_channel_hdl, length);
+        LEA_PLAYER_TRACE(0,"%s %d %d %d length %d", __func__, i, decoder_frame_p->data_len, playback_Info.aseChInfo[i].iso_channel_hdl, length);
         /// Check packet is lack of left or right
         bool is_right_channel = ((audio_allocation_bf & (BES_BLE_LOC_SIDE_RIGHT | BES_BLE_LOC_FRONT_RIGHT)) != 0);
         /// calculate max packet len
@@ -979,7 +979,7 @@ static void gaf_mobile_audio_process_encoded_data(GAF_AUDIO_STREAM_ENV_T *pStrea
             ret = pStreamEnv->func_list->decoder_func_list->decoder_decode_frame_func
                         (decoder_frame_p->isPLC, decoder_frame_p->data_len, decoder_frame_p->sdu_data,
                             &pStreamEnv->stream_context.codec_alg_context[algo_ctx_idx], pcm_buf[algo_ctx_idx]);
-            LOG_D("dec ret %d", ret);
+            LEA_PLAYER_TRACE(0,"dec ret %d", ret);
 
             if (ret)
             {
@@ -993,7 +993,7 @@ static void gaf_mobile_audio_process_encoded_data(GAF_AUDIO_STREAM_ENV_T *pStrea
                                                         dmaIrqHappeningTimeUs);
                 gaf_media_pid_adjust(AUD_STREAM_PLAYBACK, &(pStreamEnv->stream_context.playback_pid_env),
                                             diff_bt_time);
-                LOG_D("index %d Decoded seq 0x%02x expected play time %u local time %u diff %d",
+                LEA_PLAYER_TRACE(0,"index %d Decoded seq 0x%02x expected play time %u local time %u diff %d",
                     i, decoder_frame_p->pkt_seq_nb, decoder_frame_p->time_stamp, dmaIrqHappeningTimeUs, diff_bt_time);
             }
         }
@@ -1077,7 +1077,7 @@ static void gaf_mobile_audio_process_encoded_data(GAF_AUDIO_STREAM_ENV_T *pStrea
 POSSIBLY_UNUSED static int gaf_mobile_audio_flexible_playback_stream_start_handler(void* _pStreamEnv)
 {
     GAF_AUDIO_STREAM_ENV_T* pStreamEnv = (GAF_AUDIO_STREAM_ENV_T *)_pStreamEnv;
-    LOG_I("%s start", __func__);
+    LEA_PLAYER_TRACE(0,"%s start", __func__);
     if (GAF_PLAYBACK_STREAM_IDLE == pStreamEnv->stream_context.playback_stream_state)
     {
         // TODO: shall use reasonable cpu frequency
@@ -1167,7 +1167,7 @@ POSSIBLY_UNUSED static void gaf_mobile_audio_flexible_common_buf_init(GAF_AUDIO_
 
 static void gaf_mobile_audio_flexible_playback_buf_init(void* _pStreamEnv)
 {
-    LOG_D("%s start", __func__);
+    LEA_PLAYER_TRACE(0,"%s start", __func__);
     GAF_AUDIO_STREAM_ENV_T* pStreamEnv = (GAF_AUDIO_STREAM_ENV_T *)_pStreamEnv;
     gaf_mobile_audio_flexible_common_buf_init(pStreamEnv, GAF_STREAM_PLAYBACK);
     for (uint8_t i = 0; i < gaf_cis_mobile_stream_type_op_rule_all.playback_ase_count; i++)
@@ -1180,7 +1180,7 @@ static void gaf_mobile_audio_flexible_playback_buf_init(void* _pStreamEnv)
     }
     pStreamEnv->func_list->decoder_func_list->decoder_init_buf_func(pStreamEnv,
         gaf_cis_mobile_stream_type_op_rule_all.playback_ase_count);
-    LOG_D("%s end", __func__);
+    LEA_PLAYER_TRACE(0,"%s end", __func__);
 }
 POSSIBLY_UNUSED static int gaf_mobile_audio_flexible_playback_stream_stop_handler(void* _pStreamEnv)
 {
@@ -1208,26 +1208,26 @@ POSSIBLY_UNUSED static int gaf_mobile_audio_flexible_playback_stream_stop_handle
 }
 static uint32_t gaf_mobile_stream_flexible_playback_dma_irq_handler(uint8_t* ptrBuf, uint32_t length)
 {
-    LOG_D("%s start", __func__);
+    LEA_PLAYER_TRACE(0,"%s start", __func__);
     GAF_AUDIO_STREAM_ENV_T* pStreamEnv = &gaf_mobile_audio_stream_env;
     gaf_mobile_audio_process_encoded_data(pStreamEnv, ptrBuf, length);
-    LOG_D("%s end", __func__);
+    LEA_PLAYER_TRACE(0,"%s end", __func__);
     return length;
 }
 static void gaf_mobile_audio_flexible_playback_buf_deinit(void* _pStreamEnv)
 {
-    LOG_I("%s start", __func__);
+    LEA_PLAYER_TRACE(0,"%s start", __func__);
     GAF_AUDIO_STREAM_ENV_T* pStreamEnv = (GAF_AUDIO_STREAM_ENV_T *)_pStreamEnv;
     pStreamEnv->stream_info.playbackInfo.dmaBufPtr = NULL;
     pStreamEnv->func_list->decoder_func_list->decoder_deinit_buf_func(pStreamEnv,
         gaf_cis_mobile_stream_type_op_rule_all.playback_ase_count);
 
-    LOG_I("%s end", __func__);
+    LEA_PLAYER_TRACE(0,"%s end", __func__);
 }
 
 POSSIBLY_UNUSED static int gaf_mobile_audio_flexible_capture_stream_start_handler(void* _pStreamEnv)
 {
-    LOG_D("%s start", __func__);
+    LEA_PLAYER_TRACE(0,"%s start", __func__);
     GAF_AUDIO_STREAM_ENV_T* pStreamEnv = (GAF_AUDIO_STREAM_ENV_T *)_pStreamEnv;
     if (GAF_CAPTURE_STREAM_IDLE == pStreamEnv->stream_context.capture_stream_state)
     {
@@ -1283,7 +1283,7 @@ POSSIBLY_UNUSED static int gaf_mobile_audio_flexible_capture_stream_start_handle
                 trigger_bt_time += pStreamEnv->stream_info.captureInfo.dmaChunkIntervalUs;
             }
 
-            LOG_I("iso anch %d cur time %d trigger time %d",
+            LEA_PLAYER_TRACE(0,"iso anch %d cur time %d trigger time %d",
                 latest_iso_bt_time, current_bt_time, trigger_bt_time);
             gaf_stream_common_set_capture_trigger_time(pStreamEnv, trigger_bt_time);
         }
@@ -1295,7 +1295,7 @@ POSSIBLY_UNUSED static int gaf_mobile_audio_flexible_capture_stream_start_handle
 
 static void gaf_mobile_audio_flexible_capture_buf_init(void* _pStreamEnv)
 {
-    LOG_I("%s start", __func__);
+    LEA_PLAYER_TRACE(0,"%s start", __func__);
     GAF_AUDIO_STREAM_ENV_T* pStreamEnv = (GAF_AUDIO_STREAM_ENV_T *)_pStreamEnv;
     gaf_mobile_audio_flexible_common_buf_init(pStreamEnv, GAF_STREAM_CAPTURE);
 #ifdef GAF_CODEC_CROSS_CORE
@@ -1312,11 +1312,11 @@ static void gaf_mobile_audio_flexible_capture_buf_init(void* _pStreamEnv)
                     gaf_stream_heap_free);
 #endif
     pStreamEnv->func_list->encoder_func_list->encoder_init_buf_func(pStreamEnv);
-    LOG_I("%s end", __func__);
+    LEA_PLAYER_TRACE(0,"%s end", __func__);
 }
 POSSIBLY_UNUSED static int gaf_mobile_audio_flexible_capture_stream_stop_handler(void* _pStreamEnv)
 {
-    LOG_I("%s stop", __func__);
+    LEA_PLAYER_TRACE(0,"%s stop", __func__);
     GAF_AUDIO_STREAM_ENV_T* pStreamEnv = (GAF_AUDIO_STREAM_ENV_T *)_pStreamEnv;
     uint8_t POSSIBLY_UNUSED adma_ch = HAL_DMA_CHAN_NONE;
     uint32_t dma_base;
@@ -1346,7 +1346,7 @@ static uint32_t gaf_mobile_stream_flexible_capture_dma_irq_handler(uint8_t* ptrB
 }
 static void gaf_mobile_audio_flexible_capture_buf_deinit(void* _pStreamEnv)
 {
-    LOG_I("%s start", __func__);
+    LEA_PLAYER_TRACE(0,"%s start", __func__);
     GAF_AUDIO_STREAM_ENV_T* pStreamEnv = (GAF_AUDIO_STREAM_ENV_T *)_pStreamEnv;
     pStreamEnv->stream_info.captureInfo.dmaBufPtr = NULL;
 #ifdef GAF_CODEC_CROSS_CORE
@@ -1355,7 +1355,7 @@ static void gaf_mobile_audio_flexible_capture_buf_deinit(void* _pStreamEnv)
     gaf_list_free(&pStreamEnv->stream_context.capture_buff_list);
 #endif
     pStreamEnv->func_list->encoder_func_list->encoder_deinit_buf_func(pStreamEnv);
-    LOG_I("%s end", __func__);
+    LEA_PLAYER_TRACE(0,"%s end", __func__);
 }
 static GAF_AUDIO_FUNC_LIST_T gaf_mobile_audio_flexible_stream_func_list =
 {
@@ -1398,7 +1398,7 @@ static GAF_AUDIO_STREAM_ENV_T* gaf_mobile_audio_refresh_stream_info_from_ase(uin
 
     if (p_ase_info == NULL)
     {
-        LOG_W("%s ASE info is NULL!!!", __func__);
+        LEA_PLAYER_TRACE(0,"%s ASE info is NULL!!!", __func__);
         return pStreamEnv;
     }
 
@@ -1421,12 +1421,12 @@ static GAF_AUDIO_STREAM_ENV_T* gaf_mobile_audio_refresh_stream_info_from_ase(uin
                                     AUD_CHANNEL_NUM_2 : AUD_CHANNEL_NUM_1;
         if (GAF_MOBILE_AUDIO_STREAM_PLAYBACK_CHANNEL_NUM < pCommonInfo->num_channels)
         {
-            LOG_E("%s unsupport channel num %d", __func__, pCommonInfo->num_channels);
+            LEA_PLAYER_TRACE(0,"%s unsupport channel num %d", __func__, pCommonInfo->num_channels);
         }
 
         pStreamEnv->stream_context.playback_buff_list[idx].cisChannel =
                                                             BLE_ISOHDL_TO_ACTID(p_ase_info->cis_hdl);
-        LOG_I("%s cisChannel %d conlid %d", __func__,
+        LEA_PLAYER_TRACE(0,"%s cisChannel %d conlid %d", __func__,
             pStreamEnv->stream_context.playback_buff_list[idx].cisChannel, p_ase_info->con_lid);
     }
     // cig-cis timing info
@@ -1439,14 +1439,14 @@ static GAF_AUDIO_STREAM_ENV_T* gaf_mobile_audio_refresh_stream_info_from_ase(uin
     // Check codec cfg
     if (p_ase_info->p_cfg == NULL)
     {
-        LOG_E("codec cfg null");
+        LEA_PLAYER_TRACE(0,"codec cfg null");
         return pStreamEnv;
     }
     pCommonInfo->aseChInfo[p_ase_info->ase_lid].allocation_bf = p_ase_info->p_cfg->param.location_bf;
-    LOG_I("%s direction:%d codec_id:%d con_lid %d ase_id:%d", __func__,
+    LEA_PLAYER_TRACE(0,"%s direction:%d codec_id:%d con_lid %d ase_id:%d", __func__,
         p_ase_info->direction, p_ase_info->codec_id.codec_id[0], p_ase_info->con_lid, ase_lid);
 
-    LOG_I("cig sync delay %d us - iso interval %d us - bnM2S %d - bnS2M %d",
+    LEA_PLAYER_TRACE(0,"cig sync delay %d us - iso interval %d us - bnM2S %d - bnS2M %d",
         pCommonInfo->cigSyncDelayUs, pCommonInfo->isoIntervalUs, pCommonInfo->bnM2S,
         pCommonInfo->bnS2M);
     switch (p_ase_info->codec_id.codec_id[0])
@@ -1513,15 +1513,15 @@ static GAF_AUDIO_STREAM_ENV_T* gaf_mobile_audio_refresh_stream_info_from_ase(uin
     }
     pCommonInfo->aseChInfo[p_ase_info->ase_lid].iso_channel_hdl = BLE_ISOHDL_TO_ACTID(p_ase_info->cis_hdl);
     pCommonInfo->aseChInfo[p_ase_info->ase_lid].cis_hdl = p_ase_info->cis_hdl;
-    LOG_I("frmae encode size = %d",pCommonInfo->encoded_frame_size);
-    LOG_I("cis handle 0x%x ,iso_channel_hdl %d", p_ase_info->cis_hdl,
+    LEA_PLAYER_TRACE(0,"frmae encode size = %d",pCommonInfo->encoded_frame_size);
+    LEA_PLAYER_TRACE(0,"cis handle 0x%x ,iso_channel_hdl %d", p_ase_info->cis_hdl,
         pCommonInfo->aseChInfo[p_ase_info->ase_lid].iso_channel_hdl);
-    LOG_I("frame len %d us, sample rate %d dma chunk time %d us dma chunk size %d",
+    LEA_PLAYER_TRACE(0,"frame len %d us, sample rate %d dma chunk time %d us dma chunk size %d",
         (uint32_t)(pCommonInfo->frame_ms*1000), pCommonInfo->sample_rate,
         pCommonInfo->dmaChunkIntervalUs, pCommonInfo->dmaChunkSize);
-    LOG_I("allocation bf: 0x%x", pCommonInfo->aseChInfo[p_ase_info->ase_lid].allocation_bf);
-    LOG_I("codec: %s", gaf_stream_common_print_code_type(p_ase_info->codec_id.codec_id[0]));
-    LOG_I("context: %s", gaf_stream_common_print_context(p_ase_info->p_metadata->param.context_bf));
+    LEA_PLAYER_TRACE(0,"allocation bf: 0x%x", pCommonInfo->aseChInfo[p_ase_info->ase_lid].allocation_bf);
+    LEA_PLAYER_TRACE(0,"codec: %s", gaf_stream_common_print_code_type(p_ase_info->codec_id.codec_id[0]));
+    LEA_PLAYER_TRACE(0,"context: %s", gaf_stream_common_print_context(p_ase_info->p_metadata->param.context_bf));
     return pStreamEnv;
 }
 
@@ -1567,7 +1567,7 @@ static gaf_stream_context_state_t gaf_mobile_audio_update_stream_info_from_ase(
     * Direction is defined from the perspective of the ASE server.
     * So for mobile phone, sink is capture stream.
     */
-    LOG_I("update stream ase %d purpose %d", ase_lid, purpose);
+    LEA_PLAYER_TRACE(0,"update stream ase %d purpose %d", ase_lid, purpose);
 
     if (BES_BLE_GAF_DIRECTION_SINK == p_bap_ase_info->direction)
     {
@@ -1592,7 +1592,7 @@ static gaf_stream_context_state_t gaf_mobile_audio_update_stream_info_from_ase(
         }
     }
 
-    LOG_I("direction %d started stream types updated to %d", p_bap_ase_info->direction,
+    LEA_PLAYER_TRACE(0,"direction %d started stream types updated to %d", p_bap_ase_info->direction,
         pDewellingInfo->startedStreamTypes);
 
     if (GAF_AUDIO_UPDATE_STREAM_INFO_TO_START == purpose)
@@ -1628,10 +1628,10 @@ static gaf_stream_context_state_t gaf_mobile_audio_update_stream_info_from_ase(
             }
             else
             {
-                LOG_I("Still miss a ase to start, need playback ase cnt %d capture ase cnt %d",
+                LEA_PLAYER_TRACE(0,"Still miss a ase to start, need playback ase cnt %d capture ase cnt %d",
                     gaf_connected_dev_num,
                     gaf_connected_dev_num);
-                LOG_I("Currently enabled playback ase cnt %d capture ase cnt %d",
+                LEA_PLAYER_TRACE(0,"Currently enabled playback ase cnt %d capture ase cnt %d",
                     enabled_playback_ase_cnt, enabled_capture_ase_cnt);
                 return APP_GAF_CONTEXT_SINGLE_STREAM_STOPPED;
             }
@@ -1663,15 +1663,15 @@ static gaf_stream_context_state_t gaf_mobile_audio_update_stream_info_from_ase(
             if (GAF_AUDIO_STREAM_TYPE_FLEXIBLE !=
                 gaf_cis_mobile_stream_type_op_rule_all.included_stream_type)
             {
-                LOG_I("Still miss a stream type to stop.");
-                LOG_I("Currently enabled playback ase cnt %d capture ase cnt %d",
+                LEA_PLAYER_TRACE(0,"Still miss a stream type to stop.");
+                LEA_PLAYER_TRACE(0,"Currently enabled playback ase cnt %d capture ase cnt %d",
                     enabled_playback_ase_cnt, enabled_capture_ase_cnt);
             }
             return APP_GAF_CONTEXT_SINGLE_STREAM_STOPPED;
         }
     }
 
-    LOG_I("enabled playback/capture ase cnt: %d/%d, gaf connected dev cnt: %d",
+    LEA_PLAYER_TRACE(0,"enabled playback/capture ase cnt: %d/%d, gaf connected dev cnt: %d",
             enabled_playback_ase_cnt, enabled_capture_ase_cnt, gaf_connected_dev_num);
 }
 
@@ -1731,7 +1731,7 @@ static GAF_AUDIO_STREAM_ENV_T* _gaf_get_mobile_stream_info(void)
 
 static bool gaf_mobile_audio_is_all_used_ase_streaming(uint8_t direction)
 {
-    uint8_t capture_ase_used_cnt = gaf_mobile_audio_get_enabled_capture_ase_count();
+    POSSIBLY_UNUSED uint8_t capture_ase_used_cnt = gaf_mobile_audio_get_enabled_capture_ase_count();
 
     uint8_t nb_ase = 0;
     uint8_t ase_lid_list[GAF_AUDIO_ASE_TOTAL_COUNT] = {0};
@@ -1741,7 +1741,7 @@ static bool gaf_mobile_audio_is_all_used_ase_streaming(uint8_t direction)
                             i, direction, BES_BLE_GAF_ASCS_ASE_STATE_ENABLING, ase_lid_list);
         if (nb_ase != 0)
         {
-            LOG_I("Wait all ase enter streaming to send iso together, %d/%d",
+            LEA_PLAYER_TRACE(0,"Wait all ase enter streaming to send iso together, %d/%d",
                                                         nb_ase, capture_ase_used_cnt);
             return false;
         }
@@ -1763,7 +1763,7 @@ static void _gaf_mobile_audio_stream_start(uint8_t con_lid)
 
     if (pStreamEnv)
     {
-        LOG_I("%s stream type = %d, both connected %d streaming %d/%d state %d/%d", __func__,
+        LEA_PLAYER_TRACE(0,"%s stream type = %d, both connected %d streaming %d/%d state %d/%d", __func__,
                 pDewellingInfo->startedStreamTypes,
                 ble_audio_mobile_both_is_connected(),
                 all_ase_streaming_sink,
@@ -1812,7 +1812,7 @@ static void _gaf_mobile_audio_stream_start_handler(uint8_t ase_lid, uint8_t con_
 
 void gaf_mobile_audio_stream_update_and_start_handler(uint8_t ase_lid, uint8_t con_lid)
 {
-    LOG_I("%s ase_lid = %d, con_lid = %d", __func__, ase_lid, con_lid);
+    LEA_PLAYER_TRACE(0,"%s ase_lid = %d, con_lid = %d", __func__, ase_lid, con_lid);
     app_bt_start_custom_function_in_bt_thread(
         (uint32_t)ase_lid,(uint32_t)con_lid,(uint32_t)_gaf_mobile_audio_stream_start_handler);
 }
@@ -1828,8 +1828,8 @@ static void _gaf_mobile_audio_stream_stop(uint8_t con_lid)
         GAF_MEDIA_DWELLING_INFO_T* pDewellingInfo_R = &gaf_cis_mobile_media_dwelling_info[1];
         GAF_MEDIA_DWELLING_INFO_T* pDewellingInfo = &gaf_cis_mobile_media_dwelling_info[con_lid];
 
-        LOG_D("%s, [con %d]startedStreamTypes %d",__func__, con_lid, pDewellingInfo->startedStreamTypes);
-        LOG_D("%s, [con %d]startedStreamTypes_L %d,startedStreamTypes_R %d",
+        LEA_PLAYER_TRACE(0,"%s, [con %d]startedStreamTypes %d",__func__, con_lid, pDewellingInfo->startedStreamTypes);
+        LEA_PLAYER_TRACE(0,"%s, [con %d]startedStreamTypes_L %d,startedStreamTypes_R %d",
             __func__, con_lid, pDewellingInfo_L->startedStreamTypes,pDewellingInfo_R->startedStreamTypes);
 
         // Only both buds stop stream, dongle stop stream
@@ -1963,7 +1963,7 @@ static void gaf_mobile_audio_stream_bth_send_deinit_to_m55(uint8_t ase_lid)
  */
 void _gaf_mobile_audio_bth_encoder_received_deinit_signal_from_m55(uint8_t con_id)
 {
-    LOG_D("gaf_mobile_audio_bth_received_deinit_signal_from_m55");
+    LEA_PLAYER_TRACE(0,"gaf_mobile_audio_bth_received_deinit_signal_from_m55");
     app_dsp_m55_deinit(APP_DSP_M55_USER_AUDIO_ENCODER);
 }
 /**
@@ -1977,7 +1977,7 @@ void _gaf_mobile_audio_bth_encoder_received_deinit_signal_from_m55(uint8_t con_i
  */
 void _gaf_mobile_audio_bth_decoder_received_deinit_signal_from_m55(uint8_t con_id)
 {
-    LOG_D("gaf_mobile_audio_bth_received_deinit_signal_from_m55");
+    LEA_PLAYER_TRACE(0,"gaf_mobile_audio_bth_received_deinit_signal_from_m55");
     app_dsp_m55_deinit(APP_DSP_M55_USER_AUDIO_DECODER);
 }
 #endif
@@ -1998,7 +1998,7 @@ static void _gaf_mobile_audio_stream_stop_handler(uint8_t ase_lid, uint8_t con_l
 }
 void gaf_mobile_audio_stream_update_and_stop_handler(uint8_t ase_lid, uint8_t con_lid)
 {
-    LOG_I("%s, con_lid=%d", __func__, con_lid);
+    LEA_PLAYER_TRACE(0,"%s, con_lid=%d", __func__, con_lid);
     app_bt_start_custom_function_in_bt_thread((uint32_t)ase_lid,
                                               (uint32_t)con_lid,
                                               (uint32_t)_gaf_mobile_audio_stream_stop_handler);

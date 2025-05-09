@@ -37,8 +37,6 @@
 /// Audio Stream Control Service Server environment structure
 typedef struct app_bap_ascs_env
 {
-    /// test mode enable flag
-    bool tm_enable;
     /// ASCS ASE Information
     app_bap_ascs_ase_t *ase_info;
 } app_bap_ascs_env_t;
@@ -362,7 +360,7 @@ static void app_bap_ascs_cb_ase_codec_cfg_req(uint8_t con_lid, uint8_t ase_num,
 }
 
 static void app_bap_ascs_cb_ase_enable_req(uint8_t con_lid, uint8_t ase_num,
-                                           const ascs_metadata_p_t *param)
+                                           const bap_uc_srv_metadata_req_t *param)
 {
     if (param == NULL)
     {
@@ -374,7 +372,7 @@ static void app_bap_ascs_cb_ase_enable_req(uint8_t con_lid, uint8_t ase_num,
 
     uint8_t  i = 0;
 
-    const ascs_metadata_p_t *param_get = param;
+    const bap_uc_srv_metadata_req_t *param_get = param;
 
     for (i = 0; i < ase_num; i++)
     {
@@ -386,14 +384,9 @@ static void app_bap_ascs_cb_ase_enable_req(uint8_t con_lid, uint8_t ase_num,
             return;
         }
 
-        gen_aud_metadata_ptr_t metadata;
+        const gen_aud_metadata_ptr_t *p_metadata = &param_get->metadata;
 
-        gen_aud_init_metadata_ptr(&metadata);
-
-        gen_aud_codec_unpack_metadata(p_ase_info->codec_id.codec_id, &metadata,
-                                      (gen_aud_var_info_t *) & (param_get->len));
-
-        uint8_t metadata_ltv_len = gen_aud_codec_calc_metadata_ltv_list_value_len(&metadata.parsed_metadata_ptr);
+        uint8_t metadata_ltv_len = gen_aud_codec_calc_metadata_ltv_list_value_len(&p_metadata->parsed_metadata_ptr);
 
         uint8_t metadata_len = sizeof(app_gaf_bap_cfg_metadata_t) + metadata_ltv_len;
 
@@ -407,10 +400,10 @@ static void app_bap_ascs_cb_ase_enable_req(uint8_t con_lid, uint8_t ase_num,
 
         if (NULL != p_ase_info->p_metadata)
         {
-            p_ase_info->p_metadata->param.context_bf = metadata.basic_metadata.streaming_audio_context;
+            p_ase_info->p_metadata->param.context_bf = p_metadata->basic_metadata.streaming_audio_context;
 
             p_ase_info->p_metadata->add_metadata.len =
-                gen_aud_codec_memcpy_s_metadata_ltv_list_value(&metadata.parsed_metadata_ptr,
+                gen_aud_codec_memcpy_s_metadata_ltv_list_value(&p_metadata->parsed_metadata_ptr,
                                                                &p_ase_info->p_metadata->add_metadata.data[0], metadata_ltv_len);
         }
         else
@@ -421,7 +414,7 @@ static void app_bap_ascs_cb_ase_enable_req(uint8_t con_lid, uint8_t ase_num,
 
         ase_lid_list[i] = p_ase_info->ase_lid;
 
-        param_get = (ascs_metadata_p_t *)((uint32_t)param_get + sizeof(ascs_metadata_p_t) + param_get->len);
+        param_get++;
     }
 
     for (i = 0; i < ase_num; i++)
@@ -445,7 +438,7 @@ static void app_bap_ascs_cb_ase_enable_req(uint8_t con_lid, uint8_t ase_num,
 }
 
 static void app_bap_ascs_cb_ase_update_metadata_req(uint8_t con_lid, uint8_t ase_num,
-                                                    const ascs_metadata_p_t *param)
+                                                    const bap_uc_srv_metadata_req_t *param)
 {
     if (param == NULL)
     {
@@ -453,7 +446,7 @@ static void app_bap_ascs_cb_ase_update_metadata_req(uint8_t con_lid, uint8_t ase
         return;
     }
 
-    const ascs_metadata_p_t *param_get = param;
+    const bap_uc_srv_metadata_req_t *param_get = param;
 
     uint8_t ase_id_list[APP_BAP_DFT_ASCS_NB_ASE_CHAR] = {0};
 
@@ -469,14 +462,9 @@ static void app_bap_ascs_cb_ase_update_metadata_req(uint8_t con_lid, uint8_t ase
             return;
         }
 
-        gen_aud_metadata_ptr_t metadata;
+        const gen_aud_metadata_ptr_t *p_metadata = &param_get->metadata;
 
-        gen_aud_init_metadata_ptr(&metadata);
-
-        gen_aud_codec_unpack_metadata(p_ase_info->codec_id.codec_id, &metadata,
-                                      (gen_aud_var_info_t *) & (param_get->len));
-
-        uint8_t add_metadata_len = gen_aud_codec_calc_metadata_ltv_list_value_len(&metadata.parsed_metadata_ptr);
+        uint8_t add_metadata_len = gen_aud_codec_calc_metadata_ltv_list_value_len(&p_metadata->parsed_metadata_ptr);
 
         uint8_t metadata_len = sizeof(app_gaf_bap_cfg_metadata_t) + add_metadata_len;
 
@@ -489,9 +477,9 @@ static void app_bap_ascs_cb_ase_update_metadata_req(uint8_t con_lid, uint8_t ase
 
         if (NULL != p_ase_info->p_metadata)
         {
-            p_ase_info->p_metadata->param.context_bf = metadata.basic_metadata.streaming_audio_context;
+            p_ase_info->p_metadata->param.context_bf = p_metadata->basic_metadata.streaming_audio_context;
             p_ase_info->p_metadata->add_metadata.len =
-                gen_aud_codec_memcpy_s_metadata_ltv_list_value(&metadata.parsed_metadata_ptr,
+                gen_aud_codec_memcpy_s_metadata_ltv_list_value(&p_metadata->parsed_metadata_ptr,
                                                                &p_ase_info->p_metadata->add_metadata.data[0],
                                                                add_metadata_len);
         }
@@ -503,7 +491,7 @@ static void app_bap_ascs_cb_ase_update_metadata_req(uint8_t con_lid, uint8_t ase
 
         ase_id_list[i] = param_get->ase_id;
 
-        param_get = (ascs_metadata_p_t *)((uint32_t)param_get + sizeof(ascs_metadata_p_t) + param_get->len);
+        param_get++;
     }
 
     for (i = 0; i < ase_num; i++)
@@ -744,7 +732,7 @@ static void app_bap_ascs_cb_cis_status_ind(enum bap_uc_srv_cis_evt cis_evt, uint
         .cis_id = cis_id,
         .con_lid = con_lid,
         .conhdl = cis_hdl,
-        .reason = 0,
+        .reason = (uint8_t)err_code,
         .ase_lid_sink = APP_GAF_INVALID_ANY_LID,
         .ase_lid_src = APP_GAF_INVALID_ANY_LID,
     };
@@ -1267,12 +1255,6 @@ int app_bap_uc_srv_stream_disable(uint8_t ase_lid)
     }
 
     return bap_uc_srv_disable_ase_local(p_ase_info->con_lid, p_ase_info->ase_instance_idx);
-}
-
-int app_bap_uc_srv_set_test_mode(bool enable)
-{
-    p_app_ascs_env->tm_enable = enable;
-    return BT_STS_SUCCESS;
 }
 
 int app_bap_uc_srv_get_nb_ase_chars()

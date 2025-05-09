@@ -69,7 +69,7 @@ void spatial_audio_app_init_if(unsigned int sample_rate, unsigned char sample_bi
     info.data_bits =sample_bits;
     info.block_samples = frame_len;
 
-    TRACE(0,"%s info: chnl %d fs %d bits %d blk_samps %d, role %d, ch_id %d",__func__,info.data_channel,info.sample_rate,info.data_bits,info.block_samples, role, chan_id);
+    USERAPI_TRACE(0,"%s info: chnl %d fs %d bits %d blk_samps %d, role %d, ch_id %d",__func__,info.data_channel,info.sample_rate,info.data_bits,info.block_samples, role, chan_id);
 
     spa_ctrl_create(&info,(ext_alloc_func_t )alloc_func,&algo_op_handler_instant,(spa_algo_op_role_e)role);
 

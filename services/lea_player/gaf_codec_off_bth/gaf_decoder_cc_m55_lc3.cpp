@@ -154,7 +154,7 @@ void *gaf_stream_lc3_decode_heap_malloc(uint32_t size)
     void *ptr = heap_malloc(gaf_decode_lc3_heap_handle, size);
     if (ptr == NULL)
     {
-        LOG_I("gaf stream heap malloc failed:%d", 1);
+        LEA_PLAYER_TRACE(0,"gaf stream heap malloc failed:%d", 1);
     }
     ASSERT(ptr, "%s size:%d", __func__, size);
     int_unlock(lock);
@@ -235,9 +235,9 @@ int gaf_stream_lc3_decode_bits(void *lc3_dec_info, void *input_bytes, int32_t nu
         aob_decode_time_info.codec_mips =
             cpu_freq * (aob_decode_time_info.total_time_in_us / 1000) / total_etime_in_ms;
     }
-    LOG_I("err %d ticks:%d time:%d us",
+    LEA_PLAYER_TRACE(0,"err %d ticks:%d time:%d us",
         err, (etime - stime), use_time_in_us);
-    LOG_I("freq %d use:%d ms total:%d ms mips: %d M", cpu_freq,
+    LEA_PLAYER_TRACE(0,"freq %d use:%d ms total:%d ms mips: %d M", cpu_freq,
         aob_decode_time_info.total_time_in_us/1000,
         total_etime_in_ms, aob_decode_time_info.codec_mips);
 #endif
@@ -364,21 +364,21 @@ void gaf_audio_earbud_decoder_lc3_init(void)
     lc3_cc_dec_info->cb_alloc     = &lc3_alloc;
     lc3_cc_dec_info->cb_free      = &lc3_free;
 
-    LOG_I("CC_Sample rate:      %i", lc3_cc_dec_info->sample_rate);
-    LOG_I("CC_Channels:         %i", lc3_cc_dec_info->channels);
-    LOG_I("CC_bitwidth:         %i", lc3_cc_dec_info->bitwidth);
-    LOG_I("bitrate:             %i", lc3_cc_dec_info->bitrate);
+    LEA_PLAYER_TRACE(0,"CC_Sample rate:      %i", lc3_cc_dec_info->sample_rate);
+    LEA_PLAYER_TRACE(0,"CC_Channels:         %i", lc3_cc_dec_info->channels);
+    LEA_PLAYER_TRACE(0,"CC_bitwidth:         %i", lc3_cc_dec_info->bitwidth);
+    LEA_PLAYER_TRACE(0,"bitrate:             %i", lc3_cc_dec_info->bitrate);
     /// use lc3 decoder init api to get other parameters
     int err = lc3_api_decoder_init(lc3_cc_dec_info);
     ASSERT(LC3_API_OK == err, "%s err: %d", __func__, err);
 
-    LOG_I("CC_Decoder size:     %i", decoder_size);
-    LOG_I("CC_Scratch size:     %i", scratch_size);
+    LEA_PLAYER_TRACE(0,"CC_Decoder size:     %i", decoder_size);
+    LEA_PLAYER_TRACE(0,"CC_Scratch size:     %i", scratch_size);
 }
 
 void gaf_audio_decoder_cc_lc3_init(void)
 {
-    LOG_I("[%s] start", __func__);
+    LEA_PLAYER_TRACE(0,"[%s] start", __func__);
     if (is_support_ble_audio_mobile_m55_decode_cc_core)
     {
         gaf_audio_mobile_decoder_lc3_init();
@@ -387,12 +387,12 @@ void gaf_audio_decoder_cc_lc3_init(void)
     {
         gaf_audio_earbud_decoder_lc3_init();
     }
-    LOG_I("[%s] end", __func__);
+    LEA_PLAYER_TRACE(0,"[%s] end", __func__);
 }
 
 void gaf_audio_decoder_cc_lc3_deinit(void)
 {
-    LOG_I("[%s] start", __func__);
+    LEA_PLAYER_TRACE(0,"[%s] start", __func__);
     if (is_support_ble_audio_mobile_m55_decode_cc_core)
     {
         is_mobile_heap_init = false;
@@ -456,7 +456,7 @@ void gaf_audio_decoder_cc_lc3_deinit(void)
             lc3_cc_dec_info = NULL;
         }
     }
-    LOG_I("[%s] end", __func__);
+    LEA_PLAYER_TRACE(0,"[%s] end", __func__);
 }
 
 static int gaf_audio_decoder_cc_lc3_decode_frame(uint32_t inputDataLength, uint8_t* input, uint8_t* output, uint8_t isPLC)
@@ -482,7 +482,7 @@ static int gaf_audio_decoder_cc_lc3_decode_frame(uint32_t inputDataLength, uint8
 
     if (ret)
     {
-        LOG_I("LC3 dec err %d\n", ret);
+        LEA_PLAYER_TRACE(0,"LC3 dec err %d\n", ret);
     }
 
 #if M55_LC3_AUDIO_DOWNLOAD_DUMP

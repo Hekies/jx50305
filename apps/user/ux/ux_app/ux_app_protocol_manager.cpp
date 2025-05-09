@@ -23,7 +23,6 @@
 #include "bluetooth_bt_api.h"
 #include "btapp.h"
 #include "app_tws_ibrt.h"
-#include "app_tws_ibrt_conn.h"
 #include "app_ibrt_middleware.h"
 #include "app_user.h"
 #include "app_ui_api.h"
@@ -49,6 +48,8 @@
 
 #include "ux_app_common_init.h"
 #include "ux_app_common_public.h"
+
+#include "bts_core_if.h"
 
 static ux_app_protocol_interface_t current_protocol_interface;
 bool g_ux_app_gatt_sync_enabled = true;
@@ -379,7 +380,7 @@ void ux_app_protocol_manager_printf_user_key_info(void)
 void ux_app_protocol_manager_role_switch_cycle(void)
 {
     APP_LOG_DBG(0, "APP_MNG role switch cycle \n");
-    uint8_t role = app_ui_get_current_role();
+    uint8_t role = bts_core_get_ui_role();
     if (role == TWS_UI_MASTER)
     {
         if(app_ui_user_role_switch(false))

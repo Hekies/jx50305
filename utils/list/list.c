@@ -175,7 +175,7 @@ bool list_prepend(list_t *list, void *data) {
 
   if (!node)
   {
-    TRACE(0,"malloc failed!!!");
+    LIST_TRACE(0,"malloc failed!!!");
     return false;
   }
   node->next = list->head;

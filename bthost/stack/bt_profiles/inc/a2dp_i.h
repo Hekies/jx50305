@@ -37,7 +37,8 @@ extern "C" {
 #define AVDTP_SECURITY_CONTROL 0x0B
 #define AVDTP_GET_ALL_CAPABILITIES 0x0C
 #define AVDTP_DELAYREPORT 0x0D
-#define AVDTP_CUSTOM_CMD_VIVO 0x30
+#define AVDTP_CUSTOM_VIVO_CMD1 0x30
+#define AVDTP_CUSTOM_VIVO_CMD2 0x31
 
 #define AVDTP_PKT_TYPE_SINGLE 0x00
 #define AVDTP_PKT_TYPE_START 0x01
@@ -245,6 +246,8 @@ enum av_conn_state_enum
 #define AVDTP_MEDIA_TRANSPORT_CAP_LEN               (2)
 #define AVDTP_MEDIA_CODEC_CAP_HEADER_LEN            (4)
 #define AVDTP_L2HC_MEDIA_CODEC_SPEC_INFO_ELE_LEN    (12)
+#define AVDTP_MIHC_MEDIA_CODEC_SPEC_INFO_ELE_LEN    (13)
+
 typedef struct
 {
 	U8 version; /* RTP Version */
@@ -480,9 +483,6 @@ enum avdtp_event_enum
 typedef enum
 {
     AVDTP_STATE_IDLE,
-    AVDTP_STATE_DISCOVER,
-    AVDTP_STATE_GETCAP,
-    AVDTP_STATE_SETCONFIG,
     AVDTP_STATE_CONFIGURED,
     AVDTP_STATE_OPEN,
     AVDTP_STATE_STREAMING,
@@ -566,6 +566,7 @@ struct avdtp_local_sep
 struct avdtp_remote_sep
 {
     uint8 seid;
+    bool inuse;
     uint8 type;
     uint8 transact_id;
     uint8 delay_reporting_support;
@@ -587,7 +588,6 @@ struct avdtp_control_t
     uint8 discover_cnt;
     uint8 avdtp_trans_id;
 
-    bool is_source;
     bool initiator;
     avdtp_state_t state;
 
@@ -834,18 +834,74 @@ struct l2hc_codec_cap {
     uint8 reserved;
 } __attribute__ ((packed));
 
-#define A2DP_OPEN_CTX_MAX_SIZE (SYS_MAX_A2DP_STREAMS+1)
+// mihc codec version
+#define MIHC_CODEC_VERSION_1        (0x01)
+#define MIHC_CODEC_VERSION_2        (0x02)
+#define MIHC_CODEC_VERSION_3        (0x04)
+#define MIHC_CODEC_VERSION_4        (0x08)
+#define MIHC_CODEC_VERSION_5        (0x10)
+#define MIHC_CODEC_VERSION_6        (0x20)
+#define MIHC_CODEC_VERSION_7        (0x40)
+#define MIHC_CODEC_VERSION_8        (0x80)
+// mihc codec min birate (note: version-dependent)
+#define MIHC_CODEC_MIN_BR_128       (0x80)
+#define MIHC_CODEC_MIN_BR_96        (0x40)
+#define MIHC_CODEC_MIN_BR_64        (0x20)
+#define MIHC_CODEC_MIN_BR_32        (0x10)
+#define MIHC_CODEC_MIN_BR_DEFAULT   (0x10) // default use minimum min-birate
+// mihc codec sample rate
+#define MIHC_CODEC_SR_96000         (0x02)
+#define MIHC_CODEC_SR_48000         (0x04)
+#define MIHC_CODEC_SR_44100         (0x08)
+#define MIHC_CODEC_SR_32000         (0x10)
+#define MIHC_CODEC_SR_24000         (0x20)
+#define MIHC_CODEC_SR_16000         (0x40)
+// mihc codec constant bit rate (note: Fixed to 1)
+#define MIHC_CODEC_CBR_ENABLE       (0b1)
+#define MIHC_CODEC_CBR_DISABLE      (0b0)
+// mihc codec frame duration (note: alias LD in spec?)
+#define MIHC_CODEC_FD_10            (0b01)
+#define MIHC_CODEC_FD_5             (0b10)
+// mihc codec bit deepth
+#define MIHC_CODEC_BD_32            (0b001)
+#define MIHC_CODEC_BD_24            (0b010)
+#define MIHC_CODEC_BD_16            (0b100)
+// mihc codec channel mode
+#define MIHC_CODEC_CM_STEREO        (0b01)
+#define MIHC_CODEC_CM_MONO          (0b10)
+// mihc codec traffic mode
+#define MIHC_CODEC_MODE_ADATPIVE    (0b0001)
+#define MIHC_CODEC_MODE_LOW_LATENCY (0b0010)
+#define MIHC_CODEC_MODE_LOSSLESS    (0b0100)
+#define MIHC_CODEC_MODE_LOSSY       (0b1000)
+// mihc codec MD
+#define MIHC_CODEC_MD_ENABLE        (0b1)
+#define MIHC_CODEC_MD_DISABLE       (0b0)
 
-struct a2dp_open_context {
-    bt_bdaddr_t remote;
-    bool inuse;
-    btif_avdtp_codec_t *prev_conn_codec;
-};
+struct mihc_codec_cap {
+    uint8 media_type;       // Audio 0x00
+    uint8 media_codec_type; // Vendor-Specific Codec 0xff
+    uint8 vendor_id[4];     // byte 0 ~ 3, value = 8F 03 00 00
+    uint8 codec_id[2];      // byte 4 ~ 5, value = 31 4D
+    uint8 version;
+    uint8 sample_rate;
+    uint8 cbr   : 1;        // byte 8
+    uint8       : 1;
+    uint8 fd    : 2;
+    uint8       : 1;
+    uint8 bd    : 3;
+    uint8 cm    : 2;        // byte 9
+    uint8       : 2;
+    uint8 mode  : 4;
+    uint8 min_bitrate;      // byte 10
+    uint8       : 7;        // byte 11
+    uint8 md    : 1;
+    uint8 reserved;         // byte 12
+} __attribute__ ((packed));
 
 struct a2dp_control_t
 {
     struct bdaddr_t remote;
-    bool is_source;
     bool cp_enable;
     uint8 disc_reason;
     uint32 l2capSignalHandle;
@@ -876,6 +932,8 @@ struct a2dp_control_t
     void (*data_cb)(uint8 device_id, struct a2dp_control_t *stream,struct pp_buff *ppb);
 
     avdtp_media_header_t media_header;
+
+    enum A2DP_ROLE role;
 };
 
 struct a2dp_ctx_input {
@@ -896,7 +954,8 @@ struct a2dp_ctx_output {
 extern struct a2dp_control_t *a2dp_ctl_list;
 
 int8 avdtp_send(uint32 avdtp_handle, uint8 *data, uint32 datalen);
-int8 avdtp_init(struct avdtp_control_t* (*search)(uint8_t device_id, bool is_channel_req_context));
+int8 avdtp_init(struct avdtp_control_t* (*accept)(uint8_t device_id, const bt_bdaddr_t* addr),
+                struct avdtp_control_t* (*search)(uint8_t device_id));
 void avdtp_stream_init(struct avdtp_control_t* avdtp_ctl,
                 void (*avdtp_notify_callback)(uint8 device_id, struct avdtp_control_t* avdtp_ctl, uint8 event, uint32 l2cap_channel, void *pdata, uint8 reason),
                 void (*avdtp_datarecv_callback)(uint8 device_id, struct avdtp_control_t* avdtp_ctl, uint32 l2cap_handle, struct pp_buff *ppb),
@@ -963,9 +1022,8 @@ U16 a2dp_create_media_header(struct a2dp_control_t *a2dp_ctl, U8 *buffer);
 void a2dp_notifyCallback(uint8 device_id, struct avdtp_control_t* avdtp_ctl, uint8 event, uint32 l2cap_channel, void *pData, uint8 reason);
 void a2dp_dataRecvCallback(uint8 device_id, struct avdtp_control_t* avdtp_ctl, uint32 l2cap_handle, struct pp_buff *ppb);
 int8 a2dp_close(struct a2dp_control_t * stream);
-struct a2dp_open_context* a2dp_set_open_context(bt_bdaddr_t* remote, btif_avdtp_codec_t *prev_codec);
-struct a2dp_open_context* a2dp_get_open_context(bt_bdaddr_t* remote);
-void a2dp_stack_init(struct avdtp_control_t* (*search)(uint8_t device_id, bool is_channel_req_context));
+void a2dp_stack_init(struct avdtp_control_t* (*accept)(uint8_t device_id, const bt_bdaddr_t* addr),
+                     struct avdtp_control_t* (*search)(uint8_t device_id));
 void a2dp_stream_init(struct a2dp_control_t *a2dp_ctl,
             uint8_t (*indicate_callback)(uint8 device_id, struct a2dp_control_t *stream, uint8 event, void *pData),
             void (*data_callback)(uint8 device_id, struct a2dp_control_t *stream, struct pp_buff *ppb));
@@ -994,6 +1052,7 @@ int8 av_reconfig_to_vendor_codec(struct a2dp_control_t *stream, uint8_t codec_id
 int8 av_setSinkDelay(struct a2dp_control_t *stream, uint16 delay_ms);
 int8 av_security_control_req(struct a2dp_control_t *stream, uint8_t *data, uint16_t len);
 int8 av_security_control_resp(struct a2dp_control_t *stream, uint8_t *data, uint16_t len, uint8 error);
+bool av_is_remote_support_codec(struct a2dp_control_t *stream, uint8_t codec_type, uint32_t vendor_id, uint16_t codec_id);
 struct avdtp_control_t *a2dp_get_avdtp_control(struct a2dp_control_t *stream);
 uint32 a2dp_save_ctx(struct a2dp_control_t *a2dp_ctl, uint8_t *buf, uint32_t buf_len);
 uint32 a2dp_restore_ctx(struct a2dp_ctx_input *input);

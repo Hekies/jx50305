@@ -19,13 +19,10 @@ subdir-ccflags-y += -Iapps/common \
                     -Iservices/app_ai/inc \
                     $(BLUETOOTH_ADAPTER_INCLUDES) \
                     $(BT_SERVICE_UX_INCLUDES) \
-                    -Iservices/multimedia/speech/inc \
+                	-Imultimedia/inc \
+                    -Imultimedia/inc/speech/inc \
                     -Iservices/cp_accel \
-                    -Iservices/voicepath \
-                    -Iservices/voicepath/gsound/gsound_custom/inc \
-                    -Iservices/voicepath/gsound/gsound_target \
-                    -Iservices/voicepath/gsound/gsound_target_api_read_only \
                     -Ithirdparty/userapi \
                     -Iutils/cqueue \
-		    -Iservices/audio_manager \
+                    -Iservices/audio_manager \
                     -Iutils/heap

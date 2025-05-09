@@ -34,12 +34,11 @@ ccflags-y +=  \
     -Iutils/intersyshci \
     -Iservices/ux/common/sound \
     -Iapps/btapp \
-    -Iapps/app_ibrt/inc \
     -Iapps/btapp/app_rssi/ \
     -Iapps/app_test/apptester \
     -Iapps/factory \
     -Iapps/voice_detector \
-    -Iutils/crc32 \
+    -Iutils/crc \
     -Iutils/list \
     -Iplatform/drivers/bt \
     -Iplatform/drivers/ana \
@@ -72,7 +71,8 @@ ccflags-y +=  \
     -Iplatform/drivers/cp_accel \
     -Iservices/audio_manager \
 	-Ibthost/service/ble_app_new/inc \
-    -Iservices/multimedia/speech/inc \
+	-Imultimedia/inc \
+    -Imultimedia/inc/speech/inc \
     -Iapps/earbuds/conn
 
 ifeq ($(PRODUCT_PM136),1)
@@ -91,11 +91,9 @@ endif
 
 ifeq ($(BISTO_ENABLE),1)
 ccflags-y += \
-    -Iservices/voicepath \
-    -Iservices/voicepath/gsound/gsound_service \
-    -Iservices/voicepath/gsound/gsound_target \
-    -Iservices/voicepath/gsound/gsound_custom/inc \
-    -Iservices/voicepath/gsound/gsound_target_api_read_only
+    -Iservices/ai_voice/protocol/gva/gsound_target \
+    -Iservices/ai_voice/protocol/gva/gsound_custom/inc \
+    -Iservices/ai_voice/protocol/gva/gsound_target_api_read_only
 endif
 
 ifeq ($(BLE_WALKIE_TALKIE),1)
@@ -105,7 +103,7 @@ ccflags-y += \
     -Iservices/walkie_talkie/wt_test
 endif
 
-ifeq ($(CAPSENSOR_ENABLE), 1)
+#ifeq ($(CAPSENSOR_ENABLE), 1)
 obj-y += \
     ../capsensor/
 
@@ -118,6 +116,14 @@ ccflags-y += \
     -Iplatform/drivers/capsensor/
 endif
 
+#endif
+
+ifeq ($(PRESSURE_ENABLE), 1)
+obj-y += \
+    ../pressure/
+
+ccflags-y += \
+    -Iapps/pressure/
 endif
 
 ifeq ($(APP_TEST_AUDIO),1)
@@ -260,18 +266,26 @@ ifeq ($(CHIP_HAS_USBPHY),1)
 CFLAGS_apps.o += -DCHIP_HAS_USBPHY
 endif
 
-ifeq ($(DOLBY_AUDIO_DAW_ENABLE),1)
+ifeq ($(DOLBY_AUDIO_ENABLE),1)
 ccflags-y += \
         -Iplatform/main/cmse \
         -Ithirdparty/userapi/spa_dummy_app/inc \
-        -Ithirdparty/userapi/spa_dummy_app/sec
+        -Ithirdparty/userapi/spa_dummy_app/sec \
+	    -Ithirdparty/thirdparty_lib \
+        -Ithirdparty/thirdparty_lib/inc
 endif
 
-ccflags-y += -Ithirdparty/dolby_lib/inc
-ccflags-y += -Ithirdparty/dolby_lib/lib
-ccflags-y += -Ithirdparty/dolby_lib
+ifeq ($(FINDMY_ENABLE),1)
+ccflags-y += -Ithirdparty/ios-find-my/inc \
+             -Iutils/kfifo
+endif
 
 ifeq ($(SPEECH_TX_THIRDPARTY_SNDP), 1)
 ccflags-y += \
 		-Iapps/soundplus
+endif
+
+ifeq ($(SDK_WITH_USER_PROGRAM), 1)
+ccflags-y += \
+    -Iapps/user/adapter/ux
 endif

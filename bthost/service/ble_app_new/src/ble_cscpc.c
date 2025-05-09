@@ -111,7 +111,7 @@ __STATIC void cscpc_timer_start(uint32_t conidx)
     }
     else
     {
-        TRACE(0, "%s error", __func__);
+        DEBUG_INFO(0, "%s error", __func__);
     }
 }
 
@@ -341,7 +341,7 @@ uint16_t ble_cscpc_enable(uint8_t conidx)
                 gatt_prf_t *p_prf = gattc_get_profile(p_cscpc_env->gatt_prf_id, conhdl);
                 if (p_prf == NULL)
                 {
-                    TRACE(0, "cscp invalid conn: %d %04x", p_cscpc_env->gatt_prf_id, conhdl);
+                    DEBUG_INFO(0, "cscp invalid conn: %d %04x", p_cscpc_env->gatt_prf_id, conhdl);
                     bes_bt_buf_free(p_cscpc_env->p_env[conidx]);
                     p_cscpc_env->p_env[conidx] = NULL;
                     return BT_STS_INVALID_CONN_HANDLE;
@@ -517,14 +517,14 @@ uint16_t ble_cscpc_ctnl_pt_req(uint8_t conidx, uint8_t req_op_code, const union 
 }
 
 
-static int app_ble_cscp_client_callback(gatt_prf_t *prf, gatt_profile_event_t event, gatt_profile_callback_param_t param)
+static bool app_ble_cscp_client_callback(gatt_prf_t *prf, gatt_profile_event_t event, gatt_profile_callback_param_t param)
 {
     uint8_t conidx = prf->con_idx;
     cscpc_cnx_env_t* p_con_env = NULL;
     cscpc_cscs_content_t* p_cscs = NULL;
     uint16_t status = 0;
 
-    TRACE(0, "%s event=%d", __func__, event);
+    DEBUG_INFO(0, "%s event=%d", __func__, event);
 
     if (p_cscpc_env == NULL)
     {
@@ -568,7 +568,7 @@ static int app_ble_cscp_client_callback(gatt_prf_t *prf, gatt_profile_event_t ev
         {
             gatt_profile_character_t *p = param.character;
             status = p->error_code;
-            TRACE(0, "Char discover uuid=%d, cmpl=%d, status=%d", p->char_uuid, p->discover_cmpl, status);
+            DEBUG_INFO(0, "Char discover uuid=%d, cmpl=%d, status=%d", p->char_uuid, p->discover_cmpl, status);
             if (status != ATT_ERROR_NO_ERROR)
             {
                 break;
@@ -667,7 +667,7 @@ static int app_ble_cscp_client_callback(gatt_prf_t *prf, gatt_profile_event_t ev
             }
             else
             {
-                TRACE(0, "ERROR: invalid param");
+                DEBUG_INFO(0, "ERROR: invalid param");
                 break;
             }
             p_cscpc_env->p_upper_cb->cb_write_cfg_cmp(conidx, status, desc_code);
@@ -690,7 +690,7 @@ static int app_ble_cscp_client_callback(gatt_prf_t *prf, gatt_profile_event_t ev
                 }
                 else
                 {
-                    TRACE(0, "ERROR: not ind");
+                    DEBUG_INFO(0, "ERROR: not ind");
                 }
             }
         } break;

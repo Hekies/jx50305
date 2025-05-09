@@ -17,7 +17,7 @@
 #include "plat_types.h"
 #include "tgt_hardware.h"
 #include "string.h"
-#include "crc32_c.h"
+#include "crc_c.h"
 #include "factory_section.h"
 #include "pmu.h"
 #include "hal_trace.h"
@@ -37,11 +37,11 @@ static uint8_t nv_record_dev_rev = nvrec_current_version;
 #ifndef RAM_NV_RECORD
 static void factory_callback(void* param)
 {
-    NORFLASH_API_OPERA_RESULT *opera_result;
+    POSSIBLY_UNUSED NORFLASH_API_OPERA_RESULT *opera_result;
 
     opera_result = (NORFLASH_API_OPERA_RESULT*)param;
 
-    TRACE(5,"%s:type = %d, addr = 0x%x,len = 0x%x,result = %d,suspend_num=%d.",
+    NV_SECTION_TRACE(5,"%s:type = %d, addr = 0x%x,len = 0x%x,result = %d,suspend_num=%d.",
                 __func__,
                 opera_result->type,
                 opera_result->addr,
@@ -113,7 +113,7 @@ int factory_section_open(void)
 
         memcpy(bt_global_addr, factory_section_p->data.bt_address, 6);
         memcpy(ble_global_addr, factory_section_p->data.ble_address, 6);
-        TRACE(2,"%s sucess btname:%s", __func__, factory_section_p->data.device_name);
+        NV_SECTION_TRACE(2,"%s sucess btname:%s", __func__, factory_section_p->data.device_name);
 #if defined(SPEECH_TX_THIRDPARTY_SNDP)
         sndp_auth_get_bt_address(nv_record_dev_rev);
 #endif
@@ -124,7 +124,7 @@ int factory_section_open(void)
         if (((uint32_t)(&((factory_section_t *)0)->data.rev2_reserved0)+
             factory_section_p->data.rev2_data_len) > 4096)
         {
-            TRACE(1,"nv rec dev data len %d has exceeds the facory sector size!.",
+            NV_SECTION_TRACE(1,"nv rec dev data len %d has exceeds the facory sector size!.",
                 factory_section_p->data.rev2_data_len);
             return -1;
         }
@@ -139,14 +139,14 @@ int factory_section_open(void)
 
         memcpy(bt_global_addr, factory_section_p->data.rev2_bt_addr, 6);
         memcpy(ble_global_addr, factory_section_p->data.rev2_ble_addr, 6);
-        TRACE(2,"%s sucess btname:%s", __func__, (char *)factory_section_p->data.rev2_bt_name);
+        NV_SECTION_TRACE(2,"%s sucess btname:%s", __func__, (char *)factory_section_p->data.rev2_bt_name);
 #if defined(SPEECH_TX_THIRDPARTY_SNDP)
         sndp_auth_get_bt_address(nv_record_dev_rev);
 #endif
     }
 #endif
-    DUMP8("%02x ", bt_global_addr, BT_ADDR_OUTPUT_PRINT_NUM);
-    DUMP8("%02x ", ble_global_addr, BT_ADDR_OUTPUT_PRINT_NUM);
+    NV_SECTION_DUMP8("%02x ", bt_global_addr, BT_ADDR_OUTPUT_PRINT_NUM);
+    NV_SECTION_DUMP8("%02x ", ble_global_addr, BT_ADDR_OUTPUT_PRINT_NUM);
     return 0;
 }
 
@@ -213,12 +213,12 @@ uint8_t factory_section_get_default_bt_nv_role(void)
 
     if (factory_section_p) {
         if (1 == nv_record_dev_rev) {
-            TRACE(0, "WARNING! bt nv role only used in rev 2");
+            NV_SECTION_TRACE(0, "WARNING! bt nv role only used in rev 2");
         } else {
             bt_nv_role = factory_section_p->data.rev2_default_bt_nv_role;
 
             if ((bt_nv_role != NV_ROLE_IBRT_MASTER) && (bt_nv_role != NV_ROLE_IBRT_SLAVE)) {
-                TRACE(0, "WARNING! nvrecord bt role invalid: %d!", bt_nv_role);
+                NV_SECTION_TRACE(0, "WARNING! nvrecord bt role invalid: %d!", bt_nv_role);
                 bt_nv_role = NV_ROLE_IBRT_UNKNOWN;
             }
         }
@@ -232,8 +232,8 @@ int factory_section_set_bt_address(uint8_t* btAddr)
     uint32_t lock;
 
     if (factory_section_p){
-        TRACE(0, "Update bt addr as:");
-        DUMP8("%02x ", btAddr, BT_ADDR_OUTPUT_PRINT_NUM);
+        NV_SECTION_TRACE(0, "Update bt addr as:");
+        NV_SECTION_DUMP8("%02x ", btAddr, BT_ADDR_OUTPUT_PRINT_NUM);
 
         uint32_t heap_size = syspool_original_size();
         uint8_t* tmpBuf =
@@ -278,8 +278,8 @@ int factory_section_set_ble_address(uint8_t* bleAddr)
     uint32_t lock;
 
     if (factory_section_p){
-        TRACE(0, "Update ble addr as:");
-        DUMP8("%02x ", bleAddr, BT_ADDR_OUTPUT_PRINT_NUM);
+        NV_SECTION_TRACE(0, "Update ble addr as:");
+        NV_SECTION_DUMP8("%02x ", bleAddr, BT_ADDR_OUTPUT_PRINT_NUM);
 
         uint32_t heap_size = syspool_original_size();
         uint8_t* tmpBuf =
@@ -349,13 +349,13 @@ int factory_section_set_bt_name(const char *name,int len)
 
         if (1 == nv_record_dev_rev)
         {
-            TRACE(2,"%s [OLD] %s -> [NEW1] %s", __func__, factory_section_p->data.device_name,name);
+            NV_SECTION_TRACE(2,"%s [OLD] %s -> [NEW1] %s", __func__, factory_section_p->data.device_name,name);
             memcpy(((factory_section_t *)mempool)->data.device_name, name, len);
             ((factory_section_t *)mempool)->head.crc = crc32_c(0,(unsigned char *)(&(((factory_section_t *)mempool)->head.reserved0)),sizeof(factory_section_t)-2-2-4);
         }
         else
         {
-            TRACE(2,"%s [OLD] %s -> [NEW2] %s", __func__, (char *)factory_section_p->data.rev2_bt_name,name);
+            NV_SECTION_TRACE(2,"%s [OLD] %s -> [NEW2] %s", __func__, (char *)factory_section_p->data.rev2_bt_name,name);
             memcpy(((factory_section_t *)mempool)->data.rev2_bt_name, name, len);
             ((factory_section_t *)mempool)->data.rev2_crc =
                 crc32_c(0,(unsigned char *)(&(((factory_section_t *)mempool)->data.rev2_reserved0)),
@@ -435,7 +435,7 @@ int factory_section_xtal_fcap_set(unsigned int xtal_fcap)
     uint8_t *mempool = NULL;
 
     if (factory_section_p){
-        TRACE(1,"factory_section_xtal_fcap_set:%d", xtal_fcap);
+        NV_SECTION_TRACE(1,"factory_section_xtal_fcap_set:%d", xtal_fcap);
         syspool_init();
         syspool_get_buff((uint8_t **)&mempool, 0x1000);
         memcpy(mempool, factory_section_p, 0x1000);
@@ -474,7 +474,7 @@ int factory_section_xtal_fcap_set(unsigned int xtal_fcap)
 void factory_section_original_btaddr_get(uint8_t *btAddr)
 {
     if(factory_section_p){
-        TRACE(0,"get factory_section_p");
+        NV_SECTION_TRACE(0,"get factory_section_p");
         if (1 == nv_record_dev_rev)
         {
             memcpy(btAddr, factory_section_p->data.bt_address, 6);
@@ -484,14 +484,15 @@ void factory_section_original_btaddr_get(uint8_t *btAddr)
             memcpy(btAddr, factory_section_p->data.rev2_bt_addr, 6);
         }
     }else{
-        TRACE(0,"get bt_addr");
+        NV_SECTION_TRACE(0,"get bt_addr");
         memcpy(btAddr, bt_global_addr, 6);
     }
 }
 
+#ifdef SDK_WITH_USER_PROGRAM
 void factory_section_original_bleaddr_get(uint8_t *bleAddr)
 {
-    if(factory_section_p){
+    if (factory_section_p) {
         TRACE(0,"get factory_section_p");
         if (1 == nv_record_dev_rev)
         {
@@ -506,3 +507,4 @@ void factory_section_original_bleaddr_get(uint8_t *bleAddr)
         memcpy(bleAddr, ble_global_addr, 6);
     }
 }
+#endif

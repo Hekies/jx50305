@@ -21,14 +21,11 @@
 #include "hal_trace.h"
 #include "hal_timer.h"
 #include "hal_location.h"
-#include "apps.h"
-#include "app_thread.h"
 #include "app_status_ind.h"
 #include "bluetooth.h"
 #include "me_api.h"
 #include "nvrecord_bt.h"
 #include "besbt.h"
-#include "besbt_cfg.h"
 #include "a2dp_api.h"
 #include "hci_api.h"
 #include "l2cap_api.h"
@@ -66,25 +63,26 @@
 #include "app_ai_control.h"
 #endif
 
-#ifdef BT_HID_DEVICE
-#include "app_bt_hid.h"
+#if defined(BT_HID_DEVICE)
+#include "app_hid_device.h"
 #endif
 
 #if defined(IBRT)
 #include "app_tws_ibrt.h"
 #include "app_ibrt_internal.h"
 #include "earbud_ux_api.h"
-#include "app_tws_ibrt_cmd_sync_a2dp_status.h"
-#include "app_ibrt_a2dp.h"
-#include "app_tws_ctrl_thread.h"
 #include "app_ibrt_nvrecord.h"
 #include "earbud_profiles_api.h"
 #include "earbud_ux_api.h"
 #include "earbud_ux_duplicate_api.h"
-
+#include "bts_bt_conn.h"
+#include "bts_bt_if.h"
+#include "bts_core_if.h"
+#include "bts_core_conn.h"
+#include "bts_ibrt_conn.h"
+#include "bts_tws_if.h"
+#include "bts_tws_conn.h"
 #if defined(IBRT_UI)
-#include "app_tws_ibrt_conn_api.h"
-#include "app_custom_api.h"
 #include "app_audio_control.h"
 #endif
 #endif
@@ -98,8 +96,10 @@
 #endif
 
 #ifdef GFPS_ENABLED
+#include "apps.h"
 #include "bluetooth_ble_api.h"
 #include "gfps.h"
+#include "gfps_ble.h"
 #endif
 
 #ifdef __AI_VOICE__
@@ -175,7 +175,6 @@ extern "C"
 #ifdef SDK_WITH_USER_PROGRAM
 #include "user_audio.h"
 #endif
-
 extern "C" void gaf_bis_stream_dump_dma_trigger_status(void);
 extern "C" void app_read_rpa_when_bt_connect(const bt_bdaddr_t *peer_addr);
 extern "C" bool app_anc_work_status(void);
@@ -196,6 +195,10 @@ U16 bt_accessory_feature_feature = BTIF_HF_CUSTOM_FEATURE_SUPPORT;
 #define APP_BT_PROFILE_CONNECT_RETRY_MS (10000)
 
 static void app_bt_profile_reconnect_timehandler(void const *param);
+static void app_bt_accessmode_timehandler(void const *param);
+
+osTimerDef (BT_ACCESSMODE_TIMER, app_bt_accessmode_timehandler);
+osTimerId accessmode_timer_id = NULL;
 
 osTimerDef (BT_PROFILE_CONNECT_TIMER0, app_bt_profile_reconnect_timehandler);
 #if BT_DEVICE_NUM > 1
@@ -223,6 +226,8 @@ void app_bt_device_snoop_acl_disconnected(uint8_t device_id, void* remote);
 void app_bt_ibrt_reconnect_mobile_profile_flag_init(void);
 static bool ibrt_reconnect_mobile_profile_flag[BT_DEVICE_NUM];
 #endif
+void app_bt_calibration_event_handler(uint16_t opcode, uint8_t *data);
+
 
 void app_bt_reset_profile_manager(struct app_bt_profile_manager *mgr)
 {
@@ -296,7 +301,7 @@ static void app_bt_init_config(struct app_bt_config *config)
     config->virtual_call_handle = VIRTUAL_HANDLE_NORMAL_WAY;
 
     config->create_sco_for_call_active_device = true;
-	
+
     config->pc_second_sco_discon_acl = true;
 
     config->second_sco_handle_mode = IBRT_ACCEPT_SECOND_SCO;
@@ -376,7 +381,7 @@ static void app_bt_init_config(struct app_bt_config *config)
 
 #if defined(BT_REJECT_SCO_REQ_WITHIN_A_CERTAIN_TIME_AFTER_IT_BE_PREEPMPTED)
     config->reject_sco_req_within_a_certain_time_after_it_be_preempted = true;
-#endif // 
+#endif //
 #if defined(BT_RESUME_PC_SCO_BY_DIS_THEN_CONN_HFP)
     config->resume_pc_sco_by_dis_then_conn_hfp = true;
 #else
@@ -395,12 +400,36 @@ void app_bt_too_many_rx_acl_packets_pending_unhandled(void)
 #endif
 }
 
+static bool app_bt_find_record_device(const bt_bdaddr_t *bd_addr, btif_device_record_t *rec_dev)
+{
+    bt_status_t status = ddbif_find_record(bd_addr, rec_dev);
+    return (status == BT_STS_SUCCESS);
+}
+
+static bool app_bt_link_key_notify(const bt_bdaddr_t *bd_addr, btif_device_record_t *rec_dev)
+{
+    bt_status_t status = bluetooth_nv_mgr_bt_record_add(BT_NV_REC_ADD_LINKKEY_GENERATED, rec_dev);
+    return (status == BT_STS_SUCCESS);
+}
+
+static bool app_bt_encypt_changed(const bt_bdaddr_t *bd_addr)
+{
+    btif_device_record_t record;
+    bt_status_t status = ddbif_find_record(bd_addr, &record);
+    if (status == BT_STS_SUCCESS)
+    {
+        status = bluetooth_nv_mgr_bt_record_add(BT_NV_REC_ADD_ENCRYPTION_CHANGED, &record);
+    }
+    return (status == BT_STS_SUCCESS);
+}
+
 struct BT_DEVICE_MANAGER_T app_bt_manager;
 
 void app_bt_manager_init(void)
 {
     struct BT_DEVICE_T *curr_device;
     struct BT_DEVICE_RECONNECT_T *reconnect_node;
+    me_nv_operator nv_op;
     int i = 0;
 
     memset(&app_bt_manager, 0, sizeof(app_bt_manager));
@@ -408,6 +437,11 @@ void app_bt_manager_init(void)
     app_bt_init_config(&app_bt_manager.config);
 
     app_bt_init_config_postphase(&app_bt_manager.config);
+
+    nv_op.find_record_device = app_bt_find_record_device,
+    nv_op.link_key_notify = app_bt_link_key_notify,
+    nv_op.encrypt_changed = app_bt_encypt_changed,
+    btif_me_register_nv_operator(&nv_op);
 
     app_bt_manager.current_a2dp_conhdl = 0xffff;
     app_bt_manager.device_routed_sco_to_phone = BT_DEVICE_INVALID_ID;
@@ -418,6 +452,12 @@ void app_bt_manager_init(void)
     app_bt_manager.interrupted_a2dp_id = BT_DEVICE_INVALID_ID;
     app_bt_manager.wait_sco_connected_device_id = BT_DEVICE_INVALID_ID;
     app_bt_manager.trigger_sco_device_id = BT_DEVICE_INVALID_ID;
+
+    accessmode_timer_id = osTimerCreate(osTimer(BT_ACCESSMODE_TIMER), osTimerOnce, NULL);
+    if (!accessmode_timer_id)
+    {
+        DEBUG_INFO(2, "accessmode_timer_id=%p", accessmode_timer_id);
+    }
 
     initialize_list_head(&app_bt_manager.poweron_reconnect_list);
     initialize_list_head(&app_bt_manager.linkloss_reconnect_list);
@@ -476,7 +516,7 @@ void app_bt_manager_init(void)
     btif_me_register_snoop_acl_connection_callback(
         app_bt_device_snoop_acl_connected, app_bt_device_snoop_acl_disconnected);
 
-    TRACE(3, "%s call_preempt_play_mode %d %d", __func__, app_bt_manager.config.call_preempt_play_mode, app_bt_manager.config.second_sco_handle_mode);
+    DEBUG_INFO(3, "%s call_preempt_play_mode %d %d", __func__, app_bt_manager.config.call_preempt_play_mode, app_bt_manager.config.second_sco_handle_mode);
 
     if (app_bt_manager.config.call_preempt_play_mode)
     {
@@ -524,6 +564,7 @@ void app_bt_manager_init(void)
         }
     }
 #endif
+    btif_me_register_bt_calibration_event_cb(app_bt_calibration_event_handler);
 }
 
 void app_bt_local_volume_up(void (*cb)(uint8_t device_id))
@@ -944,7 +985,7 @@ static void app_bt_device_report_acl_connected(uint8_t errcode, btif_remote_devi
         if (errcode == BTIF_BEC_NO_ERROR)
         {
             curr_device->acl_is_connected = true;
-            curr_device->acl_conn_hdl = btif_me_get_remote_device_hci_handle(rem_dev);
+            curr_device->acl_conn_hdl = btif_me_get_acl_conn_handle(remote);
             curr_device->btm_conn = rem_dev;
             curr_device->remote = *remote;
             curr_device->profile_mgr.rmt_addr = curr_device->remote;
@@ -981,7 +1022,7 @@ static void app_bt_device_report_acl_connected(uint8_t errcode, btif_remote_devi
         if (errcode == BTIF_BEC_NO_ERROR)
         {
             app_bt_manager.tws_conn.acl_is_connected = true;
-            app_bt_manager.tws_conn.acl_conn_hdl = btif_me_get_remote_device_hci_handle(rem_dev);
+            app_bt_manager.tws_conn.acl_conn_hdl = btif_me_get_acl_conn_handle(remote);
             app_bt_manager.tws_conn.btm_conn = rem_dev;
             app_bt_manager.tws_conn.remote = *remote;
         }
@@ -1063,7 +1104,7 @@ void app_bt_device_snoop_acl_connected(uint8_t device_id, void* addr, void* btm_
 {
     struct BT_DEVICE_T* curr_device = NULL;
     bt_bdaddr_t *remote = (bt_bdaddr_t *)addr;
-    uint16 connhdl = btif_me_get_remote_device_hci_handle((btif_remote_device_t *)btm_conn);
+    uint16 connhdl = btif_me_get_acl_conn_handle(remote);
 
     DEBUG_INFO(9, "%s device %x %02x:%02x:%02x:%02x:%02x:%02x connhdl %04x", __func__, device_id,
           remote->address[0], remote->address[1], remote->address[2],
@@ -1106,17 +1147,23 @@ void app_bt_device_snoop_acl_disconnected(uint8_t device_id, void* addr)
 
 int bes_bt_cfg_vendor_codec_en(void)
 {
-    return besbt_cfg.vendor_codec_en;
+    bthost_cfg_t* bt_host_cfg = bt_host_get_cfg();
+
+    return bt_host_cfg->vendor_codec_en;
 }
 
 int bes_bt_cfg_dont_play_mute_when_a2dp_stuck(void)
 {
-    return besbt_cfg.dont_play_mute_when_a2dp_stuck;
+    bthost_cfg_t* bt_host_cfg = bt_host_get_cfg();
+
+    return bt_host_cfg->dont_play_mute_when_a2dp_stuck;
 }
 
 int bes_bt_cfg_mark_some_code_for_fuzz_test(void)
 {
-    return besbt_cfg.mark_some_code_for_fuzz_test;
+    bthost_cfg_t* bt_host_cfg = bt_host_get_cfg();
+
+    return bt_host_cfg->mark_some_code_for_fuzz_test;
 }
 
 int bes_bt_cfg_keep_only_one_stream_close_connected_a2dp(void)
@@ -1264,17 +1311,6 @@ uint8_t app_bt_get_device_id_byaddr(const bt_bdaddr_t *remote)
         }
     }
 
-#if defined(BT_SOURCE)
-    for (i = BT_SOURCE_DEVICE_ID_1; i < BT_SOURCE_DEVICE_ID_N; i += 1)
-    {
-        curr_device = app_bt_get_device(i);
-        if (memcmp(remote, &curr_device->remote, sizeof(bt_bdaddr_t)) == 0)
-        {
-            return i;
-        }
-    }
-#endif
-
 #ifdef IBRT
     if (memcmp(remote, &app_bt_manager.tws_conn.remote, sizeof(bt_bdaddr_t)) == 0)
     {
@@ -1304,17 +1340,6 @@ uint16_t app_bt_get_handle_byaddr(const bt_bdaddr_t *remote)
         }
     }
 
-#if defined(BT_SOURCE)
-    for (i = BT_SOURCE_DEVICE_ID_1; i < BT_SOURCE_DEVICE_ID_N; i += 1)
-    {
-        curr_device = app_bt_get_device(i);
-        if (memcmp(remote, &curr_device->remote, sizeof(bt_bdaddr_t)) == 0)
-        {
-            return curr_device->acl_conn_hdl;
-        }
-    }
-#endif
-
     return BT_INVALID_CONN_HANDLE;
 }
 
@@ -1331,17 +1356,6 @@ uint8_t* app_bt_get_addr_byhandle(uint16_t conn_hdl)
             return curr_device->remote.address;
         }
     }
-
-#if defined(BT_SOURCE)
-    for (i = BT_SOURCE_DEVICE_ID_1; i < BT_SOURCE_DEVICE_ID_N; i += 1)
-    {
-        curr_device = app_bt_get_device(i);
-        if (curr_device->acl_conn_hdl == conn_hdl)
-        {
-            return curr_device->remote.address;
-        }
-    }
-#endif
 
     return NULL;
 }
@@ -1364,17 +1378,6 @@ uint8_t app_bt_get_connected_device_id_byaddr(const bt_bdaddr_t *remote)
             return i;
         }
     }
-
-#if defined(BT_SOURCE)
-    for (i = BT_SOURCE_DEVICE_ID_1; i < BT_SOURCE_DEVICE_ID_N; i += 1)
-    {
-        curr_device = app_bt_get_device(i);
-        if (curr_device->acl_is_connected && memcmp(remote, &curr_device->remote, sizeof(bt_bdaddr_t)) == 0)
-        {
-            return i;
-        }
-    }
-#endif
 
 #ifdef IBRT
     if (app_bt_manager.tws_conn.acl_is_connected &&
@@ -1400,17 +1403,6 @@ uint8_t app_bt_get_device_id_byhandle(uint16_t conn_handle)
             return i;
         }
     }
-
-#if defined(BT_SOURCE)
-    for (i = BT_SOURCE_DEVICE_ID_1; i < BT_SOURCE_DEVICE_ID_N; i += 1)
-    {
-        curr_device = app_bt_get_device(i);
-        if (curr_device->acl_conn_hdl == conn_handle)
-        {
-            return i;
-        }
-    }
-#endif
 
 #ifdef IBRT
     if (conn_handle == app_bt_manager.tws_conn.acl_conn_hdl)
@@ -1442,6 +1434,34 @@ uint16_t app_bt_get_handle_by_device_id(uint8_t device_id)
     }
 
     return conn_handle;
+}
+
+bool app_bt_get_io_capability_for_special_services(uint16_t connhdl, bt_iocap_requirement_t *p_iocap)
+{
+#ifdef GFPS_ENABLED
+    // TODO To be optimized, logic here is flawed.
+    // ? Sound logic here hinges on sound logic of gfps, but logic of gfps is ...
+    if(gfps_ble_get_conidx() == 0xFF)
+    {
+        return false;
+    }
+    if(gfps_ble_is_connected(gap_zero_based_conidx(gfps_ble_get_conidx())))
+    {
+        bt_iocap_requirement_t gfps_iocap =
+        {
+            .bonding_mode = BTM_GENERAL_BONDING,
+            .mitm_protection_required = BTM_AUTH_MITM_PROTECT_REQUIRED,
+            .io_cap = BTM_IO_DISPLAY_YESNO,
+            .oob_present = 0,
+        };
+        memcpy(p_iocap, &gfps_iocap, sizeof(bt_iocap_requirement_t));
+        DEBUG_INFO(0, "gfps_iocap: bonding(%d=>%d), io(%d=>%d), oob(%d=>%d), mitm(%d=>%d)",
+            p_iocap->bonding_mode, gfps_iocap.bonding_mode, p_iocap->io_cap, gfps_iocap.io_cap,
+            p_iocap->oob_present, gfps_iocap.oob_present, p_iocap->mitm_protection_required, gfps_iocap.mitm_protection_required);
+        return true;
+    }
+#endif
+    return false;
 }
 
 bool app_bt_is_hfp_connected(uint8_t device_id)
@@ -1541,20 +1561,21 @@ bool app_bt_is_hfp_connected_byaddr(bt_bdaddr_t *remote)
 
 struct BT_DEVICE_T* app_bt_get_device(int i)
 {
-    if (i < BT_DEVICE_NUM)
-    {
-        return app_bt_manager.bt_devices + i;
-    }
-#if defined(BT_SOURCE)
-    else if (i >= BT_SOURCE_DEVICE_ID_BASE && i < BT_SOURCE_DEVICE_ID_BASE + BT_SOURCE_DEVICE_NUM)
-    {
-        return app_bt_manager.source_base_devices + (i - BT_SOURCE_DEVICE_ID_BASE);
-    }
-#endif
-    else
+    if (i < 0 || i >= BT_DEVICE_NUM)
     {
         DEBUG_INFO(3,"%s invalid device id %02x ca=%p\n", __func__, i, __builtin_return_address(0));
         return NULL;
+    }
+
+#if defined(BT_SOURCE)
+    if (btif_is_source(i))
+    {
+        return app_bt_manager.source_base_devices + i;
+    }
+    else
+#endif
+    {
+        return app_bt_manager.bt_devices + i;
     }
 }
 
@@ -1581,7 +1602,7 @@ void app_bt_disconnect_a2dp_profile(a2dp_stream_t *a2dp)
 void app_bt_reconnect_avrcp_profile(const bt_bdaddr_t *mobile_addr)
 {
 #ifdef BT_AVRCP_SUPPORT
-    TRACE(0, "app_bt_reconnect_avrcp_profile ");
+    DEBUG_INFO(0, "app_bt_reconnect_avrcp_profile ");
     DUMP8("%02x ", mobile_addr, 6);
     struct bt_defer_param_t param_a = bt_alloc_param_size(mobile_addr, 6);
     bt_defer_call_func_1((uint32_t)btif_avrcp_connect, param_a);
@@ -1629,7 +1650,7 @@ void app_bt_query_hfp_sdp_when_mobile_reconnect(uint8_t device_id)
 #endif /* BT_HFP_SUPPORT */
 }
 
-void app_bt_reconnect_a2dp_profile(const bt_bdaddr_t *mobile_addr)
+void app_bt_reconnect_a2dp_profile(const bt_bdaddr_t *mobile_addr, enum A2DP_ROLE role_expected)
 {
 #ifdef BT_A2DP_SUPPORT
     nvrec_btdevicerecord *mobile_record = NULL;
@@ -1688,7 +1709,7 @@ void app_bt_reconnect_a2dp_profile(const bt_bdaddr_t *mobile_addr)
         }
     }
 
-    app_bt_A2DP_OpenStream((a2dp_stream_t*)prev_a2dp_codec, (bt_bdaddr_t *)mobile_addr);
+    app_bt_A2DP_OpenStream((a2dp_stream_t*)prev_a2dp_codec, (bt_bdaddr_t *)mobile_addr, role_expected);
 #endif /* BT_A2DP_SUPPORT */
 }
 
@@ -1771,7 +1792,7 @@ extern "C" int32_t bt_syn_get_clkoffset(uint16_t conhdl);
 bool app_bt_checker_print_link_state(const char* tag, btif_remote_device_t *btm_conn)
 {
     btif_cmgr_handler_t *cmgr_handler = NULL;
-    POSSIBLY_UNUSED bt_bdaddr_t *remote = NULL;
+    bt_bdaddr_t *remote = NULL;
     rx_agc_t link_agc_info = {0};
     uint8_t chlMap[10] = {0};
     char strChlMap[32];
@@ -1780,10 +1801,10 @@ bool app_bt_checker_print_link_state(const char* tag, btif_remote_device_t *btm_
     if (btm_conn && (cmgr_handler = btif_lock_free_cmgr_get_acl_handler(btm_conn)))
     {
         remote = btif_me_get_remote_device_bdaddr(btm_conn);
-        uint16_t conhdl = btif_me_get_remote_device_hci_handle(btm_conn);
+        uint16_t conhdl = btif_me_get_acl_conn_handle(remote);
         int8_t tx_power_id = 0;
 
-        TRACE(13, "link_state: %s [d%x] %02x:%02x:%02x:%02x:%02x:%02x hdl %x state %d role %d mode %d  interv %d",
+        DEBUG_INFO(13, "link_state: %s [d%x] %02x:%02x:%02x:%02x:%02x:%02x hdl %x state %d role %d mode %d  interv %d",
               tag ? tag : "",
               btif_me_get_device_id_from_rdev(btm_conn),
               remote->address[0], remote->address[1], remote->address[2],
@@ -1827,7 +1848,7 @@ bool app_bt_checker_print_link_state(const char* tag, btif_remote_device_t *btm_
             ret = bt_drv_reg_op_read_fa_rssi_in_dbm(&link_agc_info);
             if (ret)
             {
-                TRACE(2, "FA RSSI=%d,RX gain =%d", link_agc_info.rssi,link_agc_info.rxgain);
+                DEBUG_INFO(2, "FA RSSI=%d,RX gain =%d", link_agc_info.rssi,link_agc_info.rxgain);
             }
         }
         return true;
@@ -1846,7 +1867,7 @@ void app_bt_watch_profile_state_checker(void)
         if(device != NULL)
         {
             // bt_bdaddr_t bt_addr= device->remote;
-            TRACE(9, "%s profile_state: [d%x] a2rvp: %d %d a2dp: %d %d hfp: %d %d %d",
+            DEBUG_INFO(9, "%s profile_state: [d%x] a2rvp: %d %d a2dp: %d %d hfp: %d %d %d",
                 __FUNCTION__, device->device_id,
                 device->avrcp_conn_flag, device->avrcp_playback_status,
                 device->a2dp_conn_flag, device->a2dp_streamming,
@@ -1854,7 +1875,7 @@ void app_bt_watch_profile_state_checker(void)
         }
         else
         {
-            TRACE(2, "%s profile_state: [d%d] a2rvp: 0 0 a2dp: 0 0 hfp: 0 0 0", __FUNCTION__, i);
+            DEBUG_INFO(2, "%s profile_state: [d%d] a2rvp: 0 0 a2dp: 0 0 hfp: 0 0 0", __FUNCTION__, i);
         }
     }
 }
@@ -1862,14 +1883,14 @@ void app_bt_watch_profile_state_checker(void)
 void app_bt_link_state_checker(void)
 {
     btif_remote_device_t *btm_conn = NULL;
-    const char* mobile_role_str = "IBRT_UNKNOWN";
+    POSSIBLY_UNUSED const char* mobile_role_str = "IBRT_UNKNOWN";
     for (uint8_t i=0; i<BT_DEVICE_NUM; i++)
     {
         btm_conn = btif_me_enumerate_remote_devices(i);
         app_bt_checker_print_link_state(NULL, btm_conn);
         if(!btm_conn)
         {
-            TRACE(2, "link_state: %s [d%x] 00:00:00:00:00:00 acl 0 state unknown", mobile_role_str, i);
+            DEBUG_INFO(2, "link_state: %s [d%x] 00:00:00:00:00:00 acl 0 state unknown", mobile_role_str, i);
         }
     }
 }
@@ -1891,8 +1912,8 @@ const char *app_bt_get_profile_exchanged_state(void)
     for (int i = 0; i < BT_DEVICE_NUM; ++i)
     {
         curr_device = app_bt_get_device(i);
-        p_mobile_info = app_ibrt_conn_get_mobile_info_by_addr(&curr_device->remote);
-        len += sprintf(buffer+len, "%d ", (p_mobile_info && app_tws_ibrt_is_profile_exchanged(&p_mobile_info->mobile_addr)) ? 1 : 0);
+        p_mobile_info = bts_bt_sink_conn_get_mobile_info_by_addr(&curr_device->remote);
+        len += sprintf(buffer+len, "%d ", (p_mobile_info && bts_ibrt_conn_is_profile_exchanged(&p_mobile_info->mobile_addr)) ? 1 : 0);
     }
     return buffer;
 }
@@ -1906,7 +1927,7 @@ const char *app_bt_get_device_current_roles(void)
     for (int i = 0; i < BT_DEVICE_NUM; ++i)
     {
         curr_device = app_bt_get_device(i);
-        p_mobile_info = app_ibrt_conn_get_mobile_info_by_addr(&curr_device->remote);
+        p_mobile_info = bts_bt_sink_conn_get_mobile_info_by_addr(&curr_device->remote);
         if (p_mobile_info && p_mobile_info->current_role != IBRT_UNKNOW)
         {
             len += sprintf(buffer+len, "%d ", p_mobile_info->current_role);
@@ -1930,7 +1951,7 @@ void app_bt_ibrt_rssi_status_checker(void)
     for (int i = 0; i < BT_DEVICE_NUM; ++i)
     {
         curr_device = app_bt_get_device(i);
-        p_mobile_info = app_ibrt_conn_get_mobile_info_by_addr(&curr_device->remote);
+        p_mobile_info = bts_bt_sink_conn_get_mobile_info_by_addr(&curr_device->remote);
         if (p_mobile_info)
         {
             if (p_mobile_info->mobile_conhandle != 0 && p_mobile_info->mobile_conhandle != BT_INVALID_CONN_HANDLE)
@@ -1979,13 +2000,13 @@ void app_bt_ibrt_mobile_link_state_checker(void)
     for (int i = 0; i < BT_DEVICE_NUM; ++i)
     {
         curr_device = app_bt_get_device(i);
-        p_mobile_info = app_ibrt_conn_get_mobile_info_by_addr(&curr_device->remote);
+        p_mobile_info = bts_bt_sink_conn_get_mobile_info_by_addr(&curr_device->remote);
         if (p_mobile_info)
         {
             if (p_mobile_info->mobile_conhandle != 0 && p_mobile_info->mobile_conhandle != BT_INVALID_CONN_HANDLE)
             {
                 mobile_role_str = "MASTER MOBILE";
-                if((app_tws_ibrt_is_profile_exchanged(&curr_device->remote)))
+                if((bts_ibrt_conn_is_profile_exchanged(&curr_device->remote)))
                 {
                     memcpy(&mobile_addr[i].address[0], &curr_device->remote.address[0], BTIF_BD_ADDR_SIZE);
                     DEBUG_INFO(4, "prepare get peer rssi dev(%d): %02x:%02x:*:*:*:%02x", i,
@@ -2041,7 +2062,7 @@ bool app_bt_ibrt_has_mobile_link_connected(void)
     for (int i = 0; i < BT_DEVICE_NUM; ++i)
     {
         curr_device = app_bt_get_device(i);
-        p_mobile_info = app_ibrt_conn_get_mobile_info_by_addr(&curr_device->remote);
+        p_mobile_info = bts_bt_sink_conn_get_mobile_info_by_addr(&curr_device->remote);
         if (p_mobile_info && p_mobile_info->mobile_conhandle != 0 && p_mobile_info->mobile_conhandle != BT_INVALID_CONN_HANDLE)
         {
             return true;
@@ -2057,7 +2078,7 @@ bool app_bt_ibrt_has_snoop_link_connected(void)
     for (int i = 0; i < BT_DEVICE_NUM; ++i)
     {
         curr_device = app_bt_get_device(i);
-        p_mobile_info = app_ibrt_conn_get_mobile_info_by_addr(&curr_device->remote);
+        p_mobile_info = bts_bt_sink_conn_get_mobile_info_by_addr(&curr_device->remote);
         if (p_mobile_info && p_mobile_info->ibrt_conhandle != 0 && p_mobile_info->ibrt_conhandle != BT_INVALID_CONN_HANDLE)
         {
             return true;
@@ -2071,7 +2092,7 @@ bool app_bt_ibrt_has_snoop_link_connected(void)
 void app_bt_source_link_state_checker(void)
 {
     POSSIBLY_UNUSED struct BT_DEVICE_T *device = NULL;
-    const char* mobile_role_str = "MASTER MOBILE";
+    POSSIBLY_UNUSED const char* mobile_role_str = "MASTER MOBILE";
 
     for (int i = 0; i < BT_DEVICE_NUM; ++i)
     {
@@ -2292,8 +2313,9 @@ int app_bt_state_checker(void)
     POSSIBLY_UNUSED uint8_t active_cons;
 
     active_cons = app_bt_get_active_cons();
+    bthost_cfg_t* bt_host_cfg = bt_host_get_cfg();
 
-    if (!besbt_cfg.bt_sink_enable)
+    if (!bt_host_cfg->bt_sink_enable)
     {
         return 0;
     }
@@ -2308,13 +2330,12 @@ int app_bt_state_checker(void)
     app_sysfreq_req(APP_SYSFREQ_USER_BT_MAIN, bt_freq);
 
 #if defined(IBRT)
-    POSSIBLY_UNUSED ibrt_ctrl_t *p_ibrt_ctrl = app_tws_ibrt_get_bt_ctrl_ctx();
-    DEBUG_INFO(3,"checker: TWS_PARAMS slot:%d, interval:0x%x, interval in sco:0x%x",p_ibrt_ctrl->acl_slot_num, p_ibrt_ctrl->acl_interval, p_ibrt_ctrl->acl_interval_in_sco);
+    POSSIBLY_UNUSED bts_tws_ctrl_t *p_tws_ctrl = bts_tws_get_ctrl();
+    DEBUG_INFO(3,"checker: TWS_PARAMS slot:%d, interval:0x%x, interval in sco:0x%x",p_tws_ctrl->acl_slot_num, p_tws_ctrl->acl_interval, p_tws_ctrl->acl_interval_in_sco);
     DEBUG_INFO(1,"checker: IBRT_MULTIPOINT FREQ=%d activeCons:%d profile_exchanged:%s",hal_sysfreq_get(),active_cons, app_bt_get_profile_exchanged_state());
-    // DEBUG_INFO(2,"[DOLBY]%s, dlb_setup_succeeded = %d", __func__, user_best_ibrt_struct.dolby_dec);
 
     hal_sysfreq_print_user_freq();
-    
+
     app_bt_ibrt_tws_link_state_checker();
 
     app_bt_ibrt_mobile_link_state_checker();
@@ -2426,8 +2447,8 @@ void app_bt_accessible_manager_process(const btif_event_t *Event)
         case BTIF_BTEVENT_LINK_CONNECT_CNF:
         case BTIF_BTEVENT_LINK_CONNECT_IND:
             DEBUG_INFO(1,"BTEVENT_LINK_CONNECT_IND/CNF activeCons:%d", active_cons);
-#if defined(__BTIF_EARPHONE__)   && !defined(FPGA)
-            app_stop_10_second_timer(APP_PAIR_TIMER_ID);
+#if !defined(FPGA)
+            osTimerStop(accessmode_timer_id);
 #endif
             if( active_cons == 0)
             {
@@ -2444,7 +2465,8 @@ void app_bt_accessible_manager_process(const btif_event_t *Event)
             else
             {
                 #ifdef BT_SOURCE
-                if(app_bt_source_is_enabled())
+                bthost_cfg_t* bt_host_cfg = bt_host_get_cfg();
+                if(bt_host_cfg->bt_source_enable)
                 {
                     bt_source_set_accessmode_by_sink();
                 }
@@ -2704,7 +2726,7 @@ void app_bt_switch_role_if_needed(const bt_bdaddr_t *remote)
         return;
     }
     int current_role = btif_me_get_remote_device_role(btm_conn);
-    uint16_t conn_handle = btif_me_get_remote_device_hci_handle(btm_conn);
+    uint16_t conn_handle = btif_me_get_acl_conn_handle(remote);
 #if defined(__SET_OUR_AS_MASTER__)
     if (current_role == BTIF_BCR_SLAVE || current_role == BTIF_BCR_PSLAVE)
 #else
@@ -2875,8 +2897,9 @@ void app_bt_sniff_manager_process(const btif_event_t *Event)
 
     btif_sniff_info_t sniffInfo;
     uint8_t active_cons;
+    bthost_cfg_t* bt_host_cfg = bt_host_get_cfg();
 
-    if (!besbt_cfg.sniff)
+    if (!bt_host_cfg->sniff)
         return;
 
     active_cons = app_bt_get_active_cons();
@@ -2966,27 +2989,6 @@ void app_bt_sniff_manager_process(const btif_event_t *Event)
     }
 }
 
-APP_BT_GOLBAL_HANDLE_HOOK_HANDLER app_bt_global_handle_hook_handler[APP_BT_GOLBAL_HANDLE_HOOK_USER_QTY] = {0};
-void app_bt_global_handle_hook(const btif_event_t *Event)
-{
-    uint8_t i;
-    for (i=0; i<APP_BT_GOLBAL_HANDLE_HOOK_USER_QTY; i++)
-    {
-        if (app_bt_global_handle_hook_handler[i])
-            app_bt_global_handle_hook_handler[i](Event);
-    }
-}
-
-int app_bt_global_handle_hook_set(enum APP_BT_GOLBAL_HANDLE_HOOK_USER_T user, APP_BT_GOLBAL_HANDLE_HOOK_HANDLER handler)
-{
-    app_bt_global_handle_hook_handler[user] = handler;
-    return 0;
-}
-
-APP_BT_GOLBAL_HANDLE_HOOK_HANDLER app_bt_global_handle_hook_get(enum APP_BT_GOLBAL_HANDLE_HOOK_USER_T user)
-{
-    return app_bt_global_handle_hook_handler[user];
-}
 
 void app_bt_pair_state_callback_register(bt_pair_state_change_cb_t cb)
 {
@@ -3103,6 +3105,13 @@ void app_bt_global_handle(const btif_event_t *Event)
                         delete_record_link_key_only = false;
                     }
 #endif
+
+                    if (error_code == BTIF_BEC_MISSING_KEY &&
+                        bt_callback_cfg_disc_acl_after_auth_key_missing())
+                    {
+                        delete_record_link_key_only = false;
+                    }
+
                     if (delete_record_link_key_only)
                     {
                         DEBUG_INFO(0, "app_bt_global_handle: delete link key");
@@ -3158,17 +3167,6 @@ void app_bt_global_handle(const btif_event_t *Event)
                   error_code,btif_me_get_callback_event_rem_dev_role (Event), active_cons);
             DUMP8("%02x ", btif_me_get_callback_event_address(Event), BT_ADDR_OUTPUT_PRINT_NUM);
 
-#if defined(__BTIF_EARPHONE__) && defined(__BTIF_AUTOPOWEROFF__)  && !defined(FPGA)
-            if (active_cons == 0)
-            {
-                app_start_10_second_timer(APP_POWEROFF_TIMER_ID);
-            }
-            else
-            {
-                app_stop_10_second_timer(APP_POWEROFF_TIMER_ID);
-            }
-#endif
-
 #if !defined(IBRT)
             if (active_cons > BT_DEVICE_NUM)
             {
@@ -3178,7 +3176,7 @@ void app_bt_global_handle(const btif_event_t *Event)
             else
             {
     #ifdef BT_DIP_SUPPORT
-                app_dip_get_remote_info(btif_me_get_device_id_from_rdev(btm_conn));
+                app_dip_query_remote_info(btif_me_get_device_id_from_rdev(btm_conn));
     #endif
             }
 #endif
@@ -3209,13 +3207,6 @@ void app_bt_global_handle(const btif_event_t *Event)
             //05  auth error
             //16  io cap reject.
 
-#if defined(__BTIF_EARPHONE__) && defined(__BTIF_AUTOPOWEROFF__) && !defined(FPGA)
-            if (active_cons == 0)
-            {
-                app_start_10_second_timer(APP_POWEROFF_TIMER_ID);
-            }
-#endif
-
 #if defined(BISTO_ENABLED) && !defined(IBRT)
             gsound_custom_bt_link_disconnected_handler(&bd_ddr->address[0]);
 #endif
@@ -3230,7 +3221,7 @@ void app_bt_global_handle(const btif_event_t *Event)
 #endif
 
 #ifdef BT_DIP_SUPPORT
-            btif_dip_clear(bd_ddr);
+            btif_dip_clear_ctl(bd_ddr);
 #endif
 
 #ifdef CTKD_ENABLE
@@ -3276,7 +3267,7 @@ void app_bt_global_handle(const btif_event_t *Event)
         case BTIF_BTEVENT_ACCESSIBLE_CHANGE:
             {
                 error_code = btif_me_get_callback_event_err_code(Event);
-                TRACE(3,"[BTEVENT] ACCESSIBLE_CHANGE evt:%d errCode:0x%0x aMode=0x%0x",
+                DEBUG_INFO(3,"[BTEVENT] ACCESSIBLE_CHANGE evt:%d errCode:0x%0x aMode=0x%0x",
                     btif_me_get_callback_event_type(Event),
                     error_code,
                     btif_me_get_callback_event_a_mode(Event));
@@ -3355,10 +3346,8 @@ void app_bt_global_handle(const btif_event_t *Event)
 #if !defined(IBRT)
     app_bt_sniff_manager_process(Event);
 #endif
-    app_bt_global_handle_hook(Event);
-#if defined(IBRT)
-    app_tws_ibrt_global_callback(Event);
-#endif
+    //notify to btservice module
+    app_bt_notify_global_callback(Event);
 }
 
 #ifdef BT_HFP_SUPPORT
@@ -3423,9 +3412,6 @@ void app_bt_global_handle_init(void)
 #if defined(IBRT)
     btif_me_register_accept_handler(&app_bt_handler);
 #endif
-#ifdef IBRT_SEARCH_UI
-    app_bt_global_handle_hook_set(APP_BT_GOLBAL_HANDLE_HOOK_USER_0,app_bt_manager_ibrt_role_process);
-#endif
 
     mask |= BTIF_BEM_ROLE_CHANGE | BTIF_BEM_SCO_CONNECT_CNF | BTIF_BEM_SCO_DISCONNECT | BTIF_BEM_SCO_CONNECT_IND;
     mask |= BTIF_BEM_ROLE_DISCOVERED;
@@ -3470,21 +3456,6 @@ btif_remote_device_t* app_bt_get_remote_dev_by_address(const bt_bdaddr_t *bdaddr
         }
     }
 
-#if defined(BT_SOURCE)
-    if (conn == NULL)
-    {
-        for (int i = BT_SOURCE_DEVICE_ID_BASE; i < BT_SOURCE_DEVICE_ID_N; i += 1)
-        {
-            curr_device = app_bt_get_device(i);
-            if (curr_device->acl_is_connected && memcmp(&curr_device->remote, bdaddr, sizeof(bt_bdaddr_t)) == 0)
-            {
-                conn = curr_device->btm_conn;
-                break;
-            }
-        }
-    }
-#endif
-
 #ifdef IBRT
     if (conn == NULL)
     {
@@ -3524,21 +3495,6 @@ btif_remote_device_t* app_bt_get_remote_dev_by_handle(uint16_t hci_handle)
         }
     }
 
-#if defined(BT_SOURCE)
-    if (conn == NULL)
-    {
-        for (int i = BT_SOURCE_DEVICE_ID_BASE; i < BT_SOURCE_DEVICE_ID_N; i += 1)
-        {
-            curr_device = app_bt_get_device(i);
-            if (curr_device->acl_is_connected && curr_device->acl_conn_hdl == hci_handle)
-            {
-                conn = curr_device->btm_conn;
-                break;
-            }
-        }
-    }
-#endif
-
 #ifdef IBRT
     if (conn == NULL)
     {
@@ -3559,14 +3515,13 @@ btif_remote_device_t* app_bt_get_remote_dev_by_handle(uint16_t hci_handle)
 
 uint8_t app_bt_get_remote_sync_id_by_bdaddr(bt_bdaddr_t *bdaddr)
 {
-    btif_remote_device_t *p_remote_dev = app_bt_get_remote_dev_by_address(bdaddr);
-    if (p_remote_dev == NULL)
+    if (bdaddr == NULL)
     {
-        DEBUG_INFO(1,"%s: remote dev error",__func__);
+        DEBUG_ERROR(1,"%s: remote dev error",__func__);
         return BT_DEVICE_INVALID_ID;
     }
 
-    uint16_t conhdl = btif_me_get_remote_device_hci_handle(p_remote_dev);
+    uint16_t conhdl = btif_me_get_acl_conn_handle(bdaddr);
     return bt_drv_reg_op_get_sync_id_by_conhdl(conhdl);
 }
 
@@ -3603,7 +3558,7 @@ uint8_t app_bt_get_active_cons(void)
     uint8_t active_cons = app_bt_count_mobile_link();
 
 #ifdef IBRT
-    if (app_tws_ibrt_tws_link_connected())
+    if (bts_tws_if_is_tws_link_connected())
     {
         active_cons += 1;
     }
@@ -3639,7 +3594,8 @@ void app_bt_get_remote_device_name(const bt_bdaddr_t * bdaddr)
 {
     if (app_bt_is_acl_connected_byaddr(bdaddr))
     {
-        app_bt_start_custom_function_in_bt_thread((uint32_t)(uintptr_t)bdaddr, 0, (uint32_t)(uintptr_t)btif_me_get_remote_device_name);
+        struct bt_defer_param_t param_a = bt_alloc_param_size(bdaddr, 6);
+        bt_defer_call_func_1((uint32_t)(uintptr_t)btif_me_get_remote_device_name, param_a);
     }
 }
 
@@ -3661,51 +3617,8 @@ void app_bt_get_remote_device_name(const bt_bdaddr_t * bdaddr)
 *****************************************************************************/
 void app_bt_inquiry_remote_device_name(const bt_bdaddr_t * bdaddr)
 {
-    app_bt_start_custom_function_in_bt_thread((uint32_t)(uintptr_t)bdaddr, 0, (uint32_t)(uintptr_t)btif_me_get_remote_device_name);
-}
-
-extern void app_start_10_second_timer(uint8_t timer_id);
-static int app_bt_handle_process(APP_MESSAGE_BODY *msg_body)
-{
-    btif_accessible_mode_t old_access_mode;
-
-    switch (msg_body->message_id)
-    {
-        case APP_BT_REQ_ACCESS_MODE_SET:
-            old_access_mode = app_bt_get_curr_access_mode();
-#if !defined(IBRT)
-            app_bt_set_access_mode(msg_body->message_Param0);
-#endif
-            if (msg_body->message_Param0 == BTIF_BAM_GENERAL_ACCESSIBLE &&
-                old_access_mode != BTIF_BAM_GENERAL_ACCESSIBLE)
-            {
-#ifndef FPGA
-                app_status_indication_set(APP_STATUS_INDICATION_BOTHSCAN);
-#ifdef MEDIA_PLAYER_SUPPORT
-                audio_player_play_prompt(AUD_ID_BT_PAIR_ENABLE, 0);
-#endif
-                app_start_10_second_timer(APP_PAIR_TIMER_ID);
-#endif
-            }
-            else
-            {
-#ifndef FPGA
-                app_status_indication_set(APP_STATUS_INDICATION_PAGESCAN);
-#endif
-            }
-            break;
-#if defined(IBRT) && defined(IBRT_UI)
-        case APP_BT_DO_FUNCTION:
-            app_ibrt_conn_startup_mobile_sm(msg_body->message_Param0);
-            break;
-        default:
-            app_ibrt_conn_dispatch_event(msg_body->message_id,msg_body->message_Param0,
-                                            msg_body->message_Param1,msg_body->message_Param2);
-#endif
-            break;
-    }
-
-    return 0;
+    struct bt_defer_param_t param_a = bt_alloc_param_size(bdaddr, 6);
+    bt_defer_call_func_1((uint32_t)(uintptr_t)btif_me_get_remote_device_name, param_a);
 }
 
 void app_bt_device_reconnect_handler(struct BT_DEVICE_RECONNECT_T *reconnect)
@@ -3749,11 +3662,12 @@ void app_bt_device_reconnect_handler(struct BT_DEVICE_RECONNECT_T *reconnect)
         }
 #endif
 
-        if (!app_bt_is_a2dp_connected_byaddr(&reconnect->rmt_addr) && besbt_cfg.a2dp_sink_enable)
+        bthost_cfg_t* bt_host_cfg = bt_host_get_cfg();
+        if (!app_bt_is_a2dp_connected_byaddr(&reconnect->rmt_addr) && bt_host_cfg->a2dp_sink_enable)
         {
             DEBUG_INFO(0,"try connect a2dp");
             app_bt_precheck_before_starting_connecting(false);
-            app_bt_reconnect_a2dp_profile(&reconnect->rmt_addr);
+            app_bt_reconnect_a2dp_profile(&reconnect->rmt_addr, A2DP_ROLE_SNK);
         }
         else if (!app_bt_is_hfp_connected_byaddr(&reconnect->rmt_addr))
         {
@@ -3793,7 +3707,7 @@ static void app_bt_profile_reconnect_handler(void const *param)
             {
                 DEBUG_INFO(0,"try connect a2dp");
                 app_bt_precheck_before_starting_connecting(profile_mgr->profile_connected);
-                app_bt_reconnect_a2dp_profile(&profile_mgr->rmt_addr);
+                app_bt_reconnect_a2dp_profile(&profile_mgr->rmt_addr, A2DP_ROLE_SNK);
             }
             else if ((btdevice_plf_p->hfp_act)
                      &&(profile_mgr->hfp_connect != bt_profile_connect_status_success))
@@ -3824,6 +3738,13 @@ static void app_bt_profile_reconnect_handler(void const *param)
         app_bt_reconnect_avrcp_profile((bt_bdaddr_t *)&profile_mgr->rmt_addr);
     }
 #endif
+#endif
+}
+
+static void app_bt_accessmode_timehandler(void const *param)
+{
+#ifndef BLE_ONLY_ENABLED
+    PairingTransferToConnectable();
 #endif
 }
 
@@ -4026,7 +3947,8 @@ void app_bt_profile_connect_manager_opening_reconnect(void)
     btdevice_profile *btdevice_plf_p;
     int find_invalid_record_cnt;
 
-    if(!app_bt_sink_is_enabled())
+    bthost_cfg_t* bt_host_cfg = bt_host_get_cfg();
+    if(!bt_host_cfg->bt_sink_enable)
     {
         return ;
     }
@@ -4161,21 +4083,15 @@ uint8_t app_bt_count_connected_device(void)
 struct BT_DEVICE_T * app_bt_get_connected_sink_device(void)
 {
     struct BT_DEVICE_T *curr_device = NULL;
-    int i = 0;
-        for (i = BT_SOURCE_DEVICE_ID_1; i < BT_SOURCE_DEVICE_ID_N; i += 1)
+    for (int i = 0; i < BT_DEVICE_NUM; i += 1)
+    {
+        curr_device = app_bt_get_device(i);
+        if (btif_is_source(i) && curr_device->acl_is_connected)
         {
-            curr_device = app_bt_get_device(i);
-            if (curr_device == NULL)
-            {
-                DEBUG_INFO(0, "curr_device NULL dev_id %d", i);
-                continue;
-            }
-            if (curr_device->acl_is_connected)
-            {
-                return curr_device;
-            }
+            return curr_device;
         }
-        return NULL;
+    }
+    return NULL;
 }
 
 struct BT_DEVICE_T *app_bt_get_connected_device_byaddr(const bt_bdaddr_t *remote)
@@ -4194,16 +4110,6 @@ struct BT_DEVICE_T *app_bt_get_connected_device_byaddr(const bt_bdaddr_t *remote
             return curr_device;
         }
     }
-#if defined(BT_SOURCE)
-    for (i = BT_SOURCE_DEVICE_ID_1; i < BT_SOURCE_DEVICE_ID_N; i += 1)
-    {
-        curr_device = app_bt_get_device(i);
-        if (curr_device->acl_is_connected && memcmp(remote, &curr_device->remote, sizeof(bt_bdaddr_t)) == 0)
-        {
-            return curr_device;
-        }
-    }
-#endif
     return NULL;
 }
 
@@ -4338,7 +4244,7 @@ void app_bt_profile_connect_manager_hf(int id, btif_hf_channel_t* Chan, struct h
 #endif
 
 #ifdef BT_DIP_SUPPORT
-                app_dip_get_remote_info(id);
+                app_dip_query_remote_info(id);
 #endif
 
 #ifdef BT_PBAP_SUPPORT
@@ -4372,7 +4278,7 @@ void app_bt_profile_connect_manager_hf(int id, btif_hf_channel_t* Chan, struct h
                     {
                         DEBUG_INFO(0,"!!!continue connect a2dp\n");
                         app_bt_precheck_before_starting_connecting(profile_mgr->profile_connected);
-                        app_bt_reconnect_a2dp_profile(&profile_mgr->rmt_addr);
+                        app_bt_reconnect_a2dp_profile(&profile_mgr->rmt_addr, A2DP_ROLE_SNK);
                     }
 #if defined(__GATT_OVER_BR_EDR__)
                     if (app_bt_check_is_ios_device(&profile_mgr->rmt_addr) && !app_btgatt_is_connected(curr_device->device_id))
@@ -4458,6 +4364,7 @@ void app_bt_profile_connect_manager_hf(int id, btif_hf_channel_t* Chan, struct h
     {
         bool opening_hfp_proc_final = false;
         bool opening_a2dp_proc_final = false;
+        bthost_cfg_t* bt_host_cfg = bt_host_get_cfg();
 
         if (btdevice_plf_p1->hfp_act && profile_mgr->hfp_connect == bt_profile_connect_status_unknow)
         {
@@ -4468,7 +4375,7 @@ void app_bt_profile_connect_manager_hf(int id, btif_hf_channel_t* Chan, struct h
             opening_hfp_proc_final = true;
         }
 
-        if (btdevice_plf_p1->a2dp_act && profile_mgr->a2dp_connect == bt_profile_connect_status_unknow && besbt_cfg.a2dp_sink_enable)
+        if (btdevice_plf_p1->a2dp_act && profile_mgr->a2dp_connect == bt_profile_connect_status_unknow && bt_host_cfg->a2dp_sink_enable)
         {
             opening_a2dp_proc_final = false;
         }
@@ -4497,11 +4404,11 @@ void app_bt_profile_connect_manager_hf(int id, btif_hf_channel_t* Chan, struct h
         {
             if (btdevice_plf_p1->a2dp_act && !opening_a2dp_proc_final)
             {
-                if (besbt_cfg.a2dp_sink_enable)
+                if (bt_host_cfg->a2dp_sink_enable)
                 {
                     DEBUG_INFO(0,"!!!continue connect a2dp\n");
                     app_bt_precheck_before_starting_connecting(profile_mgr->profile_connected);
-                    app_bt_reconnect_a2dp_profile(&profile_mgr->rmt_addr);
+                    app_bt_reconnect_a2dp_profile(&profile_mgr->rmt_addr, A2DP_ROLE_SNK);
                 }
             }
         }
@@ -4644,7 +4551,7 @@ void app_bt_profile_connect_manager_a2dp(int id, a2dp_stream_t *Stream, const   
 #endif
 
 #ifdef BT_DIP_SUPPORT
-                app_dip_get_remote_info(id);
+                app_dip_query_remote_info(id);
 #endif
 
             profile_reconnect_check_label:
@@ -4870,7 +4777,7 @@ void app_bt_profile_connect_manager_avrcp(uint8_t device_id, btif_avctp_event_t 
     struct app_bt_profile_manager *profile_mgr = &curr_device->profile_mgr;
     osTimerStop(profile_mgr->reconnect_timer);
     profile_mgr->connect_timer_cb = NULL;
-    TRACE(1,"%s %d event=%d reconnect_cnt=%d.",__func__, __LINE__, event, profile_mgr->reconnect_cnt);
+    DEBUG_INFO(1,"%s %d event=%d reconnect_cnt=%d.",__func__, __LINE__, event, profile_mgr->reconnect_cnt);
 
     switch(event)
     {
@@ -4915,16 +4822,16 @@ bool app_bt_is_any_connection(void)
         for (int i = 0; i < BT_DEVICE_NUM; ++i)
         {
             curr_device = app_bt_get_device(i);
-            if (curr_device->acl_is_connected && IBRT_MASTER == app_tws_get_ibrt_role(&curr_device->remote))
+            if (curr_device->acl_is_connected && IBRT_MASTER == bts_bt_sink_conn_get_ibrt_role(&curr_device->remote))
             {
-                if (app_tws_ibrt_mobile_link_connected(&curr_device->remote))
+                if (bts_bt_conn_dev_acl_link_connected(&curr_device->remote))
                 {
                     return true;
                 }
             }
         }
 
-        if (app_tws_ibrt_tws_link_connected())
+        if (bts_tws_if_is_tws_link_connected())
         {
             return true;
         }
@@ -4963,7 +4870,7 @@ static void app_bt_disconnect_mobile_acl_link(void)
     if (disconnect_device)
     {
 #ifdef IBRT
-        app_tws_ibrt_disconnect_connection(disconnect_device);
+        bts_bt_sink_conn_disconnect_connection(disconnect_device);
 #endif
         disconnect_device = NULL;
     }
@@ -4989,10 +4896,12 @@ void app_bt_disconnect_all_profiles_and_acl(btif_remote_device_t *remote_device)
 
     if (curr_device != NULL)
     {
+#ifdef BT_HFP_SUPPORT
         if (btif_get_hf_chan_state(curr_device->hf_channel) == BT_HFP_CHAN_STATE_OPEN)
         {
             app_bt_HF_DisconnectServiceLink(curr_device->hf_channel);
         }
+#endif
 
         if (btif_a2dp_get_stream_state(curr_device->btif_a2dp_stream->a2dp_stream) == BT_A2DP_STREAM_STATE_STREAMING ||
             btif_a2dp_get_stream_state(curr_device->btif_a2dp_stream->a2dp_stream) == BT_A2DP_STREAM_STATE_OPEN)
@@ -5037,6 +4946,7 @@ bt_status_t LinkDisconnectDirectly(bool PowerOffFlag)
 
 #if defined(IBRT)
     ibrt_ctrl_t *p_ibrt_ctrl = app_tws_ibrt_get_bt_ctrl_ctx();
+
     if(true==PowerOffFlag)
         p_ibrt_ctrl->ibrt_in_poweroff= true;
 
@@ -5047,24 +4957,27 @@ bt_status_t LinkDisconnectDirectly(bool PowerOffFlag)
         app_custom_ui_all_safe_disconnect();
 #else
         struct BT_DEVICE_T *curr_device = NULL;
+        #ifndef IBRT_UI
+        bts_tws_ctrl_t *p_tws_ctrl = bts_tws_get_ctrl();
+        #endif
         for (int i = 0; i < BT_DEVICE_NUM; ++i)
         {
             curr_device = app_bt_get_device(i);
             if (curr_device->acl_is_connected)
             {
                 #ifdef IBRT_UI
-                    app_tws_ibrt_disconnect_connection(app_bt_get_remote_dev_by_handle(curr_device->acl_conn_hdl));
+                    bts_bt_sink_conn_disconnect_connection(app_bt_get_remote_dev_by_handle(curr_device->acl_conn_hdl));
                 #else
-                    app_tws_ibrt_disconnect_connection(p_ibrt_ctrl->tws_conhandle);
+                    bts_bt_sink_conn_disconnect_connection(p_tws_ctrl->tws_conhandle);
                 #endif
             }
         }
-        if (app_tws_ibrt_tws_link_connected())
+        if (bts_tws_if_is_tws_link_connected())
         {
         #ifdef IBRT_UI
-            app_ibrt_if_tws_disconnect_request();
+            bts_tws_if_disconnect_acl_link();
         #else
-            app_tws_ibrt_disconnect_connection(p_ibrt_ctrl->tws_conhandle);
+            bts_bt_sink_conn_disconnect_connection(p_tws_ctrl->tws_conhandle);
         #endif
         }
 #endif
@@ -5083,19 +4996,20 @@ bt_status_t LinkDisconnectDirectly(bool PowerOffFlag)
     if(active_cons)
     {
 
+        bthost_cfg_t* bt_host_cfg = bt_host_get_cfg();
 #if defined(BT_SOURCE)
-        if (app_bt_source_is_enabled())
+        if (bt_host_cfg->bt_source_enable)
         {
             app_bt_source_disconnect_all_connections(PowerOffFlag);
         }
 #endif
 
-        if (app_bt_sink_is_enabled())
+        if (bt_host_cfg->bt_sink_enable)
         {
             POSSIBLY_UNUSED struct BT_DEVICE_T* curr_device = NULL;
 
-#ifdef BT_HID_DEVICE
-            app_bt_hid_disconnect_all_channels();
+#if defined(BT_HID_DEVICE)
+            app_hid_device_disconnect_all_channels();
 #endif
             for (int i = 0; i < BT_DEVICE_NUM; ++i)
             {
@@ -5158,7 +5072,8 @@ bt_status_t LinkDisconnectDirectly(bool PowerOffFlag)
 
     if(active_cons)
     {
-        if (app_bt_sink_is_enabled())
+        bthost_cfg_t* bt_host_cfg = bt_host_get_cfg();
+        if (bt_host_cfg->bt_sink_enable)
         {
             struct BT_DEVICE_T *curr_device = NULL;
             for (int i = 0; i < BT_DEVICE_NUM; ++i)
@@ -5239,11 +5154,12 @@ void app_bt_disconnect_all_acl_link(void)
 
 void app_bt_init(void)
 {
-    //All use APP_MODULE_BT from ep
-    app_set_threadhandle(APP_MODULE_BT, app_bt_handle_process);
     app_bt_active_mode_manager_init();
     btif_me_register_get_local_device_callback(app_bt_get_local_device_address);
+
+#ifndef BT_LOCAL_PLAYER_DISABLE
     bt_audio_set_event_handler(app_bt_audio_event_handler);
+#endif
 
 #if defined(__CONNECTIVITY_LOG_REPORT__)
     hci_register_log_report_handler_callback(app_bt_acl_data_packet_check);
@@ -5827,7 +5743,7 @@ static void app_bt_search_default_callback(bt_bdaddr_t *remote)
           remote->address[3], remote->address[4], remote->address[5]);
 
 #if defined(BT_HFP_AG_ROLE)
-    app_bt_reconnect_hfp_profile(remote);
+    app_bt_AG_CreateServiceLink(NULL, remote);
 #endif
 }
 
@@ -6068,7 +5984,7 @@ bt_status_t bt_adapter_get_property(const bt_bdaddr_t *bd_addr, bt_property_data
 {
     if (type == BT_PROPERTY_TYPE_REMOTE_NAME)
     {
-        btif_me_get_remote_device_name(bd_addr, NULL);
+        btif_me_get_remote_device_name(bd_addr);
         return BT_STS_SUCCESS;
     }
     DEBUG_INFO(0, "bt_adapter_get_property: unsupported type %d", type);
@@ -6416,7 +6332,7 @@ uint32_t app_bt_restore_map_app_ctx(const bt_bdaddr_t *bdaddr_p, uint8_t *buf, u
 }
 #endif
 
-#ifdef BT_HID_DEVICE
+#if defined(BT_HID_DEVICE)
 uint32_t app_bt_save_hid_app_ctx(btif_remote_device_t *rem_dev, uint8_t *buf, uint32_t buf_len)
 {
     uint32_t offset = 0;
@@ -6502,7 +6418,7 @@ void app_bt_ibrt_reconnect_mobile_profile(const bt_bdaddr_t *mobile_addr)
 
     if (profile_concurrency_supported)
     {
-        app_bt_reconnect_a2dp_profile(mobile_addr);
+        app_bt_reconnect_a2dp_profile(mobile_addr, A2DP_ROLE_SNK);
         app_bt_reconnect_hfp_profile(mobile_addr);
 #if defined(__GATT_OVER_BR_EDR__)
         uint8_t device_id = btif_me_get_device_id_from_addr(mobile_addr);
@@ -6515,7 +6431,7 @@ void app_bt_ibrt_reconnect_mobile_profile(const bt_bdaddr_t *mobile_addr)
     else
     {
 #ifdef BT_A2DP_SUPPORT
-        app_bt_reconnect_a2dp_profile((bt_bdaddr_t *)mobile_addr);
+        app_bt_reconnect_a2dp_profile((bt_bdaddr_t *)mobile_addr, A2DP_ROLE_SNK);
 #else
         app_bt_reconnect_hfp_profile((bt_bdaddr_t *)mobile_addr);
 #endif
@@ -6524,7 +6440,7 @@ void app_bt_ibrt_reconnect_mobile_profile(const bt_bdaddr_t *mobile_addr)
 
 void app_bt_ibrt_connect_mobile_a2dp_profile(const bt_bdaddr_t *addr)
 {
-    app_bt_reconnect_a2dp_profile((bt_bdaddr_t *)addr);
+    app_bt_reconnect_a2dp_profile((bt_bdaddr_t *)addr, A2DP_ROLE_SNK);
 }
 
 void app_bt_ibrt_connect_mobile_hfp_profile(const bt_bdaddr_t *addr)
@@ -6683,26 +6599,25 @@ void app_bt_set_keep_active_mode(bool set_keep, BT_ACTIVE_MODE_KEEP_USER_T user,
 
 int8_t app_bt_get_rssi(void)
 {
+    uint8_t i = 0;
     bool ret = false;
-    uint8_t i;
-    btif_remote_device_t *remDev = NULL;
+    struct BT_DEVICE_T *curr_device = NULL;
     rx_agc_t agc_struct = {0};
 
-    for (i=0; i<BT_DEVICE_NUM; i++)
+    for (i = 0; i < BT_DEVICE_NUM; i++)
     {
-        remDev = btif_me_enumerate_remote_devices(i);
-        if (remDev)
+        curr_device = app_bt_get_device(i);
+
+        if (curr_device && curr_device->acl_is_connected)
         {
-            if(btif_me_get_remote_device_hci_handle(remDev))
+            ret = bt_drv_reg_op_read_rssi_in_dbm(curr_device->acl_conn_hdl, &agc_struct);
+            if (ret)
             {
-                ret = bt_drv_reg_op_read_rssi_in_dbm(btif_me_get_remote_device_hci_handle(remDev),&agc_struct);
-                if(ret)
-                {
-                    DEBUG_INFO(1," headset to mobile RSSI:%d dBm, rx gain=%d",agc_struct.rssi, agc_struct.rxgain);
-                }
+                DEBUG_INFO(1," headset to mobile RSSI:%d dBm, rx gain=%d",agc_struct.rssi, agc_struct.rxgain);
             }
         }
     }
+
     return agc_struct.rssi;
 }
 
@@ -6723,7 +6638,7 @@ int8_t app_tile_get_ble_rssi(void)
             {
                 rssi = bt_drv_reg_op_read_ble_rssi_in_dbm(app_tile_ble_get_connection_index(),&tws_agc);
                 rssi = bt_drv_reg_op_rssi_correction(tws_agc.rssi);
-                //TRACE(1," headset to mobile RSSI:%d dBm",rssi);
+                //DEBUG_INFO(1," headset to mobile RSSI:%d dBm",rssi);
             }
         }
     }
@@ -6865,7 +6780,7 @@ bool app_bt_is_remote_device_support_le_audio(const bt_bdaddr_t *p_addr)
 #if BLE_AUDIO_ENABLED
 void app_bt_set_device_support_le_audio(const bt_bdaddr_t *p_addr)
 {
-    if (app_tws_ibrt_get_remote_link_type(p_addr) == TWS_LINK)
+    if (app_tws_ibrt_get_link_type_by_addr(p_addr) == TWS_LINK)
     {
         bt_drv_reg_op_set_page_device_support_le_audio(true);
     }
@@ -6873,12 +6788,12 @@ void app_bt_set_device_support_le_audio(const bt_bdaddr_t *p_addr)
     {
         if (app_bt_is_remote_device_support_le_audio(p_addr))
         {
-            TRACE(0, "[M]support le audio,enable sec connection");
+            DEBUG_INFO(0, "[M]support le audio,enable sec connection");
             bt_drv_reg_op_set_page_device_support_le_audio(true);
         }
         else
         {
-            TRACE(0, "[M]not support le audio,disable sec connection");
+            DEBUG_INFO(0, "[M]not support le audio,disable sec connection");
             bt_drv_reg_op_set_page_device_support_le_audio(false);
         }
     }
@@ -7048,7 +6963,11 @@ struct BT_DEVICE_T *app_bt_manager_get_device_all_start(void)
 
 struct BT_DEVICE_T *app_bt_manager_get_device_all_end(void)
 {
-    return app_bt_manager.bt_devices + (BT_DEVICE_NUM + BT_SOURCE_DEVICE_NUM);
+#if defined(BT_SOURCE)
+    return app_bt_manager.bt_devices + (BT_DEVICE_NUM + BT_DEVICE_NUM);
+#else
+    return app_bt_manager.bt_devices + BT_DEVICE_NUM;
+#endif
 }
 
 bool app_bt_device_is_computer(uint8_t device_id)
@@ -7177,7 +7096,7 @@ void app_audio_policy_set_bt_ble_active_link(link_traffic_mode_t traffic_mode, u
 
     if (bt_drv_is_support_set_bt_ble_active_link_switch() == false)
     {
-        TRACE(0, "not_support_set_bt_ble_active_link_switc");
+        DEBUG_INFO(0, "not_support_set_bt_ble_active_link_switc");
         return;
     }
 
@@ -7188,7 +7107,7 @@ void app_audio_policy_set_bt_ble_active_link(link_traffic_mode_t traffic_mode, u
     }
     else
     {
-        TRACE(0, "%s error!", __func__);
+        DEBUG_INFO(0, "%s error!", __func__);
     }
 }
 
@@ -7261,7 +7180,7 @@ btif_accessible_mode_t app_bt_access_mode_pickup(void)
     {
         access_mode_backup->array_counter--;
         access_mode_backup->pickup_index = (index + 1) % ACCESS_MODE_ARRAY_MAX;
-        TRACE(1,"app_bt_scan_mgr:pickup access mode=%d",\
+        DEBUG_INFO(1,"app_bt_scan_mgr:pickup access mode=%d",\
               access_mode_backup->access_mode_array[index]);
 
         return access_mode_backup->access_mode_array[index];
@@ -7284,14 +7203,14 @@ void app_bt_access_mode_backup(btif_accessible_mode_t mode)
         btif_accessible_mode_t access_mode_now = access_mode_backup->access_mode_array[pre_index];
         if (mode != access_mode_now)
         {
-            TRACE(1,"app_bt_scan_mgr:backup access mode<0>=%d, index=%d",mode, index);
+            DEBUG_INFO(1,"app_bt_scan_mgr:backup access mode<0>=%d, index=%d",mode, index);
             access_mode_backup->access_mode_array[index] = mode;
             access_mode_backup->backup_index = (index + 1) % ACCESS_MODE_ARRAY_MAX;
             access_mode_backup->array_counter++;
         }
         else
         {
-            TRACE(1,"app_bt_scan_mgr:skipped backup access mode=%d",mode);
+            DEBUG_INFO(1,"app_bt_scan_mgr:skipped backup access mode=%d",mode);
         }
 
         if (access_mode_backup->array_counter >= ACCESS_MODE_ARRAY_MAX)
@@ -7321,7 +7240,7 @@ void app_bt_access_mode_backup(btif_accessible_mode_t mode)
     else
     {
         //backup array is empty, store in directly
-        TRACE(1,"app_bt_scan_mgr:backup access mode<1>=%d, index=%d",mode, index);
+        DEBUG_INFO(1,"app_bt_scan_mgr:backup access mode<1>=%d, index=%d",mode, index);
         access_mode_backup->access_mode_array[index] = mode;
         access_mode_backup->backup_index = (index + 1) % ACCESS_MODE_ARRAY_MAX;
         access_mode_backup->array_counter++;
@@ -7338,14 +7257,14 @@ bt_status_t app_bt_set_access_mode_handler(btif_accessible_mode_t mode)
     ibrt_ctrl_t *p_ibrt_ctrl = app_tws_ibrt_get_bt_ctrl_ctx();
     if(true == p_ibrt_ctrl->ibrt_in_poweroff)
     {
-        TRACE(0,"ibrt_scan_mgr:in power off !");
+        DEBUG_INFO(0,"ibrt_scan_mgr:in power off !");
         mode=BTIF_BAM_NOT_ACCESSIBLE;
     }
 #endif
 
     if ((access_mode_ctrl->access_mode_sending == false) && (access_mode_ctrl->access_mode == mode) && (access_mode_backup->array_counter == 0))
     {
-        TRACE(2,"app_bt_scan_mgr:filter access mode=%d, current access mode=%d",
+        DEBUG_INFO(2,"app_bt_scan_mgr:filter access mode=%d, current access mode=%d",
                 mode,access_mode_ctrl->access_mode);
         return status;
     }
@@ -7355,7 +7274,7 @@ bt_status_t app_bt_set_access_mode_handler(btif_accessible_mode_t mode)
     {
         status = btif_me_set_accessible_mode(mode, NULL);
 
-        TRACE(1,"app_bt_scan_mgr:btif_me_set_accessible_mode status:%02x", status);
+        DEBUG_INFO(1,"app_bt_scan_mgr:btif_me_set_accessible_mode status:%02x", status);
         if (BT_STS_PENDING == status)
         {
             access_mode_ctrl->setting_access_mode = mode;
@@ -7369,7 +7288,7 @@ bt_status_t app_bt_set_access_mode_handler(btif_accessible_mode_t mode)
     }
     else
     {
-        TRACE(3,"app_bt_scan_mgr:btif_me_set_accessible_mode status sending:%d cnt:%d",
+        DEBUG_INFO(3,"app_bt_scan_mgr:btif_me_set_accessible_mode status sending:%d cnt:%d",
                     access_mode_ctrl->access_mode_sending, access_mode_backup->array_counter);
         app_bt_access_mode_backup(mode);
     }
@@ -7379,7 +7298,7 @@ bt_status_t app_bt_set_access_mode_handler(btif_accessible_mode_t mode)
 bt_status_t app_bt_set_access_mode(btif_accessible_mode_t mode)
 {
     bt_status_t status = BT_STS_SUCCESS;
-    TRACE(2,"app_bt_scan_mgr:set_access_mode=%d, LR=%p", mode, __builtin_return_address(0));
+    DEBUG_INFO(2,"app_bt_scan_mgr:set_access_mode=%d, LR=%p", mode, __builtin_return_address(0));
     bt_defer_call_func_1(app_bt_set_access_mode_handler, bt_fixed_param(mode));
     return status;
 }
@@ -7390,9 +7309,41 @@ void app_bt_retry_setting_access_mode(void)
     btif_accessible_mode_t access_mode = access_mode_ctrl->setting_access_mode;
     if (access_mode != BTIF_BAM_INVALID_ACCESS_MODE)
     {
-        TRACE(1, "app_bt_scan_mgr:retry setting access mode %d", access_mode);
+        DEBUG_INFO(1, "app_bt_scan_mgr:retry setting access mode %d", access_mode);
         btif_me_set_accessible_mode(access_mode, NULL);
     }
+}
+
+static int app_bt_accessmode_process(uint32_t param0, uint32_t param1, uint32_t param2, uint32_t param3)
+{
+    btif_accessible_mode_t old_access_mode;
+
+    old_access_mode = app_bt_get_curr_access_mode();
+#if !defined(IBRT)
+    app_bt_set_access_mode(param0);
+#endif
+    if (param0 == BTIF_BAM_GENERAL_ACCESSIBLE &&
+        old_access_mode != BTIF_BAM_GENERAL_ACCESSIBLE)
+    {
+#ifndef FPGA
+#ifdef MEDIA_PLAYER_SUPPORT
+        audio_player_play_prompt(AUD_ID_BT_PAIR_ENABLE, 0);
+#endif
+        if(accessmode_timer_id)
+        {
+            osTimerStart(accessmode_timer_id, BTIF_BT_DEFAULT_ACCESSMODE_TIMEOUT_MS);
+        }
+#endif
+    }
+
+    return 0;
+}
+
+bt_status_t app_bt_accessmode_set_req(btif_accessible_mode_t accmode)
+{
+    app_bt_call_func_in_bt_thread(accmode, 0, 0, 0, (uint32_t)app_bt_accessmode_process);
+
+    return BT_STS_SUCCESS;
 }
 
 void app_bt_access_mode_change_event_handle(const btif_event_t *event, uint8_t error_code)
@@ -7400,7 +7351,7 @@ void app_bt_access_mode_change_event_handle(const btif_event_t *event, uint8_t e
     app_bt_access_mode_mgr_t *access_mode_ctrl = app_bt_get_access_mode_mgr();
     btif_accessible_mode_t access_mode = app_bt_access_mode_pickup();
     btif_accessible_mode_t curr_access_mode = btif_me_get_callback_event_a_mode(event);
-    TRACE(2,"app_bt_scan_mgr:accessible_change dest:%d curr:%d", access_mode,curr_access_mode);
+    DEBUG_INFO(2,"app_bt_scan_mgr:accessible_change dest:%d curr:%d", access_mode,curr_access_mode);
 
     if (BTIF_BEC_NO_ERROR == error_code)
     {
@@ -7436,12 +7387,13 @@ uint32_t app_bt_get_class_of_device_headset(void)
 {
     uint32_t class_of_device = 0;
     uint32_t services = CFG_COD_AUDIO | CFG_COD_RENDERING;
+    bthost_cfg_t* bt_host_cfg = bt_host_get_cfg();
 
 #ifdef BT_A2DP_SRC_ROLE
     services |= CFG_COD_CAPTURING;
 #endif
 
-    if (besbt_cfg.bt_hid_cod_enable)
+    if (bt_host_cfg->bt_hid_cod_enable)
     {
         class_of_device = CFG_COD_MAJOR_PERIPHERAL | CFG_COD_MINOR_PERIPH_KEYBOARD;
     }
@@ -7455,7 +7407,7 @@ uint32_t app_bt_get_class_of_device_headset(void)
     }
 
 #if BLE_AUDIO_ENABLED
-    if (besbt_cfg.le_audio_enabled)
+    if (bt_host_cfg->le_audio_enabled)
     {
         class_of_device |= CFG_COD_MAJOR_LE_AUDIO;
     }
@@ -7473,8 +7425,9 @@ uint32_t app_bt_get_class_of_device_watch(void)
     uint32_t class_of_device = 0;
     uint32_t services = CFG_COD_AUDIO | CFG_COD_TELEPHONY |
                         CFG_COD_OBJECT_TRANSFER | CFG_COD_CAPTURING | CFG_COD_NETWORKING;
+    bthost_cfg_t* bt_host_cfg = bt_host_get_cfg();
 
-    if (besbt_cfg.bt_hid_cod_enable)
+    if (bt_host_cfg->bt_hid_cod_enable)
     {
         class_of_device = CFG_COD_MAJOR_PERIPHERAL | CFG_COD_MINOR_PERIPH_KEYBOARD;
     }
@@ -7484,7 +7437,7 @@ uint32_t app_bt_get_class_of_device_watch(void)
     }
 
 #if BLE_AUDIO_ENABLED
-    if (besbt_cfg.le_audio_enabled)
+    if (bt_host_cfg->le_audio_enabled)
     {
         class_of_device |= CFG_COD_MAJOR_LE_AUDIO;
     }
@@ -7571,6 +7524,11 @@ void app_bt_coex_audio_sink_event_ind(bt_bdaddr_t *addr, enum app_bt_audio_event
     }
 }
 
+void app_bt_coex_register_page_event_handle(void (*func)(uint8_t is_page))
+{
+    btif_me_coex_register_page_event_handle(func);
+}
+
 btif_remote_device_t* bes_bt_get_remote_dev_by_handle(uint16_t hci_handle)
     __attribute__((alias("app_bt_get_remote_dev_by_handle")));
 
@@ -7601,4 +7559,104 @@ uint8_t app_bt_hfp_streaming_sco_count(void)
     }
 #endif
     return count;
+}
+
+static bts_cb_t bts_cb = {0};
+// If this file is moved to the apps directory, register the callback function and call the function directly
+
+void app_bt_register_bt_sink_callback(bts_bt_sink_cb_t *cbs)
+{
+    bts_cb.bts_bt_sink_cbs = cbs;
+}
+
+void app_bt_register_ibrt_callback(bts_ibrt_cb_t *cbs)
+{
+    bts_cb.bts_ibrt_cbs = cbs;
+}
+
+void app_bt_register_tws_callback(bts_tws_cb_t *cbs)
+{
+    bts_cb.bts_tws_cbs = cbs;
+}
+
+void app_bt_register_search_ui_callback(app_ibrt_search_ui_cb_t *cbs)
+{
+    bts_cb.search_ui = cbs;
+}
+
+void app_bt_notify_profile_evt_callback(uint8_t device_id, uint64_t profile,void *param1,void *param2,void* param3)
+{
+    if (!bts_cb.bts_bt_sink_cbs)
+    {
+        return;
+    }
+
+    if (bts_cb.bts_bt_sink_cbs->profile_callback)
+    {
+        bts_cb.bts_bt_sink_cbs->profile_callback(device_id, profile, param1, param2, param3);
+    }
+}
+
+void app_bt_notify_global_callback(const btif_event_t *event)
+{
+    if (bts_cb.search_ui)
+    {
+        if (bts_cb.search_ui->global_callback)
+            bts_cb.search_ui->global_callback(event);
+    }
+
+    if (bts_cb.bts_bt_sink_cbs)
+    {
+        if (bts_cb.bts_bt_sink_cbs->global_callback)
+            bts_cb.bts_bt_sink_cbs->global_callback(event);
+    }
+
+    if (bts_cb.bts_ibrt_cbs)
+    {
+        if (bts_cb.bts_ibrt_cbs->global_callback)
+            bts_cb.bts_ibrt_cbs->global_callback(event);
+    }
+
+    if (bts_cb.bts_tws_cbs)
+    {
+        if (bts_cb.bts_tws_cbs->global_callback)
+            bts_cb.bts_tws_cbs->global_callback(event);
+    }
+}
+
+void app_bt_rs_profile_protect_ind(uint8_t device_id, int profile_id, uint8_t enable, bool is_connect_profile)
+{
+    if (bts_cb.bts_ibrt_cbs)
+    {
+        if (bts_cb.bts_ibrt_cbs->rs_profile_protect)
+            bts_cb.bts_ibrt_cbs->rs_profile_protect(device_id, profile_id, enable, is_connect_profile);
+    }
+}
+
+void app_bt_calibration_event_handler(uint16_t opcode, uint8_t *data)
+{
+    DEBUG_INFO(0, "%s: opcode=%04X, data:", __func__, opcode);
+    switch (opcode)
+    {
+        case HCI_DBG_VCO_TEST_CMD_OPCODE:
+        {
+            struct hci_set_vco_test_ret_param *param = (struct hci_set_vco_test_ret_param *)data;
+            DUMP8("%02X ", param, sizeof(hci_set_vco_test_ret_param));
+            break;
+        }
+        case HCI_DBG_SET_XTAL_CMOM_CMD_OPCODE:
+        {
+            struct hci_set_xtal_cmom_ret_param *param = (struct hci_set_xtal_cmom_ret_param *)data;
+            DUMP8("%02X ", param, sizeof(hci_set_xtal_cmom_ret_param));
+            break;
+        }
+        case HCI_DBG_SET_IOT_TX_PWR_IDX_OPCODE:
+        {
+            struct hci_vs_set_iot_tx_pwr_idx_cmd_ret_param *param = (struct hci_vs_set_iot_tx_pwr_idx_cmd_ret_param *)data;
+            DUMP8("%02X ", param, sizeof(hci_vs_set_iot_tx_pwr_idx_cmd_ret_param));
+            break;
+        }
+        default:
+            break;
+    }
 }

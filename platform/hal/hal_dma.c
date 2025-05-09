@@ -1215,7 +1215,7 @@ void hal_dma_print_busy_chan(void)
     for (inst = HAL_DMA_INST_0; inst < HAL_DMA_INST_QTY; inst++) {
         for (hwch = chan_start[inst]; hwch < chan_num[inst]; hwch++) {
             if (debug_user_map[inst] & (1 << hwch)) {
-                TRACE(0, "*** DMA CHAN BUSY: %u-%u %8X", inst, hwch, (uint32_t)chan_user[inst][hwch]);
+                HAL_TRACE(0, "*** DMA CHAN BUSY: %u-%u %8X", inst, hwch, (uint32_t)chan_user[inst][hwch]);
             }
         }
     }

@@ -239,7 +239,7 @@ static void sensor_hub_voice_kws_thread_init(void)
         sensor_hub_kws_tid = osThreadCreate(osThread(sensor_hub_kws_thread), NULL);
     }
 
-    TRACE(3,"%s initial finished %p %p",__func__,voice_kws_op_mutexID,sensor_hub_kws_tid);
+    SENSOR_HUB_TRACE(3,"%s initial finished %p %p",__func__,voice_kws_op_mutexID,sensor_hub_kws_tid);
 #ifdef SENSOR_HUB_AI_AUDIO_DUMP_EN
     audio_dump_init(1536/2, 2, 1);
 #endif
@@ -337,7 +337,7 @@ static void sensor_hub_voice_kws_fill_in_kws_env_infor(AI_KWS_INFOR_ENV_INFOR_T 
 
 static void sensor_hub_voice_kws_key_word_handler(void * kws_info,uint16_t len)
 {
-    TRACE(0, "%s: $$$ len = %d", __func__,len);
+    SENSOR_HUB_TRACE(0, "%s: $$$ len = %d", __func__,len);
     AI_KWS_INFOR_T * kws_infor_ptr = (AI_KWS_INFOR_T *)app_vad_adpt_kws_infor_payload;
 
     sensor_hub_voice_kws_fill_in_kws_env_infor(&(kws_infor_ptr->env_info));
@@ -349,7 +349,7 @@ static void sensor_hub_voice_kws_key_word_handler(void * kws_info,uint16_t len)
 
 void sensor_hub_voice_kws_init_capture_stream(struct AF_STREAM_CONFIG_T *cfg)
 {
-    TRACE(0, "%s:", __func__);
+    SENSOR_HUB_TRACE(0, "%s:", __func__);
 
     sensor_hub_voice_kws_thread_init();
 
@@ -372,7 +372,7 @@ void sensor_hub_voice_kws_init_capture_stream(struct AF_STREAM_CONFIG_T *cfg)
 void sensor_hub_voice_kws_ai_env_setup(uint8_t * buf,uint32_t len)
 {
     AI_ENV_SETUP_INFO_T *env_info = (AI_ENV_SETUP_INFO_T *)buf;
-    TRACE(2,"%s role = %d ",__func__,env_info->user);
+    SENSOR_HUB_TRACE(2,"%s role = %d ",__func__,env_info->user);
     switch(env_info->user)
     {
         case SENSOR_HUB_AI_USER_GG:
@@ -391,7 +391,7 @@ void sensor_hub_voice_kws_ai_env_setup(uint8_t * buf,uint32_t len)
 
 void sensor_hub_voice_kws_ai_user_activate(SENSOR_HUB_AI_USER_E role, uint32_t op)
 {
-    TRACE(3,"%s role = %d op = %d",__func__,role,op);
+    SENSOR_HUB_TRACE(3,"%s role = %d op = %d",__func__,role,op);
     switch(role)
     {
         case SENSOR_HUB_AI_USER_BES:

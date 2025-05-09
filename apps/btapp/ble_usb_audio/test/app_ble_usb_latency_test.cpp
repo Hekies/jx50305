@@ -70,7 +70,7 @@ static Usb_audio_latency_test_ctx_t latency_test_ctx;
 
 void app_ble_usb_latency_test_reset()
 {
-    TRACE(0,"%s", __func__);
+    BTAPP_TRACE(0,"%s", __func__);
     latency_test_ctx.send_data_counter = 1;
     latency_test_ctx.send_data_idx = 0;
 }

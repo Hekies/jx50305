@@ -14,11 +14,11 @@ subdir-ccflags-y += \
     -Iservices/resources \
     -Iutils/cqueue \
     -Iservices/mcpp \
-    -Iservices/multimedia/speech/inc \
-    -Iservices/multimedia/audio/process/anc/include\
+	-Imultimedia/inc \
+    -Imultimedia/inc/speech/inc \
+    -Imultimedia/inc/audio/process/anc/include\
     -Iutils/kfifo \
     -Iapps/anc/inc \
-    -Iservices/multimedia/speech/inc \
     -Iservices/nv_section/aud_section \
     -Iservices/nv_section/include
 

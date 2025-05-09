@@ -145,7 +145,7 @@ static int se_otp_demo_verify_security_register_data(unsigned int addr, unsigned
     sr_addr = addr;
     ret = hal_norflash_security_register_read(cur_flash_ctrl_id, sr_addr, load_buf, len);
     if (ret) {
-        TRACE(1,"*** Failed to read sec reg: %d", ret);
+        MAIN_TRACE(1,"*** Failed to read sec reg: %d", ret);
         return 1;
     }
 
@@ -157,7 +157,7 @@ static int se_otp_demo_verify_security_register_data(unsigned int addr, unsigned
         if (fval != mval) {
             --fptr;
             --mptr;
-            TRACE(0, "*** Verify sec reg data failed: 0x%02X @ %p != 0x%02X @ %p", fval, (void *)(addr + (fptr - load_buf)), mval, (void *)mptr);
+            MAIN_TRACE(0, "*** Verify sec reg data failed: 0x%02X @ %p != 0x%02X @ %p", fval, (void *)(addr + (fptr - load_buf)), mval, (void *)mptr);
             return fval - mval;
         }
     }
@@ -182,9 +182,9 @@ static void se_otp_demo_init(void)
 
 static void se_otp_demo_test_check(unsigned char * addr, int len)
 {
-    TRACE(0,"%s",__func__);
+    MAIN_TRACE(0,"%s",__func__);
 
-    DUMP8("0x%02x ",addr,len);
+    MAIN_DUMP8("0x%02x ",addr,len);
 }
 #ifdef SE_OTP_DEMO_TEST
 int se_otp_demo_test_bes(void)
@@ -192,19 +192,19 @@ int se_otp_demo_test_bes(void)
     int ret = 0;
     uint8_t otp_buf[50] = {0};
 
-    TRACE(0, "%s start",__func__);
+    MAIN_TRACE(0, "%s start",__func__);
     ret = se_otp_demo_read_security_register(THIRD_ALGO_PRIVATE_KEY_ADDR, otp_buf, 50);
     if (ret) {
-        TRACE(0,"--failed-- ret = %d se_otp_demo_read_security_register",ret);
+        MAIN_TRACE(0,"--failed-- ret = %d se_otp_demo_read_security_register",ret);
     }
     else
     {
-        DUMP8("%02X ",otp_buf, 50);
-        TRACE(0,"\n");
-        TRACE(0, "[DOLBY]private key start addr = 0x%04X", THIRD_ALGO_PRIVATE_KEY_ADDR);
-        TRACE(0, "[DOLBY]private key len        = %d bytes", otp_buf[3]<<24 | otp_buf[2]<<16| otp_buf[1]<<8| otp_buf[0]<<0);
+        MAIN_DUMP8("%02X ",otp_buf, 50);
+        MAIN_TRACE(0,"\n");
+        MAIN_TRACE(0, "[DOLBY]private key start addr = 0x%04X", THIRD_ALGO_PRIVATE_KEY_ADDR);
+        MAIN_TRACE(0, "[DOLBY]private key len        = %d bytes", otp_buf[3]<<24 | otp_buf[2]<<16| otp_buf[1]<<8| otp_buf[0]<<0);
     }
-    TRACE(0, "%s end",__func__);
+    MAIN_TRACE(0, "%s end",__func__);
 
 /*     
     unsigned char se_otp_buf[0x04BF];
@@ -212,7 +212,7 @@ int se_otp_demo_test_bes(void)
     uint32_t len = 0x04BF;
     otp_read(key_offset, &len, sizeof(size_t));
     otp_read(key_offset+sizeof(size_t), se_otp_buf, len);
-    DUMP8("0x%02x ",se_otp_buf, 0x04BF);
+    MAIN_DUMP8("0x%02x ",se_otp_buf, 0x04BF);
  */
     return 0;
 }
@@ -221,12 +221,12 @@ int se_otp_demo_test(void)
 {
     int ret = 0;
 
-    TRACE(1,"%s start",__func__);
+    MAIN_TRACE(1,"%s start",__func__);
 
-    TRACE(0,"checking");
+    MAIN_TRACE(0,"checking");
     ret = se_otp_demo_read_security_register(SE_OTP_DEMO_WRITE_START_ADDR, se_otp_demo_write_buf, SE_OTP_DEMO_WRITE_LEN);
     if (ret) {
-        TRACE(0,"--failed-- ret = %d se_otp_demo_read_security_register",ret);
+        MAIN_TRACE(0,"--failed-- ret = %d se_otp_demo_read_security_register",ret);
         return 1;
     }
 
@@ -235,77 +235,77 @@ int se_otp_demo_test(void)
     se_otp_demo_init();
 
 
-    TRACE(0,"erasing");
+    MAIN_TRACE(0,"erasing");
     se_otp_demo_erase_security_register(SE_OTP_DEMO_WRITE_START_ADDR, SE_OTP_DEMO_WRITE_LEN);
 
     if (ret) {
-        TRACE(0,"--failed-- ret = %d se_otp_demo_erase_security_register",ret);
+        MAIN_TRACE(0,"--failed-- ret = %d se_otp_demo_erase_security_register",ret);
         return -1;
     }
     
-    TRACE(0,"burning");
+    MAIN_TRACE(0,"burning");
     ret = se_otp_demo_burn_security_register(SE_OTP_DEMO_WRITE_START_ADDR, (const unsigned char *)se_otp_demo_write_buf, SE_OTP_DEMO_WRITE_LEN);
     if (ret) {
-        TRACE(0,"--failed-- ret = %d se_otp_demo_burn_security_register",ret);
+        MAIN_TRACE(0,"--failed-- ret = %d se_otp_demo_burn_security_register",ret);
         return -2;
     }
     
-    TRACE(0,"verifying");
+    MAIN_TRACE(0,"verifying");
     ret = se_otp_demo_verify_security_register_data(SE_OTP_DEMO_WRITE_START_ADDR, se_otp_demo_write_buf + SE_OTP_DEMO_WRITE_LEN,
         (const unsigned char *)se_otp_demo_write_buf, SE_OTP_DEMO_WRITE_LEN);
     if (ret) {
-        TRACE(0,"--failed-- ret = %d se_otp_demo_verify_security_register_data",ret);
+        MAIN_TRACE(0,"--failed-- ret = %d se_otp_demo_verify_security_register_data",ret);
         return -3;
     }
 
-    TRACE(0,"reading");
+    MAIN_TRACE(0,"reading");
     ret = se_otp_demo_read_security_register(SE_OTP_DEMO_WRITE_START_ADDR, se_otp_demo_write_buf + SE_OTP_DEMO_WRITE_LEN, SE_OTP_DEMO_WRITE_LEN);
     if (ret) {
-        TRACE(0,"--failed-- ret = %d se_otp_demo_read_security_register",ret);
+        MAIN_TRACE(0,"--failed-- ret = %d se_otp_demo_read_security_register",ret);
         return -4;
     }
 
     if(memcmp(se_otp_demo_write_buf,(se_otp_demo_write_buf+SE_OTP_DEMO_WRITE_LEN),SE_OTP_DEMO_WRITE_LEN) ==0){
-        TRACE(0," pass ");
+        MAIN_TRACE(0," pass ");
     }else{
-        TRACE(0," failed ");
+        MAIN_TRACE(0," failed ");
     }
 
     ret = se_otp_demo_get_security_register_lock_status((unsigned int)SE_OTP_DEMO_WRITE_START_ADDR,SE_OTP_DEMO_WRITE_LEN);
-    TRACE(0,"[%d] locked status = %d ",__LINE__,ret);
+    MAIN_TRACE(0,"[%d] locked status = %d ",__LINE__,ret);
 
     if(0){
-        TRACE(0,"locking");
+        MAIN_TRACE(0,"locking");
         ret = se_otp_demo_lock_security_register((unsigned int)SE_OTP_DEMO_WRITE_START_ADDR,SE_OTP_DEMO_WRITE_LEN);
         if (ret) {
-            TRACE(0,"--failed-- ret = %d se_otp_demo_lock_security_register",ret);
+            MAIN_TRACE(0,"--failed-- ret = %d se_otp_demo_lock_security_register",ret);
             return -5;
         }
 
         ret = se_otp_demo_get_security_register_lock_status((unsigned int)SE_OTP_DEMO_WRITE_START_ADDR,SE_OTP_DEMO_WRITE_LEN);
-        TRACE(0,"[%d] locked status = %d ",__LINE__,ret);
+        MAIN_TRACE(0,"[%d] locked status = %d ",__LINE__,ret);
     }
 
 
-    TRACE(1,"%s end",__func__);
+    MAIN_TRACE(1,"%s end",__func__);
 
     return 0;
 }
 
 int se_otp_read_security_register(unsigned int addr, unsigned char *data, unsigned int len)
 {
-    TRACE(0, "%s",__func__);
-    DUMP8("%02X ",data, len);
+    MAIN_TRACE(0, "%s",__func__);
+    MAIN_DUMP8("%02X ",data, len);
     return se_otp_demo_read_security_register(addr, data, len);
 }
 int se_otp_get_security_register_lock_status(unsigned int addr, unsigned int len)
 {
     int ret;
     ret = se_otp_demo_lock_security_register((unsigned int)SE_OTP_DEMO_WRITE_START_ADDR,SE_OTP_DEMO_WRITE_LEN);
-    TRACE(0, "%s, lock set ret = %d",__func__, ret);
+    MAIN_TRACE(0, "%s, lock set ret = %d",__func__, ret);
 
     ret = se_otp_demo_get_security_register_lock_status(addr, len);
-    TRACE(0, "%s, lock get ret = %d",__func__, ret);
+    MAIN_TRACE(0, "%s, lock get ret = %d",__func__, ret);
     return ret;
 }
 

@@ -45,15 +45,6 @@ typedef enum {
     HCI_DATA_TYPE_DEBUG = 0x06,
 } hci_data_type_t;
 
-typedef enum {
-    HCI_BUFFER_TRACE_ENABLE = 0x01,
-    HCI_BUFFER_TRACE_HIGH_ENABLE = 0x02,
-    HCI_TRACE_ENABLE = 0x03,
-    HCI_A2DP_STREAM_TRAC_ENABLE = 0x04,
-    HCI_ACL_DATA_TRAC_ENABLE = 0x05,
-    HCI_ISO_DATA_TRAC_ENABLE = 0x06,
-} hci_trace_cfg_type_t;
-
 #define HCI_ACL_RX_DATA_SIZE 1021
 #if defined(BT_BNEP_SUPPORT)
 #undef HCI_ACL_RX_DATA_SIZE
@@ -267,7 +258,7 @@ typedef struct {
     uint8_t  data[0];
 } __attribute__ ((packed)) hci_tx_sco_desc_t;
 
-#ifdef BLE_ISO_ENABLED
+#ifdef ISO_BEARER_SUPPORT
 struct hci_rx_iso_desc_t {
     struct hci_rx_desc_t head;
     struct hci_iso_flag_t iso_flag;
@@ -291,7 +282,7 @@ struct hci_transport_callback_t {
     void *(*hci_rx_alloc)(hci_data_type_t type, uint16_t size, uint32_t ca, uint32_t line);
     void (*hci_rx_free)(hci_data_type_t type, uint8_t *buffer, uint32_t ca, uint32_t line);
     void (*hci_rx_setup)(hci_data_type_t type, uint8_t *buffer, uint16_t packet_len);
-#ifdef BLE_ISO_ENABLED
+#ifdef ISO_BEARER_SUPPORT
     bool (*hci_tx_iso_ind)(struct hci_tx_iso_desc_t *tx_desc);
 #endif
     void (*hci_rx_data_ind)(struct hci_rx_desc_t *rx_desc);
@@ -309,7 +300,7 @@ typedef struct hci_transport_global_t {
 #ifdef CFG_SCO_OVER_HCI
     osMessageQId rx_sco_q_id;
 #endif
-#ifdef BLE_ISO_ENABLED
+#ifdef ISO_BEARER_SUPPORT
     osMessageQId rx_iso_q_id;
     osMessageQId tx_iso_q_id;
 #endif
@@ -326,12 +317,10 @@ void hci_rx_desc_free(struct hci_rx_desc_t *rx_desc, uint32_t ca, uint32_t line)
 uint8_t *hci_rx_packet_buffer(struct hci_rx_desc_t *rx_desc);
 int hci_signal_rx_complete(uint16_t connhdl, uint8_t num_complete);
 int hci_rx_queue_available_space(void);
-#ifdef BLE_ISO_ENABLED
+#ifdef ISO_BEARER_SUPPORT
 int hci_signal_tx_iso_data(uint32_t data);
 int hci_signal_iso_continue_tx(void);
 #endif
-bool bt_export_get_hci_trace_cfg(uint8_t cfg);
-void bt_export_reconfig_hci_trace(uint8_t cfg_type, bool enable);
 void hci_rx_flowctrl_info(void);
 void hci_tx_flowctrl_info(void);
 void hci_tx_trace(uint8_t type, const unsigned char *data, unsigned int len);

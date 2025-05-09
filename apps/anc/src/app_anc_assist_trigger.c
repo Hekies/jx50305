@@ -63,9 +63,9 @@ static uint32_t trigger_checker_start_time, codec_trigger_time;
 
 static void app_anc_assist_trigger_timeout_cb(void const *n)
 {
-    uint32_t e_time = FAST_TICKS_TO_US(hal_fast_sys_timer_get());
-    TRACE(1,"[%s]-->APP_BT_SETTING_CLOSE, %dus, timer %dus", __func__, e_time, e_time - trigger_checker_start_time);
-    TRACE(1,"[%s] curr tick %08x", __func__, bt_syn_get_curr_ticks(0));
+    POSSIBLY_UNUSED uint32_t e_time = FAST_TICKS_TO_US(hal_fast_sys_timer_get());
+    ANC_TRACE(1,"[%s]-->APP_BT_SETTING_CLOSE, %dus, timer %dus", __func__, e_time, e_time - trigger_checker_start_time);
+    ANC_TRACE(1,"[%s] curr tick %08x", __func__, bt_syn_get_curr_ticks(0));
     hal_iomux_tportclr(0);
     bt_drv_i2v_enable_sleep_for_bt_access();
     // bt_adapter_write_sleep_enable(1);
@@ -85,8 +85,8 @@ static int app_anc_assist_trigger_checker_start(void)
     app_anc_assist_trigger_enable = true;
     osTimerStart(app_anc_assist_trigger_timeout_id, APP_ANC_ASSIST_TRIGGER_TIMEROUT_MS);
     trigger_checker_start_time = FAST_TICKS_TO_US(hal_fast_sys_timer_get());
-    TRACE(2, "[%s] trigger_check_start: %d", __FUNCTION__, trigger_checker_start_time);
-    TRACE(1, "[%s] curr tick %08x", __func__, bt_syn_get_curr_ticks(0));
+    ANC_TRACE(2, "[%s] trigger_check_start: %d", __FUNCTION__, trigger_checker_start_time);
+    ANC_TRACE(1, "[%s] curr tick %08x", __func__, bt_syn_get_curr_ticks(0));
     return 0;
 }
 
@@ -100,9 +100,9 @@ static int app_anc_assist_trigger_checker_stop(void)
 int app_anc_assist_trigger_checker(void)
 {
     if (app_anc_assist_trigger_enable){
-        uint32_t e_time = FAST_TICKS_TO_US(hal_fast_sys_timer_get());
-        TRACE(1,"[%s] trigger ok at %dus, timer %dus", __func__, e_time, e_time - trigger_checker_start_time);
-        TRACE(1,"[%s] curr tick %08x", __func__, bt_syn_get_curr_ticks(0));
+        POSSIBLY_UNUSED uint32_t e_time = FAST_TICKS_TO_US(hal_fast_sys_timer_get());
+        ANC_TRACE(1,"[%s] trigger ok at %dus, timer %dus", __func__, e_time, e_time - trigger_checker_start_time);
+        ANC_TRACE(1,"[%s] curr tick %08x", __func__, bt_syn_get_curr_ticks(0));
         app_anc_assist_trigger_enable = false;
         hal_iomux_tportclr(0);
         bt_drv_i2v_enable_sleep_for_bt_access();
@@ -116,7 +116,7 @@ static void app_anc_assist_codec_sync_config(bool enable)
 {
     if (enable) {
         codec_trigger_time = FAST_TICKS_TO_US(hal_fast_sys_timer_get());
-        TRACE(2, "[%s] codec_trigger_time %d", __FUNCTION__, codec_trigger_time);
+        ANC_TRACE(2, "[%s] codec_trigger_time %d", __FUNCTION__, codec_trigger_time);
     }
 
     for (uint8_t i = 0; i < trigger_device.stream_num; i++) {
@@ -135,12 +135,12 @@ static void app_anc_assist_set_trigger_time(uint32_t tg_tick)
         bt_syn_set_tg_ticks(tg_tick, 0, BT_TRIG_MASTER_ROLE, ANC_ASSIST_TRIGGER_CHANNEL, true);
         hal_iomux_tportset(0);
         app_anc_assist_trigger_checker_start();
-        TRACE(2,"[%s] set trigger tg_tick:%08x", __func__, tg_tick);
+        ANC_TRACE(2,"[%s] set trigger tg_tick:%08x", __func__, tg_tick);
     }else{
         btdrv_syn_clr_trigger(ANC_ASSIST_TRIGGER_CHANNEL);
         bt_syn_cancel_tg_ticks(ANC_ASSIST_TRIGGER_CHANNEL);
         app_anc_assist_trigger_checker_stop();
-        TRACE(1,"[%s] trigger clear", __func__);
+        ANC_TRACE(1,"[%s] trigger clear", __func__);
     }
 }
 
@@ -168,7 +168,7 @@ int app_anc_assist_trigger_init(void)
 
     app_anc_assist_codec_sync_config(true);
 
-    TRACE(1,"[%s]-->  curr bt tick %08x ,tg clk: %08x ", __func__, curr_ticks, tg_tick);
+    ANC_TRACE(1,"[%s]-->  curr bt tick %08x ,tg clk: %08x ", __func__, curr_ticks, tg_tick);
     app_anc_assist_set_trigger_time(tg_tick);
 
     return 0;

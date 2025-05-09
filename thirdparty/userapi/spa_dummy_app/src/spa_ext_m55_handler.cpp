@@ -50,11 +50,11 @@ void app_spa_audio_codec_config_snd(spa_audio_codec_cfg_t* config, unsigned shor
 {
     ASSERT(config && length, "%s invalid codec config", __func__);
 
-    TRACE(1, "send spa codec config:");
-    TRACE(1, "*** bits        :%d ***", config->data_bits);
-    TRACE(1, "*** frame size  :%d ***", config->block_samples);
-    TRACE(1, "*** sample rate :%d ***", config->sample_rate);
-    TRACE(1, "*** channel num :%d ***", config->data_channel);
+    USERAPI_TRACE(1, "send spa codec config:");
+    USERAPI_TRACE(1, "*** bits        :%d ***", config->data_bits);
+    USERAPI_TRACE(1, "*** frame size  :%d ***", config->block_samples);
+    USERAPI_TRACE(1, "*** sample rate :%d ***", config->sample_rate);
+    USERAPI_TRACE(1, "*** channel num :%d ***", config->data_channel);
 
     app_dsp_m55_bridge_send_cmd(MCU_DSP_M55_TASK_CMD_SPA_CODEC_CFG, (unsigned char*)config, length);
 }
@@ -106,11 +106,11 @@ static void app_spa_audio_codec_config_rcv_handler(unsigned char *config, unsign
     
     spa_audio_codec_cfg_t* codec_info_ptr = (spa_audio_codec_cfg_t*)config;
 
-    TRACE(1, "recv bth codec config:");
-    TRACE(1, "*** bits        :%d ***", codec_info_ptr->data_bits);
-    TRACE(1, "*** frame size  :%d ***", codec_info_ptr->block_samples);
-    TRACE(1, "*** sample rate :%d ***", codec_info_ptr->sample_rate);
-    TRACE(1, "*** channel num :%d ***", codec_info_ptr->data_channel);
+    USERAPI_TRACE(1, "recv bth codec config:");
+    USERAPI_TRACE(1, "*** bits        :%d ***", codec_info_ptr->data_bits);
+    USERAPI_TRACE(1, "*** frame size  :%d ***", codec_info_ptr->block_samples);
+    USERAPI_TRACE(1, "*** sample rate :%d ***", codec_info_ptr->sample_rate);
+    USERAPI_TRACE(1, "*** channel num :%d ***", codec_info_ptr->data_channel);
 
     ASSERT(codec_info_ptr->data_bits == AUD_BITS_16 || 
            codec_info_ptr->data_bits == AUD_BITS_24 , 

@@ -196,8 +196,8 @@ static osTimerId_t svcRtxTimerNew (osTimerFunc_t func, osTimerType_t type, void 
       if (osRtxTimerMemUsage.max_used < used) {
         osRtxTimerMemUsage.max_used = used;
       }
-      TRACE(2, "TimerInfo: new timer=%p, callback=%p", timer, func);
-      TRACE(3, "TimerInfo: max_used=%2d, alloc=%2d, free=%2d",
+      RTX5_TRACE(2, "TimerInfo: new timer=%p, callback=%p", timer, func);
+      RTX5_TRACE(3, "TimerInfo: max_used=%2d, alloc=%2d, free=%2d",
             osRtxTimerMemUsage.max_used, osRtxTimerMemUsage.cnt_alloc, osRtxTimerMemUsage.cnt_free);
     }
 #endif
@@ -358,7 +358,7 @@ static osStatus_t svcRtxTimerDelete (osTimerId_t timer_id) {
     }
 #if (defined(OS_OBJ_MEM_USAGE) && (OS_OBJ_MEM_USAGE != 0))
     osRtxTimerMemUsage.cnt_free++;
-    TRACE(1, "TimerInfo: del timer=%p", timer);
+    RTX5_TRACE(1, "TimerInfo: del timer=%p", timer);
 #endif
   }
 

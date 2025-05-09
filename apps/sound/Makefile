@@ -28,7 +28,6 @@ ccflags-y := \
     -Iservices/nv_section/factory_section \
     -Iservices/nv_section/log_section \
     -Iservices/bt_app/a2dp_codecs/include \
-    -Iservices/voicepath	\
     -Iservices/audio_manager \
     -Iservices/audio_bt \
     -Iservices/bis_transport/inc \

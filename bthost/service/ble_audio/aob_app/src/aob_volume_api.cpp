@@ -44,10 +44,6 @@
 #include "aob_conn_api.h"
 #include "aob_volume_api.h"
 
-#ifdef IBRT
-#include "app_tws_ibrt_conn_api.h"
-#endif
-
 /************************private macro defination***************************/
 
 /************************private type defination****************************/
@@ -124,17 +120,23 @@ void aob_vol_set_local_volume(uint8_t local_vol)
 
 void aob_vol_set_volume_offset(uint8_t output_lid, uint32_t value)
 {
+#if (APP_GAF_VOCS_ENABLE)
     app_arc_vocs_set(output_lid, GAF_ARC_VOC_SET_TYPE_OFFSET, value);
+#endif
 }
 
 void aob_vol_set_audio_location(uint8_t output_lid, uint32_t value)
 {
+#if (APP_GAF_VOCS_ENABLE)
     app_arc_vocs_set(output_lid, GAF_ARC_VOC_SET_TYPE_LOCATION, value);
+#endif
 }
 
 void aob_vol_set_output_description(uint8_t output_lid, uint8_t *p_val, uint8_t val_len)
 {
+#if (APP_GAF_VOCS_ENABLE)
     app_arc_vocs_set_desc(output_lid, p_val, val_len);
+#endif
 }
 
 uint8_t aob_convert_local_vol_to_le_vol(uint8_t bt_vol)
@@ -246,7 +248,7 @@ static void aob_vocs_offset_changed_cb(int16_t offset, uint8_t output_lid)
 
 static void aob_vocs_bond_data_changed_cb(uint8_t output_lid, uint8_t cli_cfg_bf)
 {
-    TRACE(2, " %s app_arc vocs bond_data_ind output_lid= %d, cli_cfg_bf = %02x",
+    DEBUG_INFO(2, " %s app_arc vocs bond_data_ind output_lid= %d, cli_cfg_bf = %02x",
           __func__, output_lid, cli_cfg_bf);
 
     if (NULL != p_volume_cb)
@@ -349,7 +351,7 @@ static void aob_vol_changed_cb(uint8_t con_lid, uint8_t volume, uint8_t mute,
         p_volume_ind.mute = mute;
 #ifdef BLE_AOB_VOLUME_SYNC_ENABLED
 #if defined(IBRT)
-        if (app_ibrt_conn_is_tws_connected())
+        if (bts_tws_if_is_tws_link_connected())
         {
             if (bt_callback_get_ui_role_master())
             {
@@ -381,13 +383,9 @@ static void aob_vol_changed_cb(uint8_t con_lid, uint8_t volume, uint8_t mute,
 void aob_vol_vcs_bond_data_changed_cb(uint8_t con_lid, uint8_t char_type, uint8_t cfg_bf)
 {
     if ((NULL != p_volume_cb) &&
-            (NULL != p_volume_cb->ble_vcs_cccd_changed_cb))
+            (NULL != p_volume_cb->ble_vcp_vcs_cccd_changed_cb))
     {
-        if (APP_VC_CHAR_TYPE_STATE == char_type)
-        {
-            uint8_t leVol = aob_vol_get_real_time_volume(con_lid);
-            p_volume_cb->ble_vcs_cccd_changed_cb(con_lid, leVol, (bool)cfg_bf);
-        }
+        p_volume_cb->ble_vcp_vcs_cccd_changed_cb(con_lid, char_type, (bool)cfg_bf);
     }
 }
 
@@ -546,7 +544,7 @@ static void aob_mobile_vocc_offset_changed_cb(uint8_t con_lid, int16_t value, ui
 
 static void aob_mobile_vocc_bond_data_changed_cb(uint8_t con_lid, uint8_t output_lid)
 {
-    TRACE(2, " %s app_arc vocc bond_data_ind con_lid = %d, output_id = %04x",
+    DEBUG_INFO(2, " %s app_arc vocc bond_data_ind con_lid = %d, output_id = %04x",
           __func__, con_lid, output_lid);
 }
 

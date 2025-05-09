@@ -14,7 +14,7 @@
  *
  ****************************************************************************/
 
-#include "crc32_c.h"
+#include "crc_c.h"
 #include "export_fn_rom.h"
 
 unsigned long crc32_c(unsigned long crc, const unsigned char *buf, unsigned int len)

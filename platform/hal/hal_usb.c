@@ -42,7 +42,6 @@
 // GHWCFG3 = 0x03f404e8
 // GHWCFG4 = 0x16108020
 
-#define USB_TRACE(mask, str, ...)           { if (usb_trmask & (1 << mask)) { TR_INFO(TR_MOD(HAL), str, ##__VA_ARGS__); } }
 #define USB_FUNC_ENTRY_TRACE(mask)          { if (usb_trmask & (1 << mask)) { FUNC_ENTRY_TRACE(); } }
 
 #define GLOBAL_OUT_NAK_WORKAROUND
@@ -433,7 +432,7 @@ _exit:
 
 void hal_usb_disable_ep(enum EP_DIR dir, uint8_t ep)
 {
-    USB_TRACE(14, "%s: %d ep%d", __FUNCTION__, dir, ep);
+    HAL_TRACE(14, "%s: %d ep%d", __FUNCTION__, dir, ep);
 
     if (dir == EP_OUT) {
         _disable_out_ep(ep, USBC_SNAK, 0);
@@ -447,7 +446,7 @@ void hal_usb_stall_ep(enum EP_DIR dir, uint8_t ep)
     uint32_t set;
     uint32_t clr;
 
-    USB_TRACE(13, "%s: %d ep%d", __FUNCTION__, dir, ep);
+    HAL_TRACE(13, "%s: %d ep%d", __FUNCTION__, dir, ep);
 
     set = USBC_STALL;
     clr = 0;
@@ -465,7 +464,7 @@ void hal_usb_unstall_ep(enum EP_DIR dir, uint8_t ep)
     uint32_t clr;
     uint8_t type;
 
-    USB_TRACE(12, "%s: %d ep%d", __FUNCTION__, dir, ep);
+    HAL_TRACE(12, "%s: %d ep%d", __FUNCTION__, dir, ep);
 
     set = USBC_SNAK;
     clr = USBC_STALL;
@@ -523,7 +522,7 @@ int hal_usb_get_ep_stall_state(enum EP_DIR dir, uint8_t ep)
 
 void hal_usb_stop_ep(enum EP_DIR dir, uint8_t ep)
 {
-    USB_TRACE(11, "%s: %d ep%d", __FUNCTION__, dir, ep);
+    HAL_TRACE(11, "%s: %d ep%d", __FUNCTION__, dir, ep);
 
     hal_usb_disable_ep(dir, ep);
 }
@@ -1011,7 +1010,7 @@ int hal_usb_activate_epn(enum EP_DIR dir, uint8_t ep, uint8_t type, uint16_t mps
 {
     uint32_t fifo_mps;
 
-    USB_TRACE(10, "%s: %d ep%d", __FUNCTION__, dir, ep);
+    HAL_TRACE(10, "%s: %d ep%d", __FUNCTION__, dir, ep);
 
     if (ep == 0) {
         return 1;
@@ -1067,7 +1066,7 @@ int hal_usb_activate_epn(enum EP_DIR dir, uint8_t ep, uint8_t type, uint16_t mps
 
 int hal_usb_deactivate_epn(enum EP_DIR dir, uint8_t ep)
 {
-    USB_TRACE(9, "%s: %d ep%d", __FUNCTION__, dir, ep);
+    HAL_TRACE(9, "%s: %d ep%d", __FUNCTION__, dir, ep);
 
     if (ep == 0) {
         return 1;
@@ -1102,7 +1101,7 @@ int hal_usb_update_recv_epn_mps(uint8_t ep, uint16_t mps)
 {
     uint8_t type;
 
-    USB_TRACE(9, "%s: ep%d mps=%u", __FUNCTION__, ep, mps);
+    HAL_TRACE(9, "%s: ep%d mps=%u", __FUNCTION__, ep, mps);
 
     if (ep == 0 || ep >= USB_MAX_OUT_EP_NUM) {
         return 1;
@@ -1133,7 +1132,7 @@ int hal_usb_update_send_epn_mc(uint8_t ep, uint8_t mc)
 #ifdef USB_HIGH_SPEED
     uint8_t type;
 
-    USB_TRACE(9, "%s: ep%d mc=%u", __FUNCTION__, ep, mc);
+    HAL_TRACE(9, "%s: ep%d mc=%u", __FUNCTION__, ep, mc);
 
     if (ep == 0 || ep >= USB_MAX_IN_EP_NUM) {
         return 1;
@@ -1170,7 +1169,7 @@ static void hal_usb_recv_ep0(void)
 
 static void hal_usb_send_ep0(const uint8_t *data, uint16_t size)
 {
-    USB_TRACE(8, "%s: %d", __FUNCTION__, size);
+    HAL_TRACE(8, "%s: %d", __FUNCTION__, size);
     ASSERT(size <= USB_MAX_PACKET_SIZE_CTRL, "Invalid ep0 send size: %d", size);
 
     if (data && size) {
@@ -1195,7 +1194,7 @@ int hal_usb_recv_epn(uint8_t ep, uint8_t *buffer, uint32_t size)
     uint32_t lock;
 #endif
 
-    USB_TRACE(7, "%s: ep%d %d", __FUNCTION__, ep, size);
+    HAL_TRACE(7, "%s: ep%d %d", __FUNCTION__, ep, size);
 
     if (device_state != CONFIGURED) {
         return 1;
@@ -1278,7 +1277,7 @@ int hal_usb_send_epn(uint8_t ep, const uint8_t *buffer, uint32_t size, enum ZLP_
     uint32_t lock;
 #endif
 
-    USB_TRACE(6, "%s: ep%d %d", __FUNCTION__, ep, size);
+    HAL_TRACE(6, "%s: ep%d %d", __FUNCTION__, ep, size);
 
     if (device_state != CONFIGURED) {
         return 1;
@@ -1381,7 +1380,7 @@ static void hal_usb_recv_epn_complete(uint8_t ep, uint32_t statusEp)
     uint32_t doeptsiz;
     enum XFER_COMPL_STATE state = XFER_COMPL_SUCCESS;
 
-    USB_TRACE(5, "%s: ep%d 0x%08x", __FUNCTION__, ep, statusEp);
+    HAL_TRACE(5, "%s: ep%d 0x%08x", __FUNCTION__, ep, statusEp);
 
     if (!epn_out_transfer[ep - 1].enabled) {
         return;
@@ -1440,7 +1439,7 @@ static void hal_usb_send_epn_complete(uint8_t ep, uint32_t statusEp)
     uint32_t mc;
     enum XFER_COMPL_STATE state = XFER_COMPL_SUCCESS;
 
-    USB_TRACE(4, "%s: ep%d 0x%08x", __FUNCTION__, ep, statusEp);
+    HAL_TRACE(4, "%s: ep%d 0x%08x", __FUNCTION__, ep, statusEp);
 
     if (!epn_in_transfer[ep - 1].enabled) {
         return;
@@ -1756,7 +1755,7 @@ static bool requestGetDescriptor(void)
     type = DESCRIPTOR_TYPE(ep0_transfer.setup_pkt.wValue);
     index = DESCRIPTOR_INDEX(ep0_transfer.setup_pkt.wValue);
 
-    USB_TRACE(3, "%s: %d %d", __FUNCTION__, type, index);
+    HAL_TRACE(3, "%s: %d %d", __FUNCTION__, type, index);
 
     switch (type)
     {
@@ -1836,7 +1835,7 @@ static bool requestGetDescriptor(void)
         default:
             // Might be a class or vendor specific descriptor, which
             // should be handled in setuprecv callback
-            USB_TRACE(0, "*** Error: Unknown desc type: %d", type);
+            HAL_TRACE(0, "*** Error: Unknown desc type: %d", type);
             break;
     }
 
@@ -1941,7 +1940,7 @@ static int hal_usb_ep0_setup_stage(uint32_t statusEp)
         setup_cnt = 0;
     }
     if (setup_cnt == 0) {
-        USB_TRACE(0, "*** Error: Setup remain size: %u", pkt_len);
+        HAL_TRACE(0, "*** Error: Setup remain size: %u", pkt_len);
         return 1;
     }
 
@@ -1952,7 +1951,7 @@ static int hal_usb_ep0_setup_stage(uint32_t statusEp)
     ep0_transfer.stage = SETUP_STAGE;
     get_setup_packet(data, &ep0_transfer.setup_pkt);
 
-    USB_TRACE(2, "Got SETUP type=%d, req=0x%x, val=0x%x, idx=0x%x, len=%d",
+    HAL_TRACE(2, "Got SETUP type=%d, req=0x%x, val=0x%x, idx=0x%x, len=%d",
         ep0_transfer.setup_pkt.bmRequestType.type,
         ep0_transfer.setup_pkt.bRequest,
         ep0_transfer.setup_pkt.wValue,
@@ -1960,7 +1959,7 @@ static int hal_usb_ep0_setup_stage(uint32_t statusEp)
         ep0_transfer.setup_pkt.wLength);
 
     if (ep0_transfer.setup_pkt.wLength == 0 && ep0_transfer.setup_pkt.bmRequestType.direction != EP_OUT) {
-        USB_TRACE(0, "*** Error: Ep0 dir should be out if wLength=0");
+        HAL_TRACE(0, "*** Error: Ep0 dir should be out if wLength=0");
         return 1;
     }
 
@@ -1992,7 +1991,7 @@ static int hal_usb_ep0_setup_stage(uint32_t statusEp)
     } else if(ep0_transfer.stage == STATUS_IN_STAGE) {
         hal_usb_send_ep0(NULL, 0);
     } else {
-        USB_TRACE(0, "*** Setup stage switches to invalid stage: %d", ep0_transfer.stage);
+        HAL_TRACE(0, "*** Setup stage switches to invalid stage: %d", ep0_transfer.stage);
         return 1;
     }
 
@@ -2114,7 +2113,7 @@ static void hal_usb_handle_ep0_packet(enum EP_DIR dir, uint32_t statusEp)
     int ret;
     uint32_t doeptsiz0;
 
-    USB_TRACE(16, "%s: dir=%d, statusEp=0x%08x", __FUNCTION__, dir, statusEp);
+    HAL_TRACE(16, "%s: dir=%d, statusEp=0x%08x", __FUNCTION__, dir, statusEp);
 
     if (dir == EP_OUT) {
         if ((statusEp & (USBC_XFERCOMPL | USBC_STSPHSERCVD)) == (USBC_XFERCOMPL | USBC_STSPHSERCVD)) {
@@ -2123,7 +2122,7 @@ static void hal_usb_handle_ep0_packet(enum EP_DIR dir, uint32_t statusEp)
             if (GET_BITFIELD(doeptsiz0, USBC_OEPXFERSIZE0) == USB_MAX_PACKET_SIZE_CTRL &&
                     (doeptsiz0 & USBC_OEPPKTCNT0)) {
                 // Abnormal case
-                USB_TRACE(0, "*** EP0 OUT empty compl with stsphsercvd: stage=%d, doeptsiz0=0x%08X",
+                HAL_TRACE(0, "*** EP0 OUT empty compl with stsphsercvd: stage=%d, doeptsiz0=0x%08X",
                     ep0_transfer.stage, doeptsiz0);
                 // Always enable setup packet receiving
                 hal_usb_recv_ep0();
@@ -2136,7 +2135,7 @@ static void hal_usb_handle_ep0_packet(enum EP_DIR dir, uint32_t statusEp)
             if (statusEp & USBC_SETUP) {
                 // Clean previous transfer
                 if (ep0_transfer.stage != NONE_STAGE) {
-                    USB_TRACE(0, "*** Setup stage breaks previous stage %d", ep0_transfer.stage);
+                    HAL_TRACE(0, "*** Setup stage breaks previous stage %d", ep0_transfer.stage);
                     hal_usb_stop_ep(EP_IN, 0);
                 }
                 // New setup packet
@@ -2144,7 +2143,7 @@ static void hal_usb_handle_ep0_packet(enum EP_DIR dir, uint32_t statusEp)
             } else if (statusEp & USBC_STUPPKTRCVD) {
                 // Clean previous transfer
                 if (ep0_transfer.stage != NONE_STAGE) {
-                    USB_TRACE(0, "*** Wait setup stage breaks previous stage %d", ep0_transfer.stage);
+                    HAL_TRACE(0, "*** Wait setup stage breaks previous stage %d", ep0_transfer.stage);
                     hal_usb_stop_ep(EP_IN, 0);
                 }
                 // New setup packet received, and wait for USBC h/w state machine finished
@@ -2161,7 +2160,7 @@ static void hal_usb_handle_ep0_packet(enum EP_DIR dir, uint32_t statusEp)
                     // Previous packet is setup packet
                     ep0_transfer.stage = SETUP_STAGE;
                 } else {
-                    USB_TRACE(0, "*** Setup interrupt occurs in stage %d", ep0_transfer.stage);
+                    HAL_TRACE(0, "*** Setup interrupt occurs in stage %d", ep0_transfer.stage);
                     // The setup packet has been processed
                     if ((usbc->DOEPCTL0 & USBC_EPENA) == 0 && (usbc->DOEPINT0 & USBC_XFERCOMPL) == 0) {
                         // Always enable setup packet receiving
@@ -2205,7 +2204,7 @@ static void hal_usb_handle_ep0_packet(enum EP_DIR dir, uint32_t statusEp)
                 hal_usb_recv_ep0();
             } else {
                 // Abnormal case
-                USB_TRACE(0, "*** EP0 OUT compl in stage %d with size 0x%08x", ep0_transfer.stage, usbc->DOEPTSIZ0);
+                HAL_TRACE(0, "*** EP0 OUT compl in stage %d with size 0x%08x", ep0_transfer.stage, usbc->DOEPTSIZ0);
                 // Always enable setup packet receiving
                 hal_usb_recv_ep0();
             }
@@ -2217,7 +2216,7 @@ static void hal_usb_handle_ep0_packet(enum EP_DIR dir, uint32_t statusEp)
                 hal_usb_ep0_test_mode_check();
             } else {
                 // Abnormal case
-                USB_TRACE(0, "*** EP0 IN compl in stage %d with size 0x%08x", ep0_transfer.stage, usbc->DIEPTSIZ0);
+                HAL_TRACE(0, "*** EP0 IN compl in stage %d with size 0x%08x", ep0_transfer.stage, usbc->DIEPTSIZ0);
             }
         }
     }
@@ -2226,7 +2225,7 @@ _out_usb_statusphse:
     if ((dir == EP_OUT) && (statusEp & USBC_STSPHSERCVD)) {
         if ((STATUS_IN_STAGE != ep0_transfer.stage) && (NONE_STAGE != ep0_transfer.stage)) {
             // Abnormal case
-            USB_TRACE(0, "*** Status stage breaks previous stage %d", ep0_transfer.stage);
+            HAL_TRACE(0, "*** Status stage breaks previous stage %d", ep0_transfer.stage);
             ep0_transfer.stage = STATUS_IN_STAGE;
             hal_usb_send_ep0(NULL, 0);
         }
@@ -2331,9 +2330,9 @@ static void hal_usb_irq_incomp_iso_out(void)
     }
 
     if (i < USB_MAX_OUT_EP_NUM - 1) {
-        USB_TRACE(17, "%s ep%d: INT=0x%08x, SOF=0x%04x", __FUNCTION__, i + 1, statusEp, sof_fn);
+        HAL_TRACE(17, "%s ep%d: INT=0x%08x, SOF=0x%04x", __FUNCTION__, i + 1, statusEp, sof_fn);
     } else {
-        USB_TRACE(17, "%s: No valid ISO ep", __FUNCTION__);
+        HAL_TRACE(17, "%s: No valid ISO ep", __FUNCTION__);
     }
 }
 
@@ -2357,9 +2356,9 @@ static void hal_usb_irq_incomp_iso_in(void)
     }
 
     if (i < USB_MAX_IN_EP_NUM - 1) {
-        USB_TRACE(17, "%s ep%d: INT=0x%08x, SOF=0x%04x", __FUNCTION__, i + 1, statusEp, sof_fn);
+        HAL_TRACE(17, "%s ep%d: INT=0x%08x, SOF=0x%04x", __FUNCTION__, i + 1, statusEp, sof_fn);
     } else {
-        USB_TRACE(17, "%s: No valid ISO ep", __FUNCTION__);
+        HAL_TRACE(17, "%s: No valid ISO ep", __FUNCTION__);
     }
 }
 #endif
@@ -2425,7 +2424,7 @@ static void hal_usb_pin_check_cancel_resume(void *param)
 
     dsts = usbc->DSTS;
 
-    USB_TRACE(18, "[%X] %s: DSTS=0x%08x", hal_sys_timer_get(), __FUNCTION__, dsts);
+    HAL_TRACE(18, "[%X] %s: DSTS=0x%08x", hal_sys_timer_get(), __FUNCTION__, dsts);
 
     usbdev_timer_active = 0;
 
@@ -2440,7 +2439,7 @@ static void hal_usb_pin_check_cancel_resume(void *param)
 
 static void hal_usb_pin_status_resume(enum PMU_USB_PIN_CHK_STATUS_T status)
 {
-    USB_TRACE(18, "%s: %d", __FUNCTION__, status);
+    HAL_TRACE(18, "%s: %d", __FUNCTION__, status);
 
     // Start timer to check resume status, so as to avoid fake pin resume signal
     if (usbdev_timer_active) {
@@ -2536,7 +2535,7 @@ static void hal_usb_send_resume_signal(int enable)
 int hal_usb_remote_wakeup(int signal)
 {
 #ifdef USB_SUSPEND
-    USB_TRACE(15, "%s: %d", __FUNCTION__, signal);
+    HAL_TRACE(15, "%s: %d", __FUNCTION__, signal);
 
     if (signal) {
         if (device_sleep_status != USB_SLEEP_SUSPEND) {
@@ -2619,14 +2618,14 @@ void hal_usb_lpm_sleep_disable(void)
                 }
 #endif
             } else if ((lpm & (USBC_BREMOTEWAKE | USBC_L1RESUMEOK)) == USBC_BREMOTEWAKE) {
-                TRACE(1,"\n*** ERROR: LPM Disable: Failed to wait L1 resume OK: 0x%08X\n", lpm);
+                HAL_TRACE(1,"\n*** ERROR: LPM Disable: Failed to wait L1 resume OK: 0x%08X\n", lpm);
             }
         }
 
         int_unlock(lock);
 
         if (rmtWake) {
-            USB_TRACE(0, "LPM RmtWake: 0x%08X", lpm);
+            HAL_TRACE(0, "LPM RmtWake: 0x%08X", lpm);
         }
     }
 #endif
@@ -2686,7 +2685,7 @@ static void hal_usb_irq_lpm(void)
     time = hal_sys_timer_get();
     if (time - last_lpm_irq_time >= lpm_trace_interval || GET_BITFIELD(lpm, USBC_HIRD) >= USB_L1_DEEP_SLEEP_BESL) {
         last_lpm_irq_time = time;
-        USB_TRACE(0, "LPM IRQ: 0x%08X rmtWake=%d hird=0x%x l1Res=%d slpSts=%d cnt=%u",
+        HAL_TRACE(0, "LPM IRQ: 0x%08X rmtWake=%d hird=0x%x l1Res=%d slpSts=%d cnt=%u",
             lpm, !!(lpm & USBC_BREMOTEWAKE), GET_BITFIELD(lpm, USBC_HIRD),
             GET_BITFIELD(lpm, USBC_COREL1RES), !!(lpm & USBC_SLPSTS), cnt);
     }
@@ -2712,7 +2711,7 @@ static void hal_usb_irq_handler(void)
         | USBC_ERLYSUSP | USBC_USBSUSP | USBC_WKUPINT
         | USBC_LPM_INT));
 
-    USB_TRACE(1, "%s: 0x%08x / 0x%08x", __FUNCTION__, status, rawStatus);
+    HAL_TRACE(1, "%s: 0x%08x / 0x%08x", __FUNCTION__, status, rawStatus);
 
 #if defined(USB_SUSPEND) && (defined(PMU_USB_PIN_CHECK) || defined(USB_LPM))
     bool stop_timer = true;

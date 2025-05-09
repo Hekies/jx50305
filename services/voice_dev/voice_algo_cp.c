@@ -73,7 +73,7 @@ int32_t voice_algo_cp_process(uint8_t *buf_ptr[], uint32_t frame_len)
 
     // Check CP has new data to get and can get data from buffer
 #if defined(VOICE_ALGO_TRACE_CP_ACCEL)
-    TRACE(4, "[%s] g_require_cnt: %d, status: %d, frame_len: %d", __func__, g_require_cnt, g_cp_state, frame_len);
+    VOICE_DEV_TRACE(4, "[%s] g_require_cnt: %d, status: %d, frame_len: %d", __func__, g_require_cnt, g_cp_state, frame_len);
 #endif
 
     if (g_cp_state == CP_VOICE_ALGO_STATE_NONE) {
@@ -101,7 +101,7 @@ int32_t voice_algo_cp_process(uint8_t *buf_ptr[], uint32_t frame_len)
     } else {
         // Check abs(g_require_cnt - g_run_cnt) > threshold, reset or assert
 
-        TRACE(2, "[%s] ERROR: status = %d", __func__, g_cp_state);
+        VOICE_DEV_TRACE(2, "[%s] ERROR: status = %d", __func__, g_cp_state);
     }
 
     return 0;
@@ -111,7 +111,7 @@ CP_TEXT_SRAM_LOC
 static uint32_t _algo_cp_main(uint8_t event)
 {
 #if defined(VOICE_ALGO_TRACE_CP_ACCEL)
-    TRACE(2, "[%s] g_run_cnt: %d", __func__, g_run_cnt);
+    VOICE_DEV_TRACE(2, "[%s] g_run_cnt: %d", __func__, g_run_cnt);
 #endif
 
     voice_algo_process_impl((uint8_t **)g_in_buf_ptr, g_frame_size / SAMPLE_BYTES);
@@ -122,7 +122,7 @@ static uint32_t _algo_cp_main(uint8_t event)
     g_cp_state = CP_VOICE_ALGO_STATE_IDLE;
 
 #if defined(VOICE_ALGO_TRACE_CP_ACCEL)
-    TRACE(1, "[%s] CP_VOICE_ALGO_STATE_IDLE", __func__);
+    VOICE_DEV_TRACE(1, "[%s] CP_VOICE_ALGO_STATE_IDLE", __func__);
 #endif
 
     // UNLOCK BUFFER
@@ -134,7 +134,7 @@ static const struct cp_task_desc task_desc_voice_algo = {CP_ACCEL_STATE_CLOSED, 
 
 int32_t voice_algo_cp_open(uint32_t frame_len, uint32_t mic_channel_num, uint32_t ref_channel_num)
 {
-    TRACE(4, "[%s] frame_len: %d, mic_channel_num: %d, ref_channel_num: %d", __func__, frame_len, mic_channel_num, ref_channel_num);
+    VOICE_DEV_TRACE(4, "[%s] frame_len: %d, mic_channel_num: %d, ref_channel_num: %d", __func__, frame_len, mic_channel_num, ref_channel_num);
     ASSERT(frame_len <= FRAME_LEN_MAX, "[%s] frame_len(%d) > FRAME_LEN_MAX", __func__, frame_len);
 
     g_require_cnt = 0;
@@ -152,7 +152,7 @@ int32_t voice_algo_cp_open(uint32_t frame_len, uint32_t mic_channel_num, uint32_
             if (cnt == 10 * 200) {     // 200ms
                 ASSERT(0, "[%s] ERROR: Can not init cp!!!", __func__);
             } else {
-                TRACE(2, "[%s] Wait CP init done...%d(ms)", __func__, cnt/10);
+                VOICE_DEV_TRACE(2, "[%s] Wait CP init done...%d(ms)", __func__, cnt/10);
             }
         }
     }
@@ -182,7 +182,7 @@ int32_t voice_algo_cp_open(uint32_t frame_len, uint32_t mic_channel_num, uint32_
 
     g_cp_state = CP_VOICE_ALGO_STATE_IDLE;
 
-    TRACE(2, "[%s] status = %d", __func__, g_cp_state);
+    VOICE_DEV_TRACE(2, "[%s] status = %d", __func__, g_cp_state);
 
     return 0;
 
@@ -190,7 +190,7 @@ int32_t voice_algo_cp_open(uint32_t frame_len, uint32_t mic_channel_num, uint32_
 
 int32_t voice_algo_cp_close(void)
 {
-    TRACE(1, "[%s] ...", __func__);
+    VOICE_DEV_TRACE(1, "[%s] ...", __func__);
 
     cp_accel_close(CP_TASK_VOICE_ALGO);
 

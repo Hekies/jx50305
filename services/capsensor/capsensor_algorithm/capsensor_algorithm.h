@@ -25,13 +25,6 @@ extern "C" {
 #include "cmsis.h"
 #include "capsensor_driver.h"
 
-/* CAPSENSOR_TRACE_DEBUG */
-#ifdef CAPSENSOR_TRACE_DEBUG
-#define CAPSENSOR_TRACE(n, s, ...)            TRACE(n, "CAPSENSOR" s, ##__VA_ARGS__)
-#else
-#define CAPSENSOR_TRACE(n, s, ...)            TRACE_DUMMY(n, s, ##__VA_ARGS__)
-#endif
-
 typedef struct CAP_KEY_STATUS {
     uint32_t code;
     uint8_t event;

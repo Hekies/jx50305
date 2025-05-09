@@ -28,18 +28,6 @@ extern "C"{
 /*****************************header include********************************/
 #include "hal_trace.h"
 
-#define NV_SECTION_LOG_INFO     (3)
-#define NV_SECTION_LOG_WARN     (2)
-#define NV_SECTION_LOG_ERROR    (1)
-
-#define NV_SECTION_LOG_LEVEL   (1)
-/******************************macro defination*****************************/
-#define LOG_V(str, ...) TR_VERBOSE(TR_MOD(NV_SEC), str, ##__VA_ARGS__)
-#define LOG_D(str, ...) if(NV_SECTION_LOG_LEVEL >= NV_SECTION_LOG_ERROR) TR_DEBUG(TR_MOD(NV_SEC), str, ##__VA_ARGS__)
-#define LOG_I(str, ...) if(NV_SECTION_LOG_LEVEL >= NV_SECTION_LOG_INFO) TR_INFO(TR_MOD(NV_SEC), str, ##__VA_ARGS__)
-#define LOG_W(str, ...) if(NV_SECTION_LOG_LEVEL >= NV_SECTION_LOG_WARN) TR_WARN(TR_MOD(NV_SEC), str, ##__VA_ARGS__)
-#define LOG_E(str, ...) TR_ERROR(TR_MOD(NV_SEC), str, ##__VA_ARGS__)
-
 /******************************type defination******************************/
 
 /****************************function declearation**************************/

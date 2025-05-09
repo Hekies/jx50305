@@ -6,14 +6,12 @@ obj_cpp += $(patsubst $(cur_dir)%,%,$(wildcard $(cur_dir)*.cpp))
 
 src_obj := $(obj_c:.c=.o) $(obj_s:.S=.o) $(obj_cpp:.cpp=.o)
 
-CAP_CALCULATE_LIB_NAME := libcapsensor_algorithm
+GEN_LIB_NAME := libcapsensor_algorithm
 
-ifeq ($(USE_TRACE_ID), 1)
-CAP_CALCULATE_LIB_NAME := $(CAP_CALCULATE_LIB_NAME)_log_compressed
-endif
-
-$(CAP_CALCULATE_LIB_NAME)-y := $(src_obj)
-obj-y := $(CAP_CALCULATE_LIB_NAME).a
+root_dir := $(abspath $(dir $(realpath $(firstword $(MAKEFILE_LIST))))/..)
+sinclude $(root_dir)/config/lib.mk
+$(GEN_LIB_NAME)-y := $(src_obj)
+obj-y := $(GEN_LIB_NAME).a
 
 ccflags-y +=  \
     -Iconfig/sensor_hub/ \

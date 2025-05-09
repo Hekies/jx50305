@@ -25,7 +25,6 @@
 #include "app_ibrt_middleware.h"
 
 #ifdef IBRT_UI
-#include "app_tws_ibrt_conn_api.h"
 #include "app_ibrt_conn_evt.h"
 #include "app_ui_api.h"
 #include "app_ui_evt.h"
@@ -34,18 +33,6 @@
 #ifdef IS_TWS_IBRT_DEBUG_SYSTEM_ENABLED
 #include "app_tws_ibrt_analysis_system.h"
 #endif
-
-#define APP_IBRT_UI_MOBILE_PAIR_CANCELED(addr)                 app_tws_ibrt_mobile_pair_canceled(addr)
-#define APP_IBRT_UI_GET_MOBILE_CONNHANDLE(addr)                app_tws_ibrt_get_mobile_handle(addr)
-#define APP_IBAT_UI_GET_CURRENT_ROLE(addr)                     app_tws_get_ibrt_role(addr)
-#define APP_IBRT_UI_GET_IBRT_HANDLE(addr)                      app_tws_ibrt_get_ibrt_handle(addr)
-#define APP_IBRT_MOBILE_LINK_CONNECTED(addr)                   app_tws_ibrt_mobile_link_connected(addr)
-#define APP_IBRT_SLAVE_IBRT_LINK_CONNECTED(addr)               app_tws_ibrt_slave_ibrt_link_connected(addr)
-#define APP_IBRT_IS_PROFILE_EXCHANGED(addr)                    app_ibrt_conn_is_profile_exchanged(addr)
-#define APP_IBRT_UI_GET_MOBILE_CONNSTATE(addr)                 app_ibrt_conn_get_mobile_constate(addr)
-#define APP_IBRT_UI_GET_IBRT_CONNSTATE(addr)                   app_ibrt_conn_get_ibrt_constate(addr)
-#define APP_IBRT_UI_GET_MOBILE_MODE(addr)                      app_ibrt_conn_get_mobile_mode(addr)
-#define APP_IBRT_IS_A2DP_PROFILE_EXCHNAGED(addr)               app_ibrt_a2dp_profile_is_exchanged(addr)
 
 #define IBRT_BOX_CONNECT_IDLE       (0)
 #define IBRT_BOX_CONNECT_MASTER     (1<<0)
@@ -66,11 +53,7 @@ enum APP_IBRT_IF_SNIFF_CHECKER_USER_T
     APP_IBRT_IF_SNIFF_CHECKER_USER_QTY
 };
 
-#define app_ibrt_if_request_modify_tws_bandwidth  app_tws_ibrt_request_modify_tws_bandwidth
-
 #define app_ibrt_if_exit_sniff_with_mobile(mobileAddr) app_ibrt_middleware_exit_sniff_with_mobile(mobileAddr)
-
-
 
 typedef enum {
     IBRT_BAM_NOT_ACCESSIBLE_MODE = 0x00,
@@ -119,12 +102,10 @@ void app_ibrt_if_sco_restore_scan(void);
 #ifdef IBRT_SEARCH_UI
 void app_start_tws_serching_direactly();
 void app_bt_manager_ibrt_role_process(const btif_event_t *Event);
-#ifdef SEARCH_UI_COMPATIBLE_UI_V2
-void app_ibrt_search_ui_init(bool boxOperation,app_ui_evt_t box_event);
-#else
-void app_ibrt_search_ui_init(bool boxOperation,ibrt_event_type evt_type);
-#endif
+void app_ibrt_search_ui_init(bool boxOperation, app_ui_evt_t box_event);
+void app_ibrt_search_ui_config_load(void *config);
 void app_ibrt_enter_limited_mode(void);
+void app_ibrt_exit_limited_mode(void);
 void app_ibrt_reconfig_btAddr_from_nv();
 #endif
 
@@ -141,50 +122,10 @@ void app_ibrt_if_post_role_switch_handler(ibrt_mobile_info_t *p_mobile_info);
 
 /**
  ****************************************************************************************
- * @brief Set earbud side.
- *
- * @param[in] side               Only can be set to left or right side
- ****************************************************************************************
- */
-#define app_ibrt_if_set_side    app_ibrt_middleware_set_side
-
-/**
- ****************************************************************************************
- * @brief Initialize and make preparation for TWS synchronization.
- ****************************************************************************************
- */
-void app_ibrt_if_prepare_sync_info(void);
-
-
-/**
- ****************************************************************************************
- * @brief Flush pending tws sync information to peer device.
- ****************************************************************************************
- */
-void app_ibrt_if_flush_sync_info();
-
-
-/**
- ****************************************************************************************
- * @brief Fill tws information into pending sync list.
- *
- * @param[in] id                User id for tws information filling
- *
- * @return none
- ****************************************************************************************
- */
-void app_ibrt_if_sync_info(TWS_SYNC_USER_E id);
-
-/**
- ****************************************************************************************
  * @brief Freeman mode test
  ****************************************************************************************
  */
 void app_ibrt_if_test_enter_freeman(void);
-
-
-
-
 
 /**
  ****************************************************************************************
@@ -320,10 +261,9 @@ void app_ibrt_if_stop_ble_adv(void);
 typedef void (*hfp_vol_sync_done_cb)(void);
 void app_ibrt_if_register_hfp_vol_sync_done_callback(hfp_vol_sync_done_cb callback);
 void hfp_ibrt_sync_status_sent_callback(void);
-void app_ibrt_if_get_sbm_status_callback(void);
+
 bool app_ibrt_if_is_hfp_status_sync_from_master(uint8_t deviceId);
 #ifdef CUSTOM_BITRATE
-void app_ibrt_if_set_codec_param(uint32_t aac_bitrate,uint32_t sbc_boitpool,uint32_t audio_latency);
 void app_ibrt_user_a2dp_codec_info_action(void);
 #endif
 
@@ -332,14 +272,8 @@ void app_ibrt_internal_register_ibrt_cbs(void);
 void app_ibrt_internal_profile_connect(uint8_t device_id, int profile_id, uint32_t extra_data);
 void app_ibrt_internal_profile_disconnect(uint8_t device_id, int profile_id);
 void app_ibrt_internal_disonnect_rfcomm(bt_spp_channel_t *dev,uint8_t reason);
-void app_ibrt_set_profile_connect_protect(uint8_t device_id, int profile_id);
-void app_ibrt_clear_profile_connect_protect(uint8_t device_id, int profile_id);
-void app_ibrt_set_profile_disconnect_protect(uint8_t device_id, int profile_id);
-void app_ibrt_clear_profile_disconnect_protect(uint8_t device_id, int profile_id);
-bool app_ibrt_internal_is_tws_role_switch_on(void);
 bool app_ibrt_internal_role_unified(void);
-void app_ibrt_set_audio_trigger_protect(void);
-void app_ibrt_clear_audio_trigger_protect(void);
+
 /**************************************APIs For Customer**********************************************/
 
 /**
@@ -407,7 +341,6 @@ void app_ibrt_start_profile_connect_delay_timer(uint8_t device_id, int profile_i
 
 void app_ibrt_start_profile_disconnect_delay_timer(uint8_t device_id, int profile_id);
 
-void app_ibrt_if_tws_switch_prepare_done_in_bt_thread(IBRT_ROLE_SWITCH_USER_E user, uint32_t role);
 
 app_ibrt_if_ctrl_t *app_ibrt_if_get_bt_ctrl_ctx(void);
 
@@ -436,8 +369,6 @@ void app_ibrt_if_test_close_box(void);
 
 bool app_ibrt_internal_post_custom_reboot_handler(void);
 
-bool app_ibrt_internal_is_tws_addr(const uint8_t* pBdAddr);
-
 void app_ibrt_internal_stack_is_ready(void);
 
 void app_ibrt_internal_enable_bluetooth(void);
@@ -453,9 +384,6 @@ void app_ibrt_internal_enter_pairing_after_power_on(void);
 void app_ibrt_internal_update_tws_pairing_info(ibrt_role_e role, uint8_t* peerAddr);
 
 void app_ibrt_internal_start_tws_pairing(ibrt_role_e role, uint8_t* peerAddr);
-
-typedef void (*app_ibrt_if_ui_role_update_callback)(uint8_t newRole);
-void app_ibrt_internal_register_tws_ui_role_update_handle(app_ibrt_if_ui_role_update_callback func);
 
 #ifdef __cplusplus
 }

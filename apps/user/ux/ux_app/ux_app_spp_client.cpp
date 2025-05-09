@@ -23,7 +23,6 @@
 #include "bluetooth_bt_api.h"
 #include "btapp.h"
 #include "app_tws_ibrt.h"
-#include "app_tws_ibrt_conn.h"
 #include "app_ibrt_middleware.h"
 #include "app_user.h"
 #include "app_ui_api.h"
@@ -118,12 +117,12 @@ bool ux_app_spp_client_init(const spp_client_config_t *config)
         return false;
     }
 #else
-    bt_spp_create_port(config->rfcomm_channel[0], sdp_attributes, ARRAY_SIZE(sdp_attributes));
-    bt_spp_set_callback(config->rfcomm_channel[0], (config->max_packet_size) * (config->max_packet_num), ux_app_spp_client_recv_callback, NULL);
-    bt_spp_listen(config->rfcomm_channel[0], true, NULL);
+    bta_spp_create_port(config->rfcomm_channel[0], sdp_attributes, ARRAY_SIZE(sdp_attributes));
+    bta_spp_set_callback(config->rfcomm_channel[0], (config->max_packet_size) * (config->max_packet_num), ux_app_spp_client_recv_callback, NULL);
+    bta_spp_listen(config->rfcomm_channel[0], true, NULL);
 
     spp_channels[0].is_connected = false;
-    spp_channels[0].channel = bt_spp_create_channel(BT_DEVICE_ID_1, config->rfcomm_channel[0]);
+    spp_channels[0].channel = bta_spp_create_channel(BT_DEVICE_ID_1, config->rfcomm_channel[0]);
     spp_channels[0].receive_cb = config->receive_cb;
     spp_channels[0].connect_cb = config->connect_cb;
     spp_channels[0].disconnect_cb = config->disconnect_cb;
@@ -137,7 +136,7 @@ bool ux_app_spp_client_init(const spp_client_config_t *config)
 #if SUPPORT_TWO_APP
 #if (SPP_CLIENT_MAX_CHANNELS > 1)
     spp_channels[1].is_connected = false;
-    spp_channels[1].channel = bt_spp_create_channel(BT_DEVICE_ID_2, config->rfcomm_channel[1]);
+    spp_channels[1].channel = bta_spp_create_channel(BT_DEVICE_ID_2, config->rfcomm_channel[1]);
     spp_channels[1].receive_cb = config->receive_cb; // RFCOMM_CHANNEL_RED and RFCOMM_CHANNEL_GREEN使用同一个receive_cb
     spp_channels[1].connect_cb = config->connect_cb;
     spp_channels[1].disconnect_cb = config->disconnect_cb;
@@ -270,7 +269,7 @@ bool ux_app_spp_client_send_data(bt_bdaddr_t remote, const uint8_t *ptrData, uin
             APP_LOG_DUMP(&ptrData[offset], line_size);
         }
 
-        ret = bt_spp_write(rfcomm_handle, ptrData, length);
+        ret = bta_spp_write(rfcomm_handle, ptrData, length);
     }
 
     if ((BT_STS_SUCCESS != ret) && (BT_STS_PENDING != ret))

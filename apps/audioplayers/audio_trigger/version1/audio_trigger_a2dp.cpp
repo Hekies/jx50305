@@ -17,16 +17,15 @@
 #include "audio_trigger_a2dp.h"
 
 #if defined(IBRT)
-#include "app_tws_ctrl_thread.h"
 #include "app_tws_ibrt_audio_analysis.h"
 #include "app_tws_ibrt_audio_sync.h"
 #include "audio_trigger_ibrt.h"
 #include "app_ibrt_internal.h"
-#include "app_ibrt_a2dp.h"
+#include "bts_module_if.h"
 #endif
 
 #include "app_a2dp.h"
-
+#ifdef BT_A2DP_SUPPORT
 extern uint32_t app_bt_stream_get_dma_buffer_delay_us(void);
 extern uint32_t app_bt_stream_get_dma_buffer_samples(void);
 extern uint8_t a2dp_lhdc_config_llc_get(void);
@@ -48,12 +47,12 @@ void app_bt_stream_set_trigger_time(uint32_t trigger_time_us)
 #if defined(IBRT)
         uint16_t conhandle = BT_INVALID_CONN_HANDLE;
         struct BT_DEVICE_T *curr_device = app_bt_get_device(device_id);
-        if (APP_IBRT_MOBILE_LINK_CONNECTED(&curr_device->remote)){
-            conhandle = APP_IBRT_UI_GET_MOBILE_CONNHANDLE(&curr_device->remote);
+        if (bts_bt_if_is_dev_link_connected(&curr_device->remote)){
+            conhandle = bts_bt_if_get_dev_acl_handle(&curr_device->remote);
 
             curr_ticks = bt_syn_get_curr_ticks(conhandle);
-        }else if (APP_IBRT_SLAVE_IBRT_LINK_CONNECTED(&curr_device->remote)){
-            conhandle = APP_IBRT_UI_GET_IBRT_HANDLE(&curr_device->remote);
+        }else if (bts_ibrt_if_is_ibrt_link_connected(&curr_device->remote)){
+            conhandle = bts_ibrt_if_get_dev_ibrt_handle(&curr_device->remote);
             curr_ticks = bt_syn_get_curr_ticks(conhandle);
         }else{
             return;
@@ -67,7 +66,7 @@ void app_bt_stream_set_trigger_time(uint32_t trigger_time_us)
         af_stream_get_cfg(AUD_STREAM_ID_0, AUD_STREAM_PLAYBACK, &stream_cfg, false);
         if (NULL == stream_cfg)
         {
-            TRACE(1,"%s Fail!!!", __func__);
+            AUDIOPLAYERS_TRACE(1,"%s Fail!!!", __func__);
             return;
         }
 
@@ -77,7 +76,7 @@ void app_bt_stream_set_trigger_time(uint32_t trigger_time_us)
 
         dma_buffer_delay_us = app_bt_stream_get_dma_buffer_delay_us();
         dma_buffer_delay_us /= 2;
-        TRACE_AUD_STREAM_I("[STRM_TRIG][A2DP][SETTIME] %d-%d-%d dma_sz:%d dly:%d", stream_cfg->sample_rate, stream_cfg->channel_num, stream_cfg->bits,
+        AUDIOPLAYERS_TRACE(0,"[STRM_TRIG][A2DP][SETTIME] %d-%d-%d dma_sz:%d dly:%d", stream_cfg->sample_rate, stream_cfg->channel_num, stream_cfg->bits,
                                                                                    stream_cfg->data_size, dma_buffer_delay_us);
 
         tg_acl_trigger_offset_time = US_TO_BTCLKS(trigger_time_us-dma_buffer_delay_us);
@@ -88,11 +87,11 @@ void app_bt_stream_set_trigger_time(uint32_t trigger_time_us)
         af_codec_set_device_bt_sync_source(AUD_STREAM_USE_INT_CODEC, AUD_STREAM_PLAYBACK, 0);
 #endif
         bt_syn_set_tg_ticks(tg_acl_trigger_time, conhandle, BT_TRIG_SLAVE_ROLE,0,false);
-        TRACE_AUD_STREAM_I("[STRM_TRIG][A2DP][SETTIME] %d->%d trig_dly:%d aud_dly:%dus",
+        AUDIOPLAYERS_TRACE(0,"[STRM_TRIG][A2DP][SETTIME] %d->%d trig_dly:%d aud_dly:%dus",
                                             curr_ticks, tg_acl_trigger_time, trigger_time_us-dma_buffer_delay_us, trigger_time_us+dma_buffer_delay_us);
 #else
         bt_syn_set_tg_ticks(tg_acl_trigger_time, conhandle, BT_TRIG_SLAVE_ROLE,0,false);
-        TRACE_AUD_STREAM_I("[STRM_TRIG][A2DP][SETTIME] %d->%d trig_dly:%d aud_dly:%dus",
+        AUDIOPLAYERS_TRACE(0,"[STRM_TRIG][A2DP][SETTIME] %d->%d trig_dly:%d aud_dly:%dus",
                                     curr_ticks, tg_acl_trigger_time, trigger_time_us-dma_buffer_delay_us, trigger_time_us+dma_buffer_delay_us);
 #endif
         app_bt_stream_trigger_stauts_set(BT_STREAM_TRIGGER_STATUS_WAIT);
@@ -102,7 +101,7 @@ void app_bt_stream_set_trigger_time(uint32_t trigger_time_us)
         btdrv_syn_clr_trigger(0);
         bt_syn_cancel_tg_ticks(0);
         app_bt_stream_trigger_stauts_set(BT_STREAM_TRIGGER_STATUS_NULL);
-        TRACE_AUD_STREAM_I("[STRM_TRIG][A2DP][SETTIME] trigger clear");
+        AUDIOPLAYERS_TRACE(0,"[STRM_TRIG][A2DP][SETTIME] trigger clear");
         app_sysfreq_req(APP_SYSFREQ_USER_TRIGGER, APP_SYSFREQ_32K);
     }
 }
@@ -114,32 +113,32 @@ void app_bt_stream_trigger_result(uint8_t device_id)
     if(tg_acl_trigger_time){
 #if defined(IBRT)
         POSSIBLY_UNUSED struct BT_DEVICE_T *curr_device = app_bt_get_device(device_id);
-        if (APP_IBRT_MOBILE_LINK_CONNECTED(&curr_device->remote)){
-            curr_ticks = bt_syn_get_curr_ticks(APP_IBRT_UI_GET_MOBILE_CONNHANDLE(&curr_device->remote));
-            bt_syn_trig_checker(APP_IBRT_UI_GET_MOBILE_CONNHANDLE(&curr_device->remote));
-        }else if (APP_IBRT_SLAVE_IBRT_LINK_CONNECTED(&curr_device->remote)){
-            curr_ticks = bt_syn_get_curr_ticks(APP_IBRT_UI_GET_IBRT_HANDLE(&curr_device->remote));
-            bt_syn_trig_checker(APP_IBRT_UI_GET_IBRT_HANDLE(&curr_device->remote));
+        if (bts_bt_if_is_dev_link_connected(&curr_device->remote)){
+            curr_ticks = bt_syn_get_curr_ticks(bts_bt_if_get_dev_acl_handle(&curr_device->remote));
+            bt_syn_trig_checker(bts_bt_if_get_dev_acl_handle(&curr_device->remote));
+        }else if (bts_ibrt_if_is_ibrt_link_connected(&curr_device->remote)){
+            curr_ticks = bt_syn_get_curr_ticks(bts_ibrt_if_get_dev_ibrt_handle(&curr_device->remote));
+            bt_syn_trig_checker(bts_ibrt_if_get_dev_ibrt_handle(&curr_device->remote));
         }else{
-            TRACE_AUD_STREAM_I("[STRM_TRIG][A2DP][RESULT] mobile_link:%d %04x ibrt_link:%d %04x", \
-                                       APP_IBRT_MOBILE_LINK_CONNECTED(&curr_device->remote), \
-                                       APP_IBRT_UI_GET_MOBILE_CONNHANDLE(&curr_device->remote), \
-                                       APP_IBRT_SLAVE_IBRT_LINK_CONNECTED(&curr_device->remote), \
-                                       APP_IBRT_UI_GET_IBRT_HANDLE(&curr_device->remote));
+            AUDIOPLAYERS_TRACE(0,"[STRM_TRIG][A2DP][RESULT] mobile_link:%d %04x ibrt_link:%d %04x", \
+                                       bts_bt_if_is_dev_link_connected(&curr_device->remote), \
+                                       bts_bt_if_get_dev_acl_handle(&curr_device->remote), \
+                                       bts_ibrt_if_is_ibrt_link_connected(&curr_device->remote), \
+                                       bts_ibrt_if_get_dev_ibrt_handle(&curr_device->remote));
         }
 #else
         curr_ticks = btdrv_syn_get_curr_ticks();
 #endif
-        TRACE_AUD_STREAM_I("[STRM_TRIG][A2DP][RESULT] trig:%d curr:%d tg:%d start:%d", (curr_ticks - (uint32_t)US_TO_BTCLKS(app_bt_stream_get_dma_buffer_delay_us()/2)),
+        AUDIOPLAYERS_TRACE(0,"[STRM_TRIG][A2DP][RESULT] trig:%d curr:%d tg:%d start:%d", (curr_ticks - (uint32_t)US_TO_BTCLKS(app_bt_stream_get_dma_buffer_delay_us()/2)),
                                                                          curr_ticks, tg_acl_trigger_time, tg_acl_trigger_start_time);
-        TRACE_AUD_STREAM_I("[STRM_TRIG][A2DP][RESULT] tg_trig_diff:%d trig_diff:%d", (uint32_t)BTCLKS_TO_US(curr_ticks-tg_acl_trigger_time),
+        AUDIOPLAYERS_TRACE(0,"[STRM_TRIG][A2DP][RESULT] tg_trig_diff:%d trig_diff:%d", (uint32_t)BTCLKS_TO_US(curr_ticks-tg_acl_trigger_time),
                                               (uint32_t)BTCLKS_TO_US(curr_ticks-tg_acl_trigger_start_time));
         app_bt_stream_set_trigger_time(0);
         app_bt_stream_trigger_stauts_set(BT_STREAM_TRIGGER_STATUS_OK);
     #if defined(IBRT)
         A2DP_AUDIO_HEADFRAME_INFO_T headframe_info;
         a2dp_audio_decoder_headframe_info_get(&headframe_info);
-        TRACE_AUD_STREAM_I("[STRM_TRIG][A2DP][RESULT] synchronize_ok :%d", headframe_info.sequenceNumber);
+        AUDIOPLAYERS_TRACE(0,"[STRM_TRIG][A2DP][RESULT] synchronize_ok :%d", headframe_info.sequenceNumber);
     #endif
     }
 }
@@ -149,16 +148,16 @@ void app_bt_stream_trigger_init(void)
 {
 #if defined(IBRT)
     POSSIBLY_UNUSED struct BT_DEVICE_T *curr_device = app_bt_get_device(app_bt_audio_get_curr_a2dp_device());
-    if (APP_IBRT_MOBILE_LINK_CONNECTED(&curr_device->remote)){
-        tg_acl_trigger_init_time = bt_syn_get_curr_ticks(APP_IBRT_UI_GET_MOBILE_CONNHANDLE(&curr_device->remote));
-    }else if (APP_IBRT_SLAVE_IBRT_LINK_CONNECTED(&curr_device->remote)){
-        tg_acl_trigger_init_time = bt_syn_get_curr_ticks(APP_IBRT_UI_GET_IBRT_HANDLE(&curr_device->remote));
+    if (bts_bt_if_is_dev_link_connected(&curr_device->remote)){
+        tg_acl_trigger_init_time = bt_syn_get_curr_ticks(bts_bt_if_get_dev_acl_handle(&curr_device->remote));
+    }else if (bts_ibrt_if_is_ibrt_link_connected(&curr_device->remote)){
+        tg_acl_trigger_init_time = bt_syn_get_curr_ticks(bts_ibrt_if_get_dev_ibrt_handle(&curr_device->remote));
     }else{
-        TRACE_AUD_STREAM_I("[STRM_TRIG][A2DP][INIT] mobile_link:%d %04x ibrt_link:%d %04x", \
-                                    APP_IBRT_MOBILE_LINK_CONNECTED(&curr_device->remote), \
-                                    APP_IBRT_UI_GET_MOBILE_CONNHANDLE(&curr_device->remote), \
-                                    APP_IBRT_SLAVE_IBRT_LINK_CONNECTED(&curr_device->remote), \
-                                    APP_IBRT_UI_GET_IBRT_HANDLE(&curr_device->remote));
+        AUDIOPLAYERS_TRACE(0,"[STRM_TRIG][A2DP][INIT] mobile_link:%d %04x ibrt_link:%d %04x", \
+                                    bts_bt_if_is_dev_link_connected(&curr_device->remote), \
+                                    bts_bt_if_get_dev_acl_handle(&curr_device->remote), \
+                                    bts_ibrt_if_is_ibrt_link_connected(&curr_device->remote), \
+                                    bts_ibrt_if_get_dev_ibrt_handle(&curr_device->remote));
    }
 #else
     tg_acl_trigger_init_time = btdrv_syn_get_curr_ticks();
@@ -190,19 +189,19 @@ void app_bt_stream_trigger_start(uint8_t device_id, uint8_t offset)
     af_stream_get_cfg(AUD_STREAM_ID_0, AUD_STREAM_PLAYBACK, &stream_cfg, false);
     if (NULL == stream_cfg)
     {
-        TRACE(1,"%s Fail!!!", __func__);
+        AUDIOPLAYERS_TRACE(1,"%s Fail!!!", __func__);
         return;
     }
 
 #if defined(IBRT)
     POSSIBLY_UNUSED struct BT_DEVICE_T *curr_device = app_bt_get_device(device_id);
-    if (APP_IBRT_MOBILE_LINK_CONNECTED(&curr_device->remote))
+    if (bts_bt_if_is_dev_link_connected(&curr_device->remote))
     {
-        curr_ticks = bt_syn_get_curr_ticks(APP_IBRT_UI_GET_MOBILE_CONNHANDLE(&curr_device->remote));
+        curr_ticks = bt_syn_get_curr_ticks(bts_bt_if_get_dev_acl_handle(&curr_device->remote));
     }
-    else if (APP_IBRT_SLAVE_IBRT_LINK_CONNECTED(&curr_device->remote))
+    else if (bts_ibrt_if_is_ibrt_link_connected(&curr_device->remote))
     {
-        curr_ticks = bt_syn_get_curr_ticks(APP_IBRT_UI_GET_IBRT_HANDLE(&curr_device->remote));
+        curr_ticks = bt_syn_get_curr_ticks(bts_ibrt_if_get_dev_ibrt_handle(&curr_device->remote));
     }
     else
     {
@@ -212,12 +211,12 @@ void app_bt_stream_trigger_start(uint8_t device_id, uint8_t offset)
     curr_ticks = btdrv_syn_get_curr_ticks();
 #endif
 
-    TRACE_AUD_STREAM_I("[STRM_TRIG][A2DP][START] init(%d)-->set_trig(%d) %dus", tg_acl_trigger_init_time, curr_ticks, (uint32_t)BTCLKS_TO_US(curr_ticks-tg_acl_trigger_init_time));
+    AUDIOPLAYERS_TRACE(0,"[STRM_TRIG][A2DP][START] init(%d)-->set_trig(%d) %dus", tg_acl_trigger_init_time, curr_ticks, (uint32_t)BTCLKS_TO_US(curr_ticks-tg_acl_trigger_init_time));
     if (codec_type == BT_A2DP_CODEC_TYPE_NON_A2DP)
     {
         if (nonType == BT_A2DP_CODEC_NONE_TYPE_INVALID)
         {
-            TRACE_AUD_STREAM_I("[STRM_TRIG][A2DP][START] non_type invalid %d", nonType);
+            AUDIOPLAYERS_TRACE(0,"[STRM_TRIG][A2DP][START] non_type invalid %d", nonType);
         }
 #if defined(A2DP_SCALABLE_ON)
         else if (nonType == BT_A2DP_CODEC_NONE_TYPE_SCALABLE)
@@ -244,7 +243,7 @@ void app_bt_stream_trigger_start(uint8_t device_id, uint8_t offset)
 #if defined(A2DP_LHDC_ON)
         else if (nonType == BT_A2DP_CODEC_NONE_TYPE_LHDC)
         {
-            if (a2dp_lhdc_config_llc_get())
+            if (app_bt_stream_lhdc_config_llc_get())
             {
                 tg_trigger_time = A2DP_PLAYER_PLAYBACK_DELAY_LHDC_LLC_US * a2dp_audio_latency_factor_get();
                 tg_trigger_time += offset*A2DP_PLAYER_PLAYBACK_DELAY_LHDC_LLC_BASE;
@@ -273,7 +272,7 @@ void app_bt_stream_trigger_start(uint8_t device_id, uint8_t offset)
 #if defined(A2DP_LHDCV5_ON)
         else if(nonType == BT_A2DP_CODEC_NONE_TYPE_LHDCV5)
         {
-            if (a2dp_lhdc_config_llc_get()){
+            if (app_bt_stream_lhdc_config_llc_get()){
                 tg_trigger_time = A2DP_PLAYER_PLAYBACK_DELAY_LHDCV5_LLC_US * a2dp_audio_latency_factor_get();
                 tg_trigger_time += offset*A2DP_PLAYER_PLAYBACK_DELAY_LHDCV5_BASE;
 #if (A2DP_DECODER_VER < 2)
@@ -305,7 +304,7 @@ void app_bt_stream_trigger_start(uint8_t device_id, uint8_t offset)
 #if (A2DP_DECODER_VER < 2)
             a2dp_audio_set_mtu_limit(A2DP_PLAYER_PLAYBACK_DELAY_LDAC_MTU);
 #endif
-            TRACE_AUD_STREAM_I("[STRM_TRIG][A2DP][START] [%d,%d,%d]", A2DP_PLAYER_PLAYBACK_DELAY_LDAC_MTU,A2DP_PLAYER_PLAYBACK_DELAY_LDAC_BASE,A2DP_PLAYER_PLAYBACK_DELAY_LDAC_US);
+            AUDIOPLAYERS_TRACE(0,"[STRM_TRIG][A2DP][START] [%d,%d,%d]", A2DP_PLAYER_PLAYBACK_DELAY_LDAC_MTU,A2DP_PLAYER_PLAYBACK_DELAY_LDAC_BASE,A2DP_PLAYER_PLAYBACK_DELAY_LDAC_US);
         }
 #endif
 #if defined(A2DP_LC3_ON)
@@ -365,7 +364,7 @@ void app_bt_stream_trigger_start(uint8_t device_id, uint8_t offset)
     if (app_is_in_multipoint_timer())
     {
         tg_trigger_time += 100000;
-        TRACE(0, "%s add 100ms", __func__);
+        AUDIOPLAYERS_TRACE(0, "%s add 100ms", __func__);
     }
     app_bt_stream_set_trigger_time((uint32_t)tg_trigger_time);
 }
@@ -379,4 +378,4 @@ bool app_bt_stream_trigger_onprocess(void)
     }
 }
 
-
+#endif

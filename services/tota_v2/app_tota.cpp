@@ -45,12 +45,12 @@
 #include "bt_drv_reg_op.h"
 #if defined(IBRT)
 #include "app_tws_ibrt.h"
-#include "app_tws_ctrl_thread.h"
+#include "bts_core_if.h"
 #include "app_ibrt_ota_cmd.h"
 #endif
 #include "cmsis.h"
 #include "app_battery.h"
-#include "crc32_c.h"
+#include "crc_c.h"
 #include "factory_section.h"
 #include "tota_stream_data_transfer.h"
 #if (BLE_APP_TOTA)
@@ -60,7 +60,6 @@
 #include "ota_control.h"
 #include "ota_basic.h"
 #include "app_ibrt_ota_cmd.h"
-#include "app_tws_ctrl_thread.h"
 #endif
 #include "app_tota_encrypt.h"
 #include "app_tota_flash_program.h"
@@ -110,12 +109,12 @@ void app_tota_callback_module_register(APP_TOTA_MODULE_E module,
     map<APP_TOTA_MODULE_E, const app_tota_callback_func_t *>::iterator it = s_module_map.find(module);
     if ( it == s_module_map.end() )
     {
-        TOTA_LOG_DBG(0, "add to map");
+        TOTA_V2_TRACE(0, "add to map");
         s_module_map.insert(make_pair(module, tota_callback_func));
     }
     else
     {
-        TOTA_LOG_DBG(0, "already exist, not add");
+        TOTA_V2_TRACE(0, "already exist, not add");
     }
 }
 /* set current module */
@@ -126,11 +125,11 @@ void app_tota_callback_module_set(APP_TOTA_MODULE_E module)
     {
         s_module = module;
         s_module_func = it->second;
-        TOTA_LOG_DBG(1, "set %d module success", module);
+        TOTA_V2_TRACE(1, "set %d module success", module);
     }
     else
     {
-        TOTA_LOG_DBG(0, "not find callback func by module");
+        TOTA_V2_TRACE(0, "not find callback func by module");
     }
 }
 
@@ -149,7 +148,7 @@ static void s_app_tota_rx(uint8_t * cmd_buf, uint16_t len);
 
 static void s_app_tota_connected()
 {
-    TOTA_LOG_DBG(0,"Tota connected.");
+    TOTA_V2_TRACE(0,"Tota connected.");
     app_tota_store_reset();
     tota_set_connect_status(TOTA_CONNECTED);
     tota_set_connect_path(APP_TOTA_VIA_SPP);
@@ -161,7 +160,7 @@ static void s_app_tota_connected()
 
 static void s_app_tota_disconnected()
 {
-    TOTA_LOG_DBG(0,"Tota disconnected.");
+    TOTA_V2_TRACE(0,"Tota disconnected.");
     app_tota_store_reset();
     app_tota_ctrl_reset();
     tota_rx_queue_deinit();
@@ -201,7 +200,7 @@ static void s_app_tota_disconnected()
 
 static void s_app_tota_tx_done()
 {
-    TOTA_LOG_DBG(0,"Tota tx done.");
+    TOTA_V2_TRACE(0,"Tota tx done.");
     if (s_module_func && s_module_func->tx_done_cb != NULL)
     {
         s_module_func->tx_done_cb();
@@ -227,7 +226,7 @@ bool app_tota_if_customers_access_valid(uint8_t access_code)
 uint8_t g_custom_tota_data[BUDSODIN2_DATA_LEN_LIMIT]= {0};
 uint8_t * app_tota_custom_refactor_tota_data(uint8_t* ptrData, uint32_t dataLength)
 {
-    TOTA_LOG_DBG(0,"TOTA custom hijack! data len=%d", dataLength);
+    TOTA_V2_TRACE(0,"TOTA custom hijack! data len=%d", dataLength);
     do{
         if(dataLength >= BUDSODIN2_DATA_LEN_LIMIT || dataLength < 4)
         {
@@ -259,7 +258,7 @@ static void tota_ble_event_ccc_change_handler(bes_ble_tota_event_param_t *param,
             app_tota_store_reset();
             tota_set_connect_status(TOTA_CONNECTED);
             tota_set_connect_path(APP_TOTA_VIA_NOTIFICATION);
-            TOTA_LOG_DBG(3,"[%s], condix = %d connectionIndex = %d",__func__,param->conidx, ble_tota_env.connectionIndex);
+            TOTA_V2_TRACE(3,"[%s], condix = %d connectionIndex = %d",__func__,param->conidx, ble_tota_env.connectionIndex);
 #if defined(OTA_OVER_TOTA_ENABLED)
             bes_ota_event_param_t otaParam;
             otaParam.pathType = DATA_PATH_BLE;
@@ -291,11 +290,11 @@ static void tota_ble_event_callback(bes_ble_tota_event_param_t *param)
 {
     switch(param->event_type) {
     case BES_BLE_TOTA_CCC_CHANGED:
-        TOTA_LOG_DBG(3,"[%s], condix = %d  %p",__func__, param->conidx,(void *)param);
+        TOTA_V2_TRACE(3,"[%s], condix = %d  %p",__func__, param->conidx,(void *)param);
         tota_ble_event_ccc_change_handler(param, param->param.ntf_en);
         break;
     case BES_BLE_TOTA_DIS_CONN_EVENT:
-        TOTA_LOG_DBG(3,"[%s], condix = %d Index = %d",__func__, param->conidx, ble_tota_env.connectionIndex);
+        TOTA_V2_TRACE(3,"[%s], condix = %d Index = %d",__func__, param->conidx, ble_tota_env.connectionIndex);
         if (param->conidx == ble_tota_env.connectionIndex)
         {
             ble_tota_env.connectionIndex = INVALID_CONNECTION_INDEX;
@@ -309,11 +308,11 @@ static void tota_ble_event_callback(bes_ble_tota_event_param_t *param)
         app_tota_handle_received_data(param->param.receive_data.data, param->param.receive_data.data_len);
         break;
     case BES_BLE_TOTA_MTU_UPDATE:
-        TOTA_LOG_DBG(1,"[%s]TOTA",__func__);
+        TOTA_V2_TRACE(1,"[%s]TOTA",__func__);
         if (param->conidx == ble_tota_env.connectionIndex)
         {
             ble_tota_env.mtu = param->param.mtu;
-            TRACE(1,"updated data packet size is %d", ble_tota_env.mtu);
+            TOTA_V2_TRACE(1,"updated data packet size is %d", ble_tota_env.mtu);
         }
         else
         {
@@ -323,7 +322,7 @@ static void tota_ble_event_callback(bes_ble_tota_event_param_t *param)
     case BES_BLE_TOTA_SEND_DONE:
         break;
     default:
-        TOTA_LOG_DBG(0,"TOTA ble not find event %x", param->event_type);
+        TOTA_V2_TRACE(0,"TOTA ble not find event %x", param->event_type);
         break;
     }
 }
@@ -346,13 +345,13 @@ static void tota_ble_init(void)
 
 static void s_app_tota_rx(uint8_t * cmd_buf, uint16_t len)
 {
-    TOTA_LOG_DBG(0,"Tota rx.");
+    TOTA_V2_TRACE(0,"Tota rx.");
     uint8_t * buf = cmd_buf;
 
     //sanity check
     if(buf == NULL)
     {
-        TOTA_LOG_DBG(0,"[%s] cmd_buf is null", __func__);
+        TOTA_V2_TRACE(0,"[%s] cmd_buf is null", __func__);
         return;
     }
 
@@ -370,7 +369,7 @@ static void s_app_tota_rx(uint8_t * cmd_buf, uint16_t len)
     uint16_t queueLen= tota_rx_queue_length();
     while (TOTA_PACKET_VERIFY_SIZE < queueLen)
     {
-        TOTA_LOG_DBG(1,"queueLen = 0x%x", queueLen);
+        TOTA_V2_TRACE(1,"queueLen = 0x%x", queueLen);
         ret = app_tota_rx_unpack(buf, queueLen);
         if (ret)
         {
@@ -378,7 +377,7 @@ static void s_app_tota_rx(uint8_t * cmd_buf, uint16_t len)
         }
         queueLen= tota_rx_queue_length();
 
-        TOTA_LOG_DBG(1,"queueLen = 0x%x",queueLen);
+        TOTA_V2_TRACE(1,"queueLen = 0x%x",queueLen);
     }
 
 }
@@ -404,7 +403,7 @@ void set_in_tota_mode(bool en)
 
 void reboot_to_enter_tota_mode(void)
 {
-    TRACE(0,"Enter tota mode !!!");
+    TOTA_V2_TRACE(0,"Enter tota mode !!!");
     hal_sw_bootmode_set(HAL_SW_BOOTMODE_REBOOT|HAL_SW_BOOTMODE_TOTA_REBOOT);
     pmu_reboot();
 }
@@ -414,13 +413,13 @@ void app_tota_init(void)
 {
 #ifdef TOTA_FACTORY_USED
     if (!is_in_tota_mode()) {
-        TOTA_LOG_DBG(0, "Not in tota mode");
+        TOTA_V2_TRACE(0, "Not in tota mode");
         return;
     }
 #endif
 
-    TOTA_LOG_DBG(0, "tota %s", BESLIB_INFO_STR);
-    TOTA_LOG_DBG(0, "Init application test over the air.");
+    TOTA_V2_TRACE(0, "tota %s", BESLIB_INFO_STR);
+    TOTA_V2_TRACE(0, "Init application test over the air.");
 
 #ifdef BT_SPP_SUPPORT
     app_spp_tota_init(&app_tota_cb);
@@ -459,8 +458,8 @@ void app_tota_payload_set(APP_TOTA_CMD_PAYLOAD_T* buf)
 
 void app_tota_handle_received_data(uint8_t* buffer, uint16_t maxBytes)
 {
-    TOTA_LOG_DBG(2,"[%s]data receive data length = %d",__func__,maxBytes);
-    TOTA_LOG_DUMP("[0x%x]",buffer,(maxBytes>20 ? 20 : maxBytes));
+    TOTA_V2_TRACE(2,"[%s]data receive data length = %d",__func__,maxBytes);
+    TOTA_V2_DUMP8("[0x%x]",buffer,(maxBytes>20 ? 20 : maxBytes));
     s_app_tota_rx(buffer,maxBytes);
 }
 
@@ -502,7 +501,7 @@ bool app_tota_send(uint8_t * pdata, uint16_t dataLen, APP_TOTA_CMD_CODE_E opCode
 {
     if ( opCode == OP_TOTA_NONE )
     {
-        TOTA_LOG_DBG(0, "Send pure data");
+        TOTA_V2_TRACE(0, "Send pure data");
         /* send pure data */
         return app_tota_send_via_datapath(pdata, dataLen);
     }
@@ -511,13 +510,13 @@ bool app_tota_send(uint8_t * pdata, uint16_t dataLen, APP_TOTA_CMD_CODE_E opCode
     /* sanity check: opcode is valid */
     if (opCode >= OP_TOTA_COMMAND_COUNT)
     {
-        TOTA_LOG_DBG(0, "Warning: opcode not found");
+        TOTA_V2_TRACE(0, "Warning: opcode not found");
         return false;
     }
     /* sanity check: data length */
     if (dataLen > sizeof(payload.param))
     {
-        TOTA_LOG_DBG(0, "Warning: the length of the data is too lang");
+        TOTA_V2_TRACE(0, "Warning: the length of the data is too lang");
         return false;
     }
     /* sanity check: opcode entry */
@@ -525,7 +524,7 @@ bool app_tota_send(uint8_t * pdata, uint16_t dataLen, APP_TOTA_CMD_CODE_E opCode
     uint16_t entryIndex = app_tota_cmd_handler_get_entry_index_from_cmd_code(opCode);
     if (INVALID_TOTA_ENTRY_INDEX == entryIndex)
     {
-        TOTA_LOG_DBG(0, "Warning: cmd not registered");
+        TOTA_V2_TRACE(0, "Warning: cmd not registered");
         return false;
     }
 
@@ -543,7 +542,7 @@ bool app_tota_send(uint8_t * pdata, uint16_t dataLen, APP_TOTA_CMD_CODE_E opCode
     if ((TOTA_SHAKE_HANDED  == tota_get_connect_status()) && (opCode > OP_TOTA_CONN_CONFIRM))
     {
         // encode here
-        TOTA_LOG_DBG(0, "do encode");
+        TOTA_V2_TRACE(0, "do encode");
         uint16_t len = tota_encrypt(totaEnv.pcodeBuf, (uint8_t*)&payload, dataLen+4);
         if (app_tota_send_via_datapath(totaEnv.pcodeBuf, len))
         {
@@ -560,7 +559,7 @@ bool app_tota_send(uint8_t * pdata, uint16_t dataLen, APP_TOTA_CMD_CODE_E opCode
         }
     }
 #endif
-    TOTA_LOG_DBG(0, "send normal cmd");
+    TOTA_V2_TRACE(0, "send normal cmd");
     if (app_tota_send_via_datapath((uint8_t*)&payload, dataLen+4))
     {
         APP_TOTA_CMD_INSTANCE_T* pInstance = TOTA_COMMAND_PTR_FROM_ENTRY_INDEX(entryIndex);
@@ -575,7 +574,7 @@ bool app_tota_send(uint8_t * pdata, uint16_t dataLen, APP_TOTA_CMD_CODE_E opCode
 
 bool app_tota_send_rsp(APP_TOTA_CMD_CODE_E rsp_opCode, APP_TOTA_CMD_RET_STATUS_E rsp_status, uint8_t * pdata, uint16_t dataLen)
 {
-    TOTA_LOG_DBG(3,"[%s] opCode=0x%x, status=%d",__func__, rsp_opCode, rsp_status);
+    TOTA_V2_TRACE(3,"[%s] opCode=0x%x, status=%d",__func__, rsp_opCode, rsp_status);
     // check responsedCmdCode's validity
     if ( rsp_opCode >= OP_TOTA_COMMAND_COUNT || rsp_opCode < OP_TOTA_STRING)
     {
@@ -604,15 +603,15 @@ bool app_tota_send_rsp(APP_TOTA_CMD_CODE_E rsp_opCode, APP_TOTA_CMD_RET_STATUS_E
 #endif
 }
 
-bool app_tota_send_data(APP_TOTA_CMD_CODE_E opCode, uint8_t * data, uint32_t dataLen)
+bool app_tota_v2_send_data(APP_TOTA_CMD_CODE_E opCode, uint8_t * data, uint32_t dataLen)
 {
-    uint16_t trans_MTU = tota_get_trans_MTU();
-    TOTA_LOG_DBG(1, "trans_MTU:%d",trans_MTU);
+    POSSIBLY_UNUSED uint16_t trans_MTU = tota_get_trans_MTU();
+    TOTA_V2_TRACE(1, "trans_MTU:%d",trans_MTU);
 
     /* sanity check: opcode is valid */
     if (opCode >= OP_TOTA_COMMAND_COUNT)
     {
-        TOTA_LOG_DBG(0, "Warning: opcode not found");
+        TOTA_V2_TRACE(0, "Warning: opcode not found");
         return false;
     }
 
@@ -621,7 +620,7 @@ bool app_tota_send_data(APP_TOTA_CMD_CODE_E opCode, uint8_t * data, uint32_t dat
     uint16_t entryIndex = app_tota_cmd_handler_get_entry_index_from_cmd_code(opCode);
     if (INVALID_TOTA_ENTRY_INDEX == entryIndex)
     {
-        TOTA_LOG_DBG(0, "Warning: cmd not registered");
+        TOTA_V2_TRACE(0, "Warning: cmd not registered");
         return false;
     }
 
@@ -636,7 +635,7 @@ bool app_tota_send_data(APP_TOTA_CMD_CODE_E opCode, uint8_t * data, uint32_t dat
 
     do
     {
-        TOTA_LOG_DBG(2, "leftBytes=%d,sendBytes=%d", leftBytes, sendBytes);
+        TOTA_V2_TRACE(2, "leftBytes=%d,sendBytes=%d", leftBytes, sendBytes);
 
         if (leftBytes <= DONGLE_DATA_FRAME)
         {
@@ -653,12 +652,12 @@ bool app_tota_send_data(APP_TOTA_CMD_CODE_E opCode, uint8_t * data, uint32_t dat
 
         leftBytes -= sendBytes;
 
-        TOTA_LOG_DBG(2, "leftBytes=%d,sendBytes=%d",leftBytes,sendBytes);
+        TOTA_V2_TRACE(2, "leftBytes=%d,sendBytes=%d",leftBytes,sendBytes);
 #if TOTA_ENCODE
         if (TOTA_SHAKE_HANDED == tota_get_connect_status())
         {
             // encode here
-            TOTA_LOG_DBG(0, "do encode");
+            TOTA_V2_TRACE(0, "do encode");
             sendBytes = tota_encrypt(totaEnv.pcodeBuf, sendBuf, sendBytes);
             sendBuf = totaEnv.pcodeBuf;
         }
@@ -667,7 +666,7 @@ bool app_tota_send_data(APP_TOTA_CMD_CODE_E opCode, uint8_t * data, uint32_t dat
             return false;
         }
 #else
-        TOTA_LOG_DBG(0, "send normal cmd");
+        TOTA_V2_TRACE(0, "send normal cmd");
 #endif
 
         app_tota_send_via_datapath(sendBuf, sendBytes);
@@ -690,7 +689,7 @@ bool app_tota_send_data(APP_TOTA_CMD_CODE_E opCode, uint8_t * data, uint32_t dat
 #if defined(OTA_OVER_TOTA_ENABLED)
 void app_ota_over_tota_receive_data(uint8_t* ptrParam, uint32_t paramLen)
 {
-    TOTA_LOG_DBG(1,"[%s] datapath %d", __func__, tota_get_connect_path());
+    TOTA_V2_TRACE(1,"[%s] datapath %d", __func__, tota_get_connect_path());
 
     bes_ota_event_param_t otaParam = {.conidx = INVALID_CONNECTION_INDEX};
 
@@ -721,13 +720,13 @@ void app_ota_over_tota_receive_data(uint8_t* ptrParam, uint32_t paramLen)
 #if (BLE_TOTA_ENABLED)
 void ota_tota_send_notification(uint8_t* ptrData, uint16_t length)
 {
-    app_tota_send_data(OP_TOTA_OTA, ptrData, length);
+    app_tota_v2_send_data(OP_TOTA_OTA, ptrData, length);
 }
 #endif
 
 void ota_spp_tota_send_data(uint8_t* ptrData, uint16_t length)
 {
-    app_tota_send_data(OP_TOTA_OTA, ptrData, length);
+    app_tota_v2_send_data(OP_TOTA_OTA, ptrData, length);
 }
 #endif
 

@@ -161,7 +161,7 @@ int hal_spdif_open(enum HAL_SPDIF_ID_T id, enum AUD_STREAM_T stream)
     reg_base = _spdif_get_reg_base(id);
 
     if (spdif_status[id][stream] != HAL_SPDIF_STATUS_NULL) {
-        TRACE(2,"Invalid SPDIF opening status for stream %d: %d", stream, spdif_status[id][stream]);
+        HAL_TRACE(2,"Invalid SPDIF opening status for stream %d: %d", stream, spdif_status[id][stream]);
         return 1;
     }
 
@@ -215,7 +215,7 @@ int hal_spdif_close(enum HAL_SPDIF_ID_T id, enum AUD_STREAM_T stream)
     }
 
     if (spdif_status[id][stream] != HAL_SPDIF_STATUS_OPENED) {
-        TRACE(2,"Invalid SPDIF closing status for stream %d: %d", stream, spdif_status[id][stream]);
+        HAL_TRACE(2,"Invalid SPDIF closing status for stream %d: %d", stream, spdif_status[id][stream]);
         return 1;
     }
 
@@ -264,7 +264,7 @@ int hal_spdif_start_stream(enum HAL_SPDIF_ID_T id, enum AUD_STREAM_T stream)
     reg_base = _spdif_get_reg_base(id);
 
     if (spdif_status[id][stream] != HAL_SPDIF_STATUS_OPENED) {
-        TRACE(2,"Invalid SPDIF starting status for stream %d: %d", stream, spdif_status[id][stream]);
+        HAL_TRACE(2,"Invalid SPDIF starting status for stream %d: %d", stream, spdif_status[id][stream]);
         return 1;
     }
 
@@ -298,7 +298,7 @@ int hal_spdif_stop_stream(enum HAL_SPDIF_ID_T id, enum AUD_STREAM_T stream)
     reg_base = _spdif_get_reg_base(id);
 
     if (spdif_status[id][stream] != HAL_SPDIF_STATUS_STARTED) {
-        TRACE(2,"Invalid SPDIF stopping status for stream %d: %d", stream, spdif_status[id][stream]);
+        HAL_TRACE(2,"Invalid SPDIF stopping status for stream %d: %d", stream, spdif_status[id][stream]);
         return 1;
     }
 
@@ -328,7 +328,7 @@ int hal_spdif_setup_stream(enum HAL_SPDIF_ID_T id, enum AUD_STREAM_T stream, str
     reg_base = _spdif_get_reg_base(id);
 
     if (spdif_status[id][stream] != HAL_SPDIF_STATUS_OPENED) {
-        TRACE(2,"Invalid SPDIF setup status for stream %d: %d", stream, spdif_status[id][stream]);
+        HAL_TRACE(2,"Invalid SPDIF setup status for stream %d: %d", stream, spdif_status[id][stream]);
         return 1;
     }
 
@@ -339,7 +339,7 @@ int hal_spdif_setup_stream(enum HAL_SPDIF_ID_T id, enum AUD_STREAM_T stream, str
     }
     ASSERT(i < ARRAY_SIZE(spdif_sample_rate), "%s: Invalid spdif sample rate: %d", __func__, cfg->sample_rate);
 
-    TRACE(3,"[%s] stream=%d sample_rate=%d", __func__, stream, cfg->sample_rate);
+    HAL_TRACE(3,"[%s] stream=%d sample_rate=%d", __func__, stream, cfg->sample_rate);
 
     spdif_rate_idx[id] = i;
     _spdif_update_clock_dependency();

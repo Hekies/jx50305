@@ -13,11 +13,6 @@
 #include "norflash_api.h"
 #include "hal_cache.h"
 #include "hal_dma.h"
-#if 0
-#define NORFLASH_API_TRACE TRACE
-#else
-#define NORFLASH_API_TRACE(level,...)
-#endif
 
 #if defined(FLASH_API_SIMPLE)
 #define NORFLASH_API_SYS_BUFFER_NUM         (0)
@@ -182,12 +177,12 @@ static void _cache_invalid(enum HAL_FLASH_ID_T dev_id, uint32_t start_addr, uint
     bool is_cache_addr = false;
     uint32_t mark = ~(flash_total_size[dev_id]-1);
 
-    //TRACE(1, "%s: dev_id = %d, start_addr = 0x%x, mark = 0x%x", __func__, dev_id, start_addr, mark);
+    //NORFLASH_API_TRACE(1, "%s: dev_id = %d, start_addr = 0x%x, mark = 0x%x", __func__, dev_id, start_addr, mark);
     if(dev_id == HAL_FLASH_ID_0)
     {
         if((mark & start_addr) == (mark & FLASH_BASE))
         {
-            //TRACE(1, "%s: is cache address, start_addr = 0x%x, len = 0x%x", __func__, start_addr, len);
+            //NORFLASH_API_TRACE(1, "%s: is cache address, start_addr = 0x%x, len = 0x%x", __func__, start_addr, len);
             is_cache_addr = true;
         }
     }
@@ -196,7 +191,7 @@ static void _cache_invalid(enum HAL_FLASH_ID_T dev_id, uint32_t start_addr, uint
     {
         if((mark & start_addr) == (mark & FLASH1_BASE))
         {
-            //TRACE(1, "%s: is cache address, start_addr = 0x%x, len = 0x%x", __func__, start_addr, len);
+            //NORFLASH_API_TRACE(1, "%s: is cache address, start_addr = 0x%x, len = 0x%x", __func__, start_addr, len);
             is_cache_addr = true;
         }
     }
@@ -206,7 +201,7 @@ static void _cache_invalid(enum HAL_FLASH_ID_T dev_id, uint32_t start_addr, uint
     {
         if((mark & start_addr) == (mark & FLASH2_BASE))
         {
-            //TRACE(1, "%s: is cache address, start_addr = 0x%x, len = 0x%x", __func__, start_addr, len);
+            //NORFLASH_API_TRACE(1, "%s: is cache address, start_addr = 0x%x, len = 0x%x", __func__, start_addr, len);
             is_cache_addr = true;
         }
     }
@@ -2012,7 +2007,7 @@ static int norflash_api_thread_init(void)
     {
         _norflash_api_tid = osThreadNew((osThreadFunc_t)_norflash_api_thread, NULL, &ThreadAttr_norflash);
         if(_norflash_api_tid == NULL) {
-            TRACE(1,"Failed to Create _flush_thread\n");
+            NORFLASH_API_TRACE(1,"Failed to Create _flush_thread\n");
             return -2;
         }
     }
@@ -2767,7 +2762,7 @@ enum NORFLASH_API_RET_T norflash_api_init(void)
                 hal_cmu_reset_clear(HAL_CMU_MOD_H_FLASH1);
                 hal_cmu_reset_clear(HAL_CMU_MOD_O_FLASH1);
 #if defined(CHIP_BEST2003) && defined(USE_MULTI_FLASH)
-                TRACE(1, "%s flash0_size = 0x%x", __func__, flash0_size);
+                NORFLASH_API_TRACE(1, "%s flash0_size = 0x%x", __func__, flash0_size);
                 hal_cmu_set_flash0_size(flash0_size);
 #endif
 #endif
@@ -2784,16 +2779,16 @@ enum NORFLASH_API_RET_T norflash_api_init(void)
 #endif
             }
 
-            TRACE(1,"%s: norflash (%d) init", __func__, (int)i);
+            NORFLASH_API_TRACE(1,"%s: norflash (%d) init", __func__, (int)i);
             ret = hal_norflash_init((enum HAL_FLASH_ID_T)i);
             if(ret)
             {
-                TRACE(1,"%s: norflash(%d) init faile! ret = %d", __func__, (int)i, (int)ret);
+                NORFLASH_API_TRACE(1,"%s: norflash(%d) init faile! ret = %d", __func__, (int)i, (int)ret);
                 continue;
             }
             else
             {
-                TRACE(1,"%s: norflash(%d) init success", __func__, (int)i);
+                NORFLASH_API_TRACE(1,"%s: norflash(%d) init success", __func__, (int)i);
             }
         }
 #if defined(CHIP_BEST2003) && defined(USE_MULTI_FLASH)

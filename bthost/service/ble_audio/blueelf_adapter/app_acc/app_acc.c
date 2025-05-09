@@ -62,7 +62,9 @@ int app_acc_client_init(void)
 {
     uint16_t status = BT_STS_SUCCESS;
 
+#if APP_GAF_OTC_ENABLE
     status = app_acc_otc_init();
+#endif
 
     if (status == BT_STS_SUCCESS)
     {
@@ -81,7 +83,9 @@ int app_acc_client_deinit(void)
 {
     uint16_t status = BT_STS_SUCCESS;
 
+#if (APP_GAF_OTC_ENABLE)
     status = app_acc_otc_deinit();
+#endif
 
     if (status == BT_STS_SUCCESS)
     {

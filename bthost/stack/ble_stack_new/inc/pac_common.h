@@ -63,39 +63,38 @@ enum pacs_channel_type_id
 
 enum pacs_pref_aud_cfg_data_present_bit
 {
+    /// Preferred Audio Configuration Unicast AC ID
+    PACS_PREF_AC_DATA_UNICAST_AC_ID        = 0b01,
+    /// Preferred Audio Configuration Broadcast AC ID
+    PACS_PREF_AC_DATA_BROADCAST_AC_ID      = 0b10,
     /// Preferred Audio Configuration
-    PACS_PREF_AC_DATA_AUDIO_CONFIGURATIONS = 0x01,
+    PACS_PREF_AC_DATA_AUDIO_CONFIG_ID_MASK = 0b11,
     /// Preferred Channel Capability index
-    PACS_PREF_AC_DATA_CHAN_CAPA_RECORD_IDX = 0x02,
+    PACS_PREF_AC_DATA_CHAN_CAPA_RECORD_IDX = 0x04,
     /// Preferred Sink PAC Record List
-    PACS_PREF_AC_DATA_SINK_PAC_RECORD_LIST = 0x04,
+    PACS_PREF_AC_DATA_SINK_PAC_RECORD_LIST = 0x08,
     /// Preferred QoS Setting Sink
-    PACS_PREF_AC_DATA_SINK_QOS_SETTING     = 0x08,
+    PACS_PREF_AC_DATA_SINK_QOS_SETTING     = 0x10,
     /// Preferred Source PAC Record List
-    PACS_PREF_AC_DATA_SRC_PAC_RECORD_LIST  = 0x10,
+    PACS_PREF_AC_DATA_SRC_PAC_RECORD_LIST  = 0x20,
     /// Preferred QoS Setting Source
-    PACS_PREF_AC_DATA_SRC_QOS_SETTING      = 0x20,
+    PACS_PREF_AC_DATA_SRC_QOS_SETTING      = 0x40,
     /// Preferred Codec Configuration
-    PACS_PREF_AC_DATA_CODEC_CONFIGURATION  = 0x40,
+    PACS_PREF_AC_DATA_CODEC_CONFIGURATION  = 0x80,
     /// Preferred Presentation Delay
-    PACS_PREF_AC_DATA_PRES_DELAY_US_SINK   = 0x80,
+    PACS_PREF_AC_DATA_PRES_DELAY_US_SINK   = 0x100,
     /// Preferred Presentation Delay
-    PACS_PREF_AC_DATA_PRES_DELAY_US_SRC    = 0x100,
+    PACS_PREF_AC_DATA_PRES_DELAY_US_SRC    = 0x200,
 
-    PACS_PREF_AC_DATA_MASK                 = 0x1FF,
+    PACS_PREF_AC_DATA_MASK                 = 0x3FF,
 };
 
-typedef struct pacs_pref_aud_cfg_data_aud_cfg_uc_bc
+typedef union pacs_pref_aud_cfg_data_aud_cfg_id
 {
-    uint8_t uc_aud_cfg[13];
-    uint8_t bc_aud_cfg[4];
-} pacs_pref_aud_cfg_data_aud_cfg_uc_bc_t;
-
-typedef union pacs_pref_aud_cfg_data_aud_cfg
-{
-    uint8_t aud_cfg[17];
-    pacs_pref_aud_cfg_data_aud_cfg_uc_bc_t data;
-} pacs_pref_ac_data_aud_cfg_u;
+    uint8_t ac_id[13];
+    uint8_t uc_ac_id[13];
+    uint8_t bc_ac_id[4];
+} pacs_pref_ac_data_aud_cfg_id_u;
 
 typedef struct pacs_pref_aud_cfg_data_chan_capa
 {
@@ -140,7 +139,7 @@ typedef struct pacs_pref_aud_cfg_data_pres_delay
 
 typedef struct pacs_pref_aud_cfg_data
 {
-    const pacs_pref_ac_data_aud_cfg_u *pref_aud_cfg;
+    const pacs_pref_ac_data_aud_cfg_id_u *pref_aud_cfg_id;
     const pacs_pref_ac_data_chan_capa_idx_t *pref_chan_capa;
     const pacs_pref_ac_data_pac_rec_t *pref_pac_sink;
     const pacs_pref_ac_data_qos_setting_t *pref_qos_setting_sink;
@@ -153,7 +152,7 @@ typedef struct pacs_pref_aud_cfg_data
 
 typedef struct pacs_pref_aud_cfg_data_ptr
 {
-    const pacs_pref_ac_data_aud_cfg_u *pref_aud_cfg;
+    const pacs_pref_ac_data_aud_cfg_id_u *pref_aud_cfg_id;
     const pacs_pref_ac_data_chan_capa_idx_t *pref_chan_capa;
     const pacs_pref_ac_data_pac_rec_t *pref_pac_sink;
     const pacs_pref_ac_data_qos_setting_t *pref_qos_setting_sink;
@@ -172,7 +171,7 @@ typedef struct pacs_preferred_audio_cfg
     uint16_t use_case_id;
     /// @see pacs_pref_aud_cfg_data
     pacs_pref_aud_cfg_data_t data_list;
-} pacs_pref_aud_cfg_t;
+} pacs_pref_aud_cfg_data_set_t;
 
 typedef struct pacs_preferred_audio_cfg_ptr
 {
@@ -180,7 +179,7 @@ typedef struct pacs_preferred_audio_cfg_ptr
     uint16_t data_present_bits;
     /// @see pacs_pref_aud_cfg_data
     pacs_pref_aud_cfg_data_ptr_t data_ptr_list;
-} pacs_pref_aud_cfg_ptr_t;
+} pacs_pref_aud_cfg_data_set_ptr_t;
 
 typedef struct pacs_generic_chan_descriptor
 {

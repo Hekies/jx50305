@@ -353,7 +353,7 @@ struct l2cap_channel {
     bool disc_channel_after_conn_rsp;
     bool dont_report_close_event;
     bool slave_ignore_wrong_state;
-    uint8 l2cap_send_role;
+    bool snoop_link_send_data;
 
     struct l2cap_cfg_param_t *cfg; // only valid before channel open
 
@@ -469,7 +469,6 @@ uint16_t l2cap_get_att_mtu_from_port(hci_conn_type_t conn_type);
 bt_status_t l2cap_send_packet(uint32_t connhdl_len, uint32_t l2cap_handle, const uint8_t *data, void *context);
 bt_status_t l2cap_send_att_packet(uint16_t connhdl, uint32_t l2cap_handle, struct pp_buff *ppb, void *context);
 bt_status_t l2cap_send_smp_packet(uint16_t connhdl, struct pp_buff *ppb);
-bt_l2cap_config_t *l2cap_set_config(void);
 
 int8 l2cap_init(uint8_t proto_id, uint16_t struct_size, bt_proto_conn_open_close_t cb);
 int8 l2cap_channel_close(uint8 device_id, l2cap_channel_t *channel, uint8 reason);

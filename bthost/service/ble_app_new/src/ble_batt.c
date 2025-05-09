@@ -49,7 +49,7 @@ typedef struct {
 
 static app_ble_battery_inst_t g_ble_battery_instance[BLE_BATTERY_INSTANCE_NUM];
 
-static int app_ble_batt_server_callback(gatt_svc_t *svc, gatt_server_event_t event, gatt_server_callback_param_t param)
+static bool app_ble_batt_server_callback(gatt_svc_t *svc, gatt_server_event_t event, gatt_server_callback_param_t param)
 {
     app_ble_battery_inst_t *inst = NULL;
     int i = 0;
@@ -65,7 +65,7 @@ static int app_ble_batt_server_callback(gatt_svc_t *svc, gatt_server_event_t eve
 
     if (inst == NULL)
     {
-        return 0;
+        return false;
     }
 
     switch (event)
@@ -75,7 +75,7 @@ static int app_ble_batt_server_callback(gatt_svc_t *svc, gatt_server_event_t eve
             gatt_server_char_read_t *p = param.char_read;
             if (p->character == g_ble_battery_level_character)
             {
-                gatts_write_read_rsp_data(p->ctx, (uint8_t *)&inst->battery_level, sizeof(uint8_t));
+                gatts_send_read_rsp(p->conn->connhdl, p->token, 0, (uint8_t *)&inst->battery_level, sizeof(uint8_t));
                 return true;
             }
             break;
@@ -85,7 +85,7 @@ static int app_ble_batt_server_callback(gatt_svc_t *svc, gatt_server_event_t eve
             gatt_server_desc_read_t *p = param.desc_read;
             if ((uint8_t *)p->desc_attr->attr_data == g_ble_battery_level_cpfd)
             {
-                gatts_write_read_rsp_data(p->ctx, (uint8_t *)&inst->cpfd_data, sizeof(gatt_cpfd_data_t));
+                gatts_send_read_rsp(p->conn->connhdl, p->token, 0, (uint8_t *)&inst->cpfd_data, sizeof(gatt_cpfd_data_t));
                 return true;
             }
             break;
@@ -96,7 +96,7 @@ static int app_ble_batt_server_callback(gatt_svc_t *svc, gatt_server_event_t eve
         }
     }
 
-    return 0;
+    return false;
 }
 
 bt_status_t app_ble_report_battery_level(uint8_t instance, uint8_t battery_level)
@@ -185,11 +185,11 @@ bt_status_t app_ble_discover_batt_service(uint16_t connhdl)
     conn = (app_ble_batt_prf_conn_t *)gattc_get_profile(g_batt_prf_id, connhdl);
     if (conn == NULL)
     {
-        TRACE(0, "batt invalid connhdl: %d %04x", g_batt_prf_id, connhdl);
+        DEBUG_INFO(0, "batt invalid connhdl: %d %04x", g_batt_prf_id, connhdl);
         return BT_STS_INVALID_CONN_HANDLE;
     }
 
-    TRACE(0, "batt start discover: %d %04x", g_batt_prf_id, connhdl);
+    DEBUG_INFO(0, "batt start discover: %d %04x", g_batt_prf_id, connhdl);
 
     app_ble_batt_clear_prf_conn(conn);
 
@@ -210,16 +210,16 @@ bt_status_t app_ble_read_peer_battery_level(uint16_t connhdl, uint8_t instance)
     conn = (app_ble_batt_prf_conn_t *)gattc_get_profile(g_batt_prf_id, connhdl);
     if (conn == NULL || (character = conn->peer_service[instance].peer_battery_level) == NULL)
     {
-        TRACE(0, "batt invalid conn: %d %04x %p", g_batt_prf_id, connhdl, character);
+        DEBUG_INFO(0, "batt invalid conn: %d %04x %p", g_batt_prf_id, connhdl, character);
         return BT_STS_INVALID_CONN_HANDLE;
     }
 
-    TRACE(0, "batt read peer battery: %d %04x %d", g_batt_prf_id, connhdl, instance);
+    DEBUG_INFO(0, "batt read peer battery: %d %04x %d", g_batt_prf_id, connhdl, instance);
 
     return gattc_read_character_value(&conn->head, character);
 }
 
-static int app_ble_batt_client_callback(gatt_prf_t *prf, gatt_profile_event_t event, gatt_profile_callback_param_t param)
+static bool app_ble_batt_client_callback(gatt_prf_t *prf, gatt_profile_event_t event, gatt_profile_callback_param_t param)
 {
     app_ble_batt_prf_conn_t *conn = (app_ble_batt_prf_conn_t *)prf;
     app_ble_peer_batt_service_t *s = NULL;
@@ -245,7 +245,7 @@ static int app_ble_batt_client_callback(gatt_prf_t *prf, gatt_profile_event_t ev
             uint16_t service_count = 0;
             if (p->error_code || p->count == 0)
             {
-                TRACE(0, "service not found: %02x %d", p->error_code, p->count);
+                DEBUG_INFO(0, "service not found: %02x %d", p->error_code, p->count);
                 break;
             }
             service_count = (p->count <= BLE_BATTERY_INSTANCE_NUM) ? p->count : BLE_BATTERY_INSTANCE_NUM;
@@ -266,7 +266,7 @@ static int app_ble_batt_client_callback(gatt_prf_t *prf, gatt_profile_event_t ev
             gatt_peer_character_t *peer_character = p->character;
             if (p->error_code || p->count == 0)
             {
-                TRACE(0, "character not found: %02x %d", p->error_code, p->count);
+                DEBUG_INFO(0, "character not found: %02x %d", p->error_code, p->count);
                 break;
             }
             for (; i < conn->service_count; i += 1)
@@ -291,7 +291,7 @@ static int app_ble_batt_client_callback(gatt_prf_t *prf, gatt_profile_event_t ev
             gatt_profile_char_read_rsp_t *p = (gatt_profile_char_read_rsp_t *)param.char_read_rsp;
             if (p->error_code || p->value_len == 0)
             {
-                TRACE(0, "read failed: %02x %d", p->error_code, p->value_len);
+                DEBUG_INFO(0, "read failed: %02x %d", p->error_code, p->value_len);
                 break;
             }
             for (; i < conn->service_count; i += 1)
@@ -311,7 +311,7 @@ static int app_ble_batt_client_callback(gatt_prf_t *prf, gatt_profile_event_t ev
             gatt_cpfd_data_t *cpfd_data = (gatt_cpfd_data_t *)p->value;
             if (p->error_code || p->value_len != sizeof(gatt_cpfd_data_t))
             {
-                TRACE(0, "read failed: %02x %d", p->error_code, p->value_len);
+                DEBUG_INFO(0, "read failed: %02x %d", p->error_code, p->value_len);
                 break;
             }
             for (; i < conn->service_count; i += 1)
@@ -350,7 +350,7 @@ static int app_ble_batt_client_callback(gatt_prf_t *prf, gatt_profile_event_t ev
         }
     }
 
-    return 0;
+    return true;
 }
 
 void ble_batt_init(void)
@@ -362,7 +362,7 @@ void ble_batt_init(void)
 
     nv_record_env_get(&nvrecord_env);
 
-    TRACE(0, "batt init: mode %d instance %d", nvrecord_env->ibrt_mode.mode, BLE_BATTERY_INSTANCE_NUM);
+    DEBUG_INFO(0, "batt init: mode %d instance %d", nvrecord_env->ibrt_mode.mode, BLE_BATTERY_INSTANCE_NUM);
 
     for (; i < BLE_BATTERY_INSTANCE_NUM; i += 1)
     {

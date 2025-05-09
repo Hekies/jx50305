@@ -24,7 +24,7 @@
 #include "tgt_hardware.h"
 #include "norflash_api.h"
 #include "aud_section.h"
-#include "crc32_c.h"
+#include "crc_c.h"
 #include "bt_sco_chain_cfg.h"
 
 /****************************************************************
@@ -129,11 +129,11 @@ int store_audio_cfg_into_audio_section(AUDIO_CFG_T *cfg)
 
     if(res)
     {
-        TRACE(2,"[%s] ERROR: res = %d", __func__, res);
+        AUDIO_PROCESS_TRACE(2,"[%s] ERROR: res = %d", __func__, res);
     }
     else
     {
-        TRACE(1,"[%s] Store audio cfg into audio section!!!", __func__); 
+        AUDIO_PROCESS_TRACE(1,"[%s] Store audio cfg into audio section!!!", __func__); 
     }
 
     return res;
@@ -148,11 +148,11 @@ void *load_audio_cfg_from_audio_section(enum AUDIO_PROCESS_TYPE_T type, uint8_t 
 #if defined(TOTA_EQ_TUNING)
     if((type == AUDIO_PROCESS_TYPE_IIR_EQ) && (index >= TOOL_SUPPORT_MAX_IIR_EQ_BAND_NUM))
     {
-        TRACE(3,"[%s] ERROR: type %d has not index %d", __func__, type, index);
+        AUDIO_PROCESS_TRACE(3,"[%s] ERROR: type %d has not index %d", __func__, type, index);
     }
     if((type == AUDIO_PROCESS_TYPE_HFP_CFG) && (index >= SCO_CODEC_NUM))
     {
-        TRACE(3,"[%s] ERROR: type %d has not index %d", __func__, type, index);
+        AUDIO_PROCESS_TRACE(3,"[%s] ERROR: type %d has not index %d", __func__, type, index);
     }
 #endif
 
@@ -161,14 +161,14 @@ void *load_audio_cfg_from_audio_section(enum AUDIO_PROCESS_TYPE_T type, uint8_t 
                                 sizeof(AUDIO_SECTION_AUDIO_CFG_T));   
     if(res)
     {
-        TRACE(2,"[%s] ERROR: res = %d", __func__, res);
+        AUDIO_PROCESS_TRACE(2,"[%s] ERROR: res = %d", __func__, res);
         res_ptr = NULL;          
     }
     else 
     {
         if (type == AUDIO_PROCESS_TYPE_IIR_EQ)
         {
-            TRACE(1,"[%s] Load iir_eq from audio section!!!", __func__);
+            AUDIO_PROCESS_TRACE(1,"[%s] Load iir_eq from audio section!!!", __func__);
 #if defined(TOTA_EQ_TUNING)
             res_ptr = (void *)&audio_section_audio_cfg.cfg.iir_eq[index];
 #else
@@ -177,24 +177,24 @@ void *load_audio_cfg_from_audio_section(enum AUDIO_PROCESS_TYPE_T type, uint8_t 
         }
         else if (type == AUDIO_PROCESS_TYPE_DRC)
         {
-            TRACE(1,"[%s] Load drc from audio section!!!", __func__);
+            AUDIO_PROCESS_TRACE(1,"[%s] Load drc from audio section!!!", __func__);
             res_ptr = (void *)&audio_section_audio_cfg.cfg.drc;
         }
         else if (type == AUDIO_PROCESS_TYPE_LIMITER)
         {
-            TRACE(1,"[%s] Load limiter from audio section!!!", __func__);
+            AUDIO_PROCESS_TRACE(1,"[%s] Load limiter from audio section!!!", __func__);
             res_ptr = (void *)&audio_section_audio_cfg.cfg.limiter;
         }
 #if defined(TOTA_EQ_TUNING)
         else if(type == AUDIO_PROCESS_TYPE_HFP_CFG)
         {
-            TRACE(1,"[%s] Load hfp from audio section!!!", __func__);
+            AUDIO_PROCESS_TRACE(1,"[%s] Load hfp from audio section!!!", __func__);
             res_ptr = (void *)&audio_section_audio_cfg.hfp_cfg.EqConfigList[index];
         }
 #endif
         else 
         {
-            TRACE(2,"[%s] ERROR: Invalid type(%d)", __func__, type);
+            AUDIO_PROCESS_TRACE(2,"[%s] ERROR: Invalid type(%d)", __func__, type);
             res_ptr = NULL;
         }
     }
@@ -217,7 +217,7 @@ void *audio_cfg_get_default_audio_section(void)
     memset((uint8_t*)&audio_section_audio_cfg, 0x0, sizeof(AUDIO_SECTION_AUDIO_CFG_T));
 
 #if defined(__HW_DAC_IIR_EQ_PROCESS__)
-    TRACE(1, "%s, HW_DAC_IIR_EQ", __func__);
+    AUDIO_PROCESS_TRACE(1, "%s, HW_DAC_IIR_EQ", __func__);
     default_eq_num = EQ_HW_DAC_IIR_LIST_NUM > 10 ? 10 : EQ_HW_DAC_IIR_LIST_NUM;
     for(uint8_t i = 0; i < default_eq_num; i++)
     {
@@ -226,7 +226,7 @@ void *audio_cfg_get_default_audio_section(void)
 #endif
 
 #if defined(__HW_IIR_EQ_PROCESS__)
-    TRACE(1, "%s, HW_IIR_EQ", __func__);
+    AUDIO_PROCESS_TRACE(1, "%s, HW_IIR_EQ", __func__);
     default_eq_num = EQ_HW_IIR_LIST_NUM > 10 ? 10 : EQ_HW_IIR_LIST_NUM;
     for(uint8_t i = 0; i < default_eq_num; i++)
     {
@@ -235,7 +235,7 @@ void *audio_cfg_get_default_audio_section(void)
 #endif
 
 #if defined(__SW_IIR_EQ_PROCESS__)
-    TRACE(1, "%s, SW_IIR_EQ", __func__);
+    AUDIO_PROCESS_TRACE(1, "%s, SW_IIR_EQ", __func__);
     default_eq_num = EQ_SW_IIR_LIST_NUM > 10 ? 10 : EQ_SW_IIR_LIST_NUM;
     for(uint8_t i = 0; i < default_eq_num; i++)
     {
@@ -243,7 +243,7 @@ void *audio_cfg_get_default_audio_section(void)
     }
 #endif
 
-    TRACE(3,"iir_eq[0],gain0=.2%f,gain1=.2%f,num=%d",(double)audio_section_audio_cfg.cfg.iir_eq[0].gain0,
+    AUDIO_PROCESS_TRACE(3,"iir_eq[0],gain0=.2%f,gain1=.2%f,num=%d",(double)audio_section_audio_cfg.cfg.iir_eq[0].gain0,
             (double)audio_section_audio_cfg.cfg.iir_eq[0].gain1, audio_section_audio_cfg.cfg.iir_eq[0].num);
     
 #ifdef __AUDIO_DRC__
@@ -253,9 +253,9 @@ void *audio_cfg_get_default_audio_section(void)
     memcpy((uint8_t*)&audio_section_audio_cfg.cfg.limiter, (uint8_t*)&audio_limiter_cfg, sizeof(LimiterConfig));
 #endif
 
-    // TRACE(3, "drc,knee=%d, band_num=%d, look_ahead_time=%d", audio_section_audio_cfg.cfg.drc.knee,
+    // AUDIO_PROCESS_TRACE(3, "drc,knee=%d, band_num=%d, look_ahead_time=%d", audio_section_audio_cfg.cfg.drc.knee,
     //             audio_section_audio_cfg.cfg.drc.band_num,audio_section_audio_cfg.cfg.drc.look_ahead_time);
-    // TRACE(3, "limiter,knee=%d, threshold=%d, release_time=%d", audio_section_audio_cfg.cfg.limiter.knee,
+    // AUDIO_PROCESS_TRACE(3, "limiter,knee=%d, threshold=%d, release_time=%d", audio_section_audio_cfg.cfg.limiter.knee,
     //         audio_section_audio_cfg.cfg.limiter.threshold, audio_section_audio_cfg.cfg.limiter.release_time);
 
 
@@ -263,7 +263,7 @@ void *audio_cfg_get_default_audio_section(void)
     memcpy((uint8_t*)&audio_section_audio_cfg.hfp_cfg.EqConfigList[0][0], (uint8_t*)&speech_cfg_default.rx_eq, sizeof(EqConfig));
 #endif
 
-    TRACE(2, "Eqconfig, bypass=%d,num=%d",audio_section_audio_cfg.hfp_cfg.EqConfigList[0][0].bypass,
+    AUDIO_PROCESS_TRACE(2, "Eqconfig, bypass=%d,num=%d",audio_section_audio_cfg.hfp_cfg.EqConfigList[0][0].bypass,
             audio_section_audio_cfg.hfp_cfg.EqConfigList[0][0].num);
 
     audio_section_audio_cfg.head.magic = MAGIC_NUMBER;

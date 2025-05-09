@@ -46,7 +46,7 @@ static int ble_tps_server_callback(gatt_svc_t *svc, gatt_server_event_t event, g
             if (p->character == g_txp_level_character) // -100 ~ 20 dBm
             {
                 uint8_t txPower = 6;
-                gatts_write_read_rsp_data(p->ctx, &txPower, sizeof(uint8_t));
+                gatts_send_read_rsp(p->conn->connhdl, p->token, 0, &txPower, sizeof(uint8_t));
             }
             else
             {

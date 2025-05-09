@@ -110,7 +110,7 @@ extern "C" caddr_t _sbrk(int incr)
         return (caddr_t)-1;
     }
 
-    TRACE(5, "_sbrk: start=%p end=%p cur=%p incr=0x%02x remain 0x%x",
+    CMSIS_TRACE(5, "_sbrk: start=%p end=%p cur=%p incr=0x%02x remain 0x%x",
             (unsigned char*)&__end__, (unsigned char*)&__HeapLimit, heap, incr, (unsigned char*)&__HeapLimit - heap);
 
     heap = new_heap;

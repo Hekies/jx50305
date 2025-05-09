@@ -29,7 +29,6 @@
 #include "bt_sys_config.h"
 
 #include "debug_cfg.h"
-#include "besbt_cfg.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -536,11 +535,12 @@ struct single_link_head_t {
 
 #define colist_single_link_iterate_trace(tag, pos, list) \
     for (uintptr_t __link__node_next_item = ((pos = (list)->head.next), (uintptr_t)(pos->next)), __list__node__iter__cnt = 0; \
-         (pos != &((list)->head)) ? (TRACE(0, tag " slink_list: %d %d %p ca=%x %d", (list)->size, __list__node__iter__cnt+1, pos, CO_LR_ADDRESS, __LINE__), true) : (false); \
+         (pos != &((list)->head)) ? (DEBUG_INFO(0, tag " slink_list: %d %d %p ca=%x %d", (list)->size, __list__node__iter__cnt+1, pos, CO_LR_ADDRESS, __LINE__), true) : (false); \
          (pos = (struct single_link_node_t *)__link__node_next_item), \
          (__link__node_next_item = (uintptr_t)(pos->next)), ITER_CHK(__list__node__iter__cnt))
 
 void colist_single_link_push_head(struct single_link_node_t *new_node, struct single_link_head_t *list);
+void colist_single_link_check_push_tail(struct single_link_node_t *new_node, struct single_link_head_t *head, bool check_exist);
 void colist_single_link_push_tail(struct single_link_node_t *new_node, struct single_link_head_t *list);
 void colist_single_link_push_after(struct single_link_node_t *new_node, struct single_link_node_t *exist_node, struct single_link_head_t *list);
 void colist_single_link_delete_entry(struct single_link_head_t *list, struct single_link_node_t *entry);
@@ -686,7 +686,7 @@ typedef enum {
 } AUD_ID_ENUM;
 
 const char *aud_id2str(uint16_t aud_id);
-
+ 
 /**
  * BLE Debug
  */
@@ -731,15 +731,15 @@ const char *DebugMask2Prefix(uint8_t mask);
     {                                                        \
         const char *prefix = NULL;                           \
         prefix             = DebugMask2Prefix(mask);         \
-        TRACE(1, DEBUG_PREFIX_FORMAT, prefix, __FUNCTION__); \
-        TRACE(1, str, ##__VA_ARGS__);                        \
+        DEBUG_INFO(1, DEBUG_PREFIX_FORMAT, prefix, __FUNCTION__); \
+        DEBUG_INFO(1, str, ##__VA_ARGS__);                        \
     } while (0)
 
 #if DEBUG_BLE_HCI_DBG
 #define BLE_HCI_DBG(str,...)     DebugOut(HCI_OUT, str, ##__VA_ARGS__)
 #define BLE_HCI_ERR(str,...)     DebugOut(HCI_ERROR, str, ##__VA_ARGS__)
-#define BLE_HCI_FUNC_ENTER()     TRACE(LOG_BLE_TAG"%s line: %d +++\n", __FUNCTION__, __LINE__)
-#define BLE_HCI_FUNC_LEAVE()     TRACE(LOG_BLE_TAG"%s line: %d ---\n", __FUNCTION__, __LINE__)
+#define BLE_HCI_FUNC_ENTER()     DEBUG_INFO(LOG_BLE_TAG"%s line: %d +++\n", __FUNCTION__, __LINE__)
+#define BLE_HCI_FUNC_LEAVE()     DEBUG_INFO(LOG_BLE_TAG"%s line: %d ---\n", __FUNCTION__, __LINE__)
 #else
 #define BLE_HCI_DBG(str,...)
 #define BLE_HCI_ERR(str,...)     DebugOut(HCI_ERROR, str, ##__VA_ARGS__)
@@ -750,8 +750,8 @@ const char *DebugMask2Prefix(uint8_t mask);
 #if DEBUG_BLE_GAP_DBG
 #define BLE_GAP_DBG(str,...)     DebugOut(GAP_OUT, str, ##__VA_ARGS__)
 #define BLE_GAP_ERR(str,...)     DebugOut(GAP_ERROR, str, ##__VA_ARGS__)
-#define BLE_GAP_FUNC_ENTER()     TRACE(LOG_GAP_TAG"%s line: %d +++\n", __FUNCTION__, __LINE__)
-#define BLE_GAP_FUNC_LEAVE()     TRACE(LOG_GAP_TAG"%s line: %d ---\n", __FUNCTION__, __LINE__)
+#define BLE_GAP_FUNC_ENTER()     DEBUG_INFO(LOG_GAP_TAG"%s line: %d +++\n", __FUNCTION__, __LINE__)
+#define BLE_GAP_FUNC_LEAVE()     DEBUG_INFO(LOG_GAP_TAG"%s line: %d ---\n", __FUNCTION__, __LINE__)
 #else
 #define BLE_GAP_DBG(str,...)
 #define BLE_GAP_ERR(str,...)     DebugOut(GAP_ERROR, str, ##__VA_ARGS__)
@@ -762,8 +762,8 @@ const char *DebugMask2Prefix(uint8_t mask);
 #if DEBUG_BLE_GATT_DBG
 #define BLE_GATT_DBG(str,...)    DebugOut(GATT_OUT, str, ##__VA_ARGS__)
 #define BLE_GATT_ERR(str,...)    DebugOut(GATT_ERROR, str, ##__VA_ARGS__)
-#define BLE_GATT_FUNC_ENTER()    TRACE(LOG_GATT_TAG"%s line: %d +++\n", __FUNCTION__, __LINE__)
-#define BLE_GATT_FUNC_LEAVE()    TRACE(LOG_GATT_TAG"%s line: %d ---\n", __FUNCTION__, __LINE__)
+#define BLE_GATT_FUNC_ENTER()    DEBUG_INFO(LOG_GATT_TAG"%s line: %d +++\n", __FUNCTION__, __LINE__)
+#define BLE_GATT_FUNC_LEAVE()    DEBUG_INFO(LOG_GATT_TAG"%s line: %d ---\n", __FUNCTION__, __LINE__)
 #else
 #define BLE_GATT_DBG(str,...)
 #define BLE_GATT_ERR(str,...)    DebugOut(GATT_ERROR, str, ##__VA_ARGS__)
@@ -774,8 +774,8 @@ const char *DebugMask2Prefix(uint8_t mask);
 #if DEBUG_BLE_ATT_DBG
 #define BLE_ATT_DBG(str,...)     DebugOut(ATT_OUT, str, ##__VA_ARGS__)
 #define BLE_ATT_ERR(str,...)     DebugOut(ATT_ERROR, str, ##__VA_ARGS__)
-#define BLE_ATT_FUNC_ENTER()     TRACE(LOG_ATT_TAG"%s line: %d +++\n", __FUNCTION__, __LINE__)
-#define BLE_ATT_FUNC_LEAVE()     TRACE(LOG_ATT_TAG"%s line: %d ---\n", __FUNCTION__, __LINE__)
+#define BLE_ATT_FUNC_ENTER()     DEBUG_INFO(LOG_ATT_TAG"%s line: %d +++\n", __FUNCTION__, __LINE__)
+#define BLE_ATT_FUNC_LEAVE()     DEBUG_INFO(LOG_ATT_TAG"%s line: %d ---\n", __FUNCTION__, __LINE__)
 #else
 #define BLE_ATT_DBG(str,...)
 #define BLE_ATT_ERR(str,...)     DebugOut(ATT_ERROR, str, ##__VA_ARGS__)
@@ -786,8 +786,8 @@ const char *DebugMask2Prefix(uint8_t mask);
 #if DEBUG_BLE_L2C_DBG
 #define BLE_L2C_DBG(str,...)     DebugOut(L2C_OUT, str, ##__VA_ARGS__)
 #define BLE_L2C_ERR(str,...)     DebugOut(L2C_ERROR, str, ##__VA_ARGS__)
-#define BLE_L2C_FUNC_ENTER()     TRACE(LOG_L2C_TAG"%s line: %d +++\n", __FUNCTION__, __LINE__)
-#define BLE_L2C_FUNC_LEAVE()     TRACE(LOG_L2C_TAG"%s line: %d ---\n", __FUNCTION__, __LINE__)
+#define BLE_L2C_FUNC_ENTER()     DEBUG_INFO(LOG_L2C_TAG"%s line: %d +++\n", __FUNCTION__, __LINE__)
+#define BLE_L2C_FUNC_LEAVE()     DEBUG_INFO(LOG_L2C_TAG"%s line: %d ---\n", __FUNCTION__, __LINE__)
 #else
 #define BLE_L2C_DBG(str,...)
 #define BLE_L2C_ERR(str,...)     DebugOut(L2C_ERROR, str, ##__VA_ARGS__)
@@ -798,8 +798,8 @@ const char *DebugMask2Prefix(uint8_t mask);
 #if DEBUG_BLE_SMP_DBG
 #define BLE_SMP_DBG(str,...)     DebugOut(SMP_OUT, str, ##__VA_ARGS__)
 #define BLE_SMP_ERR(str,...)     DebugOut(SMP_ERROR, str, ##__VA_ARGS__)
-#define BLE_SMP_FUNC_ENTER()     TRACE(LOG_SMP_TAG"%s line: %d +++\n", __FUNCTION__, __LINE__)
-#define BLE_SMP_FUNC_LEAVE()     TRACE(LOG_SMP_TAG"%s line: %d ---\n", __FUNCTION__, __LINE__)
+#define BLE_SMP_FUNC_ENTER()     DEBUG_INFO(LOG_SMP_TAG"%s line: %d +++\n", __FUNCTION__, __LINE__)
+#define BLE_SMP_FUNC_LEAVE()     DEBUG_INFO(LOG_SMP_TAG"%s line: %d ---\n", __FUNCTION__, __LINE__)
 #else
 #define BLE_SMP_DBG(str,...) 
 #define BLE_SMP_ERR(str,...)     DebugOut(SMP_ERROR, str, ##__VA_ARGS__)
@@ -810,8 +810,8 @@ const char *DebugMask2Prefix(uint8_t mask);
 #if DEBUG_BLE_APP_DBG
 #define BLE_APP_DBG(str,...)     DebugOut(APP_OUT, str, ##__VA_ARGS__)
 #define BLE_APP_ERR(str,...)     DebugOut(APP_ERROR, str, ##__VA_ARGS__)
-#define BLE_APP_FUNC_ENTER()     TRACE(LOG_APP_TAG"%s line: %d +++\n", __FUNCTION__, __LINE__)
-#define BLE_APP_FUNC_LEAVE()     TRACE(LOG_APP_TAG"%s line: %d ---\n", __FUNCTION__, __LINE__)
+#define BLE_APP_FUNC_ENTER()     DEBUG_INFO(LOG_APP_TAG"%s line: %d +++\n", __FUNCTION__, __LINE__)
+#define BLE_APP_FUNC_LEAVE()     DEBUG_INFO(LOG_APP_TAG"%s line: %d ---\n", __FUNCTION__, __LINE__)
 #else
 #define BLE_APP_DBG(str,...)
 #define BLE_APP_ERR(str,...)     DebugOut(APP_ERROR, str, ##__VA_ARGS__)
@@ -822,8 +822,8 @@ const char *DebugMask2Prefix(uint8_t mask);
 #if DEBUG_BLE_PRF_DBG
 #define BLE_PRF_HP_DBG(str,...)  DebugOut(PRF_HT_OUT, str, ##__VA_ARGS__)
 #define BLE_PRF_HP_ERR(str,...)  DebugOut(PRF_HT_ERROR, str, ##__VA_ARGS__)
-#define BLE_PRF_HP_FUNC_ENTER()  TRACE(LOG_HTP_TAG"%s line: %d +++\n", __FUNCTION__, __LINE__)
-#define BLE_PRF_HP_FUNC_LEAVE()  TRACE(LOG_HTP_TAG"%s line: %d ---\n", __FUNCTION__, __LINE__)
+#define BLE_PRF_HP_FUNC_ENTER()  DEBUG_INFO(LOG_HTP_TAG"%s line: %d +++\n", __FUNCTION__, __LINE__)
+#define BLE_PRF_HP_FUNC_LEAVE()  DEBUG_INFO(LOG_HTP_TAG"%s line: %d ---\n", __FUNCTION__, __LINE__)
 #else
 #define BLE_PRF_HP_DBG(str,...)
 #define BLE_PRF_HP_ERR(str,...)  DebugOut(PRF_HT_ERROR, str, ##__VA_ARGS__)
@@ -834,8 +834,8 @@ const char *DebugMask2Prefix(uint8_t mask);
 #if DEBUG_BLE_BLE_DBG
 #define BLE_DBG(str,...)         DebugOut(BLE_OUT, str, ##__VA_ARGS__)
 #define BLE_ERR(str,...)         DebugOut(BLE_ERROR, str, ##__VA_ARGS__)
-#define BLE_FUNC_ENTER()         TRACE(LOG_BLE_TAG"%s line: %d +++\n", __FUNCTION__, __LINE__)
-#define BLE_FUNC_LEAVE()         TRACE(LOG_BLE_TAG"%s line: %d ---\n", __FUNCTION__, __LINE__)
+#define BLE_FUNC_ENTER()         DEBUG_INFO(LOG_BLE_TAG"%s line: %d +++\n", __FUNCTION__, __LINE__)
+#define BLE_FUNC_LEAVE()         DEBUG_INFO(LOG_BLE_TAG"%s line: %d ---\n", __FUNCTION__, __LINE__)
 #define BLE_DUMP8(x,y,z)         DUMP8(x,y,z)
 #else
 #define BLE_DBG(str,...)
@@ -919,11 +919,11 @@ typedef uint8_t btif_error_code_t;
 #define BTIF_LINK_KEY_SIZE  16
 
 typedef struct {
-    uint8_t addr[6];
+    uint8_t addr[BTIF_BD_ADDR_SIZE];
 } __attribute__((packed)) bd_addr_t;
 
 struct bdaddr_t {
-    uint8_t address[6];
+    uint8_t address[BTIF_BD_ADDR_SIZE];
 }__attribute__ ((packed));
 
 typedef struct bdaddr_t bt_bdaddr_t;
@@ -937,7 +937,7 @@ typedef enum {
 
 typedef struct ble_bdaddr_t
 {
-    uint8_t addr[6];
+    uint8_t addr[BTIF_BD_ADDR_SIZE];
     uint8_t addr_type;
 } __attribute__ ((packed)) ble_bdaddr_t;
 
@@ -991,16 +991,8 @@ enum BT_DEVICE_ID_T {
 #define BT_SOURCE_DEVICE_NUM 0
 #endif
 
-#define BT_SOURCE_DEVICE_ID_BASE 0x10
 
 #define BT_INVALID_CONN_HANDLE 0xFFFF
-
-enum BT_SOURCE_DEVICE_ID_T {
-    BT_SOURCE_DEVICE_ID_1 = BT_SOURCE_DEVICE_ID_BASE,
-    BT_SOURCE_DEVICE_ID_2 = BT_SOURCE_DEVICE_ID_BASE + 1,
-    BT_SOURCE_DEVICE_ID_N = BT_SOURCE_DEVICE_ID_BASE + BT_SOURCE_DEVICE_NUM,
-    BT_SOURCE_DEVICE_INVALID_ID = 0xff,
-};
 
 #define GAP_LE_CONN_ID_PREFIX 0x8000
 #define GAP_LE_CONN_ID_1 (GAP_LE_CONN_ID_PREFIX|BLE_DEVICE_ID_1)
@@ -1012,11 +1004,15 @@ enum BT_SOURCE_DEVICE_ID_T {
 #define GAP_BT_CONN_ID_2 (GAP_BT_CONN_ID_PREFIX|BT_DEVICE_ID_2)
 #define GAP_BT_CONN_ID_3 (GAP_BT_CONN_ID_PREFIX|BT_DEVICE_ID_3)
 
+#ifndef BTM_MAX_LINK_NUMS
+#define BTM_MAX_LINK_NUMS      3
+#endif
+
 #ifndef BT_ACL_MAX_LINK_NUMS
 #if defined(IBRT_UI) || defined(BT_MULTI_SOURCE)
-#define BT_ACL_MAX_LINK_NUMS   0x03
+#define BT_ACL_MAX_LINK_NUMS   (BTM_MAX_LINK_NUMS)
 #else
-#define BT_ACL_MAX_LINK_NUMS   0x02
+#define BT_ACL_MAX_LINK_NUMS   (BTM_MAX_LINK_NUMS - 1)
 #endif
 #endif
 
@@ -1142,8 +1138,7 @@ const char *co_log_module_str(void);
  */
 
 #if DBG_DEBUG_PRINT_ENABLE == 1
-
-#define DEBUGPRINT2(num,...) TRACE(num,__VA_ARGS__)
+#define DEBUGPRINT2(num,...) TR_INFO(num,__VA_ARGS__)
 #define CO_DEBUG_PRINTF(num,...) do { DEBUGPRINT2(num,__VA_ARGS__); } while(0);
 
 #if (BT_DBG_CONCAT(MOUDLE, _LEVEL) >= DBG_ERROR_LEVEL)
@@ -1300,10 +1295,8 @@ void _debug_print_dump_data(char *mem, int mem_size);
 #else
 #define DEBUG_DUMP_DATA(...)
 #endif
-
-#define DEBUG_RAW(...) DEBUG_PRINT(__VA_ARGS__)
-#define DEBUG_IMM(...) TRACE_IMM(__VA_ARGS__)
-
+#define DEBUG_RAW(attr, str, ...)               TR_INFO(attr, str, ##__VA_ARGS__)
+#define DEBUG_IMM(attr, str, ...)           TR_INFO((attr) | TR_ATTR_IMM, str, ##__VA_ARGS__)
 #else
 
 #define DEBUG_ERROR(...)
@@ -1338,6 +1331,10 @@ void _debug_print_dump_data(char *mem, int mem_size);
 #define CO_LOG_INFO_S_1(status, tag, a)
 #define CO_LOG_INFO_S_2(status, tag, a, b)
 #define CO_LOG_INFO_S_3(status, tag, a, b, c)
+#define CO_LOG_INFO_WITH_STR_0(status, s)
+#define CO_LOG_INFO_WITH_STR_1(status, s, a)
+#define CO_LOG_INFO_WITH_STR_2(status, s, a, b)
+#define CO_LOG_INFO_WITH_STR_3(status, s, a, b, c)
 
 #define DEBUG_VERBOSE(...)
 #define CO_LOG_VBS_0(status)
@@ -1352,8 +1349,8 @@ void _debug_print_dump_data(char *mem, int mem_size);
 
 #define DEBUG_ASSERT(expr)
 #define DEBUG_DUMP_DATA(...)
-#define DEBUG_RAW(...)
-#define DEBUG_IMM(...)
+#define DEBUG_RAW(attr, str, ...)
+#define DEBUG_IMM(attr, str, ...)
 #endif /* DBG_DEBUG_PRINT_ENABLE */
 
 bool co_uuid_is_equal_le(const uint8_t *uuid_a_le, uint16_t a, const uint8_t *uuid_b_le, uint16_t b);
@@ -1378,13 +1375,6 @@ typedef struct
     const char* string;
     void (*cmd_function)(const char* param, uint32_t param_len);
 } app_bt_cmd_handle_t;
-
-enum APP_BT_REQ_T {
-    APP_BT_REQ_ACCESS_MODE_SET,
-    APP_BT_REQ_AUTO_TEST,
-    APP_BT_DO_FUNCTION,
-    APP_BT_REQ_NUM
-};
 
 enum BT_ACL_CONN_TYPE
 {
@@ -1477,7 +1467,6 @@ typedef void (*bt_acl_conn_state_change_cb_t)(uint8_t type,bt_bdaddr_t* addr, ui
 typedef void (*bt_pair_state_change_cb_t)(bt_bdaddr_t* addr, uint32_t para);
 typedef void (*btif_hci_vendor_event_callback_func)(uint8_t* pbuf, uint32_t length);
 typedef uint8_t (*btif_hci_sync_airmode_check_ind_func)(uint8_t status, bt_bdaddr_t *bdaddr);
-typedef bt_iocap_requirement_t *(*bt_iocap_request_callback_func)(uint8_t device_id, uint16_t connhdl, const bt_bdaddr_t *remote, const bt_iocap_requirement_t *remote_initiate);
 
 struct bt_defer_param_t {
     bool is_fixed_param;

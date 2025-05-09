@@ -86,7 +86,7 @@ static uint8_t leak_detect_status = 0;
 #endif
 static int32_t _voice_assist_custom_leak_detect_callback(void *buf, uint32_t len, void *other)
 {
-    // TRACE(0, "[%s] len = %d", __func__, len);
+    // VOICE_ASSIST_TRACE(0, "[%s] len = %d", __func__, len);
     static float fb_energy_l[Average];
     static float fb_energy_s[Summary];
     float energy_monitor = 0.0; 
@@ -97,14 +97,14 @@ static int32_t _voice_assist_custom_leak_detect_callback(void *buf, uint32_t len
     float res = res_lst[0];
     uint32_t standalone_wd_working_status = (int)res_lst[1];
     // int assist_standalone_wd_total_cnt = (int)res_lst[2];
-    // TRACE(2,"!!!!!!!!!!!!!!!!!!!!!!!!!!!! %d ",(int)(100000* res));
+    // VOICE_ASSIST_TRACE(2,"!!!!!!!!!!!!!!!!!!!!!!!!!!!! %d ",(int)(100000* res));
     if(standalone_wd_working_status == CUSTOM_LEAK_DETECT_STATUS_UNKNOWN){
-        // TRACE(2,"[%s] get unknown status", __func__);
+        // VOICE_ASSIST_TRACE(2,"[%s] get unknown status", __func__);
     }
     if(standalone_wd_working_status == CUSTOM_LEAK_DETECT_STATUS_WAIT){
         return 0;
     }
-    // TRACE(2,"[%s] stop stream with status: %d %d",__func__,standalone_wd_working_status,cnt);
+    // VOICE_ASSIST_TRACE(2,"[%s] stop stream with status: %d %d",__func__,standalone_wd_working_status,cnt);
     if(standalone_wd_working_status != CUSTOM_LEAK_DETECT_STATUS_STOP)
     {
         cnt++;
@@ -119,7 +119,7 @@ static int32_t _voice_assist_custom_leak_detect_callback(void *buf, uint32_t len
             }
             
             energy_cnt++;
-            // TRACE(2, "energy_cnt = %d", energy_cnt);
+            // VOICE_ASSIST_TRACE(2, "energy_cnt = %d", energy_cnt);
             cnt = 0;
         }
 
@@ -129,7 +129,7 @@ static int32_t _voice_assist_custom_leak_detect_callback(void *buf, uint32_t len
                 energy_sum += fb_energy_l[i];
             energy_monitor = energy_sum/Average;
             fb_energy_s[summary_cnt] = energy_monitor;
-            TRACE(2, "[%s] leak detect test: [%d]time, fb_energy = %d", __func__, summary_cnt, (int)(fb_energy_s[summary_cnt]));
+            VOICE_ASSIST_TRACE(2, "[%s] leak detect test: [%d]time, fb_energy = %d", __func__, summary_cnt, (int)(fb_energy_s[summary_cnt]));
             summary_cnt++;
             if(summary_cnt >= Summary){
                 summary_cnt = Summary-1;
@@ -152,22 +152,22 @@ static int32_t _voice_assist_custom_leak_detect_callback(void *buf, uint32_t len
 #ifdef LEAK_DETECT_CALIB
             else if(leak_detect_flag == 1)
             {
-                TRACE(2, "[%s] ===============CALIB FINISHED==============="__func__);
-                TRACE(2, "[%s] fb_energy = %d, aec_ref = %d", __func__, (int)(energy_summary), (int)(10*aec_ref));
+                VOICE_ASSIST_TRACE(2, "[%s] ===============CALIB FINISHED==============="__func__);
+                VOICE_ASSIST_TRACE(2, "[%s] fb_energy = %d, aec_ref = %d", __func__, (int)(energy_summary), (int)(10*aec_ref));
             }
 #endif
             // else
             // {
-            //     TRACE(2, "[%s] unkonw status: %d", __func__, leak_detect_flag);
+            //     VOICE_ASSIST_TRACE(2, "[%s] unkonw status: %d", __func__, leak_detect_flag);
             // }
             stop_flag++;
             if(stop_flag == 1){
-                TRACE(2,"[%s] ======LEAK DETECT TEST FINISHED======",__func__);
-                TRACE(2,"[%s] fb_energy = %d, aec_ref = %d  monitor = %d", __func__, (int)(energy_summary), (int)(10*aec_ref),(int)(energy_monitor));
+                VOICE_ASSIST_TRACE(2,"[%s] ======LEAK DETECT TEST FINISHED======",__func__);
+                VOICE_ASSIST_TRACE(2,"[%s] fb_energy = %d, aec_ref = %d  monitor = %d", __func__, (int)(energy_summary), (int)(10*aec_ref),(int)(energy_monitor));
                 
                 if ((int)(energy_summary) >= BEEP10HZ_THRESHOLD) 
                 {
-                    TRACE(0,"NORMAL");
+                    VOICE_ASSIST_TRACE(0,"NORMAL");
 #ifdef CUSTOMER_APP_BOAT
                     leak_detect_status = 0x01;
                     app_tota_leak_detect_result();
@@ -175,14 +175,14 @@ static int32_t _voice_assist_custom_leak_detect_callback(void *buf, uint32_t len
                 }
                 else 
                 {
-                    TRACE(0,"LOOSE");
+                    VOICE_ASSIST_TRACE(0,"LOOSE");
 #ifdef CUSTOMER_APP_BOAT
                     leak_detect_status = 0x00;
                     app_tota_leak_detect_result();
 #endif
                 }
 
-                TRACE(2,"[%s] stop stream with status: %d",__func__,standalone_wd_working_status);
+                VOICE_ASSIST_TRACE(2,"[%s] stop stream with status: %d",__func__,standalone_wd_working_status);
                 app_voice_assist_custom_leak_detect_close();
             }
 

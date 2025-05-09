@@ -16,8 +16,8 @@ ccflags-y +=  \
     -Iplatform/drivers/capsensor/best1502p/ \
     -Iservices/capsensor/capsensor_algorithm/ \
     -Iconfig/sensor_hub/ \
-    -Iapps/common/ \
-    -Iapps/user/device/sensor/capsensor
+    -Iapps/common/
+
 ifeq ($(CAPSENSOR_SPP_SERVER), 1)
 ccflags-y += \
     -Iapps/app_spp
@@ -56,3 +56,7 @@ ifeq ($(CAPSENSOR_WEAR_USE_ONE_PAD),1)
 KBUILD_CFLAGS += -DCAPSENSOR_WEAR_USE_ONE_PAD
 endif
 
+ifeq ($(SDK_WITH_USER_PROGRAM),1)
+ccflags-y +=  \
+    -Iapps/user/device/sensor/capsensor
+endif

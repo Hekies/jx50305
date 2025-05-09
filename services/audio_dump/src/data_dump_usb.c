@@ -27,19 +27,19 @@ osThreadDef(usb_serial_thread, osPriorityAboveNormal, 1, USB_SERIAL_STACK_SIZE, 
 
 static void usb_serial_state_handler(enum USB_SERIAL_STATE_EVENT_T event)
 {
-    TRACE(1, "usb dev state change: %d", event);
+    AUDIO_DUMP_TRACE(1, "usb dev state change: %d", event);
 }
 
 static void usb_serial_break_handler(uint16_t ms)
 {
-    TRACE(0, "Detect break!");
+    AUDIO_DUMP_TRACE(0, "Detect break!");
 }
 
 #if defined(USB_SERIAL_ECHO_TEST)
 static void usb_serial_recv_timeout(void *param)
 {
     usb_serial_cancel_recv();
-    //TRACE("usb_serial_recv_timeout");
+    //AUDIO_DUMP_TRACE(0,"usb_serial_recv_timeout");
 }
 #endif
 
@@ -51,12 +51,12 @@ static const struct USB_SERIAL_CFG_T cdc_cfg = {
 
 void usb_serial_thread_init(void)
 {
-    TRACE(0, "usb_serial_thread_init");
+    AUDIO_DUMP_TRACE(0, "usb_serial_thread_init");
 
     pmu_usb_config(PMU_USB_CONFIG_TYPE_DEVICE);
 
     usb_serial_open(&cdc_cfg);
-    TRACE(1, "[0x%X] Open USB serial", hal_sys_timer_get());
+    AUDIO_DUMP_TRACE(1, "[0x%X] Open USB serial", hal_sys_timer_get());
 
     usb_serial_flush_recv_buffer();
     usb_serial_init_xfer();
@@ -103,15 +103,15 @@ void usb_serial_thread(void const *argument)
     ASSERT(timer, "Failed to alloc usb serial recv timer");
 #endif
 
-    TRACE(0, "usb_serial_thread");
+    AUDIO_DUMP_TRACE(0, "usb_serial_thread");
 
     // Check configuration status
     while (usb_serial_ready() == 0);
-    TRACE(0, "usb serial ready");
+    AUDIO_DUMP_TRACE(0, "usb serial ready");
 
     // Check terminal connection status
     while (usb_serial_connected() == 0);
-    TRACE(0, "usb serial connected");
+    AUDIO_DUMP_TRACE(0, "usb serial connected");
 
     while (1) {
 #if defined(USB_SERIAL_ECHO_TEST)
@@ -125,7 +125,7 @@ void usb_serial_thread(void const *argument)
 
             hwtimer_stop(timer);
             if (result != 0) {
-                //TRACE("usb_serial_recv result: %d", result);
+                //AUDIO_DUMP_TRACE(0,"usb_serial_recv result: %d", result);
                 // Probably timeout
                 usb_serial_init_xfer();
                 break;
@@ -135,16 +135,16 @@ void usb_serial_thread(void const *argument)
 
         if (i) {
             result = usb_serial_send(usb_serial_data, i);
-            DUMP16("%04x ", usb_serial_data, i / 2);
+            AUDIO_DUMP_DUMP16("%04x ", usb_serial_data, i / 2);
             if (result != 0) {
-                TRACE(1, "Failed to send to usb serial: ret=%d", result);
+                AUDIO_DUMP_TRACE(1, "Failed to send to usb serial: ret=%d", result);
             }
         }
 #else
         osEvent evt = osSignalWait(0x0, osWaitForever);
         uint32_t signals = evt.value.signals;
 
-        // TRACE(2, "[%s] signals = 0x%x", __FUNCTION__, signals);
+        // AUDIO_DUMP_TRACE(2, "[%s] signals = 0x%x", __FUNCTION__, signals);
 
         if (evt.status == osEventSignal) {
             if (signals & (1 << USB_AUDIO_DUMP_SIGNAL_READY)) {
@@ -174,7 +174,7 @@ void usb_serial_thread(void const *argument)
                 result = usb_serial_send(buf, len);
                 audio_dump_buffer_mutex_unlock();
                 if (result != 0) {
-                    TRACE(1, "Failed to send to usb serial: ret=%d", result);
+                    AUDIO_DUMP_TRACE(1, "Failed to send to usb serial: ret=%d", result);
                     usb_serial_init_xfer();
                 }
             }

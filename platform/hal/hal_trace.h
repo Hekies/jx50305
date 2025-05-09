@@ -161,22 +161,11 @@ extern "C" {
 #define REL_TRACE_FLUSH()                   REL_LOG_FLUSH()
 
 #define TRACE(attr, str, ...)               TR_INFO(attr, str, ##__VA_ARGS__)
-#define TRACE_IMM(attr, str, ...)           TR_INFO((attr) | TR_ATTR_IMM, str, ##__VA_ARGS__)
 #define TRACE_NOCRLF(attr, str, ...)        TR_INFO((attr) | TR_ATTR_NO_LF, str, ##__VA_ARGS__)
-#define TRACE_NOTS(attr, str, ...)          TR_INFO((attr) | TR_ATTR_NO_TS, str, ##__VA_ARGS__)
-#define TRACE_NOCRLF_NOTS(attr, str, ...)   TR_INFO((attr) | TR_ATTR_NO_LF | TR_ATTR_NO_TS, str, ##__VA_ARGS__)
-#define FUNC_ENTRY_TRACE()                  TR_INFO(1, "%s", __FUNCTION__)
-#define TRACE_OUTPUT(str, len)              NORM_LOG_RAW_OUTPUT(str, len)
-#define TRACE_OUTPUT_LINEFEED()             NORM_LOG_OUTPUT_LINEFEED()
-#define TRACE_FLUSH()                       NORM_LOG_FLUSH()
-#define TRACE_SEND()                        NORM_LOG_SEND()
-#ifdef BES_AUTOMATE_TEST
-#define AUTO_TEST_TRACE(attr, str, ...)     TR_INFO(attr, "_AT_" str, ##__VA_ARGS__)
-#else
-#define AUTO_TEST_TRACE(attr, str, ...)     TR_INFO(attr, str, ##__VA_ARGS__)
-#endif
 
-#define TRACE_DUMMY(attr, str, ...)         TR_DUMMY(attr, str, ##__VA_ARGS__)
+
+
+#define FUNC_ENTRY_TRACE()                  TR_INFO(1, "%s", __FUNCTION__)
 
 #if defined(__NuttX__)
 #include <syslog.h>
@@ -439,3 +428,5 @@ TRACE_FUNC_DECLARE(int hal_trace_rx_wakeup(void), return 0);
 #endif
 #endif
 #endif
+
+#include "hal_trace_level.h"

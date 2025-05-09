@@ -747,7 +747,7 @@ ErrorHandler:
 int imgA8_test_main_entry(int argc, const char * argv[])
 {
     vg_lite_error_t error;
-    GPU_REP("%s", __func__);
+    DRIVERS_TRACE(0,"%s", __func__);
 
     CHECK_ERROR(init_vg_lite());
 
@@ -762,6 +762,6 @@ int imgA8_test_main_entry(int argc, const char * argv[])
 
 ErrorHandler:
     cleanup();
-    GPU_REP("%s test pass", __func__);
+    DRIVERS_TRACE(0,"%s test pass", __func__);
     return 0;
 }

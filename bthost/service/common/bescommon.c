@@ -21,6 +21,7 @@
 #include "hal_trace.h"
 #include "hal_timer.h"
 #include "hal_location.h"
+#include "bluetooth_bt_api.h"
 #include "bluetooth_ble_api.h"
 #include "app_bt_media_manager.h"
 #include "apps.h"
@@ -34,7 +35,6 @@
 #include "bt_drv_interface.h"
 #include "bt_drv_reg_op.h"
 #include "bt_if.h"
-#include "besbt_cfg.h"
 #include "app_bt_cmd.h"
 #include "nvrecord_bt.h"
 #include "nvrecord_env.h"
@@ -58,14 +58,9 @@
 #if defined(IBRT)
 #include "app_tws_ibrt.h"
 #include "app_ibrt_internal.h"
-#include "app_tws_ibrt_cmd_sync_a2dp_status.h"
-#include "app_ibrt_a2dp.h"
-#include "app_tws_ctrl_thread.h"
 #include "app_ibrt_nvrecord.h"
-
+#include "bts_core_if.h"
 #ifdef IBRT_UI
-#include "app_tws_ibrt_conn_api.h"
-#include "app_custom_api.h"
 #include "app_audio_control.h"
 #endif
 #endif
@@ -104,87 +99,6 @@
 #ifdef IS_BLE_AUDIO_DEBUG_INFO_COLLECTOR_ENABLED
 #include "app_dbg_ble_audio_info.h"
 #endif
-
-/// FUNCTIONS DECLARATION
-static uint32_t bt_export_bes_cfg_get(int cfg)
-{
-    switch (cfg)
-    {
-        case BT_BES_CFG_VENDOR_CODEC_EN:
-            return besbt_cfg.vendor_codec_en;
-        case BT_BES_CFG_DONT_PLAY_MUTE_WHEN_A2DP_STUCK:
-            return besbt_cfg.dont_play_mute_when_a2dp_stuck;
-        case BT_BES_CFG_MARK_CODE_FOR_FUZZ_TEST:
-            return besbt_cfg.mark_some_code_for_fuzz_test;
-        case BT_BES_CFG_KEEP_ONLY_ONE_STREAM_CLOSE_CONNECTED_A2DP:
-#ifdef BLE_ONLY_ENABLED
-            return false;
-#else
-            return app_bt_manager.config.keep_only_one_stream_close_connected_a2dp;
-#endif
-        case BT_BES_CFG_BT_SINK_ENABLED:
-            return besbt_cfg.bt_sink_enable;
-        case BT_BES_CFG_PTS_TEST_DONT_ROLE_SWITCH:
-            return besbt_cfg.pts_test_dont_bt_role_switch;
-        default:
-            break;
-    }
-    return 0;
-}
-
-uint32_t bes_bt_me_bes_cfg_get(int cfg)
-{
-    return bt_export_bes_cfg_get(cfg);
-}
-
-bool bt_export_get_hci_trace_cfg(uint8_t cfg)
-{
-    switch (cfg)
-    {
-        case HCI_BUFFER_TRACE_ENABLE:
-            return besbt_cfg.hci_buff_trace_enable;
-        case HCI_BUFFER_TRACE_HIGH_ENABLE:
-            return besbt_cfg.hci_buffer_trace_high_enable;
-        case HCI_TRACE_ENABLE:
-            return besbt_cfg.hci_trace_enable;
-        case HCI_A2DP_STREAM_TRAC_ENABLE:
-            return besbt_cfg.hci_a2dp_stream_trace_enable;
-        case HCI_ACL_DATA_TRAC_ENABLE:
-            return besbt_cfg.hci_acl_packet_trace_enable;
-        case HCI_ISO_DATA_TRAC_ENABLE:
-            return besbt_cfg.hci_iso_packet_trace_enable;
-        default:
-            break;
-    }
-    return false;
-}
-
-void bt_export_reconfig_hci_trace(uint8_t cfg_type, bool enable)
-{
-    switch (cfg_type)
-    {
-        case HCI_BUFFER_TRACE_ENABLE:
-            besbt_cfg.hci_buff_trace_enable = enable;
-            break;
-        case HCI_BUFFER_TRACE_HIGH_ENABLE:
-            besbt_cfg.hci_buffer_trace_high_enable = enable;
-            break;
-        case HCI_TRACE_ENABLE:
-            besbt_cfg.hci_trace_enable = enable;
-            break;
-        case HCI_A2DP_STREAM_TRAC_ENABLE:
-            besbt_cfg.hci_a2dp_stream_trace_enable = enable;
-            break;
-        case HCI_ACL_DATA_TRAC_ENABLE:
-            besbt_cfg.hci_acl_packet_trace_enable = enable;
-            break;
-        case HCI_ISO_DATA_TRAC_ENABLE:
-            besbt_cfg.hci_iso_packet_trace_enable = enable;
-            break;
-        default:
-            break;
-    }
-}
 
 void bt_add_event_callback(bt_event_callback_t cb, uint32_t masks)
 {
@@ -259,53 +173,8 @@ void app_bt_print_buff_status(void)
     btif_hci_print_statistic();
 }
 
-
-//immediate send disconnect api only assert
-#ifdef BLE_HOST_SUPPORT
-static bool app_bt_fault_free_ble_conn(gap_conn_item_t *conn, void *priv)
-{
-    if (conn->conn_type == HCI_CONN_TYPE_LE_ACL)
-    {
-        btif_me_fault_free_link(conn->connhdl);
-    }
-    return true;
-}
-#endif
-
-void app_bt_host_fault_free_links(void)
-{
-    struct BT_DEVICE_T *curr_device = NULL;
-    uint8_t i = 0;
-    for (i = 0; i < BT_DEVICE_NUM; i += 1)
-    {
-        curr_device = app_bt_get_device(i);
-        if (curr_device->acl_is_connected)
-        {
-            btif_me_fault_free_link(curr_device->acl_conn_hdl);
-        }
-    }
-#if defined(BT_SOURCE)
-    struct BT_SOURCE_DEVICE_T *device = NULL;
-    for (i = BT_SOURCE_DEVICE_ID_1; i < BT_SOURCE_DEVICE_ID_N; i += 1)
-    {
-        device = app_bt_source_get_device(i);
-        if (device->base_device->acl_is_connected)
-        {
-            btif_me_fault_free_link(device->base_device->acl_conn_hdl);
-        }
-    }
-#endif
-
-#ifdef BLE_HOST_SUPPORT
-    gap_conn_foreach(app_bt_fault_free_ble_conn, NULL);
-#endif
-
-}
-
 void app_bt_host_fault_dump_trace(void)
 {
-    app_bt_host_fault_free_links();
-
     if (bt_defer_curr_func_0(app_bt_host_fault_dump_trace))
     {
         return;
@@ -417,7 +286,9 @@ bt_status_t bes_bt_me_write_access_mode(btif_accessible_mode_t mode,bool disable
 
 void bes_bt_me_send_bt_key(APP_KEY_STATUS *status)
 {
+#ifdef APP_KEY_ENABLE
     bt_key_send(status);
+#endif
 }
 
 void app_bt_volumeup(void)
@@ -667,8 +538,9 @@ void bt_key_handle_up_key(enum APP_KEY_EVENT_T event)
             if (app_bt_source_nv_snk_or_src_enabled())  {
                 //debug switch src mode
                 struct nvrecord_env_t *nvrecord_env=NULL;
+                bthost_cfg_t* bt_host_cfg = bt_host_get_cfg();
                 nv_record_env_get(&nvrecord_env);
-                if(app_bt_source_is_enabled())
+                if(bt_host_cfg->bt_source_enable)
                 {
                     nvrecord_env->src_snk_flag.src_snk_mode = 1;
                 }
@@ -783,17 +655,21 @@ void bt_key_handle(void)
         switch(bt_key.code)
         {
             case BTAPP_FUNC_KEY:
+            {
 #if defined(BT_SOURCE)
-                if(app_bt_source_is_enabled())
+                bthost_cfg_t* bt_host_cfg = bt_host_get_cfg();
+                if(bt_host_cfg->bt_source_enable)
                 {
+#ifdef APP_KEY_ENABLE
                     bt_key_handle_source_func_key((enum APP_KEY_EVENT_T)bt_key.event);
+#endif
                 }
                 else
 #endif
                 {
                     bt_key_handle_func_key((enum APP_KEY_EVENT_T)bt_key.event);
                 }
-                break;
+            } break;
             case BTAPP_VOLUME_UP_KEY:
                 bt_key_handle_up_key((enum APP_KEY_EVENT_T)bt_key.event);
                 break;
@@ -832,7 +708,7 @@ bool app_bt_update_tx_power_idx(uint16_t handle, int8_t tx_power_idx)
         return false;
     }
 
-    TRACE(1, "bt_core:update tx power idx=%d handle:%02x", tx_power_idx, handle);
+    DEBUG_INFO(1, "bt_core:update tx power idx=%d handle:%02x", tx_power_idx, handle);
     if (device_id == BT_DEVICE_TWS_ID) {
         app_bt_manager.tws_conn.tx_power_idx = tx_power_idx;
         return true;
@@ -1090,9 +966,6 @@ void app_start_fast_connectable_ble_adv(uint16_t advInterval)
 
 static int app_fast_ble_adv_timeout_timehandler(void const *param)
 {
-#ifdef SDK_WITH_USER_PROGRAM
-    TRACE(0, "BLE_ADV app_fast_ble_adv_timeout_timehandler");
-#endif
     bes_ble_gap_refresh_adv_state(BLE_ADVERTISING_INTERVAL);
     return 0;
 }
@@ -1127,7 +1000,7 @@ void bes_bt_me_set_findme_fadein_vol(uint8_t vol)
 
 extern void app_ble_custom_deinit(void);
 
-bt_status_t bt_host_init(void (*init_done_cb)())
+int bt_host_init(void (*init_done_cb)())
 {
     bes_bt_app_init();
     hci_set_rx_thread_priority(osPriorityHigh);
@@ -1140,9 +1013,11 @@ bt_status_t bt_host_init(void (*init_done_cb)())
     return BT_STS_SUCCESS;
 }
 
-bt_status_t bt_host_deinit()
+int bt_host_deinit()
 {
+#ifdef __IAG_BLE_INCLUDE__
     app_ble_custom_deinit();
+#endif
     bt_host_thread_deinit();
     return BT_STS_SUCCESS;
 }
@@ -1160,4 +1035,26 @@ void bes_bt_app_init(void)
 #ifndef BLE_ONLY_ENABLED
     app_bt_init();
 #endif
+}
+
+void bt_print_bdaddr(const uint8_t *bdaddr_array)
+{
+    DEBUG_INFO(0, "%02x:...:%02x:%02x", bdaddr_array[5], bdaddr_array[1], bdaddr_array[0]);
+}
+
+void bt_print_bdaddr_full(const uint8_t *bdaddr_array)
+{
+    DEBUG_INFO(0, "%02x:%02x:%02x:%02x:%02x:%02x", bdaddr_array[5], bdaddr_array[4], bdaddr_array[3], bdaddr_array[2], bdaddr_array[1], bdaddr_array[0]);
+}
+
+bool bt_is_allzero_bdaddr(const uint8_t *bdaddr_array)
+{
+    for (int index = 0; index < BTIF_BD_ADDR_SIZE; ++index)
+    {
+        if (bdaddr_array[index])
+        {
+            return false;
+        }
+    }
+    return true;
 }

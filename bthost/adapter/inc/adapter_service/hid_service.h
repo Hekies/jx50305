@@ -1,6 +1,6 @@
 /***************************************************************************
  *
- * Copyright 2015-2022 BES.
+ * Copyright 2015-2025 BES.
  * All rights reserved. All unpublished rights reserved.
  *
  * No part of this work may be used or reproduced in any form or by any
@@ -1188,56 +1188,6 @@ typedef struct {
     0xC0            /// END COLLECTION (Application)
 #endif
 
-#ifdef BT_HID_DEVICE
-
-/**
- * standard hid (device role) interface
- *
- */
-
-#define HID_CTRL_KEY_NULL       0x00
-#define HID_CTRL_KEY_POWER      0x01
-#define HID_CTRL_KEY_PLAY       0x02
-#define HID_CTRL_KEY_PAUSE      0x04
-#define HID_CTRL_KEY_STOP       0x08
-#define HID_CTRL_KEY_EJECT      0x10
-#define HID_CTRL_KEY_PLAY_PAUSE 0x20
-#define HID_CTRL_KEY_VOLUME_INC 0x40
-#define HID_CTRL_KEY_VOLUME_DEC 0x80
-
-#define HID_MOD_KEY_NULL    0x00
-#define HID_MOD_KEY_L_CTRL  0x01
-#define HID_MOD_KEY_L_SHIFT 0x02
-#define HID_MOD_KEY_L_ALT   0x04
-#define HID_MOD_KEY_L_WIN   0x08
-#define HID_MOD_KEY_R_CTRL  0x10
-#define HID_MOD_KEY_R_SHIFT 0x20
-#define HID_MOD_KEY_R_ALT   0x40
-#define HID_MOD_KEY_R_WIN   0x80
-
-#define HID_KEY_CODE_NULL   0x00
-#define HID_KEY_CODE_A      0x04
-#define HID_KEY_CODE_Z      0x1d
-#define HID_KEY_CODE_1      0x1e
-#define HID_KEY_CODE_9      0x26
-#define HID_KEY_CODE_0      0x27
-#define HID_KEY_CODE_ENTER  0x28
-#define HID_KEY_CODE_ESC    0x29
-#define HID_KEY_CODE_DEL    0x2a
-#define HID_KEY_CODE_TAB    0x2b
-#define HID_KEY_CODE_SPACE  0x2c
-#define HID_KEY_CODE_VOLUP  0x80
-#define HID_KEY_CODE_VOLDN  0x81
-
-#define HID_MOUSE_BUTTON_1 0x01
-#define HID_MOUSE_BUTTON_2 0x02
-#define HID_MOUSE_BUTTON_3 0x04
-
-#define HID_MOUSE_CTL_VOL_IND 0x01
-#define HID_MOUSE_CTL_VOL_DEC 0x02
-#define HID_MOUSE_CTL_BACK    0x04
-#define HID_MOUSE_CTL_HOME    0x08
-
 typedef struct {
     void *channel;
     uint8_t error_code;
@@ -1327,24 +1277,89 @@ typedef struct {
     const uint8_t *descriptor_list;
 } bt_hid_custom_descriptor_t;
 
+typedef int (*bt_hid_callback_t)(const bt_bdaddr_t *bd_addr, bt_hid_event_t event, bt_hid_callback_param_t param);
+
+/**
+ * standard hid (device role) interface
+ *
+ */
+
+#define HID_CTRL_KEY_NULL       0x00
+#define HID_CTRL_KEY_POWER      0x01
+#define HID_CTRL_KEY_PLAY       0x02
+#define HID_CTRL_KEY_PAUSE      0x04
+#define HID_CTRL_KEY_STOP       0x08
+#define HID_CTRL_KEY_EJECT      0x10
+#define HID_CTRL_KEY_PLAY_PAUSE 0x20
+#define HID_CTRL_KEY_VOLUME_INC 0x40
+#define HID_CTRL_KEY_VOLUME_DEC 0x80
+
+#define HID_MOD_KEY_NULL    0x00
+#define HID_MOD_KEY_L_CTRL  0x01
+#define HID_MOD_KEY_L_SHIFT 0x02
+#define HID_MOD_KEY_L_ALT   0x04
+#define HID_MOD_KEY_L_WIN   0x08
+#define HID_MOD_KEY_R_CTRL  0x10
+#define HID_MOD_KEY_R_SHIFT 0x20
+#define HID_MOD_KEY_R_ALT   0x40
+#define HID_MOD_KEY_R_WIN   0x80
+
+#define HID_KEY_CODE_NULL   0x00
+#define HID_KEY_CODE_A      0x04
+#define HID_KEY_CODE_Z      0x1d
+#define HID_KEY_CODE_1      0x1e
+#define HID_KEY_CODE_9      0x26
+#define HID_KEY_CODE_0      0x27
+#define HID_KEY_CODE_ENTER  0x28
+#define HID_KEY_CODE_ESC    0x29
+#define HID_KEY_CODE_DEL    0x2a
+#define HID_KEY_CODE_TAB    0x2b
+#define HID_KEY_CODE_SPACE  0x2c
+#define HID_KEY_CODE_VOLUP  0x80
+#define HID_KEY_CODE_VOLDN  0x81
+
+#define HID_MOUSE_BUTTON_1 0x01
+#define HID_MOUSE_BUTTON_2 0x02
+#define HID_MOUSE_BUTTON_3 0x04
+
+#define HID_MOUSE_CTL_VOL_IND 0x01
+#define HID_MOUSE_CTL_VOL_DEC 0x02
+#define HID_MOUSE_CTL_BACK    0x04
+#define HID_MOUSE_CTL_HOME    0x08
+
 #if BT_HID_EVENT_END != BT_EVENT_HID_END
 #error "bt_hid_event_t error define"
 #endif
 
-typedef int (*bt_hid_callback_t)(const bt_bdaddr_t *bd_addr, bt_hid_event_t event, bt_hid_callback_param_t param);
-
 bt_status_t bt_hid_init(bt_hid_callback_t callback);
-bt_status_t bt_hid_cleanup(void);
-bt_status_t bt_hid_connect(const bt_bdaddr_t *bd_addr);
-bt_status_t bt_hid_disconnect(const bt_bdaddr_t *bd_addr);
-bt_status_t bt_hid_virtual_cable_unplug(const bt_bdaddr_t *bd_addr);
-bt_status_t bt_hid_capture(const bt_bdaddr_t *bd_addr);
-bt_status_t bt_hid_send_sensor_report(const bt_bdaddr_t *bd_addr, const struct bt_hid_sensor_report_t *report);
-bt_status_t bt_hid_send_keyboard_report(const bt_bdaddr_t *remote, uint8_t modifier_key, uint8_t key_code);
-bt_status_t bt_hid_send_mouse_report(const bt_bdaddr_t *remote, int8_t x_pos, int8_t y_pos, uint8_t clk_buttons);
-bt_status_t bt_hid_send_mouse_control_report(const bt_bdaddr_t *remote, uint8_t ctl_buttons);
 
-#endif /* BT_HID_DEVICE */
+bt_status_t bt_hid_cleanup(void);
+
+#if defined(BT_HID_HOST)
+bt_status_t bt_hid_host_connect(const bt_bdaddr_t *bd_addr);
+
+bt_status_t bt_hid_host_disconnect(const bt_bdaddr_t *bd_addr);
+
+bt_status_t bt_hid_host_send_virtual_cable_unplug(const bt_bdaddr_t *bd_addr);
+#endif // BT_HID_HOST
+
+#if defined(BT_HID_DEVICE)
+bt_status_t bt_hid_device_connect(const bt_bdaddr_t *bd_addr);
+
+bt_status_t bt_hid_device_disconnect(const bt_bdaddr_t *bd_addr);
+
+bt_status_t bt_hid_device_send_sensor_report(const bt_bdaddr_t *bd_addr, const struct bt_hid_sensor_report_t *report);
+
+bt_status_t bt_hid_device_send_keyboard_report(const bt_bdaddr_t *remote, uint8_t modifier_key, uint8_t key_code);
+
+bt_status_t bt_hid_device_send_mouse_report(const bt_bdaddr_t *remote, int8_t x_pos, int8_t y_pos, uint8_t clk_buttons);
+
+bt_status_t bt_hid_device_send_mouse_control_report(const bt_bdaddr_t *remote, uint8_t ctl_buttons);
+
+bt_status_t bt_hid_device_send_capture(const bt_bdaddr_t *bd_addr);
+
+bt_status_t bt_hid_device_send_virtual_cable_unplug(const bt_bdaddr_t *bd_addr);
+#endif // BT_HID_DEVICE
 
 #ifdef __cplusplus
 }

@@ -74,14 +74,14 @@ typedef enum {
 } _impl_l2cap_psm_target_profile_t;
 
 typedef struct {
-    uint8_t ctkd_over_br_edr: 1;
+    uint8_t smp_over_br_edr: 1;
     uint8_t gatt_over_br_edr: 1;
     uint8_t eatt_over_br_edr: 1;
-    uint8_t stack_new_design: 1;
 } bt_l2cap_config_t;
 
-bt_l2cap_config_t bt_l2cap_get_config(void);
-void bt_l2cap_set_config(bt_l2cap_config_t *cfg);
+bt_l2cap_config_t l2cap_config_get(void);
+void l2cap_config_set(bt_l2cap_config_t *cfg);
+void l2cap_config_enable_smp_over_bredr(bool enable);
 
 typedef enum {
     BT_L2CAP_EVENT_OPENED = BT_EVENT_L2CAP_OPENED,

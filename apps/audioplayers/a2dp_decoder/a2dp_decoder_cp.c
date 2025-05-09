@@ -146,7 +146,7 @@ void *a2dp_cp_heap_malloc(uint32_t size)
     void *ptr = NULL;
 
 #ifdef A2DP_CP_HEAP_DEBUG
-    TRACE(0, "[%s] ptr=%p size=%u user=%p", __func__, ptr, size, __builtin_return_address(0));
+    AUDIOPLAYERS_TRACE(0, "[%s] ptr=%p size=%u user=%p", __func__, ptr, size, __builtin_return_address(0));
 #endif
 
     if (cp_heap) {
@@ -166,7 +166,7 @@ void *a2dp_cp_heap_cmalloc(uint32_t size)
     void *ptr = NULL;
 
 #ifdef A2DP_CP_HEAP_DEBUG
-    TRACE(0, "[%s] ptr=%p size=%u user=%p", __func__, ptr, size, __builtin_return_address(0));
+    AUDIOPLAYERS_TRACE(0, "[%s] ptr=%p size=%u user=%p", __func__, ptr, size, __builtin_return_address(0));
 #endif
 
     if (cp_heap) {
@@ -187,7 +187,7 @@ void *a2dp_cp_heap_realloc(void *rmem, uint32_t newsize)
     void *ptr = NULL;
 
 #ifdef A2DP_CP_HEAP_DEBUG
-    TRACE(0, "[%s] ptr=%p/%p size=%u user=%p", __func__, rmem, ptr, newsize, __builtin_return_address(0));
+    AUDIOPLAYERS_TRACE(0, "[%s] ptr=%p/%p size=%u user=%p", __func__, rmem, ptr, newsize, __builtin_return_address(0));
 #endif
 
     if (heap_ptr_in_heap(cp_heap, rmem)) {
@@ -204,7 +204,7 @@ SRAM_TEXT_LOC
 void a2dp_cp_heap_free(void *rmem)
 {
 #ifdef A2DP_CP_HEAP_DEBUG
-    TRACE(0, "[%s] ptr=%p user=%p", __func__, rmem, __builtin_return_address(0));
+    AUDIOPLAYERS_TRACE(0, "[%s] ptr=%p user=%p", __func__, rmem, __builtin_return_address(0));
 #endif
     if (heap_ptr_in_heap(cp_heap, rmem)) {
         heap_free(cp_heap, rmem);
@@ -285,7 +285,7 @@ static unsigned int cp_a2dp_main(uint8_t event)
 
 #ifdef A2DP_TRACE_CP_DEC_TIME
             etime = hal_fast_sys_timer_get();
-            TRACE_A2DP_DECODER_I("cp_decode: %5u us in %5u us", FAST_TICKS_TO_US(etime - stime), FAST_TICKS_TO_US(etime - cp_last_dec_time));
+            AUDIOPLAYERS_TRACE(0,"cp_decode: %5u us in %5u us", FAST_TICKS_TO_US(etime - stime), FAST_TICKS_TO_US(etime - cp_last_dec_time));
             cp_last_dec_time = etime;
 #endif
         } while (ret == 0);
@@ -294,7 +294,7 @@ static unsigned int cp_a2dp_main(uint8_t event)
     if (reset_frames) {
         reset_frame_info();
 #ifdef A2DP_TRACE_CP_ACCEL
-        TRACE_A2DP_DECODER_I("%s: Reset frames", __func__);
+        AUDIOPLAYERS_TRACE(0,"%s: Reset frames", __func__);
 #endif
     }
 
@@ -346,10 +346,10 @@ int a2dp_cp_decoder_init(uint32_t out_frame_len, uint8_t max_frames)
     max_buffer_frames = max_frames;
     if (!mcu_dec_inited) {
 #ifdef A2DP_TRACE_CP_ACCEL
-        TRACE_A2DP_DECODER_I("%s: Decoder init", __func__);
+        AUDIOPLAYERS_TRACE(0,"%s: Decoder init", __func__);
 #endif
         if(cp_accel_init_done() == false){
-            TRACE_A2DP_DECODER_I("%s: CP ACCEL not init yet", __func__);
+            AUDIOPLAYERS_TRACE(0,"%s: CP ACCEL not init yet", __func__);
             return 6;
         }
 #if defined(UNIFY_HEAP_ENABLED)
@@ -605,7 +605,7 @@ SRAM_TEXT_LOC
 void a2dp_cp_reset_frame(void)
 {
 #ifdef A2DP_TRACE_CP_ACCEL
-    TRACE_A2DP_DECODER_I("%s: Reset frames", __func__);
+    AUDIOPLAYERS_TRACE(0,"%s: Reset frames", __func__);
 #endif
 
     reset_frames = true;
@@ -676,7 +676,7 @@ int a2dp_cp_consume_emtpy_out_frame(void)
     out_frames[out_widx].state = CP_DEC_STATE_DONE;
 
 #ifdef A2DP_TRACE_CP_ACCEL
-    TRACE_A2DP_DECODER_I("AD2P-CP out frame W[%d]", out_widx);
+    AUDIOPLAYERS_TRACE(0,"AD2P-CP out frame W[%d]", out_widx);
 #endif
 
     out_widx += 1;
@@ -751,7 +751,7 @@ int a2dp_cp_consume_full_out_frame(void)
     }
 
 #ifdef A2DP_TRACE_CP_ACCEL
-    TRACE_A2DP_DECODER_I("AD2P-CP out frame R[%d]", out_ridx);
+    AUDIOPLAYERS_TRACE(0,"AD2P-CP out frame R[%d]", out_ridx);
 #endif
 
     out_frames[out_ridx].state = CP_DEC_STATE_IDLE;

@@ -101,7 +101,7 @@ static int bt_audio_media_play(uint16_t stream_type, const Audio_device_t* devic
         return app_audio_manager_sendrequest(
             APP_BT_BIS_TRAN_STREAM_MANAGER_START,stream_type, device->audio_device.device_id, device->aud_id);
     }
-    TRACE(0,"App_bt_media play error");
+    AUDIO_BT_TRACE(0,"App_bt_media play error");
     return -1;
 }
 
@@ -137,7 +137,7 @@ static int bt_audio_media_stop(uint16_t stream_type, const Audio_device_t* devic
         return app_audio_manager_sendrequest(
             APP_BT_STREAM_MANAGER_STOP_MEDIA,stream_type, device->audio_device.device_id, device->aud_id);
     }
-    TRACE(0,"App_bt_media stop error");
+    AUDIO_BT_TRACE(0,"App_bt_media stop error");
 
     return -1;
 }
@@ -172,7 +172,7 @@ static void bt_audio_set_output_route(Audio_output_route_t *route_info)
     app_audio_manager_set_output_route(route_info);
 }
 
-static bool bt_audio_is_continue_media(uint32_t id)
+bool bt_audio_is_continue_media(uint32_t id)
 {
     bool is_continue_id = false;
     switch(id)
@@ -262,7 +262,7 @@ const char *strmtype2str(uint16_t stream_type) {
     if (stream_type != 0) {
         for (int i = 15 ; i >= 0; i--) {
             _cat = 1;
-            //TRACE(3,"i=%d,stream_type=0x%d,stream_type&(1<<i)=0x%x", i, stream_type, stream_type&(1<<i));
+            //AUDIO_BT_TRACE(3,"i=%d,stream_type=0x%d,stream_type&(1<<i)=0x%x", i, stream_type, stream_type&(1<<i));
             switch(stream_type&(1<<i)) {
                 case 0: _cat = 0; break;
                 case BT_STREAM_MUSIC: s = "MUSIC"; break;
@@ -286,7 +286,7 @@ const char *strmtype2str(uint16_t stream_type) {
             if (_cat) {
                 if (!first)
                     d = _catstr(d, "|");
-                //TRACE(2,"d=%s,s=%s", d, s);
+                //AUDIO_BT_TRACE(2,"d=%s,s=%s", d, s);
                 d = _catstr(d, s);
                 first = 0;
             }
@@ -298,7 +298,7 @@ const char *strmtype2str(uint16_t stream_type) {
     return _strm_type_str;
 }
 
-static const char *handleId2str(uint8_t id) {
+POSSIBLY_UNUSED static const char *handleId2str(uint8_t id) {
     #define CASE_M(s) \
         case s: return "["#s"]";
 
@@ -339,26 +339,24 @@ uint8_t app_audio_manager_get_a2dp_codec_type(uint8_t device_id)
 uint8_t app_audio_manager_get_a2dp_non_type(uint8_t device_id)
 {
     uint8_t vender_codec_type = BT_A2DP_CODEC_NONE_TYPE_INVALID;
+#ifdef BT_A2DP_SUPPORT
     struct BT_DEVICE_T * curr_device = NULL;
     curr_device = app_bt_get_device(device_id);
     if (curr_device)
     {
         vender_codec_type = curr_device->a2dp_non_type;
     }
+#endif
     return vender_codec_type;
 }
 
-static uint16_t g_bt_media_active[BT_DEVICE_NUM+BT_SOURCE_DEVICE_NUM];
+static uint16_t g_bt_media_active[BT_DEVICE_NUM];
 
 uint16_t bt_media_get_media_active(int device_id)
 {
     if (device_id < BT_DEVICE_NUM)
     {
         return g_bt_media_active[device_id];
-    }
-    else if (device_id >= BT_SOURCE_DEVICE_ID_1 && device_id < BT_SOURCE_DEVICE_ID_N)
-    {
-        return g_bt_media_active[BT_DEVICE_NUM+(device_id-BT_SOURCE_DEVICE_ID_BASE)];
     }
     else
     {
@@ -372,10 +370,6 @@ void bt_media_set_media_active_clear(int device_id, uint16_t media_type)
     {
         g_bt_media_active[device_id] &= (~media_type);
     }
-    else if (device_id >= BT_SOURCE_DEVICE_ID_1 && device_id < BT_SOURCE_DEVICE_ID_N)
-    {
-        g_bt_media_active[BT_DEVICE_NUM+(device_id-BT_SOURCE_DEVICE_ID_BASE)] &= (~media_type);
-    }
 }
 
 void bt_media_set_media_active_mask(int device_id, uint16_t media_type)
@@ -383,10 +377,6 @@ void bt_media_set_media_active_mask(int device_id, uint16_t media_type)
     if (device_id < BT_DEVICE_NUM)
     {
         g_bt_media_active[device_id] |= media_type;
-    }
-    else if (device_id >= BT_SOURCE_DEVICE_ID_1 && device_id < BT_SOURCE_DEVICE_ID_N)
-    {
-        g_bt_media_active[BT_DEVICE_NUM+(device_id-BT_SOURCE_DEVICE_ID_BASE)] |= media_type;
     }
 }
 
@@ -398,11 +388,6 @@ uint8_t bt_media_is_media_active_by_type(uint16_t media_type)
         if(bt_media_get_media_active(i) & media_type)
             return 1;
     }
-    for (i = BT_SOURCE_DEVICE_ID_BASE; i < BT_SOURCE_DEVICE_ID_BASE + BT_SOURCE_DEVICE_NUM; i += 1)
-    {
-        if(bt_media_get_media_active(i) & media_type)
-            return 1;
-    }
     return 0;
 }
 
@@ -410,11 +395,6 @@ bool bt_media_is_media_idle(void)
 {
     uint8_t i;
     for(i = 0; i < BT_DEVICE_NUM; i++)
-    {
-        if(bt_media_get_media_active(i) != 0)
-            return false;
-    }
-    for (i = BT_SOURCE_DEVICE_ID_BASE; i < BT_SOURCE_DEVICE_ID_BASE + BT_SOURCE_DEVICE_NUM; i += 1)
     {
         if(bt_media_get_media_active(i) != 0)
             return false;
@@ -473,11 +453,6 @@ static int bt_media_get_active_device_by_type(uint16_t media_type)
         if(bt_media_get_media_active(i) & media_type)
             return i;
     }
-    for (i = BT_SOURCE_DEVICE_ID_BASE; i < BT_SOURCE_DEVICE_ID_BASE + BT_SOURCE_DEVICE_NUM; i += 1)
-    {
-        if(bt_media_get_media_active(i) & media_type)
-            return i;
-    }
     return BT_DEVICE_INVALID_ID;
 }
 
@@ -517,7 +492,7 @@ bool bt_media_is_music_media_active(void)
 
 void bt_media_current_music_set(uint8_t id)
 {
-    TRACE(0, "current music %d->%d", bt_meida.media_curr_music, id);
+    AUDIO_BT_TRACE(0, "current music %d->%d", bt_meida.media_curr_music, id);
     bt_meida.media_curr_music = id;
 }
 
@@ -563,7 +538,7 @@ static void bt_media_set_current_media(uint16_t media_type)
 
     int_unlock(lock);
 
-    TRACE(2,"curr_active_media is set to 0x%x%s", bt_meida.curr_active_media,
+    AUDIO_BT_TRACE(2,"curr_active_media is set to 0x%x%s", bt_meida.curr_active_media,
             bt_meida.curr_active_media ? strmtype2str(bt_meida.curr_active_media) : "[N/A]");
 }
 
@@ -595,20 +570,20 @@ void bt_media_clear_current_media(uint16_t media_type)
 
     int_unlock(lock);
 
-    TRACE(2, "clear media 0x%x curr media 0x%x", media_type, bt_meida.curr_active_media);
+    AUDIO_BT_TRACE(2, "clear media 0x%x curr media 0x%x", media_type, bt_meida.curr_active_media);
 }
 
 static uint8_t bt_media_set_media_type(uint16_t media_type, int device_id)
 {
     uint32_t lock = int_lock();
-    if (device_id < BT_DEVICE_NUM || (device_id >= BT_SOURCE_DEVICE_ID_BASE && device_id < BT_SOURCE_DEVICE_ID_BASE + BT_SOURCE_DEVICE_NUM))
+    if (device_id < BT_DEVICE_NUM)
     {
-        TRACE(2, "Add active stream %d for device %d", media_type, device_id);
+        AUDIO_BT_TRACE(2, "Add active stream %d for device %d", media_type, device_id);
         bt_media_set_media_active_mask(device_id, media_type);
     }
     else
     {
-        TRACE(2,"%s invalid devcie_id:%d",__func__,device_id );
+        AUDIO_BT_TRACE(2,"%s invalid devcie_id:%d",__func__,device_id );
     }
     int_unlock(lock);
     return 0;
@@ -619,14 +594,10 @@ void bt_media_clear_media_type(uint16_t media_type, int device_id)
     uint32_t lock = int_lock();
 
     uint8_t i;
-    TRACE(4,"%s 0x%x active_now 0x%x id %d", __func__, media_type, bt_media_get_media_active(device_id), device_id);
+    AUDIO_BT_TRACE(4,"%s 0x%x active_now 0x%x id %d", __func__, media_type, bt_media_get_media_active(device_id), device_id);
     if (media_type == BT_STREAM_MEDIA)
     {
         for(i = 0; i < BT_DEVICE_NUM; i++)
-        {
-            bt_media_set_media_active_clear(i, media_type);
-        }
-        for (i = BT_SOURCE_DEVICE_ID_BASE; i < BT_SOURCE_DEVICE_ID_BASE + BT_SOURCE_DEVICE_NUM; i += 1)
         {
             bt_media_set_media_active_clear(i, media_type);
         }
@@ -660,7 +631,7 @@ void app_bt_media_set_current_media(uint16_t media_type)
 #ifdef RB_CODEC
 bool  bt_media_rbcodec_start_process(uint16_t stream_type, int device_id,AUD_ID_ENUM media_id, uint32_t param, uint32_t ptr)
 {
-    TRACE(2, "Add active stream %d for device %d", stream_type, device_id);
+    AUDIO_BT_TRACE(2, "Add active stream %d for device %d", stream_type, device_id);
     int ret_SendReq2AudioThread = -1;
     bt_media_set_media_active_mask(device_id, stream_type);
 
@@ -679,7 +650,7 @@ static bool bt_media_ai_voice_start_process(uint16_t stream_type,
                                              uint32_t param,
                                              uint32_t ptr)
 {
-    TRACE(2, "Add active stream %d for device %d", stream_type, device_id);
+    AUDIO_BT_TRACE(2, "Add active stream %d for device %d", stream_type, device_id);
     uint32_t lock = int_lock();
     bt_media_set_media_active_mask(device_id, stream_type);
     int_unlock(lock);
@@ -745,7 +716,7 @@ void app_bt_audio_state_checker(void)
     }
 #endif
 
-    TRACE(15,"audio_state: tri %d curr_sco %x %02x:%02x:%02x:%02x:%02x:%02x curr_music %x %02x:%02x:%02x:%02x:%02x:%02x",
+    AUDIO_BT_TRACE(15,"audio_state: tri %d curr_sco %x %02x:%02x:%02x:%02x:%02x:%02x curr_music %x %02x:%02x:%02x:%02x:%02x:%02x",
             app_bt_stream_trigger_stauts_get(),
             bt_meida.media_curr_sco == BT_DEVICE_INVALID_ID ? 0xff : bt_meida.media_curr_sco,
             curr_sco_bdaddr.address[0], curr_sco_bdaddr.address[1], curr_sco_bdaddr.address[2],
@@ -754,7 +725,7 @@ void app_bt_audio_state_checker(void)
             curr_music_bdaddr.address[0], curr_music_bdaddr.address[1], curr_music_bdaddr.address[2],
             curr_music_bdaddr.address[3], curr_music_bdaddr.address[4], curr_music_bdaddr.address[5]);
 
-    TRACE(1, "audio_state: %s", app_bt_get_active_media_state());
+    AUDIO_BT_TRACE(1, "audio_state: %s", app_bt_get_active_media_state());
 }
 
 //only used in iamain thread ,can't used in other thread or interrupt
@@ -768,13 +739,13 @@ void  bt_media_start(uint16_t stream_type, int device_id, uint16_t media_id)
 
     bt_media_set_media_type(stream_type, device_id);
 
-    TRACE(4,"STREAM MANAGE bt_media_start stream 0x%x%s device 0x%x media_id 0x%x",
+    AUDIO_BT_TRACE(4,"STREAM MANAGE bt_media_start stream 0x%x%s device 0x%x media_id 0x%x",
           stream_type,
           stream_type ? strmtype2str(stream_type) : "[N/A]",
           device_id,
           media_id);
 
-    TRACE(1, "bt_media_start %s\n", app_bt_get_active_media_state());
+    AUDIO_BT_TRACE(1, "bt_media_start %s\n", app_bt_get_active_media_state());
 
     switch(stream_type)
     {
@@ -789,13 +760,13 @@ void  bt_media_start(uint16_t stream_type, int device_id, uint16_t media_id)
         case BT_STREAM_AI_VOICE:
             if (bt_media_get_current_media() & BT_STREAM_AI_VOICE)
             {
-                TRACE(0,"there is a ai voice stream exist ,do nothing");
+                AUDIO_BT_TRACE(0,"there is a ai voice stream exist ,do nothing");
                 return;
             }
 
             if (bt_media_is_media_active_by_type(BT_STREAM_VOICE))
             {
-                TRACE(0,"there is a SCO stream exist ,do nothing");
+                AUDIO_BT_TRACE(0,"there is a SCO stream exist ,do nothing");
                 goto exit;
             }
 
@@ -808,19 +779,19 @@ void  bt_media_start(uint16_t stream_type, int device_id, uint16_t media_id)
         {
 			if(bt_media_is_media_active_by_type(BT_STREAM_VOICE))
             {
-                TRACE(0,"there is a SCO stream exist ,do nothing");
+                AUDIO_BT_TRACE(0,"there is a SCO stream exist ,do nothing");
                 /// music and voice is all on so set sys freq to 104m
                 app_sysfreq_req(APP_SYSFREQ_USER_APP_0, APP_SYSFREQ_104M);
                 return;
             }
-            uint8_t media_pre_music = bt_meida.media_curr_music;
+            POSSIBLY_UNUSED uint8_t media_pre_music = bt_meida.media_curr_music;
 
             /// because voice is the highest priority and media report will stop soon
             /// so just store the sbc type
             if (bt_meida.media_curr_music == BT_DEVICE_INVALID_ID)
                 bt_meida.media_curr_music = device_id;
 
-            TRACE(2," pre/cur_sbc = %d/%d", media_pre_music, bt_meida.media_curr_music);
+            AUDIO_BT_TRACE(2," pre/cur_sbc = %d/%d", media_pre_music, bt_meida.media_curr_music);
 
 #if defined(MEDIA_PLAYER_SUPPORT)&&(!defined(PROMPT_SELF_MANAGEMENT))
 #ifndef AUDIO_PROMPT_USE_DAC2_ENABLED
@@ -834,7 +805,7 @@ void  bt_media_start(uint16_t stream_type, int device_id, uint16_t media_id)
 #ifdef __AI_VOICE__
                 if (app_ai_voice_is_need2block_a2dp())
                 {
-                    TRACE(0,"there is a ai voice stream exist");
+                    AUDIO_BT_TRACE(0,"there is a ai voice stream exist");
                     app_ai_voice_block_a2dp();
                 }
 #endif
@@ -853,7 +824,7 @@ void  bt_media_start(uint16_t stream_type, int device_id, uint16_t media_id)
 #ifdef __AI_VOICE__
             if (app_ai_voice_is_need2block_a2dp())
             {
-                TRACE(0,"there is a ai voice stream exist");
+                AUDIO_BT_TRACE(0,"there is a ai voice stream exist");
                 app_ai_voice_block_a2dp();
                 goto exit;
             }
@@ -939,7 +910,7 @@ void  bt_media_start(uint16_t stream_type, int device_id, uint16_t media_id)
             {
 #if 1
                 {
-                    TRACE(0,"AUX START prompt.");
+                    AUDIO_BT_TRACE(0,"AUX START prompt.");
                     app_audio_sendrequest(APP_PLAY_LINEIN_AUDIO, (uint8_t)APP_BT_SETTING_CLOSE, 0);
                     bt_media_set_current_media(BT_STREAM_MEDIA);
                     app_audio_sendrequest(APP_PLAY_BACK_AUDIO, (uint8_t)APP_BT_SETTING_OPEN, media_id);
@@ -986,7 +957,7 @@ void  bt_media_start(uint16_t stream_type, int device_id, uint16_t media_id)
                         }
 #else
                         //in three way call merge "dudu"
-                        TRACE(0,"BT_STREAM_VOICE-->app_ring_merge_start\n");
+                        AUDIO_BT_TRACE(0,"BT_STREAM_VOICE-->app_ring_merge_start\n");
                         app_ring_merge_start();
                         //meida is done here
                         bt_media_clear_media_type(BT_STREAM_MEDIA, device_id);
@@ -1008,7 +979,7 @@ void  bt_media_start(uint16_t stream_type, int device_id, uint16_t media_id)
                             bt_media_set_current_media(BT_STREAM_MEDIA);
                         }
 #else
-                        TRACE(0,"stop sco and do media report\n");
+                        AUDIO_BT_TRACE(0,"stop sco and do media report\n");
                         bt_media_set_current_media(BT_STREAM_MEDIA);
                         app_audio_sendrequest(APP_BT_STREAM_HFP_PCM, (uint8_t)APP_BT_SETTING_CLOSE, 0);
                         app_audio_sendrequest(APP_PLAY_BACK_AUDIO, (uint8_t)APP_BT_SETTING_OPEN, media_id);
@@ -1025,7 +996,7 @@ void  bt_media_start(uint16_t stream_type, int device_id, uint16_t media_id)
                     ///if voice is active but current is not voice something is unkown
                     bt_media_clear_media_type(BT_STREAM_MEDIA, device_id);
 
-                    TRACE(1,"STREAM MANAGE %s", app_bt_get_active_media_state());
+                    AUDIO_BT_TRACE(1,"STREAM MANAGE %s", app_bt_get_active_media_state());
                 }
             }
             else if (btapp_hfp_is_call_active())
@@ -1056,7 +1027,7 @@ void  bt_media_start(uint16_t stream_type, int device_id, uint16_t media_id)
                     }
                     else
                     {
-                        TRACE(0,"START prompt.");
+                        AUDIO_BT_TRACE(0,"START prompt.");
                         app_audio_sendrequest(APP_BT_STREAM_A2DP_SBC, (uint8_t)APP_BT_SETTING_CLOSE, 0);
                         bt_media_clear_current_media(BT_STREAM_MUSIC);
                         bt_media_set_current_media(BT_STREAM_MEDIA);
@@ -1066,7 +1037,7 @@ void  bt_media_start(uint16_t stream_type, int device_id, uint16_t media_id)
 #ifdef __BT_WARNING_TONE_MERGE_INTO_STREAM_SBC__
                     if (PROMPT_ID_FROM_ID_VALUE(media_id) == AUD_ID_BT_WARNING)
                     {
-                        TRACE(0,"BT_STREAM_MUSIC-->app_ring_merge_start\n");
+                        AUDIO_BT_TRACE(0,"BT_STREAM_MUSIC-->app_ring_merge_start\n");
                         app_ring_merge_start();
                         //meida is done here
                         bt_media_clear_media_type(BT_STREAM_MEDIA, device_id);
@@ -1137,7 +1108,7 @@ void  bt_media_start(uint16_t stream_type, int device_id, uint16_t media_id)
                         if (app_play_audio_get_aud_id() == AUD_ID_BT_CALL_INCOMING_NUMBER)
                         {
                             //if meida is open ,close media clear all media type
-                            TRACE(0,"call active so start sco and stop media report\n");
+                            AUDIO_BT_TRACE(0,"call active so start sco and stop media report\n");
 #ifdef __AUDIO_QUEUE_SUPPORT__
                             app_audio_list_clear();
 #endif
@@ -1269,12 +1240,12 @@ static bool bt_media_rbcodec_stop_process(uint16_t stream_type, int device_id, u
     if(bt_media_get_current_media() & BT_STREAM_RBCODEC ) {
         ret_SendReq2AudioThread = app_audio_sendrequest(APP_BT_STREAM_RBCODEC, (uint8_t)APP_BT_SETTING_CLOSE, ptr);
         bt_media_clear_current_media(BT_STREAM_RBCODEC);
-        TRACE(0," RBCODEC STOPED! ");
+        AUDIO_BT_TRACE(0," RBCODEC STOPED! ");
     }
 
     if(bt_media_is_media_active_by_type(BT_STREAM_MUSIC)) {
         int music_id  = bt_media_get_active_device_by_type(BT_STREAM_MUSIC);
-        TRACE(1,"music_id %d",music_id);
+        AUDIO_BT_TRACE(1,"music_id %d",music_id);
         if(music_id < BT_DEVICE_NUM) {
             bt_meida.media_curr_music = music_id;
         }
@@ -1282,7 +1253,7 @@ static bool bt_media_rbcodec_stop_process(uint16_t stream_type, int device_id, u
         bt_meida.media_curr_music = BT_DEVICE_INVALID_ID;
     }
 
-    TRACE(1,"bt_meida.media_curr_music %d",bt_meida.media_curr_music);
+    AUDIO_BT_TRACE(1,"bt_meida.media_curr_music %d",bt_meida.media_curr_music);
 
     if(bt_media_is_media_active_by_type(BT_STREAM_VOICE)) {
     } else if(bt_media_is_media_active_by_type(BT_STREAM_MUSIC)) {
@@ -1317,17 +1288,17 @@ bool bt_media_ai_voice_stop_process(uint16_t stream_type, int device_id)
     {
         app_audio_sendrequest(APP_BT_STREAM_AI_VOICE, (uint8_t)APP_BT_SETTING_CLOSE, 0);
         bt_media_clear_current_media(BT_STREAM_AI_VOICE);
-        TRACE(0," AI VOICE STOPED! ");
+        AUDIO_BT_TRACE(0," AI VOICE STOPED! ");
 
     }
 
 #ifndef IBRT
     int music_id = BT_DEVICE_INVALID_ID;
     music_id = bt_media_get_active_device_by_type(BT_STREAM_MUSIC);
-    TRACE(1,"music_id %d",music_id);
+    AUDIO_BT_TRACE(1,"music_id %d",music_id);
     bt_meida.media_curr_music = music_id;
 
-    TRACE(1,"bt_meida.media_curr_music %d",bt_meida.media_curr_music);
+    AUDIO_BT_TRACE(1,"bt_meida.media_curr_music %d",bt_meida.media_curr_music);
 
     if(bt_media_is_media_active_by_type(BT_STREAM_VOICE))
     {
@@ -1362,15 +1333,15 @@ bool bt_media_ai_voice_stop_process(uint16_t stream_type, int device_id)
 */
 void bt_media_stop(uint16_t stream_type, int device_id,uint16_t media_id)
 {
-    TRACE(4,"bt_media_stop stream 0x%x%s device 0x%x media_id 0x%x", stream_type, stream_type ? strmtype2str(stream_type) : "[N/A]", device_id, media_id);
+    AUDIO_BT_TRACE(4,"bt_media_stop stream 0x%x%s device 0x%x media_id 0x%x", stream_type, stream_type ? strmtype2str(stream_type) : "[N/A]", device_id, media_id);
 
-    TRACE(1, "bt_media_stop %s\n", app_bt_get_active_media_state());
+    AUDIO_BT_TRACE(1, "bt_media_stop %s\n", app_bt_get_active_media_state());
 
     if (!bt_media_is_media_active_by_device(stream_type, device_id) &&
         !(bt_media_get_current_media() & stream_type) &&
         stream_type != BT_STREAM_MEDIA)
     {
-        TRACE(0, "bt_media_stop skip");
+        AUDIO_BT_TRACE(0, "bt_media_stop skip");
         return;
     }
 
@@ -1388,21 +1359,21 @@ void bt_media_stop(uint16_t stream_type, int device_id,uint16_t media_id)
             #ifdef MIX_AUDIO_PROMPT_WITH_A2DP_MEDIA_ENABLED
                 if (!audio_prompt_check_on_stopping_stream(PENDING_TO_STOP_A2DP_STREAMING, device_id))
                 {
-                    TRACE(0,"Pending stop BT_STREAM_MUSIC");
+                    AUDIO_BT_TRACE(0,"Pending stop BT_STREAM_MUSIC");
                     return;
                 }
             #elif defined(AUDIO_PROMPT_USE_DAC2_ENABLED)
             #else
                 if (app_ring_merge_isrun())
                 {
-                    TRACE(0,"bt_media_stop pending BT_STREAM_MUSIC");
+                    AUDIO_BT_TRACE(0,"bt_media_stop pending BT_STREAM_MUSIC");
                     app_ring_merge_save_pending_start_stream_op(PENDING_TO_STOP_A2DP_STREAMING, device_id);
                     return;
                 }
             #endif
 
                 uint8_t media_pre_music = bt_meida.media_curr_music;
-                TRACE(2,"MUSIC STOPPING id:%d/%d", bt_meida.media_curr_music, device_id);
+                AUDIO_BT_TRACE(2,"MUSIC STOPPING id:%d/%d", bt_meida.media_curr_music, device_id);
 
                 ////if current media is music ,stop the music streaming
                 bt_media_clear_media_type(stream_type, device_id);
@@ -1421,7 +1392,7 @@ void bt_media_stop(uint16_t stream_type, int device_id,uint16_t media_id)
                 {
                     app_audio_sendrequest(APP_BT_STREAM_A2DP_SBC, (uint8_t)APP_BT_SETTING_CLOSE, 0);
                     bt_media_clear_current_media(BT_STREAM_MUSIC);
-                    TRACE(0,"MUSIC STOPED!");
+                    AUDIO_BT_TRACE(0,"MUSIC STOPED!");
 #ifdef __AI_VOICE__
                     app_ai_voice_resume_blocked_a2dp();
 #endif
@@ -1432,7 +1403,7 @@ void bt_media_stop(uint16_t stream_type, int device_id,uint16_t media_id)
                     int music_id  = bt_media_get_active_device_by_type(BT_STREAM_MUSIC);
                     if (music_id < BT_DEVICE_NUM)
                     {
-                        TRACE(1,"want to enable music id= %d", music_id);
+                        AUDIO_BT_TRACE(1,"want to enable music id= %d", music_id);
 #if defined(BT_BUILD_WITH_CUSTOMER_HOST) || defined(BLE_ONLY_ENABLED)
                         if (app_bt_is_curr_a2dp_streaming(music_id))
 #else
@@ -1519,13 +1490,13 @@ void bt_media_stop(uint16_t stream_type, int device_id,uint16_t media_id)
                 else
                 {
                     //media report is end ,so goto voice
-                    TRACE(2, "curr_active_media is %x%s, goto voice",
+                    AUDIO_BT_TRACE(2, "curr_active_media is %x%s, goto voice",
                              bt_meida.curr_active_media,
                              bt_meida.curr_active_media ? strmtype2str(bt_meida.curr_active_media) : "[N/A]");
                     uint8_t curr_sco_id;
                     curr_sco_id = app_audio_manager_get_active_sco_num();
                     if (curr_sco_id != BT_DEVICE_INVALID_ID) {
-                        TRACE(0, "goto voice open");
+                        AUDIO_BT_TRACE(0, "goto voice open");
                         app_audio_sendrequest(APP_BT_STREAM_HFP_PCM, (uint8_t)APP_BT_SETTING_OPEN, 0);
                         bt_media_set_current_media(BT_STREAM_VOICE);
                     }
@@ -1584,7 +1555,7 @@ void bt_media_stop(uint16_t stream_type, int device_id,uint16_t media_id)
                 if (media_id == AUDIO_ID_BT_MUTE)
 #endif
                 {
-                    TRACE(0, "A2DP stream active, start it");
+                    AUDIO_BT_TRACE(0, "A2DP stream active, start it");
                     ///if another device is also in music mode
                     int music_id  = bt_media_get_active_music_device();
                     bt_media_set_media_type(BT_STREAM_MUSIC, music_id);
@@ -1618,7 +1589,7 @@ void bt_media_stop(uint16_t stream_type, int device_id,uint16_t media_id)
         case BT_STREAM_VOICE:
             if(!bt_media_is_media_active_by_device(BT_STREAM_VOICE,device_id)||!(bt_media_get_current_media() & BT_STREAM_VOICE))
             {
-                TRACE(0,"bt_media_stop already stop");
+                AUDIO_BT_TRACE(0,"bt_media_stop already stop");
                 bt_media_clear_media_type(stream_type, device_id);
                 return ;
             }
@@ -1626,14 +1597,14 @@ void bt_media_stop(uint16_t stream_type, int device_id,uint16_t media_id)
         #ifdef MIX_AUDIO_PROMPT_WITH_A2DP_MEDIA_ENABLED
             if (!audio_prompt_check_on_stopping_stream(PENDING_TO_STOP_SCO_STREAMING, device_id))
             {
-                TRACE(0,"Pending stop BT_STREAM_SCO");
+                AUDIO_BT_TRACE(0,"Pending stop BT_STREAM_SCO");
                 return;
             }
         #elif defined(AUDIO_PROMPT_USE_DAC2_ENABLED)
         #else
             if (app_ring_merge_isrun())
             {
-                TRACE(0,"bt_media_stop pending BT_STREAM_VOICE");
+                AUDIO_BT_TRACE(0,"bt_media_stop pending BT_STREAM_VOICE");
                 app_ring_merge_save_pending_start_stream_op(PENDING_TO_STOP_SCO_STREAMING, device_id);
                 return;
             }
@@ -1656,14 +1627,14 @@ void bt_media_stop(uint16_t stream_type, int device_id,uint16_t media_id)
                 }
                 else if (bt_media_get_current_media() & BT_STREAM_VOICE)
                 {
-                    TRACE(0,"!!!!! WARNING VOICE if voice and media is all on,media should be the current media");
+                    AUDIO_BT_TRACE(0,"!!!!! WARNING VOICE if voice and media is all on,media should be the current media");
                     if(!bt_media_is_media_active_by_type(BT_STREAM_VOICE)){
                         app_audio_sendrequest(APP_BT_STREAM_HFP_PCM, (uint8_t)APP_BT_SETTING_CLOSE, 0);
                     }
                 }
                 else if (bt_media_get_current_media() & BT_STREAM_MUSIC)
                 {
-                    TRACE(0,"!!!!! WARNING MUSIC if voice and media is all on,media should be the current media");
+                    AUDIO_BT_TRACE(0,"!!!!! WARNING MUSIC if voice and media is all on,media should be the current media");
                     if(!bt_media_is_media_active_by_type(BT_STREAM_MUSIC)){
                         app_audio_sendrequest(APP_BT_STREAM_A2DP_SBC, (uint8_t)APP_BT_SETTING_CLOSE, 0);
                     }
@@ -1674,11 +1645,11 @@ void bt_media_stop(uint16_t stream_type, int device_id,uint16_t media_id)
 #endif
             if (bt_media_is_media_active_by_type(BT_STREAM_VOICE))
             {
-                TRACE(0,"!!!!!!!!!bt_media_stop voice, wait another voice start");
+                AUDIO_BT_TRACE(0,"!!!!!!!!!bt_media_stop voice, wait another voice start");
             }
-            else if (btapp_hfp_is_call_active())
+            else if (bt_adapter_count_streaming_sco())
             {
-                TRACE(0,"stop in HF_CALL_ACTIVE and no sco need");
+                AUDIO_BT_TRACE(0,"stop in HF_CALL_ACTIVE and no sco need");
                 bt_media_set_current_media(0);
                 app_audio_sendrequest(APP_BT_STREAM_HFP_PCM, (uint8_t)APP_BT_SETTING_CLOSE, 0);
                 bt_media_clear_media_type(BT_STREAM_VOICE, device_id);
@@ -1699,7 +1670,7 @@ void bt_media_stop(uint16_t stream_type, int device_id,uint16_t media_id)
             if (bt_media_is_media_active_by_type(BT_STREAM_MUSIC) && !bt_media_cur_is_bt_stream_music())
             {
                 int music_id  = bt_media_get_active_music_device();
-                TRACE(2, "d%x voice is stopped, d%x still have music wait to start", device_id, music_id);
+                AUDIO_BT_TRACE(2, "d%x voice is stopped, d%x still have music wait to start", device_id, music_id);
                 if (music_id != BT_DEVICE_INVALID_ID)
                 {
                     bt_media_set_media_type(BT_STREAM_MUSIC, music_id);
@@ -1762,7 +1733,7 @@ void bt_media_stop(uint16_t stream_type, int device_id,uint16_t media_id)
             break;
     }
 
-    TRACE(1, "bt_media_stop end %s\n", app_bt_get_active_media_state());
+    AUDIO_BT_TRACE(1, "bt_media_stop end %s\n", app_bt_get_active_media_state());
 }
 
 void app_media_stop_media(uint16_t stream_type, int device_id)
@@ -1794,18 +1765,9 @@ void app_media_stop_media(uint16_t stream_type, int device_id)
                         break;
                     }
                 }
-                if (i == BT_DEVICE_NUM)
-                {
-                    for (i = BT_SOURCE_DEVICE_ID_BASE; i < BT_SOURCE_DEVICE_ID_BASE + BT_SOURCE_DEVICE_NUM; i++){
-                        if (bt_media_is_media_active_by_device(BT_STREAM_VOICE, i)){
-                            currScoId = i;
-                            break;
-                        }
-                    }
-                }
             }
 
-            TRACE(2,"%s try to resume sco:%d", __func__, currScoId);
+            AUDIO_BT_TRACE(2,"%s try to resume sco:%d", __func__, currScoId);
             if (currScoId != BT_DEVICE_INVALID_ID){
                 bt_media_set_media_type(BT_STREAM_VOICE,currScoId);
                 bt_media_set_current_media(BT_STREAM_VOICE);
@@ -1846,35 +1808,35 @@ void app_media_stop_media(uint16_t stream_type, int device_id)
 
 void app_media_update_media(uint16_t stream_type, int device_id)
 {
-    TRACE(1,"%s ",__func__);
+    AUDIO_BT_TRACE(1,"%s ",__func__);
 
 #if defined(MEDIA_PLAYER_SUPPORT)&&(!defined(PROMPT_SELF_MANAGEMENT))
     if(bt_media_is_media_active_by_type(BT_STREAM_MEDIA))
     {
         //do nothing
-        TRACE(0,"skip BT_STREAM_MEDIA");
+        AUDIO_BT_TRACE(0,"skip BT_STREAM_MEDIA");
     }
     else
 #endif
-    if(bt_media_is_media_active_by_type(BT_STREAM_VOICE) || btapp_hfp_is_call_active())
+    if(bt_media_is_media_active_by_type(BT_STREAM_VOICE) || bt_adapter_count_streaming_sco())
     {
         //do nothing
-        TRACE(0,"skip BT_STREAM_VOICE");
-        TRACE(3,"DEBUG INFO actByVoc:%d %d %d",    bt_media_is_media_active_by_type(BT_STREAM_VOICE),
-                btapp_hfp_is_call_active(),
-                btapp_hfp_incoming_calls());
+        AUDIO_BT_TRACE(0,"skip BT_STREAM_VOICE");
+        AUDIO_BT_TRACE(3,"DEBUG INFO actByVoc:%d %d %d",    bt_media_is_media_active_by_type(BT_STREAM_VOICE),
+                bt_adapter_count_streaming_sco(),
+                bt_adapter_has_incoming_call());
     }
     else if(bt_media_is_media_active_by_type(BT_STREAM_MUSIC))
     {
 #ifdef __AI_VOICE__
         if (bt_media_is_media_active_by_type(BT_STREAM_AI_VOICE) || ai_if_is_ai_stream_mic_open())
         {
-            TRACE(0,"there is a ai voice stream exist, skip");
+            AUDIO_BT_TRACE(0,"there is a ai voice stream exist, skip");
             return;
         }
 #endif
         ///if another device is also in music mode
-        TRACE(0,"try to resume music");
+        AUDIO_BT_TRACE(0,"try to resume music");
         int music_id  = bt_media_get_active_music_device();
         if (0 == (bt_media_get_current_media() & BT_STREAM_MUSIC)){
             app_audio_manager_switch_a2dp(music_id);
@@ -1889,7 +1851,7 @@ void app_media_update_media(uint16_t stream_type, int device_id)
             app_audio_sendrequest(APP_BT_STREAM_A2DP_SBC, (uint8_t)APP_BT_SETTING_OPEN, 0);
         }
     }else{
-        TRACE(0,"skip idle");
+        AUDIO_BT_TRACE(0,"skip idle");
     }
 }
 
@@ -1919,7 +1881,7 @@ int app_audio_manager_swap_sco(int id)
 
     if (btif_hf_get_remote_bdaddr(curr_device->hf_channel, &bdAdd))
     {
-        DUMP8("%02x ", bdAdd.address, BT_ADDR_OUTPUT_PRINT_NUM);
+        AUDIO_BT_DUMP8("%02x ", bdAdd.address, BT_ADDR_OUTPUT_PRINT_NUM);
 
         app_audio_manager_set_active_sco_num(id);
         scohandle = btif_hf_get_sco_hcihandle(curr_device->hf_channel);
@@ -1931,7 +1893,7 @@ int app_audio_manager_swap_sco(int id)
         app_audio_manager_ctrl_volume(APP_AUDIO_MANAGER_VOLUME_CTRL_SET, app_bt_stream_volume_get_ptr()->hfp_vol);
         if(curr_sco_id != id)
         {
-            TRACE(2, "%s try restart d%x", __func__, id);
+            AUDIO_BT_TRACE(2, "%s try restart d%x", __func__, id);
             bt_sco_player_forcemute(true, true);
             bt_media_set_current_media(BT_STREAM_VOICE);
             bt_media_set_media_type(BT_STREAM_VOICE, id);
@@ -2017,12 +1979,12 @@ int app_audio_manager_sendrequest(uint8_t massage_id, uint16_t stream_type, uint
     APP_AUDIO_MESSAGE_BLOCK msg;
 #endif
 
-    TRACE(7,"%s %d%s %d%s d%x aud %d\n",
+    AUDIO_BT_TRACE(7,"%s %d%s %d%s d%x aud %d\n",
         __func__,
         massage_id, handleId2str(massage_id),
         stream_type, stream_type ? strmtype2str(stream_type) : "[N/A]",
         device_id, aud_id);
-    TRACE(2, "%s ca %p", __func__, __builtin_return_address(0));
+    AUDIO_BT_TRACE(2, "%s ca %p", __func__, __builtin_return_address(0));
 
     if(app_audio_manager_init == false)
         return -1;
@@ -2070,7 +2032,7 @@ int app_audio_manager_sendrequest_need_callback(
     APP_AUDIO_MESSAGE_BLOCK msg;
 #endif
 
-    TRACE(7,"aud_mgr send req:ca=%p %d%s %d%s d%x aud %d\n",
+    AUDIO_BT_TRACE(7,"aud_mgr send req:ca=%p %d%s %d%s d%x aud %d\n",
             __builtin_return_address(0),
             massage_id, handleId2str(massage_id),
             stream_type, stream_type ? strmtype2str(stream_type) : "[N/A]",
@@ -2182,7 +2144,7 @@ int app_audio_manager_tune_samplerate_ratio(enum AUD_STREAM_T stream, float rati
     currThreadId = osThreadGetId();
     af_thread_id = af_thread_tid_get();
 #if defined(USE_BASIC_THREADS)
-    //TRACE(3, "current id: %p, af thread id: %p, app audio id: %p", 
+    //AUDIO_BT_TRACE(3, "current id: %p, af thread id: %p, app audio id: %p", 
     //    currThreadId, af_thread_id, app_audio_thread_id);
 
     if (currThreadId == af_thread_id){
@@ -2192,7 +2154,7 @@ int app_audio_manager_tune_samplerate_ratio(enum AUD_STREAM_T stream, float rati
     }
 #else
     app_audio_thread_id = app_audio_thread_tid_get();
-    //TRACE(3, "current id: %p, af thread id: %p, app audio id: %p", 
+    //AUDIO_BT_TRACE(3, "current id: %p, af thread id: %p, app audio id: %p", 
     //    currThreadId, af_thread_id, app_audio_thread_id);
 
     if (currThreadId == af_thread_id ||
@@ -2337,7 +2299,7 @@ static int app_audio_manager_handle_process(APP_AUDIO_MESSAGE_BODY *msg_body)
     APP_AUDIO_MANAGER_GET_CALLBACK(msg_body->message_Param1, callback_fn);
     APP_AUDIO_MANAGER_GET_CALLBACK_PARAM(msg_body->message_Param2, callback_param);
 
-    TRACE(7, "%s %d%s %x%s d%x aud %x", __func__,
+    AUDIO_BT_TRACE(7, "%s %d%s %x%s d%x aud %x", __func__,
           aud_manager_msg.id, handleId2str(aud_manager_msg.id),
           aud_manager_msg.stream_type, aud_manager_msg.stream_type ? strmtype2str(aud_manager_msg.stream_type) : "[N/A]",
           aud_manager_msg.device_id, aud_manager_msg.aud_id);
@@ -2422,12 +2384,12 @@ void bt_media_volume_ptr_update_by_mediatype(uint16_t stream_type)
     POSSIBLY_UNUSED uint8_t id = 0;
     POSSIBLY_UNUSED struct BT_DEVICE_T *curr_device = NULL;
 
-    TRACE(2,"%s %d enter", __func__, stream_type);
+    AUDIO_BT_TRACE(2,"%s %d enter", __func__, stream_type);
     if (stream_type & bt_media_get_current_media()){
         switch (stream_type) {
             case BT_STREAM_MUSIC:
                 id = bt_meida.media_curr_music;
-                ASSERT(id<BT_DEVICE_NUM, "INVALID_BT_DEVICE_NUM"); // only a2dp sink has speaker out music media
+                ASSERT(id < BT_DEVICE_NUM, "INVALID_BT_DEVICE_NUM"); // only a2dp sink has speaker out music media
 #if defined(BT_BUILD_WITH_CUSTOMER_HOST) || defined(BLE_ONLY_ENABLED)
 #else // bes classic bt is disabled
                 curr_device = app_bt_get_device(id);
@@ -2436,7 +2398,7 @@ void bt_media_volume_ptr_update_by_mediatype(uint16_t stream_type)
                 break;
             case BT_STREAM_VOICE:
                 id = app_audio_manager_get_active_sco_num();
-                ASSERT(id<BT_DEVICE_NUM || (id>=BT_SOURCE_DEVICE_ID_BASE && id<BT_SOURCE_DEVICE_ID_BASE+BT_SOURCE_DEVICE_NUM), "INVALID_BT_DEVICE_NUM");
+                ASSERT(id < BT_DEVICE_NUM, "INVALID_BT_DEVICE_NUM");
 #if defined(BT_BUILD_WITH_CUSTOMER_HOST) || defined(BLE_ONLY_ENABLED)
 #else // bes classic bt is disabled
                 curr_device = app_bt_get_device(id);
@@ -2448,7 +2410,7 @@ void bt_media_volume_ptr_update_by_mediatype(uint16_t stream_type)
                 break;
         }
     }
-    TRACE(1,"%s exit", __func__);
+    AUDIO_BT_TRACE(1,"%s exit", __func__);
 }
 
 int app_audio_manager_set_active_sco_num(int id)
@@ -2492,7 +2454,7 @@ int app_audio_manager_switch_a2dp(int id)
 #else // bes classic bt is disabled
     bt_bdaddr_t *bdAdd = NULL;
     bdAdd = app_bt_get_remote_device_address(id);
-    TRACE(2, "%s switch_a2dp to id:%d, addr:%p", __func__, id, bdAdd);
+    AUDIO_BT_TRACE(2, "%s switch_a2dp to id:%d, addr:%p", __func__, id, bdAdd);
 
     if (bdAdd)
     {
@@ -2516,7 +2478,7 @@ bool app_audio_manager_a2dp_is_active(int id)
     }
 
 /*#ifndef BES_AUTOMATE_TEST  //only for debug
-    TRACE(5,"%s nRet:%d type:%d %d/%d", __func__, nRet, media_type, id, bt_meida.media_curr_music);
+    AUDIO_BT_TRACE(5,"%s nRet:%d type:%d %d/%d", __func__, nRet, media_type, id, bt_meida.media_curr_music);
 #endif*/
     return nRet;
 }
@@ -2534,7 +2496,7 @@ bool app_audio_manager_hfp_is_active(int id)
     }
 
 #ifndef BES_AUTOMATE_TEST
-    TRACE(5,"%s nRet:%d type:%d %d/%d", __func__, nRet, media_type, id, bt_meida.media_curr_sco);
+    AUDIO_BT_TRACE(5,"%s nRet:%d type:%d %d/%d", __func__, nRet, media_type, id, bt_meida.media_curr_sco);
 #endif
     return nRet;
 }
@@ -2613,7 +2575,7 @@ void app_rbplay_set_player_mode(bool isInPlayerMode)
 
 void app_rbcodec_ctr_play_onoff(bool on )
 {
-    TRACE(3,"%s %d ,turnon?%d ",__func__,app_rbcodec_play_status,on);
+    AUDIO_BT_TRACE(3,"%s %d ,turnon?%d ",__func__,app_rbcodec_play_status,on);
 
     if(app_rbcodec_play_status == on)
         return;
@@ -2627,12 +2589,12 @@ void app_rbcodec_ctr_play_onoff(bool on )
 void app_rbcodec_ctl_set_play_status(bool st)
 {
     app_rbcodec_play_status = st;
-    TRACE(2,"%s %d",__func__,app_rbcodec_play_status);
+    AUDIO_BT_TRACE(2,"%s %d",__func__,app_rbcodec_play_status);
 }
 
 bool app_rbcodec_get_play_status(void)
 {
-    TRACE(2,"%s %d",__func__,app_rbcodec_play_status);
+    AUDIO_BT_TRACE(2,"%s %d",__func__,app_rbcodec_play_status);
     return app_rbcodec_play_status;
 }
 

@@ -32,7 +32,6 @@
 #ifdef SDK_WITH_USER_PROGRAM
 APP_COMMON_VALUE user_best_ibrt_struct;
 #endif
-
 const struct HAL_IOMUX_PIN_FUNCTION_MAP cfg_hw_pinmux_pwl[CFG_HW_PWL_NUM] = {
 #if (CFG_HW_PWL_NUM > 0)
     {HAL_IOMUX_PIN_P1_5, HAL_IOMUX_FUNC_AS_GPIO, HAL_IOMUX_PIN_VOLTAGE_VIO, HAL_IOMUX_PIN_PULLUP_ENABLE},
@@ -145,7 +144,6 @@ const char *BT_FIRMWARE_VERSION = REVISION_INFO;
 
 //降低音量增益
 #define CFG_HW_AUD_VOLUME_GAIN_DEFAULT       (0)
-
 const struct CODEC_DAC_VOL_T codec_dac_vol[TGT_VOLUME_LEVEL_QTY] = {
     {TX_PA_GAIN, 0x03, -99+CFG_HW_AUD_VOLUME_GAIN_DEFAULT},
     {TX_PA_GAIN, 0x03, -49+CFG_HW_AUD_VOLUME_GAIN_DEFAULT},
@@ -212,8 +210,10 @@ const struct CODEC_DAC_VOL_T codec_dac_hfp_vol[TGT_VOLUME_LEVEL_QTY] = {
 #define VMIC_MAP_CFG                        AUD_VMIC_MAP_VMIC1
 #endif
 
+#if defined(SDK_WITH_USER_PROGRAM)
 #define AUD_INPUT_PATH_AUDIOLOOP_TALK_DEV       (AUD_CHANNEL_MAP_CH0 | VMIC_MAP_CFG)
 #define AUD_INPUT_PATH_AUDIOLOOP_FF_DEV         (AUD_CHANNEL_MAP_CH1 | VMIC_MAP_CFG)
+#endif
 
 #if SPEECH_CODEC_CAPTURE_CHANNEL_NUM == 2
 #define CFG_HW_AUD_INPUT_PATH_MAINMIC_DEV   (AUD_CHANNEL_MAP_CH0 | AUD_CHANNEL_MAP_CH1 | VMIC_MAP_CFG)
@@ -259,8 +259,10 @@ const struct AUD_IO_PATH_CFG_T cfg_audio_input_path_cfg[CFG_HW_AUD_INPUT_PATH_NU
         AUD_INPUT_PATH_DC_CALIB,
         CFG_HW_AUD_INPUT_PATH_DC_CALIB,
     },
+#if defined(SDK_WITH_USER_PROGRAM)
     { AUD_INPUT_PATH_AUDIOLOOP_FF,AUD_INPUT_PATH_AUDIOLOOP_FF_DEV, },
-    { AUD_INPUT_PATH_AUDIOLOOP_TALK,AUD_INPUT_PATH_AUDIOLOOP_TALK_DEV, },    
+    { AUD_INPUT_PATH_AUDIOLOOP_TALK,AUD_INPUT_PATH_AUDIOLOOP_TALK_DEV, },
+#endif
 };
 
 const struct HAL_IOMUX_PIN_FUNCTION_MAP app_battery_ext_charger_enable_cfg = {
@@ -1814,7 +1816,6 @@ const DrcConfig audio_drc_cfg_bypass = {
     .band_settings = {}
 };
 #endif
-
 const DrcConfig audio_drc_cfg = {
     .knee = 0,
     .filter_type = {6, -1},
@@ -1968,37 +1969,39 @@ const BassEnhancerConfig audio_bass_enhancer_cfg =
 const DynamicEqConfig audio_dynamic_eq_cfg = {
     .switch_on = 1,
     .debug = 0,
+    .offset = 3.9,
+    .gain   = 0.f,
     .eq_num = 6,
     .dyeq_param_cfg = {
         /*
             {
                 .dyeq_eq_cfg = {type,   gain,   fc,   q}
-                .dyeq_drc_cfg = {CT,   CR,   WT,   WR,   ET,   ER,   attack,   release}
+                .dyeq_drc_cfg = {threshold,  attack,   release}
             }
         */
         {
-            .dyeq_eq_cfg = {IIR_TYPE_PEAK, 6.0,   100.0,   1.0},
-            .dyeq_drc_cfg = {-50.0,   2.0,   -70.0,   1.0,   -70.0,   1.0,   20.0,   200.0},
+            .dyeq_eq_cfg = {IIR_BIQUARD_PEAKINGEQ, 6.0,   100.0,   1.0},
+            .dyeq_drc_cfg = {-50.0,   20.0,   200.0},
         },
         {
-            .dyeq_eq_cfg = {IIR_TYPE_PEAK, 0.0,   500.0,   1.0},
-            .dyeq_drc_cfg = {-50.0,   2.0,   -70.0,   1.0,   -70.0,   1.0,   20.0,   200.0},
+            .dyeq_eq_cfg = {IIR_BIQUARD_PEAKINGEQ, 0.0,   500.0,   1.0},
+            .dyeq_drc_cfg = {-50.0,   20.0,   200.0},
         },
         {
-            .dyeq_eq_cfg = {IIR_TYPE_PEAK, 0.0,   2000.0,   1.0},
-            .dyeq_drc_cfg = {-50.0,   2.0,   -70.0,   1.0,   -70.0,   1.0,   20.0,   200.0},
+            .dyeq_eq_cfg = {IIR_BIQUARD_PEAKINGEQ, 0.0,   2000.0,   1.0},
+            .dyeq_drc_cfg = {-50.0,   20.0,   200.0},
         },
         {
-            .dyeq_eq_cfg = {IIR_TYPE_PEAK, 0.0,   4000.0,   1.0},
-            .dyeq_drc_cfg = {-50.0,   2.0,   -70.0,   1.0,   -70.0,   1.0,   20.0,   200.0},
+            .dyeq_eq_cfg = {IIR_BIQUARD_PEAKINGEQ, 0.0,   4000.0,   1.0},
+            .dyeq_drc_cfg = {-50.0,   20.0,   200.0},
         },
         {
-            .dyeq_eq_cfg = {IIR_TYPE_PEAK, 0.0,   6000.0,   1.0},
-            .dyeq_drc_cfg = {-50.0,   2.0,   -70.0,   1.0,   -70.0,   1.0,   20.0,   200.0},
+            .dyeq_eq_cfg = {IIR_BIQUARD_PEAKINGEQ, 0.0,   6000.0,   1.0},
+            .dyeq_drc_cfg = {-50.0,   20.0,   200.0},
         },
         {
-            .dyeq_eq_cfg = {IIR_TYPE_PEAK, 0.0,   8000.0,   1.0},
-            .dyeq_drc_cfg = {-50.0,   2.0,   -70.0,   1.0,   -70.0,   1.0,   20.0,   200.0},
+            .dyeq_eq_cfg = {IIR_BIQUARD_PEAKINGEQ, 0.0,   8000.0,   1.0},
+            .dyeq_drc_cfg = {-50.0,   20.0,   200.0},
         },
     }
 };

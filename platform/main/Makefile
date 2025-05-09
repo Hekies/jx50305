@@ -220,7 +220,40 @@ ifeq ($(AF_TEST),1)
 obj-y += ../../services/audioflinger/  ../../tests/hwtest/af_test.c
 ccflags-y += -Iservices/audioflinger -DAF_TEST
 
-ifeq ($(AF_INT_CODEC_TEST),1)
+ifneq ($(filter 1,$(AUDIO_ADC_DC_AUTO_CALIB) $(AUDIO_OUTPUT_DC_AUTO_CALIB)),)
+obj-y += ../../utils/codec_calib/
+ccflags-y += -Iutils/codec_calib
+endif
+
+ifeq ($(AF_TEST_TSF_TRIGGER),1)
+CFLAGS_af_test.o  += -DAF_TEST_TSF_TRIGGER
+endif
+
+ifneq ($(filter 1,$(AF_EQ_TEST) $(ANC_APP) $(AUDIO_GENERATOR_TONE_TEST)),)
+obj-y += ../../multimedia/
+ccflags-y += \
+	-I/usr/include \
+	-I/path/to/CMSIS/Include \
+	-Iinclude \
+	-Iinclude/cmsis_dsp \
+	-Imultimedia/inc/speech/inc
+ifeq ($(AUDIO_GENERATOR_TONE_TEST),1)
+CFLAGS_af_test.o += -DAUDIO_GENERATOR_TONE_TEST
+ccflags-y += -Iutils/signal_generator
+obj-y += ../../utils/signal_generator/
+endif
+ifeq ($(AF_EQ_TEST),1)
+CFLAGS_af_test.o += -DAF_EQ_TEST
+ccflags-y += -Imultimedia/inc/audio/process/filters/include
+endif
+ifeq ($(ANC_APP),1)
+ccflags-y += -Imultimedia/inc/audio/process/anc/include \
+	-Iservices/nv_section/aud_section \
+	-Iservices/nv_section/include
+endif
+endif
+
+ifneq ($(filter 1,$(AF_INT_CODEC_TEST) $(AF_EXT_CODEC_TEST)),)
 obj-y += ../../platform/drivers/codec/
 CFLAGS_af_test.o += -DAF_INT_CODEC_TEST
 export AF_DEVICE_INT_CODEC ?= 1
@@ -684,8 +717,8 @@ endif
 
 ifeq ($(UART_TEST),1)
 obj-y += ../../tests/hwtest/uart_test.c
-obj-y += ../../utils/crc32/
-ccflags-y += -Iutils/crc32
+obj-y += ../../utils/crc/
+ccflags-y += -Iutils/crc
 ccflags-y += -DUART_TEST
 endif
 
@@ -774,8 +807,8 @@ endif
 
 ifeq ($(SPI_DEBUG_SLAVE_TEST),1)
 obj-y += ../../tests/hwtest/spi_debug_slave_test.c
-obj-y += ../../utils/crc32/
-ccflags-y += -Iutils/crc32
+obj-y += ../../utils/crc/
+ccflags-y += -Iutils/crc
 ccflags-y += -DSPI_DEBUG_SLAVE_TEST
 endif
 
@@ -822,7 +855,7 @@ ccflags-y += \
 				   -Itests/hwtest/qspi/ \
 				   -Iutils/hwtimer_list/
 endif #end of GPU_TEST
-ccflags-y += -Iplatform/main/cmse
+
 ifeq ($(GRAPHIC_TEST),1)
 obj-y += ../../tests/hwtest/graphic/test_cases.c
 ccflags-y += -DGRAPHIC_TEST
@@ -931,8 +964,7 @@ ccflags-y +=  \
 	-Iservices/norflash_api  \
 	-Iservices/norflash_api/cmse  \
 	-Iservices/nv_section/log_section \
-	-Iinclude/ \
-	-Iplatform/main/cmse
+	-Iinclude/
 
 ifeq ($(BOOT_LOADER_ENTRY_HOOK),1)
 asflags-y += -DBOOT_LOADER_ENTRY_HOOK
@@ -1008,7 +1040,3 @@ ifeq ($(ARM_CMNS),1)
 ccflags-y += -Iplatform/main/cmse
 endif
 
-
-#ccflags-y += -Ithirdparty/dolby_lib/inc
-#ccflags-y += -Ithirdparty/dolby_lib/lib
-#ccflags-y += -Ithirdparty/dolby_lib

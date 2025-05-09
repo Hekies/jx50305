@@ -114,6 +114,15 @@ void app_ble_custom_adv_write_data(BLE_ADV_ACTIVITY_USER_E actv_user,
                     uint8_t *adv_data, uint8_t adv_data_size,
                     uint8_t *scan_rsp_data, uint8_t scan_rsp_data_size);
 
+/**
+ * @brief Set adv filter policy after set adv param befor start adv
+ * 
+ * @param[in] user_index activity index
+ * @param[in] filter_policy filter policy
+ * 
+ */
+void app_ble_custom_adv_set_filter_policy(BLE_ADV_ACTIVITY_USER_E user_index, uint8_t filter_policy);
+
 #ifdef __cplusplus
 }
 #endif

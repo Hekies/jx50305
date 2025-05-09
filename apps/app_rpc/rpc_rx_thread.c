@@ -62,7 +62,7 @@ int32_t rpc_rx_mailbox_init(void)
     {
         rpc_rx_mailbox_id = osMailCreate(osMailQ(rpc_rx_mailbox), NULL);
         if (NULL == rpc_rx_mailbox_id) {
-            TRACE(0,"Failed to Create rpc mailbox\n");
+            APP_RPC_TRACE(0,"Failed to Create rpc mailbox\n");
             return -1;
         }
     }
@@ -96,7 +96,7 @@ static void rpc_rx_thread(const void *arg)
 void rpc_rx_thread_init(void)
 {
     rpc_rx_mailbox_init();
-    TRACE(0, "%s", __func__);
+    APP_RPC_TRACE(0, "%s", __func__);
     if (rpc_rx_thread_id == NULL) {
         rpc_rx_thread_id = osThreadCreate(osThread(rpc_rx_thread), NULL);
         ASSERT(rpc_rx_thread_id, "creatte rx thread fail!");

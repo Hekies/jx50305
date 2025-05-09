@@ -37,13 +37,13 @@
 #include "btapp.h"
 #include "app_ibrt_internal.h"
 #include "earbud_ux_api.h"
-#include "app_tws_ctrl_thread.h"
 #include "app_tws_ibrt_cmd_handler.h"
 #include "app_tws_ibrt_audio_analysis.h"
 #include "app_tws_ibrt_audio_sync.h"
 #include "app_ibrt_customif_cmd.h"
+#include "bts_module_if.h"
 #endif
-#include "crc32_c.h"
+#include "crc_c.h"
 #include "audio_prompt_sbc.h"
 #ifdef __AI_VOICE__
 #include "app_ai_voice.h"
@@ -227,7 +227,7 @@ void *a2dp_audio_heap_malloc(uint32_t size)
             break;
     }
 #ifdef A2DP_HEAP_DEBUG
-    TRACE(0, "[%s] ptr=%p size=%u user=%p left/mini left=%u/%u index %d",
+    AUDIOPLAYERS_TRACE(0, "[%s] ptr=%p size=%u user=%p left/mini left=%u/%u index %d",
         __func__, ptr, size, __builtin_return_address(0),
         heap_free_size(a2dp_audio_heap_more_info.a2dp_audio_heap[i]),
         heap_minimum_free_size(a2dp_audio_heap_more_info.a2dp_audio_heap[i]),
@@ -249,7 +249,7 @@ void *a2dp_audio_heap_cmalloc(uint32_t size)
             break;
     }
 #ifdef A2DP_HEAP_DEBUG
-    TRACE(0, "[%s] ptr=%p size=%u user=%p left/mini left=%u/%u index %d",
+    AUDIOPLAYERS_TRACE(0, "[%s] ptr=%p size=%u user=%p left/mini left=%u/%u index %d",
         __func__, ptr, size, __builtin_return_address(0),
         heap_free_size(a2dp_audio_heap_more_info.a2dp_audio_heap[i]),
         heap_minimum_free_size(a2dp_audio_heap_more_info.a2dp_audio_heap[i]),
@@ -272,7 +272,7 @@ void *a2dp_audio_heap_realloc(void *rmem, uint32_t newsize)
             break;
     }
 #ifdef A2DP_HEAP_DEBUG
-    TRACE(0, "[%s] ptr=%p/%p size=%u user=%p left/mini left=%u/%u index %d",
+    AUDIOPLAYERS_TRACE(0, "[%s] ptr=%p/%p size=%u user=%p left/mini left=%u/%u index %d",
         __func__, rmem, ptr, newsize, __builtin_return_address(0),
         heap_free_size(a2dp_audio_heap_more_info.a2dp_audio_heap[i]),
         heap_minimum_free_size(a2dp_audio_heap_more_info.a2dp_audio_heap[i]),
@@ -286,7 +286,7 @@ A2DP_HEAP_API_LOC
 void a2dp_audio_heap_free(void *rmem)
 {
 #ifdef A2DP_HEAP_DEBUG
-    TRACE(0, "[%s] ptr=%p user=%p", __func__, rmem, __builtin_return_address(0));
+    AUDIOPLAYERS_TRACE(0, "[%s] ptr=%p user=%p", __func__, rmem, __builtin_return_address(0));
 #endif
     ASSERT_A2DP_DECODER(rmem, "%s rmem:%p", __func__, rmem);
     int i = 0,diff_addr = 0;
@@ -294,7 +294,7 @@ void a2dp_audio_heap_free(void *rmem)
     {
         diff_addr = (char *)rmem - (char *)a2dp_audio_heap_more_info.a2dp_audio_heap[i];
 #ifdef A2DP_HEAP_DEBUG
-        TRACE(0, "[%s] i=%d diff_addr=%d", __func__, i, diff_addr);
+        AUDIOPLAYERS_TRACE(0, "[%s] i=%d diff_addr=%d", __func__, i, diff_addr);
 #endif
         if ((diff_addr > 0) && (diff_addr < (int)a2dp_audio_heap_more_info.a2dp_audio_heap_size[i]))
             break;
@@ -506,13 +506,13 @@ osTimerId  a2dp_audio_throughput_timer = NULL;
 static void a2dp_audio_throughput_checker_timehandler(void const *param)
 {
     uint64_t crrThroughputTestBufCnt = 0;
-    int64_t crrThroughput_bps = 0;
+    POSSIBLY_UNUSED int64_t crrThroughput_bps = 0;
 
     crrThroughputTestBufCnt = throughputTestBufCnt;
     throughputTestBufCnt = 0;
     crrThroughput_bps = crrThroughputTestBufCnt*8/THROUGHPUT_CHECKER_INTERVAL;
 
-    TRACE_A2DP_DECODER_I("[INPUT][THROUGHPUT] cnt:%d/%dK Bbps/%d kbps",
+    AUDIOPLAYERS_TRACE(0,"[INPUT][THROUGHPUT] cnt:%d/%dK Bbps/%d kbps",
                         (uint32_t)crrThroughputTestBufCnt,
                         (uint32_t)(crrThroughputTestBufCnt/THROUGHPUT_CHECKER_INTERVAL),
                         (uint32_t)crrThroughput_bps);
@@ -545,7 +545,7 @@ int a2dp_audio_throughput_checker_stop(void)
 int inline a2dp_audio_set_status(enum A2DP_AUDIO_DECODER_STATUS decoder_status)
 {
     a2dp_audio_status_mutex_lock();
-    TRACE(2, "a2dp audio status update:%d->%d", a2dp_audio_context.audio_decoder_status, decoder_status);
+    AUDIOPLAYERS_TRACE(2, "a2dp audio status update:%d->%d", a2dp_audio_context.audio_decoder_status, decoder_status);
     a2dp_audio_context.audio_decoder_status = decoder_status;
     a2dp_audio_status_mutex_unlock();
 
@@ -630,7 +630,7 @@ int a2dp_audio_sync_reset_data(void)
 #endif
     a2dp_audio_status_mutex_unlock();
 
-    TRACE_A2DP_DECODER_I("[SYNC]reset_data");
+    AUDIOPLAYERS_TRACE(0,"[SYNC]reset_data");
     return 0;
 }
 
@@ -662,7 +662,7 @@ int a2dp_audio_sync_tune_sample_rate(double ratio)
     a2dp_audio_status_mutex_unlock();
 
     if (need_tune){
-        TRACE_A2DP_DECODER_I("[SYNC] %s ppb:%d ratio:%08d", __func__, 
+        AUDIOPLAYERS_TRACE(0,"[SYNC] %s ppb:%d ratio:%08d", __func__, 
                                                    (int32_t)(resample_rate_ratio * 10000000),
                                                    (int32_t)(ratio * 10000000));
         app_audio_manager_tune_samplerate_ratio(AUD_STREAM_PLAYBACK, resample_rate_ratio);
@@ -686,7 +686,7 @@ int a2dp_audio_sync_direct_tune_sample_rate(double ratio)
     if (need_tune){
         af_codec_direct_tune(AUD_STREAM_PLAYBACK, resample_rate_ratio);
 
-        TRACE_A2DP_DECODER_I("[SYNC] %s, ppb:%d ratio:%08d", __func__, 
+        AUDIOPLAYERS_TRACE(0,"[SYNC] %s, ppb:%d ratio:%08d", __func__, 
                                        (int32_t)(resample_rate_ratio * 10000000),
                                        (int32_t)(ratio * 10000000));
     }
@@ -704,7 +704,6 @@ bool a2dp_audio_sync_tune_onprocess(void)
     return nRet;
 }
 
-extern bool app_ibrt_customif_ui_is_tws_switching(void);
 int a2dp_audio_sync_tune(uint8_t device_id, float ratio)
 {
     int nRet = 0;
@@ -714,8 +713,8 @@ int a2dp_audio_sync_tune(uint8_t device_id, float ratio)
         goto exit;
     }
 
-#ifdef IBRT
-    if(app_ibrt_customif_ui_is_tws_switching()){
+#ifdef BT_SVC_MODULE_IBRT_ENABLED
+    if(app_ibrt_if_is_tws_role_switching()){
         app_tws_ibrt_audio_sync_tune_skip_next_cnt(APP_TWS_IBRT_AUDIO_SYNC_TUNE_SKIP_NEXT_CNT);
         goto exit;
     }
@@ -724,8 +723,8 @@ int a2dp_audio_sync_tune(uint8_t device_id, float ratio)
     sync_tune_dest_ratio = ratio;
 #if defined(IBRT)
     curr_device = app_bt_get_device(device_id);
-    if (APP_IBRT_IS_PROFILE_EXCHANGED(&curr_device->remote)){
-        if (APP_IBRT_MOBILE_LINK_CONNECTED(&curr_device->remote)){
+    if (bts_ibrt_if_is_profile_exchanged(&curr_device->remote)){
+        if (bts_bt_if_is_dev_link_connected(&curr_device->remote)){
             APP_TWS_IBRT_AUDIO_SYNC_TUNE_T sync_tune;
             sync_tune.factor_reference = ratio;
 #ifdef IBRT_UI
@@ -756,7 +755,7 @@ exit:
 
 int a2dp_audio_sync_tune_cancel(void)
 {
-    TRACE_A2DP_DECODER_I("[SYNC] cancel sync tune dest ratio:%d cfg ratio:%d",
+    AUDIOPLAYERS_TRACE(0,"[SYNC] cancel sync tune dest ratio:%d cfg ratio:%d",
         (int32_t)(sync_tune_dest_ratio* 10000000), (int32_t)(a2dp_audio_context.output_cfg.factor_reference* 10000000));
     sync_tune_dest_ratio = a2dp_audio_context.output_cfg.factor_reference;
     return 0;
@@ -797,7 +796,7 @@ static int a2dp_audio_sync_fix_diff_proc(uint32_t tick)
 
 static int32_t a2dp_audio_sync_fix_diff_start(uint32_t tick)
 {
-    TRACE_A2DP_DECODER_I("[SYNC] fix diff start");
+    AUDIOPLAYERS_TRACE(0,"[SYNC] fix diff start");
 
     a2dp_audio_sync_fix_diff.status = A2DP_AUDIO_SYNC_FIX_DIFF_STATUS_START;
     a2dp_audio_sync_fix_diff.tick = tick;
@@ -806,7 +805,7 @@ static int32_t a2dp_audio_sync_fix_diff_start(uint32_t tick)
 
 static int a2dp_audio_sync_fix_diff_stop(uint32_t tick)
 {
-    TRACE_A2DP_DECODER_I("[SYNC] fix diff stop");
+    AUDIOPLAYERS_TRACE(0,"[SYNC] fix diff stop");
 
     a2dp_audio_sync_fix_diff.status = A2DP_AUDIO_SYNC_FIX_DIFF_STATUS_STOP;
     a2dp_audio_sync_fix_diff.tick = 0;
@@ -816,7 +815,7 @@ static int a2dp_audio_sync_fix_diff_stop(uint32_t tick)
 
 static int32_t a2dp_audio_sync_fix_diff_reset(void)
 {
-    TRACE_A2DP_DECODER_I("[SYNC] fix diff reset");
+    AUDIOPLAYERS_TRACE(0,"[SYNC] fix diff reset");
 
     a2dp_audio_sync_fix_diff.status = A2DP_AUDIO_SYNC_FIX_DIFF_STATUS_IDLE;
     a2dp_audio_sync_fix_diff.tick = 0;
@@ -847,7 +846,7 @@ static int a2dp_audio_sync_handler(uint8_t device_id, uint8_t *buffer, uint32_t 
     bool ibrt_tune_onprocess;
     ibrt_tune_onprocess = app_tws_ibrt_audio_sync_tune_onprocess();
     POSSIBLY_UNUSED struct BT_DEVICE_T *curr_device = app_bt_get_device(device_id);
-    if (!APP_IBRT_MOBILE_LINK_CONNECTED(&curr_device->remote)){
+    if (!bts_bt_if_is_dev_link_connected(&curr_device->remote)){
         return -1;
     }
 #endif
@@ -859,10 +858,10 @@ static int a2dp_audio_sync_handler(uint8_t device_id, uint8_t *buffer, uint32_t 
     fix_diff_status = a2dp_audio_sync_fix_diff_status_get();
     a2dp_tune_onprocess = a2dp_audio_sync_tune_onprocess();
     if (fix_diff_status == A2DP_AUDIO_SYNC_FIX_DIFF_STATUS_STOP){
-#if defined(IBRT)
+#if defined(BT_SVC_MODULE_IBRT_ENABLED)
         if (!ibrt_tune_onprocess &&
             !a2dp_tune_onprocess &&
-            !app_ibrt_if_is_tws_role_switch_on()
+            !app_ibrt_if_is_tws_role_switching()
 #else
         if (!a2dp_tune_onprocess
 #endif
@@ -874,37 +873,37 @@ static int a2dp_audio_sync_handler(uint8_t device_id, uint8_t *buffer, uint32_t 
             if (!sync_tune_result){
                 a2dp_audio_sync_fix_diff_reset();
 #ifdef A2DP_AUDIO_SYNC_FIX_DIFF_INTERVA_PRINT_FLOAT
-                TRACE_A2DP_DECODER_I("[SYNC] tune ratio normal %f mut:%5.3f->%d",
+                AUDIOPLAYERS_TRACE(0,"[SYNC] tune ratio normal %f mut:%5.3f->%d",
                                     (double)a2dp_audio_context.init_factor_reference,
                                     (double)a2dp_audio_context.average_packet_mut,
                                     a2dp_audio_context.dest_packet_mut);
 #else
-                TRACE_A2DP_DECODER_I("[SYNC] tune ratio normal %d mut:%d->%d",
+                AUDIOPLAYERS_TRACE(0,"[SYNC] tune ratio normal %d mut:%d->%d",
                                     (int32_t)(a2dp_audio_context.init_factor_reference * 10000000),
                                     (int32_t)(a2dp_audio_context.average_packet_mut+0.5f),
                                     a2dp_audio_context.dest_packet_mut);
 #endif
             }else{
-                TRACE_A2DP_DECODER_I("[SYNC] tune ratio normal busy");
+                AUDIOPLAYERS_TRACE(0,"[SYNC] tune ratio normal busy");
             }
 
         }else{
 #ifdef A2DP_AUDIO_SYNC_FIX_DIFF_INTERVA_PRINT_FLOAT
-                TRACE_A2DP_DECODER_I("[SYNC] tune ratio busy %f mut:%5.3f->%d",
+                AUDIOPLAYERS_TRACE(0,"[SYNC] tune ratio busy %f mut:%5.3f->%d",
                                     (double)a2dp_audio_context.init_factor_reference,
                                     (double)a2dp_audio_context.average_packet_mut,
                                     a2dp_audio_context.dest_packet_mut);
 #else
-                TRACE_A2DP_DECODER_I("[SYNC] tune ratio busy %d mut:%d->%d",
+                AUDIOPLAYERS_TRACE(0,"[SYNC] tune ratio busy %d mut:%d->%d",
                                     (int32_t)(a2dp_audio_context.init_factor_reference * 10000000),
                                     (int32_t)(a2dp_audio_context.average_packet_mut+0.5f),
                                     a2dp_audio_context.dest_packet_mut);
 #endif
-#if defined(IBRT)
-            TRACE_A2DP_DECODER_I("[SYNC] tune busy reason %d-%d-%d",
+#if defined(BT_SVC_MODULE_IBRT_ENABLED)
+            AUDIOPLAYERS_TRACE(0,"[SYNC] tune busy reason %d-%d-%d",
               app_tws_ibrt_audio_sync_tune_onprocess(),
               a2dp_audio_sync_tune_onprocess(),
-              app_ibrt_if_is_tws_role_switch_on());
+              app_ibrt_if_is_tws_role_switching());
 #endif
         }
         goto exit;
@@ -914,9 +913,9 @@ static int a2dp_audio_sync_handler(uint8_t device_id, uint8_t *buffer, uint32_t 
         diff_mtu = a2dp_audio_context.average_packet_mut-(float)a2dp_audio_context.dest_packet_mut;
         if (ABS(diff_mtu) < 0.6f){
 #ifdef A2DP_AUDIO_SYNC_FIX_DIFF_INTERVA_PRINT_FLOAT
-            TRACE_A2DP_DECODER_I("[SYNC] skip mut:%5.3f", (double)diff_mtu);
+            AUDIOPLAYERS_TRACE(0,"[SYNC] skip mut:%5.3f", (double)diff_mtu);
 #else
-            TRACE_A2DP_DECODER_I("[SYNC] skip mut:0.%d", (int32_t)(diff_mtu*10));
+            AUDIOPLAYERS_TRACE(0,"[SYNC] skip mut:0.%d", (int32_t)(diff_mtu*10));
 #endif
             sbm_target_jitter_buffer_updating_completed();
             goto exit;
@@ -925,9 +924,9 @@ static int a2dp_audio_sync_handler(uint8_t device_id, uint8_t *buffer, uint32_t 
             float ref_ratio  = a2dp_audio_context.init_factor_reference;
             if (curr_ratio != (ref_ratio + A2DP_AUDIO_SYNC_FIX_DIFF_SLOW_LIMIT)){
 #ifdef A2DP_AUDIO_SYNC_FIX_DIFF_INTERVA_PRINT_FLOAT
-                TRACE_A2DP_DECODER_I("[SYNC] force slow mut:%5.3f", (double)diff_mtu);
+                AUDIOPLAYERS_TRACE(0,"[SYNC] force slow mut:%5.3f", (double)diff_mtu);
 #else
-                TRACE_A2DP_DECODER_I("[SYNC] force slow mut:0.%d", (int32_t)(diff_mtu*10));
+                AUDIOPLAYERS_TRACE(0,"[SYNC] force slow mut:0.%d", (int32_t)(diff_mtu*10));
 #endif
                 force_slow = true;
             }
@@ -962,16 +961,16 @@ static int a2dp_audio_sync_handler(uint8_t device_id, uint8_t *buffer, uint32_t 
             }else{
                 limit_ratio = ratio;
             }
-            TRACE_A2DP_DECODER_I("[SYNC] sampleRate:%d ref_ratio:%d samples:%d %d->%d", (int32_t)sampleRate,
+            AUDIOPLAYERS_TRACE(0,"[SYNC] sampleRate:%d ref_ratio:%d samples:%d %d->%d", (int32_t)sampleRate,
                                                                                                (int32_t)(ref_ratio * 10000000),
                                                                                                samples,
                                                                                                (int32_t)ref_us,
                                                                                                (int32_t)dest_us);
             need_tune = true;
-#if defined(IBRT)
+#if defined(BT_SVC_MODULE_IBRT_ENABLED)
             if (!ibrt_tune_onprocess &&
                 !a2dp_tune_onprocess &&
-                !app_ibrt_if_is_tws_role_switch_on() &&
+                !app_ibrt_if_is_tws_role_switching() &&
 #else
             if (!a2dp_tune_onprocess &&
 #endif
@@ -979,20 +978,20 @@ static int a2dp_audio_sync_handler(uint8_t device_id, uint8_t *buffer, uint32_t 
                 if (!a2dp_audio_sync_tune(device_id, (float)limit_ratio)){
                     a2dp_audio_sync_fix_diff_start(dma_interval);
 #ifdef A2DP_AUDIO_SYNC_FIX_DIFF_INTERVA_PRINT_FLOAT
-                    TRACE_A2DP_DECODER_I("[SYNC] tune ratio %f  mut:%5.3f->%d", limit_ratio,
+                    AUDIOPLAYERS_TRACE(0,"[SYNC] tune ratio %f  mut:%5.3f->%d", limit_ratio,
                                                                                (double)a2dp_audio_context.average_packet_mut,
                                                                                a2dp_audio_context.dest_packet_mut);
 #else
-                    TRACE_A2DP_DECODER_I("[SYNC] tune ratio %d  mut:%d->%d", (int32_t)(limit_ratio * 10000000),
+                    AUDIOPLAYERS_TRACE(0,"[SYNC] tune ratio %d  mut:%d->%d", (int32_t)(limit_ratio * 10000000),
                                                                                (int32_t)(a2dp_audio_context.average_packet_mut+0.5f),
                                                                                a2dp_audio_context.dest_packet_mut);
 #endif
                 }else{
-                    TRACE_A2DP_DECODER_I("[SYNC] tune ratio busy");
+                    AUDIOPLAYERS_TRACE(0,"[SYNC] tune ratio busy");
                 }
             }
         }else{
-            TRACE_A2DP_DECODER_I("[SYNC] avg_mut:%d dest_mtu:%d", (int32_t)(a2dp_audio_context.average_packet_mut+0.5f),
+            AUDIOPLAYERS_TRACE(0,"[SYNC] avg_mut:%d dest_mtu:%d", (int32_t)(a2dp_audio_context.average_packet_mut+0.5f),
                                                                                       a2dp_audio_context.dest_packet_mut);
         }
     }else{
@@ -1017,7 +1016,7 @@ static int a2dp_audio_sync_handler(uint8_t device_id, uint8_t *buffer, uint32_t 
 #if defined(IBRT)
     bool ibrt_tune_onprocess;
     POSSIBLY_UNUSED struct BT_DEVICE_T *curr_device = app_bt_get_device(device_id);
-    if (!APP_IBRT_MOBILE_LINK_CONNECTED(&curr_device->remote)){
+    if (!bts_bt_if_is_dev_link_connected(&curr_device->remote)){
         return -1;
     }
     ibrt_tune_onprocess = app_tws_ibrt_audio_sync_tune_onprocess();
@@ -1039,7 +1038,7 @@ static int a2dp_audio_sync_handler(uint8_t device_id, uint8_t *buffer, uint32_t 
         total_mtu = audio_sync->cnt * frame_mtu;
         diff_mtu = a2dp_audio_context.average_packet_mut-(float)a2dp_audio_context.dest_packet_mut;
 #if 1
-        TRACE_A2DP_DECODER_I("[SYNC] sample:%d/%d diff:%d/%d/%d/%d curr:%d", lastframe_info->frame_samples,
+        AUDIOPLAYERS_TRACE(0,"[SYNC] sample:%d/%d diff:%d/%d/%d/%d curr:%d", lastframe_info->frame_samples,
                                                              lastframe_info->stream_info.frame_samples,
                                                              (int32_t)(diff_mtu+0.5f),
                                                              (int32_t)(a2dp_audio_context.average_packet_mut+0.5f),
@@ -1047,17 +1046,17 @@ static int a2dp_audio_sync_handler(uint8_t device_id, uint8_t *buffer, uint32_t 
                                                              total_mtu,
                                                              a2dp_audio_list_length(list) +  get_in_cp_frame_cnt());
 #else
-        TRACE_A2DP_DECODER_I("[SYNC] diff:%10.9f/%10.9f frame_mut:%d dest:%d total:%d curr:%d", (double)diff_mtu, (double)a2dp_audio_context.average_packet_mut, frame_mtu,
+        AUDIOPLAYERS_TRACE(0,"[SYNC] diff:%10.9f/%10.9f frame_mut:%d dest:%d total:%d curr:%d", (double)diff_mtu, (double)a2dp_audio_context.average_packet_mut, frame_mtu,
                                                                                       a2dp_audio_context.dest_packet_mut, total_mtu, a2dp_audio_list_length(list));
-        TRACE_A2DP_DECODER_I("[SYNC] try tune:%d, %10.9f %10.9f",  diff_mtu != 0.f && audio_sync->tick != 1 ? ABS(diff_mtu) > ((float)frame_mtu * 0.2f): 0,
+        AUDIOPLAYERS_TRACE(0,"[SYNC] try tune:%d, %10.9f %10.9f",  diff_mtu != 0.f && audio_sync->tick != 1 ? ABS(diff_mtu) > ((float)frame_mtu * 0.2f): 0,
                                                         (double)ABS(diff_mtu), (double)((float)frame_mtu * 0.2f));
 #endif
-        //TRACE(2,"audio_sync tune %d/%d tick", ibrt_tune_onprocess, a2dp_tune_onprocess, audio_sync->tick);
+        //AUDIOPLAYERS_TRACE(2,"audio_sync tune %d/%d tick", ibrt_tune_onprocess, a2dp_tune_onprocess, audio_sync->tick);
 
-#if defined(IBRT)
+#if defined(BT_SVC_MODULE_IBRT_ENABLED)
         if ((!ibrt_tune_onprocess &&
              !a2dp_tune_onprocess) &&
-             !app_ibrt_if_is_tws_role_switch_on() &&
+             !app_ibrt_if_is_tws_role_switching() &&
 #else
         if (!a2dp_tune_onprocess &&
 #endif
@@ -1079,15 +1078,15 @@ static int a2dp_audio_sync_handler(uint8_t device_id, uint8_t *buffer, uint32_t 
                     if (!a2dp_audio_sync_tune(device_id, dest_pid_result)){
                         audio_sync->cnt = 0;
                     }
-                    TRACE_A2DP_DECODER_I("[SYNC] tune diff_factor:%10.9f pid:%10.9f tune:%10.9f", (double)diff_factor, (double)pid->result, (double)dest_pid_result);
+                    AUDIOPLAYERS_TRACE(0,"[SYNC] tune diff_factor:%10.9f pid:%10.9f tune:%10.9f", (double)diff_factor, (double)pid->result, (double)dest_pid_result);
                 }else{
-                    TRACE_A2DP_DECODER_I("[SYNC] tune skip same");
+                    AUDIOPLAYERS_TRACE(0,"[SYNC] tune skip same");
                 }
             }
         }else{
             sbm_target_jitter_buffer_updating_completed();
 /*
-            TRACE_A2DP_DECODER_I("[SYNC] tune busy skip proc:%d/%d mtu:%d tick:%d >0:%d <0:%d tick:%d", ibrt_tune_onprocess,
+            AUDIOPLAYERS_TRACE(0,"[SYNC] tune busy skip proc:%d/%d mtu:%d tick:%d >0:%d <0:%d tick:%d", ibrt_tune_onprocess,
                                                 a2dp_tune_onprocess,
                                                 diff_mtu != 0.f,
                                                 audio_sync->tick != 1,
@@ -1105,10 +1104,10 @@ static int a2dp_audio_sync_handler(uint8_t device_id, uint8_t *buffer, uint32_t 
             dest_pid_result = a2dp_audio_context.init_factor_reference + A2DP_AUDIO_SYNC_FACTOR_SLOW_LIMIT;
             need_tune = true;
         }
-#if defined(IBRT)
+#if defined(BT_SVC_MODULE_IBRT_ENABLED)
         if (!ibrt_tune_onprocess &&
             !a2dp_tune_onprocess &&
-            !app_ibrt_if_is_tws_role_switch_on() &&
+            !app_ibrt_if_is_tws_role_switching() &&
 #else
         if (!a2dp_tune_onprocess &&
 #endif
@@ -1117,7 +1116,7 @@ static int a2dp_audio_sync_handler(uint8_t device_id, uint8_t *buffer, uint32_t 
             if (a2dp_audio_context.output_cfg.factor_reference != dest_pid_result){
                 a2dp_audio_sync_reset_data();
                 a2dp_audio_sync_tune(device_id, dest_pid_result);
-                TRACE_A2DP_DECODER_I("[SYNC] tune ratio force slow %d/%d->%d", lastframe_info->undecode_min_frames,
+                AUDIOPLAYERS_TRACE(0,"[SYNC] tune ratio force slow %d/%d->%d", lastframe_info->undecode_min_frames,
                                                                     lastframe_info->undecode_max_frames,
                                                                     a2dp_audio_context.dest_packet_mut);
             }
@@ -1158,7 +1157,7 @@ static int a2dp_audio_save_history_seq(btif_media_header_t *header, unsigned cha
         historySeq_idx = (historySeq_idx-1)%A2DP_DECODER_HISTORY_SEQ_SAVE;
         historySeqPre = a2dp_audio_context.historySeq[historySeq_idx];
         if ((header->sequenceNumber - historySeqPre)!= 1){
-            TRACE_A2DP_DECODER_W("[INPUT] SEQ ERR %d/%d",historySeqPre, header->sequenceNumber);
+            AUDIOPLAYERS_TRACE(0,"[INPUT] SEQ ERR %d/%d",historySeqPre, header->sequenceNumber);
             a2dp_audio_show_history_seq();
         }
     }
@@ -1232,18 +1231,18 @@ int a2dp_audio_show_history_seq(void)
             diff_max_idx = i;
         }
         if (tmp_ms > (int32_t)MS_TO_FAST_TICKS(50)){
-            TRACE_A2DP_DECODER_I("[INPUT] > 30ms seq:%d diff:%d :%d / %d", reordHistorySeq[i], FAST_TICKS_TO_MS(tmp_ms), historyLoctime[i], historyLoctime[j]);
+            AUDIOPLAYERS_TRACE(0,"[INPUT] > 30ms seq:%d diff:%d :%d / %d", reordHistorySeq[i], FAST_TICKS_TO_MS(tmp_ms), historyLoctime[i], historyLoctime[j]);
         }
     }
     diff_avg_ms /= diff_avg_cnt;
-    TRACE_A2DP_DECODER_I("[INPUT] max_diff:%dms idx:%d avg:%dus", FAST_TICKS_TO_MS(diff_max_ms), diff_max_idx, FAST_TICKS_TO_US(diff_avg_ms));
+    AUDIOPLAYERS_TRACE(0,"[INPUT] max_diff:%dms idx:%d avg:%dus", FAST_TICKS_TO_MS(diff_max_ms), diff_max_idx, FAST_TICKS_TO_US(diff_avg_ms));
 #endif
-//    DUMP16("%d ", reordHistorySeq, A2DP_DECODER_HISTORY_SEQ_SAVE);
+//    AUDIOPLAYERS_DUMP16("%d ", reordHistorySeq, A2DP_DECODER_HISTORY_SEQ_SAVE);
 #ifdef A2DP_DECODER_HISTORY_LOCTIME_SAVE
-    DUMP32("%x ", historyLoctime, A2DP_DECODER_HISTORY_SEQ_SAVE);
+    AUDIOPLAYERS_DUMP32("%x ", historyLoctime, A2DP_DECODER_HISTORY_SEQ_SAVE);
 #endif
 #ifdef A2DP_DECODER_HISTORY_CHECK_SUM_SAVE
-    DUMP32("%x ", historyChecksum, A2DP_DECODER_HISTORY_SEQ_SAVE);
+    AUDIOPLAYERS_DUMP32("%x ", historyChecksum, A2DP_DECODER_HISTORY_SEQ_SAVE);
 #endif
     a2dp_audio_status_mutex_unlock();
 
@@ -1290,7 +1289,7 @@ void change_a2dp_audio_channel(const char* cmd, uint32_t cmd_len)
         int audio_channel = 0;
         sscanf(cmd, "%d", &audio_channel);
 
-        TRACE(0, "[%s] audio_channel %d", __func__, audio_channel);
+        AUDIOPLAYERS_TRACE(0, "[%s] audio_channel %d", __func__, audio_channel);
         a2dp_audio_channel_update((A2DP_AUDIO_CHANNEL_SELECT_E)audio_channel);
     } while(0);
 }
@@ -1304,7 +1303,7 @@ static void inline a2dp_audio_channel_select(A2DP_AUDIO_CHANNEL_SELECT_E chnl_se
 
 #if defined(__AUDIO_REVERB__) || defined(__AUDIO_DYNAMIC_BOOST__) || defined(__AUDIO_BASS_ENHANCER__)
     ibrt_ctrl_t *p_ibrt_ctrl = app_tws_ibrt_get_bt_ctrl_ctx();
-    // TRACE(3, "[%s] nv_role: %d, chnl_sel: %d", __FUNCTION__, p_ibrt_ctrl->nv_role, chnl_sel);
+    // AUDIOPLAYERS_TRACE(3, "[%s] nv_role: %d, chnl_sel: %d", __FUNCTION__, p_ibrt_ctrl->nv_role, chnl_sel);
 #endif
 
     if (stream_info->bits_depth == 24){
@@ -1430,7 +1429,7 @@ static uint32_t get_cp_frame_mtus(A2DP_AUDIO_LASTFRAME_INFO_T*  info)
         cp_frame_mtus = cp_frame_mtus /(info->frame_samples);
     }
 
-    //TRACE_A2DP_DECODER_I("[CP] cp_frame_mtus:%d", cp_frame_mtus);
+    //AUDIOPLAYERS_TRACE(0,"[CP] cp_frame_mtus:%d", cp_frame_mtus);
 
     return cp_frame_mtus;
 }
@@ -1510,7 +1509,7 @@ int a2dp_audio_sysfreq_boost_init(uint32_t normalfreq)
     a2dp_audio_sysfreq_cnt = UINT32_MAX;
     a2dp_audio_sysfreq_dest_boost_cnt = 0;
     a2dp_audio_sysfreq_normalfreq = (APP_SYSFREQ_FREQ_T)normalfreq;
-    TRACE_A2DP_DECODER_I("[BOOST] freq:%d", normalfreq);
+    AUDIOPLAYERS_TRACE(0,"[BOOST] freq:%d", normalfreq);
     a2dp_audio_sysfreq_reset();
     return 0;
 }
@@ -1549,7 +1548,7 @@ int a2dp_audio_sysfreq_boost_start(uint32_t boost_cnt)
     a2dp_audio_sysfreq_cnt = 0;
     a2dp_audio_sysfreq_dest_boost_cnt = boost_cnt;
     a2dp_audio_set_freq_user_case(A2DP_AUDIO_BOOST_MODE_FREQ);
-    TRACE_A2DP_DECODER_I("[BOOST] freq:%d cnt:%d", a2dp_audio_current_sysfreq, boost_cnt);
+    AUDIOPLAYERS_TRACE(0,"[BOOST] freq:%d cnt:%d", a2dp_audio_current_sysfreq, boost_cnt);
     return 0;
 }
 
@@ -1591,7 +1590,7 @@ int a2dp_audio_store_packet_checker(btif_media_header_t *header)
     }
 
     if (show_info){
-        //TRACE_A2DP_DECODER_I("[INPUT] >50ms seq:%d diff:%d", header->sequenceNumber, FAST_TICKS_TO_MS(tmp_ms));
+        //AUDIOPLAYERS_TRACE(0,"[INPUT] >50ms seq:%d diff:%d", header->sequenceNumber, FAST_TICKS_TO_MS(tmp_ms));
         a2dp_decoder_info_checker();
     }
 
@@ -1617,7 +1616,7 @@ int a2dp_audio_store_packet(uint8_t device_id, btif_media_header_t * header, uns
         limit = rand()%500;
         uint16_t len2 = rand()%len;
         memset(buf+len-len2,0,len2);
-        TRACE_A2DP_DECODER_I("[INPUT] Fill Err!!!! seq:%d", header->sequenceNumber);
+        AUDIOPLAYERS_TRACE(0,"[INPUT] Fill Err!!!! seq:%d", header->sequenceNumber);
     }
 #endif
 #if A2DP_DECODER_HISTORY_SEQ_SAVE
@@ -1645,18 +1644,18 @@ int a2dp_audio_store_packet(uint8_t device_id, btif_media_header_t * header, uns
         }
 
         if (is_cp_need_reset()){
-            TRACE_A2DP_DECODER_I("[CP] find cp error need restart");
+            AUDIOPLAYERS_TRACE(0,"[CP] find cp error need restart");
             app_ibrt_if_force_audio_retrigger(RETRIGGER_BY_DECODE_ERROR);
         }
 #if defined(BT_DONT_PLAY_MUTE_WHEN_A2DP_STUCK_PATCH)
         if (nRet == A2DP_DECODER_SYNC_ERROR){
-            TRACE_A2DP_DECODER_I("adjust mtu over buff need restart");
+            AUDIOPLAYERS_TRACE(0,"adjust mtu over buff need restart");
             app_ibrt_if_force_audio_retrigger(RETRIGGER_BY_SYNC_FAIL);
         }
 #endif
         if (nRet == A2DP_DECODER_MTU_LIMTER_ERROR){
             POSSIBLY_UNUSED struct BT_DEVICE_T *curr_device = app_bt_get_device(device_id);
-            if (APP_IBRT_MOBILE_LINK_CONNECTED(&curr_device->remote)){
+            if (bts_bt_if_is_dev_link_connected(&curr_device->remote)){
                 // try again
                 //a2dp_audio_semaphore_wait(A2DP_AUDIO_WAIT_TIMEOUT_MS);
                 nRet = a2dp_audio_context.audio_decoder.audio_decoder_store_packet(header, buf, len);
@@ -1668,37 +1667,37 @@ int a2dp_audio_store_packet(uint8_t device_id, btif_media_header_t * header, uns
                 {
                     return A2DP_DECODER_NOT_SUPPORT;
                 }
-                if (APP_IBRT_MOBILE_LINK_CONNECTED(&curr_device->remote)){
-                    bt_syn_trig_checker(APP_IBRT_UI_GET_MOBILE_CONNHANDLE(&curr_device->remote));
-                }else if (APP_IBRT_SLAVE_IBRT_LINK_CONNECTED(&curr_device->remote)){
-                    bt_syn_trig_checker(APP_IBRT_UI_GET_IBRT_HANDLE(&curr_device->remote));
+                if (bts_bt_if_is_dev_link_connected(&curr_device->remote)){
+                    bt_syn_trig_checker(bts_bt_if_get_dev_acl_handle(&curr_device->remote));
+                }else if (bts_ibrt_if_is_ibrt_link_connected(&curr_device->remote)){
+                    bt_syn_trig_checker(bts_ibrt_if_get_dev_ibrt_handle(&curr_device->remote));
                 }
                 dest_discards_samples = app_bt_stream_get_dma_buffer_samples()/2;
                 a2dp_audio_discards_samples(dest_discards_samples*2);
                 a2dp_audio_context.audio_decoder.audio_decoder_store_packet(header, buf, len);
-                TRACE_A2DP_DECODER_I("[INPUT] MTU_LIMTER so discards_packet");
+                AUDIOPLAYERS_TRACE(0,"[INPUT] MTU_LIMTER so discards_packet");
             }
         }
 #else
         if (A2DP_DECODER_NON_CONSECTIVE_SEQ == nRet)
         {
-            TRACE_A2DP_DECODER_I("Find non-consective frame sequence number, do retrigger!");
+            AUDIOPLAYERS_TRACE(0,"Find non-consective frame sequence number, do retrigger!");
             app_audio_decode_err_force_trigger();
         }
 
         if (is_cp_need_reset()){
-            TRACE_A2DP_DECODER_I("[CP] find cp error need restart");
+            AUDIOPLAYERS_TRACE(0,"[CP] find cp error need restart");
             app_audio_decode_err_force_trigger();
         }
 
         if (nRet == A2DP_DECODER_MTU_LIMTER_ERROR){
             a2dp_audio_synchronize_dest_packet_mut(a2dp_audio_context.dest_packet_mut);
             a2dp_audio_context.audio_decoder.audio_decoder_store_packet(header, buf, len);
-            TRACE_A2DP_DECODER_W("[INPUT] MTU_LIMTER so discards_packet");
+            AUDIOPLAYERS_TRACE(0,"[INPUT] MTU_LIMTER so discards_packet");
         }
 #endif
     }else{
-        //TRACE(2,"[INPUT] skip packet status:%d", a2dp_audio_get_status());
+        //AUDIOPLAYERS_TRACE(2,"[INPUT] skip packet status:%d", a2dp_audio_get_status());
     }
 
     if (a2dp_audio_store_packet_ntf_callback)
@@ -1719,7 +1718,7 @@ void increase_dst_mtu(void)
     int32_t currentTargetBufLen = sbm_get_current_target_jitter_buf_length();
     currentTargetBufLen += 30;
     sbm_update_target_jitter_buf_length(currentTargetBufLen);
-    TRACE(0, "increase dst to %d", a2dp_audio_context.dest_packet_mut);
+    AUDIOPLAYERS_TRACE(0, "increase dst to %d", a2dp_audio_context.dest_packet_mut);
 }
 
 void decrease_dst_mtu(void)
@@ -1731,7 +1730,7 @@ void decrease_dst_mtu(void)
         currentTargetBufLen -= 30;
         sbm_update_target_jitter_buf_length(currentTargetBufLen);
     }
-    TRACE(0, "decrease dst to %d", a2dp_audio_context.dest_packet_mut);
+    AUDIOPLAYERS_TRACE(0, "decrease dst to %d", a2dp_audio_context.dest_packet_mut);
 }
 
 #if defined(MUTE_FRAME_DETECT)
@@ -1750,7 +1749,7 @@ void mute_frame_detect(uint8_t* buffer, uint32_t samples, uint8_t device_id)
     else {
         buffer_16 = (short*)buffer;
     }
-    //DUMP8("%02x ", buffer, 128);
+    //AUDIOPLAYERS_DUMP8("%02x ", buffer, 128);
     for (unsigned int i = 0; i < samples / ch; i++) {
         if (bits_depth == 24)
             data = buffer_32[i*ch] >> 8;
@@ -1761,18 +1760,18 @@ void mute_frame_detect(uint8_t* buffer, uint32_t samples, uint8_t device_id)
         mute_detect.total_sample_count++;
         if (mute_detect.sample_count >= 500) {
             //val_sum_32 = val_sum;
-            //TRACE(0, "val_sum_32:%d", val_sum_32);
+            //AUDIOPLAYERS_TRACE(0, "val_sum_32:%d", val_sum_32);
             if (mute_detect.val_sum < 10000) {
                 mute_detect.mute_count++;
             } else {
                 mute_detect.mute_count = 0;
             }
-            //TRACE(2,"%s,sum =0x%08x",__func__,(uint32_t)(val_sum&0xFFFFFFFF));
+            //AUDIOPLAYERS_TRACE(2,"%s,sum =0x%08x",__func__,(uint32_t)(val_sum&0xFFFFFFFF));
             mute_detect.sample_count = 0;
             mute_detect.val_sum = 0;
             if (mute_detect.total_sample_count >= sample_rate) {
                 if (mute_detect.mute_count >= sample_rate / 500) {
-                    TRACE(0, "!!!!meet mute frame\n");
+                    AUDIOPLAYERS_TRACE(0, "!!!!meet mute frame\n");
                     mute_detect.mute_count = 0;
                     mute_detect.mute_frame_flag[device_id] = true;
                 }
@@ -1809,7 +1808,7 @@ uint32_t a2dp_audio_playback_handler(uint8_t device_id, uint8_t *buffer, uint32_
     uint32_t list_len = a2dp_audio_list_length(list);
     status = a2dp_audio_get_status();
     if (status != A2DP_AUDIO_DECODER_STATUS_START){
-        TRACE_A2DP_DECODER_W("[PLAYBACK] skip handler status:%d", status);
+        AUDIOPLAYERS_TRACE(0,"[PLAYBACK] skip handler status:%d", status);
         goto exit;
     }
 
@@ -1818,7 +1817,7 @@ uint32_t a2dp_audio_playback_handler(uint8_t device_id, uint8_t *buffer, uint32_
         A2DP_AUDIO_HEADFRAME_INFO_T headframe_info;
         a2dp_audio_decoder_headframe_info_get(&headframe_info);
         a2dp_audio_context.average_packet_mut = list_len;
-        TRACE_A2DP_DECODER_I("[PLAYBACK] init average_packet_mut:%d seq:%d", (uint16_t)(a2dp_audio_context.average_packet_mut+0.5f), headframe_info.sequenceNumber);
+        AUDIOPLAYERS_TRACE(0,"[PLAYBACK] init average_packet_mut:%d seq:%d", (uint16_t)(a2dp_audio_context.average_packet_mut+0.5f), headframe_info.sequenceNumber);
 #if defined(BT_BUILD_WITH_CUSTOMER_HOST) || defined(BLE_ONLY_ENABLED)
 #else // bes classic bt is disabled
         POSSIBLY_UNUSED struct BT_DEVICE_T *curr_device = app_bt_get_device(device_id);
@@ -1901,9 +1900,9 @@ uint32_t a2dp_audio_playback_handler(uint8_t device_id, uint8_t *buffer, uint32_
         memset(buffer, 0, buffer_bytes);
         a2dp_decoder_info_checker();
 #if defined(BT_DONT_PLAY_MUTE_WHEN_A2DP_STUCK_PATCH)
-        TRACE_A2DP_DECODER_I("[PLAYBACK] refill list:%d waterline:%d", list_len,a2dp_audio_context.water_line_mut);
+        AUDIOPLAYERS_TRACE(0,"[PLAYBACK] refill list:%d waterline:%d", list_len,a2dp_audio_context.water_line_mut);
 #else
-        TRACE_A2DP_DECODER_I("[PLAYBACK] decode refill skip_cnt:%d, list:%d", a2dp_audio_context.skip_frame_cnt_after_no_cache, a2dp_audio_list_length(list));
+        AUDIOPLAYERS_TRACE(0,"[PLAYBACK] decode refill skip_cnt:%d, list:%d", a2dp_audio_context.skip_frame_cnt_after_no_cache, a2dp_audio_list_length(list));
         if (a2dp_audio_context.skip_frame_cnt_after_no_cache > 0){
             a2dp_audio_context.skip_frame_cnt_after_no_cache--;
         }else{
@@ -1936,7 +1935,7 @@ uint32_t a2dp_audio_playback_handler(uint8_t device_id, uint8_t *buffer, uint32_
                 {
                     int16_t* rms_buff = (int16_t*)buffer;
                     rms_debug_cnt = 0;
-                    TRACE(7, "RMS SBC:%d dbfs %d %d %d %d %d %d", rms_dac_volume, rms_buff[0], rms_buff[1], rms_buff[2], rms_buff[3], rms_buff[4], rms_buff[5]);
+                    AUDIOPLAYERS_TRACE(7, "RMS SBC:%d dbfs %d %d %d %d %d %d", rms_dac_volume, rms_buff[0], rms_buff[1], rms_buff[2], rms_buff[3], rms_buff[4], rms_buff[5]);
                 }  
             }
             else if(codec_type == BT_A2DP_CODEC_TYPE_MPEG2_4_AAC)
@@ -1946,13 +1945,13 @@ uint32_t a2dp_audio_playback_handler(uint8_t device_id, uint8_t *buffer, uint32_
                 {
                     int16_t* rms_buff = (int16_t*)buffer;
                     rms_debug_cnt = 0;
-                    TRACE(7, "RMS AAC:%d dbfs %d %d %d %d %d %d", rms_dac_volume, rms_buff[0], rms_buff[1], rms_buff[2], rms_buff[3], rms_buff[4], rms_buff[5]);
+                    AUDIOPLAYERS_TRACE(7, "RMS AAC:%d dbfs %d %d %d %d %d %d", rms_dac_volume, rms_buff[0], rms_buff[1], rms_buff[2], rms_buff[3], rms_buff[4], rms_buff[5]);
                 }
             }
 #endif
 
             if  (nRet < 0 || a2dp_audio_context.mute_frame_cnt_after_no_cache){
-                TRACE_A2DP_DECODER_I("[PLAYBACK] decode failed nRet=%d mute_cnt:%d", nRet, a2dp_audio_context.mute_frame_cnt_after_no_cache);
+                AUDIOPLAYERS_TRACE(0,"[PLAYBACK] decode failed nRet=%d mute_cnt:%d", nRet, a2dp_audio_context.mute_frame_cnt_after_no_cache);
                 a2dp_decoder_info_checker();
                 if (nRet == -5){
 #if defined(BT_BUILD_WITH_CUSTOMER_HOST) || defined(BLE_ONLY_ENABLED)
@@ -1988,7 +1987,7 @@ uint32_t a2dp_audio_playback_handler(uint8_t device_id, uint8_t *buffer, uint32_
                 {
                     int16_t* rms_buff = (int16_t*)buffer;
                     rms_debug_cnt = 0;
-                    TRACE(7, "RMS SBC:%d dbfs %d %d %d %d %d %d", rms_dac_volume, rms_buff[0], rms_buff[1], rms_buff[2], rms_buff[3], rms_buff[4], rms_buff[5]);
+                    AUDIOPLAYERS_TRACE(7, "RMS SBC:%d dbfs %d %d %d %d %d %d", rms_dac_volume, rms_buff[0], rms_buff[1], rms_buff[2], rms_buff[3], rms_buff[4], rms_buff[5]);
                 }
             }
             else if(codec_type == BT_A2DP_CODEC_TYPE_MPEG2_4_AAC)
@@ -1998,14 +1997,14 @@ uint32_t a2dp_audio_playback_handler(uint8_t device_id, uint8_t *buffer, uint32_
                 {
                     int16_t* rms_buff = (int16_t*)buffer;
                     rms_debug_cnt = 0;
-                    TRACE(7, "RMS SBC:%d dbfs %d %d %d %d %d %d", rms_dac_volume, rms_buff[0], rms_buff[1], rms_buff[2], rms_buff[3], rms_buff[4], rms_buff[5]);
+                    AUDIOPLAYERS_TRACE(7, "RMS SBC:%d dbfs %d %d %d %d %d %d", rms_dac_volume, rms_buff[0], rms_buff[1], rms_buff[2], rms_buff[3], rms_buff[4], rms_buff[5]);
                 }
             }
 #endif
 
             if  (nRet < 0 || a2dp_audio_context.mute_frame_cnt_after_no_cache){
                 //mute frame
-                TRACE_A2DP_DECODER_I("[PLAYBACK] decode failed nRet=%d mute_cnt:%d", nRet, a2dp_audio_context.mute_frame_cnt_after_no_cache);
+                AUDIOPLAYERS_TRACE(0,"[PLAYBACK] decode failed nRet=%d mute_cnt:%d", nRet, a2dp_audio_context.mute_frame_cnt_after_no_cache);
                 a2dp_decoder_info_checker();
                 if (nRet == -5)
                 {
@@ -2067,7 +2066,7 @@ uint32_t a2dp_audio_playback_handler(uint8_t device_id, uint8_t *buffer, uint32_
         {
             goto exit;
         }
-        TRACE(2,"CACHE_UNDERFLOW lastseq:%d ftick:%d", lastframe_info->sequenceNumber, hal_fast_sys_timer_get());
+        AUDIOPLAYERS_TRACE(2,"CACHE_UNDERFLOW lastseq:%d ftick:%d", lastframe_info->sequenceNumber, hal_fast_sys_timer_get());
 #if defined(BT_BUILD_WITH_CUSTOMER_HOST) || defined(BLE_ONLY_ENABLED)
 #else // bes classic bt is disabled
         app_bt_print_buff_status();
@@ -2115,10 +2114,10 @@ exit:
     if (a2dp_audio_context.preparse_stop){
         nRet = A2DP_DECODER_NO_ERROR;
         A2DP_AUDIO_HEADFRAME_INFO_T headframe_info;
-        uint32_t list_size = 0;
+        POSSIBLY_UNUSED uint32_t list_size = 0;
         a2dp_audio_decoder_headframe_info_get(&headframe_info);
         list_size = a2dp_audio_list_length(list);
-        TRACE_A2DP_DECODER_I("[PREPARSE_STOP][PLAYBACK]list:%d seq:%d", list_size, headframe_info.sequenceNumber);
+        AUDIOPLAYERS_TRACE(0,"[PREPARSE_STOP][PLAYBACK]list:%d seq:%d", list_size, headframe_info.sequenceNumber);
     }
 #if defined(IBRT)
     POSSIBLY_UNUSED struct BT_DEVICE_T *curr_device = app_bt_get_device(device_id);
@@ -2129,10 +2128,10 @@ exit:
         bool force_audio_retrigger = false;
 #endif
         if (a2dp_audio_latency_factor_get() == A2DP_AUDIO_LATENCY_LOW_FACTOR &&
-            APP_IBRT_MOBILE_LINK_CONNECTED(&curr_device->remote)){
+            bts_bt_if_is_dev_link_connected(&curr_device->remote)){
             a2dp_audio_latency_factor_sethigh();
-            if (app_tws_ibrt_tws_link_connected() &&
-                APP_IBRT_IS_PROFILE_EXCHANGED(&curr_device->remote)){
+            if (bts_tws_if_is_tws_link_connected() &&
+                bts_ibrt_if_is_profile_exchanged(&curr_device->remote)){
                 float latency_factor = a2dp_audio_latency_factor_get();
                 tws_ctrl_send_cmd(APP_TWS_CMD_SET_LATENCYFACTOR, (uint8_t*)&latency_factor, sizeof(latency_factor));
                 force_audio_retrigger = true;
@@ -2202,13 +2201,13 @@ int a2dp_audio_init(uint32_t sysfreq, A2DP_AUDIO_CODEC_TYPE codec_type, A2DP_AUD
 
 #ifdef IBRT
     if (a2dp_audio_retrigger_is_on_process()) {
-        app_tws_ibrt_request_modify_tws_bandwidth(TWS_TIMING_CONTROL_USER_FAST_COMMUNICATION, true);
+        bts_tws_if_request_modify_tws_bandwidth(TWS_TIMING_CONTROL_USER_FAST_COMMUNICATION, true);
     }
 #endif
 
     A2DP_AUDIO_OUTPUT_CONFIG_T decoder_output_config;
-    TRACE_A2DP_DECODER_I("[INIT] freq:%d codec:%d chnl:%d", sysfreq, codec_type, chnl_sel);
-    TRACE_A2DP_DECODER_I("[INIT] out:%d-%d-%d smp:%d dest:%d dest2:%d",
+    AUDIOPLAYERS_TRACE(0,"[INIT] freq:%d codec:%d chnl:%d", sysfreq, codec_type, chnl_sel);
+    AUDIOPLAYERS_TRACE(0,"[INIT] out:%d-%d-%d smp:%d dest:%d dest2:%d",
                                                                config->sample_rate,
                                                                config->num_channels,
                                                                config->bits_depth,
@@ -2263,76 +2262,47 @@ int a2dp_audio_init(uint32_t sysfreq, A2DP_AUDIO_CODEC_TYPE codec_type, A2DP_AUD
     if (chopping_dest_mut)
     {
         a2dp_audio_context.dest_packet_mut = chopping_dest_mut;
-        TRACE_A2DP_DECODER_I("[INIT] chopping mtu %d", a2dp_audio_context.dest_packet_mut);
+        AUDIOPLAYERS_TRACE(0,"[INIT] chopping mtu %d", a2dp_audio_context.dest_packet_mut);
     }
+
+    decoder_output_config.sample_rate = config->sample_rate;
+    decoder_output_config.num_channels = 2;
+    decoder_output_config.bits_depth = bt_a2dp_player_get_sample_bit();
+    decoder_output_config.frame_samples = config->frame_samples;
+    decoder_output_config.factor_reference = 1.0f;
 
     switch (codec_type)
     {
         case A2DP_AUDIO_CODEC_TYPE_SBC:
-            decoder_output_config.sample_rate = config->sample_rate;
-            decoder_output_config.num_channels = 2;
-            decoder_output_config.bits_depth = bt_sbc_player_get_sample_bit();
-            decoder_output_config.frame_samples = config->frame_samples;
-            decoder_output_config.factor_reference = 1.0f;
             memcpy(&(a2dp_audio_context.audio_decoder), &a2dp_audio_sbc_decoder_config, sizeof(A2DP_AUDIO_DECODER_T));
             break;
 #if defined(A2DP_AAC_ON)
         case A2DP_AUDIO_CODEC_TYPE_MPEG2_4_AAC:
-            decoder_output_config.sample_rate = config->sample_rate;
-            decoder_output_config.num_channels = 2;
-            decoder_output_config.bits_depth = bt_sbc_player_get_sample_bit();
-            decoder_output_config.frame_samples = config->frame_samples;
-            decoder_output_config.factor_reference = 1.0f;
             memcpy(&(a2dp_audio_context.audio_decoder), &a2dp_audio_aac_lc_decoder_config, sizeof(A2DP_AUDIO_DECODER_T));
             break;
 #endif
 #if defined(A2DP_SCALABLE_ON)
         case A2DP_AUDIO_CODEC_TYPE_SCALABL:
-            decoder_output_config.sample_rate = config->sample_rate;
-            decoder_output_config.num_channels = 2;
-            decoder_output_config.bits_depth = bt_sbc_player_get_sample_bit();
-            decoder_output_config.frame_samples = config->frame_samples;
-            decoder_output_config.factor_reference = 1.0f;
             memcpy(&(a2dp_audio_context.audio_decoder), &a2dp_audio_scalable_decoder_config, sizeof(A2DP_AUDIO_DECODER_T));
        break;
 #endif
 #if defined(A2DP_LHDC_ON)
         case A2DP_AUDIO_CODEC_TYPE_LHDC:
-            decoder_output_config.sample_rate = config->sample_rate;
-            decoder_output_config.num_channels = 2;
-            decoder_output_config.bits_depth = bt_sbc_player_get_sample_bit();
-            decoder_output_config.frame_samples = config->frame_samples;
-            decoder_output_config.factor_reference = 1.0f;
             memcpy(&(a2dp_audio_context.audio_decoder), &a2dp_audio_lhdc_decoder_config, sizeof(A2DP_AUDIO_DECODER_T));
             break;
 #endif
 #if defined(A2DP_LHDCV5_ON)
         case A2DP_AUDIO_CODEC_TYPE_LHDCV5:
-            decoder_output_config.sample_rate = config->sample_rate;
-            decoder_output_config.num_channels = 2;
-            decoder_output_config.bits_depth = bt_sbc_player_get_sample_bit();
-            decoder_output_config.frame_samples = config->frame_samples;
-            decoder_output_config.factor_reference = 1.0f;      
-            memcpy(&(a2dp_audio_context.audio_decoder), &a2dp_audio_lhdcv5_decoder_config, sizeof(A2DP_AUDIO_DECODER_T));     
+            memcpy(&(a2dp_audio_context.audio_decoder), &a2dp_audio_lhdcv5_decoder_config, sizeof(A2DP_AUDIO_DECODER_T));
             break;
 #endif
 #if defined(A2DP_LDAC_ON)
         case A2DP_AUDIO_CODEC_TYPE_LDAC:
-            decoder_output_config.sample_rate = config->sample_rate;
-            decoder_output_config.num_channels = 2;
-            decoder_output_config.bits_depth = bt_sbc_player_get_sample_bit();
-            decoder_output_config.frame_samples = config->frame_samples;
-            decoder_output_config.factor_reference = 1.0f;
             memcpy(&(a2dp_audio_context.audio_decoder), &a2dp_audio_ldac_decoder_config, sizeof(A2DP_AUDIO_DECODER_T));
             break;
 #endif
 #if defined(A2DP_LC3_ON)
         case A2DP_AUDIO_CODEC_TYPE_LC3:
-            decoder_output_config.sample_rate = config->sample_rate;
-            decoder_output_config.num_channels = 2;
-            decoder_output_config.bits_depth = bt_sbc_player_get_sample_bit();
-            decoder_output_config.frame_samples = config->frame_samples;
-            decoder_output_config.factor_reference = 1.0f;
             memcpy(&(a2dp_audio_context.audio_decoder), &a2dp_audio_lc3_decoder_config, sizeof(A2DP_AUDIO_DECODER_T));
             break;
 #endif
@@ -2371,7 +2341,7 @@ int a2dp_audio_init(uint32_t sysfreq, A2DP_AUDIO_CODEC_TYPE codec_type, A2DP_AUD
 
 int a2dp_audio_deinit(void)
 {
-    TRACE_A2DP_DECODER_I("[DEINIT]");
+    AUDIOPLAYERS_TRACE(0,"[DEINIT]");
 
     sbm_release_cpu_freq_during_speed_tuning();
 
@@ -2392,7 +2362,7 @@ int a2dp_audio_deinit(void)
 
     size_t total = 0, used = 0, max_used = 0;
     a2dp_audio_heap_info(&total, &used, &max_used);
-    TRACE_A2DP_DECODER_I("[DEINIT] heap info: total - %d, used - %d, max_used - %d.", total, used, max_used);
+    AUDIOPLAYERS_TRACE(0,"[DEINIT] heap info: total - %d, used - %d, max_used - %d.", total, used, max_used);
     //ASSERT_A2DP_DECODER(used == 0, "[%s] used != 0", __func__);
 
     a2dp_audio_set_store_packet_status(A2DP_AUDIO_DECODER_STORE_PACKET_STATUS_IDLE);
@@ -2418,13 +2388,13 @@ int a2dp_audio_preparse_stop(void)
     do {
         if (a2dp_audio_get_playback_status() == A2DP_AUDIO_DECODER_PLAYBACK_STATUS_IDLE){
             a2dp_audio_context.preparse_stop = true;
-            TRACE_A2DP_DECODER_I("[PREPARSE_STOP] PLAYBACK_STATUS_IDLE cnt:%d", cnt);
+            AUDIOPLAYERS_TRACE(0,"[PREPARSE_STOP] PLAYBACK_STATUS_IDLE cnt:%d", cnt);
             A2DP_AUDIO_HEADFRAME_INFO_T headframe_info;
             list_t *list = a2dp_audio_context.audio_datapath.input_raw_packet_list;
-            uint32_t list_size = 0;
+            POSSIBLY_UNUSED uint32_t list_size = 0;
             a2dp_audio_decoder_headframe_info_get(&headframe_info);
             list_size = a2dp_audio_list_length(list);
-            TRACE_A2DP_DECODER_I("[PREPARSE_STOP] list:%d seq:%d", list_size, headframe_info.sequenceNumber);
+            AUDIOPLAYERS_TRACE(0,"[PREPARSE_STOP] list:%d seq:%d", list_size, headframe_info.sequenceNumber);
             break;
         }else{
             osDelay(1);
@@ -2436,7 +2406,7 @@ int a2dp_audio_preparse_stop(void)
 
 int a2dp_audio_stop(void)
 {
-    TRACE_A2DP_DECODER_I("[STOP]");
+    AUDIOPLAYERS_TRACE(0,"[STOP]");
     int cnt = 0;
 
     a2dp_audio_throughput_checker_stop();
@@ -2445,7 +2415,7 @@ int a2dp_audio_stop(void)
     cnt = 50;
     do {
         if (a2dp_audio_get_playback_status() == A2DP_AUDIO_DECODER_PLAYBACK_STATUS_IDLE){
-            TRACE_A2DP_DECODER_I("[DEINIT]PLAYBACK_STATUS_IDLE cnt:%d", cnt);
+            AUDIOPLAYERS_TRACE(0,"[DEINIT]PLAYBACK_STATUS_IDLE cnt:%d", cnt);
             break;
         }else{
             osDelay(1);
@@ -2454,7 +2424,7 @@ int a2dp_audio_stop(void)
     cnt = 50;
     do {
         if (a2dp_audio_get_store_packet_status() == A2DP_AUDIO_DECODER_STORE_PACKET_STATUS_IDLE){
-            TRACE_A2DP_DECODER_I("[DEINIT] STORE_PACKET_STATUS_IDLE cnt:%d", cnt);
+            AUDIOPLAYERS_TRACE(0,"[DEINIT] STORE_PACKET_STATUS_IDLE cnt:%d", cnt);
             break;
         }else{
             osDelay(1);
@@ -2466,7 +2436,7 @@ int a2dp_audio_stop(void)
 
 int a2dp_audio_start(void)
 {
-    TRACE_A2DP_DECODER_I("[START]");
+    AUDIOPLAYERS_TRACE(0,"[START]");
     a2dp_audio_throughput_checker_start();
     a2dp_audio_status_mutex_lock();
     a2dp_audio_set_status(A2DP_AUDIO_DECODER_STATUS_START);
@@ -2811,13 +2781,13 @@ int a2dp_audio_set_channel_select(A2DP_AUDIO_CHANNEL_SELECT_E chnl_sel)
 
 float a2dp_audio_get_sample_reference(void)
 {
-    TRACE(1,"a2dp_audio_get_sample_reference:%d", (int32_t)(a2dp_audio_context.output_cfg.factor_reference * 10000000));
+    AUDIOPLAYERS_TRACE(1,"a2dp_audio_get_sample_reference:%d", (int32_t)(a2dp_audio_context.output_cfg.factor_reference * 10000000));
     return a2dp_audio_context.output_cfg.factor_reference;
 }
 
 int8_t a2dp_audio_get_current_buf_size(void)
 {
-    TRACE(1,"a2dp_audio_get_current_buf_size:%d",(int8_t)(a2dp_audio_context.average_packet_mut+0.5f));
+    AUDIOPLAYERS_TRACE(1,"a2dp_audio_get_current_buf_size:%d",(int8_t)(a2dp_audio_context.average_packet_mut+0.5f));
     return (int8_t)(a2dp_audio_context.average_packet_mut+0.5f);
 }
 
@@ -2882,7 +2852,7 @@ void app_ibrt_custom_play_speed_tuning_req_handler(uint16_t rsp_seq, uint8_t *pt
 
 void app_ibrt_custom_play_speed_tuning_rsp_timeout_handler(uint16_t rsp_seq, uint8_t *p_buff, uint16_t length)
 {
-    TRACE(0, "timeout on waiting for play speed ruing response, retrigger.");
+    AUDIOPLAYERS_TRACE(0, "timeout on waiting for play speed ruing response, retrigger.");
     app_ibrt_if_force_audio_retrigger(RETRIGGER_BY_L_R_SYNC_DETECT);
 }
 
@@ -2913,7 +2883,7 @@ void app_ibrt_sync_target_buf_cnt_req_handler(uint16_t rsp_seq, uint8_t *ptrPara
 
 void app_ibrt_sync_target_buf_cnt_rsp_timeout_handler(uint16_t rsp_seq, uint8_t *p_buff, uint16_t length)
 {
-    TRACE(0, "timeout on waiting for sync target buf cnt response.");
+    AUDIOPLAYERS_TRACE(0, "timeout on waiting for sync target buf cnt response.");
     app_ibrt_if_force_audio_retrigger(RETRIGGER_BY_SYNC_TARGET_CNT_ERROR);
 }
 
@@ -2932,8 +2902,8 @@ static void sbm_default_jitter_buf_level_update_completed_callback(
     SBM_JITTER_BUF_LEVEL_UPDATE_COMPLETED_EVENT_E type,
     int32_t target_ms, int32_t current_average_ms)
 {
-    TRACE(0, "SBM jitter buf level updated completed: Type %d (0:init,1:manual,2:auto)", type);
-    TRACE(0, "Target jitter buf is %d ms, current average jitter buf is %d ms",
+    AUDIOPLAYERS_TRACE(0, "SBM jitter buf level updated completed: Type %d (0:init,1:manual,2:auto)", type);
+    AUDIOPLAYERS_TRACE(0, "Target jitter buf is %d ms, current average jitter buf is %d ms",
         target_ms, current_average_ms);
 }
 
@@ -3000,7 +2970,7 @@ void sbm_register_jittr_buf_level_update_completed_event_cb(SBM_JITTER_BUF_LEVEL
 
 void sbm_reset_target_jitter_adjustment_env(void)
 {
-    TRACE(0, "Reset SBM env.");
+    AUDIOPLAYERS_TRACE(0, "Reset SBM env.");
     uint32_t lock = int_lock();
     sbm_clear_manual_adjustment_on_going_flag();
     sbm_is_auto_ajdusting_on_going = false;
@@ -3059,7 +3029,7 @@ void sbm_target_jitter_buffer_initiative_approached(void)
 
 void sbm_bump_cpu_freq_during_speed_tuning(void)
 {
-    TRACE(0, "set sbm manual flag and bump up freq.");
+    AUDIOPLAYERS_TRACE(0, "set sbm manual flag and bump up freq.");
     sbm_is_manual_ajdusting_on_going = true;
     app_sysfreq_req(APP_SYSFREQ_USER_SBM, APP_SYSFREQ_208M);
 }
@@ -3085,7 +3055,7 @@ void sbm_target_jitter_buffer_updating_completed(void)
         return;
     }
 
-    TRACE(0, "SBM updating completed.");
+    AUDIOPLAYERS_TRACE(0, "SBM updating completed.");
     sbm_release_cpu_freq_during_speed_tuning();
     uint32_t lock = int_lock();
     sbm_clear_manual_adjustment_on_going_flag();
@@ -3110,9 +3080,9 @@ bool sbm_update_local_target_jitter_buf_cnt(uint8_t targetCount)
         return false;
     }
 
-    TRACE(0, "current average jitter buf count %d dst jitter buffer count %d",
+    AUDIOPLAYERS_TRACE(0, "current average jitter buf count %d dst jitter buffer count %d",
         (uint8_t)a2dp_audio_context.average_packet_mut, a2dp_audio_context.dest_packet_mut);
-    TRACE(0, "start updating jitter buf count to new dst buffer count %d", targetCount);
+    AUDIOPLAYERS_TRACE(0, "start updating jitter buf count to new dst buffer count %d", targetCount);
     if ((uint8_t)a2dp_audio_context.average_packet_mut != targetCount)
     {
         sbm_bump_cpu_freq_during_speed_tuning();
@@ -3148,7 +3118,7 @@ void sbm_update_target_jitter_buf_length(uint16_t targetMs)
     uint32_t targetBufCount;
     uint32_t sampleCountPerBuf;
 
-    TRACE(0, "Target jitter buf %d ms", targetMs);
+    AUDIOPLAYERS_TRACE(0, "Target jitter buf %d ms", targetMs);
 
     uint8_t codecType = bta_get_curr_a2dp_codec_type();
     uint8_t nonType =0;
@@ -3156,26 +3126,26 @@ void sbm_update_target_jitter_buf_length(uint16_t targetMs)
     {
         case BT_A2DP_CODEC_TYPE_SBC:
             sampleCountPerBuf = 128;
-            TRACE(0, "Current Codec: SBC, sample rate %d", currentSampleRate);
+            AUDIOPLAYERS_TRACE(0, "Current Codec: SBC, sample rate %d", currentSampleRate);
             break;
         case BT_A2DP_CODEC_TYPE_MPEG2_4_AAC:
             sampleCountPerBuf = 1024;
-            TRACE(0, "Current Codec: AAC, sample rate %d", currentSampleRate);
+            AUDIOPLAYERS_TRACE(0, "Current Codec: AAC, sample rate %d", currentSampleRate);
             break;
         case BT_A2DP_CODEC_TYPE_NON_A2DP:
             nonType = bta_get_curr_a2dp_vender_codec_type();
             if (BT_A2DP_CODEC_NONE_TYPE_LHDC == nonType) {
                 sampleCountPerBuf = 256;
-                TRACE(0, "Current Codec: LHDC, sample rate %d", currentSampleRate);
+                AUDIOPLAYERS_TRACE(0, "Current Codec: LHDC, sample rate %d", currentSampleRate);
             } else if (BT_A2DP_CODEC_NONE_TYPE_LHDCV5 == nonType) {
                 sampleCountPerBuf = 240;
-                TRACE(0, "Current Codec: LHDCV5, sample rate %d", currentSampleRate);
+                AUDIOPLAYERS_TRACE(0, "Current Codec: LHDCV5, sample rate %d", currentSampleRate);
             } else if (BT_A2DP_CODEC_NONE_TYPE_LDAC == nonType) {
                 sampleCountPerBuf = 256;
-                TRACE(0, "Current Codec: LDAC, sample rate %d", currentSampleRate);
+                AUDIOPLAYERS_TRACE(0, "Current Codec: LDAC, sample rate %d", currentSampleRate);
             } else {
                 sampleCountPerBuf = 864;
-                TRACE(0, "Current Codec: Scalable, sample rate %d", currentSampleRate);
+                AUDIOPLAYERS_TRACE(0, "Current Codec: Scalable, sample rate %d", currentSampleRate);
             }
             break;
         default:
@@ -3200,8 +3170,8 @@ void sbm_update_target_jitter_buf_length(uint16_t targetMs)
             return;
     }
 
-    TRACE(0, "Converted target buf count %d", targetBufCount);
-    TRACE(0, "Actual target jitter buffer %d ms",
+    AUDIOPLAYERS_TRACE(0, "Converted target buf count %d", targetBufCount);
+    AUDIOPLAYERS_TRACE(0, "Actual target jitter buffer %d ms",
         (targetBufCount*sampleCountPerBuf*1000)/currentSampleRate);
 
     if (sbm_update_local_target_jitter_buf_cnt(targetBufCount))
@@ -3225,12 +3195,12 @@ void a2dp_audio_status_updated_callback(bool isA2dpAudioOn)
     {
         if (isA2dpAudioOn)
         {
-            TRACE(0, "a2dp audio is started.");
+            AUDIOPLAYERS_TRACE(0, "a2dp audio is started.");
             a2dp_audio_status_updated_cb_func(A2DP_AUDIO_STARTED);
         }
         else
         {
-            TRACE(0, "a2dp audio is stopped.");
+            AUDIOPLAYERS_TRACE(0, "a2dp audio is stopped.");
             a2dp_audio_status_updated_cb_func(A2DP_AUDIO_STOPPED);
         }
     }
@@ -3247,7 +3217,7 @@ void sbm_control_local_scalable_sbm_feature_handler(uint8_t device_id, bool isEn
     {
         if (isEnable != curr_device->isUseLocalSBM)
         {
-            TRACE(0, "isUseLocalSBM of device %d is changed from %d to %d",
+            AUDIOPLAYERS_TRACE(0, "isUseLocalSBM of device %d is changed from %d to %d",
                 device_id, !isEnable, isEnable);
         }
         curr_device->isUseLocalSBM = isEnable;
@@ -3257,7 +3227,7 @@ void sbm_control_local_scalable_sbm_feature_handler(uint8_t device_id, bool isEn
 
 void sbm_local_scalable_sbm_feature_updated_callback(uint8_t device_id, bool isEnable, bool isSuccessful)
 {
-    TRACE(0, "SBM feature on dev %d updated to isEnable %d isSuccessful %d",
+    AUDIOPLAYERS_TRACE(0, "SBM feature on dev %d updated to isEnable %d isSuccessful %d",
         device_id, isEnable, isSuccessful);
     if (isSuccessful)
     {
@@ -3278,7 +3248,7 @@ void sbm_register_local_scalable_sbm_feature_updated_callback(sbm_feature_update
 void sbm_control_local_scalable_sbm_feature(uint8_t device_id, bool isEnable)
 {
 #ifdef IBRT
-    if (app_ibrt_if_is_tws_link_connected())
+    if (bts_tws_if_is_tws_link_connected())
     {
         SBM_CONTROL_REQ_T req;
         req.device_id = device_id;
@@ -3313,12 +3283,12 @@ void a2dp_audio_scalable_update_local_scalable_sbm_feature(bool isEnable)
 #if defined(A2DP_SCALABLE_ON)
     if (isEnable)
     {
-        TRACE(0, "Enable local scalable SBM.");
+        AUDIOPLAYERS_TRACE(0, "Enable local scalable SBM.");
         sbm_is_algorithm_adjusting_enabled = true;
     }
     else
     {
-        TRACE(0, "Disable local scalable SBM.");
+        AUDIOPLAYERS_TRACE(0, "Disable local scalable SBM.");
         sbm_is_algorithm_adjusting_enabled = false;
     }
 #endif
@@ -3378,19 +3348,19 @@ void app_audio_rssi_based_env_ajdustment_handler(void)
         if (ret)
         {
             int32_t average_rssi = app_bt_tx_rssi_analyzer(mobile_agc.rssi);
-            //TRACE(0, "A:    %d  db:  %d  db", average_rssi, mobile_agc.rssi);
+            //AUDIOPLAYERS_TRACE(0, "A:    %d  db:  %d  db", average_rssi, mobile_agc.rssi);
 
         #if defined(HIGH_EFFICIENCY_TX_PWR_CTRL)
             if ((average_rssi < APP_AUDIO_LOW_POWER_TX_PA_RSSI_THRESHOLD) && isSwitchedToLowRssiTxGain)
             {
-                TRACE(0, "switch to normal mode tx gain as rssi is %d", average_rssi);
+                AUDIOPLAYERS_TRACE(0, "switch to normal mode tx gain as rssi is %d", average_rssi);
                 isSwitchedToLowRssiTxGain = false;
 
                 bt_drv_rf_high_efficency_tx_pwr_ctrl(false, false);
             }
             else if ((average_rssi >= APP_AUDIO_LOW_POWER_TX_PA_RSSI_THRESHOLD) && !isSwitchedToLowRssiTxGain)
             {
-                TRACE(0, "switch to low power mode tx gain as rssi is %d", average_rssi);
+                AUDIOPLAYERS_TRACE(0, "switch to low power mode tx gain as rssi is %d", average_rssi);
                 isSwitchedToLowRssiTxGain = true;
 
                 bt_drv_rf_high_efficency_tx_pwr_ctrl(true, true);
@@ -3444,7 +3414,7 @@ osTimerDef (APP_POST_CHOPPING_TIMER, app_post_chopping_timer_handler);
 osTimerId app_post_chopping_timer_id = NULL;
 static void app_post_chopping_timer_handler(void const *param)
 {
-    TRACE(0, "%s", __func__);
+    AUDIOPLAYERS_TRACE(0, "%s", __func__);
     isInPostChoppingPeriod = false;
     a2dp_audio_latency_factor_setlow();
     a2dp_audio_context.dest_packet_mut = a2dp_audio_context.not_chopping_dest_mut;
@@ -3466,7 +3436,7 @@ void app_start_post_chopping_timer(void)
     }
 
     isInPostChoppingPeriod = true;
-    TRACE(0, "%s", __func__);
+    AUDIOPLAYERS_TRACE(0, "%s", __func__);
     a2dp_audio_set_freq_user_case(A2DP_AUDIO_BOOST_MODE_FREQ);
     osTimerStart(app_post_chopping_timer_id, 10000);
 }
@@ -3486,7 +3456,7 @@ void a2dp_audio_retrigger_set_on_process(bool flag)
     a2dp_audio_status_mutex_lock();
     a2dp_audio_context.retrigger_onprocess = flag;
     a2dp_audio_status_mutex_unlock();
-    TRACE(0, "%s retrigger_onprocess %d", __func__, a2dp_audio_context.retrigger_onprocess);
+    AUDIOPLAYERS_TRACE(0, "%s retrigger_onprocess %d", __func__, a2dp_audio_context.retrigger_onprocess);
 }
 
 bool a2dp_audio_is_underflow_in_processing(void)

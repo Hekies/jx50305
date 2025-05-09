@@ -204,10 +204,10 @@ static void hal_sleep_print_wakeup_src(void)
     // Set wakeup start time to current time
     wakeup_start_time = cur_time;
 
-    TRACE(0, "DEEP SLEEP WAKEUP SRC STATS:");
+    HAL_TRACE(0, "DEEP SLEEP WAKEUP SRC STATS:");
     for (i = 0; i < ARRAY_SIZE(wakeup_total_interval); i++) {
         if (wakeup_total_interval[i]) {
-            TRACE(TR_ATTR_NO_TS, "\t[%2u]: %5u ms", i, TICKS_TO_MS(wakeup_total_interval[i]));
+            HAL_TRACE(TR_ATTR_NO_TS, "\t[%2u]: %5u ms", i, TICKS_TO_MS(wakeup_total_interval[i]));
             // Reset the total interval
             wakeup_total_interval[i] = 0;
         }
@@ -564,7 +564,7 @@ static enum HAL_SLEEP_STATUS_T SRAM_TEXT_LOC hal_sleep_lowpower_mode(void)
 // GCC has trouble in detecting static function usage in embedded ASM statements.
 // The following function might be optimized away if there is no explicted call in C codes.
 // Specifying "used" (or "noclone") attribute on the function can avoid the mistaken optimization.
-static enum HAL_SLEEP_STATUS_T SRAM_TEXT_LOC NOINLINE USED hal_sleep_proc(int light_sleep)
+enum HAL_SLEEP_STATUS_T SRAM_TEXT_LOC NOINLINE USED hal_sleep_proc(int light_sleep)
 {
     enum HAL_SLEEP_STATUS_T ret;
     uint32_t prev_time = 0;
@@ -687,15 +687,15 @@ _exit_sleep:
 #ifdef DEBUG_SLEEP_USER
                 hal_dma_record_busy_chan();
 #endif
-                TRACE(0, "CPU USAGE: busy=%d light=%d sys_deep=%d chip_deep=%d",
+                HAL_TRACE(0, "CPU USAGE: busy=%d light=%d sys_deep=%d chip_deep=%d",
                     100 - (light_sleep_ratio + sys_deep_sleep_ratio + chip_deep_sleep_ratio),
                     light_sleep_ratio, sys_deep_sleep_ratio, chip_deep_sleep_ratio);
                 stats_trace_time = cur_time;
 #ifdef DEBUG_SLEEP_USER
-                TRACE(0, "SLEEP USER: cpu=0x%X sys=0x%X chip=0x%X irq=0x%08X_%08X",
+                HAL_TRACE(0, "SLEEP USER: cpu=0x%X sys=0x%X chip=0x%X irq=0x%08X_%08X",
                     cpu_wake_lock_map, sys_wake_lock_map, chip_wake_lock_map,
                     (NVIC->ICPR[1] & NVIC->ISER[1]), (NVIC->ICPR[0] & NVIC->ISER[0]));
-                TRACE(0, "BUSY: LPU=%d DMA=%d TRACE=%d", lpu_busy, dma_busy, trace_busy);
+                HAL_TRACE(0, "BUSY: LPU=%d DMA=%d TRACE=%d", lpu_busy, dma_busy, trace_busy);
                 hal_sysfreq_print_user_freq();
                 hal_dma_print_busy_chan();
 #endif
@@ -733,6 +733,10 @@ static enum HAL_SLEEP_STATUS_T SRAM_TEXT_LOC NOINLINE USED NAKED hal_sleep_deep_
         "msr control, r4 \n"
         "isb \n"
         "pop {r4, pc} \n"
+#ifdef LTO_OPTIMIZE
+        ".pool"
+        : : "X"(hal_sleep_proc)
+#endif
         );
 
 #ifndef __ARMCC_VERSION

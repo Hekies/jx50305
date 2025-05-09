@@ -29,9 +29,6 @@
 #include "rx_dsp_hifi4_trc.h"
 #endif
 
-#define BTH_DSP_TRACE(s,...)
-// TRACE(s, ##__VA_ARGS__)
-
 #ifdef RPC_BTH_DSP_DEMO_ENABLE
 #include "app_rpc_demo.h"
 #endif
@@ -153,11 +150,11 @@ static unsigned int bth_dsp_data_received(const void* data, unsigned int len)
 #endif
 
 #ifdef RPC_BTH_DSP_RAW_LOG_DUMP_EN
-    DUMP8("%02x ", data, len);
+    APP_RPC_DUMP8("%02x ", data, len);
 #endif
 
     if ((len == sizeof("Ready")) && (strncmp((char *)data, "Ready", strlen("Ready")) == 0)) {
-        // TRACE(0, "[%s] recv: %s", __func__, (char *)data);
+        // APP_RPC_TRACE(0, "[%s] recv: %s", __func__, (char *)data);
         if (!init_done_arrived && init_done_cb) {
             init_done_cb();
             init_done_arrived = true;
@@ -224,7 +221,7 @@ static void bth_dsp_print_cmdcode(uint16_t cmdCode, uint16_t seq,uint8_t *p_buff
     POSSIBLY_UNUSED rpc_cmd_inst_t* pInstance =
         bth_dsp_get_task_cmd_entry(cmdCode);
 
-    BTH_DSP_TRACE(1,"bth2dsp:-------TRS: cmdcode=%s seq = %d ------->", \
+    APP_RPC_TRACE(1,"bth2dsp:-------TRS: cmdcode=%s seq = %d ------->", \
               pInstance->cmd_code_str,seq);
 }
 
@@ -248,7 +245,7 @@ static int bth_dsp_transmit_data(
     ret = bth_dsp_send((const uint8_t *)&dataPacket, length+sizeof(dataPacket.cmdcode) + sizeof(dataPacket.cmdseq));
 
 #ifdef RPC_BTH_DSP_RAW_LOG_DUMP_EN
-    DUMP8("%02x ", (uint8_t*)(&dataPacket), length + sizeof(dataPacket.cmdcode) + sizeof(dataPacket.cmdseq));
+    APP_RPC_DUMP8("%02x ", (uint8_t*)(&dataPacket), length + sizeof(dataPacket.cmdcode) + sizeof(dataPacket.cmdseq));
 #endif
 
     cmd_tx_done_sema_wait();
@@ -276,13 +273,13 @@ static void bth_dsp_send_cmd_rsp_handler(uint8_t *p_buff, uint16_t length)
     memcpy(cmddata.content, p_buff, length);
 
     cmdEntry = bth_dsp_get_task_cmd_entry(*(uint16_t *)p_buff);
-    BTH_DSP_TRACE(2,"bth2dsp:-------TRS RSP to cmdcode=%s seq = %d------->", \
+    APP_RPC_TRACE(2,"bth2dsp:-------TRS RSP to cmdcode=%s seq = %d------->", \
           cmdEntry->cmd_code_str,cmddata.cmdseq);
 
     bth_dsp_send((const uint8_t *)&cmddata, length+sizeof(cmddata.cmdcode) + sizeof(cmddata.cmdseq));
 
 #ifdef RPC_BTH_DSP_RAW_LOG_DUMP_EN
-    DUMP8("%02x ", (uint8_t*)&cmddata, length + sizeof(cmddata.cmdseq) + sizeof(cmddata.cmdcode));
+    APP_RPC_DUMP8("%02x ", (uint8_t*)&cmddata, length + sizeof(cmddata.cmdseq) + sizeof(cmddata.cmdcode));
 #endif
 
     cmd_tx_done_sema_wait();
@@ -295,7 +292,7 @@ static void bth_dsp_cmd_rsp_recevied_handler(uint8_t *p_buff, uint16_t length)
     rpc_cmd_inst_t* pInstance =
                 bth_dsp_get_task_cmd_entry(rspcode);
 
-     BTH_DSP_TRACE(2,"bth2dsp:<-----------RCV_RSP: cmdcode=%s-------", \
+     APP_RPC_TRACE(2,"bth2dsp:<-----------RCV_RSP: cmdcode=%s-------", \
           pInstance->cmd_code_str);
 
     uint32_t timeout_ms = pInstance->cmd_wait_rsp_timeout_ms;
@@ -306,7 +303,7 @@ static void bth_dsp_cmd_rsp_recevied_handler(uint8_t *p_buff, uint16_t length)
             cmd_rsp_sema_set();
         }
     } else {
-        BTH_DSP_TRACE(0,"bth2dsp:rsp no handler");
+        APP_RPC_TRACE(0,"bth2dsp:rsp no handler");
     }
 }
 
@@ -367,15 +364,15 @@ static void bth_dsp_rx_process_handler(uint8_t* p_data_buff, uint16_t length)
         bth_dsp_get_task_cmd_entry(pDataPacket->cmdcode);
     
     if (BTH_DSP_TASK_CMD_RSP != pDataPacket->cmdcode) {
-        BTH_DSP_TRACE(0,"bth2dsp:<-----------RCV:cmdcode=%s seq = %d len=%d-------", \
+        APP_RPC_TRACE(0,"bth2dsp:<-----------RCV:cmdcode=%s seq = %d len=%d-------", \
                 pInstance->cmd_code_str, pDataPacket->cmdseq ,length);
     }else {
-        BTH_DSP_TRACE(2,"bth2dsp:<-----------RCV_RSP: cmdcode=%s seq = %d len %d-------", \
+        APP_RPC_TRACE(2,"bth2dsp:<-----------RCV_RSP: cmdcode=%s seq = %d len %d-------", \
                 pInstance->cmd_code_str,pDataPacket->cmdseq,length);
     }
 
 #ifdef RPC_BTH_DSP_RAW_LOG_DUMP_EN
-    DUMP8("%02x ", p_data_buff, length);
+    APP_RPC_DUMP8("%02x ", p_data_buff, length);
 #endif
     if (pInstance->cmd_received_handler) {
         pInstance->cmd_received_handler(pDataPacket->content, \
@@ -437,8 +434,8 @@ int32_t rpc_bth_dsp_send_data_wait_rsp(uint16_t cmdcode, uint8_t *p_buff, uint16
     ret = cmd_rsp_sema_wait(pInstance->cmd_wait_rsp_timeout_ms);
     etime = hal_sys_timer_get();
     if (ret != osOK) {
-        BTH_DSP_TRACE(2,"%s err = %d",__func__,ret);
-        BTH_DSP_TRACE(2,"bth2dsp:wait rsp to cmdcode=%s timeout(%d)", \
+        APP_RPC_TRACE(2,"%s err = %d",__func__,ret);
+        APP_RPC_TRACE(2,"bth2dsp:wait rsp to cmdcode=%s timeout(%d)", \
               pInstance->cmd_code_str, \
               (etime-stime)/16000);
 
@@ -499,17 +496,17 @@ void rpc_bth_dsp_ctx_init(void)
     if(!ctx->core_ctx_inited) {
         ctx->tx_queue_sema = osSemaphoreNew(BTH_DSP_SEMA_MAX_NUM, 0, NULL);
         if (!ctx->tx_queue_sema) {
-            BTH_DSP_TRACE(0, "cannot create tx_queue_sema for rpc");
+            APP_RPC_TRACE(0, "cannot create tx_queue_sema for rpc");
         }
 
         ctx->cmd_tx_done_sema = osSemaphoreNew(BTH_DSP_SEMA_MAX_NUM, 0, NULL);
         if (!ctx->cmd_tx_done_sema) {
-            BTH_DSP_TRACE(0, "cannot create cmd_tx_done_sema for rpc");
+            APP_RPC_TRACE(0, "cannot create cmd_tx_done_sema for rpc");
         }
 
         ctx->cmd_wait_rsp_sema = osSemaphoreNew(BTH_DSP_SEMA_MAX_NUM, 0, NULL);
         if (!ctx->cmd_wait_rsp_sema) {
-            BTH_DSP_TRACE(0, "cannot create cmd_wait_rsp_sema for rpc");
+            APP_RPC_TRACE(0, "cannot create cmd_wait_rsp_sema for rpc");
         }
 
         ctx->cmd_seq = 0;

@@ -46,6 +46,7 @@ ccflags-y += \
 	-Imultimedia/inc/audio/process/anc/include\
 	-Imultimedia/inc/audio/process/sidetone/include\
 	-Imultimedia/inc/audio/process/adj_mc/inc\
+	-Imultimedia/inc/audio/process/integer_resampling/include \
 	-Iservices/multimedia/rbcodec \
 	-Iservices/multimedia/audio/process/resample/include \
 	-Iservices/multimedia/audio/process/filters/include \
@@ -74,7 +75,7 @@ ccflags-y += \
 	-Iutils/cqueue \
 	-Iutils/hsm \
 	-Iutils/heap \
-	-Iutils/crc16 \
+	-Iutils/crc \
 	-Iservices/audioflinger \
 	-Iutils/lockcqueue \
 	-Iutils/intersyshci \
@@ -119,7 +120,6 @@ ccflags-y += \
 	-Iutils/encrypt \
 	-Iservices/audio_manager/audio_policy/bredr_policy/inc \
 	-Iutils/encrypt
-
 ifeq ($(SDK_WITH_USER_PROGRAM), 1)
 ccflags-y += \
 	-Iapps/user/audio
@@ -440,4 +440,13 @@ endif
 
 ifeq ($(WATCH_AI_ENABLED), 1)
 ccflags-y += -Iservices/watch_ai/manager
+endif
+
+ifeq ($(WIFI_BT_COEX_VER)_$(WIRELESS_COEXIST_SUPPORT),2_1)
+subdir-ccflags-y += -Iservices/bt_wifi_coex
+endif
+
+ifeq ($(WATCH_AI_ENABLED), 1)
+ccflags-y += \
+	-Iapps/user/audio
 endif

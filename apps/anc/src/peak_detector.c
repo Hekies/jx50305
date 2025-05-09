@@ -56,7 +56,7 @@ void peak_detector_init(void)
     pkd_factor1 = 0.0f;
     pkd_factor2 = 0.0f;
     pkd_reduce_rate = 1.0f;
-    // TRACE(3,"[%s] pkd_alphaR = %f, pkd_alphaA = %f", __func__, (double)pkd_alphaR, (double)pkd_alphaA);
+    // ANC_TRACE(3,"[%s] pkd_alphaR = %f, pkd_alphaA = %f", __func__, (double)pkd_alphaR, (double)pkd_alphaA);
 }
 
 void peak_detector_setup(PEAK_DETECTOR_CFG_T *cfg)
@@ -101,18 +101,18 @@ static void peak_detector_run_16bits(int16_t *buf, uint32_t len, float vol_multi
         buf[i] = (int16_t)(buf[i] * tgt_rate);
         // buf[i] = 0;
         // 
-        // TRACE(2,"%d, %d", buf[i], pkd_factor2);
+        // ANC_TRACE(2,"%d, %d", buf[i], pkd_factor2);
     }
 
     // if(test_num == 500)
     // {
     //  test_num = 0;
-    //  TRACE(0,"START>>>");
-    //  TRACE(2,"vol_level = %d, pkd_vol_multiple = %f", vol_level, pkd_vol_multiple[vol_level]);
-    //  TRACE(3,"buf = %d, pkd_alphaR = %f, pkd_alphaA = %f", buf[len-1], pkd_alphaR, pkd_alphaA);
-    //  TRACE(4,"pkd_factor1 = %f, pkd_factor2 = %f, normal_rate = %f, tgt_rate = %f", pkd_factor1, pkd_factor2, normal_rate, tgt_rate);
-    //  TRACE(0,"END<<<");
-    //  // TRACE(7,"[%s] buf = %d, pkd_alphaR = %f, pkd_alphaA = %f, pkd_factor1 = %f, pkd_factor2 = %f, normal_rate = %f", __func__, buf[len-1], pkd_alphaR, pkd_alphaA, pkd_factor1, pkd_factor2, (1.0 - pkd_factor2/32768));
+    //  ANC_TRACE(0,"START>>>");
+    //  ANC_TRACE(2,"vol_level = %d, pkd_vol_multiple = %f", vol_level, pkd_vol_multiple[vol_level]);
+    //  ANC_TRACE(3,"buf = %d, pkd_alphaR = %f, pkd_alphaA = %f", buf[len-1], pkd_alphaR, pkd_alphaA);
+    //  ANC_TRACE(4,"pkd_factor1 = %f, pkd_factor2 = %f, normal_rate = %f, tgt_rate = %f", pkd_factor1, pkd_factor2, normal_rate, tgt_rate);
+    //  ANC_TRACE(0,"END<<<");
+    //  // ANC_TRACE(7,"[%s] buf = %d, pkd_alphaR = %f, pkd_alphaA = %f, pkd_factor1 = %f, pkd_factor2 = %f, normal_rate = %f", __func__, buf[len-1], pkd_alphaR, pkd_alphaA, pkd_factor1, pkd_factor2, (1.0 - pkd_factor2/32768));
     // }
 
 #if 0
@@ -135,7 +135,7 @@ static void peak_detector_run_16bits(int16_t *buf, uint32_t len, float vol_multi
     } 
 
 
-    TRACE(2,"Max = %10d, Min = %10d",sample_max, sample_min);
+    ANC_TRACE(2,"Max = %10d, Min = %10d",sample_max, sample_min);
 #endif
 }
 
@@ -173,7 +173,7 @@ static void peak_detector_run_24bits(int32_t *buf, uint32_t len, float vol_multi
         buf[i] = (int32_t)(buf[i] * tgt_rate);
         // buf[i] = 0;
         // 
-        // TRACE(2,"%d, %d", buf[i], pkd_factor2);
+        // ANC_TRACE(2,"%d, %d", buf[i], pkd_factor2);
     }
 }
 

@@ -147,8 +147,8 @@ enum gatt_char
     GATT_SVC_PUBLIC_BRODCAST_AUDIO               = GATT_UUID_16_LSB(0x1856), //!< Value: 0x1856
     /// Gaming Audio Service
     GATT_SVC_GAMING_AUDIO                        = GATT_UUID_16_LSB(0x1858), //!< Value: 0x1858
-    /// Advanced Headphone Service (AHS) Service
-    GATT_SVC_ADVANCED_HEADPHONE                  = GATT_UUID_16_LSB(0x7FA0), //!< Value: 0x7FA0
+    /// Spatial Headphone Service (SHS) Service
+    GATT_SVC_SPATIAL_HEADPHONE                   = GATT_UUID_16_LSB(0x7FA0), //!< Value: 0x7FA0
 
     /*------------------- UNITS ---------------------*/
     /// No defined unit

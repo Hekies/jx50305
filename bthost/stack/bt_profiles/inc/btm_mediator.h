@@ -41,6 +41,7 @@ typedef enum {
 
 typedef struct {
     struct bdaddr_t bdaddr;
+    uint16_t pageTimeout;
 } btm_page_para_t;
 
 typedef struct {
@@ -81,6 +82,8 @@ typedef struct {
     uint8_t                 ongoingCnt;
     btm_activity_env_t      activityEnv[BTM_ACTIVITY_ENV_NUM];
 } btm_activity_mediator_t;
+
+void btm_coex_register_page_event_handle(void (*func)(uint8_t is_page));
 
 void btm_me_mediator_init(void);
 

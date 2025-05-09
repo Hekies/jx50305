@@ -18,7 +18,7 @@ EXCLUDE_OBJS := usb_audio.o usb_audio_sync.o
 cfg_obj := $(filter-out $(EXCLUDE_OBJS),$(cfg_obj))
 endif
 
-USB_DEV_LIB_NAME := libusbdev
+GEN_LIB_NAME := libusbdev
 
 ccflags-y += -Iplatform/drivers/usb/usb_dev/inc
 
@@ -70,50 +70,46 @@ $(cur_dir)uaud_cfg_flags.mk: ;
 
 ifeq ($(USB_AUDIO_DYN_CFG),1)
 
-USB_DEV_LIB_NAME := $(USB_DEV_LIB_NAME)_dyn
+GEN_LIB_NAME := $(GEN_LIB_NAME)_dyn
 
 else # USB_AUDIO_DYN_CFG != 1
 
 ifeq ($(USB_AUDIO_384K),1)
-USB_DEV_LIB_NAME := $(USB_DEV_LIB_NAME)_384k
+GEN_LIB_NAME := $(GEN_LIB_NAME)_384k
 else ifeq ($(USB_AUDIO_352_8K),1)
-USB_DEV_LIB_NAME := $(USB_DEV_LIB_NAME)_352p8k
+GEN_LIB_NAME := $(GEN_LIB_NAME)_352p8k
 else ifeq ($(USB_AUDIO_192K),1)
-USB_DEV_LIB_NAME := $(USB_DEV_LIB_NAME)_192k
+GEN_LIB_NAME := $(GEN_LIB_NAME)_192k
 else ifeq ($(USB_AUDIO_176_4K),1)
-USB_DEV_LIB_NAME := $(USB_DEV_LIB_NAME)_176p4k
+GEN_LIB_NAME := $(GEN_LIB_NAME)_176p4k
 else ifeq ($(USB_AUDIO_96K),1)
-USB_DEV_LIB_NAME := $(USB_DEV_LIB_NAME)_96k
+GEN_LIB_NAME := $(GEN_LIB_NAME)_96k
 else ifeq ($(USB_AUDIO_44_1K),1)
-USB_DEV_LIB_NAME := $(USB_DEV_LIB_NAME)_44p1k
+GEN_LIB_NAME := $(GEN_LIB_NAME)_44p1k
 else ifeq ($(USB_AUDIO_32K),1)
-USB_DEV_LIB_NAME := $(USB_DEV_LIB_NAME)_32k
+GEN_LIB_NAME := $(GEN_LIB_NAME)_32k
 else ifeq ($(USB_AUDIO_16K),1)
-USB_DEV_LIB_NAME := $(USB_DEV_LIB_NAME)_16k
+GEN_LIB_NAME := $(GEN_LIB_NAME)_16k
 else ifeq ($(USB_AUDIO_8K),1)
-USB_DEV_LIB_NAME := $(USB_DEV_LIB_NAME)_8k
+GEN_LIB_NAME := $(GEN_LIB_NAME)_8k
 endif
 
 ifeq ($(USB_AUDIO_32BIT),1)
-USB_DEV_LIB_NAME := $(USB_DEV_LIB_NAME)_32b
+GEN_LIB_NAME := $(GEN_LIB_NAME)_32b
 else
 ifeq ($(USB_AUDIO_24BIT),1)
-USB_DEV_LIB_NAME := $(USB_DEV_LIB_NAME)_24b
+GEN_LIB_NAME := $(GEN_LIB_NAME)_24b
 endif
 endif
 
 endif # USB_AUDIO_DYN_CFG != 1
 
 ifneq ($(USB_AUDIO_SEND_CHAN),)
-USB_DEV_LIB_NAME := $(USB_DEV_LIB_NAME)_s$(USB_AUDIO_SEND_CHAN)
+GEN_LIB_NAME := $(GEN_LIB_NAME)_s$(USB_AUDIO_SEND_CHAN)
 endif
 
 ifeq ($(USB_AUDIO_UAC2),1)
-USB_DEV_LIB_NAME := $(USB_DEV_LIB_NAME)_uac2
-endif
-
-ifeq ($(USE_TRACE_ID), 1)
-USB_DEV_LIB_NAME := $(USB_DEV_LIB_NAME)_log_compressed
+GEN_LIB_NAME := $(GEN_LIB_NAME)_uac2
 endif
 
 CFLAGS_usb_audio.o += $(UAUD_CFG_FLAGS)
@@ -142,7 +138,9 @@ CFLAGS_usb_audio.o += -DUSB_AUDIO_SEND_ENABLE
 CFLAGS_usb_audio_sync.o += -DUSB_AUDIO_SEND_ENABLE
 endif
 
-$(USB_DEV_LIB_NAME)-y := $(src_obj)
+root_dir := $(abspath $(dir $(realpath $(firstword $(MAKEFILE_LIST))))/..)
+sinclude $(root_dir)/config/lib.mk
+$(GEN_LIB_NAME)-y := $(src_obj)
 
-obj-y := $(USB_DEV_LIB_NAME).a $(cfg_obj)
+obj-y := $(GEN_LIB_NAME).a $(cfg_obj)
 

@@ -68,7 +68,7 @@ void app_mesh_set_adv_param(mesh_ext_adv_param_t *param, uint8_t* local_addr)
     }
     else
     {
-        TRACE(1, "unknow adv type!!");
+        DEBUG_INFO(1, "unknow adv type!!");
     }
 
     if(!!(param->adv_evt_prorp & BT_MESH_LE_ADV_PROP_LEGACY))
@@ -308,7 +308,7 @@ void app_mesh_start_scan(mesh_scan_param_t *param)
     }
     else
     {
-        TRACE(1, "scan start failed, scan param is NULL");
+        DEBUG_INFO(1, "scan start failed, scan param is NULL");
     }
 }
 

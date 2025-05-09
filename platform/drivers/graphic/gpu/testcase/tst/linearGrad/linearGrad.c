@@ -106,7 +106,7 @@ int linergrad_test_main_entry(int argc, const char * argv[])
 
     // Initialize vg_lite engine.
     vg_lite_error_t error = VG_LITE_SUCCESS;
-    GPU_REP("%s", __func__);
+    DRIVERS_TRACE(0,"%s", __func__);
 
 
 #ifdef GPU_TEST_LOOP
@@ -175,7 +175,7 @@ __again:
 ErrorHandler:
     // Cleanup.
     cleanup();
-    GPU_REP("%s test pass", __func__);
+    DRIVERS_TRACE(0,"%s test pass", __func__);
 
     #ifdef GPU_TEST_LOOP
     frames = 6;

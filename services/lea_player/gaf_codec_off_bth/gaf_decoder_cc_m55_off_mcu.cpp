@@ -241,7 +241,7 @@ static void gaf_decoder_cc_init_rsp_transit_handler(uint8_t* ptr, uint16_t len)
 
 static void gaf_decoder_cc_m55_heap_init(void *begin_addr, uint32_t size)
 {
-    LOG_I("init heap %d", size);
+    LEA_PLAYER_TRACE(0,"init heap %d", size);
     gaf_decode_m55_heap_handle = heap_register(begin_addr, size);
 }
 
@@ -366,7 +366,7 @@ static void gaf_decoder_cc_list_new(GAF_DECODER_CC_BUFF_LIST_T *list_info, const
     gaf_decoder_cc_buffer_mutex_lock(list_info->decode_mutex);
     list_info->decode_list = list_new(callback, zmalloc, free);
     gaf_decoder_cc_buffer_mutex_unlock(list_info->decode_mutex);
-    LOG_I("decoder new LIST 0x%x -> 0x%x", (uint32_t)list_info, (uint32_t)list_info->decode_list);
+    LEA_PLAYER_TRACE(0,"decoder new LIST 0x%x -> 0x%x", (uint32_t)list_info, (uint32_t)list_info->decode_list);
 }
 
 static bool gaf_decoder_cc_list_remove(GAF_DECODER_CC_BUFF_LIST_T *list_info, void *data)
@@ -454,14 +454,14 @@ static void gaf_decoder_m55_rm_specific_frame_received_handler(uint8_t* ptr, uin
         GAF_DECODER_CC_FLUSH_T *pMedia = (GAF_DECODER_CC_FLUSH_T* )ptr;
         if (gaf_decoder_cc_m55_off_mcu_env.m55_right_cis_channel == pMedia->channel){
             if (!gaf_decoder_cc_m55_off_mcu_env.isMobileGafStreamingOnGoing[0]){
-                LOG_I("gaf stream has already been stopped:%s", __func__);
+                LEA_PLAYER_TRACE(0,"gaf stream has already been stopped:%s", __func__);
                 return;
             }
         }
 
         if (gaf_decoder_cc_m55_off_mcu_env.m55_left_cis_channel == pMedia->channel){
             if (!gaf_decoder_cc_m55_off_mcu_env.isMobileGafStreamingOnGoing[1]){
-                LOG_I("gaf stream has already been stopped:%s", __func__);
+                LEA_PLAYER_TRACE(0,"gaf stream has already been stopped:%s", __func__);
                 return;
             }
         }
@@ -471,7 +471,7 @@ static void gaf_decoder_m55_rm_specific_frame_received_handler(uint8_t* ptr, uin
     {
         if (!gaf_decoder_cc_m55_off_mcu_env.isGafStreamingOnGoing)
         {
-            LOG_I("gaf stream has already been stopped:%s", __func__);
+            LEA_PLAYER_TRACE(0,"gaf stream has already been stopped:%s", __func__);
             return;
         }
     }
@@ -539,7 +539,7 @@ static void gaf_decode_m55_feed_encoded_data_req_received_handler(uint8_t* param
 
         if (!isGoing)
         {
-            LOG_I("gaf stream has already been stopped.:%s", __func__);
+            LEA_PLAYER_TRACE(0,"gaf stream has already been stopped.:%s", __func__);
         }
         else
         {
@@ -632,7 +632,7 @@ peek_again:
             goto exit;
         }
 
-        LOG_I("RemovepListEntry,%p-%p, seq:%u-%u",
+        LEA_PLAYER_TRACE(0,"RemovepListEntry,%p-%p, seq:%u-%u",
             pListEntry->coorespondingEncodedDataPacketPtr, pFlushedFrame,
             pListEntry->pkt_seq_nb, seq);
 
@@ -740,7 +740,7 @@ osTimerId gaf_decoder_cc_freq_boost_timerid = NULL;
 
 static void gaf_decoder_cc_boost_timeout_handler(void const *n)
 {
-    TRACE(0,"gaf_decoder_cc_boost_timeout_handler");
+    LEA_PLAYER_TRACE(0,"gaf_decoder_cc_boost_timeout_handler");
     if (gaf_decoder_cc_m55_off_mcu_env.isGafStreamingOnGoing)
     {
         app_sysfreq_req(APP_SYSFREQ_USER_AOB_PLAYBACK, gaf_decoder_cc_base_freq);
@@ -762,7 +762,7 @@ void gaf_decoder_cc_start_boost_freq(void)
 static void gaf_decoder_cc_m55_init_handler(void)
 {
     bool clearMem = false;
-    LOG_I("[%s] start", __func__);
+    LEA_PLAYER_TRACE(0,"[%s] start", __func__);
     GAF_DECODER_INIT_REQ_T* pReq = &(gaf_decoder_cc_m55_off_mcu_env.cachedInitReq);
     gaf_decoder_cc_m55_off_mcu_env.m55_right_cis_channel  = 0;
     gaf_decoder_cc_m55_off_mcu_env.m55_left_cis_channel   = 0;
@@ -778,12 +778,12 @@ static void gaf_decoder_cc_m55_init_handler(void)
         is_support_ble_audio_mobile_m55_decode_cc_core = false;
     }
 
-    LOG_I("INIT_num_channels:%d", pReq->stream_cfg.num_channels);
-    LOG_I("INIT_bits_depth:%d", pReq->stream_cfg.bits_depth);
-    LOG_I("INIT_bitrate:%d", pReq->stream_cfg.bitrate);
-    LOG_I("INIT_sample_rate:%d", pReq->stream_cfg.sample_rate);
-    LOG_I("INIT_frame_len:%d", pReq->stream_cfg.frame_size);
-    LOG_I("is central:%d", is_support_ble_audio_mobile_m55_decode_cc_core);
+    LEA_PLAYER_TRACE(0,"INIT_num_channels:%d", pReq->stream_cfg.num_channels);
+    LEA_PLAYER_TRACE(0,"INIT_bits_depth:%d", pReq->stream_cfg.bits_depth);
+    LEA_PLAYER_TRACE(0,"INIT_bitrate:%d", pReq->stream_cfg.bitrate);
+    LEA_PLAYER_TRACE(0,"INIT_sample_rate:%d", pReq->stream_cfg.sample_rate);
+    LEA_PLAYER_TRACE(0,"INIT_frame_len:%d", pReq->stream_cfg.frame_size);
+    LEA_PLAYER_TRACE(0,"is central:%d", is_support_ble_audio_mobile_m55_decode_cc_core);
 
     gaf_decoder_cc_m55_stream_reset();
     if (is_support_ble_audio_mobile_m55_decode_cc_core == false)
@@ -887,7 +887,7 @@ static void gaf_decoder_cc_m55_init_handler(void)
     GAF_AUDIO_DECODER_INIT_RSP_T rsp;
     app_dsp_m55_bridge_send_cmd(CROSS_CORE_INSTANT_CMD_GAF_DECODE_INIT_RSP_TO_CORE,
         (uint8_t *)&rsp, sizeof(rsp));
-    LOG_I("[%s] end", __func__);
+    LEA_PLAYER_TRACE(0,"[%s] end", __func__);
 }
 
 static void gaf_decoder_cc_feed_pcm_data_to_core(GAF_DECODER_CC_MEDIA_DATA_T* pMediaData)
@@ -915,7 +915,7 @@ static void gaf_decoder_cc_process_encoding(GAF_DECODER_CC_MEDIA_DATA_T* pMediaP
     channel_value = p_stored_pcm_data_info->channel;
     if (p_stored_pcm_data_info->isPlc)
     {
-        TRACE(0, "[LC3 Decoder] PLC seqnum %d timestamp %d", p_stored_pcm_data_info->pkt_seq_nb, p_stored_pcm_data_info->time_stamp);
+        LEA_PLAYER_TRACE(0, "[LC3 Decoder] PLC seqnum %d timestamp %d", p_stored_pcm_data_info->pkt_seq_nb, p_stored_pcm_data_info->time_stamp);
     }
 
     gaf_decoder_cc_m55_off_mcu_env.audio_decoder.gaf_audio_decoder_cc_pcm_frame(encodedata_len, encodedata,
@@ -958,7 +958,7 @@ static void gaf_decoder_cc_process_encoded_data_right_channel(void)
         list->decode_node = gaf_decoder_cc_list_begin(list);
         if (NULL == list->decode_node)
         {
-            LOG_D("gaf_decoder_playback_list_is_empty:%d", 0);
+            LEA_PLAYER_TRACE(0,"gaf_decoder_playback_list_is_empty:%d", 0);
             break;
         }
 
@@ -992,7 +992,7 @@ static void gaf_decoder_cc_process_encoded_data_left_channel(void)
         list->decode_node = gaf_decoder_cc_list_begin(list);
         if (NULL == list->decode_node)
         {
-            LOG_D("gaf_decoder_playback_list_is_empty:%d", 0);
+            LEA_PLAYER_TRACE(0,"gaf_decoder_playback_list_is_empty:%d", 0);
             break;
         }
 
@@ -1027,7 +1027,7 @@ static void gaf_decoder_cc_process_encoded_data(void)
         list->decode_node = gaf_decoder_cc_list_begin(list);
         if (NULL == list->decode_node)
         {
-            LOG_D("gaf_decoder_playback_list_is_empty:%d", 0);
+            LEA_PLAYER_TRACE(0,"gaf_decoder_playback_list_is_empty:%d", 0);
             break;
         }
 

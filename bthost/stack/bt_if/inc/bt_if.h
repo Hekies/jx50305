@@ -87,7 +87,6 @@ bool btif_is_gatt_over_br_edr_enabled(void);
 #if defined(__GATT_OVER_BR_EDR__)
 bool btif_is_gatt_over_br_edr_allowed_send(uint8_t conidx);
 #endif
-bool btif_is_ctkd_over_br_edr_enabled(void);
 
 void btif_set_btstack_chip_config(void *config);
 void btif_set_extended_inquiry_response(uint8_t* eir, uint32_t len);
@@ -203,8 +202,6 @@ void btif_pts_reject_INVALID_CP_TYPE(void);
 void btif_pts_reject_INVALID_CP_FORMAT(void);
 void btif_pts_reject_NOT_SUPPORTED_CODEC_TYPE(void);
 #endif
-
-void btif_config_ctkd_over_br_edr(bool isEnable);
 
 #ifdef __cplusplus
 }

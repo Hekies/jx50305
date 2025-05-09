@@ -32,7 +32,7 @@ extern void btusbaudio_exit(void);
 extern a2dp_stream_t* app_bt_get_steam(int id);
 extern int app_bt_get_bt_addr(int id,bt_bdaddr_t *bdaddr);
 extern bool app_bt_a2dp_service_is_connected(uint8_t device_id);
-extern int app_bt_A2DP_OpenStream(a2dp_stream_t *Stream, bt_bdaddr_t *Addr);
+extern int app_bt_A2DP_OpenStream(a2dp_stream_t *Stream, bt_bdaddr_t *Addr, enum A2DP_ROLE role_expected);
 extern int app_bt_A2DP_CloseStream(a2dp_stream_t *Stream);
 
 extern bool btapp_hfp_is_call_active(void);
@@ -40,12 +40,6 @@ static bool btusb_usb_is_on = false;
 static enum BTUSB_MODE btusb_mode = BTUSB_MODE_INVALID;
 static bool btusb_bt_audio_is_suspend = false;
 static bool btusb_usb_is_init = false;
-
-#if 1
-#define BTUSB_DEBUG TRACE
-#else
-#define BTUSB_DEBUG(...)
-#endif
 
 typedef struct
 {
@@ -112,16 +106,16 @@ static void _bt_stream_open(unsigned int timeout_ms)
         {
             if(!app_bt_a2dp_service_is_connected(BT_DEVICE_ID_1))
             {
-                BTUSB_DEBUG(1,"%s,btaddr:", __func__);
-                DUMP8("0x%x,",(uint8_t*)bdaddr.address,BT_ADDR_OUTPUT_PRINT_NUM);
+                BTUSBAUDIO_TRACE(1,"%s,btaddr:", __func__);
+                BTUSBAUDIO_DUMP8("0x%x,",(uint8_t*)bdaddr.address,BT_ADDR_OUTPUT_PRINT_NUM);
                 app_usb_audio_env.isUsbAudioMobileLinkConnect = true;
-                app_bt_A2DP_OpenStream(stream,&bdaddr);
+                app_bt_A2DP_OpenStream(stream, &bdaddr, A2DP_ROLE_SRC);
                 app_usb_audio_env.isUsbAudioOpenStreamStatus = true;
                 app_usb_audio_env.isUsbAudioA2dpConnected = false;
             }
             else
             {
-                BTUSB_DEBUG(1,"%s: a2dp is no disconnected!", __func__);
+                BTUSBAUDIO_TRACE(1,"%s: a2dp is no disconnected!", __func__);
                 app_usb_audio_env.isUsbAudioMobileLinkConnect = true;
                 app_usb_audio_env.isUsbAudioA2dpConnected = false;
                 return;
@@ -129,7 +123,7 @@ static void _bt_stream_open(unsigned int timeout_ms)
         }
         else
         {
-            BTUSB_DEBUG(1,"%s: mobile is no connected!", __func__);
+            BTUSBAUDIO_TRACE(1,"%s: mobile is no connected!", __func__);
             app_usb_audio_env.isUsbAudioMobileLinkConnect = false;
             app_usb_audio_env.isUsbAudioA2dpConnected = true; //mobile disconnect, do not connect a2dp
             return;
@@ -137,7 +131,7 @@ static void _bt_stream_open(unsigned int timeout_ms)
     }
     else
     {
-        BTUSB_DEBUG(1,"%s: stream is null!", __func__);
+        BTUSBAUDIO_TRACE(1,"%s: stream is null!", __func__);
         app_usb_audio_env.isUsbAudioOpenStreamStatus = false;
         return;
     }
@@ -145,7 +139,7 @@ static void _bt_stream_open(unsigned int timeout_ms)
     {
         if(app_bt_a2dp_service_is_connected(BT_DEVICE_ID_1)){
             etime = hal_sys_timer_get();
-            BTUSB_DEBUG(1,"a2dp service connected, wait time = 0x%x.",TICKS_TO_MS(etime - stime));
+            BTUSBAUDIO_TRACE(1,"a2dp service connected, wait time = 0x%x.",TICKS_TO_MS(etime - stime));
             app_usb_audio_env.isUsbAudioA2dpConnected = true;
             app_usb_audio_env.isUsbAudioOpenStreamStatus = true;
             break;
@@ -155,7 +149,7 @@ static void _bt_stream_open(unsigned int timeout_ms)
             etime = hal_sys_timer_get();
             if(TICKS_TO_MS(etime - stime) >= timeout_ms)
             {
-                BTUSB_DEBUG(1,"a2dp service connect timeout = 0x%x.",
+                BTUSBAUDIO_TRACE(1,"a2dp service connect timeout = 0x%x.",
                        TICKS_TO_MS(etime - stime));
                 app_usb_audio_env.isUsbAudioA2dpConnected = false;
                 break;
@@ -172,20 +166,20 @@ static void _bt_stream_close(unsigned int timeout_ms)
     uint32_t stime = 0;
     uint32_t etime = 0;
 
-    BTUSB_DEBUG(1,"%s", __func__);
+    BTUSBAUDIO_TRACE(1,"%s", __func__);
     stime = hal_sys_timer_get();
     stream = (a2dp_stream_t*)app_bt_get_steam(BT_DEVICE_ID_1);
     if(stream)
     {
-        BTUSB_DEBUG(1,"%s,stream = %p", __func__,stream);
+        BTUSBAUDIO_TRACE(1,"%s,stream = %p", __func__,stream);
         app_usb_audio_env.isUsbAudioCloseStreamStatus = false;
         if(app_bt_is_device_profile_connected(BT_DEVICE_ID_1))
         {
-            BTUSB_DEBUG(1,"%s,app_bt_is_device_profile_connected", __func__);
+            BTUSBAUDIO_TRACE(1,"%s,app_bt_is_device_profile_connected", __func__);
             app_usb_audio_env.isUsbAudioMobileLinkConnect = true;
             if(app_bt_a2dp_service_is_connected(BT_DEVICE_ID_1))
             {
-                BTUSB_DEBUG(1,"%s,app_bt_A2DP_CloseStream", __func__);
+                BTUSBAUDIO_TRACE(1,"%s,app_bt_A2DP_CloseStream", __func__);
                 //a2dp_handleKey(AVRCP_KEY_PAUSE);
                 //btif_a2dp_close_stream(stream);
                 app_bt_A2DP_CloseStream(stream);
@@ -194,14 +188,14 @@ static void _bt_stream_close(unsigned int timeout_ms)
             }
             else
             {
-                BTUSB_DEBUG(1,"%s,not connected!", __func__);
+                BTUSBAUDIO_TRACE(1,"%s,not connected!", __func__);
                 app_usb_audio_env.isUsbAudioA2dpDisconnect = false;
                 return;
             }
         }
         else
         {
-            BTUSB_DEBUG(1,"%s: mobile is no connected!", __func__);
+            BTUSBAUDIO_TRACE(1,"%s: mobile is no connected!", __func__);
             app_usb_audio_env.isUsbAudioMobileLinkConnect = false;
             app_usb_audio_env.isUsbAudioA2dpDisconnect = true;
             return;
@@ -209,7 +203,7 @@ static void _bt_stream_close(unsigned int timeout_ms)
     }
     else
     {
-        BTUSB_DEBUG(1,"%s: stream is null!", __func__);
+        BTUSBAUDIO_TRACE(1,"%s: stream is null!", __func__);
         app_usb_audio_env.isUsbAudioCloseStreamStatus = true;
         app_usb_audio_env.isUsbAudioMobileLinkConnect = false;
         app_usb_audio_env.isUsbAudioA2dpDisconnect = true;
@@ -220,7 +214,7 @@ static void _bt_stream_close(unsigned int timeout_ms)
     {
         if(!app_bt_a2dp_service_is_connected(BT_DEVICE_ID_1)){
             etime = hal_sys_timer_get();
-            BTUSB_DEBUG(1,"a2dp service diconnected, wait time = 0x%x.",
+            BTUSBAUDIO_TRACE(1,"a2dp service diconnected, wait time = 0x%x.",
                   TICKS_TO_MS(etime - stime));
             app_usb_audio_env.isUsbAudioA2dpDisconnect = true;
             app_usb_audio_env.isUsbAudioCloseStreamStatus = true;
@@ -231,7 +225,7 @@ static void _bt_stream_close(unsigned int timeout_ms)
             etime = hal_sys_timer_get();
             if(TICKS_TO_MS(etime - stime) >= timeout_ms)
             {
-                BTUSB_DEBUG(1,"a2dp service diconnect timeout = 0x%x.",
+                BTUSBAUDIO_TRACE(1,"a2dp service diconnect timeout = 0x%x.",
                        TICKS_TO_MS(etime - stime));
                 app_usb_audio_env.isUsbAudioA2dpDisconnect = false;
                 break;
@@ -304,13 +298,13 @@ void btusb_btaudio_close(bool is_wait)
 {
     if(is_wait)
     {
-        BTUSB_DEBUG(1,"%s: is_wait = true.",__func__);
+        BTUSBAUDIO_TRACE(1,"%s: is_wait = true.",__func__);
         app_audio_sendrequest(APP_PLAY_BACK_AUDIO, (uint8_t)APP_BT_SETTING_CLOSEALL, 0);
         _bt_stream_close(BTUSB_OUTTIME_MS);
     }
     else
     {
-        BTUSB_DEBUG(1,"%s: is_wait = false.",__func__);
+        BTUSBAUDIO_TRACE(1,"%s: is_wait = false.",__func__);
         _bt_stream_close(0);
         btusb_bt_audio_is_suspend = true;
     }
@@ -343,12 +337,12 @@ void btusb_switch_to_bt_mode(void)
         btusb_a2dp_connect_status_timer_on = false;
     }
 
-    BTUSB_DEBUG(1,"%s: 2 switch to BT mode.",__func__);
+    BTUSBAUDIO_TRACE(1,"%s: 2 switch to BT mode.",__func__);
     if(btusb_usb_is_on)
     {
-        BTUSB_DEBUG(1,"%s: 2 btusb_usbaudio_close.",__func__);
+        BTUSBAUDIO_TRACE(1,"%s: 2 btusb_usbaudio_close.",__func__);
         btusb_usbaudio_close();
-        BTUSB_DEBUG(1,"%s:2 btusb_usbaudio_close done.",__func__);
+        BTUSBAUDIO_TRACE(1,"%s:2 btusb_usbaudio_close done.",__func__);
         osDelay(500);
     }
 
@@ -360,7 +354,7 @@ void btusb_switch_to_bt_mode(void)
         btusb_a2dp_connect_status_timer_on = true;
     }
 
-    BTUSB_DEBUG(1,"%s:2 switch to BT mode done.",__func__);
+    BTUSBAUDIO_TRACE(1,"%s:2 switch to BT mode done.",__func__);
 
     return;
 }
@@ -375,10 +369,10 @@ void btusb_switch_to_usb_mode(void)
 
     if(btapp_hfp_is_call_active() == 1)
     {
-        BTUSB_DEBUG(1,"%s: 2 hfp is call active.",__func__);
+        BTUSBAUDIO_TRACE(1,"%s: 2 hfp is call active.",__func__);
         return;
     }
-    BTUSB_DEBUG(1,"%s: 2 switch to USB mode.",__func__);
+    BTUSBAUDIO_TRACE(1,"%s: 2 switch to USB mode.",__func__);
     btusb_btaudio_close(true);
     if(app_usb_audio_env.isUsbAudioA2dpDisconnect == false)
     {
@@ -386,11 +380,11 @@ void btusb_switch_to_usb_mode(void)
         btusb_a2dp_disconnect_status_timer_on = true;
     }
 
-    BTUSB_DEBUG(1,"%s: 2 btusb_btaudio_close done.",__func__);
+    BTUSBAUDIO_TRACE(1,"%s: 2 btusb_btaudio_close done.",__func__);
     osDelay(500);
     btusb_usbaudio_open();
     btusb_mode = BTUSB_MODE_USB;
-    BTUSB_DEBUG(1,"%s: 2 switch to USB mode done.",__func__);
+    BTUSBAUDIO_TRACE(1,"%s: 2 switch to USB mode done.",__func__);
 
     return;
 }
@@ -399,31 +393,31 @@ extern void btusb_usb_pre_open(void);
 
 void btusb_switch_process(enum BTUSB_MODE mode)
 {
-    BTUSB_DEBUG(1,"%s: 1 switch to mode-%d.",__func__,mode);
+    BTUSBAUDIO_TRACE(1,"%s: 1 switch to mode-%d.",__func__,mode);
     if(btusb_a2dp_disconnect_status_timer_on == true)
     {
-        BTUSB_DEBUG(1,"%s: btusb_a2dp_disconnect_status_timer_on.",__func__);
+        BTUSBAUDIO_TRACE(1,"%s: btusb_a2dp_disconnect_status_timer_on.",__func__);
         osTimerStop(btusb_a2dp_disconnect_timer_id);
         btusb_a2dp_disconnect_status_timer_on = false;
     }
 
     if(btusb_a2dp_connect_status_timer_on == true)
     {
-        BTUSB_DEBUG(1,"%s: btusb_a2dp_connect_status_timer_on.",__func__);
+        BTUSBAUDIO_TRACE(1,"%s: btusb_a2dp_connect_status_timer_on.",__func__);
         osTimerStop(btusb_a2dp_connect_timer_id);
         btusb_a2dp_connect_status_timer_on = false;
     }
 
     if(mode == BTUSB_MODE_BT)
     {
-        BTUSB_DEBUG(1,"%s: mode == BTUSB_MODE_BT.",__func__);
+        BTUSBAUDIO_TRACE(1,"%s: mode == BTUSB_MODE_BT.",__func__);
         btusb_switch_to_bt_mode();
     }
     else
     {
         if(!btusb_usb_is_on)
         {
-            BTUSB_DEBUG(1,"%s: btusb_usb_is_on = false.",__func__);
+            BTUSBAUDIO_TRACE(1,"%s: btusb_usb_is_on = false.",__func__);
             btusb_usb_pre_open();
             btusb_usb_is_on = true;
         }
@@ -431,7 +425,7 @@ void btusb_switch_process(enum BTUSB_MODE mode)
         btusb_switch_to_usb_mode();
         if(!_btusb_usb_is_plus())
         {
-           BTUSB_DEBUG(1,"%s: _btusb_usb_is_plus = fasle.", __func__);
+           BTUSBAUDIO_TRACE(1,"%s: _btusb_usb_is_plus = fasle.", __func__);
            // btusb_switch_to_bt_mode();
         }
     }
@@ -443,25 +437,25 @@ void btusb_a2dp_connect_timer_cb(void const *n)
 {
     static uint8_t timer_cb_times = 0;
 
-    BTUSB_DEBUG(1," [%s] ", __func__);
+    BTUSBAUDIO_TRACE(1," [%s] ", __func__);
     btusb_a2dp_connect_status_timer_on = false;
 
     //btusb_btaudio_open(true);
     if((app_usb_audio_env.isUsbAudioOpenStreamStatus == false) && app_bt_is_device_profile_connected(BT_DEVICE_ID_1))
     {
-        BTUSB_DEBUG(1,"%s _btusb_stream_close.", __func__);
+        BTUSBAUDIO_TRACE(1,"%s _btusb_stream_close.", __func__);
         _bt_stream_open(0);
         app_usb_audio_env.isUsbAudioA2dpConnected = false;
     }
 
     if(app_bt_a2dp_service_is_connected(BT_DEVICE_ID_1)){
-        BTUSB_DEBUG(1,"%s a2dp service connected.timer_cb_times = %d",__func__,timer_cb_times);
+        BTUSBAUDIO_TRACE(1,"%s a2dp service connected.timer_cb_times = %d",__func__,timer_cb_times);
         app_usb_audio_env.isUsbAudioA2dpConnected = true;
         timer_cb_times = 0;
     }
     else
     {
-        BTUSB_DEBUG(1,"%s a2dp service connect timeout.timer_cb_times = %d", __func__,timer_cb_times);
+        BTUSBAUDIO_TRACE(1,"%s a2dp service connect timeout.timer_cb_times = %d", __func__,timer_cb_times);
         app_usb_audio_env.isUsbAudioA2dpConnected = false;
     }
 
@@ -479,25 +473,25 @@ void btusb_a2dp_disconnect_timer_cb(void const *n)
 {
     static uint8_t timer_cb_times = 0;
 
-    BTUSB_DEBUG(1," [%s] ", __func__);
+    BTUSBAUDIO_TRACE(1," [%s] ", __func__);
     btusb_a2dp_disconnect_status_timer_on = false;
 
     if((app_usb_audio_env.isUsbAudioCloseStreamStatus == false) && app_bt_is_device_profile_connected(BT_DEVICE_ID_1))
     {
-        BTUSB_DEBUG(1,"%s _bt_stream_close.", __func__);
+        BTUSBAUDIO_TRACE(1,"%s _bt_stream_close.", __func__);
         _bt_stream_close(0);
         app_usb_audio_env.isUsbAudioA2dpDisconnect = false;
     }
 
     if(!app_bt_a2dp_service_is_connected(BT_DEVICE_ID_1))
     {
-        BTUSB_DEBUG(1,"%s a2dp service diconnected.", __func__);
+        BTUSBAUDIO_TRACE(1,"%s a2dp service diconnected.", __func__);
         app_usb_audio_env.isUsbAudioA2dpDisconnect = true;
         timer_cb_times = 0;
     }
     else
     {
-        BTUSB_DEBUG(1,"%s a2dp service diconnect timeout.",__func__);
+        BTUSBAUDIO_TRACE(1,"%s a2dp service diconnect timeout.",__func__);
         app_usb_audio_env.isUsbAudioA2dpDisconnect = false;
     }
 
@@ -519,7 +513,7 @@ void btusb_switch_to_usb_timer_cb(void const *n)
 
 void btusb_init(void)
 {
-    BTUSB_DEBUG(1,"%s",__func__);
+    BTUSBAUDIO_TRACE(1,"%s",__func__);
     usb_os_init();
 
     btusb_a2dp_disconnect_timer_id = \
@@ -547,7 +541,7 @@ void btusb_switch(enum BTUSB_MODE mode)
 
 #ifdef BLE_USB_AUDIO_SUPPORT
     if (mode == BTUSB_MODE_BT) {
-        TRACE(0, "%s: %d no need to switch to bt", __func__, __LINE__);
+        BTUSBAUDIO_TRACE(0, "%s: %d no need to switch to bt", __func__, __LINE__);
         return;
     }
 #endif
@@ -557,7 +551,7 @@ void btusb_switch(enum BTUSB_MODE mode)
         ASSERT(0, "%s:%d, mode = %d.",__func__,__LINE__,mode);
     }
 
-    BTUSB_DEBUG(1,"[%s]: enter %d.",__func__, mode);
+    BTUSBAUDIO_TRACE(1,"[%s]: enter %d.",__func__, mode);
 
     if(btusb_mode == mode) {
         return;
@@ -566,18 +560,18 @@ void btusb_switch(enum BTUSB_MODE mode)
     if(btusb_mode == BTUSB_MODE_INVALID)
     {
         if(mode == BTUSB_MODE_BT) {
-            BTUSB_DEBUG(1,"%s: 1 switch to BT mode.",__func__);
+            BTUSBAUDIO_TRACE(1,"%s: 1 switch to BT mode.",__func__);
             btusb_mode = BTUSB_MODE_BT;
         }
         else {
-            BTUSB_DEBUG(1,"%s: 1 switch to USB mode.",__func__);
+            BTUSBAUDIO_TRACE(1,"%s: 1 switch to USB mode.",__func__);
             btusb_usbaudio_open();
             btusb_mode = BTUSB_MODE_USB;
         }
     }
     else
     {
-        BTUSB_DEBUG(1,"%s: 1 switch to %d.",__func__,mode);
+        BTUSBAUDIO_TRACE(1,"%s: 1 switch to %d.",__func__,mode);
         btusb_switch_process(mode);
     }
 }

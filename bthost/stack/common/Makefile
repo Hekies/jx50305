@@ -8,38 +8,32 @@ obj_c += $(patsubst $(cur_dir)%,%,$(wildcard $(cur_dir)patch/*.c))
 obj_c += $(patsubst $(cur_dir)%,%,$(wildcard $(cur_dir)l2cap/*.c))
 
 ifeq ($(IBRT), 1)
-BTCOMMON_LIB_NAME := ibrt_libbt_common
+GEN_LIB_NAME := ibrt_libbt_common
 else
-BTCOMMON_LIB_NAME := $(CHIP)_libbt_common
+GEN_LIB_NAME := $(CHIP)_libbt_common
 endif
 
 ifeq ($(BTH_IN_ROM),1)
-BTCOMMON_LIB_NAME := $(BTCOMMON_LIB_NAME)_romaac
-endif
-
-ifeq ($(BLE),1)
-BTCOMMON_LIB_NAME := $(BTCOMMON_LIB_NAME)_ble
+GEN_LIB_NAME := $(GEN_LIB_NAME)_romaac
 endif
 
 ifeq ($(BT_RF_PREFER), 2M)
-BTCOMMON_LIB_NAME := $(BTCOMMON_LIB_NAME)_2m
+GEN_LIB_NAME := $(GEN_LIB_NAME)_2m
 endif
 
 ifeq ($(BT_RF_PREFER), 3M)
-BTCOMMON_LIB_NAME := $(BTCOMMON_LIB_NAME)_3m
-endif
-
-ifeq ($(USE_TRACE_ID), 1)
-BTCOMMON_LIB_NAME := $(BTCOMMON_LIB_NAME)_log_compressed
+GEN_LIB_NAME := $(GEN_LIB_NAME)_3m
 endif
 
 ifeq ($(BLE_AUDIO_ENABLED), 1)
-BTCOMMON_LIB_NAME := $(BTCOMMON_LIB_NAME)_aob
+GEN_LIB_NAME := $(GEN_LIB_NAME)_aob
 endif
 
-$(BTCOMMON_LIB_NAME)-y := $(obj_c:.c=.o)
+root_dir := $(abspath $(dir $(realpath $(firstword $(MAKEFILE_LIST))))/..)
+sinclude $(root_dir)/config/lib.mk
+$(GEN_LIB_NAME)-y := $(obj_c:.c=.o)
 
-obj-y := $(BTCOMMON_LIB_NAME).a
+obj-y := $(GEN_LIB_NAME).a
 
 ccflags-y += -DBLUETOOTH_BT_IMPL
 

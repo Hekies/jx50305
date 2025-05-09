@@ -402,7 +402,7 @@ void bt_drv_reg_op_write_private_public_key(uint8_t* private_key,uint8_t* public
 void bt_drv_reg_op_write_private_public_192_256_key(uint8_t* private_key,uint8_t* public_key,bool p192_or_p256);
 
 #define BTCLK_STATUS_PRINT()    do{ \
-    TRACE("[%s] %d: curr bt time= %d", __func__, __LINE__, bt_syn_get_curr_ticks(app_tws_get_tws_conhdl())); \
+    DRIVERS_TRACE(0,"[%s] %d: curr bt time= %d", __func__, __LINE__, bt_syn_get_curr_ticks(bts_tws_if_get_tws_acl_handle())); \
                                 }while(0)
 
 int btdrv_slave2master_clkcnt_convert(uint32_t local_clk, uint16_t local_cnt,
@@ -530,10 +530,6 @@ void btdrv_set_bdr_ble_txpower(uint8_t txpwr_idx, uint16_t n);;
 typedef int (*btdrv_testmode_nonsig_rx_process_func)(const unsigned char *data, unsigned int len);
 void btdrv_testmode_register_nonsig_rx_process(btdrv_testmode_nonsig_rx_process_func cb);
 #endif
-
-#define UART_DUMP8(str, buf, cnt)            hal_uart_dump(str, sizeof(uint8_t), cnt, buf)
-#define UART_DUMP16(str, buf, cnt)           hal_uart_dump(str, sizeof(uint16_t), cnt, buf)
-#define UART_DUMP32(str, buf, cnt)           hal_uart_dump(str, sizeof(uint32_t), cnt, buf)
 
 void iomux_restore_function_on_tport_disabled(void);
 void bt_drv_ctrl_tports(bool en);

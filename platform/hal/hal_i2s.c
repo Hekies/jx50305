@@ -186,7 +186,7 @@ int hal_i2s_open(enum HAL_I2S_ID_T id, enum AUD_STREAM_T stream, enum HAL_I2S_MO
         "Incompatible I2S mode for stream %d: prev=%d cur=%d", stream, i2s_mode[id], mode);
 
     if (i2s_status[id][stream] != HAL_I2S_STATUS_NULL) {
-        TRACE(2,"Invalid I2S opening status for stream %d: %d", stream, i2s_status[id][stream]);
+        HAL_TRACE(2,"Invalid I2S opening status for stream %d: %d", stream, i2s_status[id][stream]);
         return 1;
     }
 
@@ -250,7 +250,7 @@ int hal_i2s_close(enum HAL_I2S_ID_T id, enum AUD_STREAM_T stream)
     reg_base = _i2s_get_reg_base(id);
 
     if (i2s_status[id][stream] != HAL_I2S_STATUS_OPENED) {
-        TRACE(2,"Invalid I2S closing status for stream %d: %d", stream, i2s_status[id][stream]);
+        HAL_TRACE(2,"Invalid I2S closing status for stream %d: %d", stream, i2s_status[id][stream]);
         return 1;
     }
 
@@ -324,7 +324,7 @@ int hal_i2s_start_stream(enum HAL_I2S_ID_T id, enum AUD_STREAM_T stream)
     reg_base = _i2s_get_reg_base(id);
 
     if (i2s_status[id][stream] != HAL_I2S_STATUS_OPENED) {
-        TRACE(2,"Invalid I2S starting status for stream %d: %d", stream, i2s_status[id][stream]);
+        HAL_TRACE(2,"Invalid I2S starting status for stream %d: %d", stream, i2s_status[id][stream]);
         return 1;
     }
 
@@ -424,7 +424,7 @@ int hal_i2s_stop_stream(enum HAL_I2S_ID_T id, enum AUD_STREAM_T stream)
     reg_base = _i2s_get_reg_base(id);
 
     if (i2s_status[id][stream] != HAL_I2S_STATUS_STARTED) {
-        TRACE(2,"Invalid I2S stopping status for stream %d: %d", stream, i2s_status[id][stream]);
+        HAL_TRACE(2,"Invalid I2S stopping status for stream %d: %d", stream, i2s_status[id][stream]);
         return 1;
     }
 
@@ -482,7 +482,7 @@ int hal_i2s_setup_stream(enum HAL_I2S_ID_T id, enum AUD_STREAM_T stream, const s
     reg_base = _i2s_get_reg_base(id);
 
     if (i2s_status[id][stream] != HAL_I2S_STATUS_OPENED) {
-        TRACE(2,"Invalid I2S setup status for stream %d: %d", stream, i2s_status[id][stream]);
+        HAL_TRACE(2,"Invalid I2S setup status for stream %d: %d", stream, i2s_status[id][stream]);
         return 1;
     }
 
@@ -561,7 +561,7 @@ int hal_i2s_setup_stream(enum HAL_I2S_ID_T id, enum AUD_STREAM_T stream, const s
         uint32_t sclk = cfg->sample_rate * cycles * AUD_CHANNEL_NUM_2;
 #define I2S_CLOCK_SOURCE 22579200	//44100*512
         div  = I2S_CLOCK_SOURCE / sclk - 1;
-        TRACE(1,"div = %x",div);
+        HAL_TRACE(1,"div = %x",div);
 #else
         uint32_t i2s_clock;
         uint32_t bit_rate;
@@ -576,7 +576,7 @@ int hal_i2s_setup_stream(enum HAL_I2S_ID_T id, enum AUD_STREAM_T stream, const s
             "%s: Invalid codec div for rate %u: codec_div=%u cmu_div=%u", __func__, cfg->sample_rate,
             i2s_sample_rate[i].codec_div, i2s_sample_rate[i].cmu_div);
 
-        TRACE(3,"[%s] stream=%d sample_rate=%d", __func__, stream, cfg->sample_rate);
+        HAL_TRACE(3,"[%s] stream=%d sample_rate=%d", __func__, stream, cfg->sample_rate);
 
         bit_rate = i2s_sample_rate[i].sample_rate * AUD_CHANNEL_NUM_2 * cycles;
 

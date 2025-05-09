@@ -143,6 +143,8 @@ typedef void (*PMU_WDT_IRQ_HANDLER_T)(void);
 
 typedef void (*PMU_CAP_IRQ_HANDLER_T)(void);
 
+typedef void (*PMU_PRESSURE_IRQ_HANDLER_T)(void);
+
 typedef void (*PMU_IRQ_UNIFIED_HANDLER_T)(uint16_t irq_status);
 
 void pmu_boot_init(void);
@@ -352,7 +354,7 @@ void pmu_capsensor_open(uint8_t clk_cap_div);
 
 int pmu_capsensor_set_irq_handler(PMU_CAP_IRQ_HANDLER_T handler);
 
-void pmu_reg_val_print(void);
+int pmu_pressure_set_irq_handler(PMU_PRESSURE_IRQ_HANDLER_T handler);
 
 #ifdef __cplusplus
 }

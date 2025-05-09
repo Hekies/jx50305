@@ -196,7 +196,7 @@ static void alexa_wwe_lite_hotword_external_model_share_mem_update_notify(uint8_
             alexa_wwe_lite_hotword_external_model_resource_release();
         }
         alexa_wwe_lite_hotword_external_model_allow_update(allow);
-        TRACE(4,"%s %d %d %d ",__func__,user,exist_user,allow);
+        USERAPI_TRACE(4,"%s %d %d %d ",__func__,user,exist_user,allow);
     }
 }
 
@@ -204,7 +204,7 @@ void alexa_wwe_lite_hotword_external_model_resource_alloc(void)
 {
     alexa_wwe_lite_hotword_external_model_op_mutex_req();
 
-    TRACE(2,"%s %p",__func__,__builtin_return_address(0));
+    USERAPI_TRACE(2,"%s %p",__func__,__builtin_return_address(0));
 
     if(app_ai_share_mem_pool_total_size() < (PRL_BINARY_MODEL_LEN )){
         ASSERT(0,"%s size = %d %d ",__func__,app_ai_share_mem_pool_free_size(),PRL_BINARY_MODEL_LEN);
@@ -247,20 +247,20 @@ void alexa_wwe_lite_hotword_external_model_resource_alloc(void)
                 for(uint16_t j=0;j<1024;j++){
                     engineBuffer[0][i*1024 +j] = 0x55;
                 }
-                DUMP8("%0x ",&engineBuffer[0][i*1024],1024);
+                USERAPI_DUMP8("%0x ",&engineBuffer[0][i*1024],1024);
             }
-            TRACE(2,"val check:%02x %02x",engineBuffer[0][0],engineBuffer[0][WWE_BUF_SIZE -1]);
+            USERAPI_TRACE(2,"val check:%02x %02x",engineBuffer[0][0],engineBuffer[0][WWE_BUF_SIZE -1]);
 #endif
         }
     }
     if (fail || force)
     {
-        TRACE(3,"%s fail =%d force ?= %d",__func__,fail,force);
+        USERAPI_TRACE(3,"%s fail =%d force ?= %d",__func__,fail,force);
         app_ai_share_mem_pool_info_print();
         ASSERT(!fail,"need to check %d %d",fail,force);
     }
 
-    TRACE(3,"%s %p %p",__func__,model_buf,engineBuffer[0]);
+    USERAPI_TRACE(3,"%s %p %p",__func__,model_buf,engineBuffer[0]);
     _alexa_wwe_hotword_allow_run = true;
     alexa_wwe_lite_hotword_external_model_op_mutex_rls();
 }
@@ -269,7 +269,7 @@ void alexa_wwe_lite_hotword_external_model_resource_release(void)
 {
     alexa_wwe_lite_hotword_external_model_op_mutex_req();
 
-    TRACE(2,"%s %p",__func__,__builtin_return_address(0));
+    USERAPI_TRACE(2,"%s %p",__func__,__builtin_return_address(0));
     if(model_buf){
 //        share_mem_pool_heap_total_free(model_buf);
         model_buf = NULL;
@@ -308,7 +308,7 @@ static void init_wake_word_model_buf(void)
     _alexa_wwe_wake_word_status_reset();
     _alexa_wwe_lite_model_reload();
 #ifndef VOICE_DETECTOR_SENS_EN
-    TRACE(3,"%s %p %d", __func__, model_ram_run_instant.model_buf, prlBinaryModelLen);
+    USERAPI_TRACE(3,"%s %p %d", __func__, model_ram_run_instant.model_buf, prlBinaryModelLen);
     ASSERT(model_ram_run_instant.buf_len >= prlBinaryModelLen, "Alexa model buffer exceeded!");
 
     memcpy(model_ram_run_instant.model_buf, prlBinaryModelData, prlBinaryModelLen);
@@ -334,7 +334,7 @@ static void loadWakewordModel(PryonLiteWakewordConfig* config)
 // VAD event handler
 static void vadEventHandler(PryonLiteV2Handle *handle, const PryonLiteVadEvent* vadEvent)
 {
-    TRACE(1,"VAD state %d\n", (int) vadEvent->vadState);
+    USERAPI_TRACE(1,"VAD state %d\n", (int) vadEvent->vadState);
 }
 
 // Wakeword event handler
@@ -350,13 +350,13 @@ static void wakewordEventHandler(PryonLiteV2Handle *handle, const PryonLiteWakew
     wake_word.triggerType = AIV_WAKEUP_TRIGGER_KEYWORD;
     wake_word.user = AIV_USER_AMA;
 
-    TRACE(4, "%s begin %d end %d index_count %d",
+    USERAPI_TRACE(4, "%s begin %d end %d index_count %d",
           __func__,
           (uint32_t)wwEvent->beginSampleIndex,
           (uint32_t)wwEvent->endSampleIndex,
           index_count);
-    TRACE(2,"%s size %d", __func__, sizeof(wwEvent->keyword));
-    TRACE(1,"Detected wakeword '%s'", wwEvent->keyword);
+    USERAPI_TRACE(2,"%s size %d", __func__, sizeof(wwEvent->keyword));
+    USERAPI_TRACE(1,"Detected wakeword '%s'", wwEvent->keyword);
 
     osSignalSet(alexa_thread_tid, ALEXA_HW_DETECTED_SIGNAL);
 
@@ -389,13 +389,13 @@ static void handleEvent(PryonLiteV2Handle *handle, const PryonLiteV2Event* event
 
 static int alexa_wwe_lib_init(AlexaCallback cb, int ch)
 {
-    TRACE(1, "%s", __func__);
+    USERAPI_TRACE(1, "%s", __func__);
     int i = 0;
 
     if (ch == 0 || ch > CHANNEL_NUM_MAX)
     {
         // handle error
-        TRACE(2,"!!!!!!!!!!%s %d", __func__, __LINE__);
+        USERAPI_TRACE(2,"!!!!!!!!!!%s %d", __func__, __LINE__);
         return -1;
     }
     AlexaWweCh = ch;
@@ -415,33 +415,33 @@ static int alexa_wwe_lib_init(AlexaCallback cb, int ch)
         engineEventConfig.enableWwEvent = true;
 
         PryonLiteStatus status = PryonLite_GetConfigAttributes(&engineConfig[i], &engineEventConfig, &configAttributes);
-        TRACE(2,"%s requiredMem %d", __func__, configAttributes.requiredMem); //27840
+        USERAPI_TRACE(2,"%s requiredMem %d", __func__, configAttributes.requiredMem); //27840
 
         if (status.publicCode != PRYON_LITE_ERROR_OK)
         {
             // handle error
-            TRACE(3,"!!!!!!!!!!%s %d status %d", __func__, __LINE__, status.publicCode);
+            USERAPI_TRACE(3,"!!!!!!!!!!%s %d status %d", __func__, __LINE__, status.publicCode);
             return -1;
         }
 
         if (configAttributes.requiredMem > WWE_BUF_SIZE)
         {
             // handle error
-            TRACE(2,"!!!!!!!!!!%s %d", __func__, __LINE__);
+            USERAPI_TRACE(2,"!!!!!!!!!!%s %d", __func__, __LINE__);
             return -1;
         }
 
         status = PryonLite_Initialize(&engineConfig[i], &sHandle[i], handleEvent, &engineEventConfig, (char*)engineBuffer[i], configAttributes.requiredMem);
         if (status.publicCode != PRYON_LITE_ERROR_OK)
         {
-            TRACE(3,"!!!!!!!!!!%s %d status %d", __func__, __LINE__, status.publicCode);
+            USERAPI_TRACE(3,"!!!!!!!!!!%s %d status %d", __func__, __LINE__, status.publicCode);
             return -1;
         }
 
         status = PryonLiteWakeword_SetDetectionThreshold(sHandle[i].ww, NULL, DETECTION_THRESHOLD);
         if (status.publicCode != PRYON_LITE_ERROR_OK)
         {
-            TRACE(3,"!!!!!!!!!!%s %d status %d", __func__, __LINE__, status.publicCode);
+            USERAPI_TRACE(3,"!!!!!!!!!!%s %d status %d", __func__, __LINE__, status.publicCode);
             return -1;
         }
 
@@ -449,12 +449,12 @@ static int alexa_wwe_lib_init(AlexaCallback cb, int ch)
         status = PryonLite_SetClientProperty(&sHandle[i], CLIENT_PROP_GROUP_COMMON, CLIENT_PROP_COMMON_AUDIO_PLAYBACK, 1);
         if (status.publicCode != PRYON_LITE_ERROR_OK)
         {
-            TRACE(3,"!!!!!!!!!!%s %d status %d", __func__, __LINE__, status.publicCode);
+            USERAPI_TRACE(3,"!!!!!!!!!!%s %d status %d", __func__, __LINE__, status.publicCode);
             return -1;
         }
     }
 
-    TRACE(2,"ok %s %d", __func__, __LINE__);
+    USERAPI_TRACE(2,"ok %s %d", __func__, __LINE__);
     alexa_lib_initied = true;
     return 0;
 }
@@ -467,11 +467,11 @@ static int alexa_audio_sample_input(const short *samples, int sampleCount, int c
     int i = 0;
     int chSampleCnt;
 
-    //TRACE(1,"%s enter", __func__);
+    //USERAPI_TRACE(1,"%s enter", __func__);
 
     if (ch > AlexaWweCh)
     {
-        TRACE(2,"fail %s %d", __func__, __LINE__);
+        USERAPI_TRACE(2,"fail %s %d", __func__, __LINE__);
         return -1;
     }
 #if defined(AI_KWS_ENGINE_OVERLAY)
@@ -500,7 +500,7 @@ static int alexa_audio_sample_input(const short *samples, int sampleCount, int c
             if (status.publicCode != PRYON_LITE_ERROR_OK)
             {
                 // handle error
-                TRACE(2,"fail %s %d", __func__, __LINE__);
+                USERAPI_TRACE(2,"fail %s %d", __func__, __LINE__);
 #if defined(AI_KWS_ENGINE_OVERLAY)
                 alexa_wwe_lite_hotword_external_model_op_mutex_rls();
 #endif
@@ -513,7 +513,7 @@ static int alexa_audio_sample_input(const short *samples, int sampleCount, int c
             if (status.publicCode != PRYON_LITE_ERROR_OK)
             {
                 // handle error
-                TRACE(2,"fail %s %d", __func__, __LINE__);
+                USERAPI_TRACE(2,"fail %s %d", __func__, __LINE__);
 #if defined(AI_KWS_ENGINE_OVERLAY)
                 alexa_wwe_lite_hotword_external_model_op_mutex_rls();
 #endif
@@ -531,7 +531,7 @@ static int alexa_audio_sample_input(const short *samples, int sampleCount, int c
         }
     }
 
-    //TRACE(1,"%s leave", __func__);
+    //USERAPI_TRACE(1,"%s leave", __func__);
 
 #if defined(AI_KWS_ENGINE_OVERLAY)
     alexa_wwe_lite_hotword_external_model_op_mutex_rls();
@@ -541,7 +541,7 @@ static int alexa_audio_sample_input(const short *samples, int sampleCount, int c
 #else
 static uint32_t _alexa_hotword_kws_history_pcm_data_size_update(uint32_t raw_len)
 {
-    TRACE(2,"%s size = %d",__func__,raw_len);
+    USERAPI_TRACE(2,"%s size = %d",__func__,raw_len);
     wake_word.kwsHistoryPcmDataSize = raw_len;
     return wake_word.kwsHistoryPcmDataSize;
 }
@@ -571,7 +571,7 @@ static void _alexa_hotword_kws_state_update(uint8_t* info,uint16_t len)
     wake_word.eIdx          = kws_result->end_index;
     wake_word.triggerType   = AIV_WAKEUP_TRIGGER_KEYWORD;
     wake_word.user          = AIV_USER_AMA;
-    TRACE(4,"%s info : %d %d %d",__func__,wake_word.score,wake_word.sIdx,wake_word.eIdx);
+    USERAPI_TRACE(4,"%s info : %d %d %d",__func__,wake_word.score,wake_word.sIdx,wake_word.eIdx);
     osSignalSet(alexa_thread_tid, ALEXA_HW_DETECTED_SIGNAL);
 }
 #endif
@@ -586,7 +586,7 @@ static void _set_read_offset_in_ai_voice_buf(uint32_t offset)
 {
     uint32_t buf_len = app_ai_voice_get_ai_voice_buf_len();
 
-    //TRACE(1, "read_offset_in_ai_voice_buf:%d->%d", alexa_read_offset_in_ai_voice_buffer, offset % buf_len);
+    //USERAPI_TRACE(1, "read_offset_in_ai_voice_buf:%d->%d", alexa_read_offset_in_ai_voice_buffer, offset % buf_len);
 
     alexa_read_offset_in_ai_voice_buffer = offset % buf_len;
 }
@@ -617,13 +617,13 @@ static int alexa_wwe_init(bool init, const void *)
 {
     if (alexa_wwe_initated)
     {
-        TRACE(1,"%s has inited", __func__);
+        USERAPI_TRACE(1,"%s has inited", __func__);
         return -1;
     }
 
     if (NULL == alexa_thread_tid)
     {
-        TRACE(1,"%s osThreadCreate", __func__);
+        USERAPI_TRACE(1,"%s osThreadCreate", __func__);
         alexa_thread_tid = osThreadCreate(osThread(alexa_thread), NULL);
         ASSERT(alexa_thread_tid, "Failed to Create alexa_thread");
     }
@@ -672,7 +672,7 @@ POSSIBLY_UNUSED static void _alexa_wwe_model_init_op(void)
 {
 #ifndef VOICE_DETECTOR_SENS_EN
 #if defined(AI_KWS_ENGINE_OVERLAY)
-    TRACE(3,"%s line %d %p",__func__,__LINE__,__builtin_return_address(0));
+    USERAPI_TRACE(3,"%s line %d %p",__func__,__LINE__,__builtin_return_address(0));
     alexa_wwe_lite_hotword_external_model_op_mutex_req();
     if((_alexa_wwe_hotword_allow_run == true) && 
         (alexa_lib_initied == true))
@@ -683,7 +683,7 @@ POSSIBLY_UNUSED static void _alexa_wwe_model_init_op(void)
 
     if (NULL == alexa_thread_tid)
     {
-        TRACE(1,"%s osThreadCreate", __func__);
+        USERAPI_TRACE(1,"%s osThreadCreate", __func__);
         alexa_thread_tid = osThreadCreate(osThread(alexa_thread), NULL);
         ASSERT(alexa_thread_tid, "Failed to Create alexa_thread");
     }
@@ -699,7 +699,7 @@ POSSIBLY_UNUSED static void _alexa_wwe_model_init_op(void)
     if(alexa_lib_initied == false){
         if (PryonLite_IsInitialized(&sHandle[0]))
         {
-            TRACE(1,"%s IsInitialized", __func__);
+            USERAPI_TRACE(1,"%s IsInitialized", __func__);
             PryonLite_Destroy(&sHandle[0]);
         }
 
@@ -734,7 +734,7 @@ static int alexa_wwe_deinit(bool init, const void *)
 {
     if (!alexa_wwe_initated)
     {
-        TRACE(1,"%s don't inited", __func__);
+        USERAPI_TRACE(1,"%s don't inited", __func__);
         return -1;
     }
 
@@ -748,7 +748,7 @@ static int alexa_wwe_deinit(bool init, const void *)
 #ifndef VOICE_DETECTOR_SENS_EN
     if (PryonLite_IsInitialized(&sHandle[0]))
     {
-        TRACE(1,"%s IsInitialized", __func__);
+        USERAPI_TRACE(1,"%s IsInitialized", __func__);
         PryonLite_Destroy(&sHandle[0]);
     }
 #endif
@@ -760,7 +760,7 @@ static int alexa_wwe_deinit(bool init, const void *)
 
 POSSIBLY_UNUSED static void alexa_wwe_call_start(void)
 {
-    TRACE(2,"%s %d %p",__func__,__LINE__,__builtin_return_address(0));
+    USERAPI_TRACE(2,"%s %d %p",__func__,__LINE__,__builtin_return_address(0));
 #if defined(AI_KWS_ENGINE_OVERLAY)
 //    alexa_wwe_lite_hotword_external_model_resource_release();
     alexa_wwe_lite_hotword_external_model_op_mutex_req();
@@ -776,18 +776,18 @@ POSSIBLY_UNUSED static void alexa_wwe_call_start(void)
     alexa_wwe_lite_hotword_external_model_op_mutex_rls();
 #endif
 //    osSignalSet(alexa_thread_tid, ALEXA_HW_DETECT_CALL_START);
-    TRACE(2,"%s %d ",__func__,__LINE__);
+    USERAPI_TRACE(2,"%s %d ",__func__,__LINE__);
 }
 
 POSSIBLY_UNUSED static void alexa_wwe_call_stop(void)
 {
-    TRACE(2,"%s %p",__func__,__builtin_return_address(0));
+    USERAPI_TRACE(2,"%s %p",__func__,__builtin_return_address(0));
 
 #if defined(AI_KWS_ENGINE_OVERLAY)
 //    uint32_t lock = int_lock();
         if (PryonLite_IsInitialized(&sHandle[0]))
         {
-            TRACE(1,"%s IsInitialized", __func__);
+            USERAPI_TRACE(1,"%s IsInitialized", __func__);
 //            PryonLite_Destroy(&sHandle[0]);
         }
 
@@ -804,7 +804,7 @@ POSSIBLY_UNUSED static void alexa_wwe_call_stop(void)
 
 POSSIBLY_UNUSED static void alexa_wwe_disconnect(void)
 {
-        TRACE(2,"%s %d %p",__func__,__LINE__,__builtin_return_address(0));
+        USERAPI_TRACE(2,"%s %d %p",__func__,__LINE__,__builtin_return_address(0));
 #if defined(AI_KWS_ENGINE_OVERLAY)
     //    alexa_wwe_lite_hotword_external_model_resource_release();
         alexa_wwe_lite_hotword_external_model_op_mutex_req();
@@ -819,12 +819,12 @@ POSSIBLY_UNUSED static void alexa_wwe_disconnect(void)
         alexa_wwe_lite_hotword_external_model_op_mutex_rls();
 #endif
     //    osSignalSet(alexa_thread_tid, ALEXA_HW_DETECT_CALL_START);
-        TRACE(2,"%s %d ",__func__,__LINE__);
+        USERAPI_TRACE(2,"%s %d ",__func__,__LINE__);
 }
 
 static int alexa_wwe_start_detect(uint32_t param_ptr, uint32_t param_len)
 {
-    TRACE(1, "%s", __func__);
+    USERAPI_TRACE(1, "%s", __func__);
     /// inform the alexa thread to start detect
     alexa_wwe_init(true,NULL);
 #if defined(AI_KWS_ENGINE_OVERLAY)
@@ -848,7 +848,7 @@ static int alexa_wwe_data_handle(uint32_t param_ptr, uint32_t param_len)
 
 static int alexa_wwe_stop_detect(uint32_t param_ptr, uint32_t param_len)
 {
-    TRACE(1, "%s", __func__);
+    USERAPI_TRACE(1, "%s", __func__);
     return 0;
 }
 
@@ -884,7 +884,7 @@ static uint32_t alexa_wwe_get_sysfreq(void)
 
 static void alexa_thread(void const *argument)
 {
-    TRACE(0, "alexa_thread start running.");
+    USERAPI_TRACE(0, "alexa_thread start running.");
     /// register AI voice related handlers
     osEvent evt;
     POSSIBLY_UNUSED uint32_t stime,etime;
@@ -910,12 +910,12 @@ static void alexa_thread(void const *argument)
         {
             if (ALEXA_DATA_COME_SIGNAL != evt.value.signals)
             {
-                TRACE(3,"[%s] status = %x, signals = %d", __func__, evt.status, evt.value.signals);
+                USERAPI_TRACE(3,"[%s] status = %x, signals = %d", __func__, evt.status, evt.value.signals);
             }
             switch (evt.value.signals)
             {
             case ALEXA_START_DETECT_SIGNAL:
-                TRACE(0, "Start alexa detection.");
+                USERAPI_TRACE(0, "Start alexa detection.");
                 /// init wake word model buffer to restart local hotword detection
                 init_wake_word_model_buf();
                 /// update read offset in AI voice data cache buffer
@@ -942,9 +942,9 @@ static void alexa_thread(void const *argument)
                         if (hot_word_test_times % 100 == 0)
                         {
                             cpu_freq = alexa_wwe_get_sysfreq();
-                            TRACE(1, "ALEXA HOT WORD COST MIPS %d", cpu_freq * total_hot_word_time_in_ms / TICKS_TO_MS(etime - hot_word_start_time_in_ms));
-                            TRACE(3, "hot word time %d test_times %d total time %d", total_hot_word_time_in_ms, hot_word_test_times, TICKS_TO_MS(etime - hot_word_start_time_in_ms));
-                            TRACE(2, "cpu_freq_last %d cpu_freq %d", cpu_freq_last, cpu_freq);
+                            USERAPI_TRACE(1, "ALEXA HOT WORD COST MIPS %d", cpu_freq * total_hot_word_time_in_ms / TICKS_TO_MS(etime - hot_word_start_time_in_ms));
+                            USERAPI_TRACE(3, "hot word time %d test_times %d total time %d", total_hot_word_time_in_ms, hot_word_test_times, TICKS_TO_MS(etime - hot_word_start_time_in_ms));
+                            USERAPI_TRACE(2, "cpu_freq_last %d cpu_freq %d", cpu_freq_last, cpu_freq);
                             if (cpu_freq_last != cpu_freq)
                             {
                                 cpu_freq_last = cpu_freq;
@@ -983,22 +983,22 @@ static void alexa_thread(void const *argument)
                 // ASSERT(queuedDataLen > libRequiredLen, "reuqired data exceed cached data! %d %d ",queuedDataLen,libRequiredLen);
                 if (queuedDataLen < libRequiredLen)
                 {
-                    TRACE(2, "reuqired data exceed cached data! %d %d", queuedDataLen, libRequiredLen);
+                    USERAPI_TRACE(2, "reuqired data exceed cached data! %d %d", queuedDataLen, libRequiredLen);
                     break;
                 }
                 if (wake_word.score == 0)
                 {
-                    TRACE(1, "score not matched! %d ", wake_word.score);
+                    USERAPI_TRACE(1, "score not matched! %d ", wake_word.score);
                     break;
                 }
-                TRACE(2,"%s score:%d", __func__, wake_word.score);
-                TRACE(3,"readOffset:%d queued len:%d, wanted len:%d", readOffset, queuedDataLen, libRequiredLen);
+                USERAPI_TRACE(2,"%s score:%d", __func__, wake_word.score);
+                USERAPI_TRACE(3,"readOffset:%d queued len:%d, wanted len:%d", readOffset, queuedDataLen, libRequiredLen);
                 /// get the alexa lib required read offset
 #ifndef VOICE_DETECTOR_SENS_EN
                 readOffset = app_ai_voice_pcm_queue_read_dec(readOffset, libRequiredLen);
 #else
                 if(sensor_hub_kws_trigger == false){
-                    TRACE(1,"sensor_hub_kws_trigger = %d",sensor_hub_kws_trigger);
+                    USERAPI_TRACE(1,"sensor_hub_kws_trigger = %d",sensor_hub_kws_trigger);
                     break;
                 }
                 sensor_hub_kws_trigger = false;
@@ -1013,7 +1013,7 @@ static void alexa_thread(void const *argument)
                 }
                 else
                 {
-                    TRACE(0, "Upstream not allowed!!!");
+                    USERAPI_TRACE(0, "Upstream not allowed!!!");
                     init_wake_word_model_buf();
                     // ASSERT(0, "%s fix me!", __func__);
                 }
@@ -1041,7 +1041,7 @@ static void alexa_thread(void const *argument)
         }
         else
         {
-            TRACE(2,"[%s] ERROR: evt.status = %d", __func__, evt.status);
+            USERAPI_TRACE(2,"[%s] ERROR: evt.status = %d", __func__, evt.status);
             continue;
         }
     }

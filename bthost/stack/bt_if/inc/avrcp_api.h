@@ -917,9 +917,17 @@ typedef union {
     } search;
 } avrcp_browse_rsp_parms_t;
 
+typedef struct {
+    uint8_t res_type;
+    uint8_t op;
+    uint8_t trans_id;
+    uint8_t *buf;
+    bool is_browsing;
+} avrcp_gen_adv_rsp_params_t;
+
 typedef struct avrcp_callback_parms_t { /* empty */ } avrcp_callback_parms_t; /* used to hold the pointer to btif_avrcp_callback_parms_t */
 
-typedef void (*btif_avrcp_callback)(uint8_t device_id, btif_avrcp_channel_t *btif_avrcp, const avrcp_callback_parms_t *parms);
+typedef void (*btif_avrcp_callback_t)(uint8_t device_id, btif_avrcp_channel_t *btif_avrcp, const avrcp_callback_parms_t *parms);
 
 static POSSIBLY_UNUSED inline btif_avctp_event_t btif_convert_avrcp_event(btif_avrcp_event_t event)
 {
@@ -929,16 +937,14 @@ static POSSIBLY_UNUSED inline btif_avctp_event_t btif_convert_avrcp_event(btif_a
 #define BTIF_AVRCP_EVENT(stack_avrcp_event)   btif_convert_avrcp_event(stack_avrcp_event)
 #define BTIF_AVRCP_ERROR_CODE(statck_error_code)  statck_error_code
 
-btif_avrcp_channel_t *btif_avrcp_get_channel(int *count);
 btif_avrcp_channel_t *btif_get_avrcp_channel(avrcp_channel_t* handle);
 
-void btif_avrcp_init(void (*cb)(uint8_t device_id, btif_avrcp_channel_t* btif_avrcp, const avrcp_callback_parms_t* parms));
+void btif_avrcp_init();
+void btif_avrcp_stack_init(void);
+void btif_avrcp_set_tg_callback(btif_avrcp_callback_t tg_callback);
+void btif_avrcp_set_ct_callback(btif_avrcp_callback_t ct_callback);
 
-bt_status_t btif_avrcp_register(btif_avrcp_channel_t *channel, btif_avrcp_callback cb, avrcp_features_t feat);
-
-btif_avrcp_channel_t *btif_alloc_avrcp_ct_channel(void);
-
-btif_avrcp_channel_t *btif_alloc_avrcp_tg_channel(void);
+btif_avrcp_channel_t *btif_avrcp_get_channel(uint8_t device_id);
 
 btif_avctp_event_t btif_avrcp_get_callback_event(const avrcp_callback_parms_t * parms);
 
@@ -1053,7 +1059,7 @@ uint8_t btif_avrcp_get_avrcp_channel_index(btif_remote_device_t *rem_dev);
 struct avrcp_remote_sdp_info btif_avrcp_get_remote_sdp_info(btif_avrcp_channel_t * channel, bool is_target);
 bool btif_avrcp_is_profile_initiator(const bt_bdaddr_t* remote);
 
-btif_avrcp_channel_t *btif_get_avrcp_channel_by_addr(uint8_t* addr);
+btif_avrcp_channel_t *btif_get_avrcp_channel_by_addr(const uint8_t* addr);
 
 uint8_t btif_avcp_get_connect_status(btif_avrcp_channel_t *channel);
 
@@ -1095,6 +1101,10 @@ bt_status_t btif_avrcp_send_obex_get_image_by_art_handle(const bt_bdaddr_t *remo
 bt_status_t btif_avrcp_send_obex_get_link_thumbnail_by_art_handle(const bt_bdaddr_t *remote, const char *art_handle);
 
 bt_status_t btif_avrcp_send_obex_get_link_thumbnail(const bt_bdaddr_t *remote);
+
+void *btif_avrcp_get_rsp_buf(void *(*malloc_cb)(uint16 size), void (*free_cb)(void *), uint16_t size);
+
+bt_status_t btif_avrcp_tg_send_general_adv_rsp(btif_avrcp_channel_t * channel, avrcp_gen_adv_rsp_params_t *params);
 
 #endif /* BT_AVRCP_SUPPORT */
 #ifdef __cplusplus

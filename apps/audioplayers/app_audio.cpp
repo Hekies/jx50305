@@ -57,12 +57,12 @@ static uint8_t* capture_audio_buffer;
 
 int app_capture_audio_mempool_init(void)
 {
-    TRACE(1,"init the app capture audio mem pool size %d.", APP_CAPTURE_AUDIO_BUFFER_SIZE);
+    AUDIOPLAYERS_TRACE(1,"init the app capture audio mem pool size %d.", APP_CAPTURE_AUDIO_BUFFER_SIZE);
     capture_audio_buffer = syspool_start_addr() + app_audio_mempool_size();
     capture_audio_buff_size_used = 0;
 
     memset((uint8_t *)capture_audio_buffer, 0, APP_CAPTURE_AUDIO_BUFFER_SIZE);
-    TRACE(1,"capture syspool start addr: %p, %p.", syspool_start_addr(), capture_audio_buffer);
+    AUDIOPLAYERS_TRACE(1,"capture syspool start addr: %p, %p.", syspool_start_addr(), capture_audio_buffer);
 
     return 0;
 }
@@ -82,14 +82,14 @@ int app_capture_audio_mempool_get_buff(uint8_t **buff, uint32_t size)
         size = size + (4 - size % 4);
     }
 
-    TRACE(2,"Get capture buf, current free %d to allocate %d", buff_size_free, size);
+    AUDIOPLAYERS_TRACE(2,"Get capture buf, current free %d to allocate %d", buff_size_free, size);
 
     ASSERT(size <= buff_size_free, "[%s] size = %d > free size = %d", __func__, size, buff_size_free);
 
     *buff = capture_buf_addr + capture_audio_buff_size_used;
 
     capture_audio_buff_size_used += size;
-    TRACE(3,"Allocate %d, now used %d left %d",
+    AUDIOPLAYERS_TRACE(3,"Allocate %d, now used %d left %d",
         size, capture_audio_buff_size_used, app_capture_audio_mempool_free_buff_size());
 
     return 0;
@@ -101,12 +101,12 @@ static uint8_t *anc_assist_buffer = NULL;
 int app_anc_assist_mempool_init(uint32_t buff_size)
 {
     ANC_ASSIST_BUFF_SIZE = buff_size;
-    TRACE(1,"[%s]init the app anc assist mem pool size %d.", __func__, ANC_ASSIST_BUFF_SIZE);
+    AUDIOPLAYERS_TRACE(1,"[%s]init the app anc assist mem pool size %d.", __func__, ANC_ASSIST_BUFF_SIZE);
     anc_assist_buffer =  syspool_start_addr() + app_audio_mempool_size() + APP_CAPTURE_AUDIO_BUFFER_SIZE;
     anc_assist_buffer_size_used = 0;
 
     memset((uint8_t *)anc_assist_buffer, 0, ANC_ASSIST_BUFF_SIZE);
-    TRACE(1,"[%s]capture syspool start addr: %p, %p.", __func__, syspool_start_addr(), anc_assist_buffer);
+    AUDIOPLAYERS_TRACE(1,"[%s]capture syspool start addr: %p, %p.", __func__, syspool_start_addr(), anc_assist_buffer);
 
     return 0;
 }
@@ -126,14 +126,14 @@ int app_anc_assist_mempool_get_buff(uint8_t **buff, uint32_t size)
         size = size + (4 - size % 4);
     }
 
-    TRACE(2,"[%s]Get capture buf, current free %d to allocate %d", __func__, buff_size_free, size);
+    AUDIOPLAYERS_TRACE(2,"[%s]Get capture buf, current free %d to allocate %d", __func__, buff_size_free, size);
 
     ASSERT(size <= buff_size_free, "[%s] size = %d > free size = %d", __func__, size, buff_size_free);
 
     *buff = capture_buf_addr + anc_assist_buffer_size_used;
 
     anc_assist_buffer_size_used += size;
-    TRACE(3,"[%s]Allocate %d, now used %d left %d",
+    AUDIOPLAYERS_TRACE(3,"[%s]Allocate %d, now used %d left %d",
         __func__, size, anc_assist_buffer_size_used, app_anc_assist_mempool_free_buff_size());
 
     return 0;
@@ -151,12 +151,12 @@ int app_tota_mempool_init(uint32_t buff_size)
     }
 
     TOTA_BUFF_SIZE = buff_size;
-    TRACE(1,"[%s]init the app anc test mem pool size %d.", __func__, TOTA_BUFF_SIZE);
+    AUDIOPLAYERS_TRACE(1,"[%s]init the app anc test mem pool size %d.", __func__, TOTA_BUFF_SIZE);
     tota_buffer =  syspool_start_addr() + app_audio_mempool_size() + APP_CAPTURE_AUDIO_BUFFER_SIZE + ANC_ASSIST_BUFF_SIZE;
     tota_buffer_size_used = 0;
 
     memset((uint8_t *)tota_buffer, 0, TOTA_BUFF_SIZE);
-    TRACE(1,"[%s]capture syspool start addr: %p, %p.", __func__, syspool_start_addr(), tota_buffer);
+    AUDIOPLAYERS_TRACE(1,"[%s]capture syspool start addr: %p, %p.", __func__, syspool_start_addr(), tota_buffer);
 
     return 0;
 }
@@ -176,14 +176,14 @@ int app_tota_mempool_get_buff(uint8_t **buff, uint32_t size)
         size = size + (4 - size % 4);
     }
 
-    TRACE(2,"[%s]Get capture buf, current free %d to allocate %d", __func__, buff_size_free, size);
+    AUDIOPLAYERS_TRACE(2,"[%s]Get capture buf, current free %d to allocate %d", __func__, buff_size_free, size);
 
     ASSERT(size <= buff_size_free, "[%s] size = %d > free size = %d", __func__, size, buff_size_free);
 
     *buff = capture_buf_addr + tota_buffer_size_used;
 
     tota_buffer_size_used += size;
-    TRACE(3,"[%s]Allocate %d, now used %d left %d",
+    AUDIOPLAYERS_TRACE(3,"[%s]Allocate %d, now used %d left %d",
         __func__, size, tota_buffer_size_used, app_tota_mempool_free_buff_size());
 
     return 0;
@@ -196,13 +196,13 @@ static uint8_t *anc_test_buffer = NULL;
 int app_anc_test_mempool_init(uint32_t buff_size)
 {
     ANC_TEST_BUFF_SIZE = buff_size;
-    TRACE(1,"[%s]init the app anc test mem pool size %d.", __func__, ANC_TEST_BUFF_SIZE);
+    AUDIOPLAYERS_TRACE(1,"[%s]init the app anc test mem pool size %d.", __func__, ANC_TEST_BUFF_SIZE);
     anc_test_buffer =  syspool_start_addr() + app_audio_mempool_size() + 
                         APP_CAPTURE_AUDIO_BUFFER_SIZE + ANC_ASSIST_BUFF_SIZE + TOTA_BUFF_SIZE;
     anc_test_buffer_size_used = 0;
 
     memset((uint8_t *)anc_test_buffer, 0, ANC_TEST_BUFF_SIZE);
-    TRACE(1,"[%s]capture syspool start addr: %p, %p.", __func__, syspool_start_addr(), anc_test_buffer);
+    AUDIOPLAYERS_TRACE(1,"[%s]capture syspool start addr: %p, %p.", __func__, syspool_start_addr(), anc_test_buffer);
 
     return 0;
 }
@@ -222,14 +222,14 @@ int app_anc_test_mempool_get_buff(uint8_t **buff, uint32_t size)
         size = size + (4 - size % 4);
     }
 
-    TRACE(2,"[%s]Get capture buf, current free %d to allocate %d", __func__, buff_size_free, size);
+    AUDIOPLAYERS_TRACE(2,"[%s]Get capture buf, current free %d to allocate %d", __func__, buff_size_free, size);
 
     ASSERT(size <= buff_size_free, "[%s] size = %d > free size = %d", __func__, size, buff_size_free);
 
     *buff = capture_buf_addr + anc_test_buffer_size_used;
 
     anc_test_buffer_size_used += size;
-    TRACE(3,"[%s]Allocate %d, now used %d left %d",
+    AUDIOPLAYERS_TRACE(3,"[%s]Allocate %d, now used %d left %d",
         __func__, size, anc_test_buffer_size_used, app_anc_test_mempool_free_buff_size());
 
     return 0;
@@ -257,7 +257,7 @@ app_ble_audio_callback_t g_app_ble_audio_stop_single_stream_cb = NULL;
 
 int app_media_mempool_init(void)
 {
-    TRACE(1, "init the app media mem pool size %d.", APP_MEDIA_BUFFER_SIZE);
+    AUDIOPLAYERS_TRACE(1, "init the app media mem pool size %d.", APP_MEDIA_BUFFER_SIZE);
     media_buff_size_used = 0;
     memset((uint8_t *)media_buffer, 0, APP_MEDIA_BUFFER_SIZE);
 
@@ -279,14 +279,14 @@ int app_media_mempool_get_buff(uint8_t **buff, uint32_t size)
         size = size + (4 - size % 4);
     }
 
-    TRACE(2,"Get media buf, current free %d to allocate %d", buff_size_free, size);
+    AUDIOPLAYERS_TRACE(2,"Get media buf, current free %d to allocate %d", buff_size_free, size);
 
     ASSERT(size <= buff_size_free, "[%s] size = %d > free size = %d", __func__, size, buff_size_free);
 
     *buff = media_buf_addr + media_buff_size_used;
 
     media_buff_size_used += size;
-    TRACE(3,"Allocate %d, now used %d left %d",
+    AUDIOPLAYERS_TRACE(3,"Allocate %d, now used %d left %d",
         size, media_buff_size_used, app_media_mempool_free_buff_size());
 
     return 0;
@@ -305,13 +305,6 @@ static osMutexId app_audio_pcmbuff_mutex_id = NULL;
 osMutexDef(app_audio_pcmbuff_mutex);
 
 #ifdef __AUDIO_QUEUE_SUPPORT__
-#define DEBUG_AUDIO
-#ifdef DEBUG_AUDIO
-#define debug_trace TRACE
-#else
-#define debug_trace(...)
-#endif
-
 typedef struct {
   list_t *audio_list;
 }APP_AUDIO_CONFIG;
@@ -485,7 +478,7 @@ int app_audio_sendrequest_param(uint16_t id, uint8_t status, uint32_t ptr, uint3
     uint32_t audevt;
     APP_MESSAGE_BLOCK msg;
 
-    TRACE(7,"%s ca=%p type %d%s op %d%s aud %d", __func__, __builtin_return_address(0),
+    AUDIOPLAYERS_TRACE(7,"%s ca=%p type %d%s op %d%s aud %d", __func__, __builtin_return_address(0),
                 id, player2str(id), status, audio_op_to_str((enum APP_BT_SETTING_T)status), ptr);
 
     if(app_audio_init == false)
@@ -507,7 +500,7 @@ int app_audio_sendrequest_param(uint16_t id, uint8_t status, uint32_t ptr, uint3
     uint32_t audevt;
     APP_AUDIO_MESSAGE_BLOCK msg;
 
-    TRACE(7,"%s ca=%p type %d%s op %d%s aud %d", __func__, __builtin_return_address(0),
+    AUDIOPLAYERS_TRACE(7,"%s ca=%p type %d%s op %d%s aud %d", __func__, __builtin_return_address(0),
                 id, player2str(id), status, audio_op_to_str((enum APP_BT_SETTING_T)status), ptr);
 
     if(app_audio_init == false)
@@ -595,7 +588,7 @@ static int app_audio_handle_process(APP_AUDIO_MESSAGE_BODY *msg_body)
     {
     case APP_BT_SETTING_OPEN:
 #ifdef __AUDIO_QUEUE_SUPPORT__
-        debug_trace(4,
+        AUDIOPLAYERS_TRACE(4,
                     "=======>APP_BT_SETTING_OPEN,##before status_id: 0x%x%s, aud_id: 0x%x, len = %d",
                     aud_status.id,
                     player2str(aud_status.id),
@@ -605,7 +598,7 @@ static int app_audio_handle_process(APP_AUDIO_MESSAGE_BODY *msg_body)
         if (app_audio_list_append(&aud_status))
         {
             app_bt_stream_open(&aud_status);
-            debug_trace(3,
+            AUDIOPLAYERS_TRACE(3,
                         "=======>APP_BT_SETTING_OPEN, ##after status_id: 0x%x%s, len = %d",
                         aud_status.id,
                         player2str(aud_status.id),
@@ -627,7 +620,7 @@ static int app_audio_handle_process(APP_AUDIO_MESSAGE_BODY *msg_body)
     case APP_BT_SETTING_CLOSE:
         app_audio_switch_flash_proc();
 #ifdef __AUDIO_QUEUE_SUPPORT__
-        debug_trace(2,
+        AUDIOPLAYERS_TRACE(2,
                     "=======>APP_BT_SETTING_CLOSE, current id: 0x%x%s",
                     aud_status.id,
                     player2str(aud_status.id));
@@ -636,10 +629,10 @@ static int app_audio_handle_process(APP_AUDIO_MESSAGE_BODY *msg_body)
 #if defined(MEDIA_PLAYER_SUPPORT)&&(!defined(PROMPT_SELF_MANAGEMENT))
         if (aud_status.id == APP_PLAY_BACK_AUDIO)
         {
-            debug_trace(1, "=======>APP_BT_SETTING_CLOSE, list: %d", app_audio_get_list_playback_num());
+            AUDIOPLAYERS_TRACE(1, "=======>APP_BT_SETTING_CLOSE, list: %d", app_audio_get_list_playback_num());
             if (app_audio_get_list_playback_num() == 1)
             {
-                debug_trace(0, "=======>APP_BT_SETTING_CLOSE MEDIA");
+                AUDIOPLAYERS_TRACE(0, "=======>APP_BT_SETTING_CLOSE MEDIA");
                 bt_media_stop(BT_STREAM_MEDIA, BT_DEVICE_ID_1, aud_status.aud_id);
             }
             app_prompt_inform_completed_event();
@@ -647,7 +640,7 @@ static int app_audio_handle_process(APP_AUDIO_MESSAGE_BODY *msg_body)
 #endif
         if (app_audio_list_rmv_callback(&aud_status, &next_status, APP_BT_SETTING_Q_POS_HEAD))
         {
-            debug_trace(4,
+            AUDIOPLAYERS_TRACE(4,
                         "=======>APP_BT_SETTING_CLOSE, %p, next id: 0x%x%s, status %d",
                         &next_status,
                         next_status.id,
@@ -753,7 +746,7 @@ static void app_audio_handle_free(void* data)
 
     if(status->id == APP_PLAY_BACK_AUDIO)
     {
-        debug_trace(2,"=======>app_audio_handle_free playback , aud_id: 0x%x, type = 0x%x", status->aud_id, status->aud_type);
+        AUDIOPLAYERS_TRACE(2,"=======>app_audio_handle_free playback , aud_id: 0x%x, type = 0x%x", status->aud_id, status->aud_type);
     }
 #endif
     osPoolFree (app_audio_status_mempool, data);
@@ -789,7 +782,7 @@ bool app_audio_list_stream_exist()
 #endif
             audio_handle->id == APP_BT_STREAM_A2DP_VENDOR
         ) {
-            debug_trace(3,"%s id 0x%x%s", __func__, audio_handle->id, player2str(audio_handle->id));
+            AUDIOPLAYERS_TRACE(3,"%s id 0x%x%s", __func__, audio_handle->id, player2str(audio_handle->id));
             return true;
         }
     }
@@ -815,7 +808,7 @@ bool app_audio_list_filter_exist(APP_AUDIO_STATUS* aud_status)
             audio_handle = (APP_AUDIO_STATUS *)list_node(node);
             if (audio_handle->id == APP_PLAY_BACK_AUDIO
                 && audio_handle->aud_id == AUD_ID_BT_CALL_INCOMING_CALL) {
-                debug_trace(3,"%s id 0x%x%s", __func__, audio_handle->id, player2str(audio_handle->id));
+                AUDIOPLAYERS_TRACE(3,"%s id 0x%x%s", __func__, audio_handle->id, player2str(audio_handle->id));
                 return true;
             }
         }
@@ -825,7 +818,7 @@ bool app_audio_list_filter_exist(APP_AUDIO_STATUS* aud_status)
              node = list_next(node)) {
             audio_handle = (APP_AUDIO_STATUS *)list_node(node);
             if (cnt++ > 1) {
-                debug_trace(2,"%s cnt %d", __func__, cnt);
+                AUDIOPLAYERS_TRACE(2,"%s cnt %d", __func__, cnt);
                 return true;
             }
         }
@@ -850,7 +843,7 @@ bool app_audio_list_playback_exist(void)
 #else
         if (audio_handle->id == APP_PLAY_BACK_AUDIO) {
 #endif
-            debug_trace(1,"%s", __func__);
+            AUDIOPLAYERS_TRACE(1,"%s", __func__);
             return true;
         }
     }
@@ -881,7 +874,7 @@ bool app_audio_list_append(APP_AUDIO_STATUS* aud_status)
     bool add_data_to_head_of_list = false;
     bool ret = true;
 
-    debug_trace(3,"%s id 0x%x%s", __func__, aud_status->id, player2str(aud_status->id));
+    AUDIOPLAYERS_TRACE(3,"%s id 0x%x%s", __func__, aud_status->id, player2str(aud_status->id));
 #if defined(MEDIA_PLAYER_SUPPORT)&&(!defined(PROMPT_SELF_MANAGEMENT))
 #if defined(A2DP_SOURCE_TEST) && defined(APP_LINEIN_A2DP_SOURCE)
     if ((aud_status->id == APP_PLAY_BACK_AUDIO) || (aud_status->id == APP_A2DP_SOURCE_LINEIN_AUDIO))
@@ -908,7 +901,7 @@ bool app_audio_list_append(APP_AUDIO_STATUS* aud_status)
 
                 app_audio_list_clear();
                 app_prompt_stop_all();
-                TRACE(0,"#####app_audio_list_append error!!! FIXME!!!!\n ");
+                AUDIOPLAYERS_TRACE(0,"#####app_audio_list_append error!!! FIXME!!!!\n ");
             }
             else
             {
@@ -938,7 +931,7 @@ bool app_audio_list_append(APP_AUDIO_STATUS* aud_status)
     }
     if (data_to_append)
     {
-        debug_trace(7,"%s id 0x%x%s status %d len %d ret %d aud_id %p",
+        AUDIOPLAYERS_TRACE(7,"%s id 0x%x%s status %d len %d ret %d aud_id %p",
             __func__, data_to_append->id, player2str(data_to_append->id), \
             data_to_append->status, list_length(app_audio_conifg.audio_list),\
             ret, data_to_append);
@@ -952,14 +945,14 @@ bool app_audio_list_rmv_callback(APP_AUDIO_STATUS *status_close, APP_AUDIO_STATU
     bool ret = false;
 
     //for status: first bt_a2dp->APP_BT_SETTING_CLOSE,then ring-> APP_BT_SETTING_CLOSE
-    debug_trace(3, "pre audio list len %d close_id 0x%x%s, pos:%d",
+    AUDIOPLAYERS_TRACE(3, "pre audio list len %d close_id 0x%x%s, pos:%d",
                 list_length(app_audio_conifg.audio_list),
                 status_close->id,
                 player2str(status_close->id), pos);
 
     if(0 == list_length(app_audio_conifg.audio_list))
     {
-        debug_trace(0, "no listed audio anymore.");
+        AUDIOPLAYERS_TRACE(0, "no listed audio anymore.");
         return false;
     }
 
@@ -972,7 +965,7 @@ bool app_audio_list_rmv_callback(APP_AUDIO_STATUS *status_close, APP_AUDIO_STATU
         for (node = list_begin(app_audio_conifg.audio_list); node != list_end(app_audio_conifg.audio_list); node = list_next(node))
         {
             audio_handle = (APP_AUDIO_STATUS *)list_node(node);
-            debug_trace(2, "Aud list, ID:0x%x%s", audio_handle->id, player2str(audio_handle->id));
+            AUDIOPLAYERS_TRACE(2, "Aud list, ID:0x%x%s", audio_handle->id, player2str(audio_handle->id));
 
             if (APP_PLAY_BACK_AUDIO == audio_handle->id)
             {
@@ -1013,7 +1006,7 @@ bool app_audio_list_rmv_callback(APP_AUDIO_STATUS *status_close, APP_AUDIO_STATU
             if (bt_media_is_media_active_by_music() &&
                 (!bt_media_is_media_active_by_call()))
             {
-                TRACE(0, "music in active list but not pushed into audio list for some reason!!!");
+                AUDIOPLAYERS_TRACE(0, "music in active list but not pushed into audio list for some reason!!!");
                 status_next->id = APP_BT_STREAM_A2DP_SBC;
                 ret = true;
             }
@@ -1031,7 +1024,7 @@ bool app_audio_list_rmv_callback(APP_AUDIO_STATUS *status_close, APP_AUDIO_STATU
                      node != list_end(app_audio_conifg.audio_list);
                      node = list_next(node)) {
                     audio_handle = (APP_AUDIO_STATUS *)list_node(node);
-                    debug_trace(2, "Aud list, ID:0x%x%s", audio_handle->id, player2str(audio_handle->id));
+                    AUDIOPLAYERS_TRACE(2, "Aud list, ID:0x%x%s", audio_handle->id, player2str(audio_handle->id));
 
                     if (APP_BT_STREAM_AI_VOICE == audio_handle->id)
                     {
@@ -1059,13 +1052,13 @@ bool app_audio_list_rmv_callback(APP_AUDIO_STATUS *status_close, APP_AUDIO_STATU
         }
     }
 
-    debug_trace(3,"Updated audio list len = %d ret %d data %p", list_length(app_audio_conifg.audio_list), ret, data_to_remove);
+    AUDIOPLAYERS_TRACE(3,"Updated audio list len = %d ret %d data %p", list_length(app_audio_conifg.audio_list), ret, data_to_remove);
     return ret;
 }
 
 void app_audio_list_rmv_by_info(APP_AUDIO_STATUS *info)
 {
-    TRACE(4, "%s id:0x%x%s list_len:%d", __func__, info->id, player2str(info->id), list_length(app_audio_conifg.audio_list));
+    AUDIOPLAYERS_TRACE(4, "%s id:0x%x%s list_len:%d", __func__, info->id, player2str(info->id), list_length(app_audio_conifg.audio_list));
 
     list_node_t *node = NULL, *next = NULL;
     APP_AUDIO_STATUS *nodeInfo = NULL;
@@ -1077,19 +1070,19 @@ void app_audio_list_rmv_by_info(APP_AUDIO_STATUS *info)
 
         if (nodeInfo)
         {
-            TRACE(3, "%s listed id:0x%x, aud_id:%p, list_len:%d", __func__,
+            AUDIOPLAYERS_TRACE(3, "%s listed id:0x%x, aud_id:%p, list_len:%d", __func__,
                     nodeInfo->id, nodeInfo, list_length(app_audio_conifg.audio_list));
             // TODO: add more info check here
             if ((info->id == nodeInfo->id))
             {
-                debug_trace(3, "%s remove:0x%x%s", __func__, info->id, player2str(info->id));
+                AUDIOPLAYERS_TRACE(3, "%s remove:0x%x%s", __func__, info->id, player2str(info->id));
                 list_remove(app_audio_conifg.audio_list, nodeInfo);
                 break;
             }
         }
         else
         {
-            TRACE(0, "ERROR: null pointer detected!!!");
+            AUDIOPLAYERS_TRACE(0, "ERROR: null pointer detected!!!");
             break;
         }
 

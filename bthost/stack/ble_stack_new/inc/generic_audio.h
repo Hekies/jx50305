@@ -107,7 +107,7 @@ enum generic_audio_codec_cfg_type
 enum generic_audio_metadata_type
 {
     /// Preferred Audio Contexts
-    GEN_AUD_METADATA_TYPE_PREF_CONTEXTS = 1,
+    GEN_AUD_METADATA_TYPE_PREF_CONTEXTS = 0x01,
     /// Streaming Audio Contexts
     GEN_AUD_METADATA_TYPE_STREAM_CONTEXTS,
     /// UTF-8 encoded title or summary of stream content
@@ -123,7 +123,11 @@ enum generic_audio_metadata_type
     /// Audio_Active_State
     GEN_AUD_METADATA_TYPE_AUD_ACTIVE_STATE,
     /// Broadcast_Audio_Immediate_Rendering_Flag
-    GEN_AUD_METADATA_TYPE_BCAST_AUD_IMME_REND_FLAG = 9,
+    GEN_AUD_METADATA_TYPE_BCAST_AUD_IMME_REND_FLAG = 0x09,
+    /// Assisted_Listening_Stream
+    GEN_AUD_METADATA_TYPE_ASSISTED_LISTENING_STREAM = 0x0A,
+    /// Broadcast_Name
+    GEN_AUD_METADATA_TYPE_BROADCAST_NAME = 0x0B,
     /// Extended
     GEN_AUD_METADATA_TYPE_EXTENDED = 0xFE,
     /// Vendor Specific
@@ -739,6 +743,8 @@ typedef struct generic_audio_metadata_ltv_ptr
     const gen_aud_ltv_t *p_extended_md;
     /// Vendor
     const gen_aud_ltv_t *p_vendor_info;
+    /// The UTF-8 string of the Broadcast_Name
+    const gen_aud_ltv_t *p_broadcast_name;
 } gen_aud_metadata_ltv_ptr_t;
 
 typedef struct generic_audio_metadata_param
@@ -755,6 +761,8 @@ typedef struct generic_audio_metadata_param
     uint8_t audio_active_state;
     /// Broadcast audio immediate rendering flag
     bool bcast_imme_rend_flag_present;
+    /// Assisted Listening Stream method
+    uint8_t assisted_listening_stream_method;
 } gen_aud_metadata_param_t;
 
 /*PACS CAPA*/

@@ -84,7 +84,7 @@ static void vad_lock_mcu_core_clock(bool lock)
         hal_sysfreq_req(HAL_SYSFREQ_SENS_VAD_USER, HAL_CMU_FREQ_32K);
     }
     int_unlock(l);
-    TRACE(0, "%s: lock=%d", __func__, lock);
+    SENSORHUB_TRACE(0, "%s: lock=%d", __func__, lock);
 }
 
 static int mcu_core_send_vad_msg(uint16_t cmd, uint32_t p0, uint32_t p1, uint32_t p2)
@@ -96,7 +96,7 @@ static int mcu_core_send_vad_msg(uint16_t cmd, uint32_t p0, uint32_t p1, uint32_
         |((cmd == SENS_CMD_ID_VAD_REQ_DATA) && (!p0))) {
         vad_lock_mcu_core_clock(true);
     }
-    TRACE(0, "%s: cmd=%d param=0x%X/0x%X/0x%X", __func__, cmd, p0, p1, p2);
+    SENSORHUB_TRACE(0, "%s: cmd=%d param=0x%X/0x%X/0x%X", __func__, cmd, p0, p1, p2);
 
     memset(&vad_rpc_msg, 0, sizeof(vad_rpc_msg));
     vad_rpc_msg.hdr.id   = SENS_MSG_ID_VAD_CMD;
@@ -130,7 +130,7 @@ static void mcu_core_handle_vad_ana_rpc_msg(uint32_t *data, uint16_t len)
     ana_req = (struct ANA_RPC_REQ_MSG_T *)data;
     ana_id = (enum ANALOG_RPC_ID_T)(ana_req->rpc_id);
 
-    TRACE(0, "%s: %s [%d]", __func__, rpc_cmd_to_str(ana_id), ana_id);
+    SENSORHUB_TRACE(0, "%s: %s [%d]", __func__, rpc_cmd_to_str(ana_id), ana_id);
 
     switch (ana_id) {
     case ANALOG_RPC_FREQ_PLL_CFG:
@@ -178,7 +178,7 @@ static void mcu_core_handle_vad_data_msg(uint32_t *data, uint16_t len)
 
     mcu_core_send_vad_reply_msg(SENS_MSG_ID_VAD_DATA, msg->data_idx, 0);
 
-    TRACE(0, "%s:idx=%d,addr=0x%x,size=%d", __func__, msg->data_idx, msg->data_addr, msg->data_size);
+    SENSORHUB_TRACE(0, "%s:idx=%d,addr=0x%x,size=%d", __func__, msg->data_idx, msg->data_addr, msg->data_size);
 
     if (app_vad_data_handler) {
         app_vad_data_handler(msg->data_idx, (uint8_t *)(msg->data_addr), msg->data_size);
@@ -191,7 +191,7 @@ static void mcu_core_handle_vad_evt_msg(uint32_t *data, uint16_t len)
     enum SENS_VAD_EVT_ID_T evt = (enum SENS_VAD_EVT_ID_T)rpc_msg->rpc_id;
     uint8_t *param = (uint8_t *)&rpc_msg->param;
 
-    TRACE(0, "%s:evt=%s[%d],param:%d/%d/%d", __func__,vad_evt_to_str(evt),evt,param[0],param[1],param[2]);
+    SENSORHUB_TRACE(0, "%s:evt=%s[%d],param:%d/%d/%d", __func__,vad_evt_to_str(evt),evt,param[0],param[1],param[2]);
 
     if (evt == SENS_EVT_ID_VAD_CMD_DONE) {
         vad_lock_mcu_core_clock(false);
@@ -207,7 +207,7 @@ static void mcu_core_handle_vad_af_buf_msg(uint32_t *data, uint16_t len)
     struct AF_RPC_REQ_MSG_T *af_req;
     af_req = (struct AF_RPC_REQ_MSG_T *)data;
 
-    TRACE(0, "%s: Rx af buf msg: stream=%d", __func__, af_req->stream_id);
+    SENSORHUB_TRACE(0, "%s: Rx af buf msg: stream=%d", __func__, af_req->stream_id);
     mcu_core_send_vad_reply_msg(SENS_MSG_ID_VAD_EVT, af_req->stream_id, 0);
 }
 
@@ -221,7 +221,7 @@ static void app_mcu_sensor_hub_vad_cmd_received_handler(uint8_t* ptr, uint16_t l
     uint32_t data[SENS_VAD_MSG_MAX_SIZE/sizeof(uint32_t)] = {0};
     struct SENS_MSG_HDR_T *hdr;
 
-    TRACE(0, "%s:", __func__);
+    SENSORHUB_TRACE(0, "%s:", __func__);
 
     ASSERT(len<sizeof(data), "%s: invalid len %d>%d", __func__, len, sizeof(data));
     memcpy(data, ptr, len);
@@ -241,22 +241,22 @@ static void app_mcu_sensor_hub_vad_cmd_received_handler(uint8_t* ptr, uint16_t l
             ASSERT(false, "%s: Bad msg: id=%d", __func__, hdr->id);
         }
     }
-//    DUMP8("%02x ", ptr, len);
+//    SENSORHUB_DUMP8("%02x ", ptr, len);
 }
 
 static void app_mcu_sensor_hub_vad_cmd_wait_rsp_timeout(uint8_t* ptr, uint16_t len)
 {
-    TRACE(0, "%s: len=%d", __func__, len);
+    SENSORHUB_TRACE(0, "%s: len=%d", __func__, len);
 }
 
 static void app_mcu_sensor_hub_vad_cmd_rsp_received_handler(uint8_t* ptr, uint16_t len)
 {
-    TRACE(0, "%s: len=%d", __func__, len);
+    SENSORHUB_TRACE(0, "%s: len=%d", __func__, len);
 }
 
 static void app_mcu_sensor_hub_vad_cmd_tx_done_handler(uint16_t cmdCode, uint8_t* ptr, uint16_t len)
 {
-    TRACE(0, "%s: cmdCode=0x%x", __func__, cmdCode);
+    SENSORHUB_TRACE(0, "%s: cmdCode=0x%x", __func__, cmdCode);
 }
 
 CORE_BRIDGE_TASK_COMMAND_TO_ADD(MCU_SENSOR_HUB_TASK_CMD_VAD,

@@ -517,19 +517,23 @@ typedef enum {
     AOB_EVENT_PACS_CCCD_WRITTEN_IND               = 19,
     AOB_EVENT_SIRK_REFRESHED                      = 20,
     AOB_EVENT_CIS_ESTABLISHED_IND                 = 21,
-    AOB_EVENT_CIS_REJECTED_IND                    = 22,
-    AOB_EVENT_CIG_TERMINATED_IND                  = 23,
-    AOB_EVENT_ASE_NTF_VALUE_IND                   = 24,
-    AOB_EVENT_ASE_CODEC_CFG_VALUE_IND             = 25,
-    AOB_EVENT_ASE_METADATA_UPDATA_IND             = 26,
-    AOB_EVENT_BIS_SINK_STATUS_IND                 = 27,
-    AOB_EVENT_BIS_SINK_ENABLE_IND                 = 28,
-    AOB_EVENT_BIS_SINK_DISABLE_IND                = 29,
-    AOB_EVENT_BIS_SINK_STREAM_START_IND           = 30,
-    AOB_EVENT_BIS_SINK_STREAM_STOP_IND            = 31,
-    AOB_EVENT_BIS_DELEGE_SOURCE_ADD_IND           = 32,
-    AOB_EVENT_BIS_DELEGE_SOURCE_RM_IND            = 33,
-    AOB_EVENT_BIS_DELEGE_SOURCE_UPD_IND           = 34,
+    AOB_EVENT_CIS_DISCONNECTED_IND                = 22,
+    AOB_EVENT_CIS_REJECTED_IND                    = 23,
+    AOB_EVENT_CIG_TERMINATED_IND                  = 24,
+    AOB_EVENT_ASE_NTF_VALUE_IND                   = 25,
+    AOB_EVENT_ASE_CODEC_CFG_VALUE_IND             = 26,
+    AOB_EVENT_ASE_METADATA_UPDATA_IND             = 27,
+    AOB_EVENT_BIS_SINK_STATUS_IND                 = 28,
+    AOB_EVENT_BIS_SINK_ENABLE_IND                 = 29,
+    AOB_EVENT_BIS_SINK_DISABLE_IND                = 30,
+    AOB_EVENT_BIS_SINK_STREAM_START_IND           = 31,
+    AOB_EVENT_BIS_SINK_STREAM_STOP_IND            = 32,
+    AOB_EVENT_BIS_DELEGE_SOURCE_ADD_IND           = 33,
+    AOB_EVENT_BIS_DELEGE_SOURCE_RM_IND            = 34,
+    AOB_EVENT_BIS_DELEGE_SOURCE_UPD_IND           = 35,
+    AOB_EVENT_MCP_MCC_SET_CFG_CMP_IND             = 36,
+    AOB_EVENT_VCP_VCS_CCCD_WRITTEN_IND            = 37,
+    AOB_EVENT_TMAP_READ_ROLE_CMP_IND              = 38,
 
     AOB_EVENT_LAST                                = 0xFF,
 
@@ -674,6 +678,14 @@ typedef struct {
 
 typedef struct {
     AOB_EVENT_HEADER_T                  header;
+    uint8_t                             con_lid;
+    uint8_t                             cig_id;
+    uint8_t                             cis_id;
+    uint8_t                             reason;
+} AOB_EVENT_CIS_DISCONNECTED_IND_T;
+
+typedef struct {
+    AOB_EVENT_HEADER_T                  header;
     uint16_t                            con_hdl;
     uint8_t                             error;
 } AOB_EVENT_CIS_REJECTED_IND_T;
@@ -758,6 +770,28 @@ typedef struct {
     uint8_t                             pa_syn_req;
 } AOB_EVENT_BIS_DELEG_SOURCE_UPD_T;
 
+typedef struct {
+    AOB_EVENT_HEADER_T                  header;
+    uint8_t                             con_lid;
+    uint8_t                             media_lid;
+    uint8_t                             char_type;
+    uint8_t                             err_code;
+} AOB_EVENT_MCP_SET_CFG_CMP_IND_T;
+
+typedef struct {
+    AOB_EVENT_HEADER_T                  header;
+    uint8_t                             con_lid;
+    uint8_t                             char_type;
+    bool                                ntf_enable;
+} AOB_EVENT_VCP_VCS_CCCD_WRITTEN_T;
+
+typedef struct {
+    AOB_EVENT_HEADER_T                  header;
+    uint8_t                             con_lid;
+    uint8_t                             err_code;
+    uint16_t                            role_bf;
+} AOB_EVENT_TMAP_READ_ROLE_CMP_IND_T;
+
 typedef union {
     AOB_EVENT_TWS_STATE_T                         aob_tws_connection_state;
     AOB_EVENT_MOB_STATE_T                         aob_mob_connection_state;
@@ -779,6 +813,7 @@ typedef union {
     AOB_EVENT_CALL_SVC_CHANGED_IND_T              aob_call_svc_changed_ind;
     AOB_EVENT_CALL_ACTION_RESULT_IND_T            aob_call_action_result_ind;
     AOB_EVENT_CIS_ESTABLISHED_IND_T               aob_cis_established_ind;
+    AOB_EVENT_CIS_DISCONNECTED_IND_T              aob_cis_disconnected_ind;
     AOB_EVENT_CIS_REJECTED_IND_T                  aob_cis_rejected_ind;
     AOB_EVENT_CIG_TERMINATED_IND_T                aob_cig_terminated_ind;
     AOB_EVENT_ASE_NTF_VALUE_IND_T                 aob_ase_ntf_value_ind;
@@ -792,6 +827,9 @@ typedef union {
     AOB_EVENT_BIS_DELEG_SOURCE_ADD_T              aob_bis_deleg_source_add_ind;
     AOB_EVENT_BIS_DELEG_SOURCE_RM_T               aob_bis_deleg_source_removed_ind;
     AOB_EVENT_BIS_DELEG_SOURCE_UPD_T              aob_bis_deleg_source_upd_ind;
+    AOB_EVENT_MCP_SET_CFG_CMP_IND_T               aob_mcp_mcc_set_cfg_cmp_ind;
+    AOB_EVENT_VCP_VCS_CCCD_WRITTEN_T              aob_vcp_vcs_cccd_written_ind;
+    AOB_EVENT_TMAP_READ_ROLE_CMP_IND_T            aob_tmap_read_role_cmp_ind;
 } AOB_EVENT_PACKET;
 
 /**
@@ -844,7 +882,7 @@ typedef struct
     void (*ble_tws_acl_state_changed)(uint32_t evt_type, ble_event_handled_t *p);
     void (*ble_mob_acl_state_changed)(uint32_t evt_type, ble_bdaddr_t *peer_addr, uint8_t con_idx,uint8_t err_code);
     void (*ble_vol_changed)(uint8_t con_lid, uint8_t volume, uint8_t mute, uint8_t change_counter, uint8_t reason);
-    void (*ble_vcs_cccd_changed_cb)(uint8_t con_lid, uint8_t currentVol, bool notifyEnabled);
+    void (*ble_vcp_vcs_cccd_changed_cb)(uint8_t con_lid, uint8_t char_type, bool ntf_enable);
     void (*ble_vocs_offset_changed_cb)(int16_t offset, uint8_t output_lid);
     void (*ble_vocs_bond_data_changed_cb)(uint8_t output_lid, uint8_t cli_cfg_bf);
     void (*ble_media_track_change_cb)(uint8_t con_lid);
@@ -866,7 +904,7 @@ typedef struct
     void (*ble_csip_read_rsp_sent_cb)(uint8_t con_lid, uint8_t char_type, uint8_t *p_data, uint8_t data_len);
     void (*ble_csip_rsi_updated_cb)(uint8_t *rsi);
     void (*ble_cis_established)(AOB_UC_SRV_CIS_INFO_T *ascs_cis_established);
-    void (*ble_cis_disconnected)(uint8_t cig_id, uint8_t cis_id, uint8_t status, uint8_t reason);
+    void (*ble_cis_disconnected)(uint8_t con_lid, uint8_t cig_id, uint8_t cis_id, uint8_t reason);
     void (*ble_cis_rejected)(uint16_t con_hdl, uint8_t error);
     void (*ble_cig_terminated)(uint8_t cig_id, uint8_t group_lid, uint8_t stream_lid, uint8_t reason);
     void (*ble_ase_ntf_value_cb)(uint8_t opcode, uint8_t nb_ases, uint8_t ase_lid, uint8_t rsp_code, uint8_t reason);
@@ -885,6 +923,8 @@ typedef struct
     void (*ble_bis_deleg_source_rm_ri_cb)(uint8_t src_lid, uint8_t con_lid);
     void (*ble_bis_deleg_source_upd_ri_cb)(uint8_t src_lid, uint8_t con_lid, uint8_t pa_sync_req);
     void (*ble_audio_connected_cb)(uint8_t con_lid, uint8_t *peer_bdaddr);
+    void (*ble_mcp_set_cccd_cmp_cb)(uint8_t con_lid, uint8_t media_lid, uint8_t char_type, uint8_t err_code);
+    void (*ble_tmap_role_read_cmp_cb)(uint8_t con_lid, uint16_t status, uint16_t role_bf);
 } BLE_AUD_CORE_EVT_CB_T;
 
 typedef struct

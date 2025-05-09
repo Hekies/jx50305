@@ -61,7 +61,7 @@ static int proc_page_spy_callback(void)
     if (spy_handler) {
         ret = spy_handler(&info);
     } else {
-        TRACE(0, "*** PAGE-SPY HIT: addr=0x%08X len=0x%08X master_id=%u flags=0x%X", info.addr, info.len, info.master_id, info.flags);
+        HAL_TRACE(0, "*** PAGE-SPY HIT: addr=0x%08X len=0x%08X master_id=%u flags=0x%X", info.addr, info.len, info.master_id, info.flags);
     }
 
     return ret;

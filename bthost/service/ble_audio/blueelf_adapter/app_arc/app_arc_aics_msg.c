@@ -25,6 +25,7 @@
  ****************************************************************************************
  */
 #if BLE_AUDIO_ENABLED
+#if (APP_GAF_AICS_ENABLE)
 #include "app_gaf.h"
 #include "ble_app_dbg.h"
 #include "app_gaf_custom_api.h"
@@ -143,6 +144,7 @@ int app_arc_aics_set_desc(uint8_t input_lid, uint8_t *desc, uint8_t desc_len)
     return aics_set_value(input_lid, AICS_SET_TYPE_INPUT_DESC, desc, desc_len);
 }
 
+#endif
 #endif
 
 /// @} APP

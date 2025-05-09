@@ -167,13 +167,13 @@ bool app_spp_serial_port_send_data(bt_bdaddr_t *remote, const uint8_t* ptrData, 
     curr_device = bt_adapter_get_connected_device_byaddr(remote);
     if (curr_device == NULL)
     {
-        TRACE(0, "app_spp_uart_client_open: no connection");
+        EXAMPLE_TRACE(0, "app_spp_uart_client_open: no connection");
         return false;
     }
 
     if (serial_port_client_is_connected[curr_device->device_id] == false)
     {
-        TRACE(0, "app_spp_uart_client_open: no open");
+        EXAMPLE_TRACE(0, "app_spp_uart_client_open: no open");
         return false;
     }
 
@@ -181,7 +181,7 @@ bool app_spp_serial_port_send_data(bt_bdaddr_t *remote, const uint8_t* ptrData, 
 
     if (rfcomm_handle)
     {
-        ret = bt_spp_write(rfcomm_handle, ptrData, length);
+        ret = bta_spp_write(rfcomm_handle, ptrData, length);
     }
 
     if ((BT_STS_SUCCESS != ret) && (BT_STS_PENDING != ret))
@@ -209,13 +209,13 @@ void app_spp_close_serial_port(const bt_bdaddr_t *remote)
 
     if (curr_device == NULL)
     {
-        TRACE(0, "app_spp_close_serial_port: no connection");
+        EXAMPLE_TRACE(0, "app_spp_close_serial_port: no connection");
         return;
     }
 
     if (curr_device->device_id == BT_DEVICE_INVALID_ID)
     {
-        TRACE(0,"warning close serial port fail,remote device already disconnected!");
+        EXAMPLE_TRACE(0,"warning close serial port fail,remote device already disconnected!");
         return;
     }
 
@@ -223,12 +223,12 @@ void app_spp_close_serial_port(const bt_bdaddr_t *remote)
 
     if (serial_port_client_is_connected[device_id] == false)
     {
-        TRACE(0, "app_spp_close_serial_port: no open");
+        EXAMPLE_TRACE(0, "app_spp_close_serial_port: no open");
         return;
     }
 
-    TRACE(1,"app_spp_close_serial_portt device_id[%d]", device_id);
-    bt_spp_disconnect(_app_spp_serial_port_client_dev[device_id]->rfcomm_handle, BTIF_BEC_LOCAL_TERMINATED);
+    EXAMPLE_TRACE(1,"app_spp_close_serial_portt device_id[%d]", device_id);
+    bta_spp_disconnect(_app_spp_serial_port_client_dev[device_id]->rfcomm_handle, BTIF_BEC_LOCAL_TERMINATED);
 }
 
 /**********************************************************************************************
@@ -302,21 +302,21 @@ static int app_spp_serial_port_client_callback(const bt_bdaddr_t *remote, bt_spp
     {
         case BT_SPP_EVENT_OPENED:
             serial_port_client_is_connected[curr_device->device_id] = true;
-            TRACE(0, "app_spp_serial_port_client_callback ::SPP_EVENT_REMDEV_CONNECTED %02x", event);
+            EXAMPLE_TRACE(0, "app_spp_serial_port_client_callback ::SPP_EVENT_REMDEV_CONNECTED %02x", event);
             break;
 
         case BT_SPP_EVENT_CLOSED:
             serial_port_client_is_connected[curr_device->device_id] = false;
-            TRACE(0, "app_spp_serial_port_client_callback ::SPP_EVENT_REMDEV_DISCONNECTED %02x", event);
+            EXAMPLE_TRACE(0, "app_spp_serial_port_client_callback ::SPP_EVENT_REMDEV_DISCONNECTED %02x", event);
             break;
 
         case BT_SPP_EVENT_TX_DONE:
-            TRACE(0, "app_spp_serial_port_client_callback ::BT_SPP_EVENT_TX_DONE");
+            EXAMPLE_TRACE(0, "app_spp_serial_port_client_callback ::BT_SPP_EVENT_TX_DONE");
             break;
 
         case BT_SPP_EVENT_RX_DATA:
-            TRACE(0, "app_spp_serial_port_client_callback ::BT_SPP_EVENT_RX_DATA");
-            DUMP8("%02x ", param->rx_data_ptr, param->rx_data_len);
+            EXAMPLE_TRACE(0, "app_spp_serial_port_client_callback ::BT_SPP_EVENT_RX_DATA");
+            EXAMPLE_DUMP8("%02x ", param->rx_data_ptr, param->rx_data_len);
             break;
 
         default:
@@ -355,17 +355,17 @@ static int app_spp_serial_port_server_callback(const bt_bdaddr_t *remote, bt_spp
     switch (event)
     {
         case BT_SPP_EVENT_OPENED:
-            TRACE(0, "spp_serial_port_server_callback ::BTIF_SPP_EVENT_REMDEV_CONNECTED");
+            EXAMPLE_TRACE(0, "spp_serial_port_server_callback ::BTIF_SPP_EVENT_REMDEV_CONNECTED");
             break;
         case BT_SPP_EVENT_CLOSED:
-            TRACE(0, "spp_serial_port_server_callback ::BTIF_SPP_EVENT_REMDEV_DISCONNECTED");
+            EXAMPLE_TRACE(0, "spp_serial_port_server_callback ::BTIF_SPP_EVENT_REMDEV_DISCONNECTED");
             break;
         case BT_SPP_EVENT_TX_DONE:
-            TRACE(0, "spp_serial_port_server_callback ::BT_SPP_EVENT_TX_DONE");
+            EXAMPLE_TRACE(0, "spp_serial_port_server_callback ::BT_SPP_EVENT_TX_DONE");
             break;
         case BT_SPP_EVENT_RX_DATA:
-            TRACE(0, "spp_serial_port_server_callback ::BT_SPP_EVENT_RX_DATA");
-            DUMP8("%02x ", param->rx_data_ptr, param->rx_data_len);
+            EXAMPLE_TRACE(0, "spp_serial_port_server_callback ::BT_SPP_EVENT_RX_DATA");
+            EXAMPLE_DUMP8("%02x ", param->rx_data_ptr, param->rx_data_len);
             break;
         default:
             break;
@@ -415,7 +415,7 @@ void app_spp_serial_port_server_init(void)
         if ((spp_port_record->client_spp_callback == NULL) && \
             (spp_port_record->app_spp_callback != app_spp_serial_port_server_callback))
         {
-            bt_spp_set_callback(RFCOMM_CHANNEL_SERIAL_PORT, SERIAL_PORT_RX_BUFF_LEN,
+            bta_spp_set_callback(RFCOMM_CHANNEL_SERIAL_PORT, SERIAL_PORT_RX_BUFF_LEN,
                                 app_spp_serial_port_server_callback, spp_port_record->client_spp_callback);
             spp_port_record->app_spp_callback = app_spp_serial_port_server_callback;
         }
@@ -432,14 +432,14 @@ void app_spp_serial_port_server_init(void)
             colist_addto_tail(&spp_port_record->node, &g_app_spp_global.spp_port_list);
         }
 
-        bt_spp_create_port(RFCOMM_CHANNEL_SERIAL_PORT, SerialPortSppSdpAttributes1, ARRAY_SIZE(SerialPortSppSdpAttributes1));
-        bt_spp_set_callback(RFCOMM_CHANNEL_SERIAL_PORT, SERIAL_PORT_RX_BUFF_LEN, app_spp_serial_port_client_callback, NULL);
-        bt_spp_listen(RFCOMM_CHANNEL_SERIAL_PORT, true, NULL);
+        bta_spp_create_port(RFCOMM_CHANNEL_SERIAL_PORT, SerialPortSppSdpAttributes1, ARRAY_SIZE(SerialPortSppSdpAttributes1));
+        bta_spp_set_callback(RFCOMM_CHANNEL_SERIAL_PORT, SERIAL_PORT_RX_BUFF_LEN, app_spp_serial_port_client_callback, NULL);
+        bta_spp_listen(RFCOMM_CHANNEL_SERIAL_PORT, true, NULL);
     }
 
     for (uint8_t device_id = 0; device_id < BT_DEVICE_NUM; device_id++)
     {
-        g_app_spp_serial_port_server_device[device_id] = bt_spp_create_channel(device_id, RFCOMM_CHANNEL_SERIAL_PORT);
+        g_app_spp_serial_port_server_device[device_id] = bta_spp_create_channel(device_id, RFCOMM_CHANNEL_SERIAL_PORT);
     }
 }
 
@@ -480,12 +480,12 @@ void app_spp_serial_port_client_open_by_uuid(const bt_bdaddr_t *remote_addr, uin
     curr_device = bt_adapter_get_connected_device_byaddr(remote_addr);
     if (curr_device == NULL)
     {
-        TRACE(0, "app_spp_serial_port_client_open: fail,no acl connection!");
+        EXAMPLE_TRACE(0, "app_spp_serial_port_client_open: fail,no acl connection!");
         return;
     }
     if (curr_device->device_id == BT_DEVICE_INVALID_ID)
     {
-        TRACE(0,"warning serial port fail,remote device is disconnected!");
+        EXAMPLE_TRACE(0,"warning serial port fail,remote device is disconnected!");
         return;
     }
     device_id = curr_device->device_id;
@@ -509,7 +509,7 @@ void app_spp_serial_port_client_open_by_uuid(const bt_bdaddr_t *remote_addr, uin
         if ((spp_port_record->client_spp_callback == NULL) && \
             (spp_port_record->app_spp_callback != app_spp_serial_port_client_callback))
         {
-            bt_spp_set_callback(RFCOMM_CHANNEL_SERIAL_PORT, SERIAL_PORT_RX_BUFF_LEN,
+            bta_spp_set_callback(RFCOMM_CHANNEL_SERIAL_PORT, SERIAL_PORT_RX_BUFF_LEN,
                                 spp_port_record->app_spp_callback, app_spp_serial_port_client_callback);
             spp_port_record->client_spp_callback = app_spp_serial_port_client_callback;
         }
@@ -519,7 +519,7 @@ void app_spp_serial_port_client_open_by_uuid(const bt_bdaddr_t *remote_addr, uin
         spp_port_record = (struct app_spp_port_record_t *)bes_bt_buf_malloc(sizeof(struct app_spp_port_record_t));
         if (!spp_port_record)
         {
-            TRACE(0,"warning serial port malloc fail!");
+            EXAMPLE_TRACE(0,"warning serial port malloc fail!");
             return;
         }
         memset(spp_port_record, 0, sizeof(struct app_spp_port_record_t));
@@ -530,14 +530,14 @@ void app_spp_serial_port_client_open_by_uuid(const bt_bdaddr_t *remote_addr, uin
         spp_port_record->app_spp_callback = NULL;
         colist_addto_tail(&spp_port_record->node, &g_app_spp_global.spp_port_list);
         app_spp_client_init_tx_buff(NULL);
-        bt_spp_create_port(RFCOMM_CHANNEL_SERIAL_PORT, SerialPortSppSdpAttributes1, ARRAY_SIZE(SerialPortSppSdpAttributes1));
-        bt_spp_set_callback(RFCOMM_CHANNEL_SERIAL_PORT, SERIAL_PORT_RX_BUFF_LEN, app_spp_serial_port_client_callback, NULL);
-        bt_spp_listen(RFCOMM_CHANNEL_SERIAL_PORT, true, NULL);
+        bta_spp_create_port(RFCOMM_CHANNEL_SERIAL_PORT, SerialPortSppSdpAttributes1, ARRAY_SIZE(SerialPortSppSdpAttributes1));
+        bta_spp_set_callback(RFCOMM_CHANNEL_SERIAL_PORT, SERIAL_PORT_RX_BUFF_LEN, app_spp_serial_port_client_callback, NULL);
+        bta_spp_listen(RFCOMM_CHANNEL_SERIAL_PORT, true, NULL);
     }
-    _app_spp_serial_port_client_dev[device_id] = bt_spp_create_channel(device_id, RFCOMM_CHANNEL_SERIAL_PORT);
+    _app_spp_serial_port_client_dev[device_id] = bta_spp_create_channel(device_id, RFCOMM_CHANNEL_SERIAL_PORT);
     if (!snoop_spp)
     {
-        status = bt_spp_connect(&curr_device->remote, RFCOMM_CHANNEL_SERIAL_PORT, remote_uuid, sizeof(remote_uuid));
+        status = bta_spp_connect(&curr_device->remote, RFCOMM_CHANNEL_SERIAL_PORT, remote_uuid, sizeof(remote_uuid));
     }
     else
     {
@@ -550,7 +550,7 @@ void app_spp_serial_port_client_open_by_uuid(const bt_bdaddr_t *remote_addr, uin
         app_spp_serial_port_client_callback(remote_addr, BT_SPP_EVENT_OPENED, &spp_param);
         status = BT_STS_SUCCESS;
     }
-    TRACE(1,"serial port open return status is %d", status);
+    EXAMPLE_TRACE(1,"serial port open return status is %d", status);
 }
 
 /**********************************************************************************************
@@ -576,7 +576,7 @@ void app_spp_serial_port_client_open_by_port(const bt_bdaddr_t *remote_addr, uin
     curr_device = bt_adapter_get_connected_device_byaddr(remote_addr);
     if (curr_device == NULL)
     {
-        TRACE(0, "app_serial_port_client_open: fail,because of no acl connection");
+        EXAMPLE_TRACE(0, "app_serial_port_client_open: fail,because of no acl connection");
         return;
     }
 
@@ -601,7 +601,7 @@ void app_spp_serial_port_client_open_by_port(const bt_bdaddr_t *remote_addr, uin
         if ((spp_port_record->client_spp_callback == NULL) && \
             (spp_port_record->app_spp_callback != app_spp_serial_port_client_callback))
         {
-            bt_spp_set_callback(RFCOMM_CHANNEL_SERIAL_PORT, SERIAL_PORT_RX_BUFF_LEN,
+            bta_spp_set_callback(RFCOMM_CHANNEL_SERIAL_PORT, SERIAL_PORT_RX_BUFF_LEN,
                                 spp_port_record->app_spp_callback, app_spp_serial_port_client_callback);
             spp_port_record->client_spp_callback = app_spp_serial_port_client_callback;
         }
@@ -612,7 +612,7 @@ void app_spp_serial_port_client_open_by_port(const bt_bdaddr_t *remote_addr, uin
 
         if (!spp_port_record)
         {
-            TRACE(0,"warning serial port malloc fail!");
+            EXAMPLE_TRACE(0,"warning serial port malloc fail!");
             return;
         }
 
@@ -623,15 +623,15 @@ void app_spp_serial_port_client_open_by_port(const bt_bdaddr_t *remote_addr, uin
         spp_port_record->app_spp_callback = NULL;
         colist_addto_tail(&spp_port_record->node, &g_app_spp_global.spp_port_list);
         app_spp_client_init_tx_buff(NULL);
-        bt_spp_create_port(RFCOMM_CHANNEL_SERIAL_PORT, SerialPortSppSdpAttributes1, ARRAY_SIZE(SerialPortSppSdpAttributes1));
-        bt_spp_set_callback(RFCOMM_CHANNEL_SERIAL_PORT, SERIAL_PORT_RX_BUFF_LEN, app_spp_serial_port_client_callback, NULL);
-        bt_spp_listen(RFCOMM_CHANNEL_SERIAL_PORT, true, NULL);
+        bta_spp_create_port(RFCOMM_CHANNEL_SERIAL_PORT, SerialPortSppSdpAttributes1, ARRAY_SIZE(SerialPortSppSdpAttributes1));
+        bta_spp_set_callback(RFCOMM_CHANNEL_SERIAL_PORT, SERIAL_PORT_RX_BUFF_LEN, app_spp_serial_port_client_callback, NULL);
+        bta_spp_listen(RFCOMM_CHANNEL_SERIAL_PORT, true, NULL);
     }
 
-    _app_spp_serial_port_client_dev[curr_device->device_id] = bt_spp_create_channel(curr_device->device_id, RFCOMM_CHANNEL_SERIAL_PORT);
+    _app_spp_serial_port_client_dev[curr_device->device_id] = bta_spp_create_channel(curr_device->device_id, RFCOMM_CHANNEL_SERIAL_PORT);
     if (!snoop_spp)
     {
-        status = bt_spp_connect_server_channel(&curr_device->remote, RFCOMM_CHANNEL_SERIAL_PORT, rfcomm_port);
+        status = bta_spp_connect_server_channel(&curr_device->remote, RFCOMM_CHANNEL_SERIAL_PORT, rfcomm_port);
     }
     else
     {
@@ -644,7 +644,7 @@ void app_spp_serial_port_client_open_by_port(const bt_bdaddr_t *remote_addr, uin
         app_spp_serial_port_client_callback(remote_addr, BT_SPP_EVENT_OPENED, &spp_param);
         status = BT_STS_SUCCESS;
     }
-    TRACE(1,"serial port open return status is %d", status);
+    EXAMPLE_TRACE(1,"serial port open return status is %d", status);
 }
 
 /**********************************************************************************************
@@ -664,7 +664,7 @@ void app_spp_restore_serial_port_ctx(bt_bdaddr_t *bdaddr_p, uint64_t app_id)
     struct list_node *head = NULL;
     app_spp_port_record_t *p_app_spp_port_record = NULL;
 
-    if (bt_spp_get_app_id_from_port(RFCOMM_CHANNEL_SERIAL_PORT) == app_id)
+    if (bta_spp_get_app_id_from_port(RFCOMM_CHANNEL_SERIAL_PORT) == app_id)
     {
         colist_iterate(node, head)
         {

@@ -58,9 +58,6 @@ extern "C" bool app_usbaudio_mode_on(void);
 #include CHIP_SPECIFIC_HDR(charger)
 #endif
 
-#define APP_BATTERY_TRACE(s,...)
-// TRACE(s, ##__VA_ARGS__)
-
 #ifndef APP_BATTERY_GPADC_CH_NUM
 #define APP_BATTERY_GPADC_CH_NUM (HAL_GPADC_CHAN_BATTERY)
 #endif
@@ -223,7 +220,7 @@ void app_battery_irqhandler(uint16_t irq_val, HAL_GPADC_MV_T volt)
     uint8_t i;
     uint32_t meanBattVolt = 0;
     HAL_GPADC_MV_T vbat = volt;
-    APP_BATTERY_TRACE(2,"%s %d",__func__, vbat);
+    BATTERY_TRACE(2,"%s %d",__func__, vbat);
     if ((vbat == HAL_GPADC_BAD_VALUE) || ((vbat * app_vbat_volt_div) <= APP_BATTERY_ERR_MV))
     {
         app_battery_measure.cb(APP_BATTERY_STATUS_INVALID, vbat);
@@ -329,7 +326,7 @@ static void app_battery_event_process(enum APP_BATTERY_STATUS_T status, APP_BATT
     uint32_t app_battevt;
     APP_MESSAGE_BLOCK msg;
 
-    APP_BATTERY_TRACE(3,"%s %d,%d",__func__, status, volt);
+    BATTERY_TRACE(3,"%s %d,%d",__func__, status, volt);
     msg.mod_id = APP_MODULE_BATTERY;
 #if defined(USE_BASIC_THREADS)
     msg.mod_level = APP_MOD_LEVEL_0;
@@ -349,7 +346,7 @@ int app_status_battery_report(uint8_t level)
 #else
 int app_status_battery_report(uint8_t level)
 {
-#if defined(__BTIF_EARPHONE__)
+#if defined(APP_10_SECOND_TIMER_EN)
     app_10_second_timer_check();
 #endif
     return 0;
@@ -370,7 +367,7 @@ int app_status_battery_report(uint8_t level)
         app_hfp_set_battery_level(level);
 #endif
 #else
-        TRACE(1,"[%s] Can not enable SUPPORT_BATTERY_REPORT", __func__);
+        BATTERY_TRACE(1,"[%s] Can not enable SUPPORT_BATTERY_REPORT", __func__);
 #endif
         bes_bt_osapi_notify_evm();
     }
@@ -386,7 +383,7 @@ int app_battery_handle_process_normal(uint32_t status,  union APP_BATTERY_MSG_PR
     switch (status)
     {
         case APP_BATTERY_STATUS_UNDERVOLT:
-            TRACE(1,"UNDERVOLT:%d", prams.volt);
+            BATTERY_TRACE(1,"UNDERVOLT:%d", prams.volt);
             app_status_indication_set(APP_STATUS_INDICATION_CHARGENEED);
 #ifdef MEDIA_PLAYER_SUPPORT
 #if defined(IBRT)
@@ -425,18 +422,18 @@ int app_battery_handle_process_normal(uint32_t status,  union APP_BATTERY_MSG_PR
         case APP_BATTERY_STATUS_PDVOLT:
 #ifndef BT_USB_AUDIO_DUAL_MODE
 #ifndef SDK_WITH_USER_PROGRAM
-            TRACE(1,"PDVOLT-->POWEROFF:%d", prams.volt);
+            BATTERY_TRACE(1,"PDVOLT-->POWEROFF:%d", prams.volt);
             osTimerStop(app_battery_timer);
             app_shutdown();
 #endif /*SDK_WITH_USER_PROGRAM*/
 #endif
             break;
         case APP_BATTERY_STATUS_CHARGING:
-            TRACE(1,"CHARGING-->APP_BATTERY_CHARGER :%d", prams.charger);
+            BATTERY_TRACE(1,"CHARGING-->APP_BATTERY_CHARGER :%d", prams.charger);
             if (prams.charger == APP_BATTERY_CHARGER_PLUGIN)
             {
 #ifdef BT_USB_AUDIO_DUAL_MODE
-                TRACE(1,"%s:PLUGIN.", __func__);
+                BATTERY_TRACE(1,"%s:PLUGIN.", __func__);
                 btusb_switch(BTUSB_MODE_USB);
 #else
 #if CHARGER_PLUGINOUT_RESET
@@ -467,13 +464,13 @@ int app_battery_handle_process_charging(uint32_t status,  union APP_BATTERY_MSG_
             app_status_battery_report(prams.volt);
             break;
         case APP_BATTERY_STATUS_CHARGING:
-            TRACE(1,"CHARGING:%d", prams.charger);
+            BATTERY_TRACE(1,"CHARGING:%d", prams.charger);
             if (prams.charger == APP_BATTERY_CHARGER_PLUGOUT)
             {
 #ifndef BT_USB_AUDIO_DUAL_MODE
 #ifndef SDK_WITH_USER_PROGRAM
 #if CHARGER_PLUGINOUT_RESET
-                TRACE(0,"CHARGING-->RESET");
+                BATTERY_TRACE(0,"CHARGING-->RESET");
                 osTimerStop(app_battery_timer);
                 app_shutdown();
 #else
@@ -485,7 +482,7 @@ int app_battery_handle_process_charging(uint32_t status,  union APP_BATTERY_MSG_
             else if (prams.charger == APP_BATTERY_CHARGER_PLUGIN)
             {
 #if defined(BT_USB_AUDIO_DUAL_MODE)
-                TRACE(1,"%s:PLUGIN.", __func__);
+                BATTERY_TRACE(1,"%s:PLUGIN.", __func__);
                 btusb_switch(BTUSB_MODE_USB);
 #endif
             }
@@ -499,7 +496,7 @@ int app_battery_handle_process_charging(uint32_t status,  union APP_BATTERY_MSG_
     {
         if (app_status_indication_get() != APP_STATUS_INDICATION_FULLCHARGE)
         {
-            TRACE(1,"FULL_CHARGING:%d", app_battery_measure.currvolt);
+            BATTERY_TRACE(1,"FULL_CHARGING:%d", app_battery_measure.currvolt);
             app_status_indication_set(APP_STATUS_INDICATION_FULLCHARGE);
 #ifdef MEDIA_PLAYER_SUPPORT
 #if defined(BT_USB_AUDIO_DUAL_MODE) || defined(IBRT)
@@ -544,7 +541,7 @@ static int app_battery_handle_process(APP_MESSAGE_BODY *msg_body)
                 if(pmu_ana_volt_is_high() == false){
                     pmu_ntc_capture_start(NULL);
                 }else{
-                    TRACE(1,"%s stop ana check",__func__);
+                    BATTERY_TRACE(1,"%s stop ana check",__func__);
                 }
 #endif
                 break;
@@ -605,8 +602,7 @@ int app_battery_get_info(APP_BATTERY_MV_T *currvolt, uint8_t *currlevel, enum AP
     }
     return 0;
 }
-#elif
-
+#else
 int app_battery_get_info(APP_BATTERY_MV_T *currvolt, uint8_t *currlevel, enum APP_BATTERY_STATUS_T *status)
 {
     if (currvolt)
@@ -645,7 +641,7 @@ static void app_battery_gpadc_configuration_init(void)
 
 int app_battery_open(void)
 {
-    APP_BATTERY_TRACE(3,"%s batt range:%d~%d",__func__, APP_BATTERY_MIN_MV, APP_BATTERY_MAX_MV);
+    BATTERY_TRACE(3,"%s batt range:%d~%d",__func__, APP_BATTERY_MIN_MV, APP_BATTERY_MAX_MV);
 
     int nRet = APP_BATTERY_OPEN_MODE_INVALID;
 
@@ -653,7 +649,7 @@ int app_battery_open(void)
     app_battery_gpadc_configuration_init();
 #endif
 
-    APP_BATTERY_TRACE(0, "%s: app_vbat_ch=%d app_vbat_volt_div=%d", __func__, app_vbat_ch, app_vbat_volt_div);
+    BATTERY_TRACE(0, "%s: app_vbat_ch=%d app_vbat_volt_div=%d", __func__, app_vbat_ch, app_vbat_volt_div);
 
     if (app_battery_timer == NULL)
         app_battery_timer = osTimerCreate (osTimer(APP_BATTERY), osTimerPeriodic, NULL);
@@ -728,7 +724,7 @@ int app_battery_open(void)
 
 int app_battery_start(void)
 {
-    APP_BATTERY_TRACE(2,"%s %d",__func__, APP_BATTERY_MEASURE_PERIODIC_FAST_MS);
+    BATTERY_TRACE(2,"%s %d",__func__, APP_BATTERY_MEASURE_PERIODIC_FAST_MS);
 
     app_battery_timer_start(APP_BATTERY_MEASURE_PERIODIC_FAST);
 
@@ -770,7 +766,7 @@ static int app_battery_charger_handle_process(void)
     charging_min = TICKS_TO_MS(charging_min)/1000/60;
     if (charging_min >= app_battery_measure.chargetimeout)
     {
-        // TRACE(0,"TIMEROUT-->FULL_CHARGING");
+        // BATTERY_TRACE(0,"TIMEROUT-->FULL_CHARGING");
         nRet = -1;
         goto exit;
     }
@@ -787,7 +783,7 @@ static int app_battery_charger_handle_process(void)
         }
         if (overvolt_full_charge_cnt>=APP_BATTERY_CHARGING_OVERVOLT_DEDOUNCE_CNT)
         {
-            //TRACE(0,"OVERVOLT-->FULL_CHARGING");
+            //BATTERY_TRACE(0,"OVERVOLT-->FULL_CHARGING");
             nRet = -1;
             goto exit;
         }
@@ -807,7 +803,7 @@ static int app_battery_charger_handle_process(void)
             }
             if (ext_pin_full_charge_cnt>=APP_BATTERY_CHARGING_EXTPIN_DEDOUNCE_CNT)
             {
-                TRACE(0,"EXT PIN-->FULL_CHARGING");
+                BATTERY_TRACE(0,"EXT PIN-->FULL_CHARGING");
                 nRet = -1;
                 goto exit;
             }
@@ -837,9 +833,9 @@ static int app_battery_charger_handle_process(void)
                     cnt++;
                 else
                     cnt--;
-                TRACE(3,"slope_1000[%d]=%d cnt:%d", i,app_battery_measure.charger_status.slope_1000[i], cnt);
+                BATTERY_TRACE(3,"slope_1000[%d]=%d cnt:%d", i,app_battery_measure.charger_status.slope_1000[i], cnt);
             }
-            TRACE(3,"app_battery_charger_slope_proc slope*1000=%d cnt:%d nRet:%d", slope_1000, cnt, nRet);
+            BATTERY_TRACE(3,"app_battery_charger_slope_proc slope*1000=%d cnt:%d nRet:%d", slope_1000, cnt, nRet);
             if (cnt>1)
             {
                 nRet = 1;
@@ -849,7 +845,7 @@ static int app_battery_charger_handle_process(void)
             {
                 if (app_battery_measure.currvolt>=(app_battery_measure.highvolt-APP_BATTERY_CHARGE_OFFSET_MV))
                 {
-                    TRACE(0,"SLOPE-->FULL_CHARGING");
+                    BATTERY_TRACE(0,"SLOPE-->FULL_CHARGING");
                     nRet = -1;
                 }
             }
@@ -870,12 +866,12 @@ static enum APP_BATTERY_CHARGER_T app_battery_charger_forcegetstatus(void)
     if (charger == PMU_CHARGER_PLUGIN)
     {
         status = APP_BATTERY_CHARGER_PLUGIN;
-        // TRACE(0,"force APP_BATTERY_CHARGER_PLUGIN");
+        // BATTERY_TRACE(0,"force APP_BATTERY_CHARGER_PLUGIN");
     }
     else
     {
         status = APP_BATTERY_CHARGER_PLUGOUT;
-        // TRACE(0,"force APP_BATTERY_CHARGER_PLUGOUT");
+        // BATTERY_TRACE(0,"force APP_BATTERY_CHARGER_PLUGOUT");
     }
 
     return status;
@@ -883,7 +879,7 @@ static enum APP_BATTERY_CHARGER_T app_battery_charger_forcegetstatus(void)
 
 static void app_battery_charger_handler(enum PMU_CHARGER_STATUS_T status)
 {
-    TRACE(2,"%s: status=%d", __func__, status);
+    BATTERY_TRACE(2,"%s: status=%d", __func__, status);
     pmu_charger_set_irq_handler(NULL);
 #ifdef SDK_WITH_USER_PROGRAM
     charger_interrupt_handle();
@@ -894,7 +890,7 @@ static void app_battery_charger_handler(enum PMU_CHARGER_STATUS_T status)
 
 static void app_battery_pluginout_debounce_start(void)
 {
-    TRACE(1,"%s", __func__);
+    BATTERY_TRACE(1,"%s", __func__);
 #if defined(BT_USB_AUDIO_DUAL_MODE)
     btusb_switch(BTUSB_MODE_BT);
 #endif
@@ -912,13 +908,13 @@ static void app_battery_pluginout_debounce_handler(void const *param)
     }
     else
     {
-        TRACE(2,"%s dithering cnt %u", __func__, app_battery_pluginout_debounce_cnt);
+        BATTERY_TRACE(2,"%s dithering cnt %u", __func__, app_battery_pluginout_debounce_cnt);
         app_battery_pluginout_debounce_cnt = 0;
         app_battery_pluginout_debounce_ctx = (uint32_t)status_charger;
     }
 
     if (app_battery_pluginout_debounce_cnt >= CHARGER_PLUGINOUT_DEBOUNCE_CNT){
-        TRACE(2,"%s %s", __func__, status_charger == APP_BATTERY_CHARGER_PLUGOUT ? "PLUGOUT" : "PLUGIN");
+        BATTERY_TRACE(2,"%s %s", __func__, status_charger == APP_BATTERY_CHARGER_PLUGOUT ? "PLUGOUT" : "PLUGIN");
         if (status_charger == APP_BATTERY_CHARGER_PLUGIN)
         {
             if (app_battery_ext_charger_enable_cfg.pin != HAL_IOMUX_PIN_NUM)
@@ -947,7 +943,7 @@ int app_battery_charger_indication_open(void)
     enum APP_BATTERY_CHARGER_T status = APP_BATTERY_CHARGER_QTY;
     uint8_t cnt = 0;
 
-    APP_BATTERY_TRACE(1,"%s",__func__);
+    BATTERY_TRACE(1,"%s",__func__);
 
     pmu_charger_init();
 
@@ -1014,7 +1010,7 @@ static struct NTC_CAPTURE_MEASURE_T ntc_capture_measure;
 void ntc_capture_irqhandler(uint16_t irq_val, HAL_GPADC_MV_T volt)
 {
     uint32_t meanVolt = 0;
-    TRACE(3,"%s %d irq:0x%04x",__func__, volt, irq_val);
+    BATTERY_TRACE(3,"%s %d irq:0x%04x",__func__, volt, irq_val);
 
     if (volt == HAL_GPADC_BAD_VALUE)
     {
@@ -1042,7 +1038,7 @@ void ntc_capture_irqhandler(uint16_t irq_val, HAL_GPADC_MV_T volt)
     ntc_capture_measure.temperature = ((int32_t)ntc_capture_measure.currvolt - NTC_CAPTURE_VOLTAGE_REF)/NTC_CAPTURE_TEMPERATURE_STEP + NTC_CAPTURE_TEMPERATURE_REF;
 #endif /*SDK_WITH_USER_PROGRAM*/
     pmu_ntc_capture_disable();
-    TRACE(3,"%s ad:%d temperature:%d",__func__, ntc_capture_measure.currvolt, ntc_capture_measure.temperature);
+    BATTERY_TRACE(3,"%s ad:%d temperature:%d",__func__, ntc_capture_measure.currvolt, ntc_capture_measure.temperature);
 }
 
 int ntc_capture_open(void)
@@ -1110,7 +1106,7 @@ static void app_battery_event_process(enum APP_BATTERY_STATUS_T status, APP_BATT
     uint32_t app_battevt;
     APP_MESSAGE_BLOCK msg;
 
-    APP_BATTERY_TRACE(3,"%s %d,%d",__func__, status, volt);
+    BATTERY_TRACE(3,"%s %d,%d",__func__, status, volt);
     msg.mod_id = APP_MODULE_BATTERY;
 #if defined(USE_BASIC_THREADS)
     msg.mod_level = APP_MOD_LEVEL_0;
@@ -1123,7 +1119,7 @@ static void app_battery_event_process(enum APP_BATTERY_STATUS_T status, APP_BATT
 
 static void app_battery_charger_handler(enum PMU_CHARGER_STATUS_T status)
 {
-    TRACE(2,"%s: status=%d", __func__, status);
+    BATTERY_TRACE(2,"%s: status=%d", __func__, status);
     pmu_charger_set_irq_handler(NULL);
     app_battery_event_process(APP_BATTERY_STATUS_PLUGINOUT,
                               (status == PMU_CHARGER_PLUGIN) ? APP_BATTERY_CHARGER_PLUGIN : APP_BATTERY_CHARGER_PLUGOUT);
@@ -1150,7 +1146,7 @@ static enum APP_BATTERY_CHARGER_T app_battery_charger_forcegetstatus(void)
 
 static void app_battery_pluginout_debounce_start(void)
 {
-    TRACE(1,"%s", __func__);
+    BATTERY_TRACE(1,"%s", __func__);
 
     app_battery_pluginout_debounce_ctx = (uint32_t)app_battery_charger_forcegetstatus();
     app_battery_pluginout_debounce_cnt = 1;
@@ -1168,13 +1164,13 @@ static void app_battery_pluginout_debounce_handler(void const *param)
     }
     else
     {
-        TRACE(2,"%s dithering cnt %u", __func__, app_battery_pluginout_debounce_cnt);
+        BATTERY_TRACE(2,"%s dithering cnt %u", __func__, app_battery_pluginout_debounce_cnt);
         app_battery_pluginout_debounce_cnt = 0;
         app_battery_pluginout_debounce_ctx = (uint32_t)status_charger;
     }
 
     if (app_battery_pluginout_debounce_cnt >= CHARGER_PLUGINOUT_DEBOUNCE_CNT){
-        TRACE(2,"%s %s", __func__, status_charger == APP_BATTERY_CHARGER_PLUGOUT ? "PLUGOUT" : "PLUGIN");
+        BATTERY_TRACE(2,"%s %s", __func__, status_charger == APP_BATTERY_CHARGER_PLUGOUT ? "PLUGOUT" : "PLUGIN");
 
         app_battery_pluginout_event_callback(status_charger);
         pmu_charger_set_irq_handler(app_battery_charger_handler);
@@ -1188,7 +1184,7 @@ int app_battery_charger_indication_open(void)
 {
     enum APP_BATTERY_CHARGER_T status = APP_BATTERY_CHARGER_QTY;
 
-    APP_BATTERY_TRACE(1,"%s",__func__);
+    BATTERY_TRACE(1,"%s",__func__);
 
     pmu_charger_init();
 
@@ -1247,11 +1243,11 @@ static void app_battery_pluginout_event_callback(enum APP_BATTERY_CHARGER_T even
 {
     if (APP_BATTERY_CHARGER_PLUGOUT == event)
     {
-        TRACE(0, "Charger plug out.");
+        BATTERY_TRACE(0, "Charger plug out.");
     }
     else if (APP_BATTERY_CHARGER_PLUGIN == event)
     {
-        TRACE(0, "Charger plug in.");
+        BATTERY_TRACE(0, "Charger plug in.");
     }
 }
 #endif

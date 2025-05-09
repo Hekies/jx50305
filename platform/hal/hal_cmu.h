@@ -453,6 +453,8 @@ void hal_cmu_bt_sys_reset_clear(void);
 
 void hal_cmu_bt_cpu_reset_clear(void);
 
+void hal_cmu_bt_cpu_reset_set(void);
+
 void hal_cmu_bt_module_init(void);
 
 void hal_cmu_bt_sys_clock_force_on(void);

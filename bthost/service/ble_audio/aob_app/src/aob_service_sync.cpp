@@ -52,7 +52,7 @@ bool app_ble_audio_send_service_data(const bt_bdaddr_t *remote_addr, uint32_t sv
         return false;
     }
 
-    TRACE(1, "ble audio profile_data_sync service: 0x%x", svc_uuid);
+    DEBUG_INFO(1, "ble audio profile_data_sync service: 0x%x", svc_uuid);
     uint8_t send_data_buf[BLE_TWS_SYNC_MAX_DATA_SIZE];
     uint32_t len = 0;
 
@@ -110,7 +110,7 @@ void app_ble_audio_recv_service_data(uint8_t *p_buff, uint16_t len)
     offset += 6;
     svc_uuid = *((uint32_t *)(p_buff + offset));
     offset += 4;
-    TRACE(1, "ble audio recv service uuid:0x%x", svc_uuid);
+    DEBUG_INFO(1, "ble audio recv service uuid:0x%x", svc_uuid);
 
     ble_bdaddr_t remote_addr_tmp;
     memcpy(remote_addr_tmp.addr, remote_addr.address, BD_ADDR_LEN);

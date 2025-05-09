@@ -48,6 +48,7 @@ void app_status_set_num(const char* p);
 ////////////10 second tiemr///////////////
 #define APP_FAST_PAIRING_TIMEOUT_IN_SECOND  120
 
+#define APP_10_SECOND_TIMER_EN  1
 #define APP_PAIR_TIMER_ID       0
 #define APP_POWEROFF_TIMER_ID   1
 #define APP_FASTPAIR_LASTING_TIMER_ID   2
@@ -86,12 +87,14 @@ void app_enter_fastpairing_mode(void);
 
 void app_exit_fastpairing_mode(void);
 
-
-////////////////////
-
 #ifdef SDK_WITH_USER_PROGRAM
 int app_freeman_pairing(void);
 void app_ibrt_sync_volume_info(void);
+#endif
+
+////////////////////
+#if defined(DOLBY_AUDIO_ENABLE)
+bool algo_role_get(void);
 #endif
 
 #ifdef __cplusplus

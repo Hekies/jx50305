@@ -50,7 +50,7 @@
 #undef DBGLOG_CRITICAL
 #undef DBGLOG_ERROR
 #undef DBGLOG_WARNING
-#undef DBGLOG_INFO
+#undef DBVOICEPATH_TRACENFO
 #undef DBGLOG_FORCE
 
 #define DBGLOG_LEVEL 3
@@ -96,9 +96,9 @@
 #endif
 
 #if DBGLOG_LEVEL >= 1
-#  define DBGLOG_INFO(num,format, ...) DBGLOG_FUNCTION(num,format, ## __VA_ARGS__)
+#  define DBVOICEPATH_TRACENFO(num,format, ...) DBGLOG_FUNCTION(num,format, ## __VA_ARGS__)
 #else
-#  define DBGLOG_INFO(format, ...)
+#  define DBVOICEPATH_TRACENFO(format, ...)
 #endif
 
 #endif

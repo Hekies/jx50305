@@ -97,7 +97,7 @@ static void app_chip_bridge_transmit_data(
 {
     if (!app_chip_bridge_inited)
     {
-        TRACE(0, "[%s]: WARNING, not inited", __func__);
+        COMMON_TRACE(0, "[%s]: WARNING, not inited", __func__);
         return;
     }
 
@@ -177,8 +177,8 @@ void app_chip_bridge_send_data_with_waiting_rsp(uint16_t cmdcode, uint8_t *p_buf
 
     if ((0 == returnValue) || (-1 == returnValue))
     {
-        TRACE(2,"%s err = %d",__func__,returnValue);
-        TRACE(2,"cchip bridge:wait rsp to cmdcode=%s timeout(%d)", \
+        COMMON_TRACE(2,"%s err = %d",__func__,returnValue);
+        COMMON_TRACE(2,"cchip bridge:wait rsp to cmdcode=%s timeout(%d)", \
               pInstance->log_cmd_code_str, \
               (etime-stime)/16000);
 
@@ -194,7 +194,7 @@ static void app_chip_bridge_data_received(uint8_t* data, uint32_t len)
 {
     if (!app_chip_bridge_inited)
     {
-        TRACE(0, "[%s]: WARNING: not inited", __func__);
+        COMMON_TRACE(0, "[%s]: WARNING: not inited", __func__);
         return;
     }
 
@@ -211,7 +211,7 @@ static void app_chip_bridge_data_received(uint8_t* data, uint32_t len)
         }
         else
         {
-            TRACE(1,"chip_bridge:%s cmd not handled",__func__);
+            COMMON_TRACE(1,"chip_bridge:%s cmd not handled",__func__);
         }
     }
     else
@@ -243,7 +243,7 @@ static void app_chip_bridge_rx_handler(uint8_t* p_data_buff, uint16_t length)
         }
         else
         {
-            TRACE(1,"chip_bridge:%s cmd not handled",__func__);
+            COMMON_TRACE(1,"chip_bridge:%s cmd not handled",__func__);
         }
     }
     else
@@ -378,19 +378,19 @@ static int32_t app_chip_bridge_tx_mailbox_put(APP_CHIP_BRIDGE_TX_MAILBOX_PARAM_T
         if (msg_p != NULL) {
             break;
         }
-        TRACE(0, "[%s]: WARNING, alloc mbox failed, try %d", __func__, i);
+        COMMON_TRACE(0, "[%s]: WARNING, alloc mbox failed, try %d", __func__, i);
         osDelay(dly_list[i]);
     }
     if (msg_p == NULL) {
         app_chip_bridge_task_cmd_instance_t *cmdEntry;
 
-        TRACE(0, "DUMP MBOX DATA:");
+        COMMON_TRACE(0, "DUMP MBOX DATA:");
         for (i=0; i < APP_CHIP_BRIDGE_TX_MAILBOX_MAX; i++){
             app_chip_bridge_tx_mailbox_raw(&msg_p);
             cmdEntry = app_chip_bridge_get_task_cmd_entry(msg_p->cmdCode);
-            TRACE(0, "cltr_maillbox[%d]: cmdcode=%s",i, cmdEntry->log_cmd_code_str);
+            COMMON_TRACE(0, "cltr_maillbox[%d]: cmdcode=%s",i, cmdEntry->log_cmd_code_str);
         }
-        TRACE(0,"DUMP MBOX END");
+        COMMON_TRACE(0,"DUMP MBOX END");
         ASSERT(false, "[%s]: alloc mbox error", __func__);
     }
     msg_p->cmdCode = msg_src->cmdCode;
@@ -466,7 +466,7 @@ void app_chip_bridge_tx_thread(const void *arg)
         err = app_chip_bridge_tx_mailbox_get(&msg_p);
         if (err)
         {
-            TRACE(0, "[%s]: WARNING: err=%d", __func__, err);
+            COMMON_TRACE(0, "[%s]: WARNING: err=%d", __func__, err);
             continue;
         }
         if (CHIP_BRIDGE_CMD_GROUP_TASK == CHIP_BRIDGE_CMD_GROUP(msg_p->cmdCode))
@@ -506,7 +506,7 @@ int32_t app_chip_bridge_send_cmd(uint16_t cmd_code, uint8_t *p_buff, uint16_t le
 
     if (!app_chip_bridge_inited)
     {
-        TRACE(0, "[%s]: WARNING: not inited", __func__);
+        COMMON_TRACE(0, "[%s]: WARNING: not inited", __func__);
         return 0;
     }
     ASSERT(length <= APP_CHIP_BRIDGE_MAX_XFER_DATA_SIZE, "%s: Bad length=%d", __func__, length);
@@ -574,7 +574,7 @@ static void app_chip_bridge_send_cmd_rsp_handler(uint8_t *p_buff, uint16_t lengt
 
     cmdEntry = app_chip_bridge_get_task_cmd_entry(*(uint16_t *)p_buff);
 
-    TRACE(2,"chip bridge:-------TRS RSP to cmdcode=%s seq = %d------->", \
+    COMMON_TRACE(2,"chip bridge:-------TRS RSP to cmdcode=%s seq = %d------->", \
           cmdEntry->log_cmd_code_str,cmddata.cmdseq);
 }
 
@@ -585,7 +585,7 @@ static void app_chip_bridge_cmd_rsp_handler(uint8_t *p_buff, uint16_t length)
     app_chip_bridge_task_cmd_instance_t* pInstance =
                 app_chip_bridge_get_task_cmd_entry(rspcode);
 
-     TRACE(2,"chip bridge:<-----------RCV_RSP: cmdcode=%s----------->", \
+     COMMON_TRACE(2,"chip bridge:<-----------RCV_RSP: cmdcode=%s----------->", \
           pInstance->log_cmd_code_str);
 
     uint32_t timeout_ms = pInstance->wait_rsp_timeout_ms;
@@ -600,7 +600,7 @@ static void app_chip_bridge_cmd_rsp_handler(uint8_t *p_buff, uint16_t length)
     }
     else
     {
-        TRACE(0,"ibrt_ui_log:rsp no handler");
+        COMMON_TRACE(0,"ibrt_ui_log:rsp no handler");
     }
 }
 
@@ -783,21 +783,21 @@ void app_chip_bridge_init(void)
 */
 static void app_set_test_mode_cmd_handler(uint8_t *p_buff, uint16_t length)
 {
-    TRACE(0, "[%s] len = %d", __func__, length);
+    COMMON_TRACE(0, "[%s] len = %d", __func__, length);
     app_chip_bridge_send_data_with_waiting_rsp(SET_TEST_MODE_CMD, (uint8_t *)p_buff, length);
 }
 
 static void app_set_test_mode_cmd_receive_handler(uint8_t *p_buff, uint16_t length)
 {
-    TRACE(1,"%s", __func__);
-    TRACE(1,"uart receive: %s, len=%d", p_buff, length);
+    COMMON_TRACE(1,"%s", __func__);
+    COMMON_TRACE(1,"uart receive: %s, len=%d", p_buff, length);
     app_chip_bridge_send_rsp(SET_TEST_MODE_CMD, p_buff, length);
 
 }
 
 static void app_set_test_mode_cmd_wait_rsp_timeout(uint8_t *p_buff, uint16_t length)
 {
-    TRACE(1,"%s", __func__);
+    COMMON_TRACE(1,"%s", __func__);
 
     static uint8_t resend_time = RESEND_TIME;
     if(resend_time > 0)
@@ -813,7 +813,7 @@ static void app_set_test_mode_cmd_wait_rsp_timeout(uint8_t *p_buff, uint16_t len
 
 static void app_set_test_mode_cmd_send_rsp_handler(uint8_t *p_buff, uint16_t length)
 {
-    TRACE(1,"%s", __func__);
+    COMMON_TRACE(1,"%s", __func__);
 
 }
 

@@ -14,7 +14,7 @@ ccflags-y +=  \
     -Iservices/overlay \
     -Iservices/resources \
     -Iservices/audio_process \
-    -Iutils/crc32 \
+    -Iutils/crc \
     -Iplatform/drivers/bt \
     -Iplatform/drivers/ana \
     -Iapps/audioplayers/rbplay \

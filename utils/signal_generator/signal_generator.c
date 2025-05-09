@@ -48,7 +48,7 @@ void signal_generator_init(SG_TYPE_T type, uint32_t sample_rate, uint32_t bits, 
     int16_t *g_pcm_buf_int16 = (int16_t *)g_pcm_buf;
     int32_t *g_pcm_buf_int32 = (int32_t *)g_pcm_buf;
 
-    TRACE(5, "[%s] type = %d, sample_rate = %d, bits = %d, channel_num = %d", __func__, type, sample_rate, bits, channel_num);
+    SIGNAL_GENERATOR_TRACE(5, "[%s] type = %d, sample_rate = %d, bits = %d, channel_num = %d", __func__, type, sample_rate, bits, channel_num);
     ASSERT((bits == 16) || (bits == 24) || (bits == 32), "[%s] bits(%d) is invalid", __func__, bits);
 
     g_type = type;
@@ -106,17 +106,17 @@ void signal_generator_init(SG_TYPE_T type, uint32_t sample_rate, uint32_t bits, 
     for (uint32_t i=0; i<period_samples; i++) {
         if (g_bits == 16) {
             g_pcm_buf_int16[i] = (int16_t)(sin(i * 2 * _PI * period_cnt / period_samples) * g_gain * g_bits_max);
-            // TRACE(3, "[%s] %d: %x, ", __func__, i, g_pcm_buf_int16[i]);
+            // SIGNAL_GENERATOR_TRACE(3, "[%s] %d: %x, ", __func__, i, g_pcm_buf_int16[i]);
         } else {
             g_pcm_buf_int32[i] = (int32_t)(sin(i * 2 * _PI * period_cnt  / period_samples) * g_gain * g_bits_max);
-            // TRACE(3, "[%s] %d: %x, ", __func__, i, g_pcm_buf_int32[i]);
+            // SIGNAL_GENERATOR_TRACE(3, "[%s] %d: %x, ", __func__, i, g_pcm_buf_int32[i]);
         }
 
     }
 
     g_pcm_len = period_samples;
 
-    TRACE(3, "[%s] period_cnt = %d, g_pcm_len = %d", __func__, period_cnt, g_pcm_len);
+    SIGNAL_GENERATOR_TRACE(3, "[%s] period_cnt = %d, g_pcm_len = %d", __func__, period_cnt, g_pcm_len);
     
 }
 

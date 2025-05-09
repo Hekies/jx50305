@@ -19,7 +19,7 @@
 #include "hal_codec.h"
 #include "hal_trace.h"
 #include "hal_timer.h"
-#include "crc32_c.h"
+#include "crc_c.h"
 
 #include "parser.h"
 
@@ -112,15 +112,15 @@ static void sram_buf_check_write(uint8_t type,uint8_t *buf,uint32_t len)
 
 static void sram_buf_check_dump(char * str,uint8_t * buf,uint32_t len)
 {
-    TRACE(0,"%s %s",__func__,str);
+    USERAPI_TRACE(0,"%s %s",__func__,str);
     int remain = len / 16;
     uint32_t i = 0;
     for(i = 0;i<remain;i++){
-        DUMP8("%02x ",&buf[i*16],16);
+        USERAPI_DUMP8("%02x ",&buf[i*16],16);
         hal_trace_flush_buffer();
     }
     remain = len % 16;
-    DUMP8("%02x ",&buf[i*16],remain);
+    USERAPI_DUMP8("%02x ",&buf[i*16],remain);
 }
 
 static void sram_buf_check_handler(void)
@@ -138,13 +138,13 @@ static void sram_buf_check_handler(void)
     sram_buf_check_write(3,(uint8_t*)(start + header->data_start_offset),header->data_length);
 
     if(memcmp(sram_code_text_buf,sram_bin_text_buf,SRAM_TEST_MAX_SIZE)){
-        TRACE(0,"text not match");
+        USERAPI_TRACE(0,"text not match");
         sram_buf_check_dump("sram_code_text_buf",sram_code_text_buf,sram_codec_text_size);
         sram_buf_check_dump("sram_bin_text_buf",sram_bin_text_buf,sram_bin_text_size);
     }
 
     if(memcmp(sram_code_data_buf,sram_bin_data_buf,SRAM_TEST_MAX_SIZE)){
-        TRACE(0,"data not match");
+        USERAPI_TRACE(0,"data not match");
         sram_buf_check_dump("sram_code_data_buf",sram_code_data_buf,sram_codec_data_size);
         sram_buf_check_dump("sram_bin_data_buf",sram_bin_data_buf,sram_bin_data_size);
     }
@@ -159,18 +159,18 @@ static void sram_buf_check_handler(void)
     data_s_addr = (uint32_t)__customer_load_ram_data_start_flash__;
     data_e_addr = (uint32_t)__customer_load_ram_data_end_flash__;
 
-    TRACE(0,"info addr  : %x %x %x %x",text_s_addr,text_e_addr,data_s_addr,data_e_addr);
-    TRACE(0,"length 0x%x 0x%x",(__customer_load_sram_text_end_flash__-__customer_load_sram_text_start_flash__),(__customer_load_ram_data_end_flash__-__customer_load_ram_data_start_flash__));
+    USERAPI_TRACE(0,"info addr  : %x %x %x %x",text_s_addr,text_e_addr,data_s_addr,data_e_addr);
+    USERAPI_TRACE(0,"length 0x%x 0x%x",(__customer_load_sram_text_end_flash__-__customer_load_sram_text_start_flash__),(__customer_load_ram_data_end_flash__-__customer_load_ram_data_start_flash__));
 
     text_s_addr = (uint32_t)(start + header->text_start_offset);
     text_e_addr = (uint32_t)(start + header->text_start_offset + header->text_length);
     data_s_addr = (uint32_t)(start + header->data_start_offset);
     data_e_addr = (uint32_t)(start + header->data_start_offset + header->data_length);
 
-    TRACE(0,"info addr  : %x %x %x %x",text_s_addr,text_e_addr,data_s_addr,data_e_addr);
-    TRACE(0,"length 0x%x 0x%x",header->text_length,header->data_length);
+    USERAPI_TRACE(0,"info addr  : %x %x %x %x",text_s_addr,text_e_addr,data_s_addr,data_e_addr);
+    USERAPI_TRACE(0,"length 0x%x 0x%x",header->text_length,header->data_length);
 
-    TRACE(0,"size = %d %d %d %d",sram_codec_text_size,sram_codec_data_size,sram_bin_text_size,sram_bin_data_size);
+    USERAPI_TRACE(0,"size = %d %d %d %d",sram_codec_text_size,sram_codec_data_size,sram_bin_text_size,sram_bin_data_size);
 }
 
 /*
@@ -185,8 +185,8 @@ static int sram_buf_check_section_load_init(uint32_t flash_addr ,
     encrypted_sec_header_t *header =  (encrypted_sec_header_t *)(flash_addr);
 
     if(header->magic_code != NORMAL_MAGIC_CODE){
-        TRACE(0,"%s magic_code = %x <- addr = %x",__func__,header->magic_code,flash_addr);
-        DUMP8("0x%02x ",(uint8_t*)flash_addr,16);
+        USERAPI_TRACE(0,"%s magic_code = %x <- addr = %x",__func__,header->magic_code,flash_addr);
+        USERAPI_DUMP8("0x%02x ",(uint8_t*)flash_addr,16);
         return -1;
     }
 
@@ -199,7 +199,7 @@ static int sram_buf_check_section_load_init(uint32_t flash_addr ,
     uint32_t cal_crc = crc32_c(0, (uint8_t*)start , length);
 
     if(cal_crc != crc){
-        TRACE(0,"%s crc 0x%02x != 0x%02x info : 0x%02x 0x%02x",__func__,cal_crc,crc,(uint32_t)start,length);
+        USERAPI_TRACE(0,"%s crc 0x%02x != 0x%02x info : 0x%02x 0x%02x",__func__,cal_crc,crc,(uint32_t)start,length);
         return -1;
     }
     start = (uint8_t *)addr;
@@ -237,7 +237,7 @@ static void app_decrypt_to_flash_env_reset(void)
 
 static void app_register_decrypt_to_flash_user(void)
 {
-    TRACE(0,"%s",__func__);
+    USERAPI_TRACE(0,"%s",__func__);
     app_flash_register_module(NORFLASH_API_MODULE_ID_TEST1, norflash_api_get_dev_id_by_addr((uint32_t)inc_dec_bin_sec_start),(uint32_t)inc_dec_bin_sec_start, 
                             (uint32_t)inc_dec_bin_sec_end - (uint32_t)inc_dec_bin_sec_start, 0);
 
@@ -247,10 +247,10 @@ static void app_register_decrypt_to_flash_user(void)
 static void app_decrypt_to_flash_flush(void)
 {
     if(decrypt_to_flash_cache_offset > 0){
-//        TRACE(1,"size = %d addr = 0x%02x offset = 0x%02x op_addr = 0x%02x",decrypt_to_flash_cache_offset,(uint32_t)inc_dec_bin_sec_start,
+//        USERAPI_TRACE(1,"size = %d addr = 0x%02x offset = 0x%02x op_addr = 0x%02x",decrypt_to_flash_cache_offset,(uint32_t)inc_dec_bin_sec_start,
 //            decrypt_to_flash_offset,(uint32_t)((uint32_t)inc_dec_bin_sec_start + decrypt_to_flash_offset));
 
-//        DUMP8("%02x ",decrypt_to_flash_cache_ptr,decrypt_to_flash_cache_offset);
+//        USERAPI_DUMP8("%02x ",decrypt_to_flash_cache_ptr,decrypt_to_flash_cache_offset);
 #if 0
         app_flash_program(NORFLASH_API_MODULE_ID_TEST1,
                           (uint32_t)((uint32_t)inc_dec_bin_sec_start + decrypt_to_flash_offset),
@@ -272,7 +272,7 @@ static void app_decrypt_to_flash_flush(void)
         int_unlock_global(lock);
 
 #endif
-//        DUMP8("%02x ",(uint8_t*)((uint32_t)inc_dec_bin_sec_start + decrypt_to_flash_offset),32);
+//        USERAPI_DUMP8("%02x ",(uint8_t*)((uint32_t)inc_dec_bin_sec_start + decrypt_to_flash_offset),32);
 
         decrypt_to_flash_offset += decrypt_to_flash_cache_offset;
     }
@@ -353,10 +353,10 @@ static POSSIBLY_UNUSED int sec_decypt_section_handler(load_sram_section_type_e s
         op_file_in_buf = op_file_pos;
 #endif
         bin_aes_crypt_handler_if(MODE_DECRYPT,op_file_in_buf,crypt_iter_op_in_len,(char*)outbuf,&decrypt_len);
-//        TRACE(1,"[%d ]in_len %d  remain %d iter_len %d decrypted %d \n",i,crypt_iter_op_in_len,crypt_iter_op_remain,PARSER_MAX_SIZE,decrypt_len);
+//        USERAPI_TRACE(1,"[%d ]in_len %d  remain %d iter_len %d decrypted %d \n",i,crypt_iter_op_in_len,crypt_iter_op_remain,PARSER_MAX_SIZE,decrypt_len);
 
-//        DUMP8("%x ",op_file_pos,16);
-//        DUMP8("%x ",outbuf,16);
+//        USERAPI_DUMP8("%x ",op_file_pos,16);
+//        USERAPI_DUMP8("%x ",outbuf,16);
 
         op_file_pos += crypt_iter_op_in_len;
 
@@ -384,20 +384,20 @@ static POSSIBLY_UNUSED int sec_decrypted_section_load_init_handler(uint32_t flas
                                                     uint32_t dst_text_sramx_addr_start , uint32_t dst_text_sramx_addr_end,
                                                     uint32_t dst_data_sram_addr_start,uint32_t dst_data_sram_addr_end)
 {
-    TRACE(0,"%s start",__func__);
+    USERAPI_TRACE(0,"%s start",__func__);
 
     encrypted_sec_header_t *header =  (encrypted_sec_header_t *)(flash_addr);
 
 #ifdef ARM_CMSE
     hal_norflash_read(HAL_FLASH_ID_0,(uint32_t)flash_addr,(uint8_t *)&sec_header,sizeof(encrypted_sec_header_t));
     header = &sec_header;
-//    TRACE(1,"addr 0x%02x",(uint32_t)sys_build_info);
-    DUMP8("%02x ",(uint8_t*)&sec_header,24);
+//    USERAPI_TRACE(1,"addr 0x%02x",(uint32_t)sys_build_info);
+    USERAPI_DUMP8("%02x ",(uint8_t*)&sec_header,24);
 #endif
 
     if(header->magic_code != NORMAL_MAGIC_CODE){
-        TRACE(0,"%s magic_code = %x <- addr = %x",__func__,header->magic_code,flash_addr);
-        DUMP8("0x%02x ",(uint8_t*)flash_addr,16);
+        USERAPI_TRACE(0,"%s magic_code = %x <- addr = %x",__func__,header->magic_code,flash_addr);
+        USERAPI_DUMP8("0x%02x ",(uint8_t*)flash_addr,16);
         return -1;
     }
 
@@ -411,7 +411,7 @@ static POSSIBLY_UNUSED int sec_decrypted_section_load_init_handler(uint32_t flas
     uint32_t cal_crc = crc32_c(0, (uint8_t*)start , length);
 
     if(cal_crc != crc){
-        TRACE(0,"%s crc 0x%02x != 0x%02x info : 0x%02x 0x%02x",__func__,cal_crc,crc,(uint32_t)start,length);
+        USERAPI_TRACE(0,"%s crc 0x%02x != 0x%02x info : 0x%02x 0x%02x",__func__,cal_crc,crc,(uint32_t)start,length);
         return -1;
     }
 #else
@@ -441,18 +441,18 @@ static POSSIBLY_UNUSED int sec_decrypted_section_load_init_handler(uint32_t flas
 
 #if 0
     {
-        TRACE(1,"[start 0x%02x][op_off 0x%02x][in 0x%02x] [op_len 0x%02x ][remain 0x%02x] crc = 0x%02x",(uint32_t)start,op_offset,
+        USERAPI_TRACE(1,"[start 0x%02x][op_off 0x%02x][in 0x%02x] [op_len 0x%02x ][remain 0x%02x] crc = 0x%02x",(uint32_t)start,op_offset,
                 (uint32_t)(start+op_offset),op_len,op_remain_len,cal_crc);
         uint32_t block = cmse_crypt_in_file_cache_len / 16;
         uint32_t remain = cmse_crypt_in_file_cache_len %16;
         uint32_t i = 0;
 
-        TRACE(1,"block = %d remain = %d",block,remain);
+        USERAPI_TRACE(1,"block = %d remain = %d",block,remain);
 
         for(i=0;i<block;i++){
-            DUMP8("%02x ",cmse_crypt_in_file_cache_ptr + i*16,16);
+            USERAPI_DUMP8("%02x ",cmse_crypt_in_file_cache_ptr + i*16,16);
         }
-        DUMP8("%02x ",cmse_crypt_in_file_cache_ptr + i*16,remain);
+        USERAPI_DUMP8("%02x ",cmse_crypt_in_file_cache_ptr + i*16,remain);
     }
 #endif
 
@@ -462,7 +462,7 @@ static POSSIBLY_UNUSED int sec_decrypted_section_load_init_handler(uint32_t flas
     }
 
     if(cal_crc != header->crc_val){
-        TRACE(0,"crc 0x%02x != 0x%02x info : 0x%02x 0x%02x",cal_crc,header->crc_val,(uint32_t)flash_addr,infile_len);
+        USERAPI_TRACE(0,"crc 0x%02x != 0x%02x info : 0x%02x 0x%02x",cal_crc,header->crc_val,(uint32_t)flash_addr,infile_len);
         return -1;
     }
 #endif
@@ -495,34 +495,34 @@ static POSSIBLY_UNUSED int sec_decrypted_section_load_init_handler(uint32_t flas
     bin_aes_crypt_init_if(demo_aes_cbc_key,demo_aes_cbc_key_len,demo_aes_cbc_iv,demo_aes_cbc_iv_len);
 
     /* decrypt text section */
-    TRACE(0,"start to decrypt text ");
+    USERAPI_TRACE(0,"start to decrypt text ");
 
     customer_load_sram_ram_text_data_init_offset_reset();
 
-//    TRACE(1,"addr 0x%02x offset = 0x%02x 0x%02x length = 0x%02x",(uint32_t)start,(uint32_t)(header->text_start_offset),
+//    USERAPI_TRACE(1,"addr 0x%02x offset = 0x%02x 0x%02x length = 0x%02x",(uint32_t)start,(uint32_t)(header->text_start_offset),
 //        (uint32_t)(start+header->text_start_offset),(uint32_t)(header->text_length));
 
-//    DUMP8("%02x ",start,32);
+//    USERAPI_DUMP8("%02x ",start,32);
 
     sec_decypt_section_handler(LOAD_SRAM_SECTION_TYPE_TEXT,(const char *)(start + header->text_start_offset),header->text_length,(const char *)dst_text_sramx_addr_start,(const char *)dst_text_sramx_addr_end);
 
     customer_load_sram_ram_text_data_init_offset_reset();
 
     /* decrypt data section */
-    TRACE(1,"start to decrypt data section");
+    USERAPI_TRACE(1,"start to decrypt data section");
     sec_decypt_section_handler(LOAD_SRAM_SECTION_TYPE_DATA,(const char *)(start + header->data_start_offset),header->data_length,(const char *)dst_data_sram_addr_start,(const char *)dst_data_sram_addr_end);
 
 #ifdef SPA_AUDIO_SEC_TEST
         app_decrypt_to_flash_flush();
 #endif
 
-    TRACE(1,"end of text data section decrypt");
+    USERAPI_TRACE(1,"end of text data section decrypt");
 
     bin_aes_crypt_deinit_if();
 #endif
-    //    TRACE(0,"[%s] info : 0x%02x 0x%02x 0x%02x 0x%02x",__func__,header->text_start_offset,header->text_length,header->data_start_offset,header->data_length);
+    //    USERAPI_TRACE(0,"[%s] info : 0x%02x 0x%02x 0x%02x 0x%02x",__func__,header->text_start_offset,header->text_length,header->data_start_offset,header->data_length);
 
-    TRACE(1,"%s success",__func__);
+    USERAPI_TRACE(1,"%s success",__func__);
 
     return 0;
 }
@@ -536,8 +536,8 @@ int sec_decrypted_section_load_init(void * in_info)
 
     tz_customer_load_ram_ramx_section_info_t info = *(tz_customer_load_ram_ramx_section_info_t*)in_info;
 
-    TRACE(0, "FUNC:%s flash_addr 0x%02x", __func__,info.flash_addr);
-    TRACE(1,"LR : 0x%02x mem_addr = 0x%02x",(uint32_t)__builtin_return_address(0),(uint32_t)&in_info);
+    USERAPI_TRACE(0, "FUNC:%s flash_addr 0x%02x", __func__,info.flash_addr);
+    USERAPI_TRACE(1,"LR : 0x%02x mem_addr = 0x%02x",(uint32_t)__builtin_return_address(0),(uint32_t)&in_info);
 
 #if defined(SPA_AUDIO_SEC_TEST)
     return sram_buf_check_section_load_init(info.flash_addr,info.dst_text_sramx_addr_start,info.dst_text_sramx_addr_end,info.dst_data_sram_addr_start,info.dst_data_sram_addr_end);

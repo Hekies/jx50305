@@ -384,7 +384,7 @@ static uint8_t dma2d_cache_sync(enum HAL_CACHE_ID_T id, uint32_t start_address, 
         len_cache += (32 - len_cache%32);
     }
 
-   //TRACE(3, "%s s:0x%x l:0x%x", __func__, start_address_cache, len_cache );
+   //DRIVERS_TRACE(3, "%s s:0x%x l:0x%x", __func__, start_address_cache, len_cache );
    return hal_cache_sync(id, start_address_cache, len_cache);
 //   return hal_cache_sync_all(id);
 
@@ -416,7 +416,7 @@ static uint8_t dma2d_cache_invalidate(enum HAL_CACHE_ID_T id, uint32_t start_add
     if ((len_cache%32)){
         len_cache += (32 - len_cache%32);
     }
-   //TRACE(3, "%s s:0x%x l:0x%x", __func__, start_address_cache, len_cache );
+   //DRIVERS_TRACE(3, "%s s:0x%x l:0x%x", __func__, start_address_cache, len_cache );
    return hal_cache_invalidate(id, start_address_cache, len_cache);
 }
 
@@ -1054,7 +1054,7 @@ static int dma2d_blit(FAR struct dma2d_overlay_s *doverlay,
         hal_dma2d_bgl_hporch_set(12, 10);
         hal_dma2d_bgl_vporch_set(10, 10);
 
-        TRACE(3,"%s fb:%p l:0x%x", __func__,soverlay->oinfo->fbmem, soverlay->oinfo->fblen );
+        DRIVERS_TRACE(3,"%s fb:%p l:0x%x", __func__,soverlay->oinfo->fbmem, soverlay->oinfo->fblen );
         /* Start DMA2D and wait until completed */
         dma2d_cache_sync(HAL_CACHE_ID_D_CACHE,soverlay->oinfo->fbmem, soverlay->oinfo->fblen );
         dma2d_cache_sync(HAL_CACHE_ID_D_CACHE,doverlay->oinfo->fbmem, doverlay->oinfo->fblen );
@@ -1477,7 +1477,7 @@ static void hw_wait_complete(void)
 static void dma_irq_handler_covert(void)
 {
     dma2d_sem_post(&covert_done);
-    TRACE(3, "%s", __func__);
+    DRIVERS_TRACE(3, "%s", __func__);
 }
 
 static int hwcovert_dma_init(uint32_t *dest)
@@ -1487,7 +1487,7 @@ static int hwcovert_dma_init(uint32_t *dest)
     periph = HAL_GPDMA_MEM;
     ch = hal_gpdma_get_chan(periph, HAL_DMA_HIGH_PRIO);
     if (ch == HAL_DMA_CHAN_NONE) {
-        TRACE(3, "%s %d", __func__, __LINE__);
+        DRIVERS_TRACE(3, "%s %d", __func__, __LINE__);
         return -1;
     }
     memset(&dma_cfg, 0, sizeof(dma_cfg));
@@ -1546,7 +1546,7 @@ int dma2d_a8_to_argb8888(uint8_t * a8,
 
     struct HAL_DMA_DESC_T *desc = NULL;
     uint32_t desc_cnt = (len - 1) / dma_frame_sz + 1;
-    //TRACE(3, "%s %d desc_cnt:%d len:%d dma_frame_sz:%d ", __func__, __LINE__, desc_cnt, len, dma_frame_sz);
+    //DRIVERS_TRACE(3, "%s %d desc_cnt:%d len:%d dma_frame_sz:%d ", __func__, __LINE__, desc_cnt, len, dma_frame_sz);
     if (desc_cnt > 128) {
         ASSERT(false, "%s: alloc memeory(size:%d) fail", __func__,
                sizeof(struct HAL_DMA_DESC_T) * desc_cnt);
@@ -1631,7 +1631,7 @@ int dma2d_set_argb8888l_globle_alpha(uint8_t * a8,
 
     struct HAL_DMA_DESC_T *desc = NULL;
     uint32_t desc_cnt = (len - 1) / dma_frame_sz + 1;
-    TRACE(3, "%s %d desc_cnt:%d len:%d dma_frame_sz:%d ", __func__, __LINE__, desc_cnt, len, dma_frame_sz);
+    DRIVERS_TRACE(3, "%s %d desc_cnt:%d len:%d dma_frame_sz:%d ", __func__, __LINE__, desc_cnt, len, dma_frame_sz);
     if (desc_cnt > 128) {
         ASSERT(false, "%s: alloc memeory(size:%d) fail", __func__,
                sizeof(struct HAL_DMA_DESC_T) * desc_cnt);
@@ -1730,11 +1730,11 @@ void a8_to_argb888_test(void)
                      sizeof(a8), argb8888);
     for(int i = 0; i < sizeof(a8); i++ ){
        if (argb8888[i] != 0x5a000000){
-           TRACE(3,"%s fail!!!!!!!!!!! i:%d | 0x%x", __func__,i ,argb8888[i]);
+           DRIVERS_TRACE(3,"%s fail!!!!!!!!!!! i:%d | 0x%x", __func__,i ,argb8888[i]);
            while(1);
        }
     }
-    TRACE(3, "%2x %2x %2x %2x %2x %2x", argb8888[0], argb8888[1], argb8888[2], argb8888[3],argb8888[4], argb8888[5] );
+    DRIVERS_TRACE(3, "%2x %2x %2x %2x %2x %2x", argb8888[0], argb8888[1], argb8888[2], argb8888[3],argb8888[4], argb8888[5] );
 }
 
 void dma2d_set_argb8888l_globle_alpha_test(void)
@@ -1747,11 +1747,11 @@ void dma2d_set_argb8888l_globle_alpha_test(void)
                      sizeof(argb8888)/4, argb8888);
     for(int i = 0; i < sizeof(argb8888)/4; i++ ){
        if (argb8888[i] != 0x5a464646){
-           TRACE(3,"%s fail!!!!!!!!!!! i:%d | 0x%x", __func__,i ,argb8888[i]);
+           DRIVERS_TRACE(3,"%s fail!!!!!!!!!!! i:%d | 0x%x", __func__,i ,argb8888[i]);
            while(1);
        }
     }
-    TRACE(3, "%2x %2x %2x %2x %2x %2x", argb8888[0], argb8888[1], argb8888[2], argb8888[3],argb8888[4], argb8888[5] );
+    DRIVERS_TRACE(3, "%2x %2x %2x %2x %2x %2x", argb8888[0], argb8888[1], argb8888[2], argb8888[3],argb8888[4], argb8888[5] );
 }
 
 #endif

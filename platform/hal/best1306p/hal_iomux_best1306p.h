@@ -341,6 +341,8 @@ void hal_iomux_set_pu_osc(void);
 
 void hal_iomux_set_pu_rc(void);
 
+enum HAL_IOMUX_PIN_T hal_iomux_get_uart_rx_pin(void);
+
 #ifdef __cplusplus
 }
 #endif

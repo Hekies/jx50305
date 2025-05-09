@@ -58,13 +58,6 @@
 /*End of SPA SENS PARTION INFO*/
 
 /******     debugging defination    ******/
-#define SPA_MODULE_TRACE_LEVEL  TR_LEVEL_INFO
-
-#define SPA_LOG_V(str, ...) if (SPA_MODULE_TRACE_LEVEL >= TR_LEVEL_VERBOSE) TR_VERBOSE(TR_MOD(SPA), str, ##__VA_ARGS__)
-#define SPA_LOG_D(str, ...) if (SPA_MODULE_TRACE_LEVEL >= TR_LEVEL_DEBUG)   TR_DEBUG(TR_MOD(SPA), str, ##__VA_ARGS__)
-#define SPA_LOG_I(str, ...) if (SPA_MODULE_TRACE_LEVEL >= TR_LEVEL_INFO)    TR_INFO(TR_MOD(SPA), str, ##__VA_ARGS__)
-#define SPA_LOG_W(str, ...) if (SPA_MODULE_TRACE_LEVEL >= TR_LEVEL_WARN)    TR_WARN(TR_MOD(SPA), str, ##__VA_ARGS__)
-#define SPA_LOG_E(str, ...) if (SPA_MODULE_TRACE_LEVEL >= TR_LEVEL_ERROR)   TR_ERROR(TR_MOD(SPA), str, ##__VA_ARGS__)
 #define SPA_LOG_THROTTLED(level, isFreshOnly, threshold, ...) \
 do { \
     static uint32_t last_ts = 0; \

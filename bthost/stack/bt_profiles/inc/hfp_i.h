@@ -9,6 +9,8 @@
 extern "C" {
 #endif
 
+#define AT_CMD_UPPER_HANDLE 0XFF
+
 struct hfp_response {
     const char *data;
     unsigned int offset;
@@ -115,7 +117,11 @@ enum hshf_event_t {
     HF_CIEV_ROAM_IND,
     HF_CIEV_BATTCHG_IND,
     HF_CIEV_CALLSETUP_IND,
-    HF_CALLER_ID_IND,
+    HF_CLCC_IND,
+    HF_CLIP_IND,
+    HF_RESP_HOLD_STATUS,
+    HF_OPERATOR_NAME,
+    HF_LAST_VOICE_TAG,
     HSHF_VOICE_REC_STATUS_IND,
     HSHF_RING_IND,  //46
     HSHF_SPK_VOL_IND,
@@ -227,6 +233,11 @@ struct hf_ind_enhanced_safety {
     uint8_t value; /* 0 or 1 */
 };
 
+typedef struct {
+    const char *number;
+    uint8_t service;
+} hf_subscriber_info_t;
+
 struct hf_ind_battery_level {
     bool local_support;
     bool remote_support;
@@ -281,9 +292,9 @@ struct hshf_control {
 
     uint8_t rc_process_context;
     uint8_t negotiated_codec;
-    bool is_ag_role;
+    enum HFP_ROLE role;
     bool sco_wait_codec_sync;
-#if 0//defined(HFP_SUPPORT_LC3_SWB)
+#if defined(HFP_SUPPORT_LC3_SWB)
     struct hfp_codec hfp_codecs[3];
 #else
     struct hfp_codec hfp_codecs[2];
@@ -457,6 +468,16 @@ struct hshf_control *hfp_search_address(struct bdaddr_t *bdaddr);
 bool hfp_msbc_is_enable(uint8_t device_id, struct bdaddr_t *bdaddr);
 bool hf_indicator_feat_supported(struct hshf_control *chan);
 
+struct hfp_cur_call_info
+{
+    uint8 idx;
+    uint8_t direction; // 0 outgoing, 1 incoming
+    uint8_t state; // 0 active, 1 held, 2 outgoing dialing, 3 outgoing alerting, 4 incoming, 5 waiting, 6 held by Response and Hold
+    uint8_t mode; // 0 voice, 1 data, 2 fax
+    uint8_t multiparty; // 0 is not one of multiparty call parties, 1 is one of.
+    const char* number; // calling number, optional
+};
+
 struct hfp_ag_call_info
 {
     uint8_t direction; // 0 outgoing, 1 incoming
@@ -494,6 +515,10 @@ struct hfp_ag_module_handler
     hfp_ag_handler_str handle_at_command;
     hfp_ag_query_operator_handler query_current_operator;
     hfp_ag_iterate_call_handler iterate_current_call;
+    hfp_ag_handler cind_req;
+    hfp_ag_handler clcc_req;
+    hfp_ag_handler cops_req;
+    hfp_ag_handler_int hf_enhance_safety_change;
 };
 
 struct hfp_ag_module_handler;

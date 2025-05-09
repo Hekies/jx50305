@@ -27,13 +27,6 @@ extern "C"{
 /*****************************header include********************************/
 #include "hal_trace.h"
 
-/******************************macro defination*****************************/
-#define LOG_V(str, ...) if (MODULE_TRACE_LIMIT >= TR_LEVEL_VERBOSE) TR_VERBOSE(TR_MOD(AI_VOC), str, ##__VA_ARGS__)
-#define LOG_D(str, ...) if (MODULE_TRACE_LIMIT >= TR_LEVEL_DEBUG) TR_DEBUG(TR_MOD(AI_VOC), str, ##__VA_ARGS__)
-#define LOG_I(str, ...) if (MODULE_TRACE_LIMIT >= TR_LEVEL_INFO) TR_INFO(TR_MOD(AI_VOC), str, ##__VA_ARGS__)
-#define LOG_W(str, ...) if (MODULE_TRACE_LIMIT >= TR_LEVEL_WARN) TR_WARN(TR_MOD(AI_VOC), str, ##__VA_ARGS__)
-#define LOG_E(str, ...) if (MODULE_TRACE_LIMIT >= TR_LEVEL_ERROR) TR_ERROR(TR_MOD(AI_VOC), str, ##__VA_ARGS__)
-
 /******************************type defination******************************/
 
 /****************************function declearation**************************/

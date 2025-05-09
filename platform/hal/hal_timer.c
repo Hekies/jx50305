@@ -112,6 +112,10 @@ static struct DUAL_TIMER_T * const BOOT_RODATA_SRAM_LOC dual_timer[] = {
 #error "CMU_FREE_TIMER conflicts with FAST_TIMER_WORKAROUND"
 #endif
 static struct AONCMU_T * const aoncmu = (struct AONCMU_T *)AON_CMU_BASE;
+#elif defined(AON_TIMER_FREE_TIMER)
+#if (AON_TIMER_FREE_TIMER == TIMER0_BASE) && (SLOW_TIMER_SUB_ID_WITH_IRQ == 0)
+#error "AON_TIMER_FREE_TIMER conflicts with TIMER0_BASE"
+#endif
 #endif
 
 static IRQn_Type irq_num[ARRAY_SIZE(dual_timer)][2] = {
@@ -201,6 +205,9 @@ void BOOT_TEXT_FLASH_LOC hal_sys_timer_open(void)
 #ifndef CMU_FREE_TIMER
     hal_cmu_timer0_select_slow();
     dual_timer[SLOW_FREE_TIMER_ID]->timer[0].Control = TIMER_CTRL_EN | TIMER_CTRL_PRESCALE_DIV_1 | TIMER_CTRL_SIZE_32_BIT;
+#if defined(AON_TIMER_FREE_TIMER) && !defined(CHIP_AS_SUBSYS)
+    ((struct TIMER_T *)AON_TIMER_FREE_TIMER)->Control = TIMER_CTRL_EN | TIMER_CTRL_PRESCALE_DIV_1 | TIMER_CTRL_SIZE_32_BIT;
+#endif
 #endif
     fast_sys_timer_open();
 #if defined(ASIC_SIMU)
@@ -222,7 +229,11 @@ uint32_t BOOT_TEXT_SRAM_LOC hal_sys_timer_get(void)
 #ifdef CMU_FREE_TIMER
     return aoncmu->FREE_TIMER;
 #else
+#ifdef AON_TIMER_FREE_TIMER
+    return -get_timer_value((struct TIMER_T *)AON_TIMER_FREE_TIMER, SLOW_TIMER_VAL_DELTA);
+#else
     return -get_timer_value(&dual_timer[SLOW_FREE_TIMER_ID]->timer[0], SLOW_TIMER_VAL_DELTA);
+#endif
 #endif
 }
 
@@ -238,7 +249,11 @@ uint32_t BOOT_TEXT_SRAM_LOC hal_aco_timer_get(void)
 #ifdef CLOCK_SYNC_WORKAROUND
 uint32_t SRAM_TEXT_LOC hal_sys_timer_get_in_sleep(void)
 {
+#ifdef AON_TIMER_FREE_TIMER
+    return -get_timer_value((struct TIMER_T *)AON_TIMER_FREE_TIMER, SLOW_TIMER_VAL_DELTA_SLEEP);
+#else
     return -get_timer_value(&dual_timer[SLOW_FREE_TIMER_ID]->timer[0], SLOW_TIMER_VAL_DELTA_SLEEP);
+#endif
 }
 #else
 uint32_t hal_sys_timer_get_in_sleep(void) __attribute__((alias("hal_sys_timer_get")));
@@ -249,7 +264,11 @@ uint32_t BOOT_TEXT_FLASH_LOC flash_hal_sys_timer_get(void)
 #ifdef CMU_FREE_TIMER
     return aoncmu->FREE_TIMER;
 #else
+#ifdef AON_TIMER_FREE_TIMER
+    return -get_timer_value((struct TIMER_T *)AON_TIMER_FREE_TIMER, SLOW_TIMER_VAL_DELTA);
+#else
     return -get_timer_value(&dual_timer[SLOW_FREE_TIMER_ID]->timer[0], SLOW_TIMER_VAL_DELTA);
+#endif
 #endif
 }
 
@@ -395,12 +414,20 @@ static uint32_t NOINLINE SRAM_TEXT_DEF(measure_cpu_freq_interval)(uint32_t cnt, 
     delta = FAST_TIMER_VAL_DELTA;
 #ifdef FAST_TIMER_WORKAROUND
     if (hal_cmu_fast_timer_offline()) {
+#ifdef AON_TIMER_FREE_TIMER
+        t = (struct DUAL_TIMER_T *)AON_TIMER_FREE_TIMER;
+#else
         t = dual_timer[SLOW_FREE_TIMER_ID];
+#endif
         delta = SLOW_TIMER_VAL_DELTA;
     }
 #endif // FAST_TIMER_WORKAROUND
 #else
+#ifdef AON_TIMER_FREE_TIMER
+    t = (struct DUAL_TIMER_T *)AON_TIMER_FREE_TIMER;
+#else
     t = dual_timer[SLOW_FREE_TIMER_ID];
+#endif
     delta = SLOW_TIMER_VAL_DELTA;
 #endif
 
@@ -498,7 +525,7 @@ uint32_t hal_sys_timer_calc_cpu_freq(uint32_t osc_intvl_ms, int high_res)
 
     int_unlock(lock);
 
-    //TRACE(0, "calc_cpu_freq: base=%u run=%u read=%u", base_interval, run_interval, timer_read_cycles);
+    //HAL_TRACE(0, "calc_cpu_freq: base=%u run=%u read=%u", base_interval, run_interval, timer_read_cycles);
 
 #ifdef TIMER_USE_FPU
     freq = (uint32_t)((float)ref_freq / run_interval * base_interval);
@@ -507,7 +534,7 @@ uint32_t hal_sys_timer_calc_cpu_freq(uint32_t osc_intvl_ms, int high_res)
 #endif
 
     if (high_res && timer_read_cycles) {
-        //TRACE(0, "calc_cpu_freq: freq1=%u", freq);
+        //HAL_TRACE(0, "calc_cpu_freq: freq1=%u", freq);
         base_interval *= 100;
         run_interval = (100 * run_interval) - (100 * timer_read_cycles) * (uint64_t)one_sec / freq;
 #ifdef TIMER_USE_FPU
@@ -515,7 +542,7 @@ uint32_t hal_sys_timer_calc_cpu_freq(uint32_t osc_intvl_ms, int high_res)
 #else
         freq = (uint32_t)((uint64_t)ref_freq * base_interval / run_interval);
 #endif
-        //TRACE(0, "calc_cpu_freq: freq2=%u", freq);
+        //HAL_TRACE(0, "calc_cpu_freq: freq2=%u", freq);
     }
 
     if (high_res == 0) {

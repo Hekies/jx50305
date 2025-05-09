@@ -52,7 +52,7 @@ void capsensor_baseline_reg_read(uint32_t* baseline_value_p, uint32_t* baseline_
     for (int i = 0; i < 8; i++)
     {
         capsensorif_reg_read(CAP_REG_14 + i, &baseline_val[i]);
-        // TRACE(0, "baseline[%d]:%x", i, baseline_val[i]);
+        // DRIVERS_TRACE(0, "baseline[%d]:%x", i, baseline_val[i]);
 
         baseline_value_p[i] = baseline_val[i];
     }
@@ -249,8 +249,8 @@ static void capsensor_fir_filter_and_smaple_point_config(void)
 
 static const uint16_t capsensor_cin_value_table[][3] =
 {
-    {0,  204,  0},   //0PF   < x <= 15PF,  15.12PF => 204
-    {204, 650, 1},   //15PF  < x <= 35PF,  35PF => 650
+    {0,  204,  3},   //0PF   < x <= 15PF,  15.12PF => 204
+    {204, 650, 3},   //15PF  < x <= 35PF,  35PF => 650
     {650, 1023, 3},  //35PF  < x <= 60PF,  61.46PF => 1023
 };
 
@@ -267,7 +267,7 @@ void hal_capsensor_cap_ch_cin_write(void)
         } else {
             capsensorif_reg_read(CAP_REG_14 + i, &baseline_val[i]);
         }
-        // TRACE(0, "baseline[%d]:%x ", i, baseline_val[i]);
+        // DRIVERS_TRACE(0, "baseline[%d]:%x ", i, baseline_val[i]);
     }
 
     const uint16_t (*capsensor_cin_value_table_p)[3] = NULL;
@@ -372,7 +372,14 @@ void capsensor_setup_cfg(struct CAPSENSOR_CFG_T * cap_cfg)
     capsensorif_reg_write(CAP_REG_8C, value);
 
     capsensorif_reg_read(CAP_REG_8B, &value);
-    value = SET_BITFIELD(value, CDC_PD_IDLE_CHAN, 0xC);
+    for(uint8_t i = 0; i < 8; i++)
+    {
+        if(cap_cfg->ch_map & (1<<i))
+        {
+            value |= (1<<i);
+        }
+    }
+    //value = SET_BITFIELD(value, CDC_PD_IDLE_CHAN, 0xFF);
     capsensorif_reg_write(CAP_REG_8B, value);
 
     capsensorif_reg_read(CAP_REG_92, &value);
@@ -389,7 +396,7 @@ void capsensor_setup_cfg(struct CAPSENSOR_CFG_T * cap_cfg)
     value &= ~CDC_SAR_P_MODE_REG;
     capsensorif_reg_write(CAP_REG_01, value);
 
-    hal_sys_timer_delay(US_TO_TICKS(50*(cap_cfg->ch_num+1))); // one ch:1/600K * 10 = 16.7us
+    hal_sys_timer_delay(US_TO_TICKS(100*(cap_cfg->ch_num+1))); // one ch:1/600K * 10 = 16.7us
     hal_capsensor_cap_ch_cin_write();
     capsensorif_reg_read(CAP_REG_01, &value);
     value &= ~CDC_SAR_P_MODE_DR;
@@ -404,7 +411,7 @@ int get_sample(struct capsensor_sample_data *sample, int i)
 
     capsensorif_reg_read(CAP_REG_63, &value);
     // capsensorif_reg_read(CAP_REG_82, &value);
-    // TRACE_IMM(0, "0x82:%x rd_addr_ptr1:%x wr_addr_ptr1:%x", value, (value>>8)&0x7f, value&0x7f);
+    // DRIVERS_TRACE_IMM(0, "0x82:%x rd_addr_ptr1:%x wr_addr_ptr1:%x", value, (value>>8)&0x7f, value&0x7f);
     capsensorif_reg_read(CAP_REG_43, &value);
     sample[i].ch = value & (~0xfff8); //0x43 [2:0]  ch_count
     sdm_low = (value>>4)&0x0F; //0x43 [7:4]  sdm[3:0]
@@ -540,7 +547,7 @@ void capsensor_baseline_read(uint8_t num)
             baseline_val[i] |= CDC_BASELINE_P_BIT_IN_CH0_DR;
             capsensorif_reg_write(CAP_REG_0C + i, baseline_val[i]); //0x0c-0x13
         }
-        TRACE_IMM(0, "baseline[%d]:%x ", i, baseline_val[i]&0x3FF);
+        DRIVERS_TRACE_IMM(0, "baseline[%d]:%x ", i, baseline_val[i]&0x3FF);
     }
 }
 
@@ -583,12 +590,12 @@ int capsensor_get_raw_data(struct capsensor_sample_data *sample, int num)
             calculate_sample_data(sample, num);
 
             for (int k = 0; k < num; k++) {
-                TRACE(0 ,"cap_data:%d\t%x\t%d.%06d\t%x\t%d.%06d\t%d.%06d", sample[k].ch, sample[k].sar,
+                DRIVERS_TRACE(0 ,"cap_data:%d\t%x\t%d.%06d\t%x\t%d.%06d\t%d.%06d", sample[k].ch, sample[k].sar,
                     sample[k].sar_int, sample[k].sar_float,
                     sample[k].sdm, sample[k].sdm_int, sample[k].sdm_float,
                     sample[k].sar_sdm_int, sample[k].sar_sdm_float);
             }
-            TRACE(0, "\n");
+            DRIVERS_TRACE(0, "\n");
 #endif
             break;
 

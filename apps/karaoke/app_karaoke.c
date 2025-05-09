@@ -155,7 +155,7 @@ uint32_t app_karaoke_need_buf_size(void)
 
 int32_t app_karaoke_set_buf(uint8_t *buf, uint32_t size)
 {
-    TRACE(0, "[%s] size: %d", __func__, size);
+    KARAOKE_TRACE(0, "[%s] size: %d", __func__, size);
     // g_karaoke_heap_buf = (uint8_t *)app_audio_mempool_calloc(KARAOKE_HEAP_BUF_SIZE, sizeof(uint8_t));
     g_karaoke_heap_buf = buf;
 
@@ -212,15 +212,15 @@ int32_t app_karaoke_start(bool on)
     }
 
     if (on) {
-        TRACE(1, "[%s]] ON", __func__);
+        KARAOKE_TRACE(1, "[%s]] ON", __func__);
 
         af_set_priority(AF_USER_TEST, osPriorityHigh);
 
         app_sysfreq_req(APP_SYSFREQ_USER_APP_0, freq);
-        // TRACE(2, "[%s] sys freq calc : %d\n", __func__, hal_sys_timer_calc_cpu_freq(5, 0));
+        // KARAOKE_TRACE(2, "[%s] sys freq calc : %d\n", __func__, hal_sys_timer_calc_cpu_freq(5, 0));
 #if 1
         if (g_karaoke_heap_buf == NULL) {
-            TRACE(0, "[%s] Need to set heap buf firstly", __func__);
+            KARAOKE_TRACE(0, "[%s] Need to set heap buf firstly", __func__);
             return 1;
         }
 #else
@@ -249,7 +249,7 @@ int32_t app_karaoke_start(bool on)
         stream_cfg.handler = codec_capture_callback;
         stream_cfg.data_ptr = codec_capture_buf;
 
-        TRACE(3, "[%s] Capture: sample rate: %d, data size: %d, channel num: %d", __func__, stream_cfg.sample_rate, stream_cfg.data_size, stream_cfg.channel_num);
+        KARAOKE_TRACE(3, "[%s] Capture: sample rate: %d, data size: %d, channel num: %d", __func__, stream_cfg.sample_rate, stream_cfg.data_size, stream_cfg.channel_num);
         af_stream_open(CODEC_STREAM_ID, AUD_STREAM_CAPTURE, &stream_cfg);
         // audio_process_vol_start_impl(1, ms);
         ASSERT(ret == 0, "codec capture failed: %d", ret);
@@ -266,7 +266,7 @@ int32_t app_karaoke_start(bool on)
         stream_cfg.handler = codec_playback_callback;
         stream_cfg.data_ptr = codec_playback_buf;
 
-        TRACE(3, "[%s] Playback: sample rate: %d, data_size: %d, channel num: %d", __func__, stream_cfg.sample_rate, stream_cfg.data_size, stream_cfg.channel_num);
+        KARAOKE_TRACE(3, "[%s] Playback: sample rate: %d, data_size: %d, channel num: %d", __func__, stream_cfg.sample_rate, stream_cfg.data_size, stream_cfg.channel_num);
         af_stream_open(CODEC_STREAM_ID, AUD_STREAM_PLAYBACK, &stream_cfg);
         ASSERT(ret == 0, "codec playback failed: %d", ret);
 
@@ -326,14 +326,14 @@ int32_t app_karaoke_start(bool on)
 
         size_t total = 0, used = 0, max_used = 0;
         speech_memory_info(&total, &used, &max_used);
-        TRACE(3,"APP KARAO RAM: total - %d, used - %d, max_used - %d.", total, used, max_used);
+        KARAOKE_TRACE(3,"APP KARAO RAM: total - %d, used - %d, max_used - %d.", total, used, max_used);
         ASSERT(used == 0, "[%s] used != 0", __func__);
 
         app_sysfreq_req(APP_SYSFREQ_USER_APP_0, APP_SYSFREQ_32K);
 
         af_set_priority(AF_USER_TEST, osPriorityAboveNormal);
 
-        TRACE(1, "[%s] OFF", __func__);
+        KARAOKE_TRACE(1, "[%s] OFF", __func__);
     }
 
     isRun=on;

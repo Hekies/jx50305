@@ -60,7 +60,7 @@ osThreadDef(tota_stream_data_transfer_thread, osPriorityHigh, 1, TOTA_STREAM_DAT
 static void tota_stream_data_transfer_thread(void const *argument)
 {
     uint8_t buf[MAX_SPP_PACKET_SIZE] = {0xff, 0xff};
-    TOTA_LOG_DBG(0, "[STREAMING THREAD] +++");
+    TOTA_V2_TRACE(0, "[STREAMING THREAD] +++");
     while ( true )
     {
         app_sysfreq_req(APP_SYSFREQ_USER_TOTA, APP_SYSFREQ_32K);
@@ -99,17 +99,17 @@ bool app_tota_send_stream_data(uint8_t * pdata, uint32_t dataLen)
 {
     if ( !stream_control.is_streaming )
     {
-        TOTA_LOG_DBG(0, "error: data stream not start.");
+        TOTA_V2_TRACE(0, "error: data stream not start.");
         return false;
     }
     if ( tota_stream_buffer_write(pdata, dataLen) )
     {
-        TOTA_LOG_DBG(0, "send to stream buffer ok.");
+        TOTA_V2_TRACE(0, "send to stream buffer ok.");
         return true;
     }
     else
     {
-        TOTA_LOG_DBG(0, "send to stream buffer error.");
+        TOTA_V2_TRACE(0, "send to stream buffer error.");
         return false;
     }
 }

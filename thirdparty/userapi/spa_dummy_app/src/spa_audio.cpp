@@ -21,6 +21,8 @@
 #include "cmsis_os.h"
 #include "heap_api.h"
 
+#ifndef DOLBY_AUDIO_ENABLE
+
 enum{
     SPATIAL_AUDIO_ALGO_SIGNAL           = (1 << 0),
     SPATIAL_AUDIO_ALGO_SETTING_UPDATE   = (1 << 1),
@@ -186,7 +188,7 @@ static void spatial_audio_algo_thread(void const *argument)
                     case SPA_DATA_UPDATE_SOURCE_BTH:
                         {
                             cfg_old->chan_id = cfg_new->chan_id;
-                            SPA_LOG_I("[Update:] %s chan id udpate, ch_id[%d], opt[%d] ", __func__, cfg_old->chan_id, cfg_old->conf_opt);
+                            USERAPI_TRACE(0,"[Update:] %s chan id udpate, ch_id[%d], opt[%d] ", __func__, cfg_old->chan_id, cfg_old->conf_opt);
                         }
                         break;
                     case SPA_DATA_UPDATE_SOURCE_TUNE:
@@ -194,11 +196,11 @@ static void spatial_audio_algo_thread(void const *argument)
                             if (cfg_new->conf_params_ptr != NULL){
                                 cfg_old->conf_params_ptr = cfg_new->conf_params_ptr;
                                 cfg_old->conf_params_size = cfg_new->conf_params_size;
-                                SPA_LOG_I("[Update:] %s conf param update, ptr[%p], size[%d] ", __func__, cfg_old->conf_params_ptr, cfg_old->conf_params_size);
+                                USERAPI_TRACE(0,"[Update:] %s conf param update, ptr[%p], size[%d] ", __func__, cfg_old->conf_params_ptr, cfg_old->conf_params_size);
                             } else {
                                 cfg_old->conf_id = cfg_new->conf_id;
                                 cfg_old->conf_opt = cfg_new->conf_opt;
-                                SPA_LOG_I("[Update:] %s conf id update, id[%d], opt[%d] ", __func__, cfg_old->conf_id, cfg_old->conf_opt);
+                                USERAPI_TRACE(0,"[Update:] %s conf id update, id[%d], opt[%d] ", __func__, cfg_old->conf_id, cfg_old->conf_opt);
                             }
                         }
                         break;
@@ -323,3 +325,5 @@ void spatial_audio_algo_deinit(void)
     spatial_audio_algo_cp_deinit();
 #endif
 }
+
+#endif //#ifndef DOLBY_AUDIO_ENABLE

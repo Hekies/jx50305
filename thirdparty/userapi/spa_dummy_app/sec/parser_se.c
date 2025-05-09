@@ -19,7 +19,7 @@
 #include "hal_codec.h"
 #include "hal_trace.h"
 #include "hal_timer.h"
-#include "crc32_c.h"
+#include "crc_c.h"
 #include "cmsis.h"
 #include "pmu.h"
 #include "hal_location.h"
@@ -44,10 +44,11 @@ CMSE_API int sec_decrypted_section_load_init_cmse(void * tz_info)
         ASSERT(0,"%s in para should not be NULL",__func__);
         return -1;
     }
-
+#ifdef DEBUG
     tz_customer_load_ram_ramx_section_info_t info = *(tz_customer_load_ram_ramx_section_info_t*)tz_info;
-    TRACE(0, "FUNC:%s flash_addr 0x%02x", __func__,info.flash_addr);
-    TRACE(1,"LR : 0x%02x mem_addr = 0x%02x",(uint32_t)__builtin_return_address(0),(uint32_t)&tz_info);
+    USERAPI_TRACE(0, "FUNC:%s flash_addr 0x%02x", __func__,info.flash_addr);
+    USERAPI_TRACE(1,"LR : 0x%02x mem_addr = 0x%02x",(uint32_t)__builtin_return_address(0),(uint32_t)&tz_info);
+#endif    
     return sec_decrypted_section_load_init(tz_info);
 }
 #endif

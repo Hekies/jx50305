@@ -32,7 +32,7 @@ extern uint32_t app_anc_get_curr_types(void);
 #if defined(ANC_HW_GAIN_SMOOTHING)
 static void anc_set_gain_with_hw_smooth(anc_gain_user_t user, float gain_coef_l, float gain_coef_r, enum ANC_TYPE_T type)
 {
-    TRACE(0, "[%s] type = %d, gain_coef_l(*100) = %d, gain_coef_r(*100) = %d",
+    ANC_TRACE(0, "[%s] type = %d, gain_coef_l(*100) = %d, gain_coef_r(*100) = %d",
         __func__, type, (int32_t)(gain_coef_l * 100), (int32_t)(gain_coef_r * 100));
 
     if (type == ANC_FEEDFORWARD) {
@@ -43,7 +43,7 @@ static void anc_set_gain_with_hw_smooth(anc_gain_user_t user, float gain_coef_l,
         } else if (types & PSAP_FEEDFORWARD) {
             app_anc_set_gain_f32(user, PSAP_FEEDFORWARD, gain_coef_l, gain_coef_r);
         } else {
-            TRACE(0, "[%s] WARNING: types(0x%x) is invalid for ANC_FEEDFORWARD", __func__, types);
+            ANC_TRACE(0, "[%s] WARNING: types(0x%x) is invalid for ANC_FEEDFORWARD", __func__, types);
         }
     } else if (type == ANC_TALKTHRU) {
         app_anc_set_gain_f32(user, ANC_TALKTHRU, gain_coef_l, gain_coef_r);
@@ -203,11 +203,11 @@ static void anc_set_ff_gain_with_timer(float gain_coef_l, float gain_coef_r, enu
     }
 
 	anc_get_gain(&curr_ff_gain_l, &curr_ff_gain_r, ANC_FEEDFORWARD);
-	TRACE(3,"[%s] FF: curr_ff_gain_l = %d, curr_ff_gain_r = %d.", __func__, curr_ff_gain_l, curr_ff_gain_r);
+	ANC_TRACE(3,"[%s] FF: curr_ff_gain_l = %d, curr_ff_gain_r = %d.", __func__, curr_ff_gain_l, curr_ff_gain_r);
 
 	tgt_ff_gain_l = (int32_t)(default_ff_gain_l * gain_coef_l);
 	tgt_ff_gain_r = (int32_t)(default_ff_gain_r * gain_coef_r);
-	TRACE(3,"[%s] FF: tgt_ff_gain_l = %d, tgt_ff_gain_r = %d.", __func__, tgt_ff_gain_l, tgt_ff_gain_r);
+	ANC_TRACE(3,"[%s] FF: tgt_ff_gain_l = %d, tgt_ff_gain_r = %d.", __func__, tgt_ff_gain_l, tgt_ff_gain_r);
 
 	int32_t delta_gain_l = tgt_ff_gain_l - curr_ff_gain_l;
 	int32_t delta_gain_r = tgt_ff_gain_r - curr_ff_gain_r;
@@ -215,7 +215,7 @@ static void anc_set_ff_gain_with_timer(float gain_coef_l, float gain_coef_r, enu
     step_ff_gain_l = _anc_get_step_gain(delta_gain_l);
     step_ff_gain_r = _anc_get_step_gain(delta_gain_r);
 
-    TRACE(3,"[%s] FF: delta_gain_l = %d, delta_gain_r = %d.", __func__, delta_gain_l, delta_gain_r);
+    ANC_TRACE(3,"[%s] FF: delta_gain_l = %d, delta_gain_r = %d.", __func__, delta_gain_l, delta_gain_r);
 
     if (step_ff_gain_l || step_ff_gain_r) {
         hwtimer_start(ctrl->timer_ff_gain_id, MS_TO_TICKS(ANC_TIMER_PERIOD));
@@ -233,11 +233,11 @@ static void anc_set_fb_gain_with_timer(float gain_coef_l, float gain_coef_r, enu
     }
 
 	anc_get_gain(&curr_fb_gain_l, &curr_fb_gain_r, ANC_FEEDBACK);
-	TRACE(3,"[%s] FB: curr_fb_gain_l = %d, curr_fb_gain_r = %d.", __func__, curr_fb_gain_l, curr_fb_gain_r);
+	ANC_TRACE(3,"[%s] FB: curr_fb_gain_l = %d, curr_fb_gain_r = %d.", __func__, curr_fb_gain_l, curr_fb_gain_r);
 
 	tgt_fb_gain_l = (int32_t)(default_fb_gain_l * gain_coef_l);
 	tgt_fb_gain_r = (int32_t)(default_fb_gain_r * gain_coef_r);
-	TRACE(3,"[%s] FB: tgt_fb_gain_l = %d, tgt_fb_gain_r = %d.", __func__, tgt_fb_gain_l, tgt_fb_gain_r);
+	ANC_TRACE(3,"[%s] FB: tgt_fb_gain_l = %d, tgt_fb_gain_r = %d.", __func__, tgt_fb_gain_l, tgt_fb_gain_r);
 
 	int32_t delta_gain_l = tgt_fb_gain_l - curr_fb_gain_l;
 	int32_t delta_gain_r = tgt_fb_gain_r - curr_fb_gain_r;
@@ -245,7 +245,7 @@ static void anc_set_fb_gain_with_timer(float gain_coef_l, float gain_coef_r, enu
     step_fb_gain_l = _anc_get_step_gain(delta_gain_l);
     step_fb_gain_r = _anc_get_step_gain(delta_gain_r);
 
-    TRACE(3,"[%s] FB: delta_gain_l = %d, delta_gain_r = %d.", __func__, delta_gain_l, delta_gain_r);
+    ANC_TRACE(3,"[%s] FB: delta_gain_l = %d, delta_gain_r = %d.", __func__, delta_gain_l, delta_gain_r);
 
     if (step_fb_gain_l || step_fb_gain_r) {
         hwtimer_start(ctrl->timer_fb_gain_id, MS_TO_TICKS(ANC_TIMER_PERIOD));
@@ -308,7 +308,7 @@ int32_t anc_assist_anc_set_gain_coef_impl(anc_gain_user_t user, float gain_coef_
     ASSERT(gain_coef_r >= 0.0 || gain_coef_r <= 1.0, "[%s] gain_coef_r(%d) is invalid.", __func__, (uint32_t)(gain_coef_r * 100));
 
     if (app_anc_work_status() == false) {
-        TRACE(0, "%s: ANC not ready ！！！", __func__);
+        ANC_TRACE(0, "%s: ANC not ready ！！！", __func__);
 #ifdef IBRT
         anc_assist_send_sync_info();
 #endif
@@ -339,7 +339,7 @@ int32_t anc_assist_anc_set_gain_coef(uint32_t *ff_gain_changed, anc_assist_algo_
 
 int32_t anc_assist_anc_switch_curve_impl(uint32_t index)
 {
-    TRACE(2,"[%s] index = %d", __func__, index);
+    ANC_TRACE(2,"[%s] index = %d", __func__, index);
 
     // anc_set_cfg(anc_coef_list_50p7k[index], ANC_FEEDFORWARD, ANC_GAIN_NO_DELAY);
     // anc_set_cfg(anc_coef_list_50p7k[index], ANC_FEEDBACK, ANC_GAIN_NO_DELAY);
@@ -374,7 +374,7 @@ int32_t anc_assist_anc_switch_fir_flag(anc_assist_algo_id_t id, uint32_t flag)
 
 int32_t anc_assist_anc_reset(void)
 {
-    TRACE(1, "[%s] ...", __func__);
+    ANC_TRACE(1, "[%s] ...", __func__);
 
 #if defined(ANC_HW_GAIN_SMOOTHING)
     // TODO ...
@@ -387,7 +387,7 @@ int32_t anc_assist_anc_reset(void)
 
 int32_t anc_assist_anc_init(void)
 {
-    // TRACE(0, "[%s] ...", __func__);
+    // ANC_TRACE(0, "[%s] ...", __func__);
 
 #if defined(ANC_HW_GAIN_SMOOTHING)
     // TODO ...
@@ -402,7 +402,7 @@ int32_t anc_assist_anc_init(void)
 
 int32_t anc_assist_anc_deinit(void)
 {
-    // TRACE(0, "[%s] ...", __func__);
+    // ANC_TRACE(0, "[%s] ...", __func__);
 
 #if defined(ANC_HW_GAIN_SMOOTHING)
     // TODO ...

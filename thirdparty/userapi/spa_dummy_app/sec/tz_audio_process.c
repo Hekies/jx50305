@@ -19,7 +19,7 @@
 #include "hal_codec.h"
 #include "hal_trace.h"
 #include "hal_timer.h"
-#include "crc32_c.h"
+#include "crc_c.h"
 #include "cmsis.h"
 #include "pmu.h"
 #include "hal_location.h"
@@ -51,7 +51,7 @@ int tz_audio_process_info_deinit(void)
 
 void tz_audio_process_demo_func_enable_disable(bool enable_disable)
 {
-    TRACE(1,"%s enable_disable [%d] [%d]",__func__,demo_func_disable,enable_disable);
+    USERAPI_TRACE(1,"%s enable_disable [%d] [%d]",__func__,demo_func_disable,enable_disable);
 
     demo_func_disable = enable_disable;
 }

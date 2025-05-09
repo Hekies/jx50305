@@ -113,4 +113,4 @@ void ble_findmy_notify_pair_complete_handler(uint8_t conidx, uint8_t *addr);
     }
 #endif
 
-#endif /* __BLE_GFPS_H__ */
+#endif /* __BLE_FINDMY_H__ */

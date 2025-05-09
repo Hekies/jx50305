@@ -40,6 +40,40 @@ typedef struct {
     uint8_t resp_key_dist; // which keys the initiator is requesting the responder to distribute / generate or use during the TSKD phase
 } __attribute__ ((packed)) smp_pairing_req_t;
 
+typedef struct
+{
+    bt_bdaddr_t factory_bt_addr;
+    bt_bdaddr_t factory_le_addr;
+    bt_bdaddr_t le_static_addr;
+    const bt_bdaddr_t *hci_bt_addr;
+    const bt_bdaddr_t *hci_le_addr;
+    const bt_bdaddr_t *hci_random_addr;
+    // Used for speed up smp pairing
+    // when using DHkey generation
+    const uint8_t *secret_key_256;
+    const uint8_t *public_key_256;
+    uint32_t sign_counter;
+    uint8_t irk[16];
+    uint8_t csrk[16];
+    uint8_t local_database_hash[16];
+    uint8_t max_filter_list_size;
+    uint8_t max_resolving_list_size;
+    uint8_t max_pa_list_size;
+    uint8_t max_adv_monitored_list_size;
+    uint8_t max_num_adv_sets;
+    uint8_t max_size_att_prep_q;
+    uint8_t gatt_self_prf_id;
+    uint16_t max_adv_data_len;
+    uint32_t le_feat_page_0[2];
+    uint32_t le_feat_page_1[1];
+    uint16_t data_sign_support: 1;
+    uint16_t use_random_identity_address: 1;
+    uint16_t reso_address_by_host: 1;
+    uint16_t address_reso_support: 1;
+    uint16_t aes_encrypt_by_host: 1;
+    uint16_t gatt_collect_cache: 1;
+} gap_local_info_t;
+
 typedef void (*gap_user_confirm_func_t)(void *priv, bool user_confirmed);
 typedef void (*gap_data_func_t)(void *priv, const uint8_t *data);
 typedef void (*gap_passkey_func_t)(void *priv, uint32_t passkey);
@@ -73,6 +107,7 @@ void gap_report_le_conn_disconnected(gap_conn_item_t *conn, uint8_t reason);
 void gap_report_le_conn_cache_data(gap_conn_item_t *conn, const gatt_client_cache_t *cli_cache, const gatt_server_cache_t *srv_cache);
 void gap_report_le_conn_restore_done(gap_conn_item_t *conn);
 
+gap_local_info_t *gap_local_info(void);
 void gap_prepare_ble_stack(void);
 void gap_gen_local_random(uint8_t *random, uint8_t bytes);
 bool gap_is_pairing_method_accept(const gap_bond_sec_t *sec, uint8_t accept_method);
@@ -118,7 +153,6 @@ void gap_pts_set_dist_irk_only(void);
 void gap_pts_set_dist_csrk(void);
 
 /*SMP INTF*/
-void smp_init(void);
 void smp_pairing_end(gap_conn_item_t *conn, uint8_t error_code);
 bt_status_t smp_start_authentication(gap_conn_item_t *conn, gap_who_started_auth_t who, uint32_t ca);
 bt_status_t smp_send_pairing_request(gap_conn_item_t *conn, const smp_requirements_t *p_requirements);
@@ -129,7 +163,7 @@ void smp_receive_peer_ltk_req(gap_conn_item_t *conn, struct hci_ev_le_ltk_reques
 bt_status_t smp_check_send_ltk_key_reply(gap_conn_item_t *conn, bool negative_reply, const uint8_t *ltk_reply);
 bt_status_t smp_check_enable_encryption(gap_conn_item_t *conn, const gap_ltk_enc_info_t *enc_info, const uint8_t *ltk);
 bt_status_t smp_check_send_pairing_rsp(gap_conn_item_t *conn, bool pairing_failed, smp_error_code_t err_code);
-void smp_receive_enc_change(gap_conn_item_t *conn, uint8_t opcode, struct hci_ev_encryption_change_v2 *p);
+void smp_receive_enc_change(gap_conn_item_t *conn, uint8_t opcode, struct hci_ev_encryption_change_v3 *p);
 bool smp_random(void *priv, gap_key_callback_t cmpl);
 bool smp_e(const uint8_t *key_128_le, const uint8_t *plain_128_le, gap_key_callback_t cmpl, void *priv);
 bool smp_gen_irk(gap_key_callback_t func, void *priv);

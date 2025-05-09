@@ -46,7 +46,9 @@ static uint16_t LDAC_LIST_SAMPLES = 256;
 
 static int a2dp_audio_ldac_decoder_init(void);
 static void a2dp_audio_ldac_decoder_deinit(void);
+#ifdef A2DP_CP_ACCEL
 static bool cp_codec_reset;
+#endif
 static A2DP_AUDIO_CONTEXT_T *a2dp_audio_context_p = NULL;
 static A2DP_AUDIO_DECODER_LASTFRAME_INFO_T a2dp_audio_ldac_lastframe_info;
 
@@ -183,7 +185,7 @@ uint8_t get_ldac_frame_num(uint16_t frame_length_index)
             frame_num = 2;
             break;
         default:
-            TRACE(1,"######Unknown ldac frame format: %d !!!!!",frame_length_index);
+            AUDIOPLAYERS_TRACE(1,"######Unknown ldac frame format: %d !!!!!",frame_length_index);
             break;
     }
     return frame_num;
@@ -197,11 +199,11 @@ static uint8_t get_ldac_frame_num_by_rawdata(uint8_t *buffer, uint32_t buffer_by
     uint8_t frame_cnt = 0;
     for(uint32_t i=0; i<buffer_bytes; i+=frame_len_with_head,frame_cnt++)
     {
-        //TRACE(4,"buffer:%x %x %x %x ",buffer[i],buffer[i+1],buffer[i+2],buffer[i+3]);
+        //AUDIOPLAYERS_TRACE(4,"buffer:%x %x %x %x ",buffer[i],buffer[i+1],buffer[i+2],buffer[i+3]);
         data1 = (uint16_t)(buffer[i+1]&0x07);
         data2 = (uint16_t)buffer[i+2];
         frame_len = ((data1<< 6 &0xFFFF) | (data2 >> 2 & 0xFFFF));
-        //TRACE("#frame len:%d",frame_len);
+        //AUDIOPLAYERS_TRACE(0,"#frame len:%d",frame_len);
         //for ldac head
         frame_len_with_head = frame_len + 4;
     }
@@ -233,7 +235,7 @@ int check_ldac_header(uint8_t *buffer,uint32_t buff_len)
     sample_rate = bta_get_curr_a2dp_sample_rate();
     sample_count = bta_sample_rate_convert_to_sample_count(sample_rate);
     channel_mode = bta_get_curr_a2dp_channel_mode();
-    //TRACE(3,"%s,%d,%d",__func__,sample_count,channel_mode);
+    //AUDIOPLAYERS_TRACE(3,"%s,%d,%d",__func__,sample_count,channel_mode);
 
     uint32_t i=0;
     unsigned char sync2 = 0;
@@ -272,7 +274,7 @@ int check_ldac_header(uint8_t *buffer,uint32_t buff_len)
     }
     else
     {
-        TRACE(0,"sample rate not surpoort !");
+        AUDIOPLAYERS_TRACE(0,"sample rate not surpoort !");
         ret=-2;
         return ret;
     }
@@ -283,7 +285,7 @@ int check_ldac_header(uint8_t *buffer,uint32_t buff_len)
         {
             if((buffer[i+1] & 0xF8)==sync2)
             {
-                //TRACE(0,"find ldac header ");
+                //AUDIOPLAYERS_TRACE(0,"find ldac header ");
                 break;
             }
 
@@ -291,7 +293,7 @@ int check_ldac_header(uint8_t *buffer,uint32_t buff_len)
     }
     if(i>=buff_len)
     {
-        TRACE(0,"no find ldac header fs[0x%02x][0x%02x] sync2 = 0x%02x len = %d",sample_count,cci,sync2,buff_len);
+        AUDIOPLAYERS_TRACE(0,"no find ldac header fs[0x%02x][0x%02x] sync2 = 0x%02x len = %d",sample_count,cci,sync2,buff_len);
         ret=-3;
     }
 
@@ -325,7 +327,7 @@ int a2dp_cp_ldac_cp_decode(void);
 TEXT_LDAC_LOC
 POSSIBLY_UNUSED static int a2dp_cp_ldac_after_cache_underflow(void)
 {
-    TRACE(1,"%s", __func__);
+    AUDIOPLAYERS_TRACE(1,"%s", __func__);
 #ifdef A2DP_CP_ACCEL
     cp_codec_reset = true;
 #endif
@@ -356,13 +358,13 @@ static int a2dp_cp_ldac_mcu_decode(uint8_t *buffer, uint32_t buffer_bytes)
     if((buffer_bytes < DECODE_LDAC_PCM_FRAME_LENGTH && (LDACBT_CHANNEL_MODE_MONO != bta_get_curr_a2dp_channel_mode()))
         || (buffer_bytes < DECODE_LDAC_PCM_FRAME_LENGTH/2 && (LDACBT_CHANNEL_MODE_MONO == bta_get_curr_a2dp_channel_mode())))
     {
-        TRACE(1,"ldac_decode pcm_len = %d \n", buffer_bytes);
+        AUDIOPLAYERS_TRACE(1,"ldac_decode pcm_len = %d \n", buffer_bytes);
         return A2DP_DECODER_NO_ERROR;
     }
 
     if(!LdacDecHandle)
     {
-        TRACE(0,"ldac decode not ready");
+        AUDIOPLAYERS_TRACE(0,"ldac decode not ready");
         return A2DP_DECODER_NO_ERROR;
     }
 
@@ -383,7 +385,7 @@ static int a2dp_cp_ldac_mcu_decode(uint8_t *buffer, uint32_t buffer_bytes)
 
     if (ret)
     {
-        TRACE(2,"%s: a2dp_cp_decoder_init() failed: ret=%d", __func__, ret);
+        AUDIOPLAYERS_TRACE(2,"%s: a2dp_cp_decoder_init() failed: ret=%d", __func__, ret);
         set_cp_reset_flag(true);
         return A2DP_DECODER_DECODE_ERROR;
     }
@@ -401,9 +403,9 @@ static int a2dp_cp_ldac_mcu_decode(uint8_t *buffer, uint32_t buffer_bytes)
         if(size <= 0)
         {
             if(-1 == size)
-                TRACE(0, "BCO is CACHING");
+                AUDIOPLAYERS_TRACE(0, "BCO is CACHING");
             else
-                TRACE(1, "BCO is empty: %d", size);
+                AUDIOPLAYERS_TRACE(1, "BCO is empty: %d", size);
             //  return A2DP_DECODER_CACHE_UNDERFLOW_ERROR;
             return 0;
         }
@@ -421,15 +423,15 @@ static int a2dp_cp_ldac_mcu_decode(uint8_t *buffer, uint32_t buffer_bytes)
 
         if (ret)
         {
-            //TRACE(2,"%s  piff  !!!!!!ret: %d ",__func__, ret);
+            //AUDIOPLAYERS_TRACE(2,"%s  piff  !!!!!!ret: %d ",__func__, ret);
             break;
         }
 
         ldac_BCO_bc_pop_one_frame();
 
         // count++;
-        // TRACE(2,"%s  count  !!!!!!: %d ",__func__,count);
-        //TRACE(3,"put seq:%d %d %d",in_info.sequenceNumber,in_info.curSubSequenceNumber,in_info.totalSubSequenceNumber);
+        // AUDIOPLAYERS_TRACE(2,"%s  count  !!!!!!: %d ",__func__,count);
+        //AUDIOPLAYERS_TRACE(3,"put seq:%d %d %d",in_info.sequenceNumber,in_info.curSubSequenceNumber,in_info.totalSubSequenceNumber);
         if(NULL != ldac_decoder_frame_p)
             a2dp_audio_list_remove(list, ldac_decoder_frame_p);
     }
@@ -446,12 +448,12 @@ static int a2dp_cp_ldac_mcu_decode(uint8_t *buffer, uint32_t buffer_bytes)
 
         if (ret)
         {
-            //TRACE(2,"%s  piff  !!!!!!ret: %d ",__func__, ret);
+            //AUDIOPLAYERS_TRACE(2,"%s  piff  !!!!!!ret: %d ",__func__, ret);
             break;
         }
         // count++;
-        // TRACE(2,"%s  count  !!!!!!: %d ",__func__,count);
-        //TRACE(3,"put seq:%d %d %d",in_info.sequenceNumber,in_info.curSubSequenceNumber,in_info.totalSubSequenceNumber);
+        // AUDIOPLAYERS_TRACE(2,"%s  count  !!!!!!: %d ",__func__,count);
+        //AUDIOPLAYERS_TRACE(3,"put seq:%d %d %d",in_info.sequenceNumber,in_info.curSubSequenceNumber,in_info.totalSubSequenceNumber);
         a2dp_audio_list_remove(list, ldac_decoder_frame_p);
     }
 #endif
@@ -460,8 +462,8 @@ static int a2dp_cp_ldac_mcu_decode(uint8_t *buffer, uint32_t buffer_bytes)
 
     if (ret)
     {
-        TRACE(0,"%s %d cp find cache underflow",__func__, __LINE__);
-        TRACE(2,"aud_list_len:%d. cp_get_in_frame:%d", a2dp_audio_list_length(list), get_in_cp_frame_cnt());
+        AUDIOPLAYERS_TRACE(0,"%s %d cp find cache underflow",__func__, __LINE__);
+        AUDIOPLAYERS_TRACE(2,"aud_list_len:%d. cp_get_in_frame:%d", a2dp_audio_list_length(list), get_in_cp_frame_cnt());
         a2dp_cp_ldac_after_cache_underflow();
         return A2DP_DECODER_CACHE_UNDERFLOW_ERROR;
     }
@@ -470,12 +472,12 @@ static int a2dp_cp_ldac_mcu_decode(uint8_t *buffer, uint32_t buffer_bytes)
     {
         memset(buffer, 0, buffer_bytes);
         a2dp_cp_consume_full_out_frame();
-        TRACE(1,"%s  olz!!!",__func__);
+        AUDIOPLAYERS_TRACE(1,"%s  olz!!!",__func__);
         return A2DP_DECODER_NO_ERROR;
     }
     if (out_len != out_frame_len)
     {
-        TRACE(3,"%s: Bad out len %u (should be %u)", __func__, out_len, out_frame_len);
+        AUDIOPLAYERS_TRACE(3,"%s: Bad out len %u (should be %u)", __func__, out_len, out_frame_len);
         set_cp_reset_flag(true);
         return A2DP_DECODER_DECODE_ERROR;
     }
@@ -500,7 +502,7 @@ static int a2dp_cp_ldac_mcu_decode(uint8_t *buffer, uint32_t buffer_bytes)
     }
     else
     {
-        TRACE(2,"%s  %d cp decoder error  !!!!!!", __func__, __LINE__);
+        AUDIOPLAYERS_TRACE(2,"%s  %d cp decoder error  !!!!!!", __func__, __LINE__);
         set_cp_reset_flag(true);
         return A2DP_DECODER_DECODE_ERROR;
     }
@@ -509,7 +511,7 @@ static int a2dp_cp_ldac_mcu_decode(uint8_t *buffer, uint32_t buffer_bytes)
     if (ret)
     {
 
-        TRACE(2,"%s: a2dp_cp_consume_full_out_frame() failed: ret=%d", __func__, ret);
+        AUDIOPLAYERS_TRACE(2,"%s: a2dp_cp_consume_full_out_frame() failed: ret=%d", __func__, ret);
         set_cp_reset_flag(true);
         return A2DP_DECODER_DECODE_ERROR;
     }
@@ -564,7 +566,7 @@ int a2dp_cp_ldac_cp_decode(void)
 
         if (ret)
         {
-            TRACE(1,"cp_get_int_frame fail, ret=%d", ret);
+            AUDIOPLAYERS_TRACE(1,"cp_get_int_frame fail, ret=%d", ret);
             return 4;
         }
 
@@ -573,20 +575,20 @@ int a2dp_cp_ldac_cp_decode(void)
         p_in_info = (struct A2DP_CP_LDAC_IN_FRM_INFO_T *)in_buf;
         in_buf += sizeof(*p_in_info);
         in_len -= sizeof(*p_in_info);
-        //TRACE(2,"decode:seq %d %d %d", p_in_info->sequenceNumber, p_in_info->curSubSequenceNumber,p_in_info->totalSubSequenceNumber);
+        //AUDIOPLAYERS_TRACE(2,"decode:seq %d %d %d", p_in_info->sequenceNumber, p_in_info->curSubSequenceNumber,p_in_info->totalSubSequenceNumber);
 
         if(in_buf[0] != 0xaa)
         {
-            TRACE(2,"decode:seq %d %d", p_in_info->sequenceNumber, p_in_info->curSubSequenceNumber);
-            DUMP8("%x ",in_buf,30);
+            AUDIOPLAYERS_TRACE(2,"decode:seq %d %d", p_in_info->sequenceNumber, p_in_info->curSubSequenceNumber);
+            AUDIOPLAYERS_DUMP8("%x ",in_buf,30);
         }
 
         ret = ldacBT_decode(LdacDecHandle, in_buf, dec_start+dec_sum, LDACBT_SMPL_FMT_S16, in_len, &used_bytes, &wrote_bytes);
-        //TRACE("%s wb:%d bb:%d pb:%d",__func__,wrote_bytes,dec_len,dec_sum);
+        //AUDIOPLAYERS_TRACE(0,"%s wb:%d bb:%d pb:%d",__func__,wrote_bytes,dec_len,dec_sum);
         dec_sum += wrote_bytes;
         if(ret !=0)
         {
-            TRACE(1,"ldac decode error %d",ret);
+            AUDIOPLAYERS_TRACE(1,"ldac decode error %d",ret);
             ret=A2DP_DECODER_DECODE_ERROR;
             return -1;
         }
@@ -595,7 +597,7 @@ int a2dp_cp_ldac_cp_decode(void)
 
         if (ret != 0)
         {
-            TRACE(2,"%s: a2dp_cp_consume_in_frame() failed: ret=%d", __func__, ret);
+            AUDIOPLAYERS_TRACE(2,"%s: a2dp_cp_consume_in_frame() failed: ret=%d", __func__, ret);
         }
         ASSERT(ret == 0, "%s: a2dp_cp_consume_in_frame() failed: ret=%d", __func__, ret);
 
@@ -607,7 +609,7 @@ int a2dp_cp_ldac_cp_decode(void)
 
     if ( dec_sum != (int32_t)dec_len )
     {
-        TRACE(2,"error!!! dec_sum:%d  != dec_len:%d", dec_sum, dec_len);
+        AUDIOPLAYERS_TRACE(2,"error!!! dec_sum:%d  != dec_len:%d", dec_sum, dec_len);
         ASSERT(0, "%s", __func__);
     }
 
@@ -643,27 +645,27 @@ int a2dp_audio_ldac_mcu_decode_frame(uint8_t *buffer,uint32_t buffer_bytes)
     if((buffer_bytes < DECODE_LDAC_PCM_FRAME_LENGTH && (LDACBT_CHANNEL_MODE_MONO != bta_get_curr_a2dp_channel_mode()))
         || (buffer_bytes < DECODE_LDAC_PCM_FRAME_LENGTH/2 && (LDACBT_CHANNEL_MODE_MONO == bta_get_curr_a2dp_channel_mode())))
     {
-        TRACE(1,"ldac_decode pcm_len = %d \n", buffer_bytes);
+        AUDIOPLAYERS_TRACE(1,"ldac_decode pcm_len = %d \n", buffer_bytes);
         return A2DP_DECODER_NO_ERROR;
     }
 
     if(!LdacDecHandle)
     {
-        TRACE(0,"ldac decode not ready");
+        AUDIOPLAYERS_TRACE(0,"ldac decode not ready");
         return A2DP_DECODER_NO_ERROR;
     }
 
     list_t *list=a2dp_audio_context_p->audio_datapath.input_raw_packet_list;
 
 
-    //TRACE("jtx~~");
+    //AUDIOPLAYERS_TRACE(0,"jtx~~");
 
     for(pcm_output_bytes=0; pcm_output_bytes<buffer_bytes; pcm_output_bytes +=wrote_bytes)
     {
         node =a2dp_audio_list_begin(list);
         if(!node)
         {
-            TRACE(0,"ldac decode cache underflow !");
+            AUDIOPLAYERS_TRACE(0,"ldac decode cache underflow !");
             cache_underflow=true;
             goto exit;
         }
@@ -675,26 +677,26 @@ int a2dp_audio_ldac_mcu_decode_frame(uint8_t *buffer,uint32_t buffer_bytes)
 
             if(temp_buf_ptr1[0] != 0xaa)
             {
-                TRACE(2,"decode:seq %d %d",ldac_decoder_frame_p->sequenceNumber,ldac_decoder_frame_p->curSubSequenceNumber);
-                DUMP8("%x ",temp_buf_ptr1,30);
+                AUDIOPLAYERS_TRACE(2,"decode:seq %d %d",ldac_decoder_frame_p->sequenceNumber,ldac_decoder_frame_p->curSubSequenceNumber);
+                AUDIOPLAYERS_DUMP8("%x ",temp_buf_ptr1,30);
 
             }
 
             result = ldacBT_decode(LdacDecHandle,temp_buf_ptr1,temp_buf_ptr2, LDACBT_SMPL_FMT_S16, ldac_decoder_frame_p->buffer_len, &used_bytes, &wrote_bytes);
             output_count++;
 
-            //  TRACE("%s wb:%d bb:%d pb:%d",__func__,wrote_bytes,buffer_bytes,pcm_output_bytes);
+            //  AUDIOPLAYERS_TRACE(0,"%s wb:%d bb:%d pb:%d",__func__,wrote_bytes,buffer_bytes,pcm_output_bytes);
 
-            // DUMP8("%x ",temp_buf_ptr2,10);
+            // AUDIOPLAYERS_DUMP8("%x ",temp_buf_ptr2,10);
 
 
             if(result !=0)
             {
                 output_count=0;
-                TRACE(4,"%s wb:%d bb:%d pb:%d",__func__,wrote_bytes,buffer_bytes,pcm_output_bytes);
-                TRACE(2,"decode:seq %d %d",ldac_decoder_frame_p->sequenceNumber,ldac_decoder_frame_p->curSubSequenceNumber);
-                DUMP8("%x ",temp_buf_ptr1,10);
-                TRACE(1,"ldac decode error %d",result);
+                AUDIOPLAYERS_TRACE(4,"%s wb:%d bb:%d pb:%d",__func__,wrote_bytes,buffer_bytes,pcm_output_bytes);
+                AUDIOPLAYERS_TRACE(2,"decode:seq %d %d",ldac_decoder_frame_p->sequenceNumber,ldac_decoder_frame_p->curSubSequenceNumber);
+                AUDIOPLAYERS_DUMP8("%x ",temp_buf_ptr1,10);
+                AUDIOPLAYERS_TRACE(1,"ldac decode error %d",result);
                 result=A2DP_DECODER_DECODE_ERROR;
                 goto exit;
             }
@@ -751,13 +753,13 @@ int a2dp_audio_bco_ldac_mcu_decode_frame(uint8_t *buffer,uint32_t buffer_bytes)
     if((buffer_bytes < DECODE_LDAC_PCM_FRAME_LENGTH && (LDACBT_CHANNEL_MODE_MONO != bta_get_curr_a2dp_channel_mode()))
         || (buffer_bytes < DECODE_LDAC_PCM_FRAME_LENGTH/2 && (LDACBT_CHANNEL_MODE_MONO == bta_get_curr_a2dp_channel_mode())))
     {
-        TRACE(1,"ldac_decode pcm_len = %d \n", buffer_bytes);
+        AUDIOPLAYERS_TRACE(1,"ldac_decode pcm_len = %d \n", buffer_bytes);
         return A2DP_DECODER_NO_ERROR;
     }
 
     if(!LdacDecHandle)
     {
-        TRACE(0,"ldac decode not ready");
+        AUDIOPLAYERS_TRACE(0,"ldac decode not ready");
         return A2DP_DECODER_NO_ERROR;
     }
 
@@ -775,9 +777,9 @@ int a2dp_audio_bco_ldac_mcu_decode_frame(uint8_t *buffer,uint32_t buffer_bytes)
         if(size <= 0)
         {
             if(-1 == size)
-                TRACE(2, "BCO is CACHING");
+                AUDIOPLAYERS_TRACE(2, "BCO is CACHING");
             else
-                TRACE(2, "BCO is empty: %d", size);
+                AUDIOPLAYERS_TRACE(2, "BCO is empty: %d", size);
             //  return A2DP_DECODER_CACHE_UNDERFLOW_ERROR;
             goto exit;
         }
@@ -788,10 +790,10 @@ int a2dp_audio_bco_ldac_mcu_decode_frame(uint8_t *buffer,uint32_t buffer_bytes)
 
         if(result !=0)
         {
-            TRACE(4,"%s wb:%d bb:%d pb:%d",__func__,wrote_bytes,buffer_bytes,pcm_output_bytes);
-            // TRACE(2,"decode:seq %d %d",ldac_decoder_frame_p->sequenceNumber,ldac_decoder_frame_p->curSubSequenceNumber);
-            DUMP8("%x ",temp_buf_ptr1,10);
-            TRACE(1,"ldac decode error %d",result);
+            AUDIOPLAYERS_TRACE(4,"%s wb:%d bb:%d pb:%d",__func__,wrote_bytes,buffer_bytes,pcm_output_bytes);
+            // AUDIOPLAYERS_TRACE(2,"decode:seq %d %d",ldac_decoder_frame_p->sequenceNumber,ldac_decoder_frame_p->curSubSequenceNumber);
+            AUDIOPLAYERS_DUMP8("%x ",temp_buf_ptr1,10);
+            AUDIOPLAYERS_TRACE(1,"ldac decode error %d",result);
             result=A2DP_DECODER_DECODE_ERROR;
             goto exit;
         }
@@ -872,7 +874,7 @@ int a2dp_audio_ldac_preparse_packet(btif_media_header_t * header, uint8_t *buffe
     a2dp_audio_ldac_lastframe_info.undecode_frames = 0;
     a2dp_audio_decoder_internal_lastframe_info_set(&a2dp_audio_ldac_lastframe_info);
 
-    TRACE(4,"%s seq:%d timestamp:%d frame samples:%d", __func__, header->sequenceNumber, header->timestamp, a2dp_audio_ldac_lastframe_info.frame_samples);
+    AUDIOPLAYERS_TRACE(4,"%s seq:%d timestamp:%d frame samples:%d", __func__, header->sequenceNumber, header->timestamp, a2dp_audio_ldac_lastframe_info.frame_samples);
 
     return A2DP_DECODER_NO_ERROR;
 
@@ -922,42 +924,42 @@ int a2dp_audio_ldac_store_packet(btif_media_header_t * header, uint8_t *buffer, 
     buffer_bytes--;
     list_t *list = a2dp_audio_context_p->audio_datapath.input_raw_packet_list;
 
-    // TRACE("buffer:%x %x %x %x %x %x %x",buffer[0],buffer[1],buffer[2],buffer[3],buffer[4],buffer[5],buffer[6]);
-    //TRACE(1,"buffer:%x",buffer[2]);
+    // AUDIOPLAYERS_TRACE(0,"buffer:%x %x %x %x %x %x %x",buffer[0],buffer[1],buffer[2],buffer[3],buffer[4],buffer[5],buffer[6]);
+    //AUDIOPLAYERS_TRACE(1,"buffer:%x",buffer[2]);
 
     // data1 = (uint16_t)(buffer[1]&0x07);
     // data2 = (uint16_t)buffer[2];
     // frame_len = ((data1<< 6 &0xFFFF) | (data2 >> 2 & 0xFFFF));
-    //TRACE("#frame len:%d",frame_len);
+    //AUDIOPLAYERS_TRACE(0,"#frame len:%d",frame_len);
     frame_num = get_ldac_frame_num_by_rawdata(buffer, buffer_bytes);
 
 #ifdef A2DP_LDAC_BCO
     int32_t frames_in_bco;
     frames_in_bco = ldac_BCO_decoder_packet_fill(frame_num, buffer, buffer_bytes);
     // ldac_BCO_decoder_packet_fill(frame_num, buffer, buffer_bytes);
-    TRACE(3, "BCO_fill_in:%d, bytes:%d, now_frames=%d", frame_num, buffer_bytes, frames_in_bco);
+    AUDIOPLAYERS_TRACE(3, "BCO_fill_in:%d, bytes:%d, now_frames=%d", frame_num, buffer_bytes, frames_in_bco);
     nRet = A2DP_DECODER_NO_ERROR;
 
     if ((a2dp_audio_list_length(list)+frame_num) < ldac_mtu_limiter)
     {
         for(uint32_t i=0; i<buffer_bytes; i+=frame_len_with_head,frame_cnt++)
         {
-            //TRACE(4,"buffer:%x %x %x %x ",buffer[i],buffer[i+1],buffer[i+2],buffer[i+3]);
+            //AUDIOPLAYERS_TRACE(4,"buffer:%x %x %x %x ",buffer[i],buffer[i+1],buffer[i+2],buffer[i+3]);
             data1 = (uint16_t)(buffer[i+1]&0x07);
             data2 = (uint16_t)buffer[i+2];
             frame_len = ((data1<< 6 &0xFFFF) | (data2 >> 2 & 0xFFFF));
-            //TRACE("#frame len:%d",frame_len);
+            //AUDIOPLAYERS_TRACE(0,"#frame len:%d",frame_len);
             // frame_num = get_ldac_frame_num(frame_len);
             // if (!frame_num)
             // {
-            //     TRACE(1,"ERROR LDAC FRAME !!! frame_num:%d", frame_num);
-            //     DUMP8("%02x ", buffer, 4);
+            //     AUDIOPLAYERS_TRACE(1,"ERROR LDAC FRAME !!! frame_num:%d", frame_num);
+            //     AUDIOPLAYERS_DUMP8("%02x ", buffer, 4);
             //     return A2DP_DECODER_DECODE_ERROR;
             // }
             //for ldac head
             frame_len_with_head =frame_len+4;
-            //TRACE(2,"frame len:%d num:%d %d",frame_len,frame_num,a2dp_audio_list_length(list));
-            //TRACE("i %d buffer bytes:%d",i,buffer_bytes);
+            //AUDIOPLAYERS_TRACE(2,"frame len:%d num:%d %d",frame_len,frame_num,a2dp_audio_list_length(list));
+            //AUDIOPLAYERS_TRACE(0,"i %d buffer bytes:%d",i,buffer_bytes);
             check_header_status=check_ldac_header(buffer+i,frame_len_with_head);
             if(!check_header_status)
             {
@@ -970,14 +972,14 @@ int a2dp_audio_ldac_store_packet(btif_media_header_t * header, uint8_t *buffer, 
                 ldac_decoder_frame_p->buffer_len=4;
                 ldac_decoder_frame_p->frame_samples=0;
                 memcpy(ldac_decoder_frame_p->buffer,buffer+i,4);
-                //TRACE(5,"seq:%d len:%d i:%d buffer bytes:%d data:%x",header->sequenceNumber, frame_len,i,buffer_bytes,ldac_decoder_frame_p->buffer[0]);
-                //TRACE(5,"store seq:%d %d %d",header->sequenceNumber,ldac_decoder_frame_p->curSubSequenceNumber,ldac_decoder_frame_p->totalSubSequenceNumber);
+                //AUDIOPLAYERS_TRACE(5,"seq:%d len:%d i:%d buffer bytes:%d data:%x",header->sequenceNumber, frame_len,i,buffer_bytes,ldac_decoder_frame_p->buffer[0]);
+                //AUDIOPLAYERS_TRACE(5,"store seq:%d %d %d",header->sequenceNumber,ldac_decoder_frame_p->curSubSequenceNumber,ldac_decoder_frame_p->totalSubSequenceNumber);
                 a2dp_audio_list_append(list, ldac_decoder_frame_p);
             }
             else
             {
-                TRACE(1,"ERROR LDAC FRAME ret:%d",check_header_status);
-                DUMP8("%02x ",buffer+i, 6);
+                AUDIOPLAYERS_TRACE(1,"ERROR LDAC FRAME ret:%d",check_header_status);
+                AUDIOPLAYERS_DUMP8("%02x ",buffer+i, 6);
                 break;
             }
         }
@@ -989,22 +991,22 @@ int a2dp_audio_ldac_store_packet(btif_media_header_t * header, uint8_t *buffer, 
         {
 
 
-            //TRACE(4,"buffer:%x %x %x %x ",buffer[i],buffer[i+1],buffer[i+2],buffer[i+3]);
+            //AUDIOPLAYERS_TRACE(4,"buffer:%x %x %x %x ",buffer[i],buffer[i+1],buffer[i+2],buffer[i+3]);
             data1 = (uint16_t)(buffer[i+1]&0x07);
             data2 = (uint16_t)buffer[i+2];
             frame_len = ((data1<< 6 &0xFFFF) | (data2 >> 2 & 0xFFFF));
-            //TRACE("#frame len:%d",frame_len);
+            //AUDIOPLAYERS_TRACE(0,"#frame len:%d",frame_len);
             // frame_num = get_ldac_frame_num(frame_len);
             // if (!frame_num)
             // {
-            //     TRACE(1,"ERROR LDAC FRAME !!! frame_num:%d", frame_num);
-            //     DUMP8("%02x ", buffer, 4);
+            //     AUDIOPLAYERS_TRACE(1,"ERROR LDAC FRAME !!! frame_num:%d", frame_num);
+            //     AUDIOPLAYERS_DUMP8("%02x ", buffer, 4);
             //     return A2DP_DECODER_DECODE_ERROR;
             // }
             //for ldac head
             frame_len_with_head =frame_len+4;
-            //TRACE(2,"frame len:%d num:%d %d",frame_len,frame_num,a2dp_audio_list_length(list));
-            //TRACE("i %d buffer bytes:%d",i,buffer_bytes);
+            //AUDIOPLAYERS_TRACE(2,"frame len:%d num:%d %d",frame_len,frame_num,a2dp_audio_list_length(list));
+            //AUDIOPLAYERS_TRACE(0,"i %d buffer bytes:%d",i,buffer_bytes);
             check_header_status=check_ldac_header(buffer+i,frame_len_with_head);
             if(!check_header_status)
             {
@@ -1017,14 +1019,14 @@ int a2dp_audio_ldac_store_packet(btif_media_header_t * header, uint8_t *buffer, 
                 ldac_decoder_frame_p->buffer_len=frame_len_with_head;
                 ldac_decoder_frame_p->frame_samples = LDAC_LIST_SAMPLES;
                 memcpy(ldac_decoder_frame_p->buffer,buffer+i,frame_len_with_head);
-                //TRACE(5,"seq:%d len:%d i:%d buffer bytes:%d data:%x",header->sequenceNumber, frame_len,i,buffer_bytes,ldac_decoder_frame_p->buffer[0]);
-                //TRACE(5,"store seq:%d %d %d",header->sequenceNumber,ldac_decoder_frame_p->curSubSequenceNumber,ldac_decoder_frame_p->totalSubSequenceNumber);
+                //AUDIOPLAYERS_TRACE(5,"seq:%d len:%d i:%d buffer bytes:%d data:%x",header->sequenceNumber, frame_len,i,buffer_bytes,ldac_decoder_frame_p->buffer[0]);
+                //AUDIOPLAYERS_TRACE(5,"store seq:%d %d %d",header->sequenceNumber,ldac_decoder_frame_p->curSubSequenceNumber,ldac_decoder_frame_p->totalSubSequenceNumber);
                 a2dp_audio_list_append(list, ldac_decoder_frame_p);
             }
             else
             {
-                TRACE(1,"ERROR LDAC FRAME ret:%d",check_header_status);
-                DUMP8("%02x ",buffer+i, 6);
+                AUDIOPLAYERS_TRACE(1,"ERROR LDAC FRAME ret:%d",check_header_status);
+                AUDIOPLAYERS_DUMP8("%02x ",buffer+i, 6);
                 break;
             }
             nRet = A2DP_DECODER_NO_ERROR;
@@ -1041,12 +1043,12 @@ int a2dp_audio_ldac_store_packet(btif_media_header_t * header, uint8_t *buffer, 
         do
         {
             ldac_decoder_frame_p = (a2dp_audio_ldac_decoder_frame_t *)a2dp_audio_list_back(list);
-            TRACE(3,"remov seq:%d %d %d",ldac_decoder_frame_p->sequenceNumber,ldac_decoder_frame_p->curSubSequenceNumber,ldac_decoder_frame_p->totalSubSequenceNumber);
+            AUDIOPLAYERS_TRACE(3,"remov seq:%d %d %d",ldac_decoder_frame_p->sequenceNumber,ldac_decoder_frame_p->curSubSequenceNumber,ldac_decoder_frame_p->totalSubSequenceNumber);
             a2dp_audio_list_remove(list, ldac_decoder_frame_p);
         }
         while(ldac_decoder_frame_p->curSubSequenceNumber!=0);
 #endif
-        TRACE(3,"%s list full current list_len step1:%d buff_len:%d", __func__, a2dp_audio_list_length(list), buffer_bytes);
+        AUDIOPLAYERS_TRACE(3,"%s list full current list_len step1:%d buff_len:%d", __func__, a2dp_audio_list_length(list), buffer_bytes);
         nRet = A2DP_DECODER_MTU_LIMTER_ERROR;
 
     }
@@ -1082,7 +1084,7 @@ int a2dp_audio_ldac_discards_packet(uint32_t packets)
         }
         nRet = A2DP_DECODER_NO_ERROR;
     }
-    TRACE(3,"%s packets:%d nRet:%d", __func__, packets, nRet);
+    AUDIOPLAYERS_TRACE(3,"%s packets:%d nRet:%d", __func__, packets, nRet);
     return nRet;
 
 }
@@ -1104,9 +1106,9 @@ static int a2dp_audio_ldac_decoder_init(void)
 
 #ifdef A2DP_LDAC_BCO
     LdacDecHandle = ldac_BCO_init_and_start(sample_count, 16, channel_mode);
-    TRACE(2, "a2dp_audio_init sample Rate 01 =%d, channel_mode = %d\n", sample_count, channel_mode);
+    AUDIOPLAYERS_TRACE(2, "a2dp_audio_init sample Rate 01 =%d, channel_mode = %d\n", sample_count, channel_mode);
     if (LdacDecHandle == (HANDLE_LDAC_BT)NULL){
-        TRACE(2, "Error: Can not Get LDAC Handle!\n");
+        AUDIOPLAYERS_TRACE(2, "Error: Can not Get LDAC Handle!\n");
         return 1;
     }
 //    a2dp_cache_status = APP_AUDIO_CACHE_CACHEING;
@@ -1118,23 +1120,23 @@ static int a2dp_audio_ldac_decoder_init(void)
             ldac_cc_mem_init();
             if (( LdacDecHandle= ldacBT_get_handle()) == (HANDLE_LDAC_BT)NULL)
             {
-                TRACE(0,"Error: Can not Get LDAC Handle!\n");
+                AUDIOPLAYERS_TRACE(0,"Error: Can not Get LDAC Handle!\n");
                 return 1;
             }
         }
 
-        TRACE(2,"a2dp_audio_ldac_decoder_init sample Rate=%d, channel_mode = %d\n", sample_count, channel_mode);
-        //TRACE(1,"sys freq calc : %d\n", hal_sys_timer_calc_cpu_freq(0));
-        TRACE(0,"ldac need init here!!!! \n");
+        AUDIOPLAYERS_TRACE(2,"a2dp_audio_ldac_decoder_init sample Rate=%d, channel_mode = %d\n", sample_count, channel_mode);
+        //AUDIOPLAYERS_TRACE(1,"sys freq calc : %d\n", hal_sys_timer_calc_cpu_freq(0));
+        AUDIOPLAYERS_TRACE(0,"ldac need init here!!!! \n");
         if ((LdacDecHandle = ldacBT_get_handle()) == (HANDLE_LDAC_BT)NULL)
         {
-            TRACE(0,"Error: Can not Get LDAC Handle!\n");
+            AUDIOPLAYERS_TRACE(0,"Error: Can not Get LDAC Handle!\n");
             return 1;
         }
         int result = ldacBT_init_handle_decode(LdacDecHandle,channel_mode,sample_count,0,0,0);
         if (result)
         {
-            TRACE(1,"[ERR] Initializing LDAC Handle for synthesis! Error code %s\n", get_error_code_string(ldacBT_get_error_code(LdacDecHandle)));
+            AUDIOPLAYERS_TRACE(1,"[ERR] Initializing LDAC Handle for synthesis! Error code %s\n", get_error_code_string(ldacBT_get_error_code(LdacDecHandle)));
             return 2;
         }
     }
@@ -1167,7 +1169,7 @@ static int a2dp_audio_ldac_list_checker(void)
     do
     {
 
-        //TRACE(1,"cnt:%d",cnt);
+        //AUDIOPLAYERS_TRACE(1,"cnt:%d",cnt);
 #ifdef A2DP_LDAC_BCO
         ldac_decoder_frame_p = (a2dp_audio_ldac_decoder_frame_t *)a2dp_audio_ldac_frame_malloc(4);
 #else
@@ -1192,7 +1194,7 @@ static int a2dp_audio_ldac_list_checker(void)
     }
     while(node);
 
-    TRACE(3,"%s cnt:%d list:%d", __func__, cnt, a2dp_audio_list_length(list));
+    AUDIOPLAYERS_TRACE(3,"%s cnt:%d list:%d", __func__, cnt, a2dp_audio_list_length(list));
 
 
     return 0;
@@ -1202,7 +1204,7 @@ static int a2dp_audio_ldac_list_checker(void)
 
 int a2dp_audio_ldac_init(A2DP_AUDIO_OUTPUT_CONFIG_T *config, void *context)
 {
-    TRACE(1,"%s", __func__);
+    AUDIOPLAYERS_TRACE(1,"%s", __func__);
     a2dp_audio_context_p = (A2DP_AUDIO_CONTEXT_T *)context;
     int sample_count = 0;
     uint32_t sample_rate = bta_get_curr_a2dp_sample_rate();
@@ -1288,12 +1290,12 @@ int  a2dp_audio_ldac_synchronize_packet(A2DP_AUDIO_SYNCFRAME_INFO_T *sync_info,u
     if (node)
     {
         ldac_decoder_frame_p = (a2dp_audio_ldac_decoder_frame_t *)a2dp_audio_list_node(node);
-        TRACE(4,"%s nRet:%d SEQ:%d timestamp:%d", __func__, nRet, ldac_decoder_frame_p->sequenceNumber, ldac_decoder_frame_p->timestamp);
+        AUDIOPLAYERS_TRACE(4,"%s nRet:%d SEQ:%d timestamp:%d", __func__, nRet, ldac_decoder_frame_p->sequenceNumber, ldac_decoder_frame_p->timestamp);
     }
     else
     {
-        //TRACE(2,"%s nRet:%d", __func__, nRet);
-        TRACE(5,"nRet:%d SEQ:%d timestamp:%d sync %d/%d", nRet, ldac_decoder_frame_p->sequenceNumber, ldac_decoder_frame_p->timestamp,sync_info->sequenceNumber,sync_info->timestamp);
+        //AUDIOPLAYERS_TRACE(2,"%s nRet:%d", __func__, nRet);
+        AUDIOPLAYERS_TRACE(5,"nRet:%d SEQ:%d timestamp:%d sync %d/%d", nRet, ldac_decoder_frame_p->sequenceNumber, ldac_decoder_frame_p->timestamp,sync_info->sequenceNumber,sync_info->timestamp);
     }
 
     return nRet;
@@ -1322,7 +1324,7 @@ int a2dp_audio_ldac_synchronize_dest_packet_mut(uint16_t packet_mut)
         while(a2dp_audio_list_length(list) > packet_mut);
     }
 
-    TRACE(2,"%s list:%d", __func__, a2dp_audio_list_length(list));
+    AUDIOPLAYERS_TRACE(2,"%s list:%d", __func__, a2dp_audio_list_length(list));
     return A2DP_DECODER_NO_ERROR;
 
 }
@@ -1361,7 +1363,7 @@ int a2dp_audio_ldac_convert_list_to_samples(uint32_t *samples)
     list_len = a2dp_audio_list_length(list);
     *samples = LDAC_LIST_SAMPLES*list_len;
 
-    TRACE(3, "%s list:%d samples:%d", __func__, list_len, *samples);
+    AUDIOPLAYERS_TRACE(3, "%s list:%d samples:%d", __func__, list_len, *samples);
 
     return A2DP_DECODER_NO_ERROR;
 }
@@ -1387,7 +1389,7 @@ int a2dp_audio_ldac_discards_samples(uint32_t samples)
             {
                 ldac_decoder_frame = (a2dp_audio_ldac_decoder_frame_t *)a2dp_audio_list_node(node);
 
-                TRACE(1,"discard seq:%d %d %d",ldac_decoder_frame->sequenceNumber,ldac_decoder_frame->curSubSequenceNumber,ldac_decoder_frame->totalSubSequenceNumber);
+                AUDIOPLAYERS_TRACE(1,"discard seq:%d %d %d",ldac_decoder_frame->sequenceNumber,ldac_decoder_frame->curSubSequenceNumber,ldac_decoder_frame->totalSubSequenceNumber);
                 a2dp_audio_list_remove(list, ldac_decoder_frame);
             }
         }

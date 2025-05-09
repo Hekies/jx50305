@@ -20,8 +20,6 @@
 #include "app_key.h"
 #include "hal_trace.h"
 
-#define APP_KEY_TRACE(s,...) //TRACE(s, ##__VA_ARGS__)
-
 #ifdef APP_KEY_ENABLE
 
 #define KEY_EVENT_CNT_LIMIT (3)
@@ -100,7 +98,7 @@ static int app_key_handle_process(APP_MESSAGE_BODY *msg_body)
     APP_KEY_GET_CODE(msg_body->message_id, key_status.code);
     APP_KEY_GET_EVENT(msg_body->message_id, key_status.event);
 
-    APP_KEY_TRACE(3,"%s code:%d event:%d",__func__,key_status.code, key_status.event);
+    KEY_TRACE(3,"%s code:%d event:%d",__func__,key_status.code, key_status.event);
 
     key_event_cnt--;
 
@@ -119,18 +117,18 @@ int app_key_handle_registration(const APP_KEY_HANDLE *key_handle)
 #endif
 
     APP_KEY_HANDLE *dest_key_handle = NULL;
-    APP_KEY_TRACE(1,"%s",__func__);
+    KEY_TRACE(1,"%s",__func__);
     dest_key_handle = app_key_handle_find(&(key_handle->key_status));
 
-    APP_KEY_TRACE(2,"%s dest handle:%p",__func__,dest_key_handle);
+    KEY_TRACE(2,"%s dest handle:%p",__func__,dest_key_handle);
     if (dest_key_handle == NULL){
         dest_key_handle = (APP_KEY_HANDLE *)osPoolCAlloc (app_key_handle_mempool);
-        APP_KEY_TRACE(2,"%s malloc:%p",__func__,dest_key_handle);
+        KEY_TRACE(2,"%s malloc:%p",__func__,dest_key_handle);
         list_append(app_key_conifg.key_list, dest_key_handle);
     }
     if (dest_key_handle == NULL)
         return -1;
-    APP_KEY_TRACE(5,"%s set handle:%p code:%d event:%d function:%p",__func__,dest_key_handle, key_handle->key_status.code, key_handle->key_status.event, key_handle->function);
+    KEY_TRACE(5,"%s set handle:%p code:%d event:%d function:%p",__func__,dest_key_handle, key_handle->key_status.code, key_handle->key_status.event, key_handle->function);
     dest_key_handle->key_status.code = key_handle->key_status.code;
     dest_key_handle->key_status.event = key_handle->key_status.event;
     dest_key_handle->string = key_handle->string;
@@ -155,7 +153,7 @@ int app_key_open(int checkPwrKey)
     return 0;
 #endif
 
-    APP_KEY_TRACE(2,"%s %p",__func__, app_key_conifg.key_list);
+    KEY_TRACE(2,"%s %p",__func__, app_key_conifg.key_list);
 
     if (app_key_conifg.key_list == NULL)
         app_key_conifg.key_list = list_new(app_key_handle_free, NULL, NULL);

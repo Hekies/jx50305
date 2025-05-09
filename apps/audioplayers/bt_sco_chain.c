@@ -118,7 +118,7 @@ static uint32_t tx_end_ticks = 0;
 static bool g_mcpp_enable = false;
 POSSIBLY_UNUSED int speech_enable_mcpp(bool en)
 {
-    TRACE(0, "%s, old:%d, new:%d", __func__, g_mcpp_enable, en);
+    AUDIOPLAYERS_TRACE(0, "%s, old:%d, new:%d", __func__, g_mcpp_enable, en);
     g_mcpp_enable = en;
     return 0;
 }
@@ -375,7 +375,7 @@ static bool dualmic_enable = true;
 
 void switch_dualmic_status(void)
 {
-    TRACE(3,"[%s] dualmic status: %d -> %d", __FUNCTION__, dualmic_enable, !dualmic_enable);
+    AUDIOPLAYERS_TRACE(3,"[%s] dualmic status: %d -> %d", __FUNCTION__, dualmic_enable, !dualmic_enable);
     dualmic_enable ^= true;
 }
 
@@ -405,7 +405,7 @@ void *speech_get_ext_buff(int size)
     }
 
     pBuff = speech_calloc(size, sizeof(uint8_t));
-    TRACE(2,"[%s] len:%d", __func__, size);
+    AUDIOPLAYERS_TRACE(2,"[%s] len:%d", __func__, size);
 
     return pBuff;
 }
@@ -418,7 +418,7 @@ int speech_store_config(const SpeechConfig *cfg)
     }
     else
     {
-        TRACE(1,"[%s] WARNING: Please phone call...", __func__);
+        AUDIOPLAYERS_TRACE(1,"[%s] WARNING: Please phone call...", __func__);
     }
 
     return 0;
@@ -443,7 +443,7 @@ static int echo_delay = HARDWARE_ECHO_DELAY;
 
 int _speech_tx_init_pre(int sample_rate, int frame_len)
 {
-    TRACE(3,"[%s] Start, sample_rate: %d, frame_len: %d", __func__, sample_rate, frame_len);
+    AUDIOPLAYERS_TRACE(3,"[%s] Start, sample_rate: %d, frame_len: %d", __func__, sample_rate, frame_len);
 
 #if defined(SPEECH_TX_DC_FILTER)
     int channel_num = SPEECH_CODEC_CAPTURE_CHANNEL_NUM;
@@ -516,6 +516,9 @@ int _speech_tx_init_pre(int sample_rate, int frame_len)
 #if defined(SPEECH_TX_2MIC_NS8)
     speech_tx_2mic_ns8_st = speech_2mic_ns8_create(sample_rate, frame_len, &speech_cfg->tx_2mic_ns8, default_allocator());
     echo_delay += speech_2mic_ns8_get_delay(speech_tx_2mic_ns8_st);
+#if defined(SPEECH_TX_2MIC_PREAF)
+    speech_2mic_ns8_set_af_state(speech_tx_2mic_ns8_st, speech_tx_2mic_preaf_st, speech_2mic_preaf_reset_coef);
+#endif
 #endif
 
 #if defined(SPEECH_TX_2MIC_NS4)
@@ -571,7 +574,7 @@ int _speech_tx_init_pre(int sample_rate, int frame_len)
     aec_out_buf = (short *)speech_calloc(frame_len, sizeof(short));
 #endif
 
-    TRACE(2, "[%s] echo delay is %d", __FUNCTION__, echo_delay);
+    AUDIOPLAYERS_TRACE(2, "[%s] echo delay is %d", __FUNCTION__, echo_delay);
 
 #if defined(SPEECH_TX_AEC)
     speech_tx_aec_st = speech_aec_create(sample_rate, frame_len, &speech_cfg->tx_aec);
@@ -661,7 +664,7 @@ int _speech_tx_init_pre(int sample_rate, int frame_len)
     speech_tx_post_gain_st = speech_gain_create(sample_rate, frame_len, &speech_cfg->tx_post_gain);
 #endif
 
-    TRACE(1,"[%s] End", __func__);
+    AUDIOPLAYERS_TRACE(1,"[%s] End", __func__);
 
     return 0;
 }
@@ -679,7 +682,7 @@ int speech_tx_init(int sample_rate, int ap_frame_len, int cp_frame_len)
 
 int speech_rx_init(int sample_rate, int frame_len)
 {
-    TRACE(3,"[%s] Start, sample_rate: %d, frame_len: %d", __func__, sample_rate, frame_len);
+    AUDIOPLAYERS_TRACE(3,"[%s] Start, sample_rate: %d, frame_len: %d", __func__, sample_rate, frame_len);
 
 #if defined (SPEECH_RX_NS)
     speech_rx_ns_st = speech_ns_create(sample_rate, frame_len, &speech_cfg->rx_ns);
@@ -746,7 +749,7 @@ int speech_rx_init(int sample_rate, int frame_len)
     speech_rx_post_gain_st = speech_gain_create(sample_rate, frame_len, &speech_cfg->rx_post_gain);
 #endif
 
-    TRACE(1,"[%s] End", __func__);
+    AUDIOPLAYERS_TRACE(1,"[%s] End", __func__);
 
     return 0;
 }
@@ -758,7 +761,7 @@ int speech_init2(int tx_sample_rate, int rx_sample_rate,
                      int sco_frame_len,
                      uint8_t *buf, int len)
 {
-    TRACE(1,"[%s] Start...", __func__);
+    AUDIOPLAYERS_TRACE(1,"[%s] Start...", __func__);
 
     //ASSERT(frame_ms == SPEECH_PROCESS_FRAME_MS, "[%s] frame_ms(%d) != SPEECH_PROCESS_FRAME_MS(%d)", __func__,
     //                                                                                                frame_ms,
@@ -891,12 +894,12 @@ int speech_init2(int tx_sample_rate, int rx_sample_rate,
         freq = min_system_freq;
 
         if (freq > (int)HAL_CMU_FREQ_104M) {
-            TRACE(2, "[%s] required mips %d(needed freq %d) is too large, keep 104M", __FUNCTION__, freq, needed_freq);
+            AUDIOPLAYERS_TRACE(2, "[%s] required mips %d(needed freq %d) is too large, keep 104M", __FUNCTION__, freq, needed_freq);
             freq = HAL_CMU_FREQ_104M;
         }
 
         app_sysfreq_req(APP_SYSFREQ_USER_BT_SCO, freq);
-        TRACE(2,"[%s]: app_sysfreq_req %d", __FUNCTION__, freq);
+        AUDIOPLAYERS_TRACE(2,"[%s]: app_sysfreq_req %d", __FUNCTION__, freq);
     }
 #endif
     //app_sysfreq_req(APP_SYSFREQ_USER_BT_SCO, APP_SYSFREQ_104M);
@@ -914,7 +917,7 @@ int speech_init2(int tx_sample_rate, int rx_sample_rate,
     audio_dump_init(speech_tx_frame_len, sizeof(short), 5);
 #endif
 
-    TRACE(1,"[%s] End", __func__);
+    AUDIOPLAYERS_TRACE(1,"[%s] End", __func__);
 
     return 0;
 }
@@ -936,7 +939,7 @@ int speech_init(int tx_sample_rate, int rx_sample_rate,
 
 int speech_tx_deinit(void)
 {
-    TRACE(1,"[%s] Start...", __func__);
+    AUDIOPLAYERS_TRACE(1,"[%s] Start...", __func__);
 
 #if defined(SPEECH_TX_POST_GAIN)
     speech_gain_destroy(speech_tx_post_gain_st);
@@ -1102,14 +1105,14 @@ int speech_tx_deinit(void)
     speech_dc_filter_destroy(speech_tx_dc_filter_st);
 #endif
 
-    TRACE(1,"[%s] End", __func__);
+    AUDIOPLAYERS_TRACE(1,"[%s] End", __func__);
 
     return 0;
 }
 
 int speech_rx_deinit(void)
 {
-    TRACE(1,"[%s] Start...", __func__);
+    AUDIOPLAYERS_TRACE(1,"[%s] Start...", __func__);
 
 #if defined(SPEECH_RX_POST_GAIN)
     speech_gain_destroy(speech_rx_post_gain_st);
@@ -1151,14 +1154,14 @@ int speech_rx_deinit(void)
     ns3_destroy(speech_rx_ns3_st);
 #endif
 
-    TRACE(1,"[%s] End", __func__);
+    AUDIOPLAYERS_TRACE(1,"[%s] End", __func__);
 
     return 0;
 }
 
 int speech_deinit(void)
 {
-    TRACE(1,"[%s] Start...", __func__);
+    AUDIOPLAYERS_TRACE(1,"[%s] Start...", __func__);
 
 #if defined(SCO_CP_ACCEL)
     sco_cp_deinit();
@@ -1199,10 +1202,10 @@ int speech_deinit(void)
 
     size_t total = 0, used = 0, max_used = 0;
     speech_memory_info(&total, &used, &max_used);
-    TRACE(3,"SPEECH MALLOC MEM: total - %d, used - %d, max_used - %d.", total, used, max_used);
+    AUDIOPLAYERS_TRACE(3,"SPEECH MALLOC MEM: total - %d, used - %d, max_used - %d.", total, used, max_used);
     ASSERT(used == 0, "[%s] used != 0", __func__);
 
-    TRACE(1,"[%s] End", __func__);
+    AUDIOPLAYERS_TRACE(1,"[%s] End", __func__);
 
     return 0;
 }
@@ -1419,7 +1422,7 @@ int speech_set_config(const SpeechConfig *cfg)
     ec2float_set_config(speech_tx_aec2float_st, &cfg->tx_aec2float, SPEECH_TX_AEC2FLOAT_CORE);
 #endif
 #if defined(SPEECH_TX_2MIC_NS)
-    TRACE(1,"[%s] WARNING: Can not support tuning SPEECH_TX_2MIC_NS", __func__);
+    AUDIOPLAYERS_TRACE(1,"[%s] WARNING: Can not support tuning SPEECH_TX_2MIC_NS", __func__);
 #endif
 #if defined(SPEECH_TX_2MIC_NS2)
     speech_2mic_ns2_set_config(speech_tx_2mic_ns2_st, &cfg->tx_2mic_ns2);
@@ -1538,7 +1541,7 @@ void _speech_tx_process_pre(short *pcm_buf, short *ref_buf, int *_pcm_len, sco_s
     tx_start_ticks = hal_fast_sys_timer_get();
 #endif
 
-    // TRACE(2,"[%s] pcm_len = %d", __func__, pcm_len);
+    // AUDIOPLAYERS_TRACE(2,"[%s] pcm_len = %d", __func__, pcm_len);
 
 #ifdef AUDIO_DEBUG
     if (speech_tuning_get_status())
@@ -1700,10 +1703,6 @@ void _speech_tx_process_pre(short *pcm_buf, short *ref_buf, int *_pcm_len, sco_s
     speech_2mic_preaf_process(speech_tx_2mic_preaf_st, pcm_buf, ref_buf, pcm_len, af_out_buf);
 #endif
 
-#if defined(SPEECH_TX_3MIC_NS)
-    speech_3mic_ns_preprocess(speech_tx_3mic_ns_st, pcm_buf, ref_buf, pcm_len, af_out_buf);
-#endif
-
     SCO_CP_ACCEL_ALGO_START();
 
 #if defined(SPEECH_TX_2MIC_NS)
@@ -1764,25 +1763,23 @@ void _speech_tx_process_pre(short *pcm_buf, short *ref_buf, int *_pcm_len, sco_s
 #ifndef SCO_CP_ACCEL
     int16_t *fb_buf = af_out_buf;
 #endif
-    if(AEC_OUT_BUF_CHAN_NUM == 2) {
-        speech_2mic_ns8_process(speech_tx_2mic_ns8_st, pcm_buf, ref_buf, pcm_len, fb_buf);
-        speech_copy_int16(pcm_buf, fb_buf, pcm_len / 2);
-    } else {
-        speech_2mic_ns8_process(speech_tx_2mic_ns8_st, pcm_buf, ref_buf, pcm_len, pcm_buf);
-    }
+#if defined(SPEECH_TX_2MIC_PREAF)
+    speech_2mic_ns8_process(speech_tx_2mic_ns8_st, pcm_buf, ref_buf, pcm_len, fb_buf);
+    speech_copy_int16(pcm_buf, fb_buf, pcm_len / 2);
+#else
+    speech_2mic_ns8_process(speech_tx_2mic_ns8_st, pcm_buf, ref_buf, pcm_len, pcm_buf);
+#endif
     pcm_len >>= 1;
 #endif
 
 #if defined(SPEECH_TX_3MIC_NS)
-#ifndef SCO_CP_ACCEL
-    int16_t *fb_buf = af_out_buf;
-#endif
     uint8_t curr_mode = get_config_index_for_anc_mode(app_anc_get_curr_mode());
     if (curr_mode != last_anc_mode) {
-        TRACE(0, "[%s] mode: %d -> %d", __FUNCTION__, last_anc_mode, curr_mode);
+        AUDIOPLAYERS_TRACE(0, "[%s] mode: %d -> %d", __FUNCTION__, last_anc_mode, curr_mode);
         speech_3mic_ns_reset_config_with_mode(speech_tx_3mic_ns_st,&speech_cfg->tx_3mic_ns[curr_mode]);
         last_anc_mode = curr_mode;
     }
+    speech_copy_int16(pcm_buf, fb_buf, pcm_len);
     speech_3mic_ns_process(speech_tx_3mic_ns_st, pcm_buf, ref_buf, pcm_len, fb_buf);
     // Channel num: three-->one
     pcm_len = pcm_len / 3;
@@ -1850,7 +1847,7 @@ void _speech_tx_process_pre(short *pcm_buf, short *ref_buf, int *_pcm_len, sco_s
 #endif
 #endif
 
-    //TRACE("[%s] ap vad: %d", __FUNCTION__, status->vad);
+    //AUDIOPLAYERS_TRACE(0,"[%s] ap vad: %d", __FUNCTION__, status->vad);
 
 #if defined(SPEECH_TX_AEC2FLOAT)
 #if defined(SPEECH_TX_2MIC_NS2) || defined(SPEECH_TX_2MIC_NS4)
@@ -1873,7 +1870,7 @@ void _speech_tx_process_pre(short *pcm_buf, short *ref_buf, int *_pcm_len, sco_s
 // uint32_t start_timer =  FAST_TICKS_TO_US(hal_fast_sys_timer_get());
     rnnoise_process_frame(speech_tx_nn_ns2_st,pcm_buf);
 // uint32_t stop_timer = FAST_TICKS_TO_US(hal_fast_sys_timer_get());
-// TRACE(2,"timer = %d",(stop_timer-start_timer));
+// AUDIOPLAYERS_TRACE(2,"timer = %d",(stop_timer-start_timer));
 #endif
 
 
@@ -1973,14 +1970,14 @@ void _speech_tx_process_pre(short *pcm_buf, short *ref_buf, int *_pcm_len, sco_s
 
 #if defined(BT_SCO_CHAIN_PROFILE)
     tx_end_ticks = hal_fast_sys_timer_get();
-    TRACE(2,"[%s] takes %d us", __FUNCTION__,
+    AUDIOPLAYERS_TRACE(2,"[%s] takes %d us", __FUNCTION__,
           FAST_TICKS_TO_US(tx_end_ticks - tx_start_ticks));
 #endif
 }
 
 static POSSIBLY_UNUSED NOINLINE void test_cp_crash(void)
 {
-    TRACE(1, "%s", __FUNCTION__);
+    AUDIOPLAYERS_TRACE(1, "%s", __FUNCTION__);
 }
 
 #if defined(SCO_CP_ACCEL)
@@ -1988,10 +1985,10 @@ CP_TEXT_SRAM_LOC
 int sco_cp_algo(short *pcm_buf, short *ref_buf, short *fb_buf, int *_pcm_len, sco_status_t *status)
 {
 #if defined(SCO_TRACE_CP_ACCEL)
-    TRACE(1,"[%s] ...", __func__);
+    AUDIOPLAYERS_TRACE(1,"[%s] ...", __func__);
 #endif
 
-    //TRACE("[%s] cp vad = %d", __FUNCTION__, status->vad);
+    //AUDIOPLAYERS_TRACE(0,"[%s] cp vad = %d", __FUNCTION__, status->vad);
 
     // test_cp_crash();
 
@@ -2156,7 +2153,7 @@ int32_t _speech_rx_process_(void *pcm_buf, int32_t *_pcm_len)
 
 #if defined(BT_SCO_CHAIN_PROFILE)
     uint32_t end_ticks = hal_fast_sys_timer_get();
-    TRACE(2,"[%s] takes %d us", __FUNCTION__,
+    AUDIOPLAYERS_TRACE(2,"[%s] takes %d us", __FUNCTION__,
         FAST_TICKS_TO_US(end_ticks - start_ticks));
 #endif
 
@@ -2197,7 +2194,7 @@ int speech_rx_process(void *pcm_buf, int *pcm_len)
 int speech_tx_process_audio_dump(void *pcm_buf, int *_pcm_len, int channel_num)
 {
 #if defined(BT_SCO_CHAIN_AUDIO_DUMP)
-	//TRACE(1,"[%s] ...channel_num: %d", __func__, channel_num);
+	//AUDIOPLAYERS_TRACE(1,"[%s] ...channel_num: %d", __func__, channel_num);
 	// int pcm_len = *_pcm_len;
 
 	// for(int i = 0; i < channel_num; i++) {

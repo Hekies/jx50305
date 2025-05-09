@@ -22,7 +22,7 @@
 #include "app_tws_ibrt.h"
 #include "app_tws_ibrt_cmd_handler.h"
 #include "app_ibrt_customif_cmd.h"
-#include "app_tws_ctrl_thread.h"
+#include "bts_core_if.h"
 #endif
 
 int32_t app_anc_sync_init(void)
@@ -87,13 +87,13 @@ int32_t app_anc_tws_sync_change(uint8_t *buf, uint32_t len)
     app_anc_sync_t sync_type = *((uint32_t *)buf);
     buf += sizeof(uint32_t);
 
-    TRACE(0, "[%s] sync_type: %d, len: %d", __func__, sync_type, len);
+    ANC_TRACE(0, "[%s] sync_type: %d, len: %d", __func__, sync_type, len);
 
     switch (sync_type) {
         case APP_ANC_SYNC_MODE: {
             uint32_t mode = *((uint32_t *)buf);
 
-            TRACE(0, "[%s] sync mode: %d", __func__, mode);
+            ANC_TRACE(0, "[%s] sync mode: %d", __func__, mode);
             app_anc_switch_locally(mode);
             break;
         }

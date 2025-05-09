@@ -11,10 +11,14 @@ ccflags-y := \
 	-Iplatform/hal \
 	-Iplatform/drivers/ana \
 	-Iutils/heap \
-	-Iutils/crc32 \
-	-Iservices/norflash_api \
+	-Iutils/crc \
+	-Iservices/norflash_api
+
+ifeq ($(SPEECH_TX_THIRDPARTY_SNDP), 1)
+ccflags-y += \
 	-Iapps/soundplus \
 	-Isoundplus/SVE2062L1_M_3.2.0
+endif
 
 ifeq ($(BT_ADDR_PRINT_CONFIG),1)
 CFLAGS_factory_section.o += -DBT_ADDR_OUTPUT_PRINT_NUM=2

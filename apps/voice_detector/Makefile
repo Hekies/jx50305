@@ -13,7 +13,7 @@ subdir-ccflags-y += \
 	-Ithirdparty/cyberon_lib/include \
 	-Ithirdparty/cyberon_lib/src \
 	-Iutils/hwtimer_list \
-	-Iservices/multimedia/speech/inc
+	-Imultimedia/inc/speech/inc
 
 ifeq ($(VD_TEST),1)
 #obj-y := voice_detector.o

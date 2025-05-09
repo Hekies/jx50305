@@ -22,8 +22,6 @@ extern "C" {
 
 void bap_global_init(void);
 void bap_set_security_requirements(uint16_t connhdl);
-bt_status_t bap_start_connection(bt_addr_type_t own_addr_type);
-bt_status_t bap_start_direct_connection(bt_addr_type_t own_addr_type, bt_addr_type_t peer_type, const bt_bdaddr_t *peer_addr);
 
 /**
  * BAP CIS and BIS
@@ -75,6 +73,30 @@ enum bap_direction
     BAP_DIRECTION_SRC,
 
     BAP_DIRECTION_MAX,
+};
+
+enum bap_phy_rates_bf
+{
+    // Coded PHY S=2
+    BAP_PHY_RATES_BIT_CODED_S2 = 0x01,
+    // Coded PHY S=8
+    BAP_PHY_RATES_BIT_CODED_S8 = 0x02,
+    // Coded PHY Rates bit mask
+    BAP_PHY_RATES_BIT_CODED_MASK = 0x03,
+    // LE HDT PHY HDT2
+    BAP_PHY_RATES_BIT_LE_HDT_2 = 0x01,
+    // LE HDT PHY HDT3
+    BAP_PHY_RATES_BIT_LE_HDT_3 = 0x02,
+    // LE HDT PHY HDT4
+    BAP_PHY_RATES_BIT_LE_HDT_4 = 0x04,
+    // LE HDT PHY HDT5
+    BAP_PHY_RATES_BIT_LE_HDT_5 = 0x08,
+    // LE HDT PHY HDT7.5
+    BAP_PHY_RATES_BIT_LE_HDT_7_5 = 0x10,
+    // LE HDT PHY Rates bit mask
+    BAP_PHY_RATES_BIT_LE_HDT_MASK = 0x1F,
+
+    BAP_PHY_RATES_BIT_ALL_MASK = 0x1F,
 };
 
 #define ASCS_GENERAL_ANNOUNCEMENT 0x00
@@ -141,8 +163,8 @@ typedef struct {
     uint8_t bn_p2c; // 0x00 no ISO data from P to C, 0x01 to 0x0F BN for P to C transmission
     uint8_t ft_c2p; // 0x01 to 0xFF, flush timeout in multiples of ISO_Interval for each payload sent from C to P
     uint8_t ft_p2c; // 0x01 to 0xFF, flush timeout in multiples of ISO_Interval for each payload sent from P to C
-    uint16_t max_pdu_c2p; // 0x00 to 0xFB, max octets of the pdu payload from C LL to P LL
-    uint16_t max_pdu_p2c; // 0x00 to 0xFB, max octets of the pdu payload from P LL to C LL
+    uint16_t max_pdu_c2p; // 0x00 to 0xFB, max octets of the pdu payload from C LL to P LL, HDT max up to 0x1FEF
+    uint16_t max_pdu_p2c; // 0x00 to 0xFB, max octets of the pdu payload from P LL to C LL, HDT max up to 0x1FEF
     uint16_t iso_interval_1_25ms; // 0x04 to 0x0C80, per 1.25ms, 5ms to 4s, CIS anchor points interval
     /// Below are Core Spec 6.0 present parameters, other version may be invalid data
     uint32_t sub_interval_us; // 0:NSE=1. Time between the start of consecutive subevents in a CIS event Range: 0x000190 to ISO_Interval×1250 – 1
@@ -151,6 +173,11 @@ typedef struct {
     uint32_t sdu_interval_us_c2p; // Time between the start of consecutive SDUs sent by the Central. Range: 0x0000FF to 0x0FFFFF
     uint32_t sdu_interval_us_p2c; // Time between the start of consecutive SDUs sent by the Peripheral. Range: 0x0000FF to 0x0FFFFF
     uint8_t framing; // 0x00:Unframed PDUs, 0x01:Framed PDUs (Segmentable mode), Core Spec 6.0: 0x02 framed (Unsegmented mode)
+    /// Below are HDT present parameters, other version may be invalid data
+    uint8_t rates_bf_c2p; // Multiple rates, specifies the set of contiguous rates, bit 0 - S=2/HDT2, 1 - S=8/HDT3, 2 - HDT4, 3 - HDT 6, 4 - HDT 7.5
+    uint8_t rates_bf_p2c; // Multiple rates, specifies the set of contiguous rates, bit 0 - S=2/HDT2, 1 - S=8/HDT3, 2 - HDT4, 3 - HDT 6, 4 - HDT 7.5
+    uint8_t encryption_enabled; // Encryption is enabled or disabled on the CIS
+    uint8_t mic_length; // MIC length, 0x00 - 32bits, 0x01 - 64bits, 0x02 - 128bits
 } bap_cis_timing_t;
 
 typedef struct {
@@ -160,7 +187,7 @@ typedef struct {
     uint8_t bn; // 0x01 to 0x07, the number of new payloads in each BIS event
     uint8_t pto; // 0x00 to 0x0F, offset used for pre-transmissions
     uint8_t irc; // 0x01 to 0x0F, num of times a payload is transmitted in a BIS event
-    uint16_t max_pdu_size; // 0x01 to 0xFB, max octets of the PDU payload
+    uint16_t max_pdu_size; // 0x01 to 0xFB, max octets of the PDU payload, HDT max up to 0x1FEF
     uint16_t iso_interval_1_25ms; // 0x04 to 0x0C80, per 1.25ms, 5ms to 4s, BIG anchor points interval
 } bap_bis_timing_t;
 
@@ -267,16 +294,6 @@ typedef struct bap_iso_stream_t {
 } bap_iso_stream_t;
 
 typedef struct {
-    bap_iso_stream_t stream;
-    bap_cis_timing_t timing;
-    uint8_t cis_accept_timer;
-} bap_cis_t;
-
-typedef struct {
-    bap_iso_stream_t stream;
-} bap_bis_t;
-
-typedef struct {
     uint32_t sdu_interval_c2p_us; // 0xFF to 0x0F_FFFF, SDU interval from the C Host for all CISes in CIG
     uint32_t sdu_interval_p2c_us; // 0xFF to 0x0F_FFFF, SDU interval from the P host for all CISes in CIG
     uint8_t worst_case_sca; // worst case sleep clock accuracy of all the Peripherals that will participate in the CIG
@@ -302,6 +319,8 @@ typedef struct {
     uint8_t test_bn_c2p; // 0x00 no ISO data from C to P, 0x01 to 0x0F BN for C to P transmission
     uint8_t test_bn_p2c; // 0x00 no ISO data from P to C, 0x01 to 0x0F BN for P to C transmission
     uint8_t cis_id; // only valid when update cis configure
+    uint8_t rates_bf_c2p; // bit 0 - S=2/HDT2, 1 - S=8/HDT3, 2 - HDT4, 3 - HDT 6, 4 - HDT 7.5
+    uint8_t rates_bf_p2c; // bit 0 - S=2/HDT2, 1 - S=8/HDT3, 2 - HDT4, 3 - HDT 6, 4 - HDT 7.5
 } bap_cis_param_t;
 
 uint8_t bap_set_cig_parameters(bap_event_callback_t cb, const bap_cig_param_t *cig, const bap_cis_param_t *cis, uint8_t cis_count, bool use_test_cmd);
@@ -314,11 +333,10 @@ bt_status_t bap_register_cis_callback(uint16_t connhdl, bap_event_callback_t cb)
 bt_status_t bap_accept_cis_request(uint16_t cis_handle, bool accept);
 bt_status_t bap_disconnect_cis(uint16_t cis_handle);
 bt_status_t bap_disconnect_associated_cis(uint16_t connhdl);
-bap_cis_t *bap_get_cis_item(uint16_t cis_handle);
 
 typedef struct {
     uint8_t bis_count; // 0x01 to 0x1F
-    uint8_t phy_bits; // bit 0: transmitter phy is LE 1M, bit 1: LE 2M, bit 2: LE Coded, Host shall set at least one bit
+    uint8_t phy_bits; // bit 0: transmitter phy is LE 1M, bit 1: LE 2M, bit 2: LE Coded, bit 4: LE HDT, Host shall set at least one bit
     uint16_t max_sdu_size; // 0x01 to 0x0FFFF, max octets of an SDU
     uint32_t sdu_interval_us; // 0xFF to 0x0F_FFFF, the interval in us of periodic SDUs
     uint8_t packing; // 0x00 sequential, 0x01 interleaved, just recommendation
@@ -333,6 +351,8 @@ typedef struct {
     uint8_t test_bn; // 0x01 to 0x07, number of new payloads in each interval for each BIS
     uint8_t test_irc; // 0x01 to 0x0F, number of times the scheduled payloads are transmitted in a given event
     uint8_t test_pto; // 0x00 to 0x0F, offset used for pre-transmissions
+    uint8_t rates_bf; // bit 0 - S=2/HDT2, 1 - S=8/HDT3, 2 - HDT4, 3 - HDT 6, 4 - HDT 7.5
+    uint8_t mic_length; // 0x00 - 32bits, 0x01 - 64bits, 0x02 - 128bits
 } bap_big_param_t;
 
 typedef struct {
@@ -350,7 +370,6 @@ bt_status_t bap_create_big_sync(bap_event_callback_t cb, uint16_t sync_handle, c
 bt_status_t bap_terminate_big_sync(uint8_t big_id);
 bt_status_t bap_terminate_big_sync_by_sync_hdl(uint16_t sync_handle);
 bt_status_t bap_set_big_sec_level(uint8_t big_id, gap_big_sec_level_t sec_level);
-bap_bis_t *bap_get_bis_item(uint16_t bis_handle);
 
 typedef struct bap_big_info
 {
@@ -393,49 +412,6 @@ bt_status_t bap_setup_iso_rx_data_path(uint16_t iso_handle, const bap_iso_param_
 bt_status_t bap_remove_iso_data_path(uint16_t iso_handle);
 bt_status_t bap_remove_iso_rx_data_path(uint16_t iso_handle);
 bt_status_t bap_remove_iso_tx_data_path(uint16_t iso_handle);
-
-typedef struct bap_cis_node_t
-{
-    struct bap_cis_node_t *next;
-    bap_cis_t cis;
-} bap_cis_node_t;
-
-typedef struct
-{
-    bap_cis_node_t *next;
-} bap_cis_list_t;
-
-typedef struct
-{
-    uint8_t cig_id; // 0x00 to 0xEF
-    uint8_t cig_op_id;
-    uint8_t cig_op_cis_count;
-    uint16_t connhdl; // acl_handle only valid when peripheral, otherwise 0xFFFF
-    bap_event_callback_t bap_callback;
-    bap_cis_list_t cis_list;
-    bap_cig_param_t cig_param;
-    uint8_t cig_op_id_list[BAP_MAX_CIS_PER_CIG];
-} bap_cig_t;
-
-typedef struct
-{
-    bap_cig_t *cig;
-} bap_cig_item_t;
-
-typedef struct bap_big_node_t bap_big_node_t;
-
-typedef struct
-{
-    bap_big_node_t *next;
-} bap_big_list_t;
-
-typedef struct
-{
-    bap_cig_item_t cig[BAP_TOTAL_CIG_COUNT];
-    bap_big_list_t big_list;
-    uint8_t big_count;
-    uint8_t adv_handle;
-} bap_global_t;
 
 #ifdef __cplusplus
 }

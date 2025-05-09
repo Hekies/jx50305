@@ -32,8 +32,7 @@ struct btif_spp_global_t {
     bool spp_is_initialized;
     uint8_t bt_spp_server_listen_used_instance_cnt;
     bt_spp_callback_t bt_spp_server_listen_callbacks[BT_SPP_MAX_SERVER_LISTEN_INSTANCES];
-    struct btif_spp_list_t sink_device[BTIF_SPP_MAX_DEVICE_NUM];
-    struct btif_spp_list_t source_device[BTIF_SPP_MAX_DEVICE_NUM];
+    struct btif_spp_list_t devices[BTIF_SPP_MAX_DEVICE_NUM];
     struct btif_spp_list_t tws_device;
 };
 

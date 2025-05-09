@@ -45,6 +45,7 @@ extern "C" {
 #define BTIF_BT_DEFAULT_INQ_SCAN_WINDOW     0x12
 #define BTIF_BT_DEFAULT_INQ_SCAN_INTERVAL   0x800
 #define BTIF_BT_DEFAULT_PAGE_TIMEOUT_IN_MS  5000
+#define BTIF_BT_DEFAULT_ACCESSMODE_TIMEOUT_MS  10000
 
 #define BTIF_HF_CUSTOM_FEATURE_BATTERY_REPORT    (0x03 << 0)
 #define BTIF_HF_CUSTOM_FEATURE_DOCK              (0x01 << 2)
@@ -53,14 +54,12 @@ extern "C" {
 #define BTIF_HF_CUSTOM_FEATURE_SUPPORT \
     (BTIF_HF_CUSTOM_FEATURE_BATTERY_REPORT | BTIF_HF_CUSTOM_FEATURE_SIRI_REPORT)
 
-#define  __BTIF_EARPHONE__
-
 /* for debug usage */
 #if !defined(DEBUG)
-#define DEBUG 0
+#define BTHOST_DEBUG 0
 #endif
 
-#if DEBUG == 1
+#if BTHOST_DEBUG == 1
 #define DBG_DEBUG_PRINT_ENABLE                  1
 #define DBG_COBUF_NEED_STATISTIC                1
 #else
@@ -140,30 +139,26 @@ extern "C" {
 #endif
 
 #ifdef CFG_APP_AHP_SERVER
-#define BLE_AHP_SERVER_SUPPORT   (1)
+#define BLE_SHP_SERVER_SUPPORT   (1)
 #else
-#define BLE_AHP_SERVER_SUPPORT   (0)
+#define BLE_SHP_SERVER_SUPPORT   (0)
 #endif
 
 #ifdef CFG_APP_AHP_CLIENT
-#define BLE_AHP_CLIENT_SUPPORT   (1)
+#define BLE_SHP_CLIENT_SUPPORT   (1)
 #else
-#define BLE_AHP_CLIENT_SUPPORT   (0)
+#define BLE_SHP_CLIENT_SUPPORT   (0)
 #endif
 
-#if defined(EP_1306_SMALL_CODE) && (!BLE_AUDIO_ENABLED)
+#if defined(EP_1306_SMALL_CODE) && (!BLE_AUDIO_ENABLED) && (!BLE_ISO_ENABLED)
 #undef BLE_GAP_CENTRAL_ROLE
 #undef BLE_GATT_CLIENT_SUPPORT
 #undef BLE_PA_SUPPORT
 #undef BT_LOG_SIMPLIFY
-#undef BT_REDUCE_CALLBACK_FUNC
 #define BLE_GAP_CENTRAL_ROLE 0
 #define BLE_GATT_CLIENT_SUPPORT 0
 #define BLE_PA_SUPPORT 0
 #define BT_LOG_SIMPLIFY
-#ifndef BTH_IN_ROM
-#define BT_REDUCE_CALLBACK_FUNC
-#endif
 #endif
 
 #ifdef BT_OBEX_SUPPORT
@@ -266,7 +261,7 @@ extern "C" {
 
 #define HFP_HF_SDP_FEAT_MASK    0x001f
 #define HFP_HF_SDP_FEAT_WBS     0x0020
-#if 0//defined(HFP_SUPPORT_LC3_SWB)
+#if defined(HFP_SUPPORT_LC3_SWB)
 #define HFP_HF_SDP_FEAT_LC3_SWB 0x0100
 #endif
 
@@ -285,11 +280,10 @@ extern "C" {
 
 #define HFP_AG_SDP_FEAT_MASK    0x001f
 #define HFP_AG_SDP_FEAT_WBS     0x0020
-#if 0//defined(HFP_SUPPORT_LC3_SWB)
+#if defined(HFP_SUPPORT_LC3_SWB)
 #define HFP_AG_SDP_FEAT_LC3_SWB 0x0100
 #endif
 
-#if defined(HFP_1_9_ENABLE)
 #define HFP_HF_FEATURES ( \
                 HFP_HF_FEAT_CLI   | \
                 HFP_HF_FEAT_RVC   | \
@@ -301,7 +295,8 @@ extern "C" {
                 HFP_HF_FEAT_VR    | \
                 HFP_HF_FEAT_ESCO_S4_T2 \
                 )
-#if 0//defined(HFP_SUPPORT_LC3_SWB)
+#if defined(HFP_1_9_ENABLE)
+#if defined(HFP_SUPPORT_LC3_SWB)
 #define HFP_HF_SDP_FEATURES ((HFP_HF_FEATURES & HFP_HF_SDP_FEAT_MASK) | HFP_HF_SDP_FEAT_WBS | HFP_HF_SDP_FEAT_LC3_SWB)
 #else
 #define HFP_HF_SDP_FEATURES ((HFP_HF_FEATURES & HFP_HF_SDP_FEAT_MASK) | HFP_HF_SDP_FEAT_WBS)
@@ -315,23 +310,17 @@ extern "C" {
                 HFP_AG_FEAT_CODEC    | \
                 HFP_AG_FEAT_ESCO_S4_T2 \
                 )
-#if 0//defined(HFP_SUPPORT_LC3_SWB)
+#if defined(HFP_SUPPORT_LC3_SWB)
 #define HFP_AG_SDP_FEATURES ((HFP_AG_FEATURES & HFP_AG_SDP_FEAT_MASK) | HFP_AG_SDP_FEAT_WBS | HFP_AG_SDP_FEAT_LC3_SWB)
 #else
 #define HFP_AG_SDP_FEATURES ((HFP_AG_FEATURES & HFP_AG_SDP_FEAT_MASK) | HFP_AG_SDP_FEAT_WBS)
 #endif
 #else
-#define HFP_HF_FEATURES ( \
-                HFP_HF_FEAT_CLI   | \
-                HFP_HF_FEAT_RVC   | \
-                HFP_HF_FEAT_ECS   | \
-                HFP_HF_FEAT_ECC     \
-                )
 #define HFP_HF_SDP_FEATURES (HFP_HF_FEATURES & HFP_HF_SDP_FEAT_MASK)
 
 #define HFP_AG_FEATURES ( \
                 HFP_AG_FEAT_REJ_CALL | \
-                HFP_AG_FEAT_ECS      | \
+                HFP_AG_FEAT_ECS        \
                 )
 #define HFP_AG_SDP_FEATURES ((HFP_AG_FEATURES & HFP_AG_SDP_FEAT_MASK) | HFP_AG_SDP_FEAT_WBS)
 #endif
@@ -623,7 +612,7 @@ extern "C" {
    (min 60s, max 300s) */
 #define L2CAP_CFG_ERTX 300
 
-#if !defined(BLE_ONLY_ENABLED)
+#if !defined(BLE_ONLY_ENABLED) && !defined(BT_SERVICE_ENABLE)
 #define  __BTIF_BT_RECONNECT__
 #endif
 

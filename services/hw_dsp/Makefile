@@ -22,10 +22,10 @@ obj-y := $(obj_c:.c=.o) $(obj_s:.S=.o) $(obj_cpp:.cpp=.o)
 
 ccflags-y := \
     -Iservices/hw_dsp/inc \
-	-Iservices/multimedia/audio/process/psap/include \
+	-Imultimedia/inc/audio/process/psap/include \
 	-Iservices/nv_section/aud_section \
 	-Iservices/nv_section/include \
-	-Iservices/multimedia/audio/process/filters/include
+	-Imultimedia/inc/audio/process/filters/include
 
 ifeq ($(AUDIO_HW_LIMITER),1)
 ccflags-y += -D__AUDIO_HW_LIMITER__

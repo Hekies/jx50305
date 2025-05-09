@@ -25,7 +25,6 @@
 extern "C" {
 #endif
 
-#define TRACE_A2DP_ENCODER_I(...) TRACE(0, __VA_ARGS__)
 #define ASSERT_A2DP_ENCODER(cond,...) ASSERT(cond, __VA_ARGS__)
 
 #ifdef __cplusplus

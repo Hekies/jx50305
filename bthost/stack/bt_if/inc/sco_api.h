@@ -38,7 +38,7 @@ typedef struct
     // Callback during SCO connection establishment fail
     void (*connect_fail)(uint8_t device_id, const uint8_t *remote, uint8_t status);
     // Callback during SCO disconnection
-    void (*disconnected)(uint8_t device_id, const uint8_t *remote, uint16_t conn_hdl);
+    void (*disconnected)(uint8_t device_id, const uint8_t *remote, uint16_t conn_hdl, uint8_t reason);
     // Callback when receiving SCO data from the peer device
     void (*data_rx)(uint8_t dev_id, uint16_t sco_hdl, uint8_t flag, const uint8_t* data, uint16_t data_len);
 } btif_sco_user_callbak_t;
@@ -77,6 +77,19 @@ void btif_sco_deinit();
  ****************************************************************************************
  */
 uint8_t btif_sco_get_conn_number();
+
+/**
+ ****************************************************************************************
+ * @brief Get the status of a specific SCO connection by Bluetooth address
+ * @param[in]  bdaddr   Pointer to the Bluetooth device address structure (must be valid)
+ *
+ * @return     uint8_t  SCO connection status code. Possible values:
+ *                      - BTM_CONN_SCO_CLOSED
+ *                      - BTM_CONN_SCO_INCOMING_ACCEPT
+ *                      - BTM_CONN_SCO_OPENED, etc.
+ ****************************************************************************************
+ */
+uint8_t btif_get_sco_conn_status(const struct bdaddr_t * bdaddr);
 
 /**
  ****************************************************************************************

@@ -51,12 +51,12 @@ void voice_algo_ext_buf_usage_start(void)
 
 void voice_algo_ext_buf_usage_end(const char *name)
 {
-    TRACE(3, "[%s] %s RAM usage: %d bytes", __func__, name, g_ext_buf_used_size);
+    VOICE_DEV_TRACE(3, "[%s] %s RAM usage: %d bytes", __func__, name, g_ext_buf_used_size);
 }
 
 static void algo_open_impl(uint32_t index)
 {
-    TRACE(2, "[%s] index: %d", __func__, index);
+    VOICE_DEV_TRACE(2, "[%s] index: %d", __func__, index);
 
     switch(index) {
         case VOICE_DEV_ALGO_INDEX_DC_FILTER:
@@ -80,13 +80,13 @@ static void algo_open_impl(uint32_t index)
             break; 
 
         default:
-            TRACE(2, "[%s] index(%d) is invalid", __func__, index);
+            VOICE_DEV_TRACE(2, "[%s] index(%d) is invalid", __func__, index);
     }
 }
 
 static void algo_close_impl(uint32_t index)
 {
-    TRACE(2, "[%s] index: %d", __func__, index);
+    VOICE_DEV_TRACE(2, "[%s] index: %d", __func__, index);
 
     switch(index) {
         case VOICE_DEV_ALGO_INDEX_DC_FILTER:
@@ -110,13 +110,13 @@ static void algo_close_impl(uint32_t index)
             break; 
 
         default:
-            TRACE(2, "[%s] index(%d) is invalid", __func__, index);
+            VOICE_DEV_TRACE(2, "[%s] index(%d) is invalid", __func__, index);
     }
 }
 
 static void algo_process_impl(uint32_t index, uint8_t *buf_ptr[], uint32_t frame_len)
 {
-    // TRACE(2, "[%s] index: %d", __func__, index);
+    // VOICE_DEV_TRACE(2, "[%s] index: %d", __func__, index);
 
     int16_t *mic0 = (int16_t *)buf_ptr[VOICE_DEV_BUF_INDEX_MIC0];
     int16_t *ref0 = (int16_t *)buf_ptr[VOICE_DEV_BUF_INDEX_REF0];
@@ -147,7 +147,7 @@ static void algo_process_impl(uint32_t index, uint8_t *buf_ptr[], uint32_t frame
             break; 
 
         default:
-            TRACE(2, "[%s] index(%d) is invalid", __func__, index);
+            VOICE_DEV_TRACE(2, "[%s] index(%d) is invalid", __func__, index);
     }
 }
 
@@ -175,7 +175,7 @@ int32_t voice_algo_open(uint32_t algos)
 {
     g_algos_opened = algos;
 
-    TRACE(2, "[%s] algos = %x", __func__, algos);
+    VOICE_DEV_TRACE(2, "[%s] algos = %x", __func__, algos);
 
 #if defined(VOICE_ALGO_CP_ACCEL)
     voice_algo_cp_open(g_frame_len, 1, 1);
@@ -200,7 +200,7 @@ int32_t voice_algo_close(void)
 {
     uint32_t algos = g_algos_opened;
 
-    TRACE(2, "[%s] algos = %x", __func__, algos);
+    VOICE_DEV_TRACE(2, "[%s] algos = %x", __func__, algos);
 
     for (uint32_t index = 0; index < VOICE_DEV_ALGO_INDEX_END; index++) {
         if (algos & 0x01) {
@@ -227,7 +227,7 @@ int32_t voice_algo_close(void)
 
 int32_t voice_algo_start(uint32_t algos)
 {
-    TRACE(2, "[%s] algos = %x", __func__, algos);
+    VOICE_DEV_TRACE(2, "[%s] algos = %x", __func__, algos);
 
     for (uint32_t index = 0; index < VOICE_DEV_ALGO_INDEX_END; index++) {
         if (algos & 0x01) {
@@ -246,7 +246,7 @@ int32_t voice_algo_start(uint32_t algos)
 
 int32_t voice_algo_stop(uint32_t algos)
 {
-    TRACE(2, "[%s] algos = %x", __func__, algos);
+    VOICE_DEV_TRACE(2, "[%s] algos = %x", __func__, algos);
 
     for (uint32_t index = 0; index < VOICE_DEV_ALGO_INDEX_END; index++) {
         if (algos & 0x01) {
@@ -272,11 +272,11 @@ int32_t voice_algo_ctl(uint32_t ctl, void *ptr)
 
         case VOICE_ALGO_SET_FRAME_LEN:
             g_frame_len = (*(uint32_t*)ptr);
-            TRACE(2, "[%s] Set frame len: %d", __func__, g_frame_len);
+            VOICE_DEV_TRACE(2, "[%s] Set frame len: %d", __func__, g_frame_len);
             break; 
 
         default:
-            TRACE(2, "[%s] ctl(%d) is not valid", __func__, ctl);
+            VOICE_DEV_TRACE(2, "[%s] ctl(%d) is not valid", __func__, ctl);
             return -1;
     }
 
@@ -287,7 +287,7 @@ int32_t voice_algo_process_impl(uint8_t *buf_ptr[], uint32_t frame_len)
 {
     ASSERT(frame_len == g_frame_len, "[%s] frame_len(%d) != g_frame_len", __func__, frame_len);
 
-    // TRACE(2, "[%s] frame_len = %d", __func__, frame_len);
+    // VOICE_DEV_TRACE(2, "[%s] frame_len = %d", __func__, frame_len);
 
     for (uint32_t index = 0; index < VOICE_DEV_ALGO_INDEX_END; index++) {
         if (g_algos_started[index]) {

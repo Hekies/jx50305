@@ -57,7 +57,7 @@ void app_ai_data_send(app_ble_ai_data_send_param_t *param)
         break;
 #endif
     default:
-        TRACE(0, "%s[ERROR]: not find ai type=%d", __func__, param->ai_type);
+        DEBUG_INFO(0, "%s[ERROR]: not find ai type=%d", __func__, param->ai_type);
         return;
     }
 }

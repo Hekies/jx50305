@@ -26,15 +26,9 @@ extern "C" {
 #ifdef _WIN32
 #include "stdio.h"
 
-#ifndef TRACE
-#define TRACE(n, str, ...)                  do { printf("[%u] %s/" str "\n", get_current_time(), __FUNCTION__, __VA_ARGS__); } while (0)
-#endif
 #ifndef ASSERT
 #define ASSERT(cond, str, ...)              \
     do { if (!(cond)) { printf("[%u] [ASSERT] %s/" str "\n", get_current_time(), __FUNCTION__, __VA_ARGS__); while (1); } } while (0)
-#endif
-#ifndef TRACE_TIME
-#define TRACE_TIME(n, str, ...)             TRACE(n, str, __VA_ARGS__)
 #endif
 #define CUST_CMD_INIT_TBL_LOC
 #define CUST_CMD_HDLR_TBL_LOC
@@ -44,7 +38,6 @@ int write_flash_data(const unsigned char *data, unsigned int len);
 #include "hal_trace.h"
 #include "hal_timer.h"
 
-#define TRACE_TIME(n, str, ...)             TRACE(n, "[%05u] " str, TICKS_TO_MS(hal_sys_timer_get()), ##__VA_ARGS__)
 #define CUST_CMD_INIT_TBL_LOC               __attribute__((section(".cust_cmd_init_tbl"), used))
 #define CUST_CMD_HDLR_TBL_LOC               __attribute__((section(".cust_cmd_hldr_tbl"), used))
 #endif

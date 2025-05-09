@@ -41,13 +41,13 @@
 /************************private type defination****************************/
 typedef struct {
     unsigned char address[BLE_ADDR_SIZE];
-} __attribute__ ((packed)) ble_addr_t;
+} __attribute__ ((packed)) ble_address_t;
 
 typedef struct
 {
-    ble_addr_t mobile_bleaddr;
-    ble_addr_t master_bleaddr;
-    ble_addr_t slave_bleaddr;
+    ble_address_t mobile_bleaddr;
+    ble_address_t master_bleaddr;
+    ble_address_t slave_bleaddr;
 } tws_pairing_info_t;
 
 /************************private variable defination************************/
@@ -122,13 +122,13 @@ static const tws_pairing_info_t g_tws_pairing_info[] =
 };
 
 /****************************function defination****************************/
-const unsigned char* ble_audio_dflt_read_peer_tws_addr(void)
+const unsigned char* ble_audio_test_read_peer_tws_addr(void)
 {
     const tws_pairing_info_t *tws_pairing_info_lst = g_tws_pairing_info;
     uint32_t lst_size = sizeof(g_tws_pairing_info)/sizeof(tws_pairing_info_t);
 
-    TRACE(0, "%s", __func__);
-    DUMP8("%x ", ble_global_addr, BLE_ADDR_SIZE);
+    APP_TEST_TRACE(0, "%s", __func__);
+    APP_TEST_DUMP8("%x ", ble_global_addr, BLE_ADDR_SIZE);
 
     for(uint32_t info_index = 0; info_index < lst_size; info_index++)
     {
@@ -146,7 +146,7 @@ const unsigned char* ble_audio_dflt_read_peer_tws_addr(void)
     return NULL;
 }
 
-void ble_audio_dflt_update_role(void)
+void ble_audio_test_update_role(void)
 {
     const tws_pairing_info_t *tws_pairing_info_lst = g_tws_pairing_info;
     uint32_t lst_size = sizeof(g_tws_pairing_info)/sizeof(tws_pairing_info_t);
@@ -175,14 +175,14 @@ void ble_audio_dflt_update_role(void)
     }
 }
 
-void ble_audio_dflt_config(void)
+void ble_audio_test_config(void)
 {
     const tws_pairing_info_t *tws_pairing_info_lst = g_tws_pairing_info;
     uint32_t lst_size = sizeof(g_tws_pairing_info)/sizeof(tws_pairing_info_t);
     uint32_t info_index = 0;
 
-    TRACE(0, "%s", __func__);
-    DUMP8("%x ", ble_global_addr, BLE_ADDR_SIZE);
+    APP_TEST_TRACE(0, "%s", __func__);
+    APP_TEST_DUMP8("%x ", ble_global_addr, BLE_ADDR_SIZE);
 
     for(info_index = 0; info_index < lst_size; info_index++)
     {
@@ -216,7 +216,7 @@ void ble_audio_dflt_config(void)
 #ifdef BLE_AUDIO_TEST_ENABLED
     if (info_index >= lst_size)
     {
-        LOG_I("!!!For uart cmd ble audio test purpose, ble address should be from g_tws_pairing_info!!!!");
+        APP_TEST_TRACE(0,"!!!For uart cmd ble audio test purpose, ble address should be from g_tws_pairing_info!!!!");
         return;
     }
 #endif
@@ -226,7 +226,7 @@ void ble_audio_dflt_config(void)
     }
     else if (ble_audio_is_ux_mobile())
     {
-        LOG_I("mobile role");
+        APP_TEST_TRACE(0,"mobile role");
 #ifdef AOB_MOBILE_ENABLED
         aob_gaf_mobile_init();
 #ifdef GAF_DECODER_CROSS_CORE_USE_M55
@@ -244,8 +244,8 @@ void ble_audio_dflt_config(void)
 
 void ble_audio_test_config_dynamic_audio_sharing_master(void)
 {
-    TRACE(0, "%s", __func__);
-    DUMP8("%x ", ble_global_addr, BLE_ADDR_SIZE);
+    APP_TEST_TRACE(0, "%s", __func__);
+    APP_TEST_DUMP8("%x ", ble_global_addr, BLE_ADDR_SIZE);
 
     if (ble_audio_is_ux_master())
     {
@@ -253,7 +253,7 @@ void ble_audio_test_config_dynamic_audio_sharing_master(void)
     }
 }
 
-bool ble_audio_dflt_check_device_is_master(uint8_t *address)
+bool ble_audio_test_check_device_is_master(uint8_t *address)
 {
 #ifdef DYNAMIC_MASTER_AUDIO_SHARING
 #ifdef AOB_MOBILE_ENABLED     //This part is only for verification of Master Addr when using dynamic master audio-sharing

@@ -7,7 +7,6 @@
 #include "cobuf.h"
 #include "btapp.h"
 #include "besbt.h"
-#include "besbt_cfg.h"
 #include "conmgr_api.h"
 #include "cobuf.h"
 #include "co_ppbuff.h"
@@ -33,9 +32,16 @@
 #include "btm_i.h"
 #include "app_a2dp_source.h"
 #include "bt_source.h"
-#include "app_bt_hid.h"
 #include "app_map.h"
 #include "map_api.h"
+
+#if defined(BT_HID_DEVICE)
+#include "app_hid_device.h"
+#endif
+
+#if defined(BT_HID_HOST)
+#include "app_hid_host.h"
+#endif
 
 static int (*g_bt_audio_event_handler)(uint8_t device_id, enum app_bt_audio_event_t event, uint32_t data) = NULL;
 
@@ -47,49 +53,6 @@ int bt_audio_event_handler(uint8_t device_id, enum app_bt_audio_event_t event, u
 void bt_audio_set_event_handler(int (*hdlr)(uint8_t device_id, enum app_bt_audio_event_t event, uint32_t data))
 {
     g_bt_audio_event_handler = hdlr;
-}
-
-POSSIBLY_UNUSED static void bt_export_profile_connect(BT_PROFILE_ID_ENUM_T profile, const bt_bdaddr_t *remote)
-{
-    switch (profile)
-    {
-        case BT_PROFILE_HFP:
-            app_bt_reconnect_hfp_profile((bt_bdaddr_t *)remote);
-            break;
-        case BT_PROFILE_A2DP:
-            app_bt_reconnect_a2dp_profile((bt_bdaddr_t *)remote);
-            break;
-        case BT_PROFILE_AVRCP:
-            app_bt_reconnect_avrcp_profile((bt_bdaddr_t *)remote);
-            break;
-        default:
-            break;
-    }
-}
-
-POSSIBLY_UNUSED static void bt_export_profile_disconnect(BT_PROFILE_ID_ENUM_T profile, int device_id)
-{
-    struct BT_DEVICE_T *curr_device = app_bt_get_device(device_id);
-
-    if (curr_device == NULL)
-    {
-        return;
-    }
-
-    switch (profile)
-    {
-        case BT_PROFILE_HFP:
-            app_bt_disconnect_hfp_profile(curr_device->hf_channel);
-            break;
-        case BT_PROFILE_A2DP:
-            app_bt_disconnect_a2dp_profile(curr_device->a2dp_connected_stream);
-            break;
-        case BT_PROFILE_AVRCP:
-            app_bt_disconnect_avrcp_profile(curr_device->avrcp_channel);
-            break;
-        default:
-            break;
-    }
 }
 
 uint8_t bt_export_count_link(BT_COUNT_LINK_ENUM_T type)
@@ -295,6 +258,11 @@ void bes_bt_sco_response(uint8_t device_id, uint8_t accept)
     btif_sco_connect_resp(device_id, accept);
 }
 
+void bes_bt_sco_connect_req(bt_bdaddr_t *bdaddr)
+{
+    btif_sco_connect_req(bdaddr);
+}
+
 bt_status_t bes_bt_me_setup_acl_qos_with_tpoll_generic(uint16_t conn_handle, uint32_t tpoll_slot, uint8_t service_type)
 {
     return btif_me_qos_setup_with_tpoll_generic(conn_handle, tpoll_slot, service_type);
@@ -415,9 +383,14 @@ bt_status_t bes_bt_me_acl_force_disconnect(uint16_t conn_handle, uint8_t reason,
     return btif_me_force_disconnect_link_with_reason(conn_handle, reason, force_disc);
 }
 
-bt_status_t bt_adapter_connect_acl(const bt_bdaddr_t *remote)
+bt_status_t bt_adapter_connect_acl_with_page_timeout(const bt_bdaddr_t *bd_addr, uint16_t page_timeout)
 {
-    return btif_create_acl_to_slave(remote);
+    return btif_create_acl_to_slave_with_page_timeout(bd_addr, page_timeout);
+}
+
+bt_status_t bt_adapter_connect_acl(const bt_bdaddr_t *bd_addr)
+{
+    return btif_create_acl_to_slave(bd_addr);
 }
 
 bt_status_t bes_bt_me_acl_disconnect_req(const bt_bdaddr_t* remote)
@@ -539,7 +512,7 @@ bool app_ibrt_remote_is_tws_device(const bt_bdaddr_t *remote);
 
 static void bt_export_set_remote_tws_device(const bt_bdaddr_t *remote, bool tws_link)
 {
-    btif_me_set_conn_tws_link(btif_me_get_connhandle_by_addr(remote),tws_link);
+    btif_me_set_conn_tws_link(btif_me_get_acl_conn_handle(remote),tws_link);
 }
 
 static bool bt_export_is_remote_tws_device(const bt_bdaddr_t *remote)
@@ -592,9 +565,9 @@ void bes_bt_hfp_report_user_audio_play_stop_status(void)
 #endif /* BT_HFP_SUPPORT */
 
 #ifdef BT_A2DP_SUPPORT
-bt_status_t bt_export_a2dp_profile_connect(const bt_bdaddr_t *remote)
+bt_status_t bt_export_a2dp_profile_connect(const bt_bdaddr_t *remote, enum A2DP_ROLE role_expected)
 {
-    app_bt_reconnect_a2dp_profile((bt_bdaddr_t *)remote);
+    app_bt_reconnect_a2dp_profile((bt_bdaddr_t *)remote, role_expected);
     return BT_STS_PENDING;
 }
 
@@ -608,12 +581,12 @@ bt_status_t bt_export_a2dp_profile_disconnect(const bt_bdaddr_t *remote)
     return BT_STS_PENDING;
 }
 
-bt_status_t bes_bt_a2dp_open_stream(const bt_bdaddr_t *remote)
+bt_status_t bes_bt_a2dp_open_stream(const bt_bdaddr_t *remote, enum A2DP_ROLE role_expected)
 {
     struct BT_DEVICE_T *curr_device = app_bt_get_connected_device_byaddr(remote);
     if (curr_device)
     {
-        return app_bt_A2DP_OpenStream(curr_device->profile_mgr.stream, (bt_bdaddr_t *)remote->address);
+        return app_bt_A2DP_OpenStream(curr_device->profile_mgr.stream, (bt_bdaddr_t *)remote->address, role_expected);
     }
     return BT_STS_PENDING;
 }
@@ -758,17 +731,62 @@ bt_status_t bt_export_avrcp_send_rewind_release_cmd(const bt_bdaddr_t *remote)
 }
 #endif /* BT_AVRCP_SUPPORT */
 
-#if defined(BT_HID_DEVICE)
-bt_status_t bt_export_hid_profile_connect(const bt_bdaddr_t *remote)
+#if defined(BT_HID_HOST)
+bt_status_t bt_export_hid_host_connect(const bt_bdaddr_t *remote)
 {
-    app_bt_hid_profile_connect_v1((bt_bdaddr_t *)remote);
-    return BT_STS_PENDING;
+    return app_hid_host_connect((bt_bdaddr_t *)remote);
 }
 
-bt_status_t bt_export_hid_profile_disconnect(const bt_bdaddr_t *remote)
+bt_status_t bt_export_hid_host_disconnect(const bt_bdaddr_t *remote)
 {
-    app_bt_hid_profile_disconnect(remote);
-    return BT_STS_PENDING;
+    return app_hid_host_disconnect(remote);
+}
+
+bt_status_t bt_export_hid_host_send_virtual_cable_unplug(const bt_bdaddr_t *remote)
+{
+    return app_hid_host_send_virtual_cable_unplug(remote);
+}
+#endif /*BT_HID_HOST*/
+
+#if defined(BT_HID_DEVICE)
+bt_status_t bt_export_hid_device_profile_connect(const bt_bdaddr_t *remote)
+{
+    return app_hid_device_connect((bt_bdaddr_t *)remote);
+}
+
+bt_status_t bt_export_hid_device_profile_disconnect(const bt_bdaddr_t *remote)
+{
+    return app_hid_device_disconnect(remote);
+}
+
+bt_status_t bt_export_hid_device_send_sensor_report(const bt_bdaddr_t *bd_addr, const struct bt_hid_sensor_report_t *report)
+{
+    return app_hid_device_process_sensor_report(bd_addr, report);
+}
+
+bt_status_t bt_export_hid_device_send_keyboard_report(const bt_bdaddr_t *remote, uint8_t modifier_key, uint8_t key_code)
+{
+    return app_hid_device_send_keyboard_report(remote, modifier_key, key_code);
+}
+
+bt_status_t bt_export_hid_device_send_mouse_report(const bt_bdaddr_t *remote, int8_t x_pos, int8_t y_pos, uint8_t clk_buttons)
+{
+    return app_hid_device_send_mouse_report(remote, x_pos, y_pos, clk_buttons);
+}
+
+bt_status_t bt_export_hid_device_send_mouse_ctrl_report(const bt_bdaddr_t *remote, uint8_t ctl_buttons)
+{
+    return app_hid_device_send_mouse_control_report(remote, ctl_buttons);
+}
+
+bt_status_t bt_export_hid_device_capture(const bt_bdaddr_t *remote)
+{
+    return app_hid_device_capture_process(remote);
+}
+
+bt_status_t bt_export_hid_device_send_virtual_cable_unplug(const bt_bdaddr_t *remote)
+{
+    return app_hid_device_virtual_cable_unplug(remote);
 }
 #endif // BT_HID_DEVICE
 
@@ -914,7 +932,7 @@ static uint32_t bt_export_a2dp_get_field(int device_id, BT_A2DP_FIELD_ENUM_T fie
     return 0;
 }
 
-uint32_t bes_bt_a2dp_get_field(int device_id, BT_A2DP_FIELD_ENUM_T field)
+uint32_t bta_a2dp_get_field(int device_id, BT_A2DP_FIELD_ENUM_T field)
 {
     return bt_export_a2dp_get_field(device_id, field);
 }
@@ -1028,7 +1046,7 @@ int bta_sample_rate_convert_to_sample_count(uint32_t sr)
             sc = 96000;
             break;
         default:
-            TRACE(0, "sample rate error");
+            DEBUG_INFO(0, "sample rate error");
     }
 
     return sc;
@@ -1095,9 +1113,9 @@ static bt_a2dp_state_t bt_export_a2dp_get_state(int device_id)
     return a2dp_state;
 }
 
-bt_status_t bes_bt_a2dp_profile_connect(const bt_bdaddr_t *remote)
+bt_status_t bes_bt_a2dp_profile_connect(const bt_bdaddr_t *remote, enum A2DP_ROLE role_expected)
 {
-    return bt_export_a2dp_profile_connect(remote);
+    return bt_export_a2dp_profile_connect(remote, role_expected);
 }
 
 bt_status_t bes_bt_a2dp_profile_disconnect(const bt_bdaddr_t *remote)
@@ -1186,9 +1204,9 @@ bt_status_t bt_a2dp_cleanup(void)
     return BT_STS_SUCCESS;
 }
 
-bt_status_t bt_a2dp_connect(const bt_bdaddr_t *bd_addr)
+bt_status_t bt_a2dp_connect(const bt_bdaddr_t *bd_addr, enum A2DP_ROLE role_expected)
 {
-    return bt_export_a2dp_profile_connect(bd_addr);
+    return bt_export_a2dp_profile_connect(bd_addr, role_expected);
 }
 
 bt_status_t bt_a2dp_disconnect(const bt_bdaddr_t *bd_addr)
@@ -1220,7 +1238,7 @@ bt_status_t bt_a2dp_send_custom_cmd(const bt_bdaddr_t *bd_addr, uint8_t custom_c
 
 #if defined(BT_SOURCE)
 
-bt_status_t bt_a2dp_source_init(bt_a2dp_source_callback_t callback)
+bt_status_t bt_a2dp_src_init(bt_a2dp_source_callback_t callback)
 {
     if (callback)
     {
@@ -1229,23 +1247,23 @@ bt_status_t bt_a2dp_source_init(bt_a2dp_source_callback_t callback)
     return BT_STS_SUCCESS;
 }
 
-bt_status_t bt_a2dp_source_cleanup(void)
+bt_status_t bt_a2dp_src_cleanup(void)
 {
     return BT_STS_SUCCESS;
 }
 
-bt_status_t bt_a2dp_source_connect(const bt_bdaddr_t *bd_addr)
+bt_status_t bt_a2dp_src_connect(const bt_bdaddr_t *bd_addr)
 {
     bt_source_reconnect_a2dp_profile(bd_addr);
     return BT_STS_SUCCESS;
 }
 
-bt_status_t bt_a2dp_source_disconnect(const bt_bdaddr_t *bd_addr)
+bt_status_t bt_a2dp_src_disconnect(const bt_bdaddr_t *bd_addr)
 {
     return bt_export_a2dp_profile_disconnect(bd_addr);
 }
 
-bt_status_t bt_a2dp_source_start_stream(const bt_bdaddr_t *bd_addr)
+bt_status_t bt_a2dp_src_start_stream(const bt_bdaddr_t *bd_addr)
 {
     struct BT_DEVICE_T *curr_device = app_bt_get_connected_device_byaddr(bd_addr);
     if (!curr_device)
@@ -1256,7 +1274,7 @@ bt_status_t bt_a2dp_source_start_stream(const bt_bdaddr_t *bd_addr)
     return BT_STS_SUCCESS;
 }
 
-bt_status_t bt_a2dp_source_suspend_stream(const bt_bdaddr_t *bd_addr)
+bt_status_t bt_a2dp_src_suspend_stream(const bt_bdaddr_t *bd_addr)
 {
     struct BT_DEVICE_T *curr_device = app_bt_get_connected_device_byaddr(bd_addr);
     if (!curr_device)
@@ -1691,7 +1709,7 @@ bt_status_t bt_avrcp_report_status_change(const bt_bdaddr_t *bd_addr, bt_avrcp_s
         }
         return BT_STS_FAILED;
     }
-    TRACE(0, "bt_avrcp_send_notify_rsp: unsupported event %d", event_id);
+    DEBUG_INFO(0, "bt_avrcp_send_notify_rsp: unsupported event %d", event_id);
     return BT_STS_FAILED;
 }
 
@@ -1719,7 +1737,7 @@ int bta_hfp_battery_report(uint8_t level)
 
 int bta_hfp_enable_siri_voice(bool en)
 {
-#ifdef BT_HFP_SUPPORT
+#if defined(BT_HFP_SUPPORT) && defined(SUPPORT_SIRI)
     return app_hfp_siri_voice(en);
 #else
     return -1;
@@ -1749,6 +1767,11 @@ uint8_t bes_bt_hfp_has_call_setup(void)
 }
 
 bool bes_bt_hfp_curr_voice_rec_active(void)
+{
+    return false;
+}
+
+bool bes_bt_hfp_is_connecting(const bt_bdaddr_t *remote)
 {
     return false;
 }
@@ -2463,7 +2486,7 @@ bt_status_t bt_ag_send_response_code(const bt_bdaddr_t *bd_addr, bt_hf_at_respon
         case BT_HF_AT_RESPONSE_ERROR_NO_ANSWER: at_result = "\r\nNO ANSWER\r\n"; break;
         case BT_HF_AT_RESPONSE_ERROR_DELAYED: at_result = "\r\nDELAYED\r\n"; break;
         case BT_HF_AT_RESPONSE_ERROR_BLACKLISTED: at_result = "\r\nBLACKLISTED\r\n"; break;
-        default: TRACE(0, "bt_ag_send_response_code: invalid code %d", code); break;
+        default: DEBUG_INFO(0, "bt_ag_send_response_code: invalid code %d", code); break;
     }
     if (at_result == NULL)
     {
@@ -2531,7 +2554,7 @@ void bes_bt_dip_app_sync_init(void)
 
 void bes_bt_dip_query_remote_info(uint8_t device_id)
 {
-    app_dip_get_remote_info(device_id);
+    app_dip_query_remote_info(device_id);
 }
 
 bt_dip_pnp_info_t* bes_bt_dip_get_device_info(bt_bdaddr_t *remote)
@@ -2541,19 +2564,14 @@ bt_dip_pnp_info_t* bes_bt_dip_get_device_info(bt_bdaddr_t *remote)
 
 bool bes_bt_dip_check_is_ios_device(uint16_t vend_id, uint16_t vend_id_source)
 {
-    return btif_dip_check_is_ios_by_vend_id(vend_id, vend_id_source);
-}
-
-void bes_bt_dip_set_device_info_queried(const bt_bdaddr_t *remote, bool queried)
-{
-    btif_me_set_remote_dip_queried(remote, queried);
+    return btif_dip_check_is_ios_by_vend_id(vend_id_source, vend_id);
 }
 
 /**
  * HID
  *
  */
-#ifdef BT_HID_DEVICE
+#if defined(BT_HID_HOST) || defined(BT_HID_DEVICE)
 bt_status_t bt_hid_init(bt_hid_callback_t callback)
 {
     if (callback)
@@ -2568,22 +2586,88 @@ bt_status_t bt_hid_cleanup(void)
 {
     return BT_STS_SUCCESS;
 }
+#endif // BT_HID_HOST || BT_HID_DEVICE
 
-bt_status_t bt_hid_connect(const bt_bdaddr_t *bd_addr)
+#if defined(BT_HID_HOST)
+bt_status_t bt_hid_host_connect(const bt_bdaddr_t *bd_addr)
 {
-    return bt_export_hid_profile_connect(bd_addr);
+    return bt_export_hid_host_connect(bd_addr);
 }
 
-bt_status_t bt_hid_disconnect(const bt_bdaddr_t *bd_addr)
+bt_status_t bt_hid_host_disconnect(const bt_bdaddr_t *bd_addr)
 {
-    return bt_export_hid_profile_disconnect(bd_addr);
+    return bt_export_hid_host_disconnect(bd_addr);
 }
 
-void bes_bt_hid_send_consumer_ctrl_request(uint8_t ctrl_key)
+bt_status_t bt_hid_host_send_virtual_cable_unplug(const bt_bdaddr_t *bd_addr)
 {
-    bt_defer_call_func_1(app_bt_hid_send_consumer_ctrl_key, bt_fixed_param(ctrl_key));
+    return bt_export_hid_host_send_virtual_cable_unplug(bd_addr);
+}
+#endif //BT_HID_HOST
+
+#if defined(BT_HID_DEVICE)
+bt_status_t bt_hid_device_connect(const bt_bdaddr_t *bd_addr)
+{
+    return bt_export_hid_device_profile_connect(bd_addr);
+}
+
+bt_status_t bt_hid_device_disconnect(const bt_bdaddr_t *bd_addr)
+{
+    return bt_export_hid_device_profile_disconnect(bd_addr);
+}
+
+bt_status_t bt_hid_device_send_sensor_report(const bt_bdaddr_t *bd_addr, const struct bt_hid_sensor_report_t *report)
+{
+    return bt_export_hid_device_send_sensor_report(bd_addr, report);
+}
+
+bt_status_t bt_hid_device_send_keyboard_report(const bt_bdaddr_t *bd_addr, uint8_t modifier_key, uint8_t key_code)
+{
+    return bt_export_hid_device_send_keyboard_report(bd_addr, modifier_key, key_code);
+}
+
+bt_status_t bt_hid_device_send_mouse_report(const bt_bdaddr_t *bd_addr, int8_t x_pos, int8_t y_pos, uint8_t clk_buttons)
+{
+    return bt_export_hid_device_send_mouse_report(bd_addr, x_pos, y_pos, clk_buttons);
+}
+
+bt_status_t bt_hid_device_send_mouse_control_report(const bt_bdaddr_t *bd_addr, uint8_t ctl_buttons)
+{
+    return bt_export_hid_device_send_mouse_ctrl_report(bd_addr, ctl_buttons);
+}
+
+bt_status_t bt_hid_device_send_capture(const bt_bdaddr_t *bd_addr)
+{
+    return bt_export_hid_device_capture(bd_addr);
+}
+
+bt_status_t bt_hid_device_send_virtual_cable_unplug(const bt_bdaddr_t *bd_addr)
+{
+    return bt_export_hid_device_send_virtual_cable_unplug(bd_addr);
+}
+
+void bes_hid_device_send_consumer_ctrl_request(uint8_t ctrl_key)
+{
+    bt_defer_call_func_1(app_hid_device_send_consumer_ctrl_key, bt_fixed_param(ctrl_key));
 }
 #endif // BT_HID_DEVICE
+
+#if defined(BT_DIP_SUPPORT)
+bt_status_t bt_dip_init(bt_hid_callback_t callback)
+{
+    if (callback)
+    {
+        bt_add_event_callback((bt_event_callback_t)callback, BT_EVENT_MASK_DIP_GROUP);
+    }
+
+    return BT_STS_SUCCESS;
+}
+
+bt_status_t bt_dip_cleanup(void)
+{
+    return BT_STS_SUCCESS;
+}
+#endif // BT_DIP_SUPPORT
 
 /**
  * IBRT
@@ -2702,7 +2786,7 @@ static uint32_t bt_export_ibrt_save_profile(BT_PROFILE_SYNC_ENUM_T op, bt_bdaddr
             break;
 #endif
         default:
-            TRACE(0, "bt_export_ibrt_save_profile: invalid op %d", op);
+            DEBUG_INFO(0, "bt_export_ibrt_save_profile: invalid op %d", op);
             break;
     }
 
@@ -2723,7 +2807,7 @@ static uint32_t bt_export_ibrt_save_spp_profile(BT_PROFILE_SYNC_ENUM_T op, uint6
     }
     else
     {
-        TRACE(0, "bt_export_ibrt_restore_spp_profile: invalid op %d", op);
+        DEBUG_INFO(0, "bt_export_ibrt_restore_spp_profile: invalid op %d", op);
     }
 
     return len;
@@ -2778,7 +2862,7 @@ static uint32_t bt_export_ibrt_restore_profile(BT_PROFILE_SYNC_ENUM_T op, bt_bda
             break;
 #endif
         default:
-            TRACE(0, "bt_export_ibrt_restore_profile: invalid op %d", op);
+            DEBUG_INFO(0, "bt_export_ibrt_restore_profile: invalid op %d", op);
             break;
     }
 
@@ -2799,7 +2883,7 @@ static uint32_t bt_export_ibrt_restore_spp_profile(BT_PROFILE_SYNC_ENUM_T op, bt
     }
     else
     {
-        TRACE(0, "bt_export_ibrt_restore_spp_profile: invalid op %d", op);
+        DEBUG_INFO(0, "bt_export_ibrt_restore_spp_profile: invalid op %d", op);
     }
 
     return len;
@@ -3012,7 +3096,7 @@ void bes_bt_tws_ibrt_mock_avrcp_callback(uint8_t device_id, const bt_bdaddr_t *r
     bt_export_ibrt_mock_avrcp_callback(device_id, remote, parms);
 }
 
-uint32_t bes_bt_tws_a2dp_get_ibrt_session(uint8_t device_id)
+uint32_t bta_tws_a2dp_get_ibrt_session(uint8_t device_id)
 {
 #ifdef BT_A2DP_SUPPORT
     return a2dp_ibrt_session_get(device_id);
@@ -3021,7 +3105,7 @@ uint32_t bes_bt_tws_a2dp_get_ibrt_session(uint8_t device_id)
 #endif
 }
 
-int bes_bt_tws_a2dp_set_ibrt_session(uint8_t session, uint8_t device_id)
+int bta_tws_a2dp_set_ibrt_session(uint8_t session, uint8_t device_id)
 {
 #ifdef BT_A2DP_SUPPORT
     return a2dp_ibrt_session_set(session, device_id);
@@ -3030,7 +3114,7 @@ int bes_bt_tws_a2dp_set_ibrt_session(uint8_t session, uint8_t device_id)
 #endif
 }
 
-int bes_bt_tws_ibrt_a2dp_sync_get_status(uint8_t device_id, ibrt_a2dp_status_t *a2dp_status)
+int bta_tws_ibrt_a2dp_sync_get_status(uint8_t device_id, ibrt_a2dp_status_t *a2dp_status)
 {
 #ifdef BT_A2DP_SUPPORT
     return a2dp_ibrt_sync_get_status(device_id, a2dp_status);
@@ -3039,7 +3123,7 @@ int bes_bt_tws_ibrt_a2dp_sync_get_status(uint8_t device_id, ibrt_a2dp_status_t *
 #endif
 }
 
-int bes_bt_tws_ibrt_a2dp_sync_set_status(uint8_t device_id, ibrt_a2dp_status_t *a2dp_status)
+int bta_tws_ibrt_a2dp_sync_set_status(uint8_t device_id, ibrt_a2dp_status_t *a2dp_status)
 {
 #ifdef BT_A2DP_SUPPORT
     return a2dp_ibrt_sync_set_status(device_id, a2dp_status);
@@ -3302,10 +3386,11 @@ void bes_bt_source_a2dp_stream_buffer_deinit()
     app_a2dp_source_audio_deinit();
 }
 
-#if defined(BT_HID_DEVICE)
+#if defined(BT_HID_HOST)
 void bes_bt_source_reconnect_hid_profile(const bt_bdaddr_t *remote)
 {
     bt_source_reconnect_hid_profile(remote);
 }
-#endif // BT_HID_DEVIC
+#endif // BT_HID_HOST
+
 #endif /* BT_SOURCE */

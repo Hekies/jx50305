@@ -482,15 +482,15 @@ static CIS_TIMING_CONFIGURATION_T cis_timing_config =
 
 void app_bap_update_cis_timing(CIS_TIMING_CONFIGURATION_T *pTiming)
 {
-    TRACE(0, "Update CIS timing:");
-    TRACE(0, "m2s_bn %d", pTiming->m2s_bn);
-    TRACE(0, "m2s_nse %d", pTiming->m2s_nse);
-    TRACE(0, "m2s_ft %d", pTiming->m2s_ft);
-    TRACE(0, "s2m_bn %d", pTiming->s2m_bn);
-    TRACE(0, "s2m_nse %d", pTiming->s2m_nse);
-    TRACE(0, "s2m_ft %d", pTiming->s2m_ft);
-    TRACE(0, "frame_cnt_per_sdu %d", pTiming->frame_cnt_per_sdu);
-    TRACE(0, "iso_interval %d", pTiming->iso_interval);
+    DEBUG_INFO(0, "Update CIS timing:");
+    DEBUG_INFO(0, "m2s_bn %d", pTiming->m2s_bn);
+    DEBUG_INFO(0, "m2s_nse %d", pTiming->m2s_nse);
+    DEBUG_INFO(0, "m2s_ft %d", pTiming->m2s_ft);
+    DEBUG_INFO(0, "s2m_bn %d", pTiming->s2m_bn);
+    DEBUG_INFO(0, "s2m_nse %d", pTiming->s2m_nse);
+    DEBUG_INFO(0, "s2m_ft %d", pTiming->s2m_ft);
+    DEBUG_INFO(0, "frame_cnt_per_sdu %d", pTiming->frame_cnt_per_sdu);
+    DEBUG_INFO(0, "iso_interval %d", pTiming->iso_interval);
 
     cis_timing_config = *pTiming;
 }
@@ -515,10 +515,10 @@ void app_bap_set_device_num_to_be_connected(uint8_t dev_num)
 {
     if (dev_num > BLE_CONNECTION_MAX)
     {
-        TRACE(1, "%s dev num err %d", __func__, dev_num);
+        DEBUG_INFO(1, "%s dev num err %d", __func__, dev_num);
         return;
     }
-    TRACE(1, "%s dev num %d", __func__, dev_num);
+    DEBUG_INFO(1, "%s dev num %d", __func__, dev_num);
     g_bap_device_num_to_be_connect = dev_num;
 }
 
@@ -561,7 +561,7 @@ uint32_t app_bap_frame_dur_enum_to_frame_dur_us(uint8_t frame_duration_e)
     return 0;
 }
 
-uint32_t app_ahp_ht_intv_enum_to_ht_intv_us(uint8_t ht_intv_e)
+uint32_t app_shp_ht_intv_enum_to_ht_intv_us(uint8_t ht_intv_e)
 {
     LOG_I("%s interval %d", __func__, ht_intv_e);
 

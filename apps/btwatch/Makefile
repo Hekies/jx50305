@@ -15,7 +15,7 @@ ccflags-y +=  \
     -Iservices/audio_process \
     -Iapps/app_test/apptester \
     -Iapps/factory \
-    -Iutils/crc32 \
+    -Iutils/crc \
     -Iplatform/drivers/bt \
     -Iplatform/drivers/ana \
     -Iapps/audioplayers/rbplay \
@@ -23,9 +23,6 @@ ccflags-y +=  \
     -Iapps/anc/inc \
     -Iapps/ota \
     -Ithirdparty/userapi \
-    -Iservices/voicepath \
-    -Iservices/voicepath/gsound/gsound_service \
-    -Iservices/voicepath/gsound/gsound_target \
     -Iservices/communication \
     -Iutils/cqueue \
     -Iservices/ai_voice/ama/ama_manager \

@@ -157,6 +157,8 @@ int8 btm_sco_connect_req (struct bdaddr_t *remote_bdaddr);
  */
 void btm_sco_connect_resp(uint8_t device_id, bool accept);
 
+uint8_t btm_sco_get_conn_status(const struct bdaddr_t *bdaddr);
+
 /**
  ****************************************************************************************
  * @brief Disconnect the SCO link

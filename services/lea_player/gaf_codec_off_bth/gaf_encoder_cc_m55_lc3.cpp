@@ -126,7 +126,7 @@ void *gaf_stream_lc3_encode_heap_malloc(uint32_t size)
     void *ptr = heap_malloc(gaf_encode_lc3_heap_handle, size);
     if (ptr == NULL)
     {
-        LOG_I("gaf stream heap malloc failed:%d", 1);
+        LEA_PLAYER_TRACE(0,"gaf stream heap malloc failed:%d", 1);
     }
     ASSERT(ptr, "%s size:%d", __func__, size);
     int_unlock(lock);
@@ -173,13 +173,13 @@ static int gaf_stream_lc3_encode_bits(void *lc3_enc_info, void *input_samples,
     cpu_freq = aob_lc3_get_sysfreq();
     aob_encode_time_info.codec_mips = cpu_freq *
         (aob_encode_time_info.total_time_in_us / 1000) / total_etime_in_ms;
-    LOG_I("err %d ticks:%d time:%d us", err, (etime - stime), use_time_in_us);
-    LOG_I("freq %d use:%d ms total:%d ms mips: %d M", cpu_freq,
+    LEA_PLAYER_TRACE(0,"err %d ticks:%d time:%d us", err, (etime - stime), use_time_in_us);
+    LEA_PLAYER_TRACE(0,"freq %d use:%d ms total:%d ms mips: %d M", cpu_freq,
         aob_encode_time_info.total_time_in_us/1000, total_etime_in_ms,
         aob_encode_time_info.codec_mips);
 #endif
     if(err){
-        LOG_E("lc3 enc err:%d\n",err);
+        LEA_PLAYER_TRACE(0,"lc3 enc err:%d\n",err);
     }
     return (int)err;
 }
@@ -193,7 +193,7 @@ static void lc3_free(void* pool, void*ptr){
 
 static void gaf_audio_encoder_cc_lc3_init(void)
 {
-    LOG_I("[%s] start", __func__);
+    LEA_PLAYER_TRACE(0,"[%s] start", __func__);
 
     if (NULL == gaf_encoder_lc3_mem_pool)
     {
@@ -222,22 +222,22 @@ static void gaf_audio_encoder_cc_lc3_init(void)
     err = lc3_api_encoder_init(lc3_cc_enc_info);
     ASSERT(LC3_API_OK == err, "%s err %d", __func__, err);
 /* Print info */
-    LOG_I("[lc3]");
-    LOG_I("Encoder size:     %d",              lc3_cc_enc_info->instance_size);
-    LOG_I("Scratch size:     %d",              lc3_cc_enc_info->scratch_size);
-    LOG_I("Sample rate:      %d",              lc3_cc_enc_info->sample_rate);
-    LOG_I("Channels:         %d",              lc3_cc_enc_info->channels);
-    LOG_I("Frame samples:    %d",              lc3_cc_enc_info->frame_samples);
-    LOG_I("Frame length:     %d",              lc3_cc_enc_info->frame_size);
-    LOG_I("Output format:    %d bits",         lc3_cc_enc_info->bitwidth);
-    LOG_I("Output format:    %d bits align",   lc3_cc_enc_info->bitalign);
-    LOG_I("Target bitrate:   %d",              lc3_cc_enc_info->bitrate);
-    LOG_I("[%s] end", __func__);
+    LEA_PLAYER_TRACE(0,"[lc3]");
+    LEA_PLAYER_TRACE(0,"Encoder size:     %d",              lc3_cc_enc_info->instance_size);
+    LEA_PLAYER_TRACE(0,"Scratch size:     %d",              lc3_cc_enc_info->scratch_size);
+    LEA_PLAYER_TRACE(0,"Sample rate:      %d",              lc3_cc_enc_info->sample_rate);
+    LEA_PLAYER_TRACE(0,"Channels:         %d",              lc3_cc_enc_info->channels);
+    LEA_PLAYER_TRACE(0,"Frame samples:    %d",              lc3_cc_enc_info->frame_samples);
+    LEA_PLAYER_TRACE(0,"Frame length:     %d",              lc3_cc_enc_info->frame_size);
+    LEA_PLAYER_TRACE(0,"Output format:    %d bits",         lc3_cc_enc_info->bitwidth);
+    LEA_PLAYER_TRACE(0,"Output format:    %d bits align",   lc3_cc_enc_info->bitalign);
+    LEA_PLAYER_TRACE(0,"Target bitrate:   %d",              lc3_cc_enc_info->bitrate);
+    LEA_PLAYER_TRACE(0,"[%s] end", __func__);
 }
 
 static void gaf_audio_encoder_cc_lc3_deinit(void)
 {
-    LOG_I("[%s] start", __func__);
+    LEA_PLAYER_TRACE(0,"[%s] start", __func__);
     if (lc3_cc_enc_info->instance){
         gaf_stream_lc3_encode_heap_free(lc3_cc_enc_info->instance);
         lc3_cc_enc_info->instance = NULL;
@@ -251,7 +251,7 @@ static void gaf_audio_encoder_cc_lc3_deinit(void)
         gaf_stream_lc3_encode_heap_free(lc3_cc_enc_info);
         lc3_cc_enc_info = NULL;
     }
-    LOG_I("[%s] end", __func__);
+    LEA_PLAYER_TRACE(0,"[%s] end", __func__);
 }
 
 static void gaf_audio_encoder_cc_l3c_pcm_frame(uint32_t inputDataLength, uint8_t* input, uint16_t frame_size, uint8_t* output_bytes)
@@ -263,7 +263,7 @@ static void gaf_audio_encoder_cc_l3c_pcm_frame(uint32_t inputDataLength, uint8_t
     uint32_t frame_samples = lc3_cc_enc_info->frame_samples;
     char* input_ptr = (char*)input;
     int input_cnt = lc3_encoded_frame_len/2;
-    LOG_D("%s [len] inputDataLength %d  dump_frame_len %d channels%d", __func__,
+    LEA_PLAYER_TRACE(0,"%s [len] inputDataLength %d  dump_frame_len %d channels%d", __func__,
         inputDataLength,
         input_cnt,
         lc3_cc_enc_info->channels);

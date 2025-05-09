@@ -72,6 +72,10 @@ extern "C" {
 #endif
 #endif
 
+#define APP_GAF_OTC_ENABLE      (0)
+#define APP_GAF_AICS_ENABLE     (0)
+#define APP_GAF_VOCS_ENABLE     (0)
+
 //For Broadcast Stream(BIS)
 #define APP_GAF_BC_SDU_INTERVAL_US          10000
 #define APP_GAF_BC_MAX_SDU_SIZE             0xFFF
@@ -1607,6 +1611,7 @@ APP_ATC_CSISC_ENV_T *app_atc_csisc_get_env(void);
 APP_ATC_CSISM_ENV_T *app_atc_csism_get_env(void);
 int app_atc_csism_register_sets_config_cb(csism_info_user_config_cb func_cb);
 int app_atc_csism_set_sirk(uint8_t set_lid, uint8_t *sirk);
+int app_atc_csism_set_sirk_encrypted(uint8_t set_lid, bool encrypted);
 int app_atc_csism_update_rsi(uint8_t set_lid);
 int app_atc_csism_set_size(uint8_t set_lid, uint8_t size);
 void app_atc_csism_set_lock(uint8_t con_lid, bool lock);
@@ -1958,13 +1963,6 @@ int app_acc_tbs_call_join_req(uint8_t bearer_lid,  uint8_t nb_calls, uint8_t *ca
  * @param handler       GAF event report to register, must be the pointer of structure @see GAF_EVT_REPORT_BUNDLE_T
  */
 void app_gaf_evt_report_register(void *handler);
-
-/**
- * @brief Test mode setup of client
- *
- * @param enable       Test mode enable flag
- */
-int app_bap_uc_cli_set_test_mode(bool enable);
 
 /**
  * @brief Test mode setup of server

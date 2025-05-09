@@ -597,7 +597,7 @@ static void ble_ftmc_character_disocver_cb(gatt_prf_t *prf, uint8_t conidx, uint
     }
 }
 
-static int ble_ftmc_client_callback(gatt_prf_t *prf, gatt_profile_event_t event, gatt_profile_callback_param_t param)
+static bool ble_ftmc_client_callback(gatt_prf_t *prf, gatt_profile_event_t event, gatt_profile_callback_param_t param)
 {
     if (p_ftmc_env == NULL)
     {
@@ -606,7 +606,7 @@ static int ble_ftmc_client_callback(gatt_prf_t *prf, gatt_profile_event_t event,
 
     if (prf->con_idx < gap_zero_based_conidx_to_ble_conidx(0))
     {
-        TRACE(1, "%s not support conidx = %d", __func__, prf->con_idx);
+        DEBUG_INFO(1, "%s not support conidx = %d", __func__, prf->con_idx);
         return false;
     }
 

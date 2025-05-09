@@ -221,7 +221,7 @@ int pacs_del_chan_capa_record(uint8_t record_lid);
  *
  * @return int         status
  */
-int pacs_add_preferred_audio_cfg_record(uint8_t record_lid, const pacs_pref_aud_cfg_t *pref_aud_cfg);
+int pacs_add_preferred_audio_cfg_record(uint8_t record_lid, const pacs_pref_aud_cfg_data_set_t *pref_aud_cfg);
 
 /**
  * @brief Published Audio capability server delete preferred audio configurations record

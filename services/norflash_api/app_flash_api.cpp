@@ -35,12 +35,7 @@
 #include "tz_ota.h"
 #endif
 
-//#define APP_FLASH_DEBUG
-#ifdef APP_FLASH_DEBUG
-#define APP_FLASH_TRACE TRACE
-#else
-#define APP_FLASH_TRACE(level,...)
-#endif
+
 
 /*********************external function declearation************************/
 
@@ -124,18 +119,18 @@ SRAM_TEXT_LOC void _flash_read(enum NORFLASH_API_MODULE_ID_T module,
            __func__, ret, module);
 
     start_addr += flashOffset;
-    // APP_FLASH_TRACE(1, "%s module = %d, start_addr = 0x%x, async = %d", __func__, module, start_addr, async);
+    // NORFLASH_API_TRACE(1, "%s module = %d, start_addr = 0x%x, async = %d", __func__, module, start_addr, async);
     while(has_read_len < len)
     {
         read_len = _get_cur_opera_size(start_addr, len, has_read_len, sector_size);
         if(async)
         {
-            // APP_FLASH_TRACE(1, "%s norflash_api_read addr = 0x%x, len = 0x%x", __func__, start_addr + has_read_len, read_len);
+            // NORFLASH_API_TRACE(1, "%s norflash_api_read addr = 0x%x, len = 0x%x", __func__, start_addr + has_read_len, read_len);
             ret = norflash_api_read(module, start_addr + has_read_len, ptr + has_read_len, read_len);
         }
         else
         {
-            // APP_FLASH_TRACE(1, "%s norflash_sync_read addr = 0x%x, len = 0x%x", __func__, start_addr + has_read_len, read_len);
+            // NORFLASH_API_TRACE(1, "%s norflash_sync_read addr = 0x%x, len = 0x%x", __func__, start_addr + has_read_len, read_len);
             ret = norflash_sync_read(module, start_addr + has_read_len, ptr + has_read_len, read_len);
         }
         ASSERT(NORFLASH_API_OK == ret, "%s read fail, ret:%d", __func__, ret);
@@ -161,7 +156,7 @@ void app_flash_register_module(uint8_t module,
                           &block_size,
                           &sector_size,
                           &page_size);
-    APP_FLASH_TRACE(1,"%s mod:%d, start:0x%x, len:0x%x",
+    NORFLASH_API_TRACE(1,"%s mod:%d, start:0x%x, len:0x%x",
           __func__, module, baseAddr, len);
     norflash_api_init();
     ret = norflash_api_register((NORFLASH_API_MODULE_ID_T)module,
@@ -177,7 +172,7 @@ void app_flash_register_module(uint8_t module,
     ASSERT(ret == NORFLASH_API_OK,
            "ota_init_flash: norflash_api register failed,ret = %d.",
            ret);
-    APP_FLASH_TRACE(1,"_debug: %s done", __func__);
+    NORFLASH_API_TRACE(1,"_debug: %s done", __func__);
 }
 
 SRAM_TEXT_LOC void app_flash_flush_pending_op(enum NORFLASH_API_MODULE_ID_T module,
@@ -194,7 +189,7 @@ SRAM_TEXT_LOC void app_flash_flush_pending_op(enum NORFLASH_API_MODULE_ID_T modu
         }
     } while (1);
 
-    // APP_FLASH_TRACE(1,"%s: module:%d, type:%d done", __func__, module, type);
+    // NORFLASH_API_TRACE(1,"%s: module:%d, type:%d done", __func__, module, type);
 }
 
 SRAM_TEXT_LOC void app_flash_sector_erase(enum NORFLASH_API_MODULE_ID_T module, uint32_t flashOffset)
@@ -213,7 +208,7 @@ SRAM_TEXT_LOC void app_flash_sector_erase(enum NORFLASH_API_MODULE_ID_T module, 
     ASSERT(ret == NORFLASH_API_OK, "%s: get base addr fail, ret = %d", __func__, ret);
 
     start_addr += flashOffset;
-    APP_FLASH_TRACE(1, "%s: start_addr:%x", __func__, start_addr);
+    NORFLASH_API_TRACE(1, "%s: start_addr:%x", __func__, start_addr);
     do
     {
         ret = norflash_api_erase(module,
@@ -223,12 +218,12 @@ SRAM_TEXT_LOC void app_flash_sector_erase(enum NORFLASH_API_MODULE_ID_T module, 
 
         if (NORFLASH_API_OK == ret)
         {
-            // APP_FLASH_TRACE(1,"%s: ok!", __func__);
+            // NORFLASH_API_TRACE(1,"%s: ok!", __func__);
             break;
         }
         else if (NORFLASH_API_BUFFER_FULL == ret)
         {
-            // APP_FLASH_TRACE(0,"Flash async cache overflow! To flush it.");
+            // NORFLASH_API_TRACE(0,"Flash async cache overflow! To flush it.");
             app_flash_flush_pending_op(module, NORFLASH_API_ERASING);
         }
         else
@@ -240,7 +235,7 @@ SRAM_TEXT_LOC void app_flash_sector_erase(enum NORFLASH_API_MODULE_ID_T module, 
                    __func__, ret, start_addr, addr);
         }
     } while (1);
-    // APP_FLASH_TRACE(1,"%s: erase: 0x%x,0x1000 done", __func__, start_addr);
+    // NORFLASH_API_TRACE(1,"%s: erase: 0x%x,0x1000 done", __func__, start_addr);
 }
 
 SRAM_TEXT_LOC void app_flash_erase(enum NORFLASH_API_MODULE_ID_T module, uint32_t flashOffset, uint32_t len)
@@ -251,9 +246,7 @@ SRAM_TEXT_LOC void app_flash_erase(enum NORFLASH_API_MODULE_ID_T module, uint32_
     uint32_t s_len;
     uint32_t b_len;
     uint32_t i;
-#ifdef APP_FLASH_DEBUG
-    uint32_t start_time = hal_sys_timer_get();
-#endif
+    POSSIBLY_UNUSED uint32_t start_time = hal_sys_timer_get();
     uint32_t start_addr = 0;
 
     ASSERT(((flashOffset & (s_size - 1)) == 0 &&
@@ -267,7 +260,7 @@ SRAM_TEXT_LOC void app_flash_erase(enum NORFLASH_API_MODULE_ID_T module, uint32_
     ASSERT(ret == NORFLASH_API_OK, "%s: get base addr fail, ret = %d", __func__, ret);
 
     start_addr += flashOffset;
-    APP_FLASH_TRACE(1, "%s: start_addr: start_addr = 0x%x, len = 0x%x",
+    NORFLASH_API_TRACE(1, "%s: start_addr: start_addr = 0x%x, len = 0x%x",
           __func__, start_addr, len);
 
     // erase pre-sectors.
@@ -280,11 +273,11 @@ SRAM_TEXT_LOC void app_flash_erase(enum NORFLASH_API_MODULE_ID_T module, uint32_
         s_len = len;
     }
 
-    APP_FLASH_TRACE(1, "%s: pre sectors erase: start_addr = 0x%x, s_len = 0x%x",
+    NORFLASH_API_TRACE(1, "%s: pre sectors erase: start_addr = 0x%x, s_len = 0x%x",
           __func__, start_addr, s_len);
     for(i = 0; i < s_len/s_size; i++)
     {
-        // APP_FLASH_TRACE(1,"%s: sector(0x%x) erase", __func__, start_addr);
+        // NORFLASH_API_TRACE(1,"%s: sector(0x%x) erase", __func__, start_addr);
         do{
             ret = norflash_api_erase(module,
                                      start_addr,
@@ -292,12 +285,12 @@ SRAM_TEXT_LOC void app_flash_erase(enum NORFLASH_API_MODULE_ID_T module, uint32_
                                      app_flash_async);
             if (NORFLASH_API_OK == ret)
             {
-                // APP_FLASH_TRACE(1,"%s: ok!", __func__);
+                // NORFLASH_API_TRACE(1,"%s: ok!", __func__);
                 break;
             }
             else if (NORFLASH_API_BUFFER_FULL == ret)
             {
-                // APP_FLASH_TRACE(0,"Flash async cache overflow! To flush it.");
+                // NORFLASH_API_TRACE(0,"Flash async cache overflow! To flush it.");
                 app_flash_flush_pending_op(module, NORFLASH_API_ERASING);
             }
             else
@@ -314,11 +307,11 @@ SRAM_TEXT_LOC void app_flash_erase(enum NORFLASH_API_MODULE_ID_T module, uint32_
 
     // erase blocks.
     b_len = ((len - s_len)/b_size)*b_size ;
-    APP_FLASH_TRACE(1, "%s: blocks erase: start_addr = 0x%x, b_len = 0x%x",
+    NORFLASH_API_TRACE(1, "%s: blocks erase: start_addr = 0x%x, b_len = 0x%x",
           __func__, start_addr, b_len);
     for(i = 0; i < b_len/b_size; i++)
     {
-        // APP_FLASH_TRACE(1,"%s: block(0x%x) erase", __func__, start_addr);
+        // NORFLASH_API_TRACE(1,"%s: block(0x%x) erase", __func__, start_addr);
         do {
             ret = norflash_api_erase(module,
                                      start_addr,
@@ -326,12 +319,12 @@ SRAM_TEXT_LOC void app_flash_erase(enum NORFLASH_API_MODULE_ID_T module, uint32_
                                      app_flash_async);
             if (NORFLASH_API_OK == ret)
             {
-                // APP_FLASH_TRACE(1,"%s: block(0x%x) erase ok!", __func__, start_addr);
+                // NORFLASH_API_TRACE(1,"%s: block(0x%x) erase ok!", __func__, start_addr);
                 break;
             }
             else if (NORFLASH_API_BUFFER_FULL == ret)
             {
-                // APP_FLASH_TRACE(0,"Flash async cache overflow! To flush it.");
+                // NORFLASH_API_TRACE(0,"Flash async cache overflow! To flush it.");
                 app_flash_flush_pending_op(module, NORFLASH_API_ERASING);
             }
             else
@@ -348,11 +341,11 @@ SRAM_TEXT_LOC void app_flash_erase(enum NORFLASH_API_MODULE_ID_T module, uint32_
 
     // erase post sectors.
     s_len = len - s_len - b_len;
-    APP_FLASH_TRACE(1, "%s: last sectors erase: start_addr = 0x%x, s_len = 0x%x",
+    NORFLASH_API_TRACE(1, "%s: last sectors erase: start_addr = 0x%x, s_len = 0x%x",
           __func__, start_addr, s_len);
     for(i = 0; i < s_len/s_size; i++)
     {
-        // APP_FLASH_TRACE(1,"%s: sector(0x%x) erase", __func__, start_addr);
+        // NORFLASH_API_TRACE(1,"%s: sector(0x%x) erase", __func__, start_addr);
         do {
             ret = norflash_api_erase(module,
                                      start_addr,
@@ -360,12 +353,12 @@ SRAM_TEXT_LOC void app_flash_erase(enum NORFLASH_API_MODULE_ID_T module, uint32_
                                      app_flash_async);
             if (NORFLASH_API_OK == ret)
             {
-                // APP_FLASH_TRACE(1,"%s: sector(0x%x) erase ok!", __func__, start_addr);
+                // NORFLASH_API_TRACE(1,"%s: sector(0x%x) erase ok!", __func__, start_addr);
                 break;
             }
             else if (NORFLASH_API_BUFFER_FULL == ret)
             {
-                // APP_FLASH_TRACE(0,"Flash async cache overflow! To flush it.");
+                // NORFLASH_API_TRACE(0,"Flash async cache overflow! To flush it.");
                 app_flash_flush_pending_op(module, NORFLASH_API_ERASING);
             }
             else
@@ -379,7 +372,7 @@ SRAM_TEXT_LOC void app_flash_erase(enum NORFLASH_API_MODULE_ID_T module, uint32_
         }while(1);
         start_addr += s_size;
     }
-    APP_FLASH_TRACE(1,"%s: erase: 0x%x,0x%x, time= %d(ms)done",
+    NORFLASH_API_TRACE(1,"%s: erase: 0x%x,0x%x, time= %d(ms)done",
         __func__, start_addr, len, TICKS_TO_MS(hal_sys_timer_get() - start_time));
 }
 
@@ -401,7 +394,7 @@ SRAM_TEXT_LOC void app_flash_program(enum NORFLASH_API_MODULE_ID_T module,
 
     start_addr += flashOffset;
 
-    // APP_FLASH_TRACE(1,"%s: write: 0x%x,0x%x", __func__, start_addr, len);
+    // NORFLASH_API_TRACE(1,"%s: write: 0x%x,0x%x", __func__, start_addr, len);
 
     while(written_len < len)
     {
@@ -416,13 +409,13 @@ SRAM_TEXT_LOC void app_flash_program(enum NORFLASH_API_MODULE_ID_T module,
 
             if (NORFLASH_API_OK == ret)
             {
-                APP_FLASH_TRACE(1,"%s: write(0x%x, 0x%x) ok!", __func__, start_addr + written_len, write_len);
+                NORFLASH_API_TRACE(1,"%s: write(0x%x, 0x%x) ok!", __func__, start_addr + written_len, write_len);
                 written_len += write_len;
                 break;
             }
             else if (NORFLASH_API_BUFFER_FULL == ret)
             {
-                APP_FLASH_TRACE(1,"%s:buffer full! To flush it.", __func__);
+                NORFLASH_API_TRACE(1,"%s:buffer full! To flush it.", __func__);
                 app_flash_flush_pending_op(module, NORFLASH_API_WRITTING);
             }
             else
@@ -431,7 +424,7 @@ SRAM_TEXT_LOC void app_flash_program(enum NORFLASH_API_MODULE_ID_T module,
             }
         } while (1);
     }
-    // APP_FLASH_TRACE(1,"%s: write: 0x%x,0x%x done.", __func__, start_addr, len);
+    // NORFLASH_API_TRACE(1,"%s: write: 0x%x,0x%x done.", __func__, start_addr, len);
 }
 
 SRAM_TEXT_LOC void app_flash_read(enum NORFLASH_API_MODULE_ID_T module,
@@ -468,8 +461,8 @@ SRAM_TEXT_LOC uint32_t app_flash_tz_ota_program(uint32_t flashOffset, uint8_t *p
 {
     uint32_t write_len = 0;
 
-    TRACE(0, "%s offset %d len %d", __func__, flashOffset, len);
-    TRACE_FLUSH();
+    NORFLASH_API_TRACE(0, "%s offset %d len %d", __func__, flashOffset, len);
+    NORM_LOG_FLUSH();
     norflash_api_flush_disable(NORFLASH_TZ_OTA_API_USER, (uint32_t)NULL, true);
     write_len = cmse_ota_write_packet(flashOffset, ptr, len);
     norflash_api_flush_enable(NORFLASH_TZ_OTA_API_USER);
@@ -522,11 +515,11 @@ SRAM_TEXT_LOC uint32_t app_flash_tz_ota_apply(uint32_t ns_offset, uint32_t ns_le
 
 //     opera_result = (NORFLASH_API_OPERA_RESULT*)param;
 
-//     TRACE(3,"%s type:%d, addr:0x%x",
+//     NORFLASH_API_TRACE(3,"%s type:%d, addr:0x%x",
 //           __func__,
 //           opera_result->type,
 //           opera_result->addr);
-//     TRACE(2,"len:0x%x, result:%d.",
+//     NORFLASH_API_TRACE(2,"len:0x%x, result:%d.",
 //           opera_result->len,
 //           opera_result->result);
 // }
@@ -553,8 +546,8 @@ SRAM_TEXT_LOC void app_flash_api_test(void)
                         ptr,
                         len);
 
-    TRACE(0,"app flash read:");
-    DUMP8("0x%02x ", ptr, len);
+    NORFLASH_API_TRACE(0,"app flash read:");
+    NORFLASH_API_DUMP8("0x%02x ", ptr, len);
 
     osDelay(200);
 
@@ -567,8 +560,8 @@ SRAM_TEXT_LOC void app_flash_api_test(void)
                         ptr,
                         len);
 
-    TRACE(0,"app flash erase:");
-    DUMP8("0x%02x ", ptr, len);
+    NORFLASH_API_TRACE(0,"app flash erase:");
+    NORFLASH_API_DUMP8("0x%02x ", ptr, len);
 
     osDelay(200);
 
@@ -584,7 +577,7 @@ SRAM_TEXT_LOC void app_flash_api_test(void)
                         0,
                         ptr,
                         len);
-    TRACE(0,"app flash write:");
-    DUMP8("0x%02x ", ptr, len);
+    NORFLASH_API_TRACE(0,"app flash write:");
+    NORFLASH_API_DUMP8("0x%02x ", ptr, len);
 }
 #endif

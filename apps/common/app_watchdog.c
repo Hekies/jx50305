@@ -59,9 +59,9 @@ static void app_wdt_irq_handle(enum HAL_WDT_ID_T id, enum HAL_WDT_EVENT_T event)
 
     analog_aud_codec_mute();
     if (irq_disabled) {
-        TRACE(0, "irq is local disabled in 0x%x called by 0x%x",
+        COMMON_TRACE(0, "irq is local disabled in 0x%x called by 0x%x",
                             irq_masked_addr.pc, irq_masked_addr.lr);
-        TRACE(0, "irq is global disabled in 0x%x called by 0x%x",
+        COMMON_TRACE(0, "irq is global disabled in 0x%x called by 0x%x",
                             irq_g_masked_addr.pc, irq_g_masked_addr.lr);
     }
 
@@ -74,7 +74,7 @@ static void pmu_wdt_irq_handle(void)
 
     analog_aud_codec_mute();
     if (irq_disabled) {
-        TRACE(0, "irq is disabled in 0x%x called by 0x%x",
+        COMMON_TRACE(0, "irq is disabled in 0x%x called by 0x%x",
                             irq_masked_addr.pc, irq_masked_addr.lr);
     }
 
@@ -91,7 +91,7 @@ int app_wdt_hung_task_check_enable(int enable)
 
 static void watchdog_ping_handler(void const *unused)
 {
-    TRACE(0, "feed watchdog");
+    COMMON_TRACE(0, "feed watchdog");
     watchdog_ping();
 
     if (hung_task_check) {
@@ -130,7 +130,7 @@ int app_wdt_open(int seconds)
 
     wdt_ping_timer_id = osTimerCreate(osTimer(wdt_ping_timer), osTimerPeriodic, NULL);
     if (!wdt_ping_timer_id) {
-        TRACE(0,"Warning: can not create watchdog ping timer");
+        COMMON_TRACE(0,"Warning: can not create watchdog ping timer");
         return -1;
     }
     wdt_ping_period = seconds * 1000 / 4;

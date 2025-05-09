@@ -68,7 +68,7 @@ int32_t app_anc_utils_init(void)
 
 int32_t app_anc_reset_gain(enum ANC_TYPE_T type, float gain_l, float gain_r)
 {
-    TRACE(0, "[%s] type: %d, gain_l: %d, gain_r: %d", __func__, anc_type_to_index(type), (int32_t)(gain_l * 100), (int32_t)(gain_r * 100));
+    ANC_TRACE(0, "[%s] type: %d, gain_l: %d, gain_r: %d", __func__, anc_type_to_index(type), (int32_t)(gain_l * 100), (int32_t)(gain_r * 100));
 
     uint32_t lock = int_lock();
     uint32_t index = anc_type_to_index(type);
@@ -83,14 +83,14 @@ int32_t app_anc_reset_gain(enum ANC_TYPE_T type, float gain_l, float gain_r)
 
 int32_t app_anc_dump_gain(void)
 {
-    TRACE(0, "#################### %s ####################", __func__);
+    ANC_TRACE(0, "#################### %s ####################", __func__);
     for (uint32_t index=0; index<ANC_TYPE_NUM; index++) {
-        TRACE(0, "-------------------- Type: %d --------------------", index);
+        ANC_TRACE(0, "-------------------- Type: %d --------------------", index);
         for (uint32_t user=0; user<ANC_GAIN_USER_QTY; user++) {
-            TRACE(0, "%d: %d,\t%d", user, (int32_t)(g_anc_gain[user][index][ANC_CHANNEL_LEFT] * 100), (int32_t)(g_anc_gain[user][index][ANC_CHANNEL_RIGHT] * 100));
+            ANC_TRACE(0, "%d: %d,\t%d", user, (int32_t)(g_anc_gain[user][index][ANC_CHANNEL_LEFT] * 100), (int32_t)(g_anc_gain[user][index][ANC_CHANNEL_RIGHT] * 100));
         }
     }
-    TRACE(0, "#################### END ####################");
+    ANC_TRACE(0, "#################### END ####################");
 
     return 0;
 }
@@ -177,7 +177,7 @@ int32_t app_anc_get_gain_f32(anc_gain_user_t user, enum ANC_TYPE_T type, float *
 
 int32_t app_anc_set_global_gain_f32(enum ANC_TYPE_T type, float gain_l, float gain_r)
 {
-    TRACE(3, "[%s] type: 0x%x, gain(x100): %d, %d", __func__, type, (int32_t)(gain_l * 100), (int32_t)(gain_r * 100));
+    ANC_TRACE(3, "[%s] type: 0x%x, gain(x100): %d, %d", __func__, type, (int32_t)(gain_l * 100), (int32_t)(gain_r * 100));
 
     uint32_t lock = int_lock();
     uint32_t index = anc_type_to_index(type);

@@ -42,9 +42,9 @@ void app_factorymode_bt_init_connect(void);
 int app_factorymode_bt_xtalcalib_proc(void);
 
 void app_factorymode_bt_xtalrangetest(APP_KEY_STATUS *status, void *param);
-
+#ifdef SDK_WITH_USER_PROGRAM
 void app_factorymode_bt_xtal_fcap(void);
-
+#endif
 void app_factorymode_bt_signalingtest(APP_KEY_STATUS *status, void *param);
 
 void app_factorymode_bt_nosignalingtest(APP_KEY_STATUS *status, void *param);

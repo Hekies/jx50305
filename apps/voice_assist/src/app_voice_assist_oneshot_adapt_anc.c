@@ -39,6 +39,8 @@ static int32_t g_best_mode_index;
 static int32_t g_select_gain = 512;
 static int32_t g_function = 0;
 
+static bool _algo_open_flag = false; // module flag
+
 // local anc settings for adaptive anc
 static const struct_anc_cfg POSSIBLY_UNUSED AncFirCoef_50p7k_mode0;
 
@@ -89,16 +91,30 @@ int32_t app_voice_assist_oneshot_adapt_anc_init(void)
     return 0;
 }
 
-#define ADAPT_ANC_HEAP_SIZE (37*1024)
-static uint8_t heap_buf[ADAPT_ANC_HEAP_SIZE];
+#define ANC_SELECT_MODE_HEAP_SIZE (37*1024)
+uint8_t *anc_select_mode_heap = NULL;
+
+extern uint8_t is_sco_mode(void);
+extern uint8_t is_a2dp_mode(void);
+extern bool app_prompt_is_streaming_on(void);
 int32_t app_voice_assist_oneshot_adapt_anc_open(int32_t mode)     // mode 1: select filter, mode 2: select gain
 {
-    TRACE(0, "[%s] oneshot adapt anc start stream", __func__);
+    VOICE_ASSIST_TRACE(0, "[%s] oneshot adapt anc start stream", __func__);
+    VOICE_ASSIST_TRACE(3, "[%s]  sco:%d a2dp:%d prompt:%d", __func__, is_sco_mode(), is_a2dp_mode() ,app_prompt_is_streaming_on());
+
+    if (is_sco_mode() ||  is_a2dp_mode() || app_prompt_is_streaming_on() ||
+        (app_anc_assist_get_mode() != ANC_ASSIST_MODE_STANDALONE &&
+         app_anc_assist_get_mode() != ANC_ASSIST_MODE_NONE) ) {
+        return 1;
+    }
 
     app_sysfreq_req(APP_SYSFREQ_USER_APP_0, APP_SYSFREQ_208M);
 
+    syspool_init_specific_size(ANC_SELECT_MODE_HEAP_SIZE);
+    syspool_get_buff(&anc_select_mode_heap, ANC_SELECT_MODE_HEAP_SIZE);
+
     //create st
-    AncSelectModeState * tmp_st = anc_select_mode_create(&anc_select_mode_cfg, mode, heap_buf, ADAPT_ANC_HEAP_SIZE);
+    AncSelectModeState * tmp_st = anc_select_mode_create(&anc_select_mode_cfg, mode, anc_select_mode_heap, ANC_SELECT_MODE_HEAP_SIZE);
 
     oneshot_adaptive_anc_state = ONESHOT_ADAPTIVE_ANC_STATE_RUNNING;
     app_anc_assist_open(ANC_ASSIST_USER_ONESHOT_ADAPT_ANC);
@@ -111,7 +127,7 @@ int32_t app_voice_assist_oneshot_adapt_anc_open(int32_t mode)     // mode 1: sel
     }
 
     // close fb anc for adaptive anc, it is better not to open it during the init state
-    TRACE(2,"[adapt_anc_action create] change mode %d ",0);
+    VOICE_ASSIST_TRACE(2,"[adapt_anc_action create] change mode %d ",0);
     if (g_function == 1) {
         anc_set_cfg(anc_mode_list[0], ANC_FEEDFORWARD, ANC_GAIN_NO_DELAY);
     }
@@ -119,17 +135,20 @@ int32_t app_voice_assist_oneshot_adapt_anc_open(int32_t mode)     // mode 1: sel
 #ifdef ONESHOT_ADAPT_ANC_DUMP
     audio_dump_init(120,sizeof(short),2);
 #endif
+
+    _algo_open_flag = 1;
     return 0;
 }
 
 int32_t app_voice_assist_oneshot_adapt_anc_close(void)
 {
     oneshot_adaptive_anc_state = ONESHOT_ADAPTIVE_ANC_STATE_STOP;
-    TRACE(0, "[%s] oneshot adapt anc close stream", __func__);
+    VOICE_ASSIST_TRACE(0, "[%s] oneshot adapt anc close stream", __func__);
     anc_set_gain(512, 512, ANC_FEEDBACK);
 #ifdef ONESHOT_ADAPT_ANC_DUMP
     audio_dump_deinit();
 #endif
+    _algo_open_flag = 0;
     return 0;
 }
 
@@ -137,14 +156,14 @@ int32_t app_voice_assist_oneshot_adapt_anc_close(void)
 static int32_t _voice_assist_oneshot_adapt_anc_callback(void * buf, uint32_t len, void *other)
 {
     if(oneshot_adaptive_anc_state == ONESHOT_ADAPTIVE_ANC_STATE_STOP){
-        TRACE(2,"[%s] stop in callback func with state %d",__func__,oneshot_adaptive_anc_state);
+        VOICE_ASSIST_TRACE(2,"[%s] stop in callback func with state %d",__func__,oneshot_adaptive_anc_state);
         app_anc_assist_close(ANC_ASSIST_USER_ONESHOT_ADAPT_ANC);
         anc_select_mode_destroy(anc_select_mode_st);
         // app_sysfreq_req(APP_SYSFREQ_USER_APP_0, APP_SYSFREQ_32K);
         oneshot_adaptive_anc_state = ONESHOT_ADAPTIVE_ANC_STATE_POST_STOP;
         return 0;
     } else if(oneshot_adaptive_anc_state == ONESHOT_ADAPTIVE_ANC_STATE_POST_STOP){
-        TRACE(2,"[%s] stop in callback func with state %d",__func__,oneshot_adaptive_anc_state);
+        VOICE_ASSIST_TRACE(2,"[%s] stop in callback func with state %d",__func__,oneshot_adaptive_anc_state);
         return 0;
     }
     // deal with input values
@@ -176,8 +195,8 @@ static int32_t _voice_assist_oneshot_adapt_anc_callback(void * buf, uint32_t len
     }
 
     SELECT_MODE_RESULT_T res = anc_select_process(anc_select_mode_st,ff_data,fb_data,len,wind_status);
-    // TRACE(2,"res state: current_mode : %d denoise_score: %d best_mode: %d",res.current_mode,(int)(100*res.denoise_score),res.best_mode);
-    // TRACE(2,"res state: snr: %d fb: %d ff: %d min_diff: %d",res.snr_stop_flag,res.fb_pwr_stop_flag,res.ff_pwr_stop_flag,res.min_diff_stop_flag);
+    // VOICE_ASSIST_TRACE(2,"res state: current_mode : %d denoise_score: %d best_mode: %d",res.current_mode,(int)(100*res.denoise_score),res.best_mode);
+    // VOICE_ASSIST_TRACE(2,"res state: snr: %d fb: %d ff: %d min_diff: %d",res.snr_stop_flag,res.fb_pwr_stop_flag,res.ff_pwr_stop_flag,res.min_diff_stop_flag);
     if(res.snr_stop_flag == 1 || res.fb_pwr_stop_flag == 1 || res.ff_pwr_stop_flag == 1 || res.min_diff_stop_flag == 1){
         // if you want to stop when you meet wrong condition
         if (g_function == 2) {
@@ -189,7 +208,7 @@ static int32_t _voice_assist_oneshot_adapt_anc_callback(void * buf, uint32_t len
 
     // keep running to the end
     if (res.current_mode > 0 && res.current_mode < anc_select_mode_cfg.mode_test_num && g_function == 1) { 
-        TRACE(2,"[adapt_anc_action] change mode %d ", res.current_mode);
+        VOICE_ASSIST_TRACE(2,"[adapt_anc_action] change mode %d ", res.current_mode);
         anc_set_cfg(anc_mode_list[res.current_mode], ANC_FEEDFORWARD, ANC_GAIN_NO_DELAY);
     }
 
@@ -197,38 +216,43 @@ static int32_t _voice_assist_oneshot_adapt_anc_callback(void * buf, uint32_t len
         local_denoise = res.denoise_score;
         if (res.denoise_score > -20) {
             g_select_gain += 64;
-            TRACE(2,"[adapt_gain_action] change gain add 1dB");
+            VOICE_ASSIST_TRACE(2,"[adapt_gain_action] change gain add 1dB");
         } else {
             g_select_gain += 32;
-            TRACE(2,"[adapt_gain_action] change gain add 0.5dB");
+            VOICE_ASSIST_TRACE(2,"[adapt_gain_action] change gain add 0.5dB");
         }
         anc_set_gain(g_select_gain, g_select_gain, ANC_FEEDFORWARD);
     } else if (res.current_mode > 1  && g_function == 2) {
         if (local_denoise > res.denoise_score + 5) {
             g_select_gain -= 32;
-            TRACE(2,"[adapt_gain_action] change gain minus 0.5dB");
+            VOICE_ASSIST_TRACE(2,"[adapt_gain_action] change gain minus 0.5dB");
         } else if (local_denoise < res.denoise_score - 5) {
             g_select_gain += 32;
-            TRACE(2,"[adapt_gain_action] change gain add 0.5dB");
+            VOICE_ASSIST_TRACE(2,"[adapt_gain_action] change gain add 0.5dB");
         }
         if (g_select_gain > 406 && g_select_gain < 682) {
             anc_set_gain(g_select_gain, g_select_gain, ANC_FEEDFORWARD);
-            TRACE(2,"[adapt_gain_action] change gain to %d", g_select_gain);
+            VOICE_ASSIST_TRACE(2,"[adapt_gain_action] change gain to %d", g_select_gain);
         }
     }
 
     if (res.best_mode >= 0 && res.normal_stop_flag == 1) {
         if (g_function == 1) {
-            TRACE(2,"[adapt_anc_action] test stop, change mode %d", res.best_mode);
+            VOICE_ASSIST_TRACE(2,"[adapt_anc_action] test stop, change mode %d", res.best_mode);
             anc_set_cfg(anc_mode_list[res.best_mode], ANC_FEEDFORWARD, ANC_GAIN_NO_DELAY);
             g_best_mode_index = res.best_mode;
         } else {
-            TRACE(2, "[adapt_gain_action] test stop, final gain %d", g_select_gain);
+            VOICE_ASSIST_TRACE(2, "[adapt_gain_action] test stop, final gain %d", g_select_gain);
         }
         
         app_voice_assist_oneshot_adapt_anc_close();
     }
 
     return 0;
+}
+
+bool app_voice_assist_oneshot_adapt_anc_work_status(void)
+{
+    return _algo_open_flag;
 }
 #endif

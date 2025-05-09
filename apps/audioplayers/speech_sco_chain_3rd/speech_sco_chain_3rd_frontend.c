@@ -40,7 +40,7 @@ int32_t rpc_sco_3rd_process(int16_t *pcm_buf,
     if (ret != RPC_OK)
         return -1;
 
-    //TRACE(0, "#### [%s] pcm_len: %d", __func__, out_param.pcm_len);
+    //AUDIOPLAYERS_TRACE(0, "#### [%s] pcm_len: %d", __func__, out_param.pcm_len);
 
     return out_param.pcm_len;
 }
@@ -67,7 +67,7 @@ int32_t rpc_sco_3rd_process_rx(int16_t *pcm_buf,
     if (ret != RPC_OK)
         return -1;
 
-    //TRACE(0, "#### [%s] pcm_len: %d", __func__, out_param.pcm_len);
+    //AUDIOPLAYERS_TRACE(0, "#### [%s] pcm_len: %d", __func__, out_param.pcm_len);
 
     return out_param.pcm_len;
 }
@@ -96,7 +96,7 @@ int32_t rpc_sco_3rd_process_tx(int16_t *pcm_buf,
     if (ret != RPC_OK)
         return -1;
 
-    //TRACE(0, "#### [%s] pcm_len: %d", __func__, out_param.pcm_len);
+    //AUDIOPLAYERS_TRACE(0, "#### [%s] pcm_len: %d", __func__, out_param.pcm_len);
 
     return out_param.pcm_len;
 }
@@ -107,16 +107,16 @@ int32_t rpc_sco_3rd_init(sco_3rd_init_data_st *param, sco_3rd_init_data_st *out_
     struct rpc_args out_args = {0};
 
     if(param == NULL || out_param == NULL) {
-        TRACE(0, "#### [%s] param is NULL", __func__);
+        AUDIOPLAYERS_TRACE(0, "#### [%s] param is NULL", __func__);
         return -1;
     }
 
 #if 0
-    TRACE(0, "#### [%s] param->rx_sample_rate: %d", __func__, param->rx_sample_rate);
-    TRACE(0, "#### [%s] param->tx_sample_rate: %d", __func__, param->tx_sample_rate);
-    TRACE(0, "#### [%s] param->rx_frame_ms: %d", __func__, param->rx_frame_ms);
-    TRACE(0, "#### [%s] param->tx_frame_ms: %d", __func__, param->tx_frame_ms);
-    TRACE(0, "#### [%s] param->len: %d", __func__, param->len);
+    AUDIOPLAYERS_TRACE(0, "#### [%s] param->rx_sample_rate: %d", __func__, param->rx_sample_rate);
+    AUDIOPLAYERS_TRACE(0, "#### [%s] param->tx_sample_rate: %d", __func__, param->tx_sample_rate);
+    AUDIOPLAYERS_TRACE(0, "#### [%s] param->rx_frame_ms: %d", __func__, param->rx_frame_ms);
+    AUDIOPLAYERS_TRACE(0, "#### [%s] param->tx_frame_ms: %d", __func__, param->tx_frame_ms);
+    AUDIOPLAYERS_TRACE(0, "#### [%s] param->len: %d", __func__, param->len);
 #endif
 
     in_args.args = param;
@@ -137,7 +137,7 @@ int32_t rpc_sco_3rd_deinit()
 {
     rpc_status_t ret = 1;
 
-    TRACE(0, "#### [%s] handle", __func__);
+    AUDIOPLAYERS_TRACE(0, "#### [%s] handle", __func__);
     ret = rpc_exec_cmd_sync(RPC_CORE_BTH_DSP, SPEECH_3RD_DEINIT,
                                         NULL, NULL, RPC_WAIT_FOREVER);
     if (ret != RPC_OK)

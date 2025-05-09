@@ -85,7 +85,7 @@ typedef void (*bap_uc_cli_cb_ase_err_state_ind)(uint8_t con_lid, uint8_t ase_id,
 /// Callback for ascs ase idle
 typedef void (*bap_uc_cli_cb_ase_idle_state_ind)(uint8_t con_lid, uint8_t ase_id, uint8_t direction);
 /// Callback for ascs ase codec configured
-typedef void (*bap_uc_cli_cb_ase_codec_cfg_state_ind)(uint8_t con_lid, uint8_t ase_id,
+typedef void (*bap_uc_cli_cb_ase_codec_cfg_state_ind)(uint8_t con_lid, uint8_t ase_id, uint8_t direction,
                                                       const uint8_t *codec_id, const gen_aud_cc_ptr_t *p_codec_cfg, const bap_uc_cli_ase_qos_req_t *p_qos_req);
 /// Callback for ascs ase qos configured
 typedef void (*bap_uc_cli_cb_ase_qos_cfg_state_ind)(uint8_t con_lid, uint8_t ase_id, uint8_t cig_id,
@@ -159,6 +159,9 @@ struct bap_uc_cli_ase_qos_cfg_param
     uint16_t max_trans_latency;
     /// QoS Presentation Delay
     uint32_t pres_delay;
+    /// Preferred rates bitfiled @see bap_phy_rates_bf
+    /// Only valid when HDT PHY used
+    uint8_t rates_bf;
 };
 
 typedef struct bap_uc_cli_create_cig_test_param
@@ -232,6 +235,8 @@ typedef struct bap_uc_cli_ascc_init_cfg
     bool auto_cis_disconn;
     /// Preferred MTU size
     uint16_t pref_mtu;
+    /// CIS initate immediately after enable is sent out
+    bool create_cis_imm;
 } bap_uc_cli_ascc_init_cfg_t;
 #endif /// (BAP_ASCC_ENABLE)
 

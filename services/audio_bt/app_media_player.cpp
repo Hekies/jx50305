@@ -83,8 +83,9 @@
 #include "app_tws_ibrt.h"
 #include "app_ibrt_internal.h"
 #include "app_tws_ibrt_cmd_handler.h"
-#include "app_tws_ctrl_thread.h"
 #include "app_ibrt_voice_report.h"
+#include "bts_core_if.h"
+#include "bts_tws_if.h"
 #endif
 
 #if defined(ANC_ASSIST_ENABLED) && defined(ANC_ASSIST_USE_INT_CODEC)
@@ -149,10 +150,10 @@ static void * aac_malloc(const unsigned size)
     multi_heap_info_t info;
     heap_get_info(aac_memhandle, &info);
     if (size >= info.total_free_bytes){
-        TRACE(0, "aac_malloc failed need:%d, free_bytes:%d \n", size, info.total_free_bytes);
+        AUDIO_BT_TRACE(0, "aac_malloc failed need:%d, free_bytes:%d \n", size, info.total_free_bytes);
         return ptr;
     }
-    TRACE(0, "aac_malloc size=%u free=%u alloc=%u", size, info.total_free_bytes, info.total_allocated_bytes);
+    AUDIO_BT_TRACE(0, "aac_malloc size=%u free=%u alloc=%u", size, info.total_free_bytes, info.total_allocated_bytes);
     ptr = heap_malloc(aac_memhandle,size);
     return ptr;
 }
@@ -198,7 +199,7 @@ typedef struct {
     uint8_t  reqType;    // one of APP_PROMPT_PLAY_REQ_TYPE_E
     uint8_t  isLocalPlaying;
     uint8_t  deviceId;
-    uint16_t promptId;
+    uint32_t promptId;
     media_PlayAudio_api func;
 } APP_PROMPT_PLAY_REQ_T;
 
@@ -209,7 +210,12 @@ typedef struct {
 
 static list_t *app_prompt_list;
 static bool app_prompt_is_on_going = false;
+static bool app_prompt_receive_let_peer = false;
+static AUD_ID_ENUM app_prompt_wait_forward_play_id = AUD_ID_INVALID;
 
+static list_node_t *app_prompt_list_begin(const list_t *list);
+static APP_PROMPT_PLAY_REQ_T *app_prompt_list_node(const list_node_t *node);
+static bool app_prompt_list_prepend(list_t *list, APP_PROMPT_PLAY_REQ_T *req);
 static bool app_prompt_list_append(list_t *list, APP_PROMPT_PLAY_REQ_T *req);
 
 #if defined(USE_BASIC_THREADS)
@@ -234,6 +240,9 @@ static bool g_is_local_continuous_prompt_on_going = false;
 extern IIR_CFG_T * const POSSIBLY_UNUSED audio_eq_hw_dac_iir_cfg_list[EQ_HW_DAC_IIR_LIST_NUM];
 #endif
 
+osMutexId promptMutexId = NULL;
+osMutexDef(promptMutex);
+
 static void app_prompt_start_continuous_checker(void);
 static void app_prompt_stop_continuous_checker(void);
 
@@ -241,7 +250,7 @@ static uint8_t app_play_sbc_stop_proc_cnt = 0;
 
 static uint16_t g_prompt_chnlsel = PROMOT_ID_BIT_MASK_CHNLSEl_ALL;
 
-static uint16_t app_prompt_id_on_going;
+static uint32_t app_prompt_id_on_going;
 
 static void prompt_check_user_when_streaming_is_completed(void);
 //for continue play
@@ -294,7 +303,6 @@ enum sound_id {
     BT_WARNING,
     BT_ALEXA_START,
     BT_ALEXA_STOP,
-
 #ifdef PRODUCT_PM136
     POWER_ON_DU,
     CONNECTED_DU,
@@ -435,7 +443,6 @@ static const media_sound_map_t media_sound_map_en[] =
     SOUND_ITEM_DEF(EN_, POWER_OFF_DU),
     SOUND_ITEM_DEF(EN_, BT_WHERE_AM_I),
 #endif
-
 #if defined(BISTO_ENABLED) || defined(__AI_VOICE__)
     SOUND_ITEM_DEF(EN_, BT_GSOUND_MIC_OPEN),
     SOUND_ITEM_DEF(EN_, BT_GSOUND_MIC_CLOSE),
@@ -490,13 +497,79 @@ static enum AUD_SAMPRATE_T app_play_audio_sample_rate = AUD_SAMPRATE_16000;
 #define MEDIA_PLAY_STREAM_ID (AUD_STREAM_ID_0)
 #endif
 
+#define APP_PROMPT_WAIT_MASTER_SYNC_PLAY_REQ_TIMEOUT_MS  3000
+
+static void app_prompt_wait_master_sync_play_req_timeout_handler(void const *param);
+osTimerDef(app_prompt_wait_master_sync_play_req_timer,
+    app_prompt_wait_master_sync_play_req_timeout_handler);
+static osTimerId app_prompt_wait_master_sync_play_req_timer_id = NULL;
+
+static void app_prompt_start_wait_master_sync_play_req_timer(void)
+{
+    if (NULL == app_prompt_wait_master_sync_play_req_timer_id)
+    {
+        app_prompt_wait_master_sync_play_req_timer_id =
+            osTimerCreate(osTimer(app_prompt_wait_master_sync_play_req_timer), osTimerOnce, NULL);
+    }
+
+    osTimerStart(app_prompt_wait_master_sync_play_req_timer_id, APP_PROMPT_WAIT_MASTER_SYNC_PLAY_REQ_TIMEOUT_MS);
+}
+
+static void app_prompt_wait_master_sync_play_req_timeout_handler(void const *param)
+{
+    AUDIO_BT_TRACE(0, "wait master sync play req timeout!!!");
+    app_prompt_inform_completed_event();
+}
+
+void app_prompt_stop_wait_master_sync_play_req_timer(void)
+{
+    if (app_prompt_wait_master_sync_play_req_timer_id)
+    {
+        osTimerStop(app_prompt_wait_master_sync_play_req_timer_id);
+    }
+}
+
+#define APP_PROMPT_WAIT_SLAVE_PLAY_REQ_TIMEOUT_MS  3000
+
+static void app_prompt_wait_slave_play_req_timeout_handler(void const *param);
+osTimerDef(app_prompt_wait_slave_play_req_timer,
+    app_prompt_wait_slave_play_req_timeout_handler);
+static osTimerId app_prompt_wait_slave_play_req_timer_id = NULL;
+
+static void app_prompt_start_wait_slave_play_req_timer(void)
+{
+    if (NULL == app_prompt_wait_slave_play_req_timer_id)
+    {
+        app_prompt_wait_slave_play_req_timer_id =
+            osTimerCreate(osTimer(app_prompt_wait_slave_play_req_timer), osTimerOnce, NULL);
+    }
+
+    osTimerStart(app_prompt_wait_slave_play_req_timer_id, APP_PROMPT_WAIT_SLAVE_PLAY_REQ_TIMEOUT_MS);
+}
+
+static void app_prompt_wait_slave_play_req_timeout_handler(void const *param)
+{
+    AUDIO_BT_TRACE(0, "wait slave play req timeout!!!");
+    app_prompt_wait_forward_play_id = AUD_ID_INVALID;
+    app_prompt_inform_completed_event();
+}
+
+void app_prompt_stop_wait_slave_play_req_timer(void)
+{
+    app_prompt_wait_forward_play_id = AUD_ID_INVALID;
+    if (app_prompt_wait_slave_play_req_timer_id)
+    {
+        osTimerStop(app_prompt_wait_slave_play_req_timer_id);
+    }
+}
+
 int media_audio_init(void)
 {
 #if !defined(PROMPT_USE_AAC)
     uint8_t *buff = NULL;
     app_audio_mempool_get_buff(&buff, SBC_QUEUE_SIZE);
     if (!buff) {
-        TRACE(2,"buff is NULL");
+        AUDIO_BT_TRACE(2,"buff is NULL");
         return -1;
     }
     memset(buff, 0, SBC_QUEUE_SIZE);
@@ -545,7 +618,7 @@ get_again:
         need_init_decoder = 1;
         underflow = 1;
         r = pcm_data.valid_size;
-        TRACE(0,"last chunk of prompt");
+        AUDIO_BT_TRACE(0,"last chunk of prompt");
         goto exit;
     }
 
@@ -553,7 +626,7 @@ get_again:
     ASSERT(r == CQ_OK, "[%s] peek queue should not failed", __FUNCTION__);
 
     if (!len1){
-        TRACE(2,"len1 %d/%d\n", len1, len2);
+        AUDIO_BT_TRACE(2,"len1 %d/%d\n", len1, len2);
         goto get_again;
     }
 
@@ -577,14 +650,14 @@ get_again:
 
         APP_AUDIO_DeCQueue(&media_sbc_queue, 0, byte_decode);
 
-        //TRACE(1,"p %d\n", pcm_data.sampleFreq);
+        //AUDIO_BT_TRACE(1,"p %d\n", pcm_data.sampleFreq);
 
         /* leave */
     }
     else if(ret == BT_STS_FAILED) {
         need_init_decoder = 1;
         r = pcm_data.valid_size;
-        TRACE(0,"err\n");
+        AUDIO_BT_TRACE(0,"err\n");
 
         APP_AUDIO_DeCQueue(&media_sbc_queue, 0, byte_decode);
 
@@ -593,7 +666,7 @@ get_again:
     else if(ret == BT_STS_NO_RESOURCES) {
         need_init_decoder = 0;
 
-        TRACE(0,"no\n");
+        AUDIO_BT_TRACE(0,"no\n");
 
         /* leav */
         r = 0;
@@ -601,7 +674,7 @@ get_again:
 
 exit:
     if (underflow){
-        TRACE(1,"media_sbc_decoder len:%d\n ", pcm_len);
+        AUDIO_BT_TRACE(1,"media_sbc_decoder len:%d\n ", pcm_len);
     }
     UNLOCK_APP_AUDIO_QUEUE();
     return r;
@@ -621,7 +694,7 @@ static int app_media_store_sbc_buffer(uint8_t device_id, unsigned char *buf, uns
 
 #define PENDING_SYNC_PROMPT_BUFFER_CNT  8
 // cleared when tws is disconnected
-static uint16_t pendingSyncPromptId[PENDING_SYNC_PROMPT_BUFFER_CNT];
+static uint32_t pendingSyncPromptId[PENDING_SYNC_PROMPT_BUFFER_CNT];
 static uint8_t pending_sync_prompt_in_index = 0;
 static uint8_t pending_sync_prompt_out_index = 0;
 static uint8_t pending_sync_prompt_cnt = 0;
@@ -646,7 +719,7 @@ void app_tws_sync_prompt_check(void)
     }
 
     bool isPlayPendingPrompt = false;
-    uint16_t promptIdToPlay = 0;
+    uint32_t promptIdToPlay = 0;
 
     uint32_t lock = int_lock();
     if (pending_sync_prompt_cnt > 0)
@@ -664,7 +737,7 @@ void app_tws_sync_prompt_check(void)
 
     if (isPlayPendingPrompt)
     {
-        TRACE(1,"pop pending prompt 0x%x to play", promptIdToPlay);
+        AUDIO_BT_TRACE(1,"pop pending prompt 0x%x to play", promptIdToPlay);
         app_audio_manager_sendrequest(APP_BT_STREAM_MANAGER_START,
             BT_STREAM_MEDIA, 0, promptIdToPlay);
     }
@@ -673,7 +746,7 @@ void app_tws_sync_prompt_check(void)
 
 void trigger_media_play(AUD_ID_ENUM id, uint8_t device_id, uint16_t aud_pram)
 {
-    uint16_t convertedId = (uint16_t)id;
+    uint32_t convertedId = (uint32_t)id;
     convertedId |= aud_pram;
 
 #if (!defined(PROMPT_SELF_MANAGEMENT))    
@@ -691,23 +764,19 @@ void trigger_media_stop(AUD_ID_ENUM id, uint8_t device_id)
 }
 
 #if defined(IBRT)
-static bool isTriggerPromptLocal = false;
-void trigger_prompt_local(bool isTriggerLocal)
+static bool isProcessCache = false;
+void cache_prompt_flag(bool isProcess)
 {
-    isTriggerPromptLocal = isTriggerLocal;
+    isProcessCache = isProcess;
 }
 
-bool is_trigger_prompt_local(void)
+bool is_cache_prompt_in_processing(void)
 {
-    return isTriggerPromptLocal;
+    return isProcessCache;
 }
 
-static bool is_prompt_playing_handling_locally(AUD_ID_ENUM promptId)
+static bool is_prompt_playing_handling_locally(AUD_ID_ENUM promptId, bool iscached)
 {
-    if ((AUDIO_ID_BT_MUTE != promptId) && isTriggerPromptLocal)
-    {
-        return true;
-    }
     switch ((uint16_t)PROMPT_ID_FROM_ID_VALUE(promptId))
     {
         case AUDIO_ID_FIND_MY_BUDS:
@@ -715,17 +784,6 @@ static bool is_prompt_playing_handling_locally(AUD_ID_ENUM promptId)
 #ifdef SDK_WITH_USER_PROGRAM
         case AUD_ID_BT_WHERE_AM_I:
 #endif
-            return true;
-        default:
-            return false;
-    }
-}
-
-static bool is_prompt_launched_only_by_slave(AUD_ID_ENUM promptId)
-{
-    switch ((uint16_t)PROMPT_ID_FROM_ID_VALUE(promptId))
-    {
-        case AUD_ID_BT_DIS_CONNECT:
             return true;
         default:
             return false;
@@ -761,21 +819,21 @@ void media_PlayAudio_continuous_start(AUD_ID_ENUM id, uint8_t device_id)
 {
     if (g_is_continuous_prompt_on_going)
     {
-        TRACE(0, "A continuous prompt is already on-going!");
+        AUDIO_BT_TRACE(0, "A continuous prompt is already on-going!");
         return;
     }
 
     bool isLocalPlaying = true;
 
 #ifdef IBRT
-    isLocalPlaying = is_prompt_playing_handling_locally(id);
+    isLocalPlaying = is_prompt_playing_handling_locally(id, false);
 
-    if (app_tws_ibrt_tws_link_connected()&&(!isLocalPlaying))
+    if (bts_tws_if_is_tws_link_connected()&&(!isLocalPlaying))
     {
         voice_report_role_t report_role = app_ibrt_voice_report_get_role();
         if (VOICE_REPORT_SLAVE == report_role)
         {
-            app_tws_let_peer_device_play_audio_prompt((uint16_t)id, APP_PROMPT_CONTINUOUS_NORMAL_PLAY, device_id);
+            app_tws_let_peer_device_play_audio_prompt((uint32_t)id, APP_PROMPT_CONTINUOUS_NORMAL_PLAY, device_id);
             return;
         }
     }
@@ -783,14 +841,11 @@ void media_PlayAudio_continuous_start(AUD_ID_ENUM id, uint8_t device_id)
 
     media_playAudio_set_continous_prompt_env(id);
     app_prompt_push_request(APP_PROMPT_CONTINUOUS_NORMAL_PLAY, id, device_id, isLocalPlaying);
-#if defined(IBRT)
-    trigger_prompt_local(false);
-#endif
 }
 
 static bool media_PlayAudio_stop_continuous_prompt(void)
 {
-    TRACE(0, "stop_continuous_prompt:%d", g_is_continuous_prompt_on_going);
+    AUDIO_BT_TRACE(0, "stop_continuous_prompt:%d", g_is_continuous_prompt_on_going);
     if (g_is_continuous_prompt_on_going)
     {
         g_is_continuous_prompt_on_going = false;
@@ -809,72 +864,148 @@ void media_PlayAudio_continuous_end(AUD_ID_ENUM id, uint8_t device_id)
 {
     if (!media_PlayAudio_stop_continuous_prompt())
     {
+#ifdef IBRT
         app_tws_stop_peer_prompt();
+#endif
     }
 }
 
+static bool media_check_is_prompt_obsolete(AUD_ID_ENUM id)
+{
+    return false;
+}
+
+#ifdef IBRT
 static bool media_playAudio_pre_processing(AUD_ID_ENUM id, uint8_t device_id, media_PlayAudio_api func)
 {
     if (app_prompt_is_on_going && (AUDIO_ID_BT_MUTE != id))
     {
-#ifdef IBRT
-        if (app_tws_ibrt_tws_link_connected())
+        APP_PROMPT_PLAY_REQ_T req;
+        req.reqType = APP_PROMPT_CACHED_ORG_REQUEST;
+        req.deviceId = device_id;
+        req.promptId = (uint32_t)id;
+        req.isLocalPlaying = is_prompt_playing_handling_locally(id, true);
+        req.func = func;
+
+        AUDIO_BT_TRACE(0, "push org prompt request devId %d promptId 0x%x isLocalPlaying %d func 0x%x",
+            device_id, id, req.isLocalPlaying, (uint32_t)func);
+
+        bool ret = true;
+        list_t *list = app_prompt_list;
+
+        ret = app_prompt_list_append(list, &req);
+
+        if (ret)
         {
-            voice_report_role_t report_role =  app_ibrt_voice_report_get_role();
-            if (VOICE_REPORT_SLAVE == report_role)
-            {
-                // for voice report slave role, always wait for the former prompt
-                // to be completed before processing the new prompt.
-                // otherwise following issue may happen:
-                // 1. slave role starts a local prompt playing
-                // 2. slave role tries to start a sync prompt playing
-                // 3. slave role sends request to master role, asking the master to
-                //    trigger sync prompt playing
-                // 4. master role has no on-going prompt, so it will send prompt trigger
-                //    request to slave role
-                // 5. slave role processes the prompt trigger request but finds that an on-going prompt
-                //    exist, so this new prompt trigger request is missing
-                APP_PROMPT_PLAY_REQ_T req;
-                req.reqType = APP_PROMPT_CACHED_ORG_REQUEST;
-                req.deviceId = device_id;
-                req.promptId = (uint32_t)id;
-                req.func = func;
-                
-                TRACE(0, "push rq prompt request devId %d promptId 0x%x func 0x%x",
-                    id, device_id, (uint32_t)func);
-                
-                bool ret = app_prompt_list_append(app_prompt_list, &req);
-                if (ret)
-                {
 #if defined(USE_BASIC_THREADS)
-                    app_prompt_inform_new_prompt_event();
+            app_prompt_inform_new_prompt_event();
 #else
-                    osSignalSet(app_prompt_handler_tid, PROMPT_HANDLER_SIGNAL_NEW_PROMPT_REQ);
+            osSignalSet(app_prompt_handler_tid, PROMPT_HANDLER_SIGNAL_NEW_PROMPT_REQ);
 #endif
-                    // do not handle but push it into pending queue
-                    return false;
-                }
-            }
+            // do not handle but push it into pending queue
         }
-#endif /* IBRT */
+        return false;
     }
 
     return true;
 }
 
-#ifdef IBRT
-static void media_playAudio_forware_playing_request_to_peer_dev(AUD_ID_ENUM id)
+void app_tws_stop_peer_prompt(void)
 {
-    TRACE(0, "Let peer bud play prompt 0x%x", id);
-    tws_ctrl_send_cmd(APP_TWS_CMD_FORWARD_PROMPT_PLAYING_REQ, \
-                   (uint8_t *)&id, \
-                   sizeof(id));
+    uint8_t stub_param = 0;
+
+    tws_ctrl_send_cmd(APP_TWS_CMD_STOP_PEER_PROMPT_REQ, &stub_param, sizeof(stub_param));
+}
+
+bool app_tws_let_peer_device_play_audio_prompt(uint32_t promptId,
+    uint16_t promptType, uint8_t dev_id)
+{
+    int ret = 0;
+    app_tws_voice_prompt_to_play_t req;
+    req.voicePrompt = promptId;
+    req.dev_id = dev_id;
+    req.prompt_type = promptType;
+    ret = tws_ctrl_send_cmd(APP_TWS_CMD_LET_PEER_PLAY_PROMPT, (uint8_t *)&req, sizeof(req));
+    if (0 == ret)
+    {
+        return true;
+    }
+    else
+    {
+        return false;
+    }
+}
+
+void app_tws_cmd_prompt_play_req_handler(uint8_t *ptrParam, uint32_t paramLen)
+{
+#ifdef MEDIA_PLAYER_SUPPORT
+    app_tws_voice_prompt_to_play_t *ptPlayReq = (app_tws_voice_prompt_to_play_t *)ptrParam;
+    AUDIO_BT_TRACE(0, "Receive request to play prompt 0x%x%s prompt_type 0x%x",
+        ptPlayReq->voicePrompt, aud_id2str(ptPlayReq->voicePrompt & 0xFF),
+        ptPlayReq->prompt_type);
+    voice_report_role_t report_role =  app_ibrt_voice_report_get_role();
+
+    if (APP_PROMPT_LOCAL_PLAY == ptPlayReq->prompt_type)
+    {
+        ptPlayReq->prompt_type = APP_PROMPT_REMOTE_PLAY;
+    }
+    else if (APP_PROMPT_LOCAL_CONTINUOUS_NORMAL_PLAY == ptPlayReq->prompt_type)
+    {
+        ptPlayReq->prompt_type = APP_PROMPT_CONTINUOUS_REMOTE_PLAY;;
+    }
+    else if (APP_PROMPT_CONTINUOUS_NORMAL_PLAY == ptPlayReq->prompt_type)
+    {
+        media_playAudio_set_continous_prompt_env((AUD_ID_ENUM)ptPlayReq->voicePrompt);
+    }
+    else if (APP_PROMPT_REMOTE_PLAY == ptPlayReq->prompt_type)
+    {
+        ptPlayReq->prompt_type = APP_PROMPT_LOCAL_PLAY;
+    }
+    else if (APP_PROMPT_STANDALONE_LOCAL_PLAY == ptPlayReq->prompt_type)
+    {
+        ptPlayReq->prompt_type = APP_PROMPT_STANDALONE_REMOTE_PLAY;
+    }
+    else if (APP_PROMPT_STANDALONE_REMOTE_PLAY == ptPlayReq->prompt_type)
+    {
+        ptPlayReq->prompt_type = APP_PROMPT_STANDALONE_LOCAL_PLAY;
+    }
+
+    if (report_role == VOICE_REPORT_MASTER)
+    {
+        app_prompt_forward_play_handler((APP_PROMPT_PLAY_REQ_TYPE_E)ptPlayReq->prompt_type,
+            (AUD_ID_ENUM)ptPlayReq->voicePrompt, ptPlayReq->dev_id);
+    }
+    else
+    {
+        AUDIO_BT_TRACE(1, "[%s] current role is slave", __func__);
+    }
+#endif
+}
+
+static bool media_playAudio_forward_playing_request_to_peer_dev(uint16_t promptId, uint16_t promptType, uint8_t device_id)
+{
+    AUDIO_BT_TRACE(0, "(d%d)Let peer bud play prompt 0x%x", device_id, promptId);
+
+    app_tws_voice_prompt_to_play_t req;
+    req.voicePrompt = promptId;
+    req.dev_id = device_id;
+    req.prompt_type = promptType;
+    int ret = tws_ctrl_send_cmd(APP_TWS_CMD_FORWARD_PROMPT_PLAYING_REQ, (uint8_t *)&req, sizeof(req));
+    if (0 == ret)
+    {
+        return true;
+    }
+    else
+    {
+        return false;
+    }
 }
 #endif
 
 void media_PlayAudio(AUD_ID_ENUM id,uint8_t device_id)
 {
-    TRACE(1,"%s : %d",__func__,id);
+    osMutexWait(promptMutexId, osWaitForever);
+#ifdef IBRT
 #if defined(PRODUCT_PM136) && defined(A2DP_LDAC_ON)
     if (audio_ldac_switch_get()) {
         TRACE(0, "now is ldac switch, no play power_off tone");
@@ -884,20 +1015,28 @@ void media_PlayAudio(AUD_ID_ENUM id,uint8_t device_id)
     bool isToBeProcessed = media_playAudio_pre_processing(id, device_id, media_PlayAudio);
     if (!isToBeProcessed)
     {
+        osMutexRelease(promptMutexId);
+        return;
+    }
+#endif
+
+    bool isLocalPlaying = true;
+    bool is_ignore_prompt = false;
+    is_ignore_prompt = media_check_is_prompt_obsolete(id);
+    if (is_ignore_prompt){
+        osMutexRelease(promptMutexId);
         return;
     }
 
-    bool isLocalPlaying = true;
-
 #ifdef IBRT
-    isLocalPlaying = is_prompt_playing_handling_locally(id);
+    isLocalPlaying = is_prompt_playing_handling_locally(id, false);
 
-    if (app_tws_ibrt_tws_link_connected()&&(!isLocalPlaying))
+    if (bts_tws_if_is_tws_link_connected()&&(!isLocalPlaying))
     {
         voice_report_role_t report_role =  app_ibrt_voice_report_get_role();
         if (VOICE_REPORT_SLAVE == report_role)
         {
-            if (!app_tws_let_peer_device_play_audio_prompt((uint16_t)id, APP_PROMPT_NORMAL_PLAY, device_id))
+            if (!app_tws_let_peer_device_play_audio_prompt((uint32_t)id, APP_PROMPT_NORMAL_PLAY, device_id))
             {
                 goto prompt_local;
             }
@@ -907,13 +1046,25 @@ void media_PlayAudio(AUD_ID_ENUM id,uint8_t device_id)
                 // until the sync prompt play handling is completed
                 app_prompt_push_request(APP_PROMPT_PENDING_FOR_MASTER_SYNC_PLAY_REQ, id, device_id, isLocalPlaying);
             }
+            osMutexRelease(promptMutexId);
             return;
         }
-        else if (VOICE_REPORT_MASTER == report_role && false == is_prompt_launched_only_by_slave(id))
+        else if (VOICE_REPORT_MASTER == report_role)
         {
-            if ((!app_prompt_is_on_going) && (AUDIO_ID_BT_MUTE != id))
+            if (AUDIO_ID_BT_MUTE != id)
             {
-                media_playAudio_forware_playing_request_to_peer_dev(id);
+                if (!media_playAudio_forward_playing_request_to_peer_dev((uint16_t)id, APP_PROMPT_NORMAL_PLAY, device_id))
+                {
+                    goto prompt_local;
+                }
+                else
+                {
+                    // push this request to assure that following prompt request will be in pending queue,
+                    // until the sync prompt play handling is completed
+                    app_prompt_wait_forward_play_id = id;
+                    app_prompt_push_request(APP_PROMPT_PENDING_FOR_SLAVE_PLAY_REQ, id, device_id, isLocalPlaying);
+                }
+                osMutexRelease(promptMutexId);
                 return;
             }
         }
@@ -923,9 +1074,7 @@ prompt_local:
 #endif
 
     app_prompt_push_request(APP_PROMPT_NORMAL_PLAY, id, device_id, isLocalPlaying);
-#if defined(IBRT)
-    trigger_prompt_local(false);
-#endif
+    osMutexRelease(promptMutexId);
 }
 
 static bool media_PlayAudio_standalone_handler(AUD_ID_ENUM id, uint8_t device_id, bool isLocalPlaying)
@@ -942,29 +1091,41 @@ static bool media_PlayAudio_standalone_handler(AUD_ID_ENUM id, uint8_t device_id
 
 void media_PlayAudio_standalone(AUD_ID_ENUM id, uint8_t device_id)
 {
-    bool isToBeProcessed = media_playAudio_pre_processing(id, device_id, media_PlayAudio_standalone);
+    osMutexWait(promptMutexId, osWaitForever);
+#ifdef IBRT
+    bool isToBeProcessed = media_playAudio_pre_processing(id, device_id, media_PlayAudio);
     if (!isToBeProcessed)
     {
+        osMutexRelease(promptMutexId);
         return;
     }
+#endif
+
     if (AUDIO_ID_BT_MUTE == id)
     {
         app_start_post_chopping_timer();
+    }
+    bool is_ignore_prompt = false;
+    is_ignore_prompt = media_check_is_prompt_obsolete(id);
+    if (is_ignore_prompt){
+        osMutexRelease(promptMutexId);
+        return;
     }
 
     bool isLocalPlaying = true;
 
 #ifdef IBRT
-    isLocalPlaying = is_prompt_playing_handling_locally(id);
+    isLocalPlaying = is_prompt_playing_handling_locally(id, false);
 
-    if (app_tws_ibrt_tws_link_connected()&&(!isLocalPlaying))
+    if (bts_tws_if_is_tws_link_connected()&&(!isLocalPlaying))
     {
         voice_report_role_t report_role =  app_ibrt_voice_report_get_role();
         if (VOICE_REPORT_SLAVE == report_role)
         {
-            if (!app_tws_let_peer_device_play_audio_prompt((uint16_t)id, APP_PROMPT_STANDALONE_PLAY, device_id)) {
+            if (!app_tws_let_peer_device_play_audio_prompt((uint32_t)id, APP_PROMPT_STANDALONE_PLAY, device_id)) {
                 goto prompt_local;
             }
+            osMutexRelease(promptMutexId);
             return;
         }
     }
@@ -973,9 +1134,7 @@ prompt_local:
 #endif
 
     app_prompt_push_request(APP_PROMPT_STANDALONE_PLAY, id, device_id, isLocalPlaying);
-#if defined(IBRT)
-    trigger_prompt_local(false);
-#endif
+    osMutexRelease(promptMutexId);
 }
 
 
@@ -986,14 +1145,26 @@ bool media_playAudio_locally_is_continuous_prompt_on_going(void)
 
 void media_PlayAudio_locally_continuous_start(AUD_ID_ENUM id, uint8_t device_id)
 {
-    bool isToBeProcessed = media_playAudio_pre_processing(id, device_id, media_PlayAudio_locally_continuous_start);
+    osMutexWait(promptMutexId, osWaitForever);
+#ifdef IBRT
+    bool isToBeProcessed = media_playAudio_pre_processing(id, device_id, media_PlayAudio);
     if (!isToBeProcessed)
     {
+        osMutexRelease(promptMutexId);
+        return;
+    }
+#endif
+
+    bool is_ignore_prompt = false;
+    is_ignore_prompt = media_check_is_prompt_obsolete(id);
+    if (is_ignore_prompt){
+        osMutexRelease(promptMutexId);
         return;
     }
     if (g_is_local_continuous_prompt_on_going)
     {
-        TRACE(0, "A local continuous prompt is already on-going!");
+        AUDIO_BT_TRACE(0, "A local continuous prompt is already on-going!");
+        osMutexRelease(promptMutexId);
         return;
     }
 
@@ -1001,6 +1172,7 @@ void media_PlayAudio_locally_continuous_start(AUD_ID_ENUM id, uint8_t device_id)
     g_is_local_continuous_prompt_on_going = true;
     continuous_prompt_id = id;
     app_prompt_push_request(APP_PROMPT_LOCAL_CONTINUOUS_NORMAL_PLAY, id, device_id, true);
+    osMutexRelease(promptMutexId);
 }
 
 static void media_PlayAudio_stop_local_continuous_prompt(void)
@@ -1047,32 +1219,17 @@ static bool media_PlayAudio_locally_handler(AUD_ID_ENUM id, uint8_t device_id, b
 
 void media_PlayAudio_locally(AUD_ID_ENUM id, uint8_t device_id)
 {
-    bool isToBeProcessed = media_playAudio_pre_processing(id, device_id, media_PlayAudio_locally);
+    osMutexWait(promptMutexId, osWaitForever);
+#ifdef BT_SERVICE_ENABLE
+    bool isToBeProcessed = media_playAudio_pre_processing(id, device_id, media_PlayAudio);
     if (!isToBeProcessed)
     {
+        osMutexRelease(promptMutexId);
         return;
     }
-
-    bool isLocalPlaying = true;
-
-#ifdef IBRT
-    isLocalPlaying = is_prompt_playing_handling_locally(id);
-
-    if (app_tws_ibrt_tws_link_connected()&&(!isLocalPlaying))
-    {
-        voice_report_role_t report_role =  app_ibrt_voice_report_get_role();
-        if (VOICE_REPORT_SLAVE == report_role)
-        {
-            app_tws_let_peer_device_play_audio_prompt((uint16_t)id, APP_PROMPT_LOCAL_PLAY, device_id);
-            return;
-        }
-    }
 #endif
-
-    app_prompt_push_request(APP_PROMPT_LOCAL_PLAY, id, device_id, isLocalPlaying);
-#if defined(IBRT)
-    trigger_prompt_local(false);
-#endif
+    app_prompt_push_request(APP_PROMPT_LOCAL_PLAY, id, device_id, true);
+    osMutexRelease(promptMutexId);
 }
 
 static bool media_PlayAudio_standalone_locally_handler(AUD_ID_ENUM id, uint8_t device_id, bool isLocalPlaying)
@@ -1104,31 +1261,35 @@ static bool media_PlayAudio_standalone_locally_handler(AUD_ID_ENUM id, uint8_t d
 
 void media_PlayAudio_standalone_locally(AUD_ID_ENUM id, uint8_t device_id)
 {
-    bool isToBeProcessed = media_playAudio_pre_processing(id, device_id, media_PlayAudio_standalone_locally);
+    osMutexWait(promptMutexId, osWaitForever);
+#ifdef IBRT
+    bool isToBeProcessed = media_playAudio_pre_processing(id, device_id, media_PlayAudio);
     if (!isToBeProcessed)
     {
+        osMutexRelease(promptMutexId);
         return;
     }
+#endif
+
     bool isLocalPlaying = true;
 
 #ifdef IBRT
-    isLocalPlaying = is_prompt_playing_handling_locally(id);
+    isLocalPlaying = is_prompt_playing_handling_locally(id, false);
 
-    if (app_tws_ibrt_tws_link_connected()&&(!isLocalPlaying))
+    if (bts_tws_if_is_tws_link_connected()&&(!isLocalPlaying))
     {
         voice_report_role_t report_role =  app_ibrt_voice_report_get_role();
         if (VOICE_REPORT_SLAVE == report_role)
         {
-            app_tws_let_peer_device_play_audio_prompt((uint16_t)id, APP_PROMPT_STANDALONE_LOCAL_PLAY, device_id);
+            app_tws_let_peer_device_play_audio_prompt((uint32_t)id, APP_PROMPT_STANDALONE_LOCAL_PLAY, device_id);
+            osMutexRelease(promptMutexId);
             return;
         }
     }
 #endif
 
     app_prompt_push_request(APP_PROMPT_STANDALONE_LOCAL_PLAY, id, device_id, isLocalPlaying);
-#if defined(IBRT)
-    trigger_prompt_local(false);
-#endif
+    osMutexRelease(promptMutexId);
 }
 
 static bool media_PlayAudio_remotely_handler(AUD_ID_ENUM id, uint8_t device_id, bool isLocalPlaying)
@@ -1161,31 +1322,35 @@ static bool media_PlayAudio_remotely_handler(AUD_ID_ENUM id, uint8_t device_id, 
 
 void media_PlayAudio_remotely(AUD_ID_ENUM id, uint8_t device_id)
 {
-    bool isToBeProcessed = media_playAudio_pre_processing(id, device_id, media_PlayAudio_remotely);
+    osMutexWait(promptMutexId, osWaitForever);
+#ifdef IBRT
+    bool isToBeProcessed = media_playAudio_pre_processing(id, device_id, media_PlayAudio);
     if (!isToBeProcessed)
     {
+        osMutexRelease(promptMutexId);
         return;
     }
+#endif
+
     bool isLocalPlaying = true;
 
 #ifdef IBRT
-    isLocalPlaying = is_prompt_playing_handling_locally(id);
+    isLocalPlaying = is_prompt_playing_handling_locally(id, false);
 
-    if (app_tws_ibrt_tws_link_connected()&&(!isLocalPlaying))
+    if (bts_tws_if_is_tws_link_connected()&&(!isLocalPlaying))
     {
         voice_report_role_t report_role =  app_ibrt_voice_report_get_role();
         if (VOICE_REPORT_SLAVE == report_role)
         {
-            app_tws_let_peer_device_play_audio_prompt((uint16_t)id, APP_PROMPT_REMOTE_PLAY, device_id);
+            app_tws_let_peer_device_play_audio_prompt((uint32_t)id, APP_PROMPT_REMOTE_PLAY, device_id);
+            osMutexRelease(promptMutexId);
             return;
         }
     }
 #endif
 
     app_prompt_push_request(APP_PROMPT_REMOTE_PLAY, id, device_id, isLocalPlaying);
-#if defined(IBRT)
-    trigger_prompt_local(false);
-#endif
+    osMutexRelease(promptMutexId);
 }
 
 static bool media_PlayAudio_standalone_remotely_handler(AUD_ID_ENUM id, uint8_t device_id, bool isLocalPlaying)
@@ -1218,31 +1383,35 @@ static bool media_PlayAudio_standalone_remotely_handler(AUD_ID_ENUM id, uint8_t 
 
 void media_PlayAudio_standalone_remotely(AUD_ID_ENUM id, uint8_t device_id)
 {
-    bool isToBeProcessed = media_playAudio_pre_processing(id, device_id, media_PlayAudio_standalone_remotely);
+    osMutexWait(promptMutexId, osWaitForever);
+#ifdef IBRT
+    bool isToBeProcessed = media_playAudio_pre_processing(id, device_id, media_PlayAudio);
     if (!isToBeProcessed)
     {
+        osMutexRelease(promptMutexId);
         return;
     }
+#endif
+
     bool isLocalPlaying = true;
 
 #ifdef IBRT
-    isLocalPlaying = is_prompt_playing_handling_locally(id);
+    isLocalPlaying = is_prompt_playing_handling_locally(id, false);
 
-    if (app_tws_ibrt_tws_link_connected()&&(!isLocalPlaying))
+    if (bts_tws_if_is_tws_link_connected()&&(!isLocalPlaying))
     {
         voice_report_role_t report_role =  app_ibrt_voice_report_get_role();
         if (VOICE_REPORT_SLAVE == report_role)
         {
-            app_tws_let_peer_device_play_audio_prompt((uint16_t)id, APP_PROMPT_STANDALONE_REMOTE_PLAY, device_id);
+            app_tws_let_peer_device_play_audio_prompt((uint32_t)id, APP_PROMPT_STANDALONE_REMOTE_PLAY, device_id);
+            osMutexRelease(promptMutexId);
             return;
         }
     }
 #endif
 
     app_prompt_push_request(APP_PROMPT_STANDALONE_REMOTE_PLAY, id, device_id, isLocalPlaying);
-#if defined(IBRT)
-    trigger_prompt_local(false);
-#endif
+    osMutexRelease(promptMutexId);
 }
 
 AUD_ID_ENUM app_get_current_standalone_promptId(void)
@@ -1277,7 +1446,7 @@ void media_Set_IncomingNumber(const char* pNumber)
 
         if(IsDigit(*(pNumber + idx))) {
             *(p_num + cnt) = *(pNumber + idx);
-            TRACE(2,"media_Set_IncomingNumber: cnt %d ,p_num  %d", cnt, *(p_num + cnt));
+            AUDIO_BT_TRACE(2,"media_Set_IncomingNumber: cnt %d ,p_num  %d", cnt, *(p_num + cnt));
             cnt ++;
         }
     }
@@ -1538,7 +1707,7 @@ static const media_sound_map_t * get_sound_media_map(int language)
     return map;
 }
 
-static void media_Play_init_audio(uint16_t aud_id)
+static void media_Play_init_audio(uint32_t aud_id)
 {
     if (aud_id == AUD_ID_BT_CALL_INCOMING_NUMBER)
     {
@@ -1553,7 +1722,7 @@ static void media_Play_init_audio(uint16_t aud_id)
         {
             pCont_context.g_play_continue_array[i] = Media_player_number[i] - '0';
 
-            TRACE(3, "media_PlayNumber, pCont_context.g_play_continue_array[%d] = %d, total =%d",
+            AUDIO_BT_TRACE(3, "media_PlayNumber, pCont_context.g_play_continue_array[%d] = %d, total =%d",
                   i, pCont_context.g_play_continue_array[i], pCont_context.g_play_continue_total);
         }
     }
@@ -1587,7 +1756,7 @@ static uint32_t need_fadein_len_processed = 0;
 
 int app_play_sbc_more_data_fadein_config(uint32_t len)
 {
-    TRACE(1,"fadein_config l:%d", len);
+    AUDIO_BT_TRACE(1,"fadein_config l:%d", len);
     need_fadein_len = len;
     need_fadein_len_processed = 0;
     return 0;
@@ -1605,12 +1774,12 @@ uint32_t app_play_sbc_more_data_fadein(int16_t *buf, uint32_t len)
            need_fadein_len_processed;
 
     if (base >= dest){
-//        TRACE(0,"skip fadein");
+//        AUDIO_BT_TRACE(0,"skip fadein");
         return len;
     }
-//    TRACE(3,"fadein l:%d base:%d dest:%d", len, base, dest);
-//    DUMP16("%5d ", buf, 20);
-//    DUMP16("%5d ", buf+len-19, 20);
+//    AUDIO_BT_TRACE(3,"fadein l:%d base:%d dest:%d", len, base, dest);
+//    AUDIO_BT_DUMP16("%5d ", buf, 20);
+//    AUDIO_BT_DUMP16("%5d ", buf+len-19, 20);
 
     for (i = base; i < dest; i++){
         *(buf+j) = *(buf+j)*i/need_fadein_len;
@@ -1618,8 +1787,8 @@ uint32_t app_play_sbc_more_data_fadein(int16_t *buf, uint32_t len)
     }
 
     need_fadein_len_processed += j;
-//    DUMP16("%05d ", buf, 20);
-//    DUMP16("%5d ", buf+len-19, 20);
+//    AUDIO_BT_DUMP16("%05d ", buf, 20);
+//    AUDIO_BT_DUMP16("%5d ", buf+len-19, 20);
     return len;
 }
 
@@ -1641,9 +1810,9 @@ static uint32_t app_play_single_sbc_more_data(uint8_t device_id, uint8_t *buf, u
     g_app_audio_read = aac_data.valid_size;
     if (decoder_err != AAC_OK){
         if(decoder_err == AAC_NOT_ENOUGH_BITS)
-            TRACE(0,"aac_lc_decode, not enough bits");
+            AUDIO_BT_TRACE(0,"aac_lc_decode, not enough bits");
         else
-            TRACE(0,"aac_lc_decode failed:0x%x", decoder_err);
+            AUDIO_BT_TRACE(0,"aac_lc_decode failed:0x%x", decoder_err);
         return 0;
     }
 
@@ -1651,15 +1820,15 @@ static uint32_t app_play_single_sbc_more_data(uint8_t device_id, uint8_t *buf, u
     bool ret = aac_decoder_get(aacDec_handle, AAC_VALID_BYTES, &free_bytes);
     //decoder_err = aacDecoder_GetFreeBytes(aacDec_handle,&free_bytes);
     if (ret == false){
-        TRACE(0,"decoder_GetFreeBytes failed");
+        AUDIO_BT_TRACE(0,"decoder_GetFreeBytes failed");
         return 0;
     }
-    //TRACE(2,"app_play_sbc_more_data2 : %d, %d %d", g_app_audio_length, g_app_audio_read,free_bytes);
+    //AUDIO_BT_TRACE(2,"app_play_sbc_more_data2 : %d, %d %d", g_app_audio_length, g_app_audio_read,free_bytes);
     return len;
 #else
     uint32_t l = 0;
 
-    //TRACE(2,"app_play_sbc_more_data : %d, %d", g_app_audio_read, g_app_audio_length);
+    //AUDIO_BT_TRACE(2,"app_play_sbc_more_data : %d, %d", g_app_audio_read, g_app_audio_length);
 
     if (g_app_audio_read < g_app_audio_length){
         unsigned int available_len = 0;
@@ -1679,7 +1848,7 @@ static uint32_t app_play_single_sbc_more_data(uint8_t device_id, uint8_t *buf, u
         g_app_audio_read = g_app_audio_length;
         //af_stream_stop(AUD_STREAM_PLAYBACK);
         //af_stream_close(AUD_STREAM_PLAYBACK);
-        TRACE(4,"[%s]-->need close, length:%d len:%d l:%d", __func__,g_app_audio_length, len, l);
+        AUDIO_BT_TRACE(4,"[%s]-->need close, length:%d len:%d l:%d", __func__,g_app_audio_length, len, l);
     }
 
     return l;
@@ -1722,7 +1891,7 @@ static uint32_t app_play_continue_sbc_more_data(uint8_t device_id, uint8_t *buf,
     l = decode_sbc_frame(buf, len);
 
     if (l !=len){
-        TRACE(0,"continue sbc decode ---> APP_BT_SETTING_CLOSE");
+        AUDIO_BT_TRACE(0,"continue sbc decode ---> APP_BT_SETTING_CLOSE");
     }
 
     return l;
@@ -1812,7 +1981,7 @@ extern "C" void app_prompt_ctrl_anc(app_anc_mode_t mode)
 
     aud_id |= PROMOT_ID_SET_ANC_MODE(mode);
     
-    TRACE(5, "[%s] aud_id: 0x%x, mode: %d", __func__, aud_id, mode);
+    AUDIO_BT_TRACE(5, "[%s] aud_id: 0x%x, mode: %d", __func__, aud_id, mode);
 
     media_PlayAudio((AUD_ID_ENUM)aud_id, 0);
 }
@@ -1843,7 +2012,7 @@ uint16_t app_prompt_ctrl_anc_init(uint16_t aud_id)
 void app_prompt_ctrl_anc_process(void)
 {
     if (g_anc_mode < APP_ANC_MODE_QTY) {
-        TRACE(2, "[%s] Mode: %d", __func__, g_anc_mode);
+        AUDIO_BT_TRACE(2, "[%s] Mode: %d", __func__, g_anc_mode);
         app_anc_switch_locally(g_anc_mode);
         g_anc_mode = APP_ANC_MODE_QTY;
     }
@@ -2006,7 +2175,7 @@ uint32_t app_play_audio_lineinmode_more_data(uint8_t *buf, uint32_t len)
 {
     uint32_t l = 0;
     if (app_play_lineinmode_merge && app_play_sbc_cache){
-        TRACE(1,"line in mode:%d ", len);
+        AUDIO_BT_TRACE(1,"line in mode:%d ", len);
         if (app_play_lineinmode_mode == 1){
             if (g_play_continue_mark){
                 l = app_play_continue_sbc_more_data(BT_DEVICE_ID_1, (uint8_t *)app_play_sbc_cache, len);
@@ -2037,7 +2206,7 @@ uint32_t app_play_audio_lineinmode_more_data(uint8_t *buf, uint32_t len)
 
 int app_play_audio_lineinmode_init(uint8_t mode, uint32_t buff_len)
 {
-    TRACE(1,"lapp_play_audio_lineinmode_init:%d ", buff_len);
+    AUDIO_BT_TRACE(1,"lapp_play_audio_lineinmode_init:%d ", buff_len);
     app_play_lineinmode_mode = mode;
     app_audio_mempool_get_buff((uint8_t **)&app_play_sbc_cache, buff_len);
     media_audio_init();
@@ -2073,7 +2242,7 @@ static uint32_t audio_mc_data_playback_media(uint8_t *buf, uint32_t mc_len_bytes
    uint32_t begin_time;
    //uint32_t end_time;
    begin_time = hal_sys_timer_get();
-   TRACE(1,"media cancel: %d",begin_time);
+   AUDIO_BT_TRACE(1,"media cancel: %d",begin_time);
 
    float left_gain;
    float right_gain;
@@ -2085,10 +2254,10 @@ static uint32_t audio_mc_data_playback_media(uint8_t *buf, uint32_t mc_len_bytes
 
    hal_codec_get_dac_gain(&left_gain,&right_gain);
 
-   //TRACE(1,"playback_samplerate_ratio:  %d",playback_samplerate_ratio);
+   //AUDIO_BT_TRACE(1,"playback_samplerate_ratio:  %d",playback_samplerate_ratio);
 
-  // TRACE(1,"left_gain:  %d",(int)(left_gain*(1<<12)));
-  // TRACE(1,"right_gain: %d",(int)(right_gain*(1<<12)));
+  // AUDIO_BT_TRACE(1,"left_gain:  %d",(int)(left_gain*(1<<12)));
+  // AUDIO_BT_TRACE(1,"right_gain: %d",(int)(right_gain*(1<<12)));
 
    playback_len_bytes=mc_len_bytes/playback_samplerate_ratio_bt;
 
@@ -2225,7 +2394,7 @@ static uint32_t audio_mc_data_playback_media(uint8_t *buf, uint32_t mc_len_bytes
 
   //  end_time = hal_sys_timer_get();
 
- //   TRACE(2,"%s:run time: %d", __FUNCTION__, end_time-begin_time);
+ //   AUDIO_BT_TRACE(2,"%s:run time: %d", __FUNCTION__, end_time-begin_time);
 
     return 0;
 }
@@ -2272,7 +2441,7 @@ int app_play_audio_get_aud_id(void)
 void app_play_audio_set_lang(int L)
 {
     g_language = L;
-    TRACE(1, "language is set to: %d", g_language);
+    AUDIO_BT_TRACE(1, "language is set to: %d", g_language);
 }
 
 int app_play_audio_get_lang()
@@ -2298,7 +2467,7 @@ static int copy_prompt_sw_eq_band(enum AUD_SAMPRATE_T sample_rate, IIR_CFG_T *pr
 #endif
 
 static bool isPromptStreamingOn = false;
-static bool app_prompt_is_streaming_on(void)
+bool app_prompt_is_streaming_on(void)
 {
     return isPromptStreamingOn;
 }
@@ -2351,11 +2520,11 @@ int app_play_audio_onoff(bool onoff, APP_AUDIO_STATUS* status)
 {
     struct AF_STREAM_CONFIG_T stream_cfg;
     uint8_t* bt_audio_buff = NULL;
-    uint16_t aud_id = 0;
+    uint32_t aud_id = 0;
     uint16_t aud_pram = 0;
     int ret = 0;
 
-    TRACE(2,"Audio prompt stream state %s, to %s it",
+    AUDIO_BT_TRACE(2,"Audio prompt stream state %s, to %s it",
         isPromptStreamingOn?"Running":"Idle", onoff?"start":"stop");
 
     if (isPromptStreamingOn == onoff)
@@ -2386,7 +2555,7 @@ int app_play_audio_onoff(bool onoff, APP_AUDIO_STATUS* status)
         aud_pram = PROMPT_PRAM_FROM_ID_VALUE(status->aud_id);
         g_prompt_chnlsel = PROMPT_CHNLSEl_FROM_ID_VALUE(aud_pram);
         app_prompt_id_on_going = aud_id;
-        TRACE(4,"aud_id:%04x %s aud_pram:%04x chnlsel:%d", status->aud_id, aud_id2str(aud_id), aud_pram, g_prompt_chnlsel);
+        AUDIO_BT_TRACE(4,"aud_id:%04x %s aud_pram:%04x chnlsel:%d", status->aud_id, aud_id2str(aud_id), aud_pram, g_prompt_chnlsel);
 
 #if defined(PROMPT_CTRL_SWITCH_ANC_MODE)
         media_Play_init_audio(status->aud_id);
@@ -2398,7 +2567,7 @@ int app_play_audio_onoff(bool onoff, APP_AUDIO_STATUS* status)
         if(aud_id == AUD_ID_ANC_PROMPT){
             app_voice_assist_prompt_leak_detect_open();
             app_voice_assist_prompt_leak_detect_set_working_status(0);
-            // TRACE(0,"!!!!!!!!!!#################");
+            // AUDIO_BT_TRACE(0,"!!!!!!!!!!#################");
         }
 #endif
 
@@ -2444,10 +2613,6 @@ int app_play_audio_onoff(bool onoff, APP_AUDIO_STATUS* status)
             ASSERT(aacDec_handle, "aacDecoder_Open failed");
         }
 #else
-#ifdef SBC_RAM_OPT_1306
-        extern void init_1306_sbc_rom_api();
-        init_1306_sbc_rom_api();
-#endif
         enum AUD_SAMPRATE_T sample_rate POSSIBLY_UNUSED = AUD_SAMPRATE_16000;
         sbc_decoder_open(media_sbc_decoder);
 
@@ -2551,7 +2716,7 @@ int app_play_audio_onoff(bool onoff, APP_AUDIO_STATUS* status)
         app_anc_assist_set_mode(ANC_ASSIST_MODE_NONE);
 #endif
 
-        TRACE(0, "[%s]: sample rate: %d, bits: %d, channel number: %d, data size:%d",
+        AUDIO_BT_TRACE(0, "[%s]: sample rate: %d, bits: %d, channel number: %d, data size:%d",
             __func__,
             stream_cfg.sample_rate,
             stream_cfg.bits,
@@ -2699,7 +2864,7 @@ int app_play_audio_onoff(bool onoff, APP_AUDIO_STATUS* status)
     }
 
 #if defined(ENABLE_CALCU_CPU_FREQ_LOG)
-    TRACE(0, "[%s] sysfreq calc : %d", __FUNCTION__, hal_sys_timer_calc_cpu_freq(5, 0));
+    AUDIO_BT_TRACE(0, "[%s] sysfreq calc : %d", __FUNCTION__, hal_sys_timer_calc_cpu_freq(5, 0));
 #endif
 
     isPromptStreamingOn = onoff;
@@ -2739,7 +2904,7 @@ void app_stop_both_prompt_playing(void)
 
 void app_tws_cmd_stop_prompt_handler(uint8_t* ptrParam, uint16_t paramLen)
 {
-    TRACE(1,"%s", __func__);
+    AUDIO_BT_TRACE(1,"%s", __func__);
     //app_stop_local_prompt_playing();
 
     media_PlayAudio_stop_continuous_prompt();
@@ -2747,13 +2912,13 @@ void app_tws_cmd_stop_prompt_handler(uint8_t* ptrParam, uint16_t paramLen)
 
 static void app_prompt_continuous_checker_callback(bool status)
 {
-    TRACE(0, "continuous_checker: %d", status);
+    AUDIO_BT_TRACE(0, "continuous_checker: %d", status);
     app_prompt_inform_completed_event();
 }
 
 static void app_prompt_start_continuous_checker(void)
 {
-    TRACE(0, "start continuous prompt checker");
+    AUDIO_BT_TRACE(0, "start continuous prompt checker");
     app_bt_stream_register_notify_trigger_status_callback(app_prompt_continuous_checker_callback);
 }
 static void app_prompt_stop_continuous_checker(void)
@@ -2787,7 +2952,7 @@ static void app_prompt_start_protector(void)
 
 static void app_prompt_protector_timer_handler(void const *param)
 {
-    TRACE(0, "a wild prompt has blocked system for %d ms!",
+    AUDIO_BT_TRACE(0, "a wild prompt has blocked system for %d ms!",
         APP_PROMPT_PROTECTOR_EXPIRE_TIMEOUT_MS);
     // timeout, clear the prompt list
     for (uint32_t i = 0;i < ARRAY_SIZE(app_prompt_continous_id); i++)
@@ -2831,6 +2996,14 @@ static APP_PROMPT_PLAY_REQ_T *app_prompt_list_node(const list_node_t *node)
     return (APP_PROMPT_PLAY_REQ_T *)data;
 }
 
+POSSIBLY_UNUSED static uint8_t app_prompt_list_length(const list_t *list)
+{
+    uint32_t lock = int_lock();
+    uint8_t len = list_length(list);
+    int_unlock(lock);
+    return len;
+}
+
 static bool app_prompt_list_remove(list_t *list, void *data)
 {
     uint32_t lock = int_lock();
@@ -2867,7 +3040,7 @@ static bool app_prompt_list_append(list_t *list, APP_PROMPT_PLAY_REQ_T *req)
         reqToAppendList = (APP_PROMPT_PLAY_REQ_T *)osPoolCAlloc (app_prompt_request_mempool);
         if (NULL == reqToAppendList)
         {
-            TRACE(0, "prompt request memory pool is full.");
+            AUDIO_BT_TRACE(0, "prompt request memory pool is full.");
             int_unlock(lock);
             return false;
         }
@@ -2877,12 +3050,47 @@ static bool app_prompt_list_append(list_t *list, APP_PROMPT_PLAY_REQ_T *req)
     }
     else
     {
-        TRACE(0, "duplicated prompt request.");
+        AUDIO_BT_TRACE(0, "duplicated prompt request.");
         int_unlock(lock);
         return true;
     }
     int_unlock(lock);
     return nRet;
+}
+
+static bool app_prompt_list_prepend(list_t *list, APP_PROMPT_PLAY_REQ_T *req)
+{
+    APP_PROMPT_PLAY_REQ_T* reqToAppendList = NULL;
+    bool nRet = false;
+
+    uint32_t lock = int_lock();
+    if (!list_find(list, app_prompt_list_node_cmp, (void*)req))
+    {
+        reqToAppendList = (APP_PROMPT_PLAY_REQ_T *)osPoolCAlloc (app_prompt_request_mempool);
+        if (NULL == reqToAppendList)
+        {
+            AUDIO_BT_TRACE(0, "prompt request memory pool is full.");
+            int_unlock(lock);
+            return false;
+        }
+
+        memcpy((uint8_t *)reqToAppendList, (uint8_t *)req, sizeof(APP_PROMPT_PLAY_REQ_T));
+        nRet = list_prepend(list, (void *)reqToAppendList);
+    }
+    else
+    {
+        AUDIO_BT_TRACE(0, "duplicated prompt request.");
+        nRet = true;
+    }
+    int_unlock(lock);
+    return nRet;
+}
+
+static void app_prompt_list_foreach(list_t *list, list_iter_cb callback, void *ctx)
+{
+    uint32_t lock = int_lock();
+    list_foreach(list, callback, ctx);
+    int_unlock(lock);
 }
 
 static void app_prompt_list_clear(list_t *list)
@@ -2897,6 +3105,11 @@ static void app_prompt_list_free(void* data)
     osPoolFree (app_prompt_request_mempool, data);
 }
 
+WEAK void app_ibrt_voice_report_register_slave_request_start_callback(void (*)(void))
+{
+
+}
+
 void app_prompt_list_init(void)
 {
     if (NULL == app_prompt_request_mempool)
@@ -2909,7 +3122,7 @@ void app_prompt_list_init(void)
     {
         app_prompt_list = list_new(app_prompt_list_free, NULL, NULL);
     }
-    TRACE(2, "%s ca %p", __func__, __builtin_return_address(0));
+    AUDIO_BT_TRACE(2, "%s ca %p", __func__, __builtin_return_address(0));
 
 #if defined(USE_BASIC_THREADS)
     app_set_threadhandle(APP_MODULE_MEDIA, app_prompt_handler);
@@ -2917,6 +3130,15 @@ void app_prompt_list_init(void)
     app_prompt_handler_tid =
         osThreadCreate(osThread(app_prompt_handler_thread), NULL);
 #endif
+
+#ifdef IBRT
+    app_ibrt_voice_report_register_slave_request_start_callback(app_prompt_stop_wait_master_sync_play_req_timer);
+#endif
+
+    if (NULL == promptMutexId)
+    {
+        promptMutexId = osMutexCreate(osMutex(promptMutex));
+    }
 }
 
 static void app_prompt_clear_prompt_list(void);
@@ -2927,17 +3149,17 @@ void app_prompt_push_request(APP_PROMPT_PLAY_REQ_TYPE_E reqType,
 {
     APP_PROMPT_PLAY_REQ_T req;
     req.deviceId = device_id;
-    req.promptId = (uint16_t)id;
+    req.promptId = (uint32_t)id;
     req.reqType = reqType;
     req.isLocalPlaying = isLocalPlaying;
 
-    TRACE(0, "push prompt request type %d devId %d promptId 0x%x isLocalPlaying %d",
-        reqType, device_id, id, isLocalPlaying);
+    AUDIO_BT_TRACE(0, "push prompt request type %d devId %d promptId 0x%x isLocal %d cache %d",
+        reqType, device_id, id, isLocalPlaying, is_cache_prompt_in_processing());
 
     if (AUDIO_ID_BT_MUTE == id)
     {
 
-        TRACE(2, "%s ca %p", __func__, __builtin_return_address(0));
+        AUDIO_BT_TRACE(2, "%s ca %p", __func__, __builtin_return_address(0));
         // keep the continuous prompt if any
         if (media_playAudio_is_continuous_prompt_on_going())
         {
@@ -2949,7 +3171,18 @@ void app_prompt_push_request(APP_PROMPT_PLAY_REQ_TYPE_E reqType,
         }
     }
 
-    bool ret = app_prompt_list_append(app_prompt_list, &req);
+    bool ret = false;
+    if ((is_cache_prompt_in_processing() && !isLocalPlaying)
+        || app_prompt_receive_let_peer)
+    {
+        ret = app_prompt_list_prepend(app_prompt_list, &req);
+    }
+    else
+    {
+        ret = app_prompt_list_append(app_prompt_list, &req);
+
+    }
+
     if (ret)
     {
 #if defined(USE_BASIC_THREADS)
@@ -2958,6 +3191,50 @@ void app_prompt_push_request(APP_PROMPT_PLAY_REQ_TYPE_E reqType,
         osSignalSet(app_prompt_handler_tid, PROMPT_HANDLER_SIGNAL_NEW_PROMPT_REQ);
 #endif
     }
+}
+
+static bool app_prompt_list_iter_clear_specific_cb(void *data, void *ctx)
+{
+    if (ctx == NULL)
+    {
+        AUDIO_BT_TRACE(0, "prompt_list_iter_delete error!");
+        return false;
+    }
+
+    APP_PROMPT_PLAY_REQ_T *pPlayReq = (APP_PROMPT_PLAY_REQ_T *)data;
+    APP_PROMPT_PLAY_REQ_T *pDeleReq = (APP_PROMPT_PLAY_REQ_T *)ctx;
+    if ((pPlayReq->promptId == pDeleReq->promptId) &&
+        (pPlayReq->deviceId == pDeleReq->deviceId))
+    {
+        AUDIO_BT_TRACE(0, "prompt_list_iter_delete %d %d", pPlayReq->promptId, pPlayReq->deviceId);
+        return list_remove(app_prompt_list, data);
+    }
+
+    return false;
+}
+
+void app_prompt_list_clear_specific_prompt(uint8_t deviceId, uint16_t promptId)
+{
+    APP_PROMPT_PLAY_REQ_T deleReq = {0};
+    deleReq.deviceId = deviceId;
+    deleReq.promptId = promptId;
+    app_prompt_list_foreach(app_prompt_list, app_prompt_list_iter_clear_specific_cb, (void *)(&deleReq));
+}
+
+void app_prompt_forward_play_handler(APP_PROMPT_PLAY_REQ_TYPE_E prompt_type, AUD_ID_ENUM voicePrompt, uint8_t dev_id)
+{
+    AUDIO_BT_TRACE(0, "voicePrompt %x app_prompt_wait_forward_play_id %x", voicePrompt, app_prompt_wait_forward_play_id);
+    if (app_prompt_wait_forward_play_id != AUD_ID_INVALID)
+    {
+        app_prompt_is_on_going = false;
+    }
+    if (app_prompt_wait_forward_play_id == voicePrompt)
+    {
+        app_prompt_stop_wait_slave_play_req_timer();
+    }
+    app_prompt_receive_let_peer = true;
+    app_prompt_push_request(prompt_type, voicePrompt, dev_id, false);
+    app_prompt_receive_let_peer = false;
 }
 
 AUD_ID_ENUM app_prompt_get_current_prompt_id(void)
@@ -2969,7 +3246,7 @@ static bool app_prompt_refresh_list(void)
 {
     if (app_prompt_is_on_going)
     {
-        TRACE(0, "A prompt playing is on-going.");
+        AUDIO_BT_TRACE(0, "A prompt playing is on-going.");
         return false;
     }
 
@@ -2979,13 +3256,25 @@ static bool app_prompt_refresh_list(void)
 
     if ((node = app_prompt_list_begin(list)) != NULL) {
         pPlayReq = app_prompt_list_node(node);
+        AUDIO_BT_TRACE(0, "%s reqType %d local %d", __func__, pPlayReq->reqType, pPlayReq->isLocalPlaying);
+#ifdef IBRT
         if (APP_PROMPT_CACHED_ORG_REQUEST == pPlayReq->reqType)
         {
             APP_PROMPT_PLAY_REQ_T localReq = *pPlayReq; 
             app_prompt_list_remove(list, pPlayReq);
+
+            cache_prompt_flag(true);
             localReq.func((AUD_ID_ENUM)(localReq.promptId), localReq.deviceId);
+            cache_prompt_flag(false);
             return true;
         }
+
+        if ((app_prompt_wait_forward_play_id != AUD_ID_INVALID)&& pPlayReq->isLocalPlaying)
+        {
+            AUDIO_BT_TRACE(0, "waiting for slave play req, block loacl play");
+            return true;
+        }
+#endif
         app_prompt_is_on_going = true;
         app_prompt_on_going_prompt_id = (AUD_ID_ENUM)pPlayReq->promptId;
         app_prompt_start_protector();
@@ -3062,7 +3351,12 @@ static bool app_prompt_refresh_list(void)
                     (AUD_ID_ENUM)pPlayReq->promptId, pPlayReq->deviceId, pPlayReq->isLocalPlaying);
                 break;
             case APP_PROMPT_PENDING_FOR_MASTER_SYNC_PLAY_REQ:
-                TRACE(0, "Wait for master to send sync play request");
+                AUDIO_BT_TRACE(0, "Wait for master to send sync play request");
+                app_prompt_start_wait_master_sync_play_req_timer();
+                break;
+            case APP_PROMPT_PENDING_FOR_SLAVE_PLAY_REQ:
+                AUDIO_BT_TRACE(0, "Wait for slave to send play request");
+                app_prompt_start_wait_slave_play_req_timer();
                 break;
             default:
                 ASSERT(false, "Invalid prompt req type %d.", pPlayReq->reqType);
@@ -3076,7 +3370,7 @@ static bool app_prompt_refresh_list(void)
 
         return true;
     }else {
-        TRACE(0, "Prompt list is empty");
+        AUDIO_BT_TRACE(0, "Prompt list is empty");
     }
 
     return false;
@@ -3145,7 +3439,7 @@ static void app_prompt_clear_non_continuous_prompt(void)
     list_t *list = app_prompt_list;
     list_node_t *node = NULL;
     APP_PROMPT_PLAY_REQ_T* pPlayReq = NULL;
-    TRACE(2, "%s ca %p", __func__, __builtin_return_address(0));
+    AUDIO_BT_TRACE(2, "%s ca %p", __func__, __builtin_return_address(0));
     if ((node = app_prompt_list_begin(list)) != NULL) {
         pPlayReq = app_prompt_list_node(node);
         if (APP_PROMPT_CONTINUOUS_NORMAL_PLAY != pPlayReq->reqType)
@@ -3169,11 +3463,11 @@ static void app_prompt_clear_prompt_list(void)
         if (APP_PROMPT_CONTINUOUS_NORMAL_PLAY == pPlayReq->reqType)
         {
             stop_prompt_immediately = false;
-            TRACE(0,"don't stop prompt immediately");
+            AUDIO_BT_TRACE(0,"don't stop prompt immediately");
         }
     }
 
-    TRACE(2, "%s ca %p", __func__, __builtin_return_address(0));
+    AUDIO_BT_TRACE(2, "%s ca %p", __func__, __builtin_return_address(0));
 
     // clear the request list
     app_prompt_list_clear(app_prompt_list);
@@ -3226,7 +3520,7 @@ static int app_prompt_handler(APP_MESSAGE_BODY *msg_body)
 #else
 static void app_prompt_handler_thread(void const *argument)
 {
-    TRACE(0, "enter prompt handler thread.");
+    AUDIO_BT_TRACE(0, "enter prompt handler thread.");
     while(1)
     {
         osEvent evt;
@@ -3236,7 +3530,7 @@ static void app_prompt_handler_thread(void const *argument)
         // get role from signal value
         if (evt.status == osEventSignal)
         {
-            TRACE(0, "prompt handler thread gets signal 0x%x", evt.value.signals);
+            AUDIO_BT_TRACE(0, "prompt handler thread gets signal 0x%x", evt.value.signals);
 
             if (evt.value.signals & PROMPT_HANDLER_SIGNAL_NEW_PROMPT_REQ)
             {
@@ -3268,7 +3562,7 @@ static void app_prompt_handler_thread(void const *argument)
 #endif
 static void demo_prompt_user_callback_func(PROMPT_CHECK_USER_E user)
 {
-    TRACE(0, "prompt is completed!");
+    AUDIO_BT_TRACE(0, "prompt is completed!");
 }
 
 static PROMPT_CHECK_USER_ENV_T promptCheckUserEnv[PROMPT_CHECK_USER_NUM];
@@ -3298,10 +3592,10 @@ static void prompt_check_user_when_streaming_is_completed(void)
             promptCheckUserEnv[user].isPendingForPromptCompleted = false;
             if (promptCheckUserEnv[user].postPromptFunc)
             {
-                TRACE(0, "Blocked user %d can be processed when prompt is completed",
+                AUDIO_BT_TRACE(0, "Blocked user %d can be processed when prompt is completed",
                     user);
                 promptCheckUserEnv[user].postPromptFunc((PROMPT_CHECK_USER_E)user);
-                TRACE(0, "Post prompt handling of user %d done", user);
+                AUDIO_BT_TRACE(0, "Post prompt handling of user %d done", user);
             }
         }
     }

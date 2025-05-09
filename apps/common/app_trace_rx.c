@@ -36,7 +36,7 @@
 #if (defined(A2DP_SOURCE_TEST) || defined(HFP_AG_TEST))
 #define APP_TRACE_RX_ROLE_NUM    30
 #else
-#define APP_TRACE_RX_ROLE_NUM    6
+#define APP_TRACE_RX_ROLE_NUM    7
 #endif
 
 #define APP_TRACE_RX_BUF_SIZE    1024
@@ -123,7 +123,7 @@ static int32_t app_trace_rx_mailbox_put(APP_TRACE_RX_MSG *msg)
     msg_new = (APP_TRACE_RX_MSG *)osMailAlloc(app_trace_rx_mailbox, 0);
 
     if (msg_new == NULL){
-        TRACE(1, "[%s]WARNING:mailbox overflow!", __func__);
+        COMMON_TRACE(1, "[%s]WARNING:mailbox overflow!", __func__);
         return -1;
     }
 
@@ -134,7 +134,7 @@ static int32_t app_trace_rx_mailbox_put(APP_TRACE_RX_MSG *msg)
     if (osOK == status) {
         app_trace_rx_mailbox_cnt++;
     } else {
-        TRACE(0, "app_trace_rx: osMailPut fail, status: 0x%x", status);
+        COMMON_TRACE(0, "app_trace_rx: osMailPut fail, status: 0x%x", status);
     }
 
     return (int32_t)status;
@@ -168,7 +168,7 @@ int app_trace_rx_dump_list(void)
 {
     for(int i=0;i<APP_TRACE_RX_ROLE_NUM;i++)
     {
-        TRACE(2,"%d: %s", i, app_trace_rx.list[i].name);
+        COMMON_TRACE(2,"%d: %s", i, app_trace_rx.list[i].name);
     }
     return 0;
 }
@@ -183,11 +183,11 @@ int app_trace_rx_is_in_list(const char *name)
         }
     }
     app_trace_rx_dump_list();
-    // TRACE(1,"%s", app_trace_rx.list[0].name);
-    // TRACE(1,"%s", name);
-    // TRACE(1,"%d", strlen(app_trace_rx.list[0].name));
-    // TRACE(1,"%d", strlen(name));
-    // TRACE(1,"%d", strcmp(app_trace_rx.list[0].name, name));
+    // COMMON_TRACE(1,"%s", app_trace_rx.list[0].name);
+    // COMMON_TRACE(1,"%s", name);
+    // COMMON_TRACE(1,"%d", strlen(app_trace_rx.list[0].name));
+    // COMMON_TRACE(1,"%d", strlen(name));
+    // COMMON_TRACE(1,"%d", strcmp(app_trace_rx.list[0].name, name));
     return -1;
 }
 
@@ -199,7 +199,7 @@ int app_trace_rx_add_item_to_list(const char *name, APP_TRACE_RX_CALLBACK_T call
         {
             if(strlen(name) > APP_TRACE_RX_NAME_SIZE)
             {
-                TRACE(1,"[%s] cmd name is too long", __func__);
+                COMMON_TRACE(1,"[%s] cmd name is too long", __func__);
                 return 1;
             }
             memcpy(app_trace_rx.list[i].name, name, strlen(name));
@@ -223,7 +223,7 @@ int app_trace_rx_del_item_to_list(int id)
 
 int app_trace_rx_register(const char *name, APP_TRACE_RX_CALLBACK_T callback)
 {
-    TRACE(2,"[%s] Add %s", __func__, name);
+    COMMON_TRACE(2,"[%s] Add %s", __func__, name);
     if(app_trace_rx_is_in_list(name) == -1)
     {
         app_trace_rx_add_item_to_list(name, callback);
@@ -255,7 +255,7 @@ int app_trace_rx_deregister(const char *name)
 // [test,12,102.99]
 static int app_trace_rx_parse(int8_t *buf, unsigned int buf_len, APP_TRACE_RX_CFG_T *cfg)
 {
-    // TRACE(1,"[%s] Start...", __func__);
+    // COMMON_TRACE(1,"[%s] Start...", __func__);
     int pos = 0;
     int len = 0;
 
@@ -290,8 +290,8 @@ static int app_trace_rx_parse(int8_t *buf, unsigned int buf_len, APP_TRACE_RX_CF
         }
     }
 
-    // TRACE(1,"Step1: %s", cfg->name);
-    // TRACE(1,"%d", strlen(cfg->name));
+    // COMMON_TRACE(1,"Step1: %s", cfg->name);
+    // COMMON_TRACE(1,"%d", strlen(cfg->name));
 
     if(pos == APP_TRACE_RX_NAME_SIZE)
     {
@@ -333,7 +333,7 @@ typedef struct {
 NUTTX_RX_T nuttx_rx_process;
 static unsigned int app_nuttx_callback(unsigned char *buf, uint32_t len)
 {
-    TRACE(2,"[%s] len = %d,buf:%s", __func__, len, buf);
+    COMMON_TRACE(2,"[%s] len = %d,buf:%s", __func__, len, buf);
     if (nuttx_rx_process.rxdma && nuttx_rx_process.rx_buffer)
     {
         union HAL_UART_IRQ_T status;
@@ -363,8 +363,8 @@ uint32_t app_trace_rx_process(uint8_t *buf, uint32_t len)
         return 1;
     }
 
-    // TRACE(2, "[%s] len: %d", __func__, len);
-    // DUMP8("%x, ", buf, len);
+    // COMMON_TRACE(2, "[%s] len: %d", __func__, len);
+    // COMMON_DUMP8("%x, ", buf, len);
 
     buf[len] = 0;
 
@@ -377,7 +377,7 @@ uint32_t app_trace_rx_process(uint8_t *buf, uint32_t len)
 #if defined(APP_TRACE_RX_HEAP)
     msg.buf = (uint8_t *)app_trace_rx_heap_malloc(len);
     if (NULL == msg.buf) {
-        TRACE(0,"alloc memory fail!\n");
+        COMMON_TRACE(0,"alloc memory fail!\n");
         return 2;
     }
 #else
@@ -403,8 +403,8 @@ uint32_t app_trace_rx_process_impl(uint8_t *buf, uint32_t len)
     int res = 0;
     int separator_pos;
 
-    // TRACE(2, "[%s] len: %d", __func__, len);
-    // DUMP8("%x, ", buf, len);
+    // COMMON_TRACE(2, "[%s] len: %d", __func__, len);
+    // COMMON_DUMP8("%x, ", buf, len);
 
     buf[len] = 0;
 
@@ -427,12 +427,12 @@ uint32_t app_trace_rx_process_impl(uint8_t *buf, uint32_t len)
 
     if(res)
     {
-        TRACE(1,"ERROR: app_trace_rx_parse %d", res);
+        COMMON_TRACE(1,"ERROR: app_trace_rx_parse %d", res);
         return 2;
     }
     id = app_trace_rx_is_in_list(cfg.name);
     if(id < 0) {
-        TRACE(1,"[%s]: invalid cmd: %s", __func__, cfg.name);
+        COMMON_TRACE(1,"[%s]: invalid cmd: %s", __func__, cfg.name);
         return 3;
     }
 
@@ -442,7 +442,7 @@ uint32_t app_trace_rx_process_impl(uint8_t *buf, uint32_t len)
     }
     else
     {
-        TRACE(1,"%s has not callback", app_trace_rx.list[id].name);
+        COMMON_TRACE(1,"%s has not callback", app_trace_rx.list[id].name);
         return 4;
     }
 
@@ -465,15 +465,15 @@ static void app_trace_rx_thread(void const *argument)
 
 static unsigned int app_test_callback(unsigned char *buf, uint32_t len)
 {
-    TRACE(2,"[%s] len = %d", __func__, len);
+    COMMON_TRACE(2,"[%s] len = %d", __func__, len);
 
     // Process string
     int num_int = 0;
     int num_float = 0.0;
-    TRACE(2,"[%s] %s", __func__, buf);
+    COMMON_TRACE(2,"[%s] %s", __func__, buf);
     sscanf((char*)buf, "%d,%d", &num_int, &num_float);
 
-    TRACE(3,"[%s] %d:%d", __func__, num_int, num_float);
+    COMMON_TRACE(3,"[%s] %d:%d", __func__, num_int, num_float);
 
     return 0;
 }

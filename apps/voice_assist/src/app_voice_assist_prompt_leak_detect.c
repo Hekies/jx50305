@@ -50,8 +50,8 @@ int32_t app_voice_assist_prompt_leak_detect_open(void)
 {
     is_running = 1;
     output_mode_num = 0;
-    TRACE(0,"[%s] @@@@@@@ open",__func__);
-    TRACE(0,"@@@@@@@ before %d",output_mode_num);
+    VOICE_ASSIST_TRACE(0,"[%s] @@@@@@@ open",__func__);
+    VOICE_ASSIST_TRACE(0,"@@@@@@@ before %d",output_mode_num);
     cfg_set_flag = 0;
       
     app_anc_assist_open(ANC_ASSIST_USER_PROMPT_LEAK_DETECT);
@@ -62,10 +62,10 @@ int32_t app_voice_assist_prompt_leak_detect_close(void)
 {
     if(is_running == 1) {
         is_running = 0;
-        TRACE(0,"[%s] @@@@@@@ close",__func__);
+        VOICE_ASSIST_TRACE(0,"[%s] @@@@@@@ close",__func__);
         float band1,band2,band3;
         app_anc_assist_get_prompt_anc_index(&output_mode_num,&band1,&band2,&band3,0);
-        TRACE(0,"[%s] @@@@@@@ mode_index %d band value = %d %d %d",__func__,output_mode_num,(int)(band1*100),(int)(band2*100),(int)(band3*100));
+        VOICE_ASSIST_TRACE(0,"[%s] @@@@@@@ mode_index %d band value = %d %d %d",__func__,output_mode_num,(int)(band1*100),(int)(band2*100),(int)(band3*100));
         // app_anc_switch(1);
         app_anc_assist_close(ANC_ASSIST_USER_PROMPT_LEAK_DETECT);
     }
@@ -78,10 +78,10 @@ static int32_t _voice_assist_prompt_leak_detect_callback(void *buf, uint32_t len
 #if defined(FREEMAN_ENABLED_STERO)
     mode_l = res[0];
     mode_r = res[1];
-    TRACE(0, "[%s] select mode_l = %d , mode_r = %d", __FUNCTION__, mode_l, mode_r);
+    VOICE_ASSIST_TRACE(0, "[%s] select mode_l = %d , mode_r = %d", __FUNCTION__, mode_l, mode_r);
 #else
     mode_l = res[0];
-    TRACE(0, "[%s] select mode = %d ", __FUNCTION__, mode_l);
+    VOICE_ASSIST_TRACE(0, "[%s] select mode = %d ", __FUNCTION__, mode_l);
 #endif
 
     return 0;

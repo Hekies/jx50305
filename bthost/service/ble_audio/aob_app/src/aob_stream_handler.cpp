@@ -152,7 +152,7 @@ static void app_ble_set_ble_active_link(BLE_AUDIO_SINK_DEVICE_T *device)
         streaming_ase_lid = device->cis_src_ase_lid;
         if (streaming_ase_lid == 0XFF)
         {
-            TRACE(0, "cant find streaming ase_id");
+            DEBUG_INFO(0, "cant find streaming ase_id");
             return;
         }
     }
@@ -161,7 +161,7 @@ static void app_ble_set_ble_active_link(BLE_AUDIO_SINK_DEVICE_T *device)
 
     if (p_bap_ase_info == NULL)
     {
-        TRACE(0, "p_bap_ase_info NULL ase_id %d", streaming_ase_lid);
+        DEBUG_INFO(0, "p_bap_ase_info NULL ase_id %d", streaming_ase_lid);
         return;
     }
     app_audio_policy_set_bt_ble_active_link(CIS_MODE, p_bap_ase_info->cis_hdl);
@@ -175,13 +175,13 @@ static int app_ble_audio_music_ext_policy(focus_device_info_t *cdevice_info, foc
     if(rdevice_info->stream_type == USAGE_MEDIA &&
        device->current_context_type == GAF_AUDIO_STREAM_CONTEXT_TYPE_BIS)
     {
-        TRACE(0, "lea_music_ext: new music play!");
+        DEBUG_INFO(0, "lea_music_ext: new music play!");
         return AUDIOFOCUS_REQUEST_GRANTED;
     }
 #else
     if (rdevice_info->stream_type == USAGE_MEDIA)
     {
-        TRACE(0, "lea_music_ext: new music delay play!");
+        DEBUG_INFO(0, "lea_music_ext: new music delay play!");
         return AUDIOFOCUS_REQUEST_DELAYED;
     }
 #endif
@@ -189,13 +189,13 @@ static int app_ble_audio_music_ext_policy(focus_device_info_t *cdevice_info, foc
     if (rdevice_info->audio_type == AUDIO_TYPE_BT
         && (rdevice_info->stream_type == USAGE_CALL || rdevice_info->stream_type == USAGE_RINGTONE))
     {
-        TRACE(0, "lea_music_ext: call grant!");
+        DEBUG_INFO(0, "lea_music_ext: call grant!");
         return AUDIOFOCUS_REQUEST_GRANTED;
     }
 
     if ((rdevice_info->stream_type == USAGE_MEDIA) && (device->current_context_type != GAF_AUDIO_STREAM_CONTEXT_TYPE_BIS))
     {
-        TRACE(0, "[%s][%d]:dont allow new music play!", __FUNCTION__, __LINE__);
+        DEBUG_INFO(0, "[%s][%d]:dont allow new music play!", __FUNCTION__, __LINE__);
         return AUDIOFOCUS_REQUEST_FAILED;
     }
 
@@ -206,7 +206,7 @@ static int app_ble_audio_flexible_ext_policy(focus_device_info_t* cdevice_info, 
 {
     if (rdevice_info->stream_type == USAGE_MEDIA)
     {
-        TRACE(0, "[%s][%d]: new music delay!", __FUNCTION__, __LINE__);
+        DEBUG_INFO(0, "[%s][%d]: new music delay!", __FUNCTION__, __LINE__);
         // Allow request music play
         return AUDIOFOCUS_REQUEST_DELAYED;
     }
@@ -220,13 +220,13 @@ static int app_ble_audio_flexible_ext_policy(focus_device_info_t* cdevice_info, 
         BLE_AUDIO_SINK_DEVICE_T *device = app_ble_audio_get_device(cdevice_info->device_idx);
         if (device->cis_src_ase_lid == 0xFF)
         {
-            TRACE(0, "unconfigured src ase id,allow new streaming play ");
+            DEBUG_INFO(0, "unconfigured src ase id,allow new streaming play ");
             return AUDIOFOCUS_REQUEST_GRANTED;
         }
         startedStreamTypes = gaf_audio_get_stream_started_type(device->con_lid);
         if ((startedStreamTypes & GAF_AUDIO_STREAM_TYPE_CAPTURE) == 0)
         {
-            TRACE(0, "no upstreaming, accept new streaming");
+            DEBUG_INFO(0, "no upstreaming, accept new streaming");
             return AUDIOFOCUS_REQUEST_GRANTED;
         }
         else
@@ -241,7 +241,7 @@ static int app_ble_audio_flexible_ext_policy(focus_device_info_t* cdevice_info, 
 #ifdef SASS_ENABLED
     if (rdevice_info->audio_type == AUDIO_TYPE_BT && rdevice_info->stream_type == USAGE_CALL)
     {
-        TRACE(0, "bt call can prompt le flexible");
+        DEBUG_INFO(0, "bt call can prompt le flexible");
         return AUDIOFOCUS_REQUEST_GRANTED;
     }
 #endif
@@ -253,13 +253,13 @@ static int app_ble_audio_call_ext_policy(focus_device_info_t* cdevice_info, focu
 {
     if (rdevice_info->stream_type == USAGE_MEDIA)
     {
-        TRACE(0, "ble_call_ext: new music delay!");
+        DEBUG_INFO(0, "ble_call_ext: new music delay!");
         // Allow request music play
         return AUDIOFOCUS_REQUEST_DELAYED;
     }
     else if(rdevice_info->stream_type == USAGE_CALL)
     {
-        TRACE(0, "ble_call_ext:new call preempt!");
+        DEBUG_INFO(0, "ble_call_ext:new call preempt!");
         return AUDIOFOCUS_REQUEST_GRANTED;
     }
     else if (rdevice_info->stream_type == USAGE_FLEXIBLE)
@@ -272,13 +272,13 @@ static int app_ble_audio_call_ext_policy(focus_device_info_t* cdevice_info, focu
         BLE_AUDIO_SINK_DEVICE_T *device = app_ble_audio_get_device(cdevice_info->device_idx);
         if (device->cis_src_ase_lid == 0xFF)
         {
-            TRACE(0, "unconfigured src ase id,allow new streaming play ");
+            DEBUG_INFO(0, "unconfigured src ase id,allow new streaming play ");
             return AUDIOFOCUS_REQUEST_GRANTED;
         }
         startedStreamTypes = gaf_audio_get_stream_started_type(device->con_lid);
         if ((startedStreamTypes & GAF_AUDIO_STREAM_TYPE_CAPTURE) == 0)
         {
-            TRACE(0, "no upstreaming, accept new streaming");
+            DEBUG_INFO(0, "no upstreaming, accept new streaming");
             return AUDIOFOCUS_REQUEST_GRANTED;
         }
         else
@@ -293,7 +293,7 @@ static int app_ble_audio_call_ext_policy(focus_device_info_t* cdevice_info, focu
 #ifdef SASS_ENABLED
     if (rdevice_info->audio_type == AUDIO_TYPE_BT && rdevice_info->stream_type == USAGE_CALL)
     {
-        TRACE(0, "bt call cant prompt le flexible");
+        DEBUG_INFO(0, "bt call cant prompt le flexible");
         return AUDIOFOCUS_REQUEST_FAILED;
     }
 #endif
@@ -323,7 +323,7 @@ static uint16_t app_ble_audio_get_curr_device_streaming_context_bf(uint8_t con_l
     {
         p_ase_info_temp = app_bap_uc_srv_get_ase_info(ase_lid_list[idx]);
         streaming_context |= p_ase_info_temp->init_context_bf;
-        TRACE(3, "%s ase_lid: %d check context 0x%x", __func__, ase_lid_list[idx], p_ase_info_temp->init_context_bf);
+        DEBUG_INFO(3, "%s ase_lid: %d check context 0x%x", __func__, ase_lid_list[idx], p_ase_info_temp->init_context_bf);
     }
 
     return streaming_context;
@@ -396,7 +396,7 @@ static AUDIO_STATUS_DEVICE_EVNET app_ble_audio_get_device_stream_event(BLE_AUDIO
         default:
         break;
     }
-    TRACE(2,"d%x stream event:%d", device->con_lid, stream_event);
+    DEBUG_INFO(2,"d%x stream event:%d", device->con_lid, stream_event);
     return stream_event;
 }
 
@@ -434,7 +434,7 @@ static int app_ble_audio_request_audio_focus(
         request_info.ext_policy = app_ble_audio_ringtone_stream_ext_policy;
     }
     result = app_audio_request_focus(&request_info);
-    TRACE(1, "le_audio_policy:requst audio focus result = %d", result);
+    DEBUG_INFO(1, "le_audio_policy:requst audio focus result = %d", result);
     return result;
 }
 
@@ -488,7 +488,7 @@ static void app_ble_audio_sink_start_play(uint8_t conid, AUDIO_USAGE_TYPE_E stre
     }
     app_ble_set_ble_active_link(device);
     curr_playing_le_id = conid;
-    TRACE(3,"[d%x]app_ble_audio_sink_start_play,call_id:%d, call_state:%d", conid, call_id, call_state);
+    DEBUG_INFO(3,"[d%x]app_ble_audio_sink_start_play,call_id:%d, call_state:%d", conid, call_id, call_state);
 }
 
 static void app_ble_audio_sink_stop_play(uint8_t conid, AUDIO_USAGE_TYPE_E stream_type, uint8_t stream_lid)
@@ -512,7 +512,7 @@ static void app_ble_audio_sink_stop_play(uint8_t conid, AUDIO_USAGE_TYPE_E strea
         app_audio_adm_le_audio_handle_action(conid, LE_CALL_STREAMING_CHANGED, STRAEMING_STOP);
     }
     curr_playing_le_id = INVALID_BLE_CONIDX;
-    TRACE(1,"[d%x]app_ble_audio_sink_stop_play!", conid);
+    DEBUG_INFO(1,"[d%x]app_ble_audio_sink_stop_play!", conid);
 }
 
 static void app_ble_audio_stream_check_and_start_all_handler(uint8_t con_lid);
@@ -553,7 +553,7 @@ static int app_ble_audio_update_context_type_handle(BLE_AUDIO_SINK_DEVICE_T *dev
 
     int update_ret = app_audio_ble_update_focus(&updated_focus);
 
-    TRACE(0, "_update_ctx_handle ret %d", update_ret);
+    DEBUG_INFO(0, "_update_ctx_handle ret %d", update_ret);
 
     if (update_ret == AUDIOFOCUS_UPDATE_DOWNGRADE)
     {
@@ -565,7 +565,7 @@ static int app_ble_audio_update_context_type_handle(BLE_AUDIO_SINK_DEVICE_T *dev
         int req_ret = app_ble_audio_request_audio_focus(device, updated_focus.device_info.focus_request_type, updated_type, updated_allow_delay);
         if (req_ret == AUDIOFOCUS_REQUEST_GRANTED)
         {
-            TRACE(0, "req_ret not equal update_ret, Invalid");
+            DEBUG_INFO(0, "req_ret not equal update_ret, Invalid");
         }
         else if (req_ret == AUDIOFOCUS_REQUEST_DELAYED)
         {
@@ -623,16 +623,16 @@ static int app_ble_audio_update_context_type_handle(BLE_AUDIO_SINK_DEVICE_T *dev
         }
         else
         {
-            TRACE(0, "req_ret invalid %d", req_ret);
+            DEBUG_INFO(0, "req_ret invalid %d", req_ret);
         }
     }
     else if (update_ret == AUDIOFOCUS_ONLY_REPLACE)
     {
-        TRACE(0, "Replace only");
+        DEBUG_INFO(0, "Replace only");
     }
     else if (update_ret == AUDIOFOCUS_NO_CHANGE)
     {
-        TRACE(0, "No change");
+        DEBUG_INFO(0, "No change");
     }
 
     /* Update adm stream device */
@@ -656,7 +656,7 @@ static int app_ble_audio_update_context_type_handle(BLE_AUDIO_SINK_DEVICE_T *dev
             }
             break;
         default:
-            TRACE(0, "Invalid update %d/%d", original_type, updated_type);
+            DEBUG_INFO(0, "Invalid update %d/%d", original_type, updated_type);
             break;
     }
 
@@ -687,7 +687,7 @@ void app_ble_audio_stream_start_handler(uint8_t ase_lid)
         evt = BLE_AUDIO_FLEXIBLE_STREAM_START_IND;
     }
 
-    TRACE(3, "%s context:%d, evt:%d", __func__, con_context, evt);
+    DEBUG_INFO(3, "%s context:%d, evt:%d", __func__, con_context, evt);
     app_ble_audio_sink_streaming_handle_event(p_bap_ase_info->con_lid, ase_lid, APP_GAF_DIRECTION_MAX, evt);
 }
 
@@ -709,7 +709,7 @@ static void app_ble_audio_stream_check_and_start_all_handler(uint8_t con_lid)
         app_bap_ascs_ase_t *p_bap_ase_info = app_bap_uc_srv_get_ase_info(enableing_ase_lid_list[ase_cnt]);
         if(p_bap_ase_info && p_bap_ase_info->direction == APP_GAF_DIRECTION_SINK)
         {
-            TRACE(2,"d%x check and start enableing ase_id:%d", con_lid, enableing_ase_lid_list[ase_cnt]);
+            DEBUG_INFO(2,"d%x check and start enableing ase_id:%d", con_lid, enableing_ase_lid_list[ase_cnt]);
             app_ble_audio_stream_start_handler(enableing_ase_lid_list[ase_cnt]);
         }
     }
@@ -718,14 +718,14 @@ static void app_ble_audio_stream_check_and_start_all_handler(uint8_t con_lid)
 static void app_ble_audio_on_music_focus_changed(uint8_t device_id, AUDIO_USAGE_TYPE_E media_type, int audio_focus_change)
 {
     uint8_t stream_lid;
-    TRACE(3, "le_audio_policy:music focus change device_id:%d,media_type:%d,focus_changed = %d", device_id, media_type, audio_focus_change);
+    DEBUG_INFO(3, "le_audio_policy:music focus change device_id:%d,media_type:%d,focus_changed = %d", device_id, media_type, audio_focus_change);
     ASSERT(media_type == USAGE_MEDIA, "media_type error %d", media_type);
     BLE_AUDIO_SINK_DEVICE_T *device = app_ble_audio_get_device(device_id);
     if (!device)
     {
         return;
     }
-    TRACE(2, "le_audio_policy:music streaming status = %d,bg device = %d", device->streamming_context, device->set_as_bg_device);
+    DEBUG_INFO(2, "le_audio_policy:music streaming status = %d,bg device = %d", device->streamming_context, device->set_as_bg_device);
 
     if(device->bis_streaming_available)
     {
@@ -748,7 +748,9 @@ static void app_ble_audio_on_music_focus_changed(uint8_t device_id, AUDIO_USAGE_
                 }
                 else
                 {
+#if defined (APP_BLE_BIS_DELEG_ENABLE)
                     aob_bis_restart_deleg_bis_sink();
+#endif
                 }
             }
             else
@@ -769,7 +771,9 @@ static void app_ble_audio_on_music_focus_changed(uint8_t device_id, AUDIO_USAGE_
                 device->set_as_bg_device = true;
                 if (device->current_context_type == GAF_AUDIO_STREAM_CONTEXT_TYPE_BIS)
                 {
+#if defined (APP_BLE_BIS_SINK_ENABLE)
                     aob_bis_sink_stop();
+#endif
                 }
                 else
                 {
@@ -787,7 +791,9 @@ static void app_ble_audio_on_music_focus_changed(uint8_t device_id, AUDIO_USAGE_
                 device->set_as_bg_device = true;
                 if (device->current_context_type == GAF_AUDIO_STREAM_CONTEXT_TYPE_BIS)
                 {
+#if defined (APP_BLE_BIS_SINK_ENABLE)
                     aob_bis_sink_stop();
+#endif
                 }
                 else
                 {
@@ -800,7 +806,7 @@ static void app_ble_audio_on_music_focus_changed(uint8_t device_id, AUDIO_USAGE_
             if (device->streamming_context == STREAMMING_MUSIC)
             {
                 audio_manager_stream_ctrl_stop_ble_audio(device_id, device->current_context_type, stream_lid);
-                TRACE(0, "waiting phone stop media!");
+                DEBUG_INFO(0, "waiting phone stop media!");
             }
             break;
         default:
@@ -837,12 +843,12 @@ static void app_ble_audio_pull_call_backto_earbud(uint8_t sink_ase_lid, uint8_t 
 
 static void app_ble_audio_on_phone_call_focus_changed(uint8_t device_id, AUDIO_USAGE_TYPE_E media_type, int audio_focus_change)
 {
-    TRACE(3, "le_audio_policy:call focus change device_id:%d,media_type:%d,focus_changed = %d",
+    DEBUG_INFO(3, "le_audio_policy:call focus change device_id:%d,media_type:%d,focus_changed = %d",
           device_id, media_type, audio_focus_change);
     ASSERT((USAGE_CALL == media_type) || (USAGE_RINGTONE == media_type), "call type error:%d", media_type);
     BLE_AUDIO_SINK_DEVICE_T *device = app_ble_audio_get_device(device_id);
     AOB_CALL_ENV_INFO_T *pCallEnvInfo = ble_audio_earphone_info_get_call_env_info(device_id);
-    TRACE(0, "streamming_ctx %d", device->streamming_context);
+    DEBUG_INFO(0, "streamming_ctx %d", device->streamming_context);
 
     switch (audio_focus_change)
     {
@@ -888,7 +894,7 @@ static void app_ble_audio_on_phone_call_focus_changed(uint8_t device_id, AUDIO_U
             device->call_audio_focus = AUDIOFOCUS_NONE;
             break;
         case AUDIOFOCUS_LOSS_TRANSIENT:
-            TRACE(1, "le_audio_policy phone streaming status = %d", device->streamming_context);
+            DEBUG_INFO(1, "le_audio_policy phone streaming status = %d", device->streamming_context);
             device->call_audio_focus = AUDIOFOCUS_NONE;
             if (device->streamming_context == STREAMMING_CALL && media_type == USAGE_CALL)
             {
@@ -905,11 +911,11 @@ static void app_ble_audio_on_phone_call_focus_changed(uint8_t device_id, AUDIO_U
 
 static void app_ble_audio_on_phone_ring_focus_changed(uint8_t device_id, AUDIO_USAGE_TYPE_E media_type, int audio_focus_change)
 {
-    TRACE(3, "le_audio_policy:ring focus change device_id:%d,media_type:%d,focus_changed = %d", device_id, media_type, audio_focus_change);
+    DEBUG_INFO(3, "le_audio_policy:ring focus change device_id:%d,media_type:%d,focus_changed = %d", device_id, media_type, audio_focus_change);
     ASSERT(media_type == USAGE_RINGTONE, "ring type error %d", media_type);
     BLE_AUDIO_SINK_DEVICE_T *device = app_ble_audio_get_device(device_id);
     CALL_STATE_INFO_T *curr_call_state = app_bt_get_call_state_info();
-    TRACE(1, "le_audio_policy:LE_Audio curr call state = %d", curr_call_state->state);
+    DEBUG_INFO(1, "le_audio_policy:LE_Audio curr call state = %d", curr_call_state->state);
 
     switch (audio_focus_change)
     {
@@ -971,7 +977,7 @@ static int app_le_audio_toggle_cis_to_cis(BLE_AUDIO_SINK_DEVICE_T *device, AUDIO
         request_info.ext_policy = app_ble_audio_flexible_ext_policy;
         break;
     default:
-        TRACE(0, "stream_type invalid");
+        DEBUG_INFO(0, "stream_type invalid");
         return AUDIOFOCUS_REQUEST_FAILED;
         break;
     }
@@ -987,7 +993,7 @@ static int app_le_audio_toggle_cis_to_cis(BLE_AUDIO_SINK_DEVICE_T *device, AUDIO
             cis_switch_cmp_cb(device->con_lid);
         }
     }
-    TRACE(2,"[d%x]le_audio_policy:switch request:%d", device->con_lid, ret);
+    DEBUG_INFO(2,"[d%x]le_audio_policy:switch request:%d", device->con_lid, ret);
     return ret;
 }
 
@@ -999,7 +1005,7 @@ static void app_ble_audio_sink_ringtone_timer_handler(void const *param)
         return;
     }
 
-    TRACE(0, "app_ble_audio_ring_tone_play");
+    DEBUG_INFO(0, "app_ble_audio_ring_tone_play");
     if (app_ble_audio_request_audio_focus(
                 device, AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK, USAGE_RINGTONE, false) == AUDIOFOCUS_REQUEST_GRANTED)
     {
@@ -1010,7 +1016,7 @@ static void app_ble_audio_sink_ringtone_timer_handler(void const *param)
     }
     else
     {
-        TRACE(0, "le_audio_policy:ringtone request focus fail/delay");
+        DEBUG_INFO(0, "le_audio_policy:ringtone request focus fail/delay");
     }
 
     osTimerStop(device->ring_tone_play_timer);
@@ -1068,7 +1074,7 @@ static void app_ble_audio_sink_playback_status_check_handler(void const *param)
         }
         app_le_audio_toggle_cis_to_cis(streaming_device, stream_type);
     }
-    TRACE(1,"le_audio_policy:switch to other device:%x", other_streaming_id);
+    DEBUG_INFO(1,"le_audio_policy:switch to other device:%x", other_streaming_id);
 }
 
 void app_ble_audio_handle_peer_swicth_info(void *addr)
@@ -1102,7 +1108,7 @@ void app_ble_audio_handle_peer_swicth_info(void *addr)
         {
             app_le_audio_toggle_cis_to_cis(device, stream_type);
         }
-        TRACE(1,"le_audio_policy switch to conid:%d", device->con_lid);
+        DEBUG_INFO(1,"le_audio_policy switch to conid:%d", device->con_lid);
     }
 }
 
@@ -1112,13 +1118,13 @@ static void app_ble_audio_sink_playback_status_changed_handler(uint8_t con_lid)
     if(device->media_play_status == AOB_MGR_PLAYBACK_STATE_PLAYING)
     {
         osTimerStop(device->playback_status_check_timer);
-        TRACE(0,"le_audio_policy:playback_status_playing");
+        DEBUG_INFO(0,"le_audio_policy:playback_status_playing");
     }
     else if(device->media_play_status == AOB_MGR_PLAYBACK_STATE_PAUSED)
     {
         osTimerStop(device->playback_status_check_timer);
         osTimerStart(device->playback_status_check_timer, BLE_AUDIO_PLAY_STATUS_CHECK_TIME);
-        TRACE(0,"le_audio_policy:playback_status_pause");
+        DEBUG_INFO(0,"le_audio_policy:playback_status_pause");
     }
 }
 
@@ -1132,12 +1138,12 @@ void app_ble_audio_stop_ring_tone_play(BLE_AUDIO_SINK_DEVICE_T *device)
 #if defined(BLE_USB_AUDIO_SUPPORT)
 static void  app_ble_audio_pullback_dongle_audio()
 {
-    bool ret = false;
+    POSSIBLY_UNUSED bool ret = false;
 #if BLE_BUDS
     uint8_t cmd_buf[1] = {0xbb};
     ret = buds_send_data_via_write_command(0, cmd_buf, 1);
 #endif
-    TRACE(0, "%s,ret %d", __func__, ret);
+    DEBUG_INFO(0, "%s,ret %d", __func__, ret);
 }
 #endif
 
@@ -1148,13 +1154,13 @@ static void POSSIBLY_UNUSED app_ble_audio_disable_game_ase(BLE_AUDIO_SINK_DEVICE
     p_ascs_ase = app_bap_uc_srv_get_ase_info(device->cis_src_ase_lid);
     if (p_ascs_ase && p_ascs_ase->ase_state == AOB_MGR_STREAM_STATE_STREAMING)
     {
-        TRACE(1, "le_audio_policy:disable game ase src id = %d", device->cis_src_ase_lid);
+        DEBUG_INFO(1, "le_audio_policy:disable game ase src id = %d", device->cis_src_ase_lid);
         app_bap_uc_srv_stream_disable(device->cis_src_ase_lid);
     }
     p_ascs_ase = app_bap_uc_srv_get_ase_info(device->cis_sink_ase_lid);
     if (p_ascs_ase && p_ascs_ase->ase_state == AOB_MGR_STREAM_STATE_STREAMING)
     {
-        TRACE(1, "le_audio_policy:disable game ase sink id = %d", device->cis_sink_ase_lid);
+        DEBUG_INFO(1, "le_audio_policy:disable game ase sink id = %d", device->cis_sink_ase_lid);
         app_bap_uc_srv_stream_disable(device->cis_sink_ase_lid);
     }
 }
@@ -1164,7 +1170,7 @@ static void app_ble_audio_on_game_focus_changed(uint8_t device_id, AUDIO_USAGE_T
 
     BLE_AUDIO_SINK_DEVICE_T *device = app_ble_audio_get_device(device_id);
 
-    TRACE(3, "le_audio_policy:game focus change devid:%d,media_type:%d,focus_changed = %d ctx %d",
+    DEBUG_INFO(3, "le_audio_policy:game focus change devid:%d,media_type:%d,focus_changed = %d ctx %d",
             device_id,
             media_type,
             audio_focus_change,
@@ -1189,7 +1195,7 @@ static void app_ble_audio_on_game_focus_changed(uint8_t device_id, AUDIO_USAGE_T
             if (device->streamming_context == STREAMMING_GAME)
             {
 #ifdef SASS_ENABLED
-                TRACE(0, "sass: only stop ble audio_01");
+                DEBUG_INFO(0, "sass: only stop ble audio_01");
                 audio_manager_stream_ctrl_stop_ble_audio(device_id, GAF_AUDIO_STREAM_CONTEXT_TYPE_FLEXIBLE, device->cis_sink_ase_lid);
 #else
                 app_bap_uc_srv_stream_release(device_id, false);
@@ -1203,11 +1209,11 @@ static void app_ble_audio_on_game_focus_changed(uint8_t device_id, AUDIO_USAGE_T
             }
             break;
         case AUDIOFOCUS_LOSS_TRANSIENT:
-            TRACE(1, "le_audio_policy game streaming status = %d", device->streamming_context);
+            DEBUG_INFO(1, "le_audio_policy game streaming status = %d", device->streamming_context);
             if (device->streamming_context == STREAMMING_GAME)
             {
 #ifdef SASS_ENABLED
-                TRACE(0, "sass: only stop ble audio_02");
+                DEBUG_INFO(0, "sass: only stop ble audio_02");
                 audio_manager_stream_ctrl_stop_ble_audio(device_id, GAF_AUDIO_STREAM_CONTEXT_TYPE_FLEXIBLE, device->cis_sink_ase_lid);
 #else
                 audio_manager_stream_ctrl_stop_ble_audio(device_id, GAF_AUDIO_STREAM_CONTEXT_TYPE_FLEXIBLE, device->cis_sink_ase_lid);
@@ -1229,7 +1235,7 @@ static void app_ble_audio_on_game_focus_changed(uint8_t device_id, AUDIO_USAGE_T
 static void app_ble_audio_stop_ringtone(uint8_t con_lid)
 {
     BLE_AUDIO_SINK_DEVICE_T *device = app_ble_audio_get_device(con_lid);
-    TRACE(0, "le_audio_policy,stop ringtone");
+    DEBUG_INFO(0, "le_audio_policy,stop ringtone");
     app_ble_audio_stop_ring_tone_play(device);
     app_ble_audio_abandon_audio_focus(device, USAGE_RINGTONE);
     device->ring_audio_focus = AUDIOFOCUS_NONE;
@@ -1263,7 +1269,7 @@ static int app_le_audio_toggle_a2dp_to_cis(BLE_AUDIO_SINK_DEVICE_T *device, AUDI
         request_info.ext_policy = app_ble_audio_flexible_ext_policy;
         break;
     default:
-        TRACE(0, "stream_type invalid");
+        DEBUG_INFO(0, "stream_type invalid");
         return AUDIOFOCUS_REQUEST_FAILED;
         break;
     }
@@ -1304,7 +1310,7 @@ int app_ble_audio_bis_stream_set_resume_callback(void (*resume_cb)(uint8_t devic
         return BT_STS_NOT_FOUND;
     }
 
-    TRACE(1, "%s register bis resume cb:%p", __func__, resume_cb);
+    DEBUG_INFO(1, "%s register bis resume cb:%p", __func__, resume_cb);
     device->audio_focus_resume_callabck = (on_audio_focus_resume_callback)resume_cb;
 
     return BT_STS_SUCCESS;
@@ -1312,12 +1318,12 @@ int app_ble_audio_bis_stream_set_resume_callback(void (*resume_cb)(uint8_t devic
 
 void app_ble_audio_sink_streaming_handle_event(uint8_t con_lid, uint8_t stream_lid, uint8_t data, app_ble_audio_event_t event)
 {
-    TRACE(2, "d(%d)ble_audio_sink_streaming handle event = %d,%d %d", con_lid, event, stream_lid, data);
+    DEBUG_INFO(2, "d(%d)ble_audio_sink_streaming handle event = %d,%d %d", con_lid, event, stream_lid, data);
     BLE_AUDIO_SINK_DEVICE_T *device = app_ble_audio_get_device(con_lid);
     ble_bdaddr_t remote_addr = {{0}};
     if (NULL == device)
     {
-        TRACE(0, "can't find ble audio device!");
+        DEBUG_INFO(0, "can't find ble audio device!");
         return;
     }
 
@@ -1440,7 +1446,7 @@ void app_ble_audio_sink_streaming_handle_event(uint8_t con_lid, uint8_t stream_l
             break;
         case BLE_AUDIO_FLEXIBLE_STREAM_START_IND:
             device->streamming_context = STREAMMING_GAME;
-            TRACE(0, "game_audio_focus %d", device->game_audio_focus);
+            DEBUG_INFO(0, "game_audio_focus %d", device->game_audio_focus);
             if (device->game_audio_focus == AUDIOFOCUS_GAIN)
             {
                 device->current_context_type = GAF_AUDIO_STREAM_CONTEXT_TYPE_FLEXIBLE;
@@ -1508,7 +1514,9 @@ void app_ble_audio_sink_streaming_handle_event(uint8_t con_lid, uint8_t stream_l
                 }
                 else
                 {
+#if defined (APP_BLE_BIS_SINK_ENABLE)
                     aob_bis_sink_stop();
+#endif
                 }
             }
 
@@ -1530,7 +1538,7 @@ void app_ble_audio_sink_streaming_handle_event(uint8_t con_lid, uint8_t stream_l
             audio_focus_req_info_t* curr_audio_focus = app_audio_get_curr_audio_focus();
             if (curr_audio_focus == NULL)
             {
-                TRACE(0, "curr_audio_focus NULL");
+                DEBUG_INFO(0, "curr_audio_focus NULL");
                 break;
             }
 
@@ -1538,11 +1546,11 @@ void app_ble_audio_sink_streaming_handle_event(uint8_t con_lid, uint8_t stream_l
             app_bap_ascs_ase_t *p_bap_ase_info = app_bap_uc_srv_get_ase_info(stream_lid);
             if (p_bap_ase_info == NULL)
             {
-                TRACE(0, "bap_ase_info NULL ase_id %d", stream_lid);
+                DEBUG_INFO(0, "bap_ase_info NULL ase_id %d", stream_lid);
                 break;
             }
 
-            TRACE(0, "dev_id %d audio_type %d cis handle 0x%x",
+            DEBUG_INFO(0, "dev_id %d audio_type %d cis handle 0x%x",
                       curr_audio_focus->device_info.device_idx,
                       curr_audio_focus->device_info.audio_type,
                       p_bap_ase_info->cis_hdl);
@@ -1556,7 +1564,7 @@ void app_ble_audio_sink_streaming_handle_event(uint8_t con_lid, uint8_t stream_l
         break;
         case BLE_AUDIO_UPDATE_CONTEXT_TYPE_TO_CALL:
         {
-            TRACE(0, "uptocall %d", device->streamming_context);
+            DEBUG_INFO(0, "uptocall %d", device->streamming_context);
             AUDIO_USAGE_TYPE_E origin_usage = USAGE_UNKNOWN;
             if (device->streamming_context == STREAMMING_MUSIC)
             {
@@ -1576,7 +1584,7 @@ void app_ble_audio_sink_streaming_handle_event(uint8_t con_lid, uint8_t stream_l
         break;
         case BLE_AUDIO_UPDATE_CONTEXT_TYPE_TO_MUSIC:
         {
-            TRACE(0, "uptomusic %d", device->streamming_context);
+            DEBUG_INFO(0, "uptomusic %d", device->streamming_context);
             AUDIO_USAGE_TYPE_E origin_usage = USAGE_UNKNOWN;
             if (device->streamming_context == STREAMMING_CALL)
             {
@@ -1596,7 +1604,7 @@ void app_ble_audio_sink_streaming_handle_event(uint8_t con_lid, uint8_t stream_l
         break;
         case BLE_AUDIO_UPDATE_CONTEXT_TYPE_TO_FLEXIBLE:
         {
-             TRACE(0, "uptoflex %d", device->streamming_context);
+             DEBUG_INFO(0, "uptoflex %d", device->streamming_context);
              AUDIO_USAGE_TYPE_E origin_usage = USAGE_UNKNOWN;
              if (device->streamming_context == STREAMMING_CALL)
              {
@@ -1679,20 +1687,20 @@ static void app_ble_audio_switch_focus_prepare(uint8_t local_tws_role)
     uint8_t ble_role = local_tws_role;
     if(!top_focus || !second_focus)
     {
-        TRACE(0,"prepare focus NULL swith exit!!");
+        DEBUG_INFO(0,"prepare focus NULL swith exit!!");
         return;
     }
 
     if(ble_role != BLE_AUDIO_TWS_MASTER)
     {
-        TRACE(1,"%s role error exit!", __func__);
+        DEBUG_INFO(1,"%s role error exit!", __func__);
     }
 
     if(bes_bt_tws_besaud_is_connected())
     {
         if(count_streaming < 2)
         {
-            TRACE(1,"%s exit", __func__);
+            DEBUG_INFO(1,"%s exit", __func__);
             return;
         }
         if (top_focus->device_info.audio_type == AUDIO_TYPE_LE_AUDIO && second_focus->device_info.audio_type == AUDIO_TYPE_LE_AUDIO)
@@ -1714,7 +1722,7 @@ static void app_ble_audio_switch_focus_prepare(uint8_t local_tws_role)
             //switch directly
             device = app_ble_audio_get_device(second_focus->device_info.device_idx);
             app_le_audio_toggle_cis_to_cis(device, second_focus->device_info.stream_type);
-            TRACE(1,"%s switch directly!", __func__);
+            DEBUG_INFO(1,"%s switch directly!", __func__);
         }
     }
 }
@@ -1726,7 +1734,7 @@ static void app_ble_audio_switch_focus_recv_data(uint8_t *data, uint8_t data_len
     SWITCH_FOCUS_INFO_T *sw_focus_info =(SWITCH_FOCUS_INFO_T *)data;
     if(len != data_len)
     {
-        TRACE(2,"focus len mismatch len!=data_len:%d!=%d", len, data_len);
+        DEBUG_INFO(2,"focus len mismatch len!=data_len:%d!=%d", len, data_len);
     }
     else
     {
@@ -1736,7 +1744,7 @@ static void app_ble_audio_switch_focus_recv_data(uint8_t *data, uint8_t data_len
         memcpy((void*)&switch_focus_info.fg_addr, (void*)&sw_focus_info->fg_addr, sizeof(ble_bdaddr_t));
         switch_focus_info.bg_addr.addr_type = 0;
         switch_focus_info.fg_addr.addr_type = 0;
-        TRACE(1,"%s done", __func__);
+        DEBUG_INFO(1,"%s done", __func__);
     }
 }
 
@@ -1758,13 +1766,13 @@ static void app_ble_audio_switch_focus_trigger_handler(void)
     uint8_t conid = 0xFF;
     if(!top_focus || !second_focus)
     {
-        TRACE(0,"trigger focus NULL swith exit!!");
+        DEBUG_INFO(0,"trigger focus NULL swith exit!!");
         return;
     }
-    TRACE(2,"[SW_FOCUS]peer stream_type&addr:bg->fg(%d->%d)", switch_focus_info.tobg_stream_type, switch_focus_info.tofg_stream_type);
+    DEBUG_INFO(2,"[SW_FOCUS]peer stream_type&addr:bg->fg(%d->%d)", switch_focus_info.tobg_stream_type, switch_focus_info.tofg_stream_type);
     DUMP8("%02x ", &switch_focus_info.bg_addr.addr, BT_ADDR_OUTPUT_PRINT_NUM);
     DUMP8("%02x ", &switch_focus_info.fg_addr.addr, BT_ADDR_OUTPUT_PRINT_NUM);
-    TRACE(2,"[SW_FOCUS]local stream_type&addr:bg->fg(%d->%d)", top_focus->device_info.stream_type, second_focus->device_info.stream_type);
+    DEBUG_INFO(2,"[SW_FOCUS]local stream_type&addr:bg->fg(%d->%d)", top_focus->device_info.stream_type, second_focus->device_info.stream_type);
     DUMP8("%02x ", &top_focus->device_info.device_addr.address, BT_ADDR_OUTPUT_PRINT_NUM);
     DUMP8("%02x ", &second_focus->device_info.device_addr.address, BT_ADDR_OUTPUT_PRINT_NUM);
     //compare remote focus addr equal
@@ -1777,7 +1785,7 @@ static void app_ble_audio_switch_focus_trigger_handler(void)
     {
         conid = bes_ble_get_con_id_by_addr((const ble_bdaddr_t *)&switch_focus_info.fg_addr);
         device = app_ble_audio_get_device(conid);
-        TRACE(2,"d%x[SW_FOCUS] stream_type:%d", conid, device->streamming_context);
+        DEBUG_INFO(2,"d%x[SW_FOCUS] stream_type:%d", conid, device->streamming_context);
         if(device && device->streamming_context != STREAMMING_INVALID)
         {
             app_le_audio_toggle_cis_to_cis(device, (AUDIO_USAGE_TYPE_E)switch_focus_info.tofg_stream_type);

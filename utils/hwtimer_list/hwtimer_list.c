@@ -72,7 +72,7 @@ static void hwtimer_handler(uint32_t elapsed)
 
     if (hwtimer_list.active == NULL) {
         err_irq_active_null++;
-        TRACE(1,"HWTIMER irq when active is null: might be deleted? %u", err_irq_active_null);
+        HWTIMER_LIST_TRACE(1,"HWTIMER irq when active is null: might be deleted? %u", err_irq_active_null);
 #if (CHECK_ACTIVE_NULL_IN_IRQ)
         ASSERT(hal_timer_is_enabled() == 0, "HWTIMER collapsed: irq when active is null");
 #endif
@@ -82,7 +82,7 @@ static void hwtimer_handler(uint32_t elapsed)
     elapsed = hal_timer_get_elapsed_time();
     if (hwtimer_list.active->time > elapsed + HAL_TIMER_LOAD_DELTA) {
         err_irq_early++;
-        TRACE(1,"HWTIMER irq occurred early: old active timer might be deleted? %u", err_irq_early);
+        HWTIMER_LIST_TRACE(1,"HWTIMER irq occurred early: old active timer might be deleted? %u", err_irq_early);
         ASSERT(hal_timer_is_enabled(), "HWTIMER collapsed: irq occurred too early");
         goto _exit;
     }
@@ -497,7 +497,7 @@ void hwtimer_dump(void)
         checked[i] = false;
     }
 
-    TRACE(0,"------\nHWTIMER LIST DUMP");
+    HWTIMER_LIST_TRACE(0,"------\nHWTIMER LIST DUMP");
     lock = int_lock();
     for (i = 0; i < 3; i++) {
         pos = buf;
@@ -532,7 +532,7 @@ void hwtimer_dump(void)
             checked[idx] = true;
             timer = timer->next;
         }
-        TRACE(buf);
+        HWTIMER_LIST_TRACE(buf);
     }
     int_unlock(lock);
     pos = buf;
@@ -547,7 +547,7 @@ void hwtimer_dump(void)
         }
     }
     pos += format_string(pos, end - pos, "\n------");
-    TRACE(buf);
+    HWTIMER_LIST_TRACE(buf);
 }
 
 #define HWTIMER_TEST_NUM            (HWTIMER_NUM + 2)
@@ -559,7 +559,7 @@ static void timer_stop_test(int id)
     int ret;
 
     ret = hwtimer_stop(test_id[id]);
-    TRACE(3,"[%u] Stop %d / %d", hal_sys_timer_get(), id, ret);
+    HWTIMER_LIST_TRACE(3,"[%u] Stop %d / %d", hal_sys_timer_get(), id, ret);
     hwtimer_dump();
 }
 
@@ -569,7 +569,7 @@ static void timer_callback(void *param)
 
     id = (int)param;
 
-    TRACE(2,"[%u] TIMER-CALLBACK: %d", hal_sys_timer_get(), id);
+    HWTIMER_LIST_TRACE(2,"[%u] TIMER-CALLBACK: %d", hal_sys_timer_get(), id);
 
     if (id == 3) {
         timer_stop_test(3);
@@ -589,7 +589,7 @@ void hwtimer_test(void)
     for (i = 0; i < HWTIMER_TEST_NUM; i++) {
         test_id[i] = hwtimer_alloc(timer_callback, (void *)i);
         ret = hwtimer_start(test_id[i], (i + 1) * 10);
-        TRACE(4,"[%u] START-TIMER: %u / %p / %d", hal_sys_timer_get(), i, test_id[i], ret);
+        HWTIMER_LIST_TRACE(4,"[%u] START-TIMER: %u / %p / %d", hal_sys_timer_get(), i, test_id[i], ret);
     }
 
     hwtimer_dump();

@@ -155,10 +155,10 @@ static int32_t anc_mailbox_free_cnt(uint32_t cnt)
         evt = osMailGet(anc_mailbox, 0);
         if (evt.status == osEventMail) {
             msg_p = (ANC_MESSAGE_T *)evt.value.p;
-            TRACE(3, "[%s] id: %d, param: %d", __func__, msg_p->id, msg_p->param0);
+            ANC_TRACE(3, "[%s] id: %d, param: %d", __func__, msg_p->id, msg_p->param0);
             status = anc_mailbox_free(msg_p);
         } else {
-            TRACE(2, "[%s]: get mailbox failed: %d", __func__, evt.status);
+            ANC_TRACE(2, "[%s]: get mailbox failed: %d", __func__, evt.status);
         }
    }
 
@@ -174,7 +174,7 @@ static int32_t anc_mailbox_put(ANC_MESSAGE_T *msg)
     msg_new = (ANC_MESSAGE_T*)osMailAlloc(anc_mailbox, 0);
 
     if (msg_new == NULL) {
-        TRACE(0, "[%s] cnt: %d, Free some message...", __func__, anc_mailbox_cnt);
+        ANC_TRACE(0, "[%s] cnt: %d, Free some message...", __func__, anc_mailbox_cnt);
         anc_mailbox_free_cnt(anc_mailbox_cnt/2);
         msg_new = (ANC_MESSAGE_T*)osMailAlloc(anc_mailbox, 0);
         ASSERT(msg_new, "app_anc: osMailCAlloc fail");
@@ -186,7 +186,7 @@ static int32_t anc_mailbox_put(ANC_MESSAGE_T *msg)
     if (osOK == status) {
         anc_mailbox_cnt++;
     } else {
-        TRACE(0, "app_anc: osMailPut fail, status: 0x%x", status);
+        ANC_TRACE(0, "app_anc: osMailPut fail, status: 0x%x", status);
     }
 
     return (int32_t)status;
@@ -266,7 +266,7 @@ WEAK int32_t psap_ramp_set_time(uint32_t ms)
 
 WEAK int32_t anc_process_set_cfg(const anc_process_cfg * anc_cfg)
 {
-    TRACE(0, "%s, WEAK function !!!", __func__);
+    ANC_TRACE(0, "%s, WEAK function !!!", __func__);
 
     return 0;
 }
@@ -411,7 +411,7 @@ void app_anc_update_coef(void)
 
 static void app_anc_switch_coef(app_anc_mode_t mode_old, app_anc_mode_t mode_new, bool opt_with_gain)
 {
-    TRACE(0, "[%s] mode_old: %d, mode_new: %d", __func__, mode_old, mode_new);
+    ANC_TRACE(0, "[%s] mode_old: %d, mode_new: %d", __func__, mode_old, mode_new);
 
 
     app_anc_coef_index_cfg_t index_cfg_old = app_anc_table_get_cfg(mode_old);
@@ -528,7 +528,7 @@ static void app_anc_switch_coef(app_anc_mode_t mode_old, app_anc_mode_t mode_new
 
 static void app_anc_post_msg(anc_event_t event, uint8_t param)
 {
-    TRACE(0, "[%s] event: %d, param: %d", __func__, event, param);
+    ANC_TRACE(0, "[%s] event: %d, param: %d", __func__, event, param);
 
     if (g_anc_init_flag == false) {
         return;
@@ -542,7 +542,7 @@ static void app_anc_post_msg(anc_event_t event, uint8_t param)
 
 int32_t app_anc_thread_set_gain(enum ANC_TYPE_T type, float gain_l, float gain_r)
 {
-    TRACE(2, "[%s] type: 0x%x", __func__, type);
+    ANC_TRACE(2, "[%s] type: 0x%x", __func__, type);
 
     if (g_anc_init_flag == false) {
         return -1;
@@ -618,7 +618,7 @@ static void anc_sample_rate_change(enum AUD_STREAM_T stream, enum AUD_SAMPRATE_T
 
     if (g_sample_rate_series != rate) {
         g_sample_rate_series = rate;
-        TRACE(0, "[%s] Update g_sample_rate_series = %d", __func__, g_sample_rate_series);
+        ANC_TRACE(0, "[%s] Update g_sample_rate_series = %d", __func__, g_sample_rate_series);
         // TODO: Send to thread to process
         app_anc_update_coef();
     }
@@ -626,7 +626,7 @@ static void anc_sample_rate_change(enum AUD_STREAM_T stream, enum AUD_SAMPRATE_T
 
 static void app_anc_open_impl(app_anc_mode_t mode)
 {
-    TRACE(0, "[%s] mode: %d", __func__, mode);
+    ANC_TRACE(0, "[%s] mode: %d", __func__, mode);
     (void)mode;
 
 #if defined(VOICE_DETECTOR_EN)
@@ -636,7 +636,7 @@ static void app_anc_open_impl(app_anc_mode_t mode)
 
 static void app_anc_close_impl(app_anc_mode_t mode)
 {
-    TRACE(0, "[%s] mode: %d", __func__, mode);
+    ANC_TRACE(0, "[%s] mode: %d", __func__, mode);
 
     app_anc_coef_index_cfg_t index_cfg = app_anc_table_get_cfg(mode);
 
@@ -677,7 +677,7 @@ static void app_anc_close_impl(app_anc_mode_t mode)
 
 static anc_status_t app_anc_switch_mode_impl(anc_status_t status, app_anc_mode_t mode)
 {
-    TRACE(0, "[%s] status: %d, old mode: %d, new mode: %d", __func__, status, g_app_anc_mode, mode);
+    ANC_TRACE(0, "[%s] status: %d, old mode: %d, new mode: %d", __func__, status, g_app_anc_mode, mode);
     int32_t fade_out_ms = 0;
 
     if (g_app_anc_mode != mode) {
@@ -748,8 +748,9 @@ static anc_status_t app_anc_switch_mode_impl(anc_status_t status, app_anc_mode_t
 #else
                 app_anc_switch_coef(g_app_anc_mode, mode, true);
 #endif
+#ifdef ANC_ASSIST_ENABLED
                 app_anc_assist_algo_reset();
-
+#endif
             } else {
                 ASSERT(0, "[%s] Switch: status(%d) is invalid", __func__, status);
             }
@@ -779,7 +780,7 @@ static inline int32_t anc_thread_process(ANC_MESSAGE_T *msg)
     uint32_t evt = msg->id;
     uint32_t arg0 = msg->param0;
 
-    TRACE(4, "[%s] evt: %d, arg0: %d, anc status :%d", __func__, evt, arg0, g_anc_work_status);
+    ANC_TRACE(4, "[%s] evt: %d, arg0: %d, anc status :%d", __func__, evt, arg0, g_anc_work_status);
 
 #if defined(ANC_BLOCK_ANC_SYNC_SWITCH_CMD)
     g_event_processing_flag = true;
@@ -793,12 +794,12 @@ static inline int32_t anc_thread_process(ANC_MESSAGE_T *msg)
 #endif
 
 #ifdef APP_ANC_TRIGGER_SYNC
-                TRACE(0,"[%s]Choose trigger sync method",__func__);
+                ANC_TRACE(0,"[%s]Choose trigger sync method",__func__);
 #else
                 g_anc_work_status = app_anc_switch_mode_impl(g_anc_work_status, arg0);
 #endif
             } else {
-                TRACE(0, "[%s] WARNING: Same mode: %d", __func__, arg0);
+                ANC_TRACE(0, "[%s] WARNING: Same mode: %d", __func__, arg0);
             }
             break;
         case ANC_EVENT_SWITCH_MODE:
@@ -810,7 +811,7 @@ static inline int32_t anc_thread_process(ANC_MESSAGE_T *msg)
             float gain_r = 1.0;
             memcpy(&gain_l, &msg->param1, sizeof(float));
             memcpy(&gain_r, &msg->param2, sizeof(float));
-            TRACE(4, "[%s] type: 0x%x, gain(x100): %d, %d", __func__, type, (uint32_t)(gain_l * 100), (uint32_t)(gain_r * 100));
+            ANC_TRACE(4, "[%s] type: 0x%x, gain(x100): %d, %d", __func__, type, (uint32_t)(gain_l * 100), (uint32_t)(gain_r * 100));
             app_anc_set_gain_f32(ANC_GAIN_USER_APP_ANC, type, gain_l, gain_r);
         }
             break;
@@ -849,7 +850,7 @@ static void anc_thread(void const *argument)
 
 int32_t app_anc_switch(app_anc_mode_t mode)
 {
-    TRACE(0, "[%s] Mode: %d --> %d", __func__, g_app_anc_mode, mode);
+    ANC_TRACE(0, "[%s] Mode: %d --> %d", __func__, g_app_anc_mode, mode);
 
 #if defined(ANC_BLOCK_ANC_SYNC_SWITCH_CMD)
     _update_event_msg_list_with_mode(ANC_EVENT_SYNC_SWITCH_MODE, mode);
@@ -862,7 +863,7 @@ int32_t app_anc_switch(app_anc_mode_t mode)
 
 int32_t app_anc_switch_locally(app_anc_mode_t mode)
 {
-    TRACE(0, "[%s] Mode: %d --> %d", __func__, g_app_anc_mode, mode);
+    ANC_TRACE(0, "[%s] Mode: %d --> %d", __func__, g_app_anc_mode, mode);
 
 #if defined(ANC_BLOCK_ANC_SYNC_SWITCH_CMD)
     _update_event_msg_list_with_mode(ANC_EVENT_SWITCH_MODE, mode);
@@ -901,7 +902,7 @@ int32_t app_anc_loop_switch(void)
 
 int32_t app_anc_init(void)
 {
-    TRACE(0, "[%s] ...", __func__);
+    ANC_TRACE(0, "[%s] ...", __func__);
 
     g_anc_init_flag = true;
     g_enable_assist = true;
@@ -928,11 +929,11 @@ int32_t app_anc_init(void)
 
     // FIXME: get_ff_gain_from_nvrecord(&gain_l, &gain_r);
     anc_set_calib_gain(ANC_FEEDFORWARD, gain_l, gain_r);
-    TRACE(3, "[%s] FF Calib Gain: %d, %d", __func__, gain_l, gain_r);
+    ANC_TRACE(3, "[%s] FF Calib Gain: %d, %d", __func__, gain_l, gain_r);
 
     // FIXME: get_fb_gain_from_nvrecord(&gain_l, &gain_r);
     anc_set_calib_gain(ANC_FEEDBACK, gain_l, gain_r);
-    TRACE(3, "[%s] FB Calib Gain: %d, %d", __func__, gain_l, gain_r);
+    ANC_TRACE(3, "[%s] FB Calib Gain: %d, %d", __func__, gain_l, gain_r);
 
 #elif defined(__AUDIO_SECTION_SUPPT__)
     anc_load_cfg();
@@ -971,7 +972,7 @@ int32_t app_anc_init(void)
 
 int32_t app_anc_deinit(void)
 {
-    TRACE(0, "[%s] ...", __func__);
+    ANC_TRACE(0, "[%s] ...", __func__);
 
     app_anc_fade_deinit();
     app_anc_table_deinit();
@@ -990,7 +991,7 @@ int32_t app_anc_deinit(void)
 
 int32_t app_anc_enable_assist(bool en)
 {
-    TRACE(0, "[%s] en: %d", __func__, en);
+    ANC_TRACE(0, "[%s] en: %d", __func__, en);
 
     g_enable_assist = en;
 

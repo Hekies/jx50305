@@ -36,20 +36,16 @@ int bt_map_event_callback(const bt_bdaddr_t *bd_addr, BT_EVENT_T event, BT_CALLB
     switch (event)
     {
         case BT_EVENT_MAP_OPENED:
-#if defined(IBRT)
             curr_device = app_bt_get_connected_device_byaddr(bd_addr);
             device_id = curr_device ? curr_device->device_id : BT_DEVICE_INVALID_ID;
-            app_tws_ibrt_profile_callback(device_id, BTIF_APP_MAP_PROFILE_ID,
+            app_bt_notify_profile_evt_callback(device_id, BTIF_APP_MAP_PROFILE_ID,
                 (void *)(uintptr_t)event, (void *)param.param_ptr, (void *)bd_addr);
-#endif
             break;
         case BT_EVENT_MAP_CLOSED:
-#if defined(IBRT)
             curr_device = app_bt_get_connected_device_byaddr(bd_addr);
             device_id = curr_device ? curr_device->device_id : BT_DEVICE_INVALID_ID;
-            app_tws_ibrt_profile_callback(device_id, BTIF_APP_MAP_PROFILE_ID,
+            app_bt_notify_profile_evt_callback(device_id, BTIF_APP_MAP_PROFILE_ID,
                 (void *)(uintptr_t)event, (void *)param.param_ptr, (void *)bd_addr);
-#endif
             break;
         case BT_EVENT_MAP_MSG_LISTING_ITEM_RSP:
             break;
@@ -208,7 +204,7 @@ bt_status_t bt_map_send_sms(const bt_bdaddr_t *remote, struct bt_map_sms_t *sms)
 
     if (sms->msg == NULL || sms->msg_len == 0)
     {
-        TRACE(0, "bt_map_send_sms: empty message");
+        DEBUG_INFO(0, "bt_map_send_sms: empty message");
         return BT_STS_FAILED;
     }
 
@@ -217,7 +213,7 @@ bt_status_t bt_map_send_sms(const bt_bdaddr_t *remote, struct bt_map_sms_t *sms)
         int tel_len = sms->tel_len;
         if (tel_len > MAP_VCARD_ELEM_MAX_LEN)
         {
-            TRACE(0, "bt_map_send_sms: tel_len too long %d", tel_len);
+            DEBUG_INFO(0, "bt_map_send_sms: tel_len too long %d", tel_len);
             tel_len = MAP_VCARD_ELEM_MAX_LEN;
         }
         memcpy(recipent.name, "default", sizeof("default"));
@@ -270,19 +266,19 @@ static void app_bt_pts_map_mns_obex_disc_req(const char* param, uint32_t len)
     curr_device = app_bt_get_connected_device_byaddr(app_bt_get_pts_address());
     if (curr_device == NULL)
     {
-        TRACE(0, "app_bt_pts_map_mns_obex_disc_req: not connected");
+        DEBUG_INFO(0, "app_bt_pts_map_mns_obex_disc_req: not connected");
         return;
     }
     btif_map_send_mns_obex_disc_req(curr_device->acl_conn_hdl);
 }
 
-static app_bt_pts_map_close_mns_channel(const char* param, uint32_t len)
+static void app_bt_pts_map_close_mns_channel(const char* param, uint32_t len)
 {
     struct BT_DEVICE_T *curr_device = NULL;
     curr_device = app_bt_get_connected_device_byaddr(app_bt_get_pts_address());
     if (curr_device == NULL)
     {
-        TRACE(0, "app_bt_pts_map_close_mns_channel: not connected");
+        DEBUG_INFO(0, "app_bt_pts_map_close_mns_channel: not connected");
         return;
     }
     btif_map_close_mns_channel(curr_device->acl_conn_hdl);
@@ -304,26 +300,26 @@ static struct app_bt_map_param_t app_bt_pts_map_get_param(const char* name, uint
     curr_device = app_bt_get_connected_device_byaddr(app_bt_get_pts_address());
     if (curr_device == NULL)
     {
-        TRACE(0, "app_bt_pts_map_get_param: not connected");
+        DEBUG_INFO(0, "app_bt_pts_map_get_param: not connected");
         return param;
     }
     if (name == NULL || name[0] == 0)
     {
-        TRACE(0, "app_bt_pts_map_get_param: invalid param");
+        DEBUG_INFO(0, "app_bt_pts_map_get_param: invalid param");
         return param;
     }
     instance_id = name[0];
     seperate = name[1];
     if (instance_id < '0' || instance_id > '9')
     {
-        TRACE(0, "app_bt_pts_map_get_param: invalid instance id %c", instance_id);
+        DEBUG_INFO(0, "app_bt_pts_map_get_param: invalid instance id %c", instance_id);
         return param;
     }
     param.succ = true;
     param.connhdl = curr_device->acl_conn_hdl;
     param.mas_instance_id = instance_id - '0';
     param.extra_param = (seperate == '|') ? (char *)(name + 2) : NULL;
-    TRACE(0, "app_bt_pts_map_get_param: connhdl %04x len %d param %s extra %s",
+    DEBUG_INFO(0, "app_bt_pts_map_get_param: connhdl %04x len %d param %s extra %s",
         curr_device->acl_conn_hdl, len, name, param.extra_param ? param.extra_param : "n/a");
     return param;
 }
@@ -418,31 +414,31 @@ static void app_bt_pts_map_enter_to_child_folder(const char* name, uint32_t len)
     }
 }
 
-static static void app_bt_pts_map_open_all_mas_channel(const char* param, uint32_t len)
+static void app_bt_pts_map_open_all_mas_channel(const char* param, uint32_t len)
 {
     struct BT_DEVICE_T *curr_device = NULL;
     curr_device = app_bt_get_connected_device_byaddr(app_bt_get_pts_address());
     if (curr_device == NULL)
     {
-        TRACE(0, "app_bt_pts_map_open_all_mas_channel: not connected");
+        DEBUG_INFO(0, "app_bt_pts_map_open_all_mas_channel: not connected");
         return;
     }
     btif_map_open_all_mas_channel(curr_device->acl_conn_hdl);
 }
 
-static static void app_bt_pts_map_client_test(const char* param, uint32_t len)
+static void app_bt_pts_map_client_test(const char* param, uint32_t len)
 {
     bt_map_client_test(app_bt_get_pts_address());
 }
 
-static static void app_bt_pts_map_send_sms(const char* param, uint32_t len)
+static void app_bt_pts_map_send_sms(const char* param, uint32_t len)
 {
     struct bt_map_sms_t sms = {0};
     struct BT_DEVICE_T *curr_device = NULL;
     curr_device = app_bt_get_connected_device_byaddr(app_bt_get_pts_address());
     if (!curr_device)
     {
-        TRACE(0, "app_bt_map_send_sms_test: conn not exist");
+        DEBUG_INFO(0, "app_bt_map_send_sms_test: conn not exist");
         return;
     }
     sms.tel = "13912345678";
@@ -556,7 +552,7 @@ static void app_bt_pts_map_push_to_conversation(const char* name, uint32_t len)
     param = app_bt_pts_map_get_param(name, len);
     if (!param.succ || param.extra_param == NULL)
     {
-        TRACE(0, "app_bt_pts_map_push_msg_to_convo: invalid param");
+        DEBUG_INFO(0, "app_bt_pts_map_push_msg_to_convo: invalid param");
         return;
     }
 
@@ -678,7 +674,7 @@ static void app_bt_pts_map_replace_email(const char* name, uint32_t len)
     param = app_bt_pts_map_get_param(name, len);
     if (!param.succ || param.extra_param == NULL)
     {
-        TRACE(0, "app_bt_pts_map_put_start: invalid param");
+        DEBUG_INFO(0, "app_bt_pts_map_put_start: invalid param");
         return;
     }
 
@@ -712,7 +708,7 @@ static void app_bt_pts_map_forward_email(const char* name, uint32_t len)
     param = app_bt_pts_map_get_param(name, len);
     if (!param.succ || param.extra_param == NULL)
     {
-        TRACE(0, "app_bt_pts_map_put_start: invalid param");
+        DEBUG_INFO(0, "app_bt_pts_map_put_start: invalid param");
         return;
     }
 
@@ -746,7 +742,7 @@ static void app_bt_pts_map_forward_including_attachment(const char* name, uint32
     param = app_bt_pts_map_get_param(name, len);
     if (!param.succ || param.extra_param == NULL)
     {
-        TRACE(0, "app_bt_pts_map_put_start: invalid param");
+        DEBUG_INFO(0, "app_bt_pts_map_put_start: invalid param");
         return;
     }
 
@@ -781,7 +777,7 @@ static void app_bt_pts_map_put_start(const char* name, uint32_t len)
     param = app_bt_pts_map_get_param(name, len);
     if (!param.succ || param.extra_param == NULL)
     {
-        TRACE(0, "app_bt_pts_map_put_start: invalid param");
+        DEBUG_INFO(0, "app_bt_pts_map_put_start: invalid param");
         return;
     }
 
@@ -817,7 +813,7 @@ static void app_bt_pts_map_put_start(const char* name, uint32_t len)
         }
     }
 
-    TRACE(0, "app_bt_pts_map_put_start: count %d", count);
+    DEBUG_INFO(0, "app_bt_pts_map_put_start: count %d", count);
 
     btif_map_put_email_start(param.connhdl, param.mas_instance_id, &email, count);
 }
@@ -878,7 +874,7 @@ static void app_bt_pts_map_get_object_test(const char* name, uint32_t len)
     const char *object_name = NULL;
     if (!param.succ || param.extra_param == NULL)
     {
-        TRACE(0, "app_bt_pts_map_get_object_test: invalid param");
+        DEBUG_INFO(0, "app_bt_pts_map_get_object_test: invalid param");
         return;
     }
     if (param.extra_param[0] == '|')
@@ -905,7 +901,7 @@ static void app_bt_pts_map_get_object_test(const char* name, uint32_t len)
             object_name = param.extra_param;
         }
     }
-    TRACE(0, "app_bt_pts_map_get_object_test: type %s name %s", object_type ? object_type : "n/a",
+    DEBUG_INFO(0, "app_bt_pts_map_get_object_test: type %s name %s", object_type ? object_type : "n/a",
         object_name ? object_name : "n/a");
     btif_map_get_object(param.connhdl, param.mas_instance_id, object_type, object_name);
 }
@@ -924,7 +920,7 @@ static void app_bt_pts_map_notify_register(const char* name, uint32_t len)
     struct app_bt_map_param_t param = app_bt_pts_map_get_param(name, len);
     if (!param.succ || param.extra_param == NULL)
     {
-        TRACE(0, "app_bt_pts_map_notify_register: invalid param");
+        DEBUG_INFO(0, "app_bt_pts_map_notify_register: invalid param");
         return;
     }
     btif_map_notify_register(param.connhdl, param.mas_instance_id, param.extra_param[0] == '1');
@@ -936,11 +932,11 @@ static void app_bt_pts_map_notify_filter(const char* name, uint32_t len)
     struct app_bt_map_param_t param = app_bt_pts_map_get_param(name, len);
     if (!param.succ || param.extra_param == NULL)
     {
-        TRACE(0, "app_bt_pts_map_notify_register: invalid param");
+        DEBUG_INFO(0, "app_bt_pts_map_notify_register: invalid param");
         return;
     }
     masks = (uint32_t)map_str_to_hex_value(param.extra_param, strlen(param.extra_param));
-    TRACE(0, "app_bt_pts_map_notify_filter: masks %04x", masks);
+    DEBUG_INFO(0, "app_bt_pts_map_notify_filter: masks %04x", masks);
     btif_map_notify_filter(param.connhdl, param.mas_instance_id, masks);
 }
 
@@ -950,11 +946,11 @@ static void app_bt_pts_map_set_msg_read(const char* name, uint32_t len)
     struct app_bt_map_param_t param = app_bt_pts_map_get_param(name, len);
     if (!param.succ || param.extra_param == NULL)
     {
-        TRACE(0, "app_bt_pts_map_set_msg_read: invalid param");
+        DEBUG_INFO(0, "app_bt_pts_map_set_msg_read: invalid param");
         return;
     }
     handle = map_str_to_hex_value(param.extra_param, strlen(param.extra_param));
-    TRACE(0, "app_bt_pts_map_set_msg_read: handle %04x %04x", (uint32_t)(handle>>32), (uint32_t)handle);
+    DEBUG_INFO(0, "app_bt_pts_map_set_msg_read: handle %04x %04x", (uint32_t)(handle>>32), (uint32_t)handle);
     btif_map_set_msg_read_status(param.connhdl, param.mas_instance_id, handle, true);
 }
 
@@ -964,11 +960,11 @@ static void app_bt_pts_map_set_msg_unread(const char* name, uint32_t len)
     struct app_bt_map_param_t param = app_bt_pts_map_get_param(name, len);
     if (!param.succ || param.extra_param == NULL)
     {
-        TRACE(0, "app_bt_pts_map_set_msg_unread: invalid param");
+        DEBUG_INFO(0, "app_bt_pts_map_set_msg_unread: invalid param");
         return;
     }
     handle = map_str_to_hex_value(param.extra_param, strlen(param.extra_param));
-    TRACE(0, "app_bt_pts_map_set_msg_unread: handle %04x %04x", (uint32_t)(handle>>32), (uint32_t)handle);
+    DEBUG_INFO(0, "app_bt_pts_map_set_msg_unread: handle %04x %04x", (uint32_t)(handle>>32), (uint32_t)handle);
     btif_map_set_msg_read_status(param.connhdl, param.mas_instance_id, handle, false);
 }
 
@@ -978,11 +974,11 @@ static void app_bt_pts_map_set_msg_delete(const char* name, uint32_t len)
     struct app_bt_map_param_t param = app_bt_pts_map_get_param(name, len);
     if (!param.succ || param.extra_param == NULL)
     {
-        TRACE(0, "app_bt_pts_map_set_msg_delete: invalid param");
+        DEBUG_INFO(0, "app_bt_pts_map_set_msg_delete: invalid param");
         return;
     }
     handle = map_str_to_hex_value(param.extra_param, strlen(param.extra_param));
-    TRACE(0, "app_bt_pts_map_set_msg_delete: handle %04x %04x", (uint32_t)(handle>>32), (uint32_t)handle);
+    DEBUG_INFO(0, "app_bt_pts_map_set_msg_delete: handle %04x %04x", (uint32_t)(handle>>32), (uint32_t)handle);
     btif_map_set_msg_delete_status(param.connhdl, param.mas_instance_id, handle, true);
 }
 
@@ -992,11 +988,11 @@ static void app_bt_pts_map_set_msg_undelete(const char* name, uint32_t len)
     struct app_bt_map_param_t param = app_bt_pts_map_get_param(name, len);
     if (!param.succ || param.extra_param == NULL)
     {
-        TRACE(0, "app_bt_pts_map_set_msg_undelete: invalid param");
+        DEBUG_INFO(0, "app_bt_pts_map_set_msg_undelete: invalid param");
         return;
     }
     handle = map_str_to_hex_value(param.extra_param, strlen(param.extra_param));
-    TRACE(0, "app_bt_pts_map_set_msg_undelete: handle %04x %04x", (uint32_t)(handle>>32), (uint32_t)handle);
+    DEBUG_INFO(0, "app_bt_pts_map_set_msg_undelete: handle %04x %04x", (uint32_t)(handle>>32), (uint32_t)handle);
     btif_map_set_msg_delete_status(param.connhdl, param.mas_instance_id, handle, false);
 }
 
@@ -1006,11 +1002,11 @@ static void app_bt_pts_map_set_msg_extdata(const char* name, uint32_t len)
     struct app_bt_map_param_t param = app_bt_pts_map_get_param(name, len);
     if (!param.succ || param.extra_param == NULL)
     {
-        TRACE(0, "app_bt_pts_map_set_msg_extdata: invalid param");
+        DEBUG_INFO(0, "app_bt_pts_map_set_msg_extdata: invalid param");
         return;
     }
     handle = map_str_to_hex_value(param.extra_param, strlen(param.extra_param));
-    TRACE(0, "app_bt_pts_map_set_msg_extdata: handle %04x %04x", (uint32_t)(handle>>32), (uint32_t)handle);
+    DEBUG_INFO(0, "app_bt_pts_map_set_msg_extdata: handle %04x %04x", (uint32_t)(handle>>32), (uint32_t)handle);
     btif_map_set_msg_extended_data(param.connhdl, param.mas_instance_id, handle, "0:18;2:486;3:11;");
 }
 
@@ -1037,7 +1033,7 @@ static void app_bt_pts_map_set_srm_in_wait(const char* name, uint32_t len)
     struct app_bt_map_param_t param = app_bt_pts_map_get_param(name, len);
     if (!param.succ || param.extra_param == NULL)
     {
-        TRACE(0, "app_bt_pts_map_set_srm_in_wait: invalid param");
+        DEBUG_INFO(0, "app_bt_pts_map_set_srm_in_wait: invalid param");
         return;
     }
     btif_map_set_srm_in_wait(param.connhdl, param.mas_instance_id, param.extra_param[0] == '1');
@@ -1049,11 +1045,11 @@ static void app_bt_pts_map_get_message(const char* name, uint32_t len)
     struct app_bt_map_param_t param = app_bt_pts_map_get_param(name, len);
     if (!param.succ || param.extra_param == NULL)
     {
-        TRACE(0, "app_bt_pts_map_get_message: invalid param");
+        DEBUG_INFO(0, "app_bt_pts_map_get_message: invalid param");
         return;
     }
     handle = map_str_to_hex_value(param.extra_param, strlen(param.extra_param));
-    TRACE(0, "app_bt_pts_map_get_message: handle %04x %04x", (uint32_t)(handle>>32), (uint32_t)handle);
+    DEBUG_INFO(0, "app_bt_pts_map_get_message: handle %04x %04x", (uint32_t)(handle>>32), (uint32_t)handle);
     btif_map_get_message(param.connhdl, param.mas_instance_id, handle);
 }
 
@@ -1082,7 +1078,7 @@ static void app_bt_pts_map_get_message_listing_of_type(const char* name, uint32_
     struct app_bt_map_param_t param = app_bt_pts_map_get_param(name, len);
     if (!param.succ || param.extra_param == NULL)
     {
-        TRACE(0, "app_bt_pts_map_get_message_listing_of_type: invalid param");
+        DEBUG_INFO(0, "app_bt_pts_map_get_message_listing_of_type: invalid param");
         return;
     }
     gl_param.has_message_type_filter = true;
@@ -1107,7 +1103,7 @@ static void app_bt_pts_map_get_message_listing_of_handle(const char* name, uint3
     struct app_bt_map_param_t param = app_bt_pts_map_get_param(name, len);
     if (!param.succ || param.extra_param == NULL)
     {
-        TRACE(0, "app_bt_pts_map_get_message_listing_of_handle: invalid param");
+        DEBUG_INFO(0, "app_bt_pts_map_get_message_listing_of_handle: invalid param");
         return;
     }
     gl_param.use_message_handle = true;
@@ -1121,7 +1117,7 @@ static void app_bt_pts_map_get_message_listing_of_readstatus(const char* name, u
     struct app_bt_map_param_t param = app_bt_pts_map_get_param(name, len);
     if (!param.succ || param.extra_param == NULL)
     {
-        TRACE(0, "app_bt_pts_map_get_message_listing_of_readstatus: invalid param");
+        DEBUG_INFO(0, "app_bt_pts_map_get_message_listing_of_readstatus: invalid param");
         return;
     }
     gl_param.filter_read_status = (param.extra_param[0] == '0') ?
@@ -1135,7 +1131,7 @@ static void app_bt_pts_map_get_message_listing_of_priority(const char* name, uin
     struct app_bt_map_param_t param = app_bt_pts_map_get_param(name, len);
     if (!param.succ || param.extra_param == NULL)
     {
-        TRACE(0, "app_bt_pts_map_get_message_listing_of_priority: invalid param");
+        DEBUG_INFO(0, "app_bt_pts_map_get_message_listing_of_priority: invalid param");
         return;
     }
     gl_param.filter_priority = (param.extra_param[0] == '0') ?
@@ -1149,7 +1145,7 @@ static void app_bt_pts_map_get_message_listing_of_originator(const char* name, u
     struct app_bt_map_param_t param = app_bt_pts_map_get_param(name, len);
     if (!param.succ)
     {
-        TRACE(0, "app_bt_pts_map_get_message_listing_of_originator: invalid param");
+        DEBUG_INFO(0, "app_bt_pts_map_get_message_listing_of_originator: invalid param");
         return;
     }
     gl_param.has_originator_fileter = true;
@@ -1163,7 +1159,7 @@ static void app_bt_pts_map_get_message_listing_of_recipient(const char* name, ui
     struct app_bt_map_param_t param = app_bt_pts_map_get_param(name, len);
     if (!param.succ)
     {
-        TRACE(0, "app_bt_pts_map_get_message_listing_of_recipient: invalid param");
+        DEBUG_INFO(0, "app_bt_pts_map_get_message_listing_of_recipient: invalid param");
         return;
     }
     gl_param.has_recipient_filter = true;
@@ -1177,7 +1173,7 @@ static void app_bt_pts_map_get_message_listing_of_period_begin(const char* name,
     struct app_bt_map_param_t param = app_bt_pts_map_get_param(name, len);
     if (!param.succ)
     {
-        TRACE(0, "app_bt_pts_map_get_message_listing_of_period_begin: invalid param");
+        DEBUG_INFO(0, "app_bt_pts_map_get_message_listing_of_period_begin: invalid param");
         return;
     }
     gl_param.has_period_begin_filter = true;
@@ -1191,7 +1187,7 @@ static void app_bt_pts_map_get_message_listing_of_period_end(const char* name, u
     struct app_bt_map_param_t param = app_bt_pts_map_get_param(name, len);
     if (!param.succ)
     {
-        TRACE(0, "app_bt_pts_map_get_message_listing_of_period_end: invalid param");
+        DEBUG_INFO(0, "app_bt_pts_map_get_message_listing_of_period_end: invalid param");
         return;
     }
     gl_param.has_period_end_filter = true;
@@ -1205,7 +1201,7 @@ static void app_bt_pts_map_get_message_listing_of_period_bend(const char* name, 
     struct app_bt_map_param_t param = app_bt_pts_map_get_param(name, len);
     if (!param.succ)
     {
-        TRACE(0, "app_bt_pts_map_get_message_listing_of_period_bend: invalid param");
+        DEBUG_INFO(0, "app_bt_pts_map_get_message_listing_of_period_bend: invalid param");
         return;
     }
     gl_param.has_period_begin_filter = true;
@@ -1222,7 +1218,7 @@ static void app_bt_pts_map_get_msg_listing_size_of_convoid(const char* name, uin
     struct app_bt_map_param_t param = app_bt_pts_map_get_param(name, len);
     if (!param.succ || param.extra_param == NULL)
     {
-        TRACE(0, "app_bt_pts_map_get_msg_listing_size_of_convoid: invalid param");
+        DEBUG_INFO(0, "app_bt_pts_map_get_msg_listing_size_of_convoid: invalid param");
         return;
     }
     gl_param.use_conversation_id = true;
@@ -1245,7 +1241,7 @@ static void app_bt_pts_map_get_message_listing_of_convoid(const char* name, uint
     struct app_bt_map_param_t param = app_bt_pts_map_get_param(name, len);
     if (!param.succ || param.extra_param == NULL)
     {
-        TRACE(0, "app_bt_pts_map_get_message_listing_of_convoid: invalid param");
+        DEBUG_INFO(0, "app_bt_pts_map_get_message_listing_of_convoid: invalid param");
         return;
     }
     gl_param.use_conversation_id = true;
@@ -1267,10 +1263,10 @@ static void app_bt_pts_map_get_owner_status(const char* name, uint32_t len)
     struct app_bt_map_param_t param = app_bt_pts_map_get_param(name, len);
     if (!param.succ || param.extra_param == NULL)
     {
-        TRACE(0, "app_bt_pts_map_get_owner_status: invalid param");
+        DEBUG_INFO(0, "app_bt_pts_map_get_owner_status: invalid param");
         return;
     }
-    TRACE(0, "app_bt_pts_map_get_owner_status: conversation id %s", param.extra_param);
+    DEBUG_INFO(0, "app_bt_pts_map_get_owner_status: conversation id %s", param.extra_param);
     btif_map_get_owner_status(param.connhdl, param.mas_instance_id, param.extra_param);
 }
 
@@ -1281,10 +1277,10 @@ static void app_bt_pts_map_set_owner_status(const char* name, uint32_t len)
     struct app_bt_map_param_t param = app_bt_pts_map_get_param(name, len);
     if (!param.succ || param.extra_param == NULL)
     {
-        TRACE(0, "app_bt_pts_map_set_owner_status: invalid param");
+        DEBUG_INFO(0, "app_bt_pts_map_set_owner_status: invalid param");
         return;
     }
-    TRACE(0, "app_bt_pts_map_set_owner_status: conversation id %s", param.extra_param);
+    DEBUG_INFO(0, "app_bt_pts_map_set_owner_status: conversation id %s", param.extra_param);
     convo_id_len = strlen(param.extra_param);
     if (convo_id_len > MAP_CONVERSATION_ID_STR_LEN)
     {
@@ -1308,10 +1304,10 @@ static void app_bt_pts_map_get_convo_listing_size(const char* name, uint32_t len
     struct app_bt_map_param_t param = app_bt_pts_map_get_param(name, len);
     if (!param.succ || param.extra_param == NULL)
     {
-        TRACE(0, "app_bt_pts_map_get_convo_listing_size: invalid param");
+        DEBUG_INFO(0, "app_bt_pts_map_get_convo_listing_size: invalid param");
         return;
     }
-    TRACE(0, "app_bt_pts_map_get_convo_listing_size: conversation id %s", param.extra_param);
+    DEBUG_INFO(0, "app_bt_pts_map_get_convo_listing_size: conversation id %s", param.extra_param);
     convo_id_len = strlen(param.extra_param);
     if (convo_id_len > MAP_CONVERSATION_ID_STR_LEN)
     {
@@ -1331,10 +1327,10 @@ static void app_bt_pts_map_get_convo_listing(const char* name, uint32_t len)
     struct app_bt_map_param_t param = app_bt_pts_map_get_param(name, len);
     if (!param.succ || param.extra_param == NULL)
     {
-        TRACE(0, "app_bt_pts_map_get_convo_listing: invalid param");
+        DEBUG_INFO(0, "app_bt_pts_map_get_convo_listing: invalid param");
         return;
     }
-    TRACE(0, "app_bt_pts_map_get_convo_listing: conversation id %s", param.extra_param);
+    DEBUG_INFO(0, "app_bt_pts_map_get_convo_listing: conversation id %s", param.extra_param);
     convo_id_len = strlen(param.extra_param);
     if (convo_id_len > MAP_CONVERSATION_ID_STR_LEN)
     {
@@ -1356,7 +1352,7 @@ static void app_bt_pts_map_get_convo_listing_by_readstatus(const char* name, uin
     struct app_bt_map_param_t param = app_bt_pts_map_get_param(name, len);
     if (!param.succ || param.extra_param == NULL)
     {
-        TRACE(0, "app_bt_pts_map_get_convo_listing_by_readstatus: invalid param");
+        DEBUG_INFO(0, "app_bt_pts_map_get_convo_listing_by_readstatus: invalid param");
         return;
     }
     char *p = param.extra_param;
@@ -1372,10 +1368,10 @@ static void app_bt_pts_map_get_convo_listing_by_readstatus(const char* name, uin
     }
     else
     {
-        TRACE(0, "app_bt_pts_map_get_convo_listing_by_readstatus: invalid readstatus param");
+        DEBUG_INFO(0, "app_bt_pts_map_get_convo_listing_by_readstatus: invalid readstatus param");
         return;
     }
-    TRACE(0, "app_bt_pts_map_get_convo_listing_by_readstatus: conversation id %s readstatus %s", convo_id_str, extra_str);
+    DEBUG_INFO(0, "app_bt_pts_map_get_convo_listing_by_readstatus: conversation id %s readstatus %s", convo_id_str, extra_str);
     convo_id_len = strlen(convo_id_str);
     if (convo_id_len > MAP_CONVERSATION_ID_STR_LEN)
     {
@@ -1397,10 +1393,10 @@ static void app_bt_pts_map_get_convo_listing_by_recipient(const char* name, uint
     struct app_bt_map_param_t param = app_bt_pts_map_get_param(name, len);
     if (!param.succ || param.extra_param == NULL)
     {
-        TRACE(0, "app_bt_pts_map_get_convo_listing_by_recipient: invalid param");
+        DEBUG_INFO(0, "app_bt_pts_map_get_convo_listing_by_recipient: invalid param");
         return;
     }
-    TRACE(0, "app_bt_pts_map_get_convo_listing_by_recipient: conversation id %s", param.extra_param);
+    DEBUG_INFO(0, "app_bt_pts_map_get_convo_listing_by_recipient: conversation id %s", param.extra_param);
     convo_id_len = strlen(param.extra_param);
     if (convo_id_len > MAP_CONVERSATION_ID_STR_LEN)
     {
@@ -1422,10 +1418,10 @@ static void app_bt_pts_map_get_convo_listing_by_last_activity(const char* name, 
     struct app_bt_map_param_t param = app_bt_pts_map_get_param(name, len);
     if (!param.succ || param.extra_param == NULL)
     {
-        TRACE(0, "app_bt_pts_map_get_convo_listing_by_last_activity: invalid param");
+        DEBUG_INFO(0, "app_bt_pts_map_get_convo_listing_by_last_activity: invalid param");
         return;
     }
-    TRACE(0, "app_bt_pts_map_get_convo_listing_by_last_activity: conversation id %s", param.extra_param);
+    DEBUG_INFO(0, "app_bt_pts_map_get_convo_listing_by_last_activity: conversation id %s", param.extra_param);
     convo_id_len = strlen(param.extra_param);
     if (convo_id_len > MAP_CONVERSATION_ID_STR_LEN)
     {
@@ -1509,14 +1505,14 @@ static app_bt_host_cmd_table_t app_map_cmd_table[] =
     {"map_get_cl_readstatus",   app_bt_pts_map_get_convo_listing_by_readstatus},        // map_get_cl_readstatus|0|cc|1
     {"map_get_cl_recipient",    app_bt_pts_map_get_convo_listing_by_recipient},         // map_get_cl_recipient|0|cc
     {"map_get_cl_last_activity",app_bt_pts_map_get_convo_listing_by_last_activity},     // map_get_cl_last_activity|0|cc
-}
+};
 #endif /* BT_MAP_TEST_SUPPORT */
 
 static bool g_bt_map_initialized = false;
 
 bt_status_t bt_map_init(bt_map_callback_t callback)
 {
-    TRACE(0, "bt_map_init: callback %p", callback);
+    DEBUG_INFO(0, "bt_map_init: callback %p", callback);
     if (callback)
     {
         btif_add_bt_event_callback((bt_event_callback_t)callback, BT_EVENT_MASK_MAP_GROUP);

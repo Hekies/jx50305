@@ -402,7 +402,7 @@ void beco_mmult_aTb_basic_impl(const Ta *At, const Tb *B, Tc *C,
     beco_vec32_out_t *p_c;
     //const beco_vec64_in_t *p_at = At,
     //                      *p_b  = B;
-    //TRACE(0,"enter basic");
+    //BECO_TRACE(0,"enter basic");
 
     constexpr size_t a_elem_sz = sizeof(Ta);
     constexpr size_t b_elem_sz = sizeof(Tb);
@@ -413,7 +413,7 @@ void beco_mmult_aTb_basic_impl(const Ta *At, const Tb *B, Tc *C,
     constexpr size_t c_elem_per_vec32 = sizeof(beco_vec32_out_t)/c_elem_sz;
     constexpr size_t tile_w_per_calculation = sizeof(beco_vec64_in_t)/b_elem_sz;//it is equal to b_elem_per_vec64
 
-    //TRACE(0,"b_elem_per_vec64=%d",tile_w_per_calculation);
+    //BECO_TRACE(0,"b_elem_per_vec64=%d",tile_w_per_calculation);
 
     constexpr size_t tile_beco_cw = tile_w_per_calculation / c_elem_per_vec32;
     //int tile_cw = c_elem_per_vec32 * tile_beco_cw;

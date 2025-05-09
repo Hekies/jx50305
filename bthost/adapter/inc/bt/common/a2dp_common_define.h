@@ -64,6 +64,12 @@ extern "C" {
 #define BTIF_CONFIG_A2DP_L2HC_ON 0
 #endif
 
+#if defined(A2DP_MIHC_ON)
+#define BTIF_CONFIG_A2DP_MIHC_ON 1
+#else
+#define BTIF_CONFIG_A2DP_MIHC_ON 0
+#endif
+
 #define SYS_MAX_A2DP_LOCAL_SEPS \
     (BTIF_CONFIG_A2DP_SBC_ON + \
         BTIF_CONFIG_A2DP_AAC_ON + \
@@ -71,10 +77,10 @@ extern "C" {
         BTIF_CONFIG_A2DP_LDAC_ON + \
         BTIF_CONFIG_A2DP_SCALABLE_ON + \
         BTIF_CONFIG_A2DP_OPUS_ON + \
-        BTIF_CONFIG_A2DP_L2HC_ON + 1)
+        BTIF_CONFIG_A2DP_L2HC_ON + \
+        BTIF_CONFIG_A2DP_MIHC_ON + 1)
 
-#define SYS_MAX_A2DP_STREAMS (BT_DEVICE_NUM+BT_SOURCE_DEVICE_NUM)
-#define SYS_MAX_AVRCP_CHNS  (BT_DEVICE_NUM+BT_SOURCE_DEVICE_NUM)
+#define SYS_MAX_AVRCP_CHNS   BT_DEVICE_NUM
 
 typedef uint8_t btif_a2dp_event_t;
 
@@ -254,6 +260,8 @@ typedef uint8_t btif_a2dp_event_t;
 #define BTIF_A2DP_EVENT_STREAM_SELECT            84
 /* event that let app level to confirm stream(sep) state */
 #define BTIF_A2DP_EVENT_STREAM_STATE_CFM         85
+/* event that avdtp discovery and get capability complete */
+#define BTIF_A2DP_EVENT_DISCOVERY_COMPLETE       86
 
 
 typedef uint16_t btif_avdtp_codec_sample_rate_t;
@@ -297,6 +305,8 @@ typedef uint16_t btif_avdtp_codec_sample_rate_t;
 #define BT_A2DP_CODEC_NONE_TYPE_LC3      (0x05)
 
 #define BT_A2DP_CODEC_NONE_TYPE_L2HC     (0x06)
+
+#define BT_A2DP_CODEC_NONE_TYPE_MIHC     (0x07)
 
 #define BT_A2DP_MAX_CODEC_ELEM_SIZE      10
 
@@ -679,6 +689,7 @@ typedef uint8_t avrcp_media_status_t;
 #define A2D_SBC_IE_SAMP_FREQ_MSK    0xF0    /* b7-b4 sampling frequency */
 
 // bit31-8: Reserved for Future Use
+#define A2D_SBC_IE_SAMP_FREQ_24         (0x00000100)    /* b8:24  kHz */
 #define A2D_SBC_IE_SAMP_FREQ_16         (0x00000080)    /* b7:16  kHz */
 #define A2D_SBC_IE_SAMP_FREQ_32         (0x00000040)    /* b6:32  kHz */
 #define A2D_SBC_IE_SAMP_FREQ_44         (0x00000020)    /* b5:44.1kHz */
@@ -1043,7 +1054,7 @@ typedef union {
     struct {
         uint8_t cmd_trans_id;
         /* The number of supported value IDs. */
-        uint8_t buffer_len;
+        uint16_t buffer_len;
         /* An array of value ID (1 byte each). */
         uint8_t *buffer;
     } borwsing_info;
@@ -1207,6 +1218,14 @@ typedef enum {
     BT_A2DP_GET_STREAM_STATE,
     BT_A2DP_LAST_PAUSED_DEVICE,
 } BT_A2DP_FIELD_ENUM_T;
+
+enum A2DP_ROLE
+{
+    A2DP_ROLE_SRC,
+    A2DP_ROLE_SNK,
+    A2DP_ROLE_UNKNOWN,
+};
+
 
 #ifdef __cplusplus
 }

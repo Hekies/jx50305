@@ -68,6 +68,17 @@
 static POSSIBLY_UNUSED lc3_buf_entry_t lc3_buf_entry[GAF_CODEC_LC3_BUF_ENTER_CONT];
 #endif
 
+#ifdef LC3_IN_ROM_V2
+typedef struct
+{
+    bool is_encoded;
+    int32_t sample_rate;
+    int32_t frame_dms;
+    int32_t channels;
+} lc3_buf_param;
+static lc3_buf_param _lc3_buf_param;
+#endif
+
 #ifndef BLE_SMF
 /*********************external function declaration*************************/
 
@@ -135,7 +146,7 @@ static void lc3_alloc_data_store(uint8_t* data, unsigned size)
             lc3_buf_entry[i].data = data;
             lc3_buf_entry[i].size = size;
             lc3_buf_entry[i].is_used = true;
-            LOG_I("lc3 store alloc 0x%p)", data);
+            LEA_PLAYER_TRACE(0,"lc3 store alloc 0x%p)", data);
             break;
         }
     }
@@ -148,7 +159,7 @@ static uint8_t* lc3_get_stored_data(unsigned size)
         if ((lc3_buf_entry[i].size == size) && !lc3_buf_entry[i].is_used) {
             data = lc3_buf_entry[i].data;
             lc3_buf_entry[i].is_used = true;
-            LOG_I("lc3 not realloc 0x%p)", data);
+            LEA_PLAYER_TRACE(0,"lc3 not realloc 0x%p)", data);
             return data;
         }
     }
@@ -165,7 +176,148 @@ void lc3_alloc_data_free(void)
 }
 
 static void* lc3_alloc(void*pool,unsigned size){
-    LOG_I("lc3_alloc(%d)",size);
+#ifdef LC3_IN_ROM_V2
+    if(size == 30720 || size == 38912 || size == 34816)
+    {
+        if(_lc3_buf_param.is_encoded)
+        {
+            if(_lc3_buf_param.channels == 1)
+            {
+                if(_lc3_buf_param.sample_rate == 48000)
+                {
+                    switch(_lc3_buf_param.frame_dms)
+                    {
+                        case 100: size = 18 * 1024; break;
+                        case 75:  size = 16 * 1024; break;
+                        case 50:  size = 14 * 1024; break;
+                        case 25:  size = 12 * 1024; break;
+                        default: ASSERT(0, "lc3 frame_dms no support:%d", _lc3_buf_param.frame_dms);
+                    }
+                }else if(_lc3_buf_param.sample_rate == 32000)
+                {
+                    switch(_lc3_buf_param.frame_dms)
+                    {
+                        case 100: size = 16 * 1024; break;
+                        case 75:  size = 14 * 1024; break;
+                        case 50:  size = 13 * 1024; break;
+                        case 25:  size = 11 * 1024; break;
+                        default: ASSERT(0, "lc3 frame_dms no support:%d", _lc3_buf_param.frame_dms);
+                    }
+                }else if(_lc3_buf_param.sample_rate == 16000)
+                {
+                    switch(_lc3_buf_param.frame_dms)
+                    {
+                        case 100: size = 12 * 1024; break;
+                        case 75:  size = 12 * 1024; break;
+                        case 50:  size = 11 * 1024; break;
+                        case 25:  size = 10 * 1024; break;
+                        default: ASSERT(0, "lc3 frame_dms no support:%d", _lc3_buf_param.frame_dms);
+                    }
+                }
+            }else if(_lc3_buf_param.channels == 2){
+                if(_lc3_buf_param.sample_rate == 48000)
+                {
+                    switch(_lc3_buf_param.frame_dms)
+                    {
+                        case 100: size = 25 * 1024; break;
+                        case 75:  size = 23 * 1024; break;
+                        case 50:  size = 20 * 1024; break;
+                        case 25:  size = 17 * 1024; break;
+                        default: ASSERT(0, "lc3 frame_dms no support:%d", _lc3_buf_param.frame_dms);
+                    }
+                }else if(_lc3_buf_param.sample_rate == 32000)
+                {
+                    switch(_lc3_buf_param.frame_dms)
+                    {
+                        case 100: size = 22 * 1024; break;
+                        case 75:  size = 20 * 1024; break;
+                        case 50:  size = 18 * 1024; break;
+                        case 25:  size = 16 * 1024; break;
+                        default: ASSERT(0, "lc3 frame_dms no support:%d", _lc3_buf_param.frame_dms);
+                    }
+                }else if(_lc3_buf_param.sample_rate == 16000)
+                {
+                    switch(_lc3_buf_param.frame_dms)
+                    {
+                        case 100: size = 18 * 1024; break;
+                        case 75:  size = 17 * 1024; break;
+                        case 50:  size = 16 * 1024; break;
+                        case 25:  size = 15 * 1024; break;
+                        default: ASSERT(0, "lc3 frame_dms no support:%d", _lc3_buf_param.frame_dms);
+                    }
+                }
+            }
+        }else{
+            if(_lc3_buf_param.channels == 1)
+            {
+                if(_lc3_buf_param.sample_rate == 48000)
+                {
+                    switch(_lc3_buf_param.frame_dms)
+                    {
+                        case 100: size = 19 * 1024; break;
+                        case 75:  size = 17 * 1024; break;
+                        case 50:  size = 13 * 1024; break;
+                        case 25:  size = 11 * 1024; break;
+                        default: ASSERT(0, "lc3 frame_dms no support:%d", _lc3_buf_param.frame_dms);
+                    }
+                }else if(_lc3_buf_param.sample_rate == 32000)
+                {
+                    switch(_lc3_buf_param.frame_dms)
+                    {
+                        case 100: size = 14 * 1024; break;
+                        case 75:  size = 12 * 1024; break;
+                        case 50:  size = 10 * 1024; break;
+                        case 25:  size = 8 * 1024; break;
+                        default: ASSERT(0, "lc3 frame_dms no support:%d", _lc3_buf_param.frame_dms);
+                    }
+                }else if(_lc3_buf_param.sample_rate == 16000)
+                {
+                    switch(_lc3_buf_param.frame_dms)
+                    {
+                        case 100: size = 8 * 1024; break;
+                        case 75:  size = 7 * 1024; break;
+                        case 50:  size = 6 * 1024; break;
+                        case 25:  size = 5 * 1024; break;
+                        default: ASSERT(0, "lc3 frame_dms no support:%d", _lc3_buf_param.frame_dms);
+                    }
+                }
+            }else{
+                if(_lc3_buf_param.sample_rate == 48000)
+                {
+                    switch(_lc3_buf_param.frame_dms)
+                    {
+                        case 100: size = 29 * 1024; break;
+                        case 75:  size = 26 * 1024; break;
+                        case 50:  size = 21 * 1024; break;
+                        case 25:  size = 18 * 1024; break;
+                        default: ASSERT(0, "lc3 frame_dms no support:%d", _lc3_buf_param.frame_dms);
+                    }
+                }else if(_lc3_buf_param.sample_rate == 32000)
+                {
+                    switch(_lc3_buf_param.frame_dms)
+                    {
+                        case 100: size = 21 * 1024; break;
+                        case 75:  size = 19 * 1024; break;
+                        case 50:  size = 16 * 1024; break;
+                        case 25:  size = 14 * 1024; break;
+                        default: ASSERT(0, "lc3 frame_dms no support:%d", _lc3_buf_param.frame_dms);
+                    }
+                }else if(_lc3_buf_param.sample_rate == 16000)
+                {
+                    switch(_lc3_buf_param.frame_dms)
+                    {
+                        case 100: size = 13 * 1024; break;
+                        case 75:  size = 12 * 1024; break;
+                        case 50:  size = 10 * 1024; break;
+                        case 25:  size = 9 * 1024; break;
+                        default: ASSERT(0, "lc3 frame_dms no support:%d", _lc3_buf_param.frame_dms);
+                    }
+                }
+            }
+        }
+    }
+#endif
+    LEA_PLAYER_TRACE(0,"lc3_alloc(%d)",size);
 
     uint8_t *data = lc3_get_stored_data(size);
     if (data != NULL) {
@@ -178,7 +330,7 @@ static void* lc3_alloc(void*pool,unsigned size){
     return data;
 }
 static void lc3_free(void*pool,void* data){
-    LOG_I("lc3_free");
+    LEA_PLAYER_TRACE(0,"lc3_free");
     for (uint32_t i = 0; i < 4; i++) {
         if (lc3_buf_entry[i].is_used && (lc3_buf_entry[i].data == data)) {
             lc3_buf_entry[i].is_used = false;
@@ -200,7 +352,7 @@ int32_t music_plc_delay_get()
 POSSIBLY_UNUSED static void lc3_overlay(LC3_Enc_Info* info){
 #if 0 // LC3 work together with call algo and need to overlay Call algo firstly
     APP_OVERLAY_ID_T id = info->is_lc3plus ? APP_OVERLAY_LC3PLUS : APP_OVERLAY_LC3;
-    LOG_I("load overlay(%d)",id);
+    LEA_PLAYER_TRACE(0,"load overlay(%d)",id);
     app_overlay_select(id);
 #endif
 }
@@ -395,7 +547,7 @@ static void *gaf_codec_heap_malloc(uint32_t size)
 
     if (gaf_codec_cp_heap) {
         ptr = heap_malloc(gaf_codec_cp_heap, size);
-        LOG_I("gaf cp heap allocate %d", size);
+        LEA_PLAYER_TRACE(0,"gaf cp heap allocate %d", size);
     }
     if (ptr == NULL) {
         app_audio_mempool_get_buff((uint8_t **)&ptr, size);
@@ -522,7 +674,7 @@ static void gaf_audio_lc3_stop_cp_process(void)
         gaf_codec_cp_user_cnt--;
         if (0 == gaf_codec_cp_user_cnt)
         {
-            LOG_I("lc3 stop codec processing in cp:%s", __func__);
+            LEA_PLAYER_TRACE(0,"lc3 stop codec processing in cp:%s", __func__);
             cp_accel_close(CP_TASK_AOB_CODEC);
         }
     }
@@ -536,12 +688,12 @@ static void gaf_audio_lc3_start_cp_process(void)
         cp_accel_open(CP_TASK_AOB_CODEC, &TASK_DESC_AOB_CODEC);
         while (cp_accel_init_done() == false)
         {
-            LOG_D("[%s] Delay...", __func__);
+            LEA_PLAYER_TRACE(0,"[%s] Delay...", __func__);
             osDelay(1);
         }
         norflash_api_flush_enable(NORFLASH_API_USER_CP);
 
-        LOG_I("[%s]", __func__);
+        LEA_PLAYER_TRACE(0,"[%s]", __func__);
     }
     gaf_codec_cp_user_cnt++;
 }
@@ -570,7 +722,7 @@ enum APP_SYSFREQ_FREQ_T gaf_audio_media_decoder_adjust_bth_freq_no_m55(uint16_t 
     if (44100 == sample_rate){
         lc3_bitrate = lc3_bitrate * 44100 / 48000;
     }
-    LOG_I("BTH_LC3_bitrate:%d", lc3_bitrate);
+    LEA_PLAYER_TRACE(0,"BTH_LC3_bitrate:%d", lc3_bitrate);
 
     if ((16000 == lc3_bitrate) && (8000 == sample_rate)){
     #ifdef HAL_CMU_FREQ_15M
@@ -659,7 +811,7 @@ enum APP_SYSFREQ_FREQ_T gaf_audio_flexible_decoder_adjust_bth_freq_no_m55(uint16
     if (44100 == sample_rate){
         lc3_bitrate = lc3_bitrate * 44100 / 48000;
     }
-    LOG_I("LC3_bitrate:%d", lc3_bitrate);
+    LEA_PLAYER_TRACE(0,"LC3_bitrate:%d", lc3_bitrate);
 
     if ((16000 == lc3_bitrate) && (8000 == sample_rate)){
     #ifdef HAL_CMU_FREQ_15M
@@ -753,7 +905,7 @@ enum APP_SYSFREQ_FREQ_T gaf_audio_stream_encoder_adjust_bth_freq_no_m55(uint16_t
     if (44100 == sample_rate){
         lc3_bitrate = lc3_bitrate * 44100 / 48000;
     }
-    LOG_I("bth_encoder_lc3_bitrate:%d sample_rate: %d", lc3_bitrate, sample_rate);
+    LEA_PLAYER_TRACE(0,"bth_encoder_lc3_bitrate:%d sample_rate: %d", lc3_bitrate, sample_rate);
 
     if ((16000 == lc3_bitrate) && (8000 == sample_rate)){
         gaf_audio_m55_base_freq = APP_SYSFREQ_52M;
@@ -833,11 +985,11 @@ static void aob_stream_lc3_decoder_init(void *_p_lc3_dec_info)
 {
     //app_overlay_select(APP_OVERLAY_LC3);//load overlay by callback
     LC3_Dec_Info *p_lc3_dec_info = (LC3_Dec_Info *)_p_lc3_dec_info;
-    uint32_t decoder_size = 0;
-    uint32_t scratch_size = 0;
+    POSSIBLY_UNUSED uint32_t decoder_size = 0;
+    POSSIBLY_UNUSED uint32_t scratch_size = 0;
     int err = LC3_API_OK;
 
-    LOG_I("%s", __FUNCTION__);
+    LEA_PLAYER_TRACE(0,"%s", __FUNCTION__);
 #if AOB_CALCULATE_CODEC_MIPS
     memset(&aob_decode_time_info, 0, sizeof(aob_codec_time_info_t));
 #endif
@@ -852,17 +1004,17 @@ static void aob_stream_lc3_decoder_init(void *_p_lc3_dec_info)
     ASSERT(LC3_API_OK == err, "%s err %d", __func__, err);
 
     /* Print info */
-    LOG_I("[lc3]");
-    LOG_I("Decoder size:     %d", decoder_size);
-    LOG_I("Scratch size:     %d", scratch_size);
-    LOG_I("Bits:             %d", p_lc3_dec_info->bitwidth);
-    LOG_I("Bits align:       %d", p_lc3_dec_info->bitalign);
-    LOG_I("Sample rate:      %d", p_lc3_dec_info->sample_rate);
-    LOG_I("Channels:         %d", p_lc3_dec_info->channels);
-    LOG_I("Frame samples:    %d", p_lc3_dec_info->frame_samples);
-    LOG_I("Frame length:     %d", p_lc3_dec_info->frame_size);
-    LOG_I("PLC mode:         %d", p_lc3_dec_info->plcMeth);
-    LOG_I("Bitrate:          %d", p_lc3_dec_info->bitrate);
+    LEA_PLAYER_TRACE(0,"[lc3]");
+    LEA_PLAYER_TRACE(0,"Decoder size:     %d", decoder_size);
+    LEA_PLAYER_TRACE(0,"Scratch size:     %d", scratch_size);
+    LEA_PLAYER_TRACE(0,"Bits:             %d", p_lc3_dec_info->bitwidth);
+    LEA_PLAYER_TRACE(0,"Bits align:       %d", p_lc3_dec_info->bitalign);
+    LEA_PLAYER_TRACE(0,"Sample rate:      %d", p_lc3_dec_info->sample_rate);
+    LEA_PLAYER_TRACE(0,"Channels:         %d", p_lc3_dec_info->channels);
+    LEA_PLAYER_TRACE(0,"Frame samples:    %d", p_lc3_dec_info->frame_samples);
+    LEA_PLAYER_TRACE(0,"Frame length:     %d", p_lc3_dec_info->frame_size);
+    LEA_PLAYER_TRACE(0,"PLC mode:         %d", p_lc3_dec_info->plcMeth);
+    LEA_PLAYER_TRACE(0,"Bitrate:          %d", p_lc3_dec_info->bitrate);
 }
 #endif
 
@@ -875,7 +1027,7 @@ static int aob_stream_lc3_decode_bits(void *lc3_dec_info, void *input_bytes, int
     ASSERT(p_lc3_dec_info, "p_lc3_dec_info is empty in %s ", __func__);
     if (0 == num_bytes||isPLC)
     {
-        TRACE(0, "PLC num_bytes %d", num_bytes);
+        LEA_PLAYER_TRACE(0, "PLC num_bytes %d", num_bytes);
         bfi_ext = 1;
     }else{
         isPLC = lc3_api_decoder_bfi_detect(p_lc3_dec_info, (uint8_t *)input_bytes);
@@ -1009,7 +1161,7 @@ static int aob_stream_lc3_decode_bits(void *lc3_dec_info, void *input_bytes, int
     }
     if(plcRet != PLC_RET_SUCCESS)
     {
-        TRACE(1, "[%s] plc run fail, ret:%d", __FUNCTION__,plcRet);
+        LEA_PLAYER_TRACE(1, "[%s] plc run fail, ret:%d", __FUNCTION__,plcRet);
     }
 #endif
 #endif
@@ -1025,24 +1177,24 @@ static int aob_stream_lc3_decode_bits(void *lc3_dec_info, void *input_bytes, int
         aob_decode_time_info.codec_mips =
             cpu_freq * aob_decode_time_info.total_time_in_us / aob_decode_time_info.total_etime_in_us;
     }
-    LOG_I("err %d ticks:%d time:%d us",
+    LEA_PLAYER_TRACE(0,"err %d ticks:%d time:%d us",
         err, (etime - stime), use_time_in_us);
-    LOG_I("freq %d use:%d ms total:%d ms mips: %d M", cpu_freq,
+    LEA_PLAYER_TRACE(0,"freq %d use:%d ms total:%d ms mips: %d M", cpu_freq,
         aob_decode_time_info.total_time_in_us/1000,
         aob_decode_time_info.total_etime_in_us/1000, aob_decode_time_info.codec_mips);
 #endif
     if (err)
     {
-        LOG_E("lc3 dec err:%d,num_bytes = %d\n",err,num_bytes);
+        LEA_PLAYER_TRACE(0,"lc3 dec err:%d,num_bytes = %d\n",err,num_bytes);
     }
-    LOG_D("[dec]%d->%d\n",p_lc3_dec_info->frame_size,p_lc3_dec_info->frame_samples);
+    LEA_PLAYER_TRACE(0,"[dec]%d->%d\n",p_lc3_dec_info->frame_size,p_lc3_dec_info->frame_samples);
     return (int)err;
 }
 
 #ifndef GAF_ENCODER_CROSS_CORE_USE_M55
 static void aob_stream_lc3_encoder_init(void *_p_lc3_enc_info)
 {
-    LOG_I("%s", __func__);
+    LEA_PLAYER_TRACE(0,"%s", __func__);
     //app_overlay_select(APP_OVERLAY_LC3);//load overlay by callback
     LC3_Enc_Info *p_lc3_enc_info = (LC3_Enc_Info *)_p_lc3_enc_info;
 
@@ -1062,26 +1214,26 @@ static void aob_stream_lc3_encoder_init(void *_p_lc3_enc_info)
     ASSERT(p_lc3_enc_info->frame_size, "%s/%d", __func__, __LINE__);
 
     /* Print info */
-    LOG_I("[lc3]");
-    LOG_I("Encoder size:     %d", p_lc3_enc_info->instance_size);
-    LOG_I("Scratch size:     %d", p_lc3_enc_info->scratch_size);
-    LOG_I("Sample rate:      %d", p_lc3_enc_info->sample_rate);
-    LOG_I("Channels:         %d", p_lc3_enc_info->channels);
-    LOG_I("Frame samples:    %d", p_lc3_enc_info->frame_samples);
-    LOG_I("Frame length:     %d", p_lc3_enc_info->frame_size);
-    LOG_I("Output format:    %d bits", p_lc3_enc_info->bitwidth);
-    LOG_I("Output format:    %d bits align", p_lc3_enc_info->bitalign);
-    LOG_I("Target bitrate:   %d", p_lc3_enc_info->bitrate);
-    //LOG_I("Real bitrate:     %d", p_lc3_enc_info->real_bitrate);
-    //LOG_I("PLC mode:         %d", p_lc3_enc_info->plcMeth);
-    LOG_I("\n");
+    LEA_PLAYER_TRACE(0,"[lc3]");
+    LEA_PLAYER_TRACE(0,"Encoder size:     %d", p_lc3_enc_info->instance_size);
+    LEA_PLAYER_TRACE(0,"Scratch size:     %d", p_lc3_enc_info->scratch_size);
+    LEA_PLAYER_TRACE(0,"Sample rate:      %d", p_lc3_enc_info->sample_rate);
+    LEA_PLAYER_TRACE(0,"Channels:         %d", p_lc3_enc_info->channels);
+    LEA_PLAYER_TRACE(0,"Frame samples:    %d", p_lc3_enc_info->frame_samples);
+    LEA_PLAYER_TRACE(0,"Frame length:     %d", p_lc3_enc_info->frame_size);
+    LEA_PLAYER_TRACE(0,"Output format:    %d bits", p_lc3_enc_info->bitwidth);
+    LEA_PLAYER_TRACE(0,"Output format:    %d bits align", p_lc3_enc_info->bitalign);
+    LEA_PLAYER_TRACE(0,"Target bitrate:   %d", p_lc3_enc_info->bitrate);
+    //LEA_PLAYER_TRACE(0,"Real bitrate:     %d", p_lc3_enc_info->real_bitrate);
+    //LEA_PLAYER_TRACE(0,"PLC mode:         %d", p_lc3_enc_info->plcMeth);
+    LEA_PLAYER_TRACE(0,"\n");
 }
 #endif
 
 static int aob_stream_lc3_encode_bits(void *lc3_enc_info, void *input_samples,
     void *output_bytes, int32_t num_bytes)
 {
-    LOG_D("[lc3][enc]\n");
+    LEA_PLAYER_TRACE(0,"[lc3][enc]\n");
     int err = LC3_API_OK;
     LC3_Enc_Info *p_lc3_enc_info = (LC3_Enc_Info *)lc3_enc_info;
     ASSERT(p_lc3_enc_info, "p_lc3_enc_info is empty in %s ", __func__);
@@ -1119,21 +1271,21 @@ static int aob_stream_lc3_encode_bits(void *lc3_enc_info, void *input_samples,
     cpu_freq = aob_lc3_get_sysfreq();
     aob_encode_time_info.codec_mips = cpu_freq *
         aob_encode_time_info.total_time_in_us / aob_decode_time_info.total_etime_in_us;
-    LOG_I("err %d ticks:%d time:%d us", err, (etime - stime), use_time_in_us);
-    LOG_I("freq %d use:%d ms total:%d ms mips: %d M", cpu_freq,
+    LEA_PLAYER_TRACE(0,"err %d ticks:%d time:%d us", err, (etime - stime), use_time_in_us);
+    LEA_PLAYER_TRACE(0,"freq %d use:%d ms total:%d ms mips: %d M", cpu_freq,
         aob_encode_time_info.total_time_in_us/1000, aob_decode_time_info.total_etime_in_us/1000,
         aob_encode_time_info.codec_mips);
 #endif
     if(err){
-        LOG_E("lc3 enc err:%d\n",err);
+        LEA_PLAYER_TRACE(0,"lc3 enc err:%d\n",err);
     }
-    LOG_D("[lc3][enc]%d->%d\n",p_lc3_enc_info->frame_samples,p_lc3_enc_info->frame_size);
+    LEA_PLAYER_TRACE(0,"[lc3][enc]%d->%d\n",p_lc3_enc_info->frame_samples,p_lc3_enc_info->frame_size);
     return (int)err;
 }
 
 static void gaf_audio_lc3_decoder_buf_init(void* _pStreamEnv, uint8_t alg_context_cnt)
 {
-    LOG_D("%s", __func__);
+    LEA_PLAYER_TRACE(0,"%s", __func__);
     GAF_AUDIO_STREAM_ENV_T* pStreamEnv = (GAF_AUDIO_STREAM_ENV_T *)_pStreamEnv;
 
     for (uint8_t i = 0; i < alg_context_cnt; i++) {
@@ -1159,7 +1311,7 @@ static void gaf_audio_lc3_decoder_buf_init(void* _pStreamEnv, uint8_t alg_contex
  */
 static void gaf_audio_lc3_bth_feed_decoder_init_to_m55(uint8_t alg_context_cnt, GAF_AUDIO_STREAM_ENV_T* pStreamEnv)
 {
-    LOG_I("[%s] start", __func__);
+    LEA_PLAYER_TRACE(0,"[%s] start", __func__);
     /* Global variable initialization, including mainly lastReceivedNumb, pcmPacketEntryCount */
     gaf_decoder_core_reset();
 
@@ -1220,13 +1372,13 @@ static void gaf_audio_lc3_bth_feed_decoder_init_to_m55(uint8_t alg_context_cnt, 
                     sizeof(GAF_DECODER_INIT_REQ_T));
 
     /* print these lc3 codec parameters */
-    LOG_D("Sample rate:           %i", p_lc3_dec_info->sample_rate);
-    LOG_D("Channels:              %i", p_lc3_dec_info->channels);
-    LOG_D("bitwidth:              %i", p_lc3_dec_info->bitwidth);
-    LOG_D("bitrate:               %i", p_lc3_dec_info->bitrate);
-    LOG_D("is central role:       %i", initReq.is_support_audio_mobile);
-    LOG_D("encoded_data_len:      %i", p_lc3_dec_info->frame_size);
-    LOG_I("[%s] end", __func__);
+    LEA_PLAYER_TRACE(0,"Sample rate:           %i", p_lc3_dec_info->sample_rate);
+    LEA_PLAYER_TRACE(0,"Channels:              %i", p_lc3_dec_info->channels);
+    LEA_PLAYER_TRACE(0,"bitwidth:              %i", p_lc3_dec_info->bitwidth);
+    LEA_PLAYER_TRACE(0,"bitrate:               %i", p_lc3_dec_info->bitrate);
+    LEA_PLAYER_TRACE(0,"is central role:       %i", initReq.is_support_audio_mobile);
+    LEA_PLAYER_TRACE(0,"encoded_data_len:      %i", p_lc3_dec_info->frame_size);
+    LEA_PLAYER_TRACE(0,"[%s] end", __func__);
 
     return ;
 }
@@ -1234,7 +1386,7 @@ static void gaf_audio_lc3_bth_feed_decoder_init_to_m55(uint8_t alg_context_cnt, 
 
 static void gaf_audio_lc3_decoder_init(void* _pStreamEnv, uint8_t alg_context_cnt)
 {
-    LOG_I("%s", __func__);
+    LEA_PLAYER_TRACE(0,"%s", __func__);
 
 #ifdef AOB_CODEC_CP
     gaf_audio_lc3_start_cp_process();
@@ -1266,6 +1418,12 @@ static void gaf_audio_lc3_decoder_init(void* _pStreamEnv, uint8_t alg_context_cn
         p_lc3_dec_info->plcMeth    = LC3_API_PLC_ADVANCED;
         p_lc3_dec_info->epmode     = LC3_API_EP_OFF;
         p_lc3_dec_info->is_interlaced     = 1;
+#ifdef LC3_IN_ROM_V2
+        _lc3_buf_param.is_encoded   = false;
+        _lc3_buf_param.sample_rate  = p_lc3_dec_info->sample_rate;
+        _lc3_buf_param.frame_dms    = p_lc3_dec_info->frame_dms;
+        _lc3_buf_param.channels     = p_lc3_dec_info->channels;
+#endif
         aob_stream_lc3_decoder_init(p_lc3_dec_info);
 
 #if defined(GAF_LC3_BES_PLC_ON)
@@ -1302,24 +1460,24 @@ static void gaf_audio_lc3_decoder_init(void* _pStreamEnv, uint8_t alg_context_cn
         int32_t lc3_plc_state_size = GetPlcStateSize(&lc3_plc_param);
         if(lc3_plc_state_size<1)
         {
-            TRACE(0, "[%s] GAF: LC3 GetPlcStateSize error, size:%d", __func__,lc3_plc_state_size);
+            LEA_PLAYER_TRACE(0, "[%s] GAF: LC3 GetPlcStateSize error, size:%d", __func__,lc3_plc_state_size);
         }
         lc3_plc_state = p_lc3_dec_info->cb_alloc(0, lc3_plc_state_size);
         if(!lc3_plc_state)
         {
-            TRACE(0, "[%s] GAF: LC3 alloc error, size:%d", __func__,lc3_plc_state_size);
+            LEA_PLAYER_TRACE(0, "[%s] GAF: LC3 alloc error, size:%d", __func__,lc3_plc_state_size);
         }
         PlcRet ret = PlcInit(lc3_plc_state, &lc3_plc_param);
         if(ret!=PLC_RET_SUCCESS)
         {
-            TRACE(0, "[%s] GAF: LC3 PlcInit error, ret:%d", __func__,ret);
-            TRACE(0, "[%s] GAF: LC3 Plc Init param, fs:%d, ch:%d, fSam:%d, vB:%d, sB:%d, aM:%d, Md:%d, ol:%d, dT:%d", 
+            LEA_PLAYER_TRACE(0, "[%s] GAF: LC3 PlcInit error, ret:%d", __func__,ret);
+            LEA_PLAYER_TRACE(0, "[%s] GAF: LC3 Plc Init param, fs:%d, ch:%d, fSam:%d, vB:%d, sB:%d, aM:%d, Md:%d, ol:%d, dT:%d", 
             __func__,
             lc3_plc_param.fsHz,lc3_plc_param.channels,lc3_plc_param.frameSamples,
             lc3_plc_param.sampleFormat.validBits,lc3_plc_param.sampleFormat.storedBits,lc3_plc_param.sampleFormat.alignMode,
             lc3_plc_param.mode,lc3_plc_param.MusicPlcParam.overlapMs,lc3_plc_param.MusicPlcParam.decayTimeMs);
         }
-        TRACE(0, "[%s] GAF: LC3 Plc Init success", __func__);
+        LEA_PLAYER_TRACE(0, "[%s] GAF: LC3 Plc Init success", __func__);
 #endif
 #endif
     }
@@ -1330,10 +1488,10 @@ static void gaf_audio_lc3_decoder_init(void* _pStreamEnv, uint8_t alg_context_cn
     uint32_t dump_frame_len = (uint32_t)(pStreamEnv->stream_info.playbackInfo.sample_rate*pStreamEnv->stream_info.playbackInfo.frame_ms/1000);
     auto bitalign = (pStreamEnv->stream_info.playbackInfo.bits_depth == 24)? 32 : pStreamEnv->stream_info.playbackInfo.bits_depth;
     audio_dump_init(dump_frame_len, bitalign/8, num_channels);
-    TRACE(0, "dump_frame_len:%d, bitalign:%d", dump_frame_len, bitalign);
+    LEA_PLAYER_TRACE(0, "dump_frame_len:%d, bitalign:%d", dump_frame_len, bitalign);
 #endif
 
-    LOG_I("%s end", __func__);
+    LEA_PLAYER_TRACE(0,"%s end", __func__);
 }
 
 static void gaf_audio_lc3_decoder_deinit(void)
@@ -1342,7 +1500,7 @@ static void gaf_audio_lc3_decoder_deinit(void)
 #ifdef AOB_CODEC_CP
     gaf_audio_lc3_stop_cp_process();
 #endif
-    LOG_I("%s", __FUNCTION__);
+    LEA_PLAYER_TRACE(0,"%s", __FUNCTION__);
 }
 
 POSSIBLY_UNUSED static int gaf_audio_lc3_decode(bool isPLC, uint32_t inputDataLength, void* input,
@@ -1356,7 +1514,7 @@ POSSIBLY_UNUSED static int gaf_audio_lc3_decode(bool isPLC, uint32_t inputDataLe
  #if LC3_AUDIO_DOWNLOAD_DUMP
     LC3_Dec_Info *p_lc3_dec_info = (LC3_Dec_Info *)algo_context->lc3_codec_context.lc3_dec_info;
     auto frame_samples = p_lc3_dec_info->frame_samples;
-    //LOG_I("[output_len] %d", frame_samples);
+    //LEA_PLAYER_TRACE(0,"[output_len] %d", frame_samples);
     audio_dump_clear_up();
     audio_dump_add_channel_data(0, output, frame_samples);
     audio_dump_run();
@@ -1382,7 +1540,7 @@ POSSIBLY_UNUSED static int gaf_audio_lc3_decode_two_channel(bool isPLC, uint32_t
     GAF_AUDIO_STREAM_ENV_T* pStreamEnv = (GAF_AUDIO_STREAM_ENV_T *)_pStreamEnv;
     uint8_t cis_channel_0 = pStreamEnv->stream_context.playback_buff_list[0].cisChannel;
     uint8_t cis_channel_1 = pStreamEnv->stream_context.playback_buff_list[1].cisChannel;
-    LOG_I("cis_channel_0 %d  cis_channel_1 %d ", cis_channel_0,cis_channel_1);
+    LEA_PLAYER_TRACE(0,"cis_channel_0 %d  cis_channel_1 %d ", cis_channel_0,cis_channel_1);
     if (ble_audio_is_ux_mobile() && cis_channel_0 == 3)
     {
         uint16_t *input_samples_16[GAF_AUDIO_MAX_CHANNELS] = {NULL};
@@ -1396,7 +1554,7 @@ POSSIBLY_UNUSED static int gaf_audio_lc3_decode_two_channel(bool isPLC, uint32_t
         }
         uint32_t output_len =
         (uint32_t)(lc3_dec_info->sample_rate*lc3_dec_info->frame_dms/1000);
-        LOG_I("[output_len] %d  inputDataLength %d ", output_len,inputDataLength);
+        LEA_PLAYER_TRACE(0,"[output_len] %d  inputDataLength %d ", output_len,inputDataLength);
         audio_dump_clear_up();
 
         //audio_dump_add_channel_data(0, output, output_len);
@@ -1451,7 +1609,7 @@ static const GAF_AUDIO_DECODER_FUNC_LIST_T gaf_audio_lc3_decoder_func_list =
 
 static void gaf_audio_lc3_encoder_buf_init(void* _pStreamEnv)
 {
-    TRACE(1, "%s", __func__);
+    LEA_PLAYER_TRACE(1, "%s", __func__);
     GAF_AUDIO_STREAM_ENV_T* pStreamEnv = (GAF_AUDIO_STREAM_ENV_T *)_pStreamEnv;
 /*
 *   Capture should always be less than 1
@@ -1539,7 +1697,7 @@ static void gaf_audio_lc3_bth_feed_encoder_init_to_m55(GAF_AUDIO_STREAM_ENV_T* p
 
 static void gaf_audio_lc3_encoder_init(void* _pStreamEnv)
 {
-    LOG_I("%s", __func__);
+    LEA_PLAYER_TRACE(0,"%s", __func__);
 
 #ifdef AOB_CODEC_CP
     gaf_audio_lc3_start_cp_process();
@@ -1572,6 +1730,12 @@ static void gaf_audio_lc3_encoder_init(void* _pStreamEnv)
     p_lc3_enc_info->bitalign      = (p_lc3_enc_info->bitwidth==24)?32:p_lc3_enc_info->bitwidth;
     p_lc3_enc_info->frame_dms     = (uint8_t)(pStreamEnv->stream_info.captureInfo.frame_ms*10.f);
     p_lc3_enc_info->frame_size    = pStreamEnv->stream_info.captureInfo.encoded_frame_size*p_lc3_enc_info->channels;
+#ifdef LC3_IN_ROM_V2
+    _lc3_buf_param.is_encoded   = true;
+    _lc3_buf_param.sample_rate  = p_lc3_enc_info->sample_rate;
+    _lc3_buf_param.frame_dms    = p_lc3_enc_info->frame_dms;
+    _lc3_buf_param.channels     = p_lc3_enc_info->channels;
+#endif
     aob_stream_lc3_encoder_init(p_lc3_enc_info);
 #endif
 
@@ -1587,7 +1751,7 @@ static void gaf_audio_lc3_encoder_deinit(void* _pStreamEnv)
     gaf_audio_lc3_stop_cp_process();
 #endif
 
-    LOG_I("%s", __FUNCTION__);
+    LEA_PLAYER_TRACE(0,"%s", __FUNCTION__);
 }
 
 static void gaf_audio_lc3_encode(void* _pStreamEnv, uint32_t timeStamp,
@@ -1610,7 +1774,7 @@ static void gaf_audio_lc3_encode(void* _pStreamEnv, uint32_t timeStamp,
     #endif
         void* output_bytes = lc3_enc_info->enabled_frame_buff;
         if(!output_bytes){
-            LOG_E("[lc3][err]output buff is NULL");
+            LEA_PLAYER_TRACE(0,"[lc3][err]output buff is NULL");
             return;
         }
         aob_stream_lc3_encode_bits(lc3_enc_info, input, output_bytes, lc3_encoded_frame_len);
@@ -1688,7 +1852,7 @@ enum APP_SYSFREQ_FREQ_T gaf_audio_stream_encoder_adjust_bth_freq_no_m55(uint16_t
     if (44100 == sample_rate){
         lc3_bitrate = lc3_bitrate * 44100 / 48000;
     }
-    LOG_I("bth_encoder_lc3_bitrate:%d sample_rate: %d", lc3_bitrate, sample_rate);
+    LEA_PLAYER_TRACE(0,"bth_encoder_lc3_bitrate:%d sample_rate: %d", lc3_bitrate, sample_rate);
 
     if ((16000 == lc3_bitrate) && (8000 == sample_rate)){
         gaf_audio_m55_base_freq = APP_SYSFREQ_52M;
@@ -1741,7 +1905,7 @@ enum APP_SYSFREQ_FREQ_T gaf_audio_flexible_decoder_adjust_bth_freq_no_m55(uint16
     if (44100 == sample_rate){
         lc3_bitrate = lc3_bitrate * 44100 / 48000;
     }
-    LOG_I("LC3_bitrate:%d", lc3_bitrate);
+    LEA_PLAYER_TRACE(0,"LC3_bitrate:%d", lc3_bitrate);
 
     if ((16000 == lc3_bitrate) && (8000 == sample_rate)){
     #ifdef HAL_CMU_FREQ_15M

@@ -10,7 +10,7 @@
 #include "anc_process.h"
 
 #include "aud_section.h"
-extern struct_anc_cfg * anc_coef_list_50p7k[2];
+extern struct_anc_cfg * anc_coef_list_50p7k[];
 #ifndef RESOLUTION_2048
 #define HEAP_BUFF_SIZE (10 * 1024)
 #else
@@ -43,12 +43,12 @@ int32_t app_voice_assist_ada_iir_init(void)
 
 int32_t app_voice_assist_ada_iir_open(void)
 {
-    TRACE(0, "[%s] adaptive iir anc start stream", __func__);
+    VOICE_ASSIST_TRACE(0, "[%s] adaptive iir anc start stream", __func__);
 
     // strip music
     // app_anc_assist_open_mic_register(ANC_ASSIST_USER_ADA_IIR, _ada_iir_open_mic_callback);
     anc_adc_data_select(ANC_ADC_ADC_ADD_MC);
-    TRACE(0, "[adaptive iir] anc_adc_data_select open");
+    VOICE_ASSIST_TRACE(0, "[adaptive iir] anc_adc_data_select open");
     // allocate static space
     ext_heap_init(iir_ext_heap);
     fft_lookup = ext_f32_fft_init(ADA_IIR_NFFT, 1, ext_allocator.malloc);
@@ -64,7 +64,7 @@ int32_t app_voice_assist_ada_iir_open(void)
 
 int32_t app_voice_assist_ada_iir_close(void)
 {
-    TRACE(0, "[%s] adaptive iir anc close stream", __func__);
+    VOICE_ASSIST_TRACE(0, "[%s] adaptive iir anc close stream", __func__);
     // recover sysfreq
     app_sysfreq_req(APP_SYSFREQ_USER_ADA_IIR, APP_SYSFREQ_26M);
     // switch to pnc
@@ -81,7 +81,7 @@ int32_t app_voice_assist_ada_iir_close(void)
 }
 
 int32_t app_voice_assist_ada_iir_reset(void) {
-    TRACE(0, "[%s] adaptive iir anc reset stream", __func__);
+    VOICE_ASSIST_TRACE(0, "[%s] adaptive iir anc reset stream", __func__);
     assist_anc_fr_fitting_reset(&cur_state);
     return 0;
 }
@@ -102,18 +102,18 @@ static int32_t voice_assist_ada_iir_callback(void *buf, uint32_t len, void *othe
     {
         anc_adc_data_select(ANC_ADC_ONLY_ADC); // fb mic includes music
         cur_state.close_strip_music = 1;
-        TRACE(0, "[adaptive iir] anc_adc_data_select recover");
+        VOICE_ASSIST_TRACE(0, "[adaptive iir] anc_adc_data_select recover");
     }
 
     // avoid howling and music disturbance
     if (cur_state.delay >= cur_state.t4) {
-        // TRACE(0, "[adaptive anc]: sample over!!!");
+        // VOICE_ASSIST_TRACE(0, "[adaptive anc]: sample over!!!");
     } else if (res->ff_howling_status[0] == HOWLING_STATUS_HOWLING
         || res->fb_howling_status[0] == HOWLING_STATUS_HOWLING) {
-        TRACE(0, "Howling happens and delay adaptive iir");
+        VOICE_ASSIST_TRACE(0, "Howling happens and delay adaptive iir");
         return 0;
     // } else if (is_a2dp_mode()) { // TODO: api detects 6 secs after stopping music!!!
-        // TRACE(0, "Be music state and delay adaptive iir");
+        // VOICE_ASSIST_TRACE(0, "Be music state and delay adaptive iir");
         // return 0;
     }
 
@@ -138,7 +138,7 @@ static int32_t voice_assist_ada_iir_callback(void *buf, uint32_t len, void *othe
             arm_scale_f32(cur_state.ff_frame + cur_state.cnt, 1.f/(1<<23), cur_state.ff_frame + cur_state.cnt, FRAME_LEN);
 
             cur_state.cnt += FRAME_LEN;
-            // TRACE(0, "off sample %d", cur_state.cnt);
+            // VOICE_ASSIST_TRACE(0, "off sample %d", cur_state.cnt);
             cur_state.work_free = 1;
         } else if (cur_state.delay < cur_state.t2 && cur_state.work_free) {
             cur_state.work_free = 0;
@@ -155,7 +155,7 @@ static int32_t voice_assist_ada_iir_callback(void *buf, uint32_t len, void *othe
             cur_state.work_free = 1;
         } else if (cur_state.anc_on == 0 && cur_state.work_free) {
             cur_state.work_free = 0;
-            TRACE(0, "[adaptive iir] off sample over with %d times", cur_state.avg_cnt);
+            VOICE_ASSIST_TRACE(0, "[adaptive iir] off sample over with %d times", cur_state.avg_cnt);
             arm_scale_f32(cur_state.x, 1.f/cur_state.avg_cnt, cur_state.x, cur_state.nfft);
             cur_state.avg_cnt = 0;
             cur_state.anc_on = 1;
@@ -181,7 +181,7 @@ static int32_t voice_assist_ada_iir_callback(void *buf, uint32_t len, void *othe
             arm_scale_f32(cur_state.fb_frame + cur_state.cnt, 1.f/(1<<23), cur_state.fb_frame + cur_state.cnt, FRAME_LEN);
             arm_scale_f32(cur_state.ff_frame + cur_state.cnt, 1.f/(1<<23), cur_state.ff_frame + cur_state.cnt, FRAME_LEN);
             cur_state.cnt += FRAME_LEN;
-            // TRACE(0, "on sample %d", cur_state.cnt);
+            // VOICE_ASSIST_TRACE(0, "on sample %d", cur_state.cnt);
             cur_state.work_free = 1;
         } else if (cur_state.delay < cur_state.t4 && cur_state.work_free) {
             cur_state.work_free = 0;
@@ -204,13 +204,13 @@ static int32_t voice_assist_ada_iir_callback(void *buf, uint32_t len, void *othe
             cur_state.work_free = 1;
         } else if (cur_state.delay < cur_state.t4 + (int) (2.0f * 1000 / 7.5f) && cur_state.work_free) {
             cur_state.work_free = 0;
-            // TRACE(1, "\n____fb delay___\n");
+            // VOICE_ASSIST_TRACE(1, "\n____fb delay___\n");
             cur_state.delay++;
             cur_state.work_free = 1;
         #endif
         } else if(cur_state.avg_cnt && cur_state.work_free) {
             cur_state.work_free = 0;
-            TRACE(0, "[adaptive iir] on sample over with %d times", cur_state.avg_cnt);
+            VOICE_ASSIST_TRACE(0, "[adaptive iir] on sample over with %d times", cur_state.avg_cnt);
             arm_scale_f32(cur_state.y, 1.f/cur_state.avg_cnt, cur_state.y, cur_state.nfft);
             cur_state.avg_cnt = 0;
             cur_state.work_free = 1;
@@ -241,14 +241,14 @@ static int32_t voice_assist_ada_iir_callback(void *buf, uint32_t len, void *othe
                 cur_state.fitting_done = 0;
                 cur_state.close_strip_music = 0;
 
-                TRACE(0, "[adaptive iir] optimization with error %d.%.6d",
+                VOICE_ASSIST_TRACE(0, "[adaptive iir] optimization with error %d.%.6d",
                     (int)cur_state.fr_fitting_res->error,
                     (int)((cur_state.fr_fitting_res->error - (int)cur_state.fr_fitting_res->error) * 1000000)
                 );
 
                 if (!fit_or_not || fit_res == -1) { // no need to add filter
-                    // TRACE(0, "\n____[adaptive anc]: wearing tightly or beyond capacity!_____\n");
-                    TRACE(1, "\n____iir adaptive anc algo ends___\n");
+                    // VOICE_ASSIST_TRACE(0, "\n____[adaptive anc]: wearing tightly or beyond capacity!_____\n");
+                    VOICE_ASSIST_TRACE(1, "\n____iir adaptive anc algo ends___\n");
                     #ifdef ONLY_FF_IN_IIR
                     #ifdef LITTLE_FF
                     for (int i=0;i<3;i++) { // bypass ff 5-7
@@ -274,8 +274,8 @@ static int32_t voice_assist_ada_iir_callback(void *buf, uint32_t len, void *othe
                 }
                 else {
                     #ifdef SHOW_FILTER_PARAM
-                    TRACE(0, "[adaptive iir] param:");
-                    TRACE(0,
+                    VOICE_ASSIST_TRACE(0, "[adaptive iir] param:");
+                    VOICE_ASSIST_TRACE(0,
                             #ifdef LITTLE_FF
                                 "[adaptive iir] gain: %d.%.6d, %d.%.6d, %d.%.6d",
                             #else
@@ -296,7 +296,7 @@ static int32_t voice_assist_ada_iir_callback(void *buf, uint32_t len, void *othe
                             #endif
                     );
 
-                    TRACE(0,
+                    VOICE_ASSIST_TRACE(0,
                             #ifdef LITTLE_FF
                             "[adaptive iir] fc: %d.%.6d, %d.%.6d, %d.%.6d",
                             #else
@@ -317,7 +317,7 @@ static int32_t voice_assist_ada_iir_callback(void *buf, uint32_t len, void *othe
                             #endif
                     );
 
-                        TRACE(0,
+                        VOICE_ASSIST_TRACE(0,
                                 #ifdef LITTLE_FF
                                 "[adaptive iir] q: %d.%.6d, %d.%.6d, %d.%.6d",
                                 #else
@@ -338,7 +338,7 @@ static int32_t voice_assist_ada_iir_callback(void *buf, uint32_t len, void *othe
                                 #endif
                         );
 
-                        TRACE(0,"[adaptive iir] ref_gain: %d.%.6d",
+                        VOICE_ASSIST_TRACE(0,"[adaptive iir] ref_gain: %d.%.6d",
                         #ifdef LITTLE_FF
                                 (int)cur_state.fr_fitting_res->gbest[9],
                                 (int)((cur_state.fr_fitting_res->gbest[9] - (int)cur_state.fr_fitting_res->gbest[9])*1e6)
@@ -389,7 +389,7 @@ static int32_t voice_assist_ada_iir_callback(void *buf, uint32_t len, void *othe
                     #endif
                     #endif
 
-                    TRACE(1, "\n____iir adaptive anc algo ends___\n");
+                    VOICE_ASSIST_TRACE(1, "\n____iir adaptive anc algo ends___\n");
                     cur_state.fitting_done++;
                     }
             }
@@ -405,7 +405,7 @@ static int32_t voice_assist_ada_iir_callback(void *buf, uint32_t len, void *othe
             #endif
             // }
         }
-    // TRACE(2, "adaptive iir callback time = %d us", FAST_TICKS_TO_US(hal_fast_sys_timer_get())-start_time);
+    // VOICE_ASSIST_TRACE(2, "adaptive iir callback time = %d us", FAST_TICKS_TO_US(hal_fast_sys_timer_get())-start_time);
     return 0;
 }
 

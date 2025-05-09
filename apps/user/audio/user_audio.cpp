@@ -1169,7 +1169,6 @@ void audio_ldac_set_switch(uint8_t onoff)
     audio_ldac_set_process();
 }
 #endif
-
 #ifdef DOLBY_AUDIO_DAW_ENABLE
 void audio_set_dolby_mode_process(AUDIO_DOLBY_MODE_T mode)
 {
@@ -1181,7 +1180,6 @@ void audio_dolby_mode_sync_process(uint8_t* p_buff, uint16_t length)
     AUDIO_DOLBY_MODE_T mode = (AUDIO_DOLBY_MODE_T)p_buff[0];
     audio_set_dolby_mode_process(mode);
 }
-
 void audio_dolby_mode_sync_send(uint8_t mode)
 {
     if (bt_get_ibrt_tws_link_connected() && bt_get_tws_role() == TWS_MASTER_ROLE) {

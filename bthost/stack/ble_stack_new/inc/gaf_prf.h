@@ -71,11 +71,11 @@ typedef void (*gatt_prf_status_event_callback)(uint8_t con_lid, bool is_central,
 
 typedef union gatt_read_write_rsp_ctx
 {
-    void *p_ctx;
-    /// GATT read ctx
-    gatt_server_read_ctx_t *p_rd_ctx;
+    uint32_t token;
+    /// GATT read orctx
+    uint32_t read_token;
     /// GATT write ctx
-    gatt_server_write_ctx_t *p_wr_ctx;
+    uint32_t write_token;;
 } gatt_rd_wr_rsp_ctx_u;
 
 typedef struct gatt_disc_additional_param

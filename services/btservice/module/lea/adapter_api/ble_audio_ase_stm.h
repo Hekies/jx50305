@@ -37,18 +37,18 @@ extern "C"{
 #define LEA_ASE_STM_DEBUG_LEVEL
 #define LEA_ASE_STM_INFO_LEVEL
 #ifdef LEA_ASE_STM_DEBUG_LEVEL
-#define LEA_ASE_STM_TRACE                   TRACE
+#define LEA_ASE_STM_TRACE                   TR_INFO
 #else
 #define LEA_ASE_STM_TRACE(...)              do{} while(0)
 #endif
 
 #ifdef LEA_ASE_STM_INFO_LEVEL
-#define LEA_ASE_STM_INFO                    TRACE
+#define LEA_ASE_STM_INFO                    TR_INFO
 #else
 #define LEA_ASE_STM_INFO(...)               do{} while(0)
 #endif
-#define LEA_ASE_STM_WARN                    TRACE
-#define LEA_ASE_STM_ERROR                   TRACE
+#define LEA_ASE_STM_WARN                    TR_INFO
+#define LEA_ASE_STM_ERROR                   TR_INFO
 
 typedef enum
 {

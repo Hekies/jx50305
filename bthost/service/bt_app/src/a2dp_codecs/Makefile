@@ -7,23 +7,25 @@ obj_c += $(patsubst $(cur_dir)%,%,$(wildcard $(cur_dir)*/*.c))
 obj_cpp := $(patsubst $(cur_dir)%,%,$(wildcard $(cur_dir)*.cpp))
 obj_cpp += $(patsubst $(cur_dir)%,%,$(wildcard $(cur_dir)*/*.cpp))
 
-A2DPCODECS_LIB_NAME := lib_a2dpcodecs
+GEN_LIB_NAME := lib_a2dpcodecs
 
 ifeq ($(A2DP_AAC_ON),1)
-A2DPCODECS_LIB_NAME := $(A2DPCODECS_LIB_NAME)_aac
+GEN_LIB_NAME := $(GEN_LIB_NAME)_aac
 endif
 
 ifeq ($(A2DP_LHDC_ON),1)
-A2DPCODECS_LIB_NAME := $(A2DPCODECS_LIB_NAME)_lhdc
+GEN_LIB_NAME := $(GEN_LIB_NAME)_lhdc
 endif
 
 ifeq ($(A2DP_LDAC_ON),1)
-A2DPCODECS_LIB_NAME := $(A2DPCODECS_LIB_NAME)_ldac
+GEN_LIB_NAME := $(GEN_LIB_NAME)_ldac
 endif
 
-obj-y += $(A2DPCODECS_LIB_NAME).a
+root_dir := $(abspath $(dir $(realpath $(firstword $(MAKEFILE_LIST))))/..)
+sinclude $(root_dir)/config/lib.mk
+obj-y += $(GEN_LIB_NAME).a
 
-$(A2DPCODECS_LIB_NAME)-y := $(obj_c:.c=.o) $(obj_s:.S=.o) $(obj_cpp:.cpp=.o)
+$(GEN_LIB_NAME)-y := $(obj_c:.c=.o) $(obj_s:.S=.o) $(obj_cpp:.cpp=.o)
 
 CFLAGS_a2dp_codec_ldac.o += -Ithirdparty/audio_codec_lib/ldac/inc
 

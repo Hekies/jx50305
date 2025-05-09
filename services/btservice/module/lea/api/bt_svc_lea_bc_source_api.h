@@ -22,6 +22,15 @@
 /******************************macro defination*****************************/
 #define BT_SVC_LEA_BC_SRC_VOLUME_INVALID       0xFF
 
+#define BT_SVC_LEA_BC_SET_INPUT_MODE(input_mode, play_mode, tran_mode) do { \
+        input_mode = (play_mode<<5) | tran_mode; \
+    } while(0);
+
+#define BT_SVC_LEA_BC_GET_INPUT_MODE(input_mode, play_mode, tran_mode) do { \
+        tran_mode = input_mode & 0x1F; \
+        play_mode = input_mode>>5; \
+    } while(0);
+
 /******************************type defination******************************/
 typedef enum
 {
@@ -51,13 +60,21 @@ typedef enum
     BT_SVC_LEA_BC_SRC_PLAY_MONO=0,
     // Two audio channels, one channel plays locally and the other
     // channel plays synchronously on remote devices
-    BT_SVC_LEA_BC_SRC_PLAY_STEREO,
+    BT_SVC_LEA_BC_SRC_PLAY_STEREO_TWO_DEV,
     // Two audio channels are placed in one stream and played
     // synchronously on both local and remote devices
-    BT_SVC_LEA_BC_SRC_PLAY_MONOMER_STEREO,
+    BT_SVC_LEA_BC_SRC_PLAY_STEREO_ONE_DEV_ONE_ISO,
     // Two audio channels placed in two streams,
     // playing synchronously on local and remote devices
-    BT_SVC_LEA_BC_SRC_PLAY_MONOMER_STEREO_TWO_STREAM,
+    BT_SVC_LEA_BC_SRC_PLAY_STEREO_ONE_DEV_TWO_ISO,
+    //One audio channel plays onlu remote
+    BT_SVC_LEA_BC_SRC_PLAY_MONO_ONLY_REMOTE,
+    // Two audio channels are placed in one stream and played
+    // only on remote devices
+    BT_SVC_LEA_BC_SRC_PLAY_STEREO_ONLY_REMOTE_ONE_ISO,
+    // Two audio channels placed in two iso streams,
+    // only on remote devices
+    BT_SVC_LEA_BC_SRC_PLAY_STEREO_ONLY_REMOTE_TWO_ISO,
     // Unkonw mode
     BT_SVC_LEA_BC_SRC_PLAY_UNKONW,
 } BT_SVC_LEA_BC_SRC_PLAY_MODE_E;
@@ -152,7 +169,9 @@ typedef struct
 {
     // Input source type, see@BT_SVC_LEA_BC_SRC_INPUT_TYPE_E
     uint8_t input_type;
-    // Input mode, see@BT_SVC_LEA_BC_SRC_PLAY_MODE_E
+    // Input mode, see@, see@BT_SVC_LEA_BC_SRC_PLAY_MODE_E, BT_SVC_LEA_BC_SRC_TRAN_MODE_E
+    // | 7 | 6 | 5 | 4 | 3 | 2 | 1 | 0 |
+    // | paly mode |   transport mode  |
     uint8_t input_mode;
     // Broadcast ID
     uint8_t broadcast_id[3];

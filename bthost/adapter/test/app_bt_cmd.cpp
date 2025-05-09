@@ -13,13 +13,15 @@
 * trademark and other intellectual property rights.
 *
 ****************************************************************************/
+#undef MOUDLE
+#define MOUDLE TEST
 #include <string.h>
 #include "app_trace_rx.h"
 #include "app_bt_cmd.h"
 #include "cmsis_os.h"
 #include "hal_trace.h"
 #include "bluetooth.h"
-#include "crc16_c.h"
+#include "crc_c.h"
 #include "heap_api.h"
 #include "hci_api.h"
 #include "me_api.h"
@@ -39,7 +41,6 @@
 #include "nvrecord_bt.h"
 #include "app_bt_func.h"
 #include "app_testmode.h"
-#include "besbt_cfg.h"
 #include "besaud_api.h"
 #include "ddbif.h"
 #include "audio_codec_api.h"
@@ -101,16 +102,16 @@ static bool app_bt_scan_bdaddr_from_string(const char* param, uint32_t len, bt_b
 
     if (len < 17)
     {
-        TRACE(0, "%s wrong len %d '%s'", __func__, len, param);
+        DEBUG_INFO(0, "%s wrong len %d '%s'", __func__, len, param);
         return false;
     }
 
-    TRACE(0,  "%s '%s'", __func__,param);
+    DEBUG_INFO(0,  "%s '%s'", __func__,param);
 
 
     if (6 != sscanf(param, "%x:%x:%x:%x:%x:%x", bytes+0, bytes+1, bytes+2, bytes+3, bytes+4, bytes+5))
     {
-        TRACE(0, "%s parse address failed %s sscanf=%d", __func__, param,sscanf(param, "%x:%x:%x:%x:%x:%x", bytes+0, bytes+1, bytes+2, bytes+3, bytes+4, bytes+5));
+        DEBUG_INFO(0, "%s parse address failed %s sscanf=%d", __func__, param,sscanf(param, "%x:%x:%x:%x:%x:%x", bytes+0, bytes+1, bytes+2, bytes+3, bytes+4, bytes+5));
         return false;
     }
 
@@ -194,13 +195,8 @@ extern void bt_audio_volume_down();
 
 static void app_bt_trace_rx_sleep(const char* param, uint32_t param_len)
 {
-    TRACE(1, "%s", __func__);
+    DEBUG_INFO(1, "%s", __func__);
     hal_trace_rx_sleep();
-}
-
-static void app_bt_shutdown_test(const char* param, uint32_t param_len)
-{
-    app_shutdown();
 }
 
 static void app_bt_flush_nv_test(const char* param, uint32_t param_len)
@@ -210,13 +206,13 @@ static void app_bt_flush_nv_test(const char* param, uint32_t param_len)
 
 static void app_bt_show_device_linkkey_test(const char* param, uint32_t param_len)
 {
-    TRACE(1, "%s", __func__);
+    DEBUG_INFO(1, "%s", __func__);
     nv_record_all_ddbrec_print();
 }
 
 static void app_bt_hci_print_statistic(const char* param, uint32_t param_len)
 {
-    TRACE(1, "%s", __func__);
+    DEBUG_INFO(1, "%s", __func__);
     btif_hci_print_statistic();
 }
 
@@ -260,7 +256,7 @@ static void app_bt_sink_stop_sniff_test(const char* param, uint32_t param_len)
 static void app_bt_source_stop_sniff_test(const char* param, uint32_t param_len)
 {
 #ifndef BLE_ONLY_ENABLED
-    struct BT_DEVICE_T *curr_device = app_bt_get_device(BT_SOURCE_DEVICE_ID_1);
+    struct BT_DEVICE_T *curr_device = app_bt_get_device(BT_DEVICE_ID_1);
     if (curr_device)
     {
         DUMP8("%02x ", &curr_device->remote, 6);
@@ -475,12 +471,14 @@ static void app_bt_pts_hf_ind_activation_test(const char* param, uint32_t param_
 
 static void app_bt_pts_hf_acs_bv_09_i_set_enable_test(const char* param, uint32_t param_len)
 {
-    app_pts_hf_acs_bv_09_i_set_enable();
+    bthost_cfg_t* bt_host_cfg = bt_host_get_cfg();
+    bt_host_cfg->hfp_hf_pts_acs_bv_09_i = true;
 }
 
 static void app_bt_pts_hf_acs_bv_09_i_set_disable_test(const char* param, uint32_t param_len)
 {
-    app_pts_hf_acs_bv_09_i_set_disable();
+    bthost_cfg_t* bt_host_cfg = bt_host_get_cfg();
+    bt_host_cfg->hfp_hf_pts_acs_bv_09_i = false;
 }
 
 static void app_bt_pts_hf_acs_bi_13_i_set_enable_test(const char* param, uint32_t param_len)
@@ -674,22 +672,30 @@ static void app_bt_pts_hf_ag_send_status_3_0_4_1(const char* param, uint32_t par
 
 static void app_bt_pts_hf_ag_set_pts_enable(const char* param, uint32_t param_len)
 {
-    app_bt_source_set_hfp_ag_pts_enable(true);
+    bthost_cfg_t* bt_host_cfg = bt_host_get_cfg();
+
+    bt_host_cfg->hfp_ag_pts_enable = true;
 }
 
 static void app_bt_pts_hf_ag_set_pts_ecs_01(const char* param, uint32_t param_len)
 {
-    app_bt_source_set_hfp_ag_pts_esc_01_enable(true);
+    bthost_cfg_t* bt_host_cfg = bt_host_get_cfg();
+
+    bt_host_cfg->hfp_ag_pts_ecs_01 = true;
 }
 
 static void app_bt_pts_hf_ag_set_pts_ecs_02(const char* param, uint32_t param_len)
 {
-    app_bt_source_set_hfp_ag_pts_esc_02_enable(true);
+    bthost_cfg_t* bt_host_cfg = bt_host_get_cfg();
+
+    bt_host_cfg->hfp_ag_pts_ecs_02 = true;
 }
 
 static void app_bt_pts_hf_ag_set_pts_ecc(const char* param, uint32_t param_len)
 {
-    app_bt_source_set_hfp_ag_pts_ecc_enable(true);
+    bthost_cfg_t* bt_host_cfg = bt_host_get_cfg();
+
+    bt_host_cfg->hfp_ag_pts_ecc = true;
 }
 #endif
 #endif
@@ -972,16 +978,6 @@ static void app_bt_enter_normal_mode_test(const char* param, uint32_t param_len)
 #endif
 
 #if defined(BT_SOURCE)
-POSSIBLY_UNUSED static void app_bt_a2dp_source_pts_enable(const char* param, uint32_t param_len)
-{
-    besbt_cfg.a2dp_source_pts_test = true;
-}
-
-POSSIBLY_UNUSED static bool app_bt_a2dp_source_pts_is_enabled(const char* param, uint32_t param_len)
-{
-    return besbt_cfg.a2dp_source_pts_test;
-}
-
 static void app_bt_source_start_search_test(const char* param, uint32_t param_len)
 {
     app_bt_stop_inquiry();
@@ -1008,18 +1004,22 @@ static void app_bts_stop_search_test(const char* param, uint32_t param_len)
 
 static void app_bts_slow_search_test(const char* param, uint32_t param_len)
 {
-    besbt_cfg.force_normal_search = false;
-    besbt_cfg.watch_is_sending_spp = true;
+    bthost_cfg_t* bt_host_cfg = bt_host_get_cfg();
+
+    bt_host_cfg->force_normal_search = false;
+    bt_host_cfg->watch_is_sending_spp = true;
     app_bts_start_search_test(param, param_len);
-    besbt_cfg.watch_is_sending_spp = false;
+    bt_host_cfg->watch_is_sending_spp = false;
 }
 
 static void app_bts_force_normal_search_test(const char* param, uint32_t param_len)
 {
-    besbt_cfg.watch_is_sending_spp = false;
-    besbt_cfg.force_normal_search = true;
+    bthost_cfg_t* bt_host_cfg = bt_host_get_cfg();
+
+    bt_host_cfg->watch_is_sending_spp = false;
+    bt_host_cfg->force_normal_search = true;
     app_bts_start_search_test(param, param_len);
-    besbt_cfg.force_normal_search = false;
+    bt_host_cfg->force_normal_search = false;
 }
 
 static void app_bts_boost_up_test(const char* param, uint32_t param_len)
@@ -1044,12 +1044,12 @@ static void app_bt_set_curr_nv_source(const char* param, uint32_t param_len)
         }
         else
         {
-            TRACE(1, "%s no record", __func__);
+            DEBUG_INFO(1, "%s no record", __func__);
         }
     }
     else
     {
-        TRACE(1, "%s device not found", __func__);
+        DEBUG_INFO(1, "%s device not found", __func__);
     }
 }
 
@@ -1070,12 +1070,12 @@ static void app_bt_clear_curr_nv_source(const char* param, uint32_t param_len)
         }
         else
         {
-            TRACE(1, "%s no record", __func__);
+            DEBUG_INFO(1, "%s no record", __func__);
         }
     }
     else
     {
-        TRACE(1, "%s device not found", __func__);
+        DEBUG_INFO(1, "%s device not found", __func__);
     }
 }
 
@@ -1113,7 +1113,7 @@ static void app_bt_connect_earbud_link_test(const char* param, uint32_t param_le
         return;
     }
 
-    TRACE(2, "%s %02x:%02x:%02x:%02x:%02x:%02x", __func__,
+    DEBUG_INFO(2, "%s %02x:%02x:%02x:%02x:%02x:%02x", __func__,
             addr.address[0], addr.address[1], addr.address[2],
             addr.address[3], addr.address[4], addr.address[5]);
 
@@ -1131,7 +1131,7 @@ static void app_bt_connect_earbud_a2dp_test(const char* param, uint32_t param_le
         return;
     }
 
-    TRACE(2, "%s %02x:%02x:%02x:%02x:%02x:%02x", __func__,
+    DEBUG_INFO(2, "%s %02x:%02x:%02x:%02x:%02x:%02x", __func__,
             addr.address[0], addr.address[1], addr.address[2],
             addr.address[3], addr.address[4], addr.address[5]);
 
@@ -1149,7 +1149,7 @@ static void app_bt_connect_earbud_avrcp_test(const char* param, uint32_t param_l
         return;
     }
 
-    TRACE(2, "%s %02x:%02x:%02x:%02x:%02x:%02x", __func__,
+    DEBUG_INFO(2, "%s %02x:%02x:%02x:%02x:%02x:%02x", __func__,
             addr.address[0], addr.address[1], addr.address[2],
             addr.address[3], addr.address[4], addr.address[5]);
 
@@ -1165,7 +1165,7 @@ static void app_bt_connect_earbud_hfp_test(const char* param, uint32_t param_len
         return;
     }
 
-    TRACE(2, "%s %02x:%02x:%02x:%02x:%02x:%02x", __func__,
+    DEBUG_INFO(2, "%s %02x:%02x:%02x:%02x:%02x:%02x", __func__,
             addr.address[0], addr.address[1], addr.address[2],
             addr.address[3], addr.address[4], addr.address[5]);
 
@@ -1181,11 +1181,11 @@ static void app_bt_connect_mobile_link_test(const char* param, uint32_t param_le
         return;
     }
 
-    TRACE(2, "%s %02x:%02x:%02x:%02x:%02x:%02x", __func__,
+    DEBUG_INFO(2, "%s %02x:%02x:%02x:%02x:%02x:%02x", __func__,
             addr.address[0], addr.address[1], addr.address[2],
             addr.address[3], addr.address[4], addr.address[5]);
 
-    app_bt_reconnect_a2dp_profile(&addr);
+    app_bt_reconnect_a2dp_profile(&addr, A2DP_ROLE_SNK);
 
     app_bt_reconnect_hfp_profile(&addr);
 }
@@ -1199,11 +1199,11 @@ static void app_bt_connect_mobile_a2dp_test(const char* param, uint32_t param_le
         return;
     }
 
-    TRACE(2, "%s %02x:%02x:%02x:%02x:%02x:%02x", __func__,
+    DEBUG_INFO(2, "%s %02x:%02x:%02x:%02x:%02x:%02x", __func__,
             addr.address[0], addr.address[1], addr.address[2],
             addr.address[3], addr.address[4], addr.address[5]);
 
-    app_bt_reconnect_a2dp_profile(&addr);
+    app_bt_reconnect_a2dp_profile(&addr, A2DP_ROLE_SNK);
 }
 
 static void app_bt_connect_mobile_avrcp_test(const char* param, uint32_t param_len)
@@ -1215,7 +1215,7 @@ static void app_bt_connect_mobile_avrcp_test(const char* param, uint32_t param_l
         return;
     }
 
-    TRACE(2, "%s %02x:%02x:%02x:%02x:%02x:%02x", __func__,
+    DEBUG_INFO(2, "%s %02x:%02x:%02x:%02x:%02x:%02x", __func__,
             addr.address[0], addr.address[1], addr.address[2],
             addr.address[3], addr.address[4], addr.address[5]);
 
@@ -1231,7 +1231,7 @@ static void app_bt_connect_mobile_hfp_test(const char* param, uint32_t param_len
         return;
     }
 
-    TRACE(2, "%s %02x:%02x:%02x:%02x:%02x:%02x", __func__,
+    DEBUG_INFO(2, "%s %02x:%02x:%02x:%02x:%02x:%02x", __func__,
             addr.address[0], addr.address[1], addr.address[2],
             addr.address[3], addr.address[4], addr.address[5]);
 
@@ -1248,7 +1248,7 @@ static void app_bt_ag_create_audio_link_test(const char* param, uint32_t param_l
         return;
     }
 
-    TRACE(2, "%s %02x:%02x:%02x:%02x:%02x:%02x", __func__,
+    DEBUG_INFO(2, "%s %02x:%02x:%02x:%02x:%02x:%02x", __func__,
             addr.address[0], addr.address[1], addr.address[2],
             addr.address[3], addr.address[4], addr.address[5]);
 
@@ -1264,7 +1264,7 @@ static void app_bt_ag_disc_audio_link_test(const char* param, uint32_t param_len
         return;
     }
 
-    TRACE(2, "%s %02x:%02x:%02x:%02x:%02x:%02x", __func__,
+    DEBUG_INFO(2, "%s %02x:%02x:%02x:%02x:%02x:%02x", __func__,
             addr.address[0], addr.address[1], addr.address[2],
             addr.address[3], addr.address[4], addr.address[5]);
 
@@ -1278,18 +1278,18 @@ static bool app_bt_scan_tx_rx_rate_from_string(const char* param, uint32_t len, 
     //"tx:4rx:4"; at least 8 tyte
     if (len < 8)
     {
-        TRACE(0, "%s wrong len %d '%s'", __func__, len, param);
+        DEBUG_INFO(0, "%s wrong len %d '%s'", __func__, len, param);
         return false;
     }
 
     int tx_rate_temp;
     int rx_rate_temp;
 
-    TRACE(0,  "%s '%s'", __func__,param);
+    DEBUG_INFO(0,  "%s '%s'", __func__,param);
 
     if (2 != sscanf(param, "tx:%d rx:%x",&tx_rate_temp, &rx_rate_temp))
     {
-        TRACE(0, "%s parse rate failed %s", __func__, param);
+        DEBUG_INFO(0, "%s parse rate failed %s", __func__, param);
         return false;
     }
     *tx_rate = (uint8_t)tx_rate_temp;
@@ -1311,7 +1311,7 @@ static void app_bt_source_enter_mhdt_mode_test(const char* param, uint32_t param
 
 static void app_bt_source_exit_mhdt_mode_test(const char* param, uint32_t param_len)
 {
-    TRACE(0,  "%s '%s'", __func__,param);
+    DEBUG_INFO(0,  "%s '%s'", __func__,param);
     app_a2dp_source_exit_mhdt_mode();
 }
 
@@ -1360,23 +1360,29 @@ static void app_bt_pts_source_send_suspend_cmd_test(const char* param, uint32_t 
 
 static void app_bt_source_reconfig_codec_to_sbc(const char* param, uint32_t param_len)
 {
-    struct BT_SOURCE_DEVICE_T *source_device = app_bt_source_get_device(BT_SOURCE_DEVICE_ID_1);
+    struct BT_SOURCE_DEVICE_T *source_device = app_bt_source_get_device(BT_DEVICE_ID_1);
     app_bt_a2dp_reconfig_to_sbc(source_device->base_device->a2dp_connected_stream);
 }
 
 static void app_bt_pts_source_set_get_all_cap_flag(const char* param, uint32_t param_len)
 {
-    app_bt_source_set_source_pts_get_all_cap_flag(true);
+    bthost_cfg_t* bt_host_cfg = bt_host_get_cfg();
+
+    bt_host_cfg->source_get_all_cap_flag = true;
 }
 
 void app_bt_pts_source_set_suspend_err_flag(const char* param, uint32_t param_len)
 {
-    app_bt_source_set_source_pts_suspend_err_flag(true);
+    bthost_cfg_t* bt_host_cfg = bt_host_get_cfg();
+
+    bt_host_cfg->source_suspend_err_flag = true;
 }
 
 static void app_bt_pts_source_set_unknown_cmd_flag(const char* param, uint32_t param_len)
 {
-    app_bt_source_set_source_pts_unknown_cmd_flag(true);
+    bthost_cfg_t* bt_host_cfg = bt_host_get_cfg();
+
+    bt_host_cfg->source_unknown_cmd_flag = true;
 }
 
 static void app_bt_pts_source_send_start_cmd_test(const char* param, uint32_t param_len)
@@ -1384,7 +1390,7 @@ static void app_bt_pts_source_send_start_cmd_test(const char* param, uint32_t pa
     btif_pts_source_send_start_cmd();
 }
 
-#if defined(BT_HID_DEVICE)
+#if defined(BT_HID_HOST)
 static void app_bt_hid_host_connect_dev_req(const char* param, uint32_t param_len)
 {
     bt_bdaddr_t addr;
@@ -1394,13 +1400,29 @@ static void app_bt_hid_host_connect_dev_req(const char* param, uint32_t param_le
         return;
     }
 
-    TRACE(2, "%s %02x:%02x:%02x:%02x:%02x:%02x", __func__,
+    DEBUG_INFO(2, "%s %02x:%02x:%02x:%02x:%02x:%02x", __func__,
             addr.address[0], addr.address[1], addr.address[2],
             addr.address[3], addr.address[4], addr.address[5]);
 
     bt_source_reconnect_hid_profile(&addr);
 }
-#endif // BT_HID_DEVICE
+
+static void app_bt_hid_host_disc_dev_req(const char* param, uint32_t param_len)
+{
+    bt_bdaddr_t addr;
+
+    if (!app_bt_scan_bdaddr_from_string(param, param_len, &addr))
+    {
+        return;
+    }
+
+    DEBUG_INFO(2, "%s %02x:%02x:%02x:%02x:%02x:%02x", __func__,
+            addr.address[0], addr.address[1], addr.address[2],
+            addr.address[3], addr.address[4], addr.address[5]);
+
+    bt_source_dis_hid_profile(&addr);
+}
+#endif // BT_HID_HOST
 
 #endif // BT_SOURCE
 
@@ -1413,13 +1435,13 @@ static void app_bt_delete_device_linkkey_test(const char* param, uint32_t len)
         return;
     }
 
-    TRACE(2, "%s %02x:%02x:%02x:%02x:%02x:%02x", __func__,
+    DEBUG_INFO(2, "%s %02x:%02x:%02x:%02x:%02x:%02x", __func__,
             addr.address[0], addr.address[1], addr.address[2],
             addr.address[3], addr.address[4], addr.address[5]);
 
     nv_record_ddbrec_delete(&addr);
 
-    TRACE(0, "nv devices after delete:");
+    DEBUG_INFO(0, "nv devices after delete:");
     nv_record_all_ddbrec_print();
 }
 
@@ -1475,7 +1497,7 @@ static void app_bt_pts_set_address(const char* param, uint32 len)
         return;
     }
 
-    TRACE(2, "%s %02x:%02x:%02x:%02x:%02x:%02x", __func__,
+    DEBUG_INFO(2, "%s %02x:%02x:%02x:%02x:%02x:%02x", __func__,
             addr.address[0], addr.address[1], addr.address[2],
             addr.address[3], addr.address[4], addr.address[5]);
 
@@ -1498,7 +1520,7 @@ static void app_bt_set_access_mode_test(const char* param, uint32 len)
 
     if (1 != sscanf(param, "%d", &mode))
     {
-        TRACE(2, "%s invalid param %s", __func__, param);
+        DEBUG_INFO(2, "%s invalid param %s", __func__, param);
         return;
     }
 
@@ -1516,7 +1538,7 @@ static void app_bt_access_mode_set_test(const char* param, uint32 len)
 
     if (1 != sscanf(param, "%d", &mode))
     {
-        TRACE(2, "%s invalid param %s", __func__, param);
+        DEBUG_INFO(2, "%s invalid param %s", __func__, param);
         return;
     }
 
@@ -1583,7 +1605,7 @@ static void app_bt_source_start_sniff_test(const char* param, uint32 len)
 #ifndef BLE_ONLY_ENABLED
     uint16_t val = 0;
     btif_sniff_info_t sniff_info;
-    struct BT_DEVICE_T *curr_device = app_bt_get_device(BT_SOURCE_DEVICE_ID_1);
+    struct BT_DEVICE_T *curr_device = app_bt_get_device(BT_DEVICE_ID_1);
     if (!curr_device)
     {
         return;
@@ -1607,7 +1629,7 @@ static void app_bt_source_start_sniff_test(const char* param, uint32 len)
 #if defined(BES_OTA)
 static void app_bt_spp_dev_conn_channel(uint8_t device_id, void* remote, bool succ, uint8_t errcode)
 {
-    TRACE(0, "app_bt_spp_dev_conn_channel d(%d) succ %d", device_id, succ);
+    DEBUG_INFO(0, "app_bt_spp_dev_conn_channel d(%d) succ %d", device_id, succ);
     uint8_t remote_uuid[] = {BT_SDP_SPLIT_16BITS_BE(SC_SERIAL_PORT)};
     osDelay(1000);
     btif_spp_connect(app_bt_get_pts_address(), RFCOMM_CHANNEL_BES_OTA, remote_uuid, sizeof(remote_uuid));
@@ -1619,10 +1641,32 @@ static void app_bt_pts_spp_conn_channel_test(const char* param, uint32_t param_l
 #if defined(BES_OTA)
     btif_me_wait_acl_complete(app_bt_get_pts_address(), app_bt_spp_dev_conn_channel);
 #else
-    TRACE(0, "not defined BES_OTA");
+    DEBUG_INFO(0, "not defined BES_OTA");
 #endif
 }
 #endif // BT_SPP_SUPPORT
+
+#if defined(BT_HID_DEVICE)
+static void app_hid_device_enter_shutter_mode_test(const char* param, uint32_t param_len)
+{
+    app_hid_device_enter_shutter_mode();
+}
+
+static void app_hid_device_exit_shutter_mode_test(const char* param, uint32_t param_len)
+{
+    app_hid_device_exit_shutter_mode();
+}
+
+static void app_hid_device_send_consumer_play_test(const char* param, uint32_t param_len)
+{
+    app_hid_device_send_consumer_ctrl_key(0x01);
+}
+
+static void app_hid_device_send_capture_test(const char* param, uint32_t param_len)
+{
+    app_hid_device_send_capture();
+}
+#endif // BT_HID_DEVICE
 
 #ifdef APP_CHIP_BRIDGE_MODULE
 static void app_test_uart_relay(const char* param, uint32_t param_len)
@@ -1695,7 +1739,6 @@ const static app_bt_host_cmd_table_t app_bt_host_cmd_table_handle[]=
     {"app_test_uart_relay",     app_test_uart_relay},
 #endif
     {"bt_trace_rx_sleep",       app_bt_trace_rx_sleep},
-    {"bt_shutdown",             app_bt_shutdown_test},
     {"bt_flush_nv",             app_bt_flush_nv_test},
     {"bt_show_link_key",        app_bt_show_device_linkkey_test},
     {"hci_check_state",         app_bt_hci_print_statistic},
@@ -1928,9 +1971,10 @@ const static app_bt_host_cmd_table_t app_bt_host_cmd_table_handle[]=
     {"enter_mhdt_mode",         app_bt_source_enter_mhdt_mode_test},
     {"exit_mhdt_mode",          app_bt_source_exit_mhdt_mode_test},
 #endif
-#if defined(BT_HID_DEVICE)
+#if defined(BT_HID_HOST)
     {"hid_host_conn_device",    app_bt_hid_host_connect_dev_req},
-#endif // BT_HID_DEVICE
+    {"hid_host_disc_device",    app_bt_hid_host_disc_dev_req},
+#endif // BT_HID_HOST
 #endif // BT_SOURCE
 
 #ifdef AUDIO_LINEIN
@@ -1970,12 +2014,18 @@ const static app_bt_host_cmd_table_t app_bt_host_cmd_table_handle[]=
 #if defined(BT_SPP_SUPPORT)
     {"spp_conn_test",           app_bt_pts_spp_conn_channel_test},
 #endif // BT_SPP_SUPPORT
+#if defined(BT_HID_DEVICE)
+    {"hid_device_enter",               app_hid_device_enter_shutter_mode_test},
+    {"hid_device_exit",                app_hid_device_exit_shutter_mode_test},
+    {"hid_device_send_play",           app_hid_device_send_consumer_play_test},
+    {"hid_device_send_capture",        app_hid_device_send_capture_test},
+#endif // BT_HID_DEVICE
 };
 
 unsigned int app_bt_host_cmd_callback(unsigned char *buf, unsigned int length)
 {
     // Check len
-    TRACE(0, "[%s] cmd: %s", __func__, buf);
+    DEBUG_INFO(0, "[%s] cmd: %s", __func__, buf);
     uint8_t cmd_number = 0;
     int cmd_count = 0;
     char *para_addr=NULL;
@@ -2016,7 +2066,7 @@ unsigned int app_bt_host_cmd_callback(unsigned char *buf, unsigned int length)
 
     if (cmd_count >= cmd_number)
     {
-        TRACE(0,"bt host not found,cmd=%s", buf);
+        DEBUG_INFO(0,"bt host not found,cmd=%s", buf);
     }
 
     return 0;
@@ -2026,12 +2076,12 @@ unsigned int app_bt_host_cmd_callback(unsigned char *buf, unsigned int length)
 void app_bt_host_cmd_init(void)
 {
 #ifdef APP_TRACE_RX_ENABLE
-    TRACE(0, "bt host cmd init");
+    DEBUG_INFO(0, "bt host cmd init");
     app_trace_rx_register("BT_HOST", app_bt_host_cmd_callback);
     app_bt_host_add_cmd_table(sizeof(app_bt_host_cmd_table_handle)/sizeof(app_bt_host_cmd_table_handle[0]),
         app_bt_host_cmd_table_handle);
 #else
-    TRACE(0, "bt host cmd init not open APP_TRACE_RX_ENABLE");
+    DEBUG_INFO(0, "bt host cmd init not open APP_TRACE_RX_ENABLE");
 #endif
 
 #ifdef BLE_HOST_SUPPORT
@@ -2044,10 +2094,10 @@ void app_bt_host_cmd_init(void)
 void app_bt_host_cmd_deinit(void)
 {
 #ifdef APP_TRACE_RX_ENABLE
-    TRACE(0, "bt host cmd deinit");
+    DEBUG_INFO(0, "bt host cmd deinit");
     app_trace_rx_deregister("BT_HOST");
 #else
-    TRACE(0, "bt host cmd deinit not open APP_TRACE_RX_ENABLE");
+    DEBUG_INFO(0, "bt host cmd deinit not open APP_TRACE_RX_ENABLE");
 #endif
 
 #ifdef BLE_HOST_SUPPORT
@@ -2068,10 +2118,10 @@ bool app_bt_host_add_cmd_table(uint8_t cmd_number, const app_bt_host_cmd_table_t
         }
     }
 
-    TRACE(0, "bt host add add cmd table fail! table=%p", cmd_table);
+    DEBUG_INFO(0, "bt host add add cmd table fail! table=%p", cmd_table);
     return false;
 #else
-    TRACE(0, "bt host cmd add table, not open APP_TRACE_RX_ENABLE");
+    DEBUG_INFO(0, "bt host cmd add table, not open APP_TRACE_RX_ENABLE");
     return false;
 #endif
 }
@@ -2089,10 +2139,10 @@ bool app_bt_host_delete_cmd_table(const app_bt_host_cmd_table_t* cmd_table)
         }
     }
 
-    TRACE(0, "bt host delete cmd table fail! table=%p", cmd_table);
+    DEBUG_INFO(0, "bt host delete cmd table fail! table=%p", cmd_table);
     return false;
 #else
-    TRACE(0, "bt host cmd delete table, not open APP_TRACE_RX_ENABLE");
+    DEBUG_INFO(0, "bt host cmd delete table, not open APP_TRACE_RX_ENABLE");
     return false;
 #endif
 }

@@ -37,7 +37,6 @@
 #include "nvrecord_dev.h"
 #include "nvrecord_ble.h"
 #include "tgt_hardware.h"
-#include "besbt_cfg.h"
 #include "hfp_api.h"
 #include "app_bt_func.h"
 #include "bt_if.h"
@@ -50,10 +49,6 @@
 #include "hci_i.h"
 #include "app_bt_cmd.h"
 #include "bt_drv_reg_op.h"
-
-#ifdef SDK_WITH_USER_PROGRAM
-#include "ux_app_protocol_manager.h"
-#endif
 
 #if defined(WIFI_BT_COEX_SERVICE)
 #include "coex_service_main.h"
@@ -72,8 +67,12 @@ extern "C" {
 #endif
 #endif
 
-#ifdef BT_HID_DEVICE
-#include "app_bt_hid.h"
+#if defined(BT_HID_DEVICE)
+#include "app_hid_device.h"
+#endif
+
+#if defined(BT_HID_HOST)
+#include "app_hid_host.h"
 #endif
 
 #ifdef BT_DIP_SUPPORT
@@ -99,10 +98,6 @@ extern "C" {
 #include "app_btgatt.h"
 #include "l2cap_api.h"
 
-#ifdef __AI_VOICE__
-#include "app_ai_if.h"
-#endif
-
 #ifdef SPOT_ENABLED
 #include "hwtimer_list.h"
 #include "pmu.h"
@@ -124,15 +119,8 @@ extern "C" {
 #endif
 
 #if defined(IBRT)
-#include "app_tws_ibrt_cmd_handler.h"
-#include "app_tws_ctrl_thread.h"
 #include "app_bt_cmd.h"
 #include "app_ibrt_internal.h"
-#include "app_ibrt_custom_cmd.h"
-#endif
-
-#ifdef __AI_VOICE__
-#include "ai_thread.h"
 #endif
 
 #ifdef TILE_DATAPATH
@@ -161,13 +149,129 @@ extern "C" {
 
 #if LOCAL_AUDIO_SUPPORT
 #include "app_local_audio_stream_handler.h"
-#endif // 
+#endif //LOCAL_AUDIO_SUPPORT
 
-struct besbt_cfg_t besbt_cfg = {
+static void (*g_notify_tws_txrx_handler)(void) = NULL;
+
+static bthost_cfg_t bthost_info =
+{
+/********************** BASIC ************************/
+#ifdef __BTIF_SNIFF__
+    .sniff = true,
+#else
+    .sniff = false,
+#endif
+#if defined(BT_DONT_AUTO_REPORT_DELAY_REPORT)
+    .dont_auto_report_delay_report = true,
+#else
+    .dont_auto_report_delay_report = false,
+#endif
+#if defined(SCO_ADD_CUSTOMER_CODEC)
+    .vendor_codec_en = true,
+#else
+    .vendor_codec_en = false,
+#endif
+#if defined(SCO_FORCE_CVSD)
+    .force_use_cvsd = true,
+#else
+    .force_use_cvsd = false,
+#endif
+#if defined(BT_OBEX_SUPPORT)
+    .support_enre_mode = true,
+#else
+    .support_enre_mode = false,
+#endif
+    .source_get_all_cap_flag = false,
+    .source_suspend_err_flag = false,
+    .source_unknown_cmd_flag = false,
+#ifdef BT_DISC_ACL_AFTER_AUTH_KEY_MISSING
+    .disc_acl_after_auth_key_missing = true,
+#else
+    .disc_acl_after_auth_key_missing = false,
+#endif
+#ifdef USE_PAGE_SCAN_REPETITION_MODE_R1
+    .use_page_scan_repetition_mode_r1 = true,
+#else
+    .use_page_scan_repetition_mode_r1 = false,
+#endif
+#ifdef NORMAL_TEST_MODE_SWITCH
+    .normal_test_mode_switch = true,
+#else
+    .normal_test_mode_switch = false,
+#endif
+    .mark_some_code_for_fuzz_test = false,
+    .pts_test_dont_bt_role_switch = false,
+#ifdef BT_SOURCE
+    .bt_source_enable = true,
+#else
+    .bt_source_enable = false,
+#endif
+    .bt_sink_enable = true,
+
+/********************** L2CAP ************************/
+    .send_l2cap_echo_req = false,
+
+/********************** DIP ************************/
     .dip_vendor_id = 0,
     .dip_product_id = 0,
     .dip_product_version = 0,
     .dip_vendor_id_source = 0,
+
+/********************** A2DP ************************/
+#if defined(BT_SOURCE)
+    .a2dp_source_enable = true,
+#if defined(BT_A2DP_SINK_SOURCE_BOTH_SUPPORT)
+    .a2dp_sink_enable = true,
+#else
+    .a2dp_sink_enable = false,
+#endif
+#else
+    .a2dp_source_enable = false,
+#ifdef BT_A2DP_SUPPORT
+    .a2dp_sink_enable = true,
+#else
+    .a2dp_sink_enable = false,
+#endif
+#endif
+#ifdef A2DP_PLAY_STOP_MEDIA_FIRST
+    .a2dp_play_stop_media_first = false,
+#else
+    .a2dp_play_stop_media_first = true,
+#endif
+#ifdef __A2DP_AVDTP_CP__
+    .avdtp_cp_enable = true,
+#else
+    .avdtp_cp_enable = false,
+#endif
+
+#if defined(APP_USB_A2DP_SOURCE)
+    .bt_source_48k = true,
+#else
+    .bt_source_48k = false,
+#endif
+#if defined (A2DP_LHDC_V3) || defined (A2DP_SOURCE_LHDC_ON)
+    .lhdc_v3 = true,
+#else
+    .lhdc_v3 = false,
+#endif
+#ifdef A2DP_SNK_AVDTP_ERR_CODE_PTS_TEST
+    .a2dp_sink_avdtp_err_code_pts_test = true,
+#else
+    .a2dp_sink_avdtp_err_code_pts_test = false,
+#endif
+#ifdef BT_DONT_PLAY_MUTE_WHEN_A2DP_STUCK_PATCH
+    .dont_play_mute_when_a2dp_stuck = true,
+#else
+    .dont_play_mute_when_a2dp_stuck = false,
+#endif
+
+/********************** AVRCP ************************/
+    .avrcp_tg_enable = false,
+    .avrcp_ct_enable = true,
+
+/********************** HFP ************************/
+    .hfp_ag_enable = false,
+    .hfp_cli_enable = true,
 #ifdef BT_HFP_DONT_SUPPORT_APPLE_HF_AT_COMMAND
     .apple_hf_at_support = false,
 #else
@@ -188,128 +292,40 @@ struct besbt_cfg_t besbt_cfg = {
 #else
     .hf_dont_support_3way_call = false,
 #endif
+#if defined(HFP_SUPPORT_LC3_SWB)
+    .hfp_support_lc3_swb_en = true,
+#else
+    .hfp_support_lc3_swb_en = false,
+#endif
 #ifdef BT_HFP_SUPPORT_HF_INDICATORS_FEATURE
     .hf_support_hf_ind_feature = true,
 #else
     .hf_support_hf_ind_feature = false,
 #endif
-#ifdef __BTIF_SNIFF__
-    .sniff = true,
-#else
-    .sniff = false,
-#endif
-#if defined(BT_DONT_AUTO_REPORT_DELAY_REPORT)
-    .dont_auto_report_delay_report = true,
-#else
-    .dont_auto_report_delay_report = false,
-#endif
-#if defined(SCO_ADD_CUSTOMER_CODEC)
-    .vendor_codec_en = true,
-#else
-    .vendor_codec_en = false,
-#endif
-#if 0//defined(HFP_SUPPORT_LC3_SWB)
-    .hfp_support_lc3_swb_en = true,
-#else
-    .hfp_support_lc3_swb_en = false,
-#endif
-#if defined(SCO_FORCE_CVSD)
-    .force_use_cvsd = true,
-#else
-    .force_use_cvsd = false,
-#endif
-#if defined(BT_OBEX_SUPPORT)
-    .support_enre_mode = true,
-#else
-    .support_enre_mode = false,
-#endif
-#ifdef BT_HID_DEVICE
-    .bt_hid_cod_enable = false,
-#else
-    .bt_hid_cod_enable = false,
-#endif
-#ifdef BT_WATCH_APP
-    .bt_watch_enable = true,
-#else
-    .bt_watch_enable = false,
-#endif
-#ifdef __A2DP_AVDTP_CP__
-    .avdtp_cp_enable = true,
-#else
-    .avdtp_cp_enable = false,
-#endif
-    .bt_source_enable = false,
-#if defined(APP_USB_A2DP_SOURCE)
-    .bt_source_48k = true,
-#else
-    .bt_source_48k = false,
-#endif
-    .bt_sink_enable = true,
-#if defined(BT_SOURCE)
-#if defined(BT_A2DP_SINK_SOURCE_BOTH_SUPPORT)
-    .a2dp_sink_enable = true,
-#else
-    .a2dp_sink_enable = false,
-#endif
-#else
-#ifdef BT_A2DP_SUPPORT
-    .a2dp_sink_enable = true,
-#else
-    .a2dp_sink_enable = false,
-#endif
-#endif
-    .lhdc_v3 = true,
     .hfp_ag_pts_enable = false,
     .hfp_ag_pts_ecs_01 = false,
     .hfp_ag_pts_ecs_02 = false,
-    .hfp_ag_pts_ecc = false,
-    .source_get_all_cap_flag = false,
-    .source_suspend_err_flag = false,
-    .source_unknown_cmd_flag = false,
-    .acl_tx_flow_debug = false,
-    .hci_tx_cmd_debug = false,
-#ifdef BT_DONT_PLAY_MUTE_WHEN_A2DP_STUCK_PATCH
-    .dont_play_mute_when_a2dp_stuck = true,
+    .hfp_ag_pts_ecc    = false,
+    .hfp_hf_pts_acs_bv_09_i = false,
+
+/********************** HSP ************************/
+    .hsp_enable = true,
+
+/********************** HID ************************/
+#if defined(BT_HID_HOST) || defined(BT_HID_DEVICE)
+    .bt_hid_cod_enable = false,
 #else
-    .dont_play_mute_when_a2dp_stuck = false,
-#endif
-    .send_l2cap_echo_req = false,
-#ifdef A2DP_PLAY_STOP_MEDIA_FIRST
-    .a2dp_play_stop_media_first = false,
-#else
-    .a2dp_play_stop_media_first = true,
+    .bt_hid_cod_enable = false,
 #endif
 
-#ifdef BT_DISC_ACL_AFTER_AUTH_KEY_MISSING
-    .disc_acl_after_auth_key_missing = true,
-#else
-    .disc_acl_after_auth_key_missing = false,
-#endif
-#ifdef USE_PAGE_SCAN_REPETITION_MODE_R1
-    .use_page_scan_repetition_mode_r1 = true,
-#else
-    .use_page_scan_repetition_mode_r1 = false,
-#endif
-#ifdef NORMAL_TEST_MODE_SWITCH
-    .normal_test_mode_switch = true,
-#else
-    .normal_test_mode_switch = false,
-#endif
-    .mark_some_code_for_fuzz_test = false,
-    .hfp_hf_pts_acs_bv_09_i = false,
-    .pts_test_dont_bt_role_switch = false,
-#ifdef A2DP_SNK_AVDTP_ERR_CODE_PTS_TEST
-    .a2dp_sink_avdtp_err_code_pts_test = true,
-#else
-    .a2dp_sink_avdtp_err_code_pts_test = false,
-#endif
+/********************** BLE ************************/
 #if BLE_AUDIO_ENABLED
     .le_audio_enabled = true,
 #else
     .le_audio_enabled = false,
 #endif
-    .hsp_enable = true,
-    // hci trace config
+
+/********************** BLE ************************/
     .hci_buff_trace_enable = false,
     .hci_buffer_trace_high_enable = false,
     .hci_trace_enable = true,
@@ -317,19 +333,9 @@ struct besbt_cfg_t besbt_cfg = {
     .hci_acl_packet_trace_enable = true,
 };
 
-bool app_bt_source_is_enabled(void)
+bthost_cfg_t* bt_host_get_cfg(void)
 {
-    return besbt_cfg.bt_source_enable;
-}
-
-bool app_bt_sink_is_enabled(void)
-{
-    return besbt_cfg.bt_sink_enable;
-}
-
-bool app_bt_a2dp_sink_is_enabled(void)
-{
-    return besbt_cfg.a2dp_sink_enable;
+    return &bthost_info;
 }
 
 #define APP_BT_MAILBOX_MAX (40)
@@ -404,23 +410,6 @@ static void Besbt_hook_proc(void)
             bt_hook_handler[i]();
         }
     }
-}
-
-int app_bt_send_request(uint32_t message_id, uint32_t param0, uint32_t param1, uint32_t param2,uint32_t ptr)
-{
-    APP_MESSAGE_BLOCK msg;
-
-    msg.mod_id = APP_MODULE_BT;
-#if defined(USE_BASIC_THREADS)
-    msg.mod_level = APP_MOD_LEVEL_2;
-#endif
-    msg.msg_body.message_id = message_id;
-    msg.msg_body.message_Param0 = param0;
-    msg.msg_body.message_Param1 = param1;
-    msg.msg_body.message_Param2 = param2;
-    msg.msg_body.message_ptr = ptr;
-
-    return app_mailbox_put(&msg);
 }
 
 static int app_bt_common_mail_process(APP_BT_MAIL* mail_p)
@@ -658,11 +647,6 @@ int app_bt_ME_Read_Controller_Memory_Fortest(uint32_t addr,uint32_t len,uint8_t 
 }
 #endif /* FPGA */
 
-int bes_bt_call_func_in_app_thread(uint32_t message_id, uint32_t param0, uint32_t param1, uint32_t param2,uint32_t ptr)
-{
-    return app_bt_send_request(message_id, param0, param1, param2, ptr);
-}
-
 int bes_bt_call_func_in_bt_thread(uint32_t param0, uint32_t param1, uint32_t param2, uint32_t param3, uint32_t funcPtr)
 {
     return app_bt_call_func_in_bt_thread(param0, param1, param2, param3, funcPtr);
@@ -770,7 +754,7 @@ static void app_set_bt_host_supp_features(void)
         0};
 
     uint8_t sec_conn_host_supp[] = {
-#if BLE_AUDIO_ENABLED || (defined(CTKD_ENABLE) && defined(IS_CTKD_OVER_BR_EDR_ENABLED))
+#if defined(CTKD_ENABLE) && defined(IS_CTKD_OVER_BR_EDR_ENABLED)
         1,
 #else
         0,
@@ -872,7 +856,7 @@ static void bt_controller_state_checker(void)
 {
     bt_drv_reg_op_controller_state_checker();
 
-    TRACE(0, "controller consider host free %d acl_tx_free %d ble_tx_free %d",
+    DEBUG_INFO(0, "controller consider host free %d acl_tx_free %d ble_tx_free %d",
         bt_drv_reg_op_currentfreeaclbuf_get(),
         bt_drv_reg_op_get_controller_tx_free_buffer(),
         bt_drv_reg_op_get_controller_ble_tx_free_buffer());
@@ -905,7 +889,7 @@ static void spot_auto_poweroff_handler(const void *param);
 #define SPOT_AUTO_POWER_ON_TIME              30
 void ble_gfps_spot_auto_power_off_init(void)
 {
-    TRACE(1,"%s,", __func__);
+    DEBUG_INFO(1,"%s,", __func__);
     if (spot_auto_poweroff_timer_id == NULL)
     {
         spot_auto_poweroff_timer_id = hwtimer_alloc((HWTIMER_CALLBACK_T)spot_auto_poweroff_handler, NULL);
@@ -915,10 +899,12 @@ void ble_gfps_spot_auto_power_off_init(void)
 
 static void spot_auto_poweroff_handler(const void * param)
 {
-    TRACE(1,"%s", __func__);
+    DEBUG_INFO(1,"%s", __func__);
     app_shutdown();
 }
 #endif
+
+
 
 void bt_host_thread(void const *argument)
 {
@@ -955,49 +941,27 @@ void bt_host_thread(void const *argument)
 
 #ifdef BLE_ONLY_ENABLED
     bt_chip_common_init(true);
-#endif
-
-    gap_config_t gap_cfg = {0};
-#if defined(__GATT_OVER_BR_EDR__)
-    gap_cfg.cfg.gatt_over_br_edr = true;
-#endif
-
-#if defined(__HFP_ACS_BV17_I__) || (defined(CTKD_ENABLE) && defined(IS_CTKD_OVER_BR_EDR_ENABLED))
-    gap_cfg.cfg.ctkd_over_br_edr = true;
+#else
+    bt_stack_initilize();
 #endif
 
 #ifdef BLE_HOST_SUPPORT
-
-#if defined (BLE_ADV_RPA_ENABLED)
-    gap_cfg.address_reso_support = true;
-#endif
-
     nv_record_blerec_init();
 
-    gap_cfg.server_database_hash_support = true;
-
-    gap_init(&gap_cfg,
-             app_ble_recv_stack_global_event,
-             app_ble_get_gap_ext_callbacks());
-
     app_ble_init();
-
-#if BLE_AUDIO_ENABLED
-    gaf_prf_cfg_t gaf_cfg =
-    {
-#ifdef USB_AUDIO_APP
-        /// USB Audio enable will need more tolerence time
-        .rx_ntf_ind_timeout_s = 2,
 #else
-        .rx_ntf_ind_timeout_s = 1,
-#endif /* USB_AUDIO_APP */
+    bt_l2cap_config_t l2cap_cfg =
+    {
+#if defined(__GATT_OVER_BR_EDR__)
+        .gatt_over_br_edr = true,
+#endif
+
+#if defined(__HFP_ACS_BV17_I__) || (defined(CTKD_ENABLE) && defined(IS_CTKD_OVER_BR_EDR_ENABLED))
+        .smp_over_br_edr = true,
+#endif
     };
 
-    gaf_prf_init(&gaf_cfg);
-#endif /* BLE_AUDIO_ENABLED */
-
-#else
-    bt_l2cap_set_config(&gap_cfg.cfg);
+    l2cap_config_set(&l2cap_cfg);
 #endif /* BLE_HOST_SUPPORT */
 
 #ifndef BLE_ONLY_ENABLED
@@ -1006,17 +970,15 @@ void bt_host_thread(void const *argument)
 
     bt_adapter_manager_init();
 
+#ifdef APP_TRACE_RX_ENABLE
     app_bt_host_cmd_init();
+#endif
     /* bes stack init */
 
     bt_stack_register_ready_callback(stack_ready_callback);
 
 #if defined(NEARLINK_HOST_SUPPORT)
     near_app_init();
-#endif
-
-#ifndef BLE_ONLY_ENABLED
-    bt_stack_initilize();
 #endif
 
     bt_drv_register_send_hci_cmd_hander(btif_me_send_hci_cmd);
@@ -1030,7 +992,7 @@ void bt_host_thread(void const *argument)
     btif_hci_register_controller_state_check(bt_controller_state_checker);
 #ifdef IBRT
     btif_hci_set_start_ibrt_reserve_buff(true);
-    btif_hci_register_acl_tx_buff_tss_process(app_tws_ibrt_hci_tx_buf_tss_process);
+
 #endif
 
 #ifndef BLE_ONLY_ENABLED
@@ -1042,32 +1004,41 @@ void bt_host_thread(void const *argument)
 #endif
 
 #if defined(BT_SOURCE)
-    /* this init shall be in front of normal profile init */
-    app_bt_source_init();
+    if (bthost_info.bt_source_enable)
+    {
+        /* this init shall be in front of normal profile init */
+        app_bt_source_init();
+    }
 #endif
 
     /* normal profile init*/
 #ifdef BT_AVRCP_SUPPORT
-    btif_avrcp_init(avrcp_callback_CT);
+    if (bthost_info.avrcp_ct_enable)
+    {
+        btif_avrcp_init();
+        btif_avrcp_set_ct_callback(avrcp_callback_CT);
 #ifndef BT_A2DP_SUPPORT
-    avrcp_init();
+        avrcp_init();
 #endif
+    }
 #endif
 
 #ifdef BT_A2DP_SUPPORT
-    a2dp_init();
+    if (bthost_info.a2dp_sink_enable)
+    {
+        a2dp_init();
+    }
 #endif
 
 #ifdef BT_HFP_SUPPORT
-    app_hfp_init();
+    if (bthost_info.hfp_cli_enable)
+    {
+        app_hfp_init();
+    }
 #endif
 
 #ifdef TILE_DATAPATH
     app_tile_init();
-#endif
-
-#ifdef __AI_VOICE__
-    app_ai_init();
 #endif
 
 #ifdef GFPS_ENABLED
@@ -1090,8 +1061,12 @@ void bt_host_thread(void const *argument)
     bt_pairing_init();
 #endif
 
-#ifdef BT_HID_DEVICE
-    app_bt_hid_init();
+#if defined(BT_HID_DEVICE)
+    app_hid_device_init();
+#endif
+
+#if defined(BT_HID_HOST)
+    app_hid_host_init();
 #endif
 
 #ifdef BT_DIP_SUPPORT
@@ -1120,23 +1095,12 @@ void bt_host_thread(void const *argument)
                          app_bt_l2cap_fill_in_echo_req_data_func);
 #endif
 
-#if defined(IBRT) && !defined(FREEMAN_ENABLED_STERO)
-    app_ibrt_set_cmdhandle(TWS_CMD_IBRT, app_ibrt_cmd_table_get);
-    app_ibrt_set_cmdhandle(TWS_CMD_CUSTOMER, app_ibrt_customif_cmd_table_get);
-
-    tws_ctrl_thread_init();
-    app_ibrt_init_cmd_timer_table(TWS_CMD_IBRT);
-    app_ibrt_init_cmd_timer_table(TWS_CMD_CUSTOMER);
-#endif
-
+#ifdef APP_KEY_ENABLE
     bt_key_init();
+#endif
 
 #ifdef TEST_OVER_THE_AIR_ENANBLED
     app_tota_init();
-#endif
-
-#ifdef SDK_WITH_USER_PROGRAM
-    ux_app_protocol_manager_init();
 #endif
 
 #ifdef SPOT_ENABLED
@@ -1194,10 +1158,10 @@ void bt_host_thread(void const *argument)
         }
 #endif
 
-#if defined(IBRT) && !defined(FREEMAN_ENABLED_STERO)
-        app_ibrt_data_send_handler();
-        app_ibrt_data_receive_handler();
-#endif
+        if (g_notify_tws_txrx_handler)
+        {
+            g_notify_tws_txrx_handler();
+        }
 
 #ifndef BLE_ONLY_ENABLED
         app_check_pending_stop_sniff_op();
@@ -1211,7 +1175,7 @@ void bt_host_thread(void const *argument)
 
 #if defined(GET_PEER_RSSI_ENABLE)
         if(TICKS_TO_MS(hal_sys_timer_get()-checkerRssiTick) > GET_PEER_RSSI_CMD_INTERVAL_MS) {
-            if (app_tws_is_connected())
+            if (bts_tws_if_is_besaud_connnected())
             {
                 app_bt_ibrt_rssi_status_checker();
             }
@@ -1265,3 +1229,7 @@ void bt_host_thread_deinit()
     }
 }
 
+void app_bt_register_tws_txrx_handler(void (*cb)(void))
+{
+    g_notify_tws_txrx_handler = cb;
+}

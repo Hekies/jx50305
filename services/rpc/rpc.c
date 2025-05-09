@@ -107,7 +107,7 @@ static POSSIBLY_UNUSED uint32_t rpc_msg_receive(const void *data, unsigned int l
     struct rpc_pkt * pkt = (struct rpc_pkt *)data;
     uint32_t cmd_type = pkt->cmd_rsp;
 
-    /* TRACE(0, "%s data %p, len %d", __func__, data, len); */
+    /* RPC_TRACE(0, "%s data %p, len %d", __func__, data, len); */
     if ((cmd_type & RPC_RSP_TAG) == RPC_RSP_TAG) {
         rpc_handle_response(pkt);
     }else {
@@ -118,7 +118,7 @@ static POSSIBLY_UNUSED uint32_t rpc_msg_receive(const void *data, unsigned int l
         memcpy(&rpc_msg, pkt, sizeof(struct rpc_pkt));
         status = osMessageQueuePut(rpc_mq, &rpc_msg, 0U, 0U);
         if (status != osOK) {
-            TRACE(0, "rpc cannot put msg %d", status);
+            RPC_TRACE(0, "rpc cannot put msg %d", status);
         }
 #else
         rpc_cmd_received  = true;
@@ -140,7 +140,7 @@ static rpc_status_t rpc_wait_for_complte(struct rpc_core_context *core_ctx,
     osStatus_t ret = osSemaphoreAcquire(core_ctx->sem_id, timeout);
     if (ret != osOK) {
         if (ret == osErrorTimeout) {
-            TRACE(0, "%s timeout %d", __func__, timeout);
+            RPC_TRACE(0, "%s timeout %d", __func__, timeout);
             return RPC_TIMEOUT;
         } else {
             return RPC_NO_DEV;
@@ -148,7 +148,7 @@ static rpc_status_t rpc_wait_for_complte(struct rpc_core_context *core_ctx,
     }
 #else
     while (!rpc_rsp_received) {
-        TRACE(0, "wait for rsp");
+        RPC_TRACE(0, "wait for rsp");
     }
     rpc_rsp_received = false;
 #endif
@@ -157,7 +157,7 @@ static rpc_status_t rpc_wait_for_complte(struct rpc_core_context *core_ctx,
     recv_args = (struct rpc_pkt *)core_ctx->rx_buf;
     __COMPILER_BARRIER();
     if ((recv_args->cmd_rsp & 0x00ffffff) != 0) {
-        TRACE(0, "cmd_rsp error %x", recv_args->cmd_rsp);
+        RPC_TRACE(0, "cmd_rsp error %x", recv_args->cmd_rsp);
         return RPC_CMD_ERR;
     }
 
@@ -171,7 +171,7 @@ static rpc_status_t rpc_wait_for_complte(struct rpc_core_context *core_ctx,
         return RPC_CMD_ARG_ERR;
     }
 
-    /* TRACE(0, "receive %d", recv_args->args_len); */
+    /* RPC_TRACE(0, "receive %d", recv_args->args_len); */
     __COMPILER_BARRIER();
     if (recv_args->args_len) {
         ASSERT(out_args->args, "no memory for argument");
@@ -258,7 +258,7 @@ static int rpc_send_cmd(int core, int rpc_cmd, const char *cmd_name,
 
     rpc_cmd = (rpc_cmd & 0x0fffffff) | RPC_CMD_TAG;
     len = rpc_setup_packet(send_buf, core, rpc_cmd, cmd_name, in_args);
-    /* TRACE(0, "sending cmd %x", rpc_cmd); */
+    /* RPC_TRACE(0, "sending cmd %x", rpc_cmd); */
 
     //send cmd to core
     if (core_ctx->rpc_send)
@@ -326,7 +326,7 @@ static int rpc_send_rsp(int32_t core, uint32_t handle, int cmd_rsp,
 
     uint8_t *send_buf = core_ctx->xfer_buf;
     /* send_buf = rpc_rsp_buf; */
-    /* TRACE(0, "%s send_buf %p", __func__, send_buf); */
+    /* RPC_TRACE(0, "%s send_buf %p", __func__, send_buf); */
 
     cmd_rsp = (cmd_rsp & 0x0fffffff) | RPC_RSP_TAG;
     len = rpc_setup_packet(send_buf, core, cmd_rsp, NULL, out_args);
@@ -363,11 +363,11 @@ static int rpc_exec_cmd(struct rpc_pkt *pkt, int need_rsp)
     }
 
     if (i == ARRAY_SIZE(cmd_srv_tbl)) {
-        TRACE(0, "cannot find server cmd for %s", cmd_name);
+        RPC_TRACE(0, "cannot find server cmd for %s", cmd_name);
         if (need_rsp)
             rpc_send_rsp(core, handle, -1, NULL);
     } else {
-        /* TRACE(0, "exec cmd %s", cmd_srv_tbl[i].cmd.cmd_name); */
+        /* RPC_TRACE(0, "exec cmd %s", cmd_srv_tbl[i].cmd.cmd_name); */
         if (need_rsp)
             cmd_srv_tbl[i].handler(handle, in_args, rpc_send_rsp);
         else
@@ -387,7 +387,7 @@ static int rpc_handle_response(struct rpc_pkt *pkt)
     VERIFY_RPC_CORE(core);
 
     core_ctx = rpc_core_tb[core];
-    /* TRACE(0, "%s args %p, len %d", __func__, pkt->args, pkt->args_len); */
+    /* RPC_TRACE(0, "%s args %p, len %d", __func__, pkt->args, pkt->args_len); */
 
     //get core from data packet
     osSemaphoreRelease(core_ctx->sem_id);
@@ -415,8 +415,8 @@ static int rpc_handshake_rmt(int32_t core, struct rpc_hs_msg *msg)
     core_ctx->rx_buf = msg->xfer_buf;
     core_ctx->rx_buf_len = msg->xfer_buf_len;
 
-    TRACE(0, "rpc_xfer_buf %p, len %d", core_ctx->xfer_buf, core_ctx->xfer_buf_len);
-    TRACE(0, "rpc_rx_buf %p, len %d", core_ctx->rx_buf, core_ctx->rx_buf_len);
+    RPC_TRACE(0, "rpc_xfer_buf %p, len %d", core_ctx->xfer_buf, core_ctx->xfer_buf_len);
+    RPC_TRACE(0, "rpc_rx_buf %p, len %d", core_ctx->rx_buf, core_ctx->rx_buf_len);
 
     memset(rsp.rpc_version, 0x0, sizeof(rsp.rpc_version));
     strncpy(rsp.rpc_version, "VER_1.0", sizeof(rsp.rpc_version) - 1);
@@ -458,7 +458,7 @@ static void rpc_locol_thread(void const *arg)
         }
 
         if ((rpc_msg.cmd & RPC_CMD_TAG) == RPC_CMD_TAG) {
-            /* TRACE(0, "exec cmd"); */
+            /* RPC_TRACE(0, "exec cmd"); */
             rpc_handle_recv_msg(&rpc_msg);
             continue;
         }
@@ -484,18 +484,18 @@ static rpc_status_t rpc_init(int core)
     //init semphore, every core should has one sem
     core_ctx->sem_id = osSemaphoreNew(3, 0, NULL);
     if (!core_ctx->sem_id) {
-        TRACE(0, "cannot create semphore for rpc");
+        RPC_TRACE(0, "cannot create semphore for rpc");
         return RPC_NO_MEM;
     }
     core_ctx->lock = osMutexNew(NULL);
     if (!core_ctx->lock) {
-        TRACE(0, "cannot create mutex for rpc");
+        RPC_TRACE(0, "cannot create mutex for rpc");
         return RPC_NO_MEM;
     }
 
     rpc_mq = osMessageQueueNew (5, sizeof(struct rpc_pkt), NULL);
     if (rpc_mq == NULL) {
-        TRACE(0, "cannot create message queue for rpc");
+        RPC_TRACE(0, "cannot create message queue for rpc");
         return RPC_NO_MEM;
     }
 
@@ -554,7 +554,7 @@ static int rpc_handshake(enum RPC_CORE_T core)
                                                         &out_args, 1000);
     if (ret == RPC_OK) {
         core_ctx->connected = true;
-        TRACE(0, "handshake %s ", (char *)hs_rsp.rpc_version);
+        RPC_TRACE(0, "handshake %s ", (char *)hs_rsp.rpc_version);
     }
     return ret;
 }
@@ -574,7 +574,7 @@ int32_t rpc_open_backend_cmd(enum RPC_CORE_T core, const char *cmd)
     //
     for ( int i = 0; i < cmds_num; i++) {
         if ((strlen(cmd->cmd_name) > RPC_CMD_NAME_LEN)) {
-            TRACE(0, "rpc command wrong");
+            RPC_TRACE(0, "rpc command wrong");
             ret = RPC_CMD_ERR;
             goto out;
         }
@@ -589,7 +589,7 @@ int32_t rpc_open_backend_cmd(enum RPC_CORE_T core, const char *cmd)
         ret = rpc_send_cmd_sync(core, RPC_REGISTER_CMD, 0, &in_args,
                 NULL, osWaitForever);
         if (ret != RPC_OK) {
-            TRACE(0, "rpc command cannot register %s", cmd_param.cmd_name);
+            RPC_TRACE(0, "rpc command cannot register %s", cmd_param.cmd_name);
         }
 
         cmd++;
@@ -598,7 +598,7 @@ int32_t rpc_open_backend_cmd(enum RPC_CORE_T core, const char *cmd)
 out:
     //release the mutex
     //
-    TRACE(0, " %s %d ", __func__, ret);
+    RPC_TRACE(0, " %s %d ", __func__, ret);
     return ret;
 #endif
     return RPC_OK;
@@ -624,7 +624,7 @@ rpc_status_t rpc_exec_cmd_sync(enum RPC_CORE_T core, const char *cmd_name,
     VERIFY_RPC_CORE(core);
     core_ctx = rpc_core_tb[core];
     if (core_ctx->connected == false) {
-        TRACE(0, "rpc not connected....");
+        RPC_TRACE(0, "rpc not connected....");
         return RPC_NO_DEV;
     }
     ret = rpc_send_cmd_sync(core, RPC_EXEC_CMD, cmd_name, in_args, out_args, timeout);
@@ -653,7 +653,7 @@ rpc_status_t rpc_notify_cmd(enum RPC_CORE_T core, const char *cmd_name,
     VERIFY_RPC_CORE(core);
     core_ctx = rpc_core_tb[core];
     if (core_ctx->connected == false) {
-        TRACE(0, "rpc not connected....");
+        RPC_TRACE(0, "rpc not connected....");
         return RPC_NO_DEV;
     }
 
@@ -662,7 +662,7 @@ rpc_status_t rpc_notify_cmd(enum RPC_CORE_T core, const char *cmd_name,
 
     int rpc_cmd = (RPC_SIGNAL_CMD & 0x0fffffff) | RPC_CMD_TAG;
     len = rpc_setup_packet(send_buf, core, rpc_cmd, cmd_name, in_args);
-    TRACE(0, "signal cmd %x", rpc_cmd);
+    RPC_TRACE(0, "signal cmd %x", rpc_cmd);
 
     //send cmd to core
     if (core_ctx->rpc_send)
@@ -720,11 +720,11 @@ rpc_status_t rpc_open_frontend(enum RPC_CORE_T core)
        goto err;
     }
 
-    TRACE(0, "%s open", __func__);
+    RPC_TRACE(0, "%s open", __func__);
     return RPC_OK;
 
 err:
-    TRACE(0, "%s ret error %d", __func__, ret);
+    RPC_TRACE(0, "%s ret error %d", __func__, ret);
     return ret;
 }
 
@@ -767,7 +767,7 @@ rpc_status_t rpc_register_backend_cmd(enum RPC_CORE_T core,
 
     uint32_t flags = rpc_lock(core_ctx);
     if ((cmds_num + cmd_idx) >= ARRAY_SIZE(cmd_srv_tbl)) {
-        TRACE(0, "too much cmds");
+        RPC_TRACE(0, "too much cmds");
         ret = RPC_CMD_ERR;
         goto out;
     }
@@ -775,12 +775,12 @@ rpc_status_t rpc_register_backend_cmd(enum RPC_CORE_T core,
     for (i = 0; i < cmds_num; i++) {
         if(cmd->cmd_name != NULL) {
             if (strlen(cmd->cmd_name) > (RPC_CMD_NAME_LEN - 1)) {
-                TRACE(0, "cmd %s too long", cmd->cmd_name);
+                RPC_TRACE(0, "cmd %s too long", cmd->cmd_name);
                 ret = RPC_CMD_ERR;
                 goto out;
             }
 
-            TRACE(0, "register backend cmd %s ", cmd->cmd_name);
+            RPC_TRACE(0, "register backend cmd %s ", cmd->cmd_name);
             strncpy(cmd_srv_tbl[cmd_idx].cmd.cmd_name, cmd->cmd_name,
                                         RPC_CMD_NAME_LEN - 1);
 
@@ -830,16 +830,16 @@ rpc_status_t rpc_open_backend(enum RPC_CORE_T core)
     core_ctx = rpc_core_tb[core];
     int cnt = 60;
     while ((core_ctx->connected == false) && (cnt-- > 0)) {
-        TRACE(0, "%s polling ", __func__);
+        RPC_TRACE(0, "%s polling ", __func__);
         osDelay(500);
     }
 
     if (cnt <= 0) {
-        TRACE(0, "%s timeout", __func__);
+        RPC_TRACE(0, "%s timeout", __func__);
         return RPC_NO_DEV;
     }
 #endif
-    TRACE(0, "%s ok", __func__);
+    RPC_TRACE(0, "%s ok", __func__);
     return RPC_OK;
 }
 
@@ -857,7 +857,7 @@ void rpc_start_loop(enum RPC_CORE_T core)
         //TODO:
         /* if (!rpc_cmd_received) { */
         if (rpc_cmd_received != true && rpc_rsp_received != true) {
-            /* TRACE(0, "wait for cmd"); */
+            /* RPC_TRACE(0, "wait for cmd"); */
             __WFI();
             continue;
         }
@@ -865,7 +865,7 @@ void rpc_start_loop(enum RPC_CORE_T core)
 
         //get signal
         recv_args = (struct rpc_pkt *)rpc_buffer;
-        /* TRACE(0, "get cmd %s cmd %x", recv_args->cmd_name, recv_args->cmd); */
+        /* RPC_TRACE(0, "get cmd %s cmd %x", recv_args->cmd_name, recv_args->cmd); */
         __COMPILER_BARRIER();
         rpc_handle_recv_msg(recv_args);
 

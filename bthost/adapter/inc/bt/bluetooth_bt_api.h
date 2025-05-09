@@ -20,6 +20,7 @@
 
 /****************************** header include ********************************/
 #include "tgt_hardware.h"
+#include "bluetooth_bt_info.h"
 #include "bt_common_define.h"
 #include "source_common_define.h"
 #include "adapter_service.h"
@@ -33,7 +34,6 @@
 #include "bes_hid_api.h"
 #include "hci_api.h"
 #include "spp_api.h"
-#include "app_bt_hid.h"
 #include "app_map.h"
 #include "besbt.h"
 #include "gap_service.h"
@@ -41,6 +41,14 @@
 
 #if defined(__GATT_OVER_BR_EDR__)
 #include "app_btgatt.h"
+#endif
+
+#if defined(BT_HID_HOST)
+#include "app_hid_host.h"
+#endif
+
+#if defined(BT_HID_DEVICE)
+#include "app_hid_device.h"
 #endif
 
 #ifdef __cplusplus
@@ -62,7 +70,7 @@ extern "C" {
  * @return: error code, see@bt_status_t
  ***************************************************************************
  */
-bt_status_t bt_host_init(void (*init_done_cb)());
+int bt_host_init(void (*init_done_cb)(void));
 
 /**
  ***************************************************************************
@@ -72,10 +80,51 @@ bt_status_t bt_host_init(void (*init_done_cb)());
  * @return: error code, see@bt_status_t
  ***************************************************************************
  */
-bt_status_t bt_host_deinit();
+int bt_host_deinit(void);
+
+/**
+ ***************************************************************************
+ * @brief Bluetooth host get config
+ * @param[in]  : none
+ * @param[out] : none
+ * @return: Bluetooth host config, see@bthost_cfg_t
+ ***************************************************************************
+ */
+bthost_cfg_t* bt_host_get_cfg(void);
+
+/**
+ ***************************************************************************
+ * @brief Print bluetooth device address in a simplified format: bc:...:5a:b4
+ * @param[in]  : bdaddr_array
+ * @param[out] : none
+ * @return: none
+ ***************************************************************************
+ */
+void bt_print_bdaddr(const uint8_t *bdaddr_array);
+
+/**
+ ***************************************************************************
+ * @brief Print out the full six bytes of the Bluetooth address
+ * @param[in]  : bdaddr_array
+ * @param[out] : none
+ * @return: none
+ ***************************************************************************
+ */
+void bt_print_bdaddr_full(const uint8_t *bdaddr_array);
+
+/**
+ ***************************************************************************
+ * @brief Whether it is an all-zero address
+ * @param[in]  : bdaddr_array
+ * @param[out] : none
+ * @return: bool
+ ***************************************************************************
+ */
+bool bt_is_allzero_bdaddr(const uint8_t *bdaddr_array);
 
 #ifdef __cplusplus
 }
 #endif
+
 #endif /* __BLUETOOTH_BT_API_H__ */
 

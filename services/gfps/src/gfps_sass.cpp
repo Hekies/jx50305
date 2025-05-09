@@ -37,9 +37,10 @@
 #include "app_tws_ibrt.h"
 #include "app_ibrt_internal.h"
 #include "app_tws_ibrt_cmd_handler.h"
-#include "app_tws_ctrl_thread.h"
+#include "bts_core_if.h"
 #include "earbud_profiles_api.h"
 #include "earbud_ux_api.h"
+#include "bts_tws_if.h"
 #endif
 #include "bluetooth.h"
 #include "app_media_player.h"
@@ -58,6 +59,7 @@
 #include "gfps.h"
 #ifdef BT_SERVICE_ENABLE
 #include "app_ui_devices_mgr.h"
+#include "bts_ibrt_if.h"
 #endif
 
 #if BLE_AUDIO_ENABLED
@@ -74,6 +76,7 @@
 
 SassConnInfo sassInfo;
 SassStateInfo sassAdv;
+GFPS_STREAMING_STATE_T slaveStreamingstate[SASS_MAX_DEVICE_NUM];
 
 #ifdef __cplusplus
 extern "C" {
@@ -133,6 +136,12 @@ void gfps_sass_init(void)
     SET_SASS_STATE(sassAdv.state, HEAD_ON, 1);
     SET_SASS_STATE(sassAdv.state, CONN_AVAILABLE, 1);
 
+    for(int i = 0; i < SASS_MAX_DEVICE_NUM; i++)
+    {
+        memset(&slaveStreamingstate[i].devAddr, 0, sizeof(bt_bdaddr_t));
+        slaveStreamingstate[i].state = AOB_MGR_STREAM_STATE_IDLE;
+    }
+
 #ifndef BT_SERVICE_ENABLE
     app_ui_register_ext_conn_policy_callback(&sass_ibrt_callback);
 #endif
@@ -143,7 +152,7 @@ void gfps_sass_init(void)
     app_ble_audio_switch_cis_cmp_register(gfps_sass_cis_switched_callback);
 #endif
 
-    TRACE(1, "%s", __func__);
+    GFPS_TRACE(1, "%s", __func__);
 }
 
 #if defined(IBRT) && !defined(FREEMAN_ENABLED_STERO)
@@ -177,7 +186,7 @@ void gfps_sass_set_sync_info(uint8_t *buf, uint16_t len)
                 if (!memcmp((void *)temp[j].btAddr.address, \
                     (void *)info->connInfo[i].btAddr.address, sizeof(bt_bdaddr_t)))
                 {
-                    TRACE(3, "%s master id:%d, slave id:%d", __func__, sassInfo.connInfo[j].connId, temp[j].connId);
+                    GFPS_TRACE(3, "%s master id:%d, slave id:%d", __func__, sassInfo.connInfo[j].connId, temp[j].connId);
                     sassInfo.connInfo[j].connId = temp[j].connId;
                     sassInfo.connInfo[j].secondId = temp[j].secondId;
                     break;
@@ -199,13 +208,13 @@ void gfps_sass_sync_info(void)
     gfps_sass_get_sync_info((uint8_t *)&info, &len);
     tws_ctrl_send_cmd(APP_TWS_CMD_SEND_SASS_INFO, (uint8_t *)&info, len);
 
-    TRACE(2, "%s len:%d", __func__, len);
+    GFPS_TRACE(2, "%s len:%d", __func__, len);
 }
 
 void gfps_sass_role_switch_prepare(void)
 {
     ibrt_ctrl_t *p_ibrt_ctrl = app_tws_ibrt_get_bt_ctrl_ctx();
-    if (TWS_UI_SLAVE != app_ibrt_if_get_ui_role()&& p_ibrt_ctrl->init_done)
+    if (TWS_UI_SLAVE != bts_core_get_ui_role()&& p_ibrt_ctrl->init_done)
     {
         gfps_sass_sync_info();
     }
@@ -225,8 +234,8 @@ uint8_t *gfps_sass_gen_session_nonce(uint8_t id)
                 sassInfo.connInfo[i].session[n] = (uint8_t)rand();
             }
             snPtr = sassInfo.connInfo[i].session;
-            TRACE(1, "sass dev %d session nounce is:", id);
-            DUMP8("%02x ", sassInfo.connInfo[i].session, 8);
+            GFPS_TRACE(1, "sass dev %d session nounce is:", id);
+            GFPS_DUMP8("%02x ", sassInfo.connInfo[i].session, 8);
             break;
         }
     }
@@ -244,8 +253,8 @@ bool gfps_sass_get_session_nonce(uint8_t id, uint8_t *session)
             memcmp(sassInfo.connInfo[i].session, zero, SESSION_NOUNCE_NUM))
         {
             memcpy(session, sassInfo.connInfo[i].session, SESSION_NOUNCE_NUM);
-            TRACE(0, "%s session nounce is:", __func__);
-            DUMP8("%2x ", session, SESSION_NOUNCE_NUM);
+            GFPS_TRACE(0, "%s session nounce is:", __func__);
+            GFPS_DUMP8("%2x ", session, SESSION_NOUNCE_NUM);
             ret = true;
             break;
         }
@@ -419,7 +428,7 @@ bool gfps_sass_is_there_sass_dev()
         }
     }
 
-    TRACE(1, "there is a sass dev ? %d", ret);
+    GFPS_TRACE(1, "there is a sass dev ? %d", ret);
     return ret;
 }
 
@@ -444,7 +453,7 @@ bool gfps_sass_is_there_in_use_dev(void)
         }
     }
 
-    TRACE(1, "there is a in use key ? %d", ret);
+    GFPS_TRACE(1, "there is a in use key ? %d", ret);
     return ret;
 }
 
@@ -482,8 +491,8 @@ void gfps_sass_get_adv_data(uint8_t *buf, uint8_t *len)
 {
     *len =  (sassAdv.lenType >> 4) + 1;
     memcpy(buf, (uint8_t *)&sassAdv, *len);
-    TRACE(1, "sass adv data, len:%d", *len);
-    DUMP8("%02x ", buf, *len);
+    GFPS_TRACE(1, "sass adv data, len:%d", *len);
+    GFPS_DUMP8("%02x ", buf, *len);
 }
 
 #ifdef SASS_SECURE_ENHACEMENT
@@ -499,8 +508,8 @@ void gfps_sass_encrypt_connection_state(uint8_t *iv,  uint8_t *inUseKey,
     inUseKey[0] = NONE_IN_USET_ACCOUNT_KEY_HEADER;
     // HKDF(accountkey, NULL, UTF8("SASS-RRD-KEY"), 16);
     gfps_hdkf(NULL, 0, inUseKey, 16, (uint8_t *)str, 12, hkdfKey, 16);
-    //TRACE(0, "gfps_hdkf is:");
-    //DUMP8("%2x ", hkdfKey, 16);
+    //GFPS_TRACE(0, "gfps_hdkf is:");
+    //GFPS_DUMP8("%2x ", hkdfKey, 16);
 
     if (isUseAdv || !inputData)
     {
@@ -547,8 +556,8 @@ void gfps_sass_encrypt_adv_data(uint8_t *FArray, uint8_t sizeOfFilter, uint8_t *
 
     memcpy(iv, FArray, sizeOfFilter);
     AES128_CTR_encrypt_buffer(sassBuf, sassLen, inUseKey, iv, outBuf + 1);
-    TRACE(0, "encrypt connection state is:");
-    DUMP8("%2x ", outBuf + 1, sassLen);
+    GFPS_TRACE(0, "encrypt connection state is:");
+    GFPS_DUMP8("%2x ", outBuf + 1, sassLen);
     outBuf[0] = (sassLen << 4) + APP_GFPS_RANDOM_RESOLVABLE_DATA_TYPE;
     memcpy(outputData + tempLen, outBuf, sassLen + 1);
     tempLen += (sassLen + 1);
@@ -601,7 +610,7 @@ void gfps_sass_set_sass_mode(uint8_t device_id, uint16_t sassVer, bool state)
         } else {
             sInfo->isSass = true;
         }
-        TRACE(2, "sass ver:0x%4x, state:%d", sassVer, state);
+        GFPS_TRACE(2, "sass ver:0x%4x, state:%d", sassVer, state);
         if (!state)
         {
             nv_record_fp_get_key_by_addr(sInfo->btAddr.address, sKey);
@@ -666,7 +675,7 @@ void gfps_sass_set_multi_status(const bt_bdaddr_t *addr, bool isMulti)
     SASS_CONN_AVAIL_E availstate;
     uint8_t num = app_ibrt_if_get_connected_mobile_count();
     uint8_t total = isMulti ? SASS_MAX_DEVICE_NUM : 1;
-    TRACE(3, "%s num:%d, total:%d", __func__, num, total);
+    GFPS_TRACE(3, "%s num:%d, total:%d", __func__, num, total);
     sassInfo.isMulti = isMulti;
     if (addr)
     {
@@ -705,7 +714,7 @@ void gfps_sass_switch_max_link(uint8_t device_id, uint8_t type)  //need to chang
     if(IS_BT_DEVICE(device_id))
     {
         bt_bdaddr_t *mobile_addr = &(app_bt_get_device(GET_BT_ID(device_id))->remote);
-        TRACE(3,"%s, type:%d, id:%d", __func__, type, GET_BT_ID(device_id));
+        GFPS_TRACE(3,"%s, type:%d, id:%d", __func__, type, GET_BT_ID(device_id));
         if ((type == SASS_LINK_SWITCH_TO_SINGLE_POINT) && (app_ibrt_if_get_connected_mobile_count()> 1))
         {
             struct BT_DEVICE_T *revDevice = NULL;
@@ -740,7 +749,7 @@ void gfps_sass_switch_max_link(uint8_t device_id, uint8_t type)  //need to chang
     {
         //BLE_AUDIO_SINK_DEVICE_T *device = app_ble_audio_get_device(device_id);
   /*      bt_bdaddr_t *mobile_addr = &(app_ble_audio_get_device(device_id)->address.addr);
-        TRACE(3,"%s, type:%d, id:%d", __func__, type, device_id);
+        GFPS_TRACE(3,"%s, type:%d, id:%d", __func__, type, device_id);
         if ((type == SASS_LINK_SWITCH_TO_SINGLE_POINT) && (app_ibrt_if_get_connected_mobile_count() + ble_audio_get_mobile_connected_dev_lids() > 1))
         {
             struct BT_DEVICE_T *revDevice = NULL;
@@ -825,7 +834,7 @@ void gfps_sass_set_switch_pref(uint8_t pref)
 
 uint8_t gfps_sass_get_switch_pref(void)
 {
-    TRACE(1, "get reconnect dev %d", sassInfo.preference);
+    GFPS_TRACE(1, "get reconnect dev %d", sassInfo.preference);
 
     return sassInfo.preference;
 }
@@ -843,7 +852,7 @@ void gfps_sass_update_active_info(SassBtInfo *sInfo)
 {
     if (!sInfo)
     {
-        TRACE(1, "%s sass error:: there is no device info!!!", __func__);
+        GFPS_TRACE(1, "%s sass error:: there is no device info!!!", __func__);
     }
     uint8_t oldActive = gfps_sass_get_active_dev();
     uint8_t newActive = sInfo->connId;
@@ -905,7 +914,7 @@ void gfps_sass_set_reconnecting_dev(bt_bdaddr_t *addr, uint8_t evt)
 {
     memcpy(sassInfo.reconnInfo.reconnAddr.address, addr->address, sizeof(bt_bdaddr_t));
     sassInfo.reconnInfo.evt = evt;
-    TRACE(0, "set reconnect dev");
+    GFPS_TRACE(0, "set reconnect dev");
 }
 
 bool gfps_sass_is_reconnect_dev(bt_bdaddr_t *addr)
@@ -916,7 +925,7 @@ bool gfps_sass_is_reconnect_dev(bt_bdaddr_t *addr)
     {
         ret = true;
     }
-    TRACE(1, "sass is reconnect dev ? %d", ret);
+    GFPS_TRACE(1, "sass is reconnect dev ? %d", ret);
     return ret;
 }
 
@@ -925,8 +934,8 @@ void gfps_sass_set_disconnecting_dev(bt_bdaddr_t *addr)
     if (addr)
     {
         memcpy(sassInfo.disconectingAddr.address, addr->address, sizeof(bt_bdaddr_t));
-        TRACE(0, "disconnecting_dev is:");
-        DUMP8("%2x ", addr->address, sizeof(bt_bdaddr_t));
+        GFPS_TRACE(0, "disconnecting_dev is:");
+        GFPS_DUMP8("%2x ", addr->address, sizeof(bt_bdaddr_t));
     }
 }
 
@@ -938,7 +947,7 @@ bool gfps_sass_is_disconnect_dev(bt_bdaddr_t *addr)
     {
         ret = true;
     }
-    TRACE(1, "sass is disconnect dev ? %d", ret);
+    GFPS_TRACE(1, "sass is disconnect dev ? %d", ret);
     return ret;
 }
 
@@ -992,7 +1001,7 @@ bool gfps_sass_is_profile_connected(bt_bdaddr_t *addr)
         }
     }
 
-    TRACE(1, "sass is profile connected ? %d", ret);
+    GFPS_TRACE(1, "sass is profile connected ? %d", ret);
     return ret;
 }
 
@@ -1060,7 +1069,7 @@ SASS_CONN_STATE_E gfps_sass_get_state(SassBtInfo *sInfo, SASS_CONN_STATE_E entry
         if ((entry == SASS_STATE_NO_CONNECTION) && (sassInfo.activeId == devId))
         {
             gfps_sass_update_active_info(otherInfo);
-            TRACE(2, "change activeId to:%d as devId:%d disconnect", sassInfo.activeId, devId);
+            GFPS_TRACE(2, "change activeId to:%d as devId:%d disconnect", sassInfo.activeId, devId);
         }
 
         if (sassInfo.activeId == otherInfo->connId) {
@@ -1082,20 +1091,20 @@ SASS_CONN_STATE_E gfps_sass_get_state(SassBtInfo *sInfo, SASS_CONN_STATE_E entry
                     (SET_BT_ID(app_bt_audio_get_curr_playing_sco()) == otherInfo->connId)))
                 {
                     gfps_sass_update_active_info(otherInfo);
-                    TRACE(2, "change activeId to:%d as devId:%d disconnect", sassInfo.activeId, devId);
+                    GFPS_TRACE(2, "change activeId to:%d as devId:%d disconnect", sassInfo.activeId, devId);
                 }
             }
 #if BLE_AUDIO_ENABLED
             else
             {
-                TRACE(1,"other info->state is %d", otherInfo->state);
+                GFPS_TRACE(1,"other info->state is %d", otherInfo->state);
                 if ((otherInfo->state == SASS_STATE_LE_AUD_MEDIA_WITHOUT_CTRL ||
                      otherInfo->state == SASS_STATE_LE_AUD_MEDIA_CTRL ||
                      otherInfo->state == SASS_STATE_LE_AUD_CALL) &&
                      gfps_sass_is_dev_streaming(otherInfo->connId))
                  {
                      gfps_sass_update_active_info(otherInfo);
-                     TRACE(2, "change activeId to:%d as devId:%d disconnect", sassInfo.activeId, devId);
+                     GFPS_TRACE(2, "change activeId to:%d as devId:%d disconnect", sassInfo.activeId, devId);
                  }
             }
 #endif
@@ -1108,7 +1117,7 @@ SASS_CONN_STATE_E gfps_sass_get_state(SassBtInfo *sInfo, SASS_CONN_STATE_E entry
             state = SASS_STATE_NO_DATA;
         }
     }
-    TRACE(4, "activeId:%d, devId:%d, entry:%d lastAct:%d", sassInfo.activeId, devId, entry, sassInfo.lastActId);
+    GFPS_TRACE(4, "activeId:%d, devId:%d, entry:%d lastAct:%d", sassInfo.activeId, devId, entry, sassInfo.lastActId);
 
     return state;
 }
@@ -1162,7 +1171,7 @@ SASS_CONN_STATE_E gfps_sass_set_seeker_state(SassBtInfo *info)
     
      connState = info->state;
      
-     TRACE(3, "info->state:%d 0x%0x %d", info->state, info->audState, connState);
+     GFPS_TRACE(3, "info->state:%d 0x%0x %d", info->state, info->audState, connState);
      return connState;
 }
 
@@ -1191,10 +1200,10 @@ void gfps_sass_clear_pending_proc(void)
 
 void gfps_sass_send_pause(SassBtInfo *sInfo)
 {
-    TRACE(3, "%s %p waitPausedone:%d", __func__, sInfo, sInfo ? sInfo->waitPauseDone : 0);
-    if (!sInfo || (TWS_UI_SLAVE == app_ibrt_if_get_ui_role()))
+    GFPS_TRACE(3, "%s %p waitPausedone:%d", __func__, sInfo, sInfo ? sInfo->waitPauseDone : 0);
+    if (!sInfo || (TWS_UI_SLAVE == bts_core_get_ui_role()))
     {
-        TRACE(2, "%s slave cannot exe sass switch", __func__);
+        GFPS_TRACE(2, "%s slave cannot exe sass switch", __func__);
         return;
     }
 
@@ -1218,11 +1227,11 @@ bool gfps_sass_is_profile_exchanged(SassBtInfo *sInfo)
 {
     bool ret = true;
 #if defined(IBRT) && !defined(FREEMAN_ENABLED_STERO)
-    if (app_tws_ibrt_tws_link_connected())
+    if (bts_tws_if_is_tws_link_connected())
     {
         if (IS_BT_DEVICE(sInfo->connId))
         {
-            ret = app_ibrt_conn_is_profile_exchanged(&(sInfo->btAddr));
+            ret = bts_ibrt_if_is_profile_exchanged(&(sInfo->btAddr));
         }
 #if BLE_AUDIO_ENABLED
         else
@@ -1346,19 +1355,19 @@ void gfps_sass_switch_media(uint8_t awayId, uint8_t destId, bool update)
 
     if (!destInfo)
     {
-        TRACE(2, "%s sass error:: invalid dest device id:%d", __func__, destId);
+        GFPS_TRACE(2, "%s sass error:: invalid dest device id:%d", __func__, destId);
         return;
     }
 
-    if (TWS_UI_SLAVE == app_ibrt_if_get_ui_role())
+    if (TWS_UI_SLAVE == bts_core_get_ui_role())
     {
-        TRACE(1, "%s sass error:: slave cannot exe sass switch", __func__);
+        GFPS_TRACE(1, "%s sass error:: slave cannot exe sass switch", __func__);
         return;
     }
 
     if(IS_BT_DEVICE(destId))
     {
-        TRACE(0,"to switch a2dp");
+        GFPS_TRACE(0,"to switch a2dp");
         if(IS_BT_DEVICE(awayId))
         {
             //a2dp to a2dp
@@ -1375,7 +1384,7 @@ void gfps_sass_switch_media(uint8_t awayId, uint8_t destId, bool update)
 #if BLE_AUDIO_ENABLED
     else
     {
-        TRACE(0,"to switch lea media");
+        GFPS_TRACE(0,"to switch lea media");
         if(IS_BT_DEVICE(awayId))
         {
             //a2dp to lea
@@ -1400,12 +1409,39 @@ void gfps_sass_switch_media(uint8_t awayId, uint8_t destId, bool update)
     }
 }
 
+void gfps_sass_set_slave_streaming_state(bt_bdaddr_t *addr, uint8_t state)
+{
+    for(int i = 0; i < SASS_MAX_DEVICE_NUM; i++)
+    {
+        uint8_t ptr[6] = {0};
+        if(!memcmp(&slaveStreamingstate[i].devAddr, ptr, sizeof(bt_bdaddr_t)))
+        {
+            memcpy(&slaveStreamingstate[i].devAddr, addr, sizeof(bt_bdaddr_t));
+            slaveStreamingstate[i].state = state;
+            break;
+        }
+    }
+}
+uint8_t gfps_sass_get_slave_streaming_state(bt_bdaddr_t *addr)
+{
+    uint8_t slaveStreamstate = AOB_MGR_STREAM_STATE_IDLE;
+    for(int i = 0; i < SASS_MAX_DEVICE_NUM; i++)
+    {
+        if(!memcmp(addr, &slaveStreamingstate[i].devAddr, sizeof(bt_bdaddr_t)))
+        {
+            slaveStreamstate = slaveStreamingstate[i].state;
+            break;
+        }
+    }
+    return slaveStreamstate;
+}
+
 void gfps_sass_exe_pending_switch_media(uint8_t devId)
 {
     SassPendingProc pending;
-    if (TWS_UI_SLAVE == app_ibrt_if_get_ui_role())
+    if (TWS_UI_SLAVE == bts_core_get_ui_role())
     {
-        TRACE(2, "%s slave cannot exe sass switch", __func__);
+        GFPS_TRACE(2, "%s slave cannot exe sass switch", __func__);
         return;
     }
 
@@ -1458,7 +1494,7 @@ void gfps_sass_set_peer_streaming_state(bt_bdaddr_t *addr, uint8_t state)
     SassBtInfo * sInfo = gfps_sass_get_connected_dev_by_addr(addr);
     if (sInfo)
     {
-        TRACE(0,"%s, d(%d) slave state is %d", __func__, sInfo->connId, state);
+        GFPS_TRACE(0,"%s, d(%d) slave state is %d", __func__, sInfo->connId, state);
         if (state == AOB_MGR_STREAM_STATE_STREAMING)
         {
             gfps_sass_set_profile_exchanged(sInfo->connId, true);
@@ -1470,8 +1506,10 @@ void gfps_sass_set_peer_streaming_state(bt_bdaddr_t *addr, uint8_t state)
     }
     else
     {
-        TRACE(0,"%s, cannot get device by addr", __func__);
-        DUMP8("%02x", addr->address, 6);
+        //if slave streaming, but master lea connect do not report to sass
+        gfps_sass_set_slave_streaming_state(addr, state);
+        GFPS_TRACE(0,"%s, cannot get device by addr", __func__);
+        GFPS_DUMP8("%02x", addr->address, 6);
     }
 #endif
 }
@@ -1498,7 +1536,7 @@ void gfps_sass_switched_callback(uint8_t selectedId)
 #if BLE_AUDIO_ENABLED
 void gfps_sass_a2dp_cis_switched_callback(uint8_t selectedId)
 {
-    TRACE(2,"%s,id is %d ", __func__, selectedId);
+    GFPS_TRACE(2,"%s,id is %d ", __func__, selectedId);
     SassBtInfo *otherInfo = gfps_sass_get_other_connected_dev(selectedId);
     SassBtInfo *sInfo = gfps_sass_get_connected_dev(selectedId);
 
@@ -1562,7 +1600,7 @@ void gfps_sass_a2dp_cis_switched_callback(uint8_t selectedId)
 
 void gfps_sass_cis_switched_callback(uint8_t selectedId)
 {
-    TRACE(2,"%s,id is %d ", __func__, selectedId);
+    GFPS_TRACE(2,"%s,id is %d ", __func__, selectedId);
     SassBtInfo *otherInfo = gfps_sass_get_other_connected_dev(selectedId);
     SassBtInfo *sInfo = gfps_sass_get_connected_dev(selectedId);
     if (otherInfo && (otherInfo->connId != SASS_INVALID_DEV_ID))
@@ -1589,7 +1627,7 @@ SASS_CONN_STATE_E gfps_sass_get_conn_state(void)
 
 void gfps_sass_set_conn_state(SASS_CONN_STATE_E state)
 {
-    TRACE(1, "set sass conn state:0x%0x", state);
+    GFPS_TRACE(1, "set sass conn state:0x%0x", state);
 
     sassInfo.connState = state;
 }
@@ -1652,8 +1690,8 @@ void gfps_sass_set_inuse_acckey_by_dev(uint8_t device_id, uint8_t *accKey)
         memcpy(sInfo->accKey, accKey, FP_ACCOUNT_KEY_SIZE);
         sInfo->updated = true;
     }
-    TRACE(1, "sass dev %d inuse acckey is:", device_id);
-    DUMP8("0x%2x ", accKey, FP_ACCOUNT_KEY_SIZE);
+    GFPS_TRACE(1, "sass dev %d inuse acckey is:", device_id);
+    GFPS_DUMP8("0x%2x ", accKey, FP_ACCOUNT_KEY_SIZE);
 }
 
 bool gfps_sass_get_inuse_acckey(uint8_t *accKey)
@@ -1687,8 +1725,8 @@ bool gfps_sass_get_inuse_acckey(uint8_t *accKey)
     if (ret)
     {
         memcpy(accKey, kPointer, FP_ACCOUNT_KEY_SIZE);
-        TRACE(0, "get inuse acckey is:");
-        DUMP8("%2x ", kPointer, FP_ACCOUNT_KEY_SIZE);
+        GFPS_TRACE(0, "get inuse acckey is:");
+        GFPS_DUMP8("%2x ", kPointer, FP_ACCOUNT_KEY_SIZE);
     }
 
     return ret;
@@ -1703,8 +1741,8 @@ bool gfps_sass_get_inuse_acckey_by_id(uint8_t device_id, uint8_t *accKey)
         memcpy(accKey, sInfo->accKey, FP_ACCOUNT_KEY_SIZE);
         ret = true;
     }
-    TRACE(1, "get sass dev %d inuse acckey is:", device_id);
-    DUMP8("%2x ", accKey, FP_ACCOUNT_KEY_SIZE);
+    GFPS_TRACE(1, "get sass dev %d inuse acckey is:", device_id);
+    GFPS_DUMP8("%2x ", accKey, FP_ACCOUNT_KEY_SIZE);
     return ret;
 }
 
@@ -1768,7 +1806,7 @@ SASS_DEV_TYPE_E gfps_sass_get_dev_type_by_cod(uint8_t *cod)
 {
     SASS_DEV_TYPE_E type;
     uint32_t devCod = cod[0] + (cod[1] << 8) + (cod[2] << 16);
-    TRACE(4, "%s type: 0x%02x%02x%02x", __func__, cod[0], cod[1], cod[2]);
+    GFPS_TRACE(4, "%s type: 0x%02x%02x%02x", __func__, cod[0], cod[1], cod[2]);
 
     if ((devCod & COD_TYPE_PHONE) == COD_TYPE_PHONE)
     {
@@ -1799,7 +1837,7 @@ void gfps_sass_check_if_need_reconnect(uint8_t devId)
     uint8_t invalidAddr[6] = {0};
     bt_bdaddr_t *reconnAddr = &(sassInfo.reconnInfo.reconnAddr);
 #if defined(IBRT) && !defined(FREEMAN_ENABLED_STERO)
-    if (TWS_UI_SLAVE != app_ibrt_if_get_ui_role())
+    if (TWS_UI_SLAVE != bts_core_get_ui_role())
 #endif
     {
         if(IS_BT_DEVICE(devId))
@@ -1807,8 +1845,8 @@ void gfps_sass_check_if_need_reconnect(uint8_t devId)
             if (memcmp(reconnAddr->address, invalidAddr, sizeof(bt_bdaddr_t)) && \
                 !app_bt_is_acl_connected_byaddr(reconnAddr))
             {
-                TRACE(1, "%s try to reconnect dev", __func__);
-                DUMP8("%02x ", reconnAddr->address, 6);
+                GFPS_TRACE(1, "%s try to reconnect dev", __func__);
+                GFPS_DUMP8("%02x ", reconnAddr->address, 6);
                 app_ibrt_if_choice_mobile_connect((bt_bdaddr_t *)&(sassInfo.reconnInfo.reconnAddr), SASS_CONNECT_COUNT);
             }
         }
@@ -1903,7 +1941,7 @@ void gfps_sass_send_session_nonce(uint8_t devId)
 
 void gfps_sass_get_capability(uint8_t devId)
 {
-    TRACE(1,"%s",__func__);
+    GFPS_TRACE(1,"%s",__func__);
     FP_MESSAGE_STREAM_T req =
         {FP_MSG_GROUP_SASS,
          FP_MSG_SASS_GET_CAPBILITY,
@@ -1914,7 +1952,7 @@ void gfps_sass_get_capability(uint8_t devId)
 
 void gfps_sass_ntf_capability(uint8_t devId)
 {
-    TRACE(2,"%s %d",__func__, devId);
+    GFPS_TRACE(2,"%s %d",__func__, devId);
     uint32_t dataLen = 0;
     FP_MESSAGE_STREAM_T req =
         {FP_MSG_GROUP_SASS,
@@ -1942,7 +1980,7 @@ void gfps_sass_set_capability(uint8_t devId,uint8_t *data)
     else
     {
 #if defined(IBRT) && !defined(FREEMAN_ENABLED_STERO)
-        if (TWS_UI_MASTER == app_ibrt_if_get_ui_role())
+        if (TWS_UI_MASTER == bts_core_get_ui_role())
         {
             gfps_sass_sync_info();
         }
@@ -1959,7 +1997,7 @@ void gfps_sass_set_multipoint_hdl(uint8_t devId, uint8_t *data)
         gfps_sass_switch_max_link(devId, SASS_LINK_SWITCH_TO_SINGLE_POINT);
     }
 
-    TRACE(2,"%s swtich:%d",__func__, enable);
+    GFPS_TRACE(2,"%s swtich:%d",__func__, enable);
 }
 
 void gfps_sass_set_switch_pref_hdl(uint8_t devId, uint8_t *data)
@@ -1970,7 +2008,7 @@ void gfps_sass_set_switch_pref_hdl(uint8_t devId, uint8_t *data)
 
 void gfps_sass_ntf_switch_pref(uint8_t devId)
 {
-    TRACE(1,"%s",__func__);
+    GFPS_TRACE(1,"%s",__func__);
     uint16_t dataLen = 2;
     FP_MESSAGE_STREAM_T req =
         {FP_MSG_GROUP_SASS,
@@ -2036,7 +2074,7 @@ bool gfps_sass_ntf_conn_status(uint8_t devId, bool isUseAdv, uint8_t *state)
     if (!gfps_sass_get_session_nonce(devId, iv))
     {
         ret = false;
-        TRACE(0, "sass error:cannot get session nonce!!!");
+        GFPS_TRACE(0, "sass error:cannot get session nonce!!!");
         goto NTF_EXIT;
     }
 
@@ -2053,7 +2091,7 @@ bool gfps_sass_ntf_conn_status(uint8_t devId, bool isUseAdv, uint8_t *state)
         else if (!valid && !devKeyVaild)
         {
             ret = false; 
-            TRACE(0, "sass error:cannot get dev inuse account key!!!");
+            GFPS_TRACE(0, "sass error:cannot get dev inuse account key!!!");
             goto NTF_EXIT;
         }
         else{
@@ -2064,17 +2102,17 @@ bool gfps_sass_ntf_conn_status(uint8_t devId, bool isUseAdv, uint8_t *state)
         if (!devKeyVaild)
         {
             ret = false; 
-            TRACE(0, "sass error:cannot get dev inuse account key!!!");
+            GFPS_TRACE(0, "sass error:cannot get dev inuse account key!!!");
             goto NTF_EXIT;
         }
         memcpy(account, devKey, FP_ACCOUNT_KEY_SIZE);
-        DUMP8("%2x ", state, 4);  
+        GFPS_DUMP8("%2x ", state, 4);  
     }
 #else
     if (!devKeyVaild)
     {
         ret = false; 
-        TRACE(0, "sass error:cannot get dev inuse account key!!!");
+        GFPS_TRACE(0, "sass error:cannot get dev inuse account key!!!");
         goto NTF_EXIT;
     }
     else
@@ -2106,7 +2144,7 @@ bool gfps_sass_ntf_conn_status(uint8_t devId, bool isUseAdv, uint8_t *state)
     {
         req.data[0] = SASS_DEV_IS_ACTIVE;
     }
-    else if (gfps_sass_is_sass_dev(otherInfo) || (activeId == SASS_INVALID_DEV_ID))
+    else if ((otherInfo && gfps_sass_is_sass_dev(otherInfo)) || (activeId == SASS_INVALID_DEV_ID))
     {
         req.data[0] = SASS_DEV_IS_PASSIVE;
     }
@@ -2114,7 +2152,7 @@ bool gfps_sass_ntf_conn_status(uint8_t devId, bool isUseAdv, uint8_t *state)
     {
         req.data[0] = SASS_DEV_IS_PSSIVE_WITH_NONSASS;
     }
-    TRACE(4, "%s dev:%d active:%d req.data[0]:%d", __func__, devId, activeId, req.data[0]);
+    GFPS_TRACE(4, "%s dev:%d active:%d req.data[0]:%d", __func__, devId, activeId, req.data[0]);
 
     memcpy(req.data + 1, outBuf, advlen);
     memcpy(req.data + advlen + 1, memNonce, SESSION_NOUNCE_NUM);
@@ -2135,14 +2173,14 @@ NTF_EXIT:
 void gfps_sass_get_conn_hdl(uint8_t devId)
 {
     gfps_sass_ntf_conn_status(devId, true, NULL);
-    TRACE(1,"%s",__func__);
+    GFPS_TRACE(1,"%s",__func__);
 }
 
 void gfps_sass_set_init_conn(uint8_t devId, uint8_t *data)
 {
     bool isSass = data[0];
     gfps_sass_set_init_conn(devId, isSass);
-    TRACE(1,"connection is triggered by sass? %d", isSass);
+    GFPS_TRACE(1,"connection is triggered by sass? %d", isSass);
 }
 
 void gfps_sass_set_custom_data(uint8_t devId, uint8_t *data)
@@ -2212,7 +2250,7 @@ void gfps_sass_update_switch_dev(uint8_t oldActive, uint8_t newActive)
     SassBtInfo *otherInfo = gfps_sass_get_other_connected_dev(newActive);
     SassBtInfo *sInfo = gfps_sass_get_connected_dev(newActive);
 
-    TRACE(3,"sass_ntf_switch oldActive:%d, newActive:%d, reason:%d", oldActive, newActive, reason);
+    GFPS_TRACE(3,"sass_ntf_switch oldActive:%d, newActive:%d, reason:%d", oldActive, newActive, reason);
     if ((oldActive != SASS_INVALID_DEV_ID) && (newActive != SASS_INVALID_DEV_ID))
     {
         gfps_sass_ntf_switch_evt(newActive, reason);
@@ -2325,7 +2363,7 @@ void gfps_sass_check_if_switch_media(SassBtInfo *sInfo, bool devIssass, SassBtIn
 
     if(IS_BT_DEVICE(devId))
     {
-        TRACE(0,"bt connect");
+        GFPS_TRACE(0,"bt connect");
         isDevMusic = GET_PROFILE_STATE(sInfo->audState, AUDIO, AVRCP);
         isDevGame = (GET_PROFILE_STATE(sInfo->audState, AUDIO, A2DP) & \
                         (!GET_PROFILE_STATE(sInfo->audState, AUDIO, AVRCP)));
@@ -2333,13 +2371,13 @@ void gfps_sass_check_if_switch_media(SassBtInfo *sInfo, bool devIssass, SassBtIn
 #if BLE_AUDIO_ENABLED
     else
     {
-        TRACE(0,"le connect");
+        GFPS_TRACE(0,"le connect");
         isDevMusic = GET_PROFILE_STATE(sInfo->audState, MUSIC, LEA);
         isDevGame = GET_PROFILE_STATE(sInfo->audState, GAME, LEA);
     }
 #endif
 
-    TRACE(5,"%s, currId:%d, devId:%d, isDevMusic:%d, isDevGame:%d", __func__, currId, devId, isDevMusic, isDevGame);
+    GFPS_TRACE(5,"%s, currId:%d, devId:%d, isDevMusic:%d, isDevGame:%d", __func__, currId, devId, isDevMusic, isDevGame);
     if (otherInfo)
     {
         POSSIBLY_UNUSED bool isOtherGame, isOtherCall, isOtherMusic;
@@ -2360,7 +2398,7 @@ void gfps_sass_check_if_switch_media(SassBtInfo *sInfo, bool devIssass, SassBtIn
             isOtherMusic = GET_PROFILE_STATE(otherInfo->audState, MUSIC, LEA);
             isOtherCall = GET_PROFILE_STATE(otherInfo->audState, CALL, LEA);
         }
-        TRACE(5, "%s otherIssass:%d devIssass:%d currId:%d iscall:%d", __func__, otherIssass, devIssass, currId, isOtherCall);
+        GFPS_TRACE(5, "%s otherIssass:%d devIssass:%d currId:%d iscall:%d", __func__, otherIssass, devIssass, currId, isOtherCall);
 
         if (isOtherCall && (isDevGame || isDevMusic))
         {
@@ -2371,7 +2409,7 @@ void gfps_sass_check_if_switch_media(SassBtInfo *sInfo, bool devIssass, SassBtIn
             if (devIssass && otherIssass)
             {
                 gfps_sass_get_pending_proc(&pending);
-                TRACE(0,"pending.proc is %d, activeID is %d status 0x%0x", pending.proc, pending.activeId, pending.status);
+                GFPS_TRACE(0,"pending.proc is %d, activeID is %d status 0x%0x", pending.proc, pending.activeId, pending.status);
                 if ((pending.proc == SASS_PROCESS_SWITCH_ACTIVE_SRC) && \
                     (pending.activeId == devId) && \
                     (pending.status & SASS_SWITCH_STATUS_REC_SWITCH) && \
@@ -2386,7 +2424,7 @@ void gfps_sass_check_if_switch_media(SassBtInfo *sInfo, bool devIssass, SassBtIn
                 }*/
                 else
                 {
-                    TRACE(1, "%s waiting profile exchange or switch cmd", __func__);
+                    GFPS_TRACE(1, "%s waiting profile exchange or switch cmd", __func__);
                     pending.proc = SASS_PROCESS_SWITCH_ACTIVE_SRC;
                     pending.activeId = devId;
                     pending.status |= SASS_SWITCH_STATUS_STREAMING;
@@ -2426,7 +2464,7 @@ void gfps_sass_check_if_switch_media(SassBtInfo *sInfo, bool devIssass, SassBtIn
                 }
                 else
                 {
-                    TRACE(1, "%s wait a2dp or avrcp event or sass event!!", __func__);
+                    GFPS_TRACE(1, "%s wait a2dp or avrcp event or sass event!!", __func__);
                 }
             }
             else//B is sass, and A is non-SASS
@@ -2442,6 +2480,7 @@ void gfps_sass_check_if_switch_media(SassBtInfo *sInfo, bool devIssass, SassBtIn
     else
     {
         gfps_sass_update_active_info(sInfo);
+        gfps_sass_clear_pending_proc();
     }
 }
 
@@ -2450,7 +2489,7 @@ bool gfps_sass_select_steal_device(const bt_bdaddr_t *conn_req_addr, bt_bdaddr_t
     SassBtInfo *sInfo= NULL;
     uint8_t activeId = gfps_sass_get_active_dev();
     bool ret = false;
-    TRACE(2, "%s activeId:%d", __func__, activeId);
+    GFPS_TRACE(2, "%s activeId:%d", __func__, activeId);
     if (activeId == SASS_INVALID_DEV_ID)
     {
         activeId = gfps_sass_get_last_active_dev();
@@ -2466,8 +2505,8 @@ bool gfps_sass_select_steal_device(const bt_bdaddr_t *conn_req_addr, bt_bdaddr_t
         }
     }
 
-    TRACE(1, "%s steal addr is:", __func__);
-    DUMP8("%2x ", (uint8_t *)steal_addr, sizeof(bt_bdaddr_t));
+    GFPS_TRACE(1, "%s steal addr is:", __func__);
+    GFPS_DUMP8("%2x ", (uint8_t *)steal_addr, sizeof(bt_bdaddr_t));
     return ret;
 }
 
@@ -2488,8 +2527,8 @@ bt_bdaddr_t *gfps_sass_select_disconnect_device(bt_bdaddr_t *incomming_addr)
         if (sInfo)
         {
             stealAddr = &(sInfo->btAddr);
-            TRACE(1, "%s steal addr is:", __func__);
-            DUMP8("%2x ", (uint8_t *)stealAddr, sizeof(bt_bdaddr_t));
+            GFPS_TRACE(1, "%s steal addr is:", __func__);
+            GFPS_DUMP8("%2x ", (uint8_t *)stealAddr, sizeof(bt_bdaddr_t));
         }
     }
 
@@ -2637,8 +2676,8 @@ void gfps_sass_lea_release_media(uint8_t conidx)
     nb_ase = aob_media_get_ready_for_stream_ase_lid_list(conidx, ase_lid_list);
     for (int i = 0; i < nb_ase; i++)
     {
-        //aob_media_release_stream(ase_lid_list[i]);
-        aob_media_disable_stream(ase_lid_list[i]);
+        aob_media_release_stream(ase_lid_list[i]);
+        //aob_media_disable_stream(ase_lid_list[i]);
     }
 }
 
@@ -2650,6 +2689,10 @@ void gfps_sass_lea_call_connect_handler(SassBtInfo *sInfo, SassBtInfo* otherInfo
     }
 
     uint8_t oldHfpState = GET_PROFILE_STATE(sInfo->audState, CALL, LEA);
+    if(oldHfpState)
+    {
+        return;
+    }
 
     SET_PROFILE_STATE(sInfo->audState, CALL, LEA, 1);
     SET_PROFILE_STATE(sInfo->audState, CONNECTION, LEA, 1);
@@ -2783,12 +2826,14 @@ void gfps_sass_profile_event_handler(uint8_t pro, uint8_t devId, bt_bdaddr_t *bt
         }
     }
 
-    TRACE(0,"sass_profile_event sInfo:%p, id:%d event:%d pro:%d avtiveId:%d, btAddr:%0x:%0x",
+    GFPS_TRACE(0,"sass_profile_event sInfo:%p, id:%d event:%d pro:%d avtiveId:%d, btAddr:%0x:%0x",
           sInfo, devId, event, pro, oldActive, btAddr->address[0], btAddr->address[5]);
 
     SassBtInfo *otherInfo = gfps_sass_get_other_connected_dev(devId);
-    otherIssass = gfps_sass_is_sass_dev(otherInfo);
-
+    if (otherInfo)
+    {
+        otherIssass = gfps_sass_is_sass_dev(otherInfo);
+    }
     needResume = gfps_sass_is_need_resume(&(sInfo->btAddr));
     devIssass = gfps_sass_is_sass_dev(sInfo);
 
@@ -2839,6 +2884,11 @@ void gfps_sass_profile_event_handler(uint8_t pro, uint8_t devId, bt_bdaddr_t *bt
                 break;
 
             case BTIF_A2DP_EVENT_STREAM_SUSPENDED:
+                if((GET_PROFILE_STATE(sInfo->audState, AUDIO, A2DP)) & \
+                        (!GET_PROFILE_STATE(sInfo->audState, AUDIO, AVRCP)))
+                 {
+                     sInfo->waitPauseDone = false;
+                 }
                 SET_PROFILE_STATE(sInfo->audState, AUDIO, A2DP, 0);
                 gfps_sass_get_pending_proc(&pending);
                 if (pending.activeId == devId)
@@ -2860,7 +2910,7 @@ void gfps_sass_profile_event_handler(uint8_t pro, uint8_t devId, bt_bdaddr_t *bt
         switch(event)
         {
             case BTIF_HF_EVENT_CALLSETUP_IND:
-                TRACE(2, "%s hfp state:%d", __func__, param ? param[0] : 0);
+                GFPS_TRACE(2, "%s hfp state:%d", __func__, param ? param[0] : 0);
                 if (!param)
                 {
                     needUpdate = false;
@@ -2944,7 +2994,7 @@ void gfps_sass_profile_event_handler(uint8_t pro, uint8_t devId, bt_bdaddr_t *bt
 
             case BTIF_AVRCP_EVENT_ADV_NOTIFY:
             case BTIF_AVRCP_EVENT_ADV_RESPONSE:
-                TRACE(2, "%s avrcp state:%d", __func__, *param);
+                GFPS_TRACE(2, "%s avrcp state:%d", __func__, *param);
                 if (*param == BTIF_AVRCP_MEDIA_PLAYING) {
                     if (!GET_PROFILE_STATE(sInfo->audState, AUDIO, AVRCP))
                     {
@@ -2971,8 +3021,9 @@ void gfps_sass_profile_event_handler(uint8_t pro, uint8_t devId, bt_bdaddr_t *bt
     else if (pro == SASS_PROFILE_LEA)
     {
         SassLeaParam *leaParam = (SassLeaParam *)param;
+        leaParam->aseLid = aob_media_get_cur_streaming_ase_lid(leaParam->conLid, AOB_MGR_DIRECTION_SINK);
         AOB_MGR_CONTEXT_TYPE_BF_E contextType = aob_media_get_cur_context_type_by_ase_lid(leaParam->aseLid);
-        TRACE(5, "%s event %d,leaParam->state:%d aseId:%d type 0x%0x", __func__, event,
+        GFPS_TRACE(5, "%s event %d,leaParam->state:%d aseId:%d type 0x%0x", __func__, event,
                 leaParam->state, leaParam->aseLid, contextType);
         switch(event)
         {
@@ -2993,12 +3044,15 @@ void gfps_sass_profile_event_handler(uint8_t pro, uint8_t devId, bt_bdaddr_t *bt
                 }
                 else
                 {
-                    SET_PROFILE_STATE(sInfo->audState, MUSIC, LEA, 0);
-                    SET_PROFILE_STATE(sInfo->audState, CONNECTION, LEA, 1);
-                    TRACE(2, "oldActive is %d, devId is %d", oldActive, devId);
-                    if (oldActive == devId)
+                    if(AOB_AUDIO_CONTEXT_TYPE_MEDIA & contextType)
                     {
-                        gfps_sass_set_active_dev(SASS_INVALID_DEV_ID);
+                        SET_PROFILE_STATE(sInfo->audState, MUSIC, LEA, 0);
+                        SET_PROFILE_STATE(sInfo->audState, CONNECTION, LEA, 1);
+                        GFPS_TRACE(2, "oldActive is %d, devId is %d", oldActive, devId);
+                        if (oldActive == devId)
+                        {
+                            gfps_sass_set_active_dev(SASS_INVALID_DEV_ID);
+                        }
                     }
                 }
                 break;
@@ -3010,7 +3064,7 @@ void gfps_sass_profile_event_handler(uint8_t pro, uint8_t devId, bt_bdaddr_t *bt
                     (leaParam->state == AOB_MGR_STREAM_STATE_STREAMING ||
                      leaParam->state == AOB_MGR_STREAM_STATE_DISABLING ||
                      leaParam->state == AOB_MGR_STREAM_STATE_RELEASING) &&
-                    (TWS_UI_SLAVE == app_ibrt_if_get_ui_role()))
+                    (TWS_UI_SLAVE == bts_core_get_ui_role()))
                 {
                     gfps_send_streaming_state_to_master(&(sInfo->btAddr), leaParam->state);
                 }
@@ -3026,8 +3080,8 @@ void gfps_sass_profile_event_handler(uint8_t pro, uint8_t devId, bt_bdaddr_t *bt
                 }
                 else if(leaParam->state == AOB_MGR_STREAM_STATE_STREAMING && \
                     (AOB_AUDIO_CONTEXT_TYPE_CONVERSATIONAL & contextType || \
-                     AOB_AUDIO_CONTEXT_TYPE_EMERGENCY_ALERT == contextType || \
-                     AOB_AUDIO_CONTEXT_TYPE_MAN_MACHINE == contextType))
+                     AOB_AUDIO_CONTEXT_TYPE_EMERGENCY_ALERT & contextType || \
+                     AOB_AUDIO_CONTEXT_TYPE_MAN_MACHINE & contextType))
                 {
                     gfps_sass_lea_call_connect_handler(sInfo, otherInfo);
                 }
@@ -3084,7 +3138,7 @@ void gfps_sass_profile_event_handler(uint8_t pro, uint8_t devId, bt_bdaddr_t *bt
                 }
                 else
                 {
-                    TRACE(2,"leaParam->state is %d, media type is %d ", leaParam->state, contextType);
+                    GFPS_TRACE(2,"leaParam->state is %d, media type is %d ", leaParam->state, contextType);
                     if (otherInfo && (!devIssass || !otherIssass) &&
                         leaParam->state == AOB_MGR_STREAM_STATE_ENABLING &&
                         gfps_sass_is_dev_streaming(otherInfo->connId))
@@ -3141,7 +3195,7 @@ void gfps_sass_profile_event_handler(uint8_t pro, uint8_t devId, bt_bdaddr_t *bt
     else
     {
         needUpdate = false;
-        TRACE(1,"%s sass profile update error", __func__);
+        GFPS_TRACE(1,"%s sass profile update error", __func__);
     }
 
     if (needUpdate)
@@ -3153,7 +3207,7 @@ void gfps_sass_profile_event_handler(uint8_t pro, uint8_t devId, bt_bdaddr_t *bt
         tempState = gfps_sass_get_conn_state();
         updateState = gfps_sass_update_conn_state(sInfo);
         newActive = gfps_sass_get_active_dev();
-        TRACE(4,"%s sass audState: 0x%0x, temp:0x%0x, state:0x%0x", __func__, sInfo->audState, tempState, updateState);
+        GFPS_TRACE(4,"%s sass audState: 0x%0x, temp:0x%0x, state:0x%0x", __func__, sInfo->audState, tempState, updateState);
 
         if (tempState != updateState)
         {
@@ -3191,7 +3245,7 @@ uint8_t gfps_sass_switch_src_evt_hdl(uint8_t device_id, uint8_t evt)
         otherId = info->connId;
     }
 
-    TRACE(3,"gfps_sass_switch_src_evt_hdl, device_id:%d, evt:%x, otherId:%d", device_id, evt, otherId);
+    GFPS_TRACE(3,"gfps_sass_switch_src_evt_hdl, device_id:%d, evt:%x, otherId:%d", device_id, evt, otherId);
 
     if (evt & SASS_SWITCH_TO_CURR_DEV_BIT)
     {
@@ -3226,7 +3280,7 @@ uint8_t gfps_sass_switch_src_evt_hdl(uint8_t device_id, uint8_t evt)
             currentId = app_ble_get_curr_play_bleaudio_id();
         }
 #endif
-        TRACE(3, "sass switch src to %d from %d, other:%d, evt:0x%0x curr id:%d", switchId, awayId, otherId, evt, currentId);
+        GFPS_TRACE(3, "sass switch src to %d from %d, other:%d, evt:0x%0x curr id:%d", switchId, awayId, otherId, evt, currentId);
 
         if (currentId == switchId || \
             (tInfo && gfps_sass_is_disconnect_dev(&(tInfo->btAddr)))) {
@@ -3279,7 +3333,7 @@ uint8_t gfps_sass_switch_src_evt_hdl(uint8_t device_id, uint8_t evt)
                 }
                 else
                 {
-                    TRACE(0,"to set pending proc");
+                    GFPS_TRACE(0,"to set pending proc");
                     SassPendingProc pending;
                     pending.proc = SASS_PROCESS_SWITCH_ACTIVE_SRC;
                     pending.status = SASS_SWITCH_STATUS_REC_SWITCH;
@@ -3337,6 +3391,7 @@ uint8_t gfps_sass_switch_back_evt_hdl(uint8_t device_id, uint8_t evt)
 #if BLE_AUDIO_ENABLED
     uint8_t con_lid[AOB_COMMON_MOBILE_CONNECTION_MAX];
 #endif
+    sassInfo.IfSendSwitchNTF = false;
 
     if ((evt != SASS_EVT_SWITCH_BACK) && (evt != SASS_EVT_SWITCH_BACK_AND_RESUME))
     {
@@ -3360,12 +3415,12 @@ uint8_t gfps_sass_switch_back_evt_hdl(uint8_t device_id, uint8_t evt)
 
     if (!memcmp(lastAddr.address, empty, sizeof(bt_bdaddr_t)))
     {
-        TRACE(0, "sass switch back hdl last dev is NULL!");
+        GFPS_TRACE(0, "sass switch back hdl last dev is NULL!");
     }
     else if (memcmp(lastAddr.address, currAddr.address, sizeof(bt_bdaddr_t)))
     {
-        TRACE(0, "sass switch back to dev:");
-        DUMP8("%02x ", lastAddr.address, 6);
+        GFPS_TRACE(0, "sass switch back to dev:");
+        GFPS_DUMP8("%02x ", lastAddr.address, 6);
         if(IS_BT_DEVICE(lastconnId))
         {
             if (!app_bt_is_acl_connected_byaddr((bt_bdaddr_t *)&lastAddr))
@@ -3405,7 +3460,7 @@ uint8_t gfps_sass_switch_back_evt_hdl(uint8_t device_id, uint8_t evt)
                 }
 #endif
 
-                if (isExchanged && (currId != lastId) && \
+                if (isExchanged && (currId != lastId && currId != SASS_INVALID_DEV_ID) && \
                     app_bt_is_a2dp_streaming(GET_BT_ID(lastId)) && \
                     GET_PROFILE_STATE(lastInfo->audState, AUDIO, AVRCP))
                 {
@@ -3414,7 +3469,7 @@ uint8_t gfps_sass_switch_back_evt_hdl(uint8_t device_id, uint8_t evt)
                 }
                 else if (!isExchanged)
                 {
-                    TRACE(1, "%s waiting profile exchange", __func__);
+                    GFPS_TRACE(1, "%s waiting profile exchange", __func__);
                     SassPendingProc pending;
                     pending.proc = SASS_PROCESS_SWITCH_ACTIVE_SRC;
                     pending.activeId = lastId;
@@ -3432,7 +3487,7 @@ uint8_t gfps_sass_switch_back_evt_hdl(uint8_t device_id, uint8_t evt)
             }
             else
             {
-                TRACE(0, "sass switch back already connect!!");
+                GFPS_TRACE(0, "sass switch back already connect!!");
             }
         }
 #if BLE_AUDIO_ENABLED
@@ -3469,16 +3524,16 @@ uint8_t gfps_sass_switch_back_evt_hdl(uint8_t device_id, uint8_t evt)
                     currId = app_ble_get_curr_play_bleaudio_id();
                 }
 
-                if (isExchanged && (currId != lastId && currId != 0xFF) && \
+                if (isExchanged && (currId != lastId && currId != SASS_INVALID_DEV_ID) && \
                     aob_media_is_device_any_ase_in_streamimg_state(lastId) && \
                     GET_PROFILE_STATE(lastInfo->audState, MUSIC, LEA))
                 {
                     gfps_sass_switch_media(currId, lastId, true);
                     lastInfo->isNeedResume = true;
                 }
-                else if (!isExchanged)
+                else if (!isExchanged && aob_media_is_device_any_ase_in_streamimg_state(lastId))
                 {
-                    TRACE(1, "%s waiting profile exchange", __func__);
+                    GFPS_TRACE(1, "%s waiting profile exchange", __func__);
                     SassPendingProc pending;
                     pending.proc = SASS_PROCESS_SWITCH_ACTIVE_SRC;
                     pending.activeId = lastId;
@@ -3492,14 +3547,14 @@ uint8_t gfps_sass_switch_back_evt_hdl(uint8_t device_id, uint8_t evt)
             }
             else
             {
-                TRACE(0, "sass switch back already connect!!");
+                GFPS_TRACE(0, "sass switch back already connect!!");
             }
         }
 #endif
     }
     else
     {
-        TRACE(0, "sass switch back hdl disconnect itself");
+        GFPS_TRACE(0, "sass switch back hdl disconnect itself");
         gfps_sass_set_disconnecting_dev(&currAddr);
 #ifdef BT_SERVICE_ENABLE
         app_dev_mgr_user_disconnect_dev(&currAddr);
@@ -3517,7 +3572,7 @@ void gfps_sass_switch_src_hdl(uint8_t devId, uint8_t *data)
     uint8_t status = SASS_STATUS_OK;
 #if defined(IBRT) && !defined(FREEMAN_ENABLED_STERO)
     ibrt_ctrl_t *p_ibrt_ctrl = app_tws_ibrt_get_bt_ctrl_ctx();
-    if (TWS_UI_SLAVE != app_ibrt_if_get_ui_role()&& p_ibrt_ctrl->init_done)
+    if (TWS_UI_SLAVE != bts_core_get_ui_role()&& p_ibrt_ctrl->init_done)
 #endif
     {
         status = gfps_sass_switch_src_evt_hdl(devId, evt);
@@ -3537,7 +3592,7 @@ void gfps_sass_switch_src_hdl(uint8_t devId, uint8_t *data)
         gfps_send_msg_nak(devId, FP_MSG_NAK_REASON_NOT_ALLOWED, FP_MSG_GROUP_SASS,\
                                     FP_MSG_SASS_SWITCH_ACTIVE_SOURCE);
     }
-    TRACE(3,"%s evt:0x%0x, status:%d",__func__, evt, status);
+    GFPS_TRACE(3,"%s evt:0x%0x, status:%d",__func__, evt, status);
 }
 
 void gfps_sass_switch_back_hdl(uint8_t devId, uint8_t *data)
@@ -3546,7 +3601,7 @@ void gfps_sass_switch_back_hdl(uint8_t devId, uint8_t *data)
     uint8_t status = SASS_STATUS_OK;
 #if defined(IBRT) && !defined(FREEMAN_ENABLED_STERO)
     ibrt_ctrl_t *p_ibrt_ctrl = app_tws_ibrt_get_bt_ctrl_ctx();
-    if(TWS_UI_SLAVE != app_ibrt_if_get_ui_role()&& p_ibrt_ctrl->init_done)
+    if(TWS_UI_SLAVE != bts_core_get_ui_role()&& p_ibrt_ctrl->init_done)
 #endif
     {
         status = gfps_sass_switch_back_evt_hdl(devId, evt);
@@ -3563,7 +3618,7 @@ void gfps_sass_switch_back_hdl(uint8_t devId, uint8_t *data)
     }
 
     //gfps_sass_ntf_switch_evt(devId, SASS_REASON_UNSPECIFIED);
-    TRACE(3,"%s evt:0x%0x, status:%d",__func__, evt, status);
+    GFPS_TRACE(3,"%s evt:0x%0x, status:%d",__func__, evt, status);
 }
 
 void gfps_sass_remove_dev_handler(bt_bdaddr_t *addr, uint8_t deviceId)
@@ -3588,11 +3643,18 @@ void gfps_sass_remove_dev_handler(bt_bdaddr_t *addr, uint8_t deviceId)
     {
         memset((uint8_t *)&(sassInfo.disconectingAddr), 0, sizeof(bt_bdaddr_t));
     }
+    for(uint8_t i = 0; i < SASS_MAX_DEVICE_NUM; i++)
+    {
+        if(!memcmp(&slaveStreamingstate[i].devAddr, (uint8_t *)addr, sizeof(bt_bdaddr_t)))
+        {
+            memset(&slaveStreamingstate[i].devAddr, 0, sizeof(bt_bdaddr_t));
+        }
+    }
 
     sInfo = gfps_sass_get_connected_dev_by_addr(addr);
     if (sInfo)
     {
-        TRACE(2, "gfps_sass_remove_dev_handler, %d, deviceId %d", sInfo->connId, deviceId);
+        GFPS_TRACE(2, "gfps_sass_remove_dev_handler, %d, deviceId %d", sInfo->connId, deviceId);
         if(sInfo->connId != deviceId)
         {
             return;
@@ -3672,9 +3734,9 @@ void gfps_sass_remove_dev_handler(bt_bdaddr_t *addr, uint8_t deviceId)
             sassInfo.focusMode = SASS_CONN_NO_FOCUS;
         }
     }
-    TRACE(1, "%s acckey is:", __func__);
-    DUMP8("%02x ", sassInfo.connInfo[0].accKey, 16);
-    DUMP8("%02x ", sassInfo.connInfo[1].accKey, 16);
+    GFPS_TRACE(1, "%s acckey is:", __func__);
+    GFPS_DUMP8("%02x ", sassInfo.connInfo[0].accKey, 16);
+    GFPS_DUMP8("%02x ", sassInfo.connInfo[1].accKey, 16);
 }
 
 SASS_DEV_LINK_TYPE_E gfps_sass_check_dev_link(uint8_t devId, bt_bdaddr_t *addr)
@@ -3704,7 +3766,7 @@ SASS_DEV_LINK_TYPE_E gfps_sass_check_dev_link(uint8_t devId, bt_bdaddr_t *addr)
             sInfo->connId = devId;
             sInfo->secondId = firstDevId;
         }
-        TRACE(0,"%s update second Id:%d", __func__, devId);
+        GFPS_TRACE(0,"%s update second Id:%d", __func__, devId);
     }
     else if ((sInfo->connId != SASS_INVALID_DEV_ID) &&
             (sInfo->secondId == SASS_INVALID_DEV_ID) &&
@@ -3741,7 +3803,7 @@ void gfps_sass_add_dev_handler(uint8_t devId, bt_bdaddr_t *addr)
 #ifdef BT_SERVICE_ENABLE
     app_dev_mgr_register_devices_limite_callback(gfps_sass_select_disconnect_device);
 #endif
-    DUMP8("%2x ", addr, 6);
+    GFPS_DUMP8("%2x ", addr, 6);
 
     SASS_DEV_LINK_TYPE_E linkType = gfps_sass_check_dev_link(devId, addr);
     if (SASS_DEV_DUPLICATED == linkType) {
@@ -3756,7 +3818,7 @@ void gfps_sass_add_dev_handler(uint8_t devId, bt_bdaddr_t *addr)
     btHdl = gfps_sass_get_free_handler();
     if (!btHdl)
     {
-        TRACE(1,"%s has no res for new connection!!!", __func__);
+        GFPS_TRACE(1,"%s has no res for new connection!!!", __func__);
         return ;
     }
 
@@ -3775,12 +3837,19 @@ void gfps_sass_add_dev_handler(uint8_t devId, bt_bdaddr_t *addr)
     }
     else
     {
-        TRACE(0,"gfps_sass_add_dev_handler lea");
+        GFPS_TRACE(0,"gfps_sass_add_dev_handler lea");
         SET_PROFILE_STATE(btHdl->audState, CONNECTION, LEA, 1);
         btHdl->state = SASS_STATE_NO_DATA;
+
+#if defined(IBRT) && !defined(FREEMAN_ENABLED_STERO)
+        if(gfps_sass_get_slave_streaming_state(addr) == AOB_MGR_STREAM_STATE_STREAMING)
+        {
+            btHdl->proExchanged = true;
+        }
+#endif
     }
     sassInfo.connNum++;
-    TRACE(5,"%s btHdl->devType:0x%0x num:%d isSass:%d devId:%d", 
+    GFPS_TRACE(5,"%s btHdl->devType:0x%0x num:%d isSass:%d devId:%d", 
             __func__, btHdl->devType, sassInfo.connNum, isSass, devId);
 
     if (sassInfo.connNum == 1) {
@@ -3826,7 +3895,7 @@ bool gfps_sass_check_if_remove_dev(bt_bdaddr_t *addr, uint8_t deviceId)
     SassBtInfo *sInfo = gfps_sass_get_connected_dev_by_addr(addr);
     if (sInfo)
     {
-        TRACE(0, "%s deviceId:%d connId:%d secondId:%d", __func__, deviceId, sInfo->connId, sInfo->secondId);
+        GFPS_TRACE(0, "%s deviceId:%d connId:%d secondId:%d", __func__, deviceId, sInfo->connId, sInfo->secondId);
         if (deviceId == sInfo->connId &&
             sInfo->secondId != SASS_INVALID_DEV_ID)
         {
@@ -3869,9 +3938,9 @@ bool gfps_sass_del_dev_handler(bt_bdaddr_t *addr, uint8_t reason, uint8_t device
     }
     else
     {
-        TRACE(1,"%s don't update last dev", __func__);
+        GFPS_TRACE(1,"%s don't update last dev", __func__);
     }
-    bes_bt_me_write_access_mode(BTIF_BAM_CONNECTABLE_ONLY,0);
+    app_ui_update_scan_type_policy(SCAN_EV_ENABLE);
 
     if ((lastActId != SASS_INVALID_DEV_ID) &&
         !gfps_sass_get_connected_dev(lastActId))
@@ -3879,7 +3948,7 @@ bool gfps_sass_del_dev_handler(bt_bdaddr_t *addr, uint8_t reason, uint8_t device
         gfps_sass_set_last_active_dev(SASS_INVALID_DEV_ID);
     }
 
-    TRACE(2,"%s connNum: %d", __func__, sassInfo.connNum);
+    GFPS_TRACE(2,"%s connNum: %d", __func__, sassInfo.connNum);
     return true;
 }
 
@@ -3911,7 +3980,7 @@ void gfps_sass_disconnect_handler(uint8_t device_id, const bt_bdaddr_t *addr, ui
             }
             else
             {
-                TRACE(0,"%s devId:%d, secondId:%d", __func__, sInfo->connId, sInfo->secondId);
+                GFPS_TRACE(0,"%s devId:%d, secondId:%d", __func__, sInfo->connId, sInfo->secondId);
                 return;
             }
         }
@@ -3996,7 +4065,7 @@ void gfps_sass_update_state(SassEvtParam *evtParam)
         case SASS_EVT_UPDATE_INUSE_ACCKEY:
         {
 #if defined(IBRT) && !defined(FREEMAN_ENABLED_STERO)
-            if (TWS_UI_MASTER == app_ibrt_if_get_ui_role())
+            if (TWS_UI_MASTER == bts_core_get_ui_role())
             {
                 gfps_sass_sync_info();
             }
@@ -4057,7 +4126,7 @@ void gfps_sass_ind_inuse_acckey(uint8_t devId, uint8_t *data)
     uint8_t output[8] = {0};
     if (memcmp(data, str, 6))
     {
-        TRACE(1, "%s data error!", __func__);
+        GFPS_TRACE(1, "%s data error!", __func__);
         return;
     }
 
@@ -4073,7 +4142,7 @@ void gfps_sass_ind_inuse_acckey(uint8_t devId, uint8_t *data)
 
         if (!memcmp(output, auth, 8))
         {
-            TRACE(2, "%s find account key index:%d", __func__, i);
+            GFPS_TRACE(2, "%s find account key index:%d", __func__, i);
             bt_bdaddr_t btAddr;
             uint8_t initAcc[FP_ACCOUNT_KEY_SIZE];
             gfps_sass_get_inuse_acckey(initAcc);

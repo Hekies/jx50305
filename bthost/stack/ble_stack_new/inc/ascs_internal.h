@@ -39,7 +39,7 @@
 typedef void (*ascs_cb_get_ase_value_buf)(uint8_t con_lid, uint8_t ase_id,
                                           const uint8_t **p_ase_value_buf, const uint8_t *p_buf_len);
 /// ASCS callback for write ase cp char
-typedef int (*ascs_cb_set_ase_cp_value)(gatt_server_write_ctx_t *p_wr_ctx, uint8_t con_lid, const uint8_t *char_value_buf, uint8_t buf_len);
+typedef int (*ascs_cb_set_ase_cp_value)(uint32_t token, uint8_t con_lid, const uint8_t *char_value_buf, uint8_t buf_len);
 /// ASCS callback for bond data
 typedef void (*ascs_cb_bond_data)(uint8_t con_lid, uint8_t char_type, uint16_t cli_cfg_bf);
 /// ASCS callback for character value notify sent, ase_id < MIN means ase cp

@@ -23,7 +23,6 @@
 #include "bluetooth_bt_api.h"
 #include "btapp.h"
 #include "app_tws_ibrt.h"
-#include "app_tws_ibrt_conn.h"
 #include "app_ibrt_middleware.h"
 #include "app_user.h"
 #include "app_ui_api.h"
@@ -50,6 +49,8 @@
 
 #include "ux_app_common_init.h"
 #include "ux_app_common_public.h"
+
+#include "user_audio.h"
 
 static ux_app_device_version_t g_device_version = {0};
 static ux_app_device_mac_t g_device_mac = {0};
@@ -324,6 +325,7 @@ void ux_app_module_handle_get_ldac_switch(bt_bdaddr_t remote, cmd_params *params
     APP_LOG_DUMP(ux_app_module_data->module_data, ux_app_module_data->len);
 }
 
+#ifdef A2DP_LDAC_ON
 // 设置LDAC开关状态
 void ux_app_module_handle_set_ldac_switch(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
 {
@@ -368,6 +370,7 @@ void ux_app_module_handle_set_ldac_switch(bt_bdaddr_t remote, cmd_params *params
     APP_LOG_DBG(0, "ux_app_module_handle_set_ldac_switch is_ldac = %d \n", ldac_switch->is_ldac);
     APP_LOG_DUMP(ux_app_module_data->module_data, ux_app_module_data->len);
 }
+#endif
 
 // 获取低音增强开关状态
 void ux_app_module_handle_get_bass_boost_switch(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
@@ -2058,11 +2061,11 @@ ux_app_module_func_handle_t ux_app_module_func_handle[] = {
     // EQ设置
     {ux_app_module_handle_get_eq_mode, GET_EQ_MODE_EVENT}, // 获取当前EQ模式
     {ux_app_module_handle_set_eq_mode, SET_EQ_MODE_EVENT}, // 设置EQ模式
-
+#ifdef A2DP_LDAC_ON
     // 音频编码
     {ux_app_module_handle_get_ldac_switch, GET_LDAC_SWITCH_EVENT}, // 获取LDAC开关状态
     {ux_app_module_handle_set_ldac_switch, SET_LDAC_SWITCH_EVENT}, // 设置LDAC开关状态
-
+#endif
     // 音效增强
     {ux_app_module_handle_get_bass_boost_switch, GET_BASS_BOOST_SWITCH_EVENT}, // 获取低音增强开关状态
     {ux_app_module_handle_set_bass_boost_switch, SET_BASS_BOOST_SWITCH_EVENT}, // 设置低音增强开关状态
@@ -2102,10 +2105,10 @@ ux_app_module_func_handle_t ux_app_module_func_handle[] = {
     {ux_app_module_handle_firmware_transfer_finish, FIRMWARE_TRANSFER_FINISH_EVENT},     // 固件传输完成
 
     //------------------- 基础设备信息 -------------------
-    {ux_app_module_handle_get_device_mac, GET_DEVICE_MAC_EVENT},           // 获取耳机地址
-    {ux_app_module_handle_get_device_version, GET_DEVICE_VERSION_EVENT},   // 获取耳机版本号
-    {ux_app_module_handle_get_bt_state, GET_BT_STATE_EVENT},               // 获取经典蓝牙状态
-    {ux_app_module_handle_get_all_features, GET_ALL_FEATURES_EVENT},       // 查询耳机支持的所有功能
+    {ux_app_module_handle_get_device_mac, GET_DEVICE_MAC_EVENT},         // 获取耳机地址
+    {ux_app_module_handle_get_device_version, GET_DEVICE_VERSION_EVENT}, // 获取耳机版本号
+    {ux_app_module_handle_get_bt_state, GET_BT_STATE_EVENT},             // 获取经典蓝牙状态
+    {ux_app_module_handle_get_all_features, GET_ALL_FEATURES_EVENT},     // 查询耳机支持的所有功能
     {ux_app_module_handle_get_device_color_id, GET_DEVICE_COLOR_ID_EVENT}, // 获取耳机颜色
 };
 #endif

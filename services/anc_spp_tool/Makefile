@@ -6,22 +6,21 @@ obj_cpp := $(patsubst $(cur_dir)%,%,$(wildcard $(cur_dir)*.cpp))
 
 src_obj := $(obj_c:.c=.o) $(obj_s:.S=.o) $(obj_cpp:.cpp=.o)
 
-ANC_TEST_LIB_NAME := libanc_spp_tool
-ifeq ($(USE_TRACE_ID), 1)
-ANC_TEST_LIB_NAME := $(ANC_TEST_LIB_NAME)_log_compressed
-endif
+GEN_LIB_NAME := libanc_spp_tool
 
 ifeq ($(AUDIO_SECTION_ENABLE), 1)
-ANC_TEST_LIB_NAME := $(ANC_TEST_LIB_NAME)_eq
+GEN_LIB_NAME := $(GEN_LIB_NAME)_eq
 endif
 
 ifeq ($(ARM_CMNS), 1)
-ANC_TEST_LIB_NAME := $(ANC_TEST_LIB_NAME)_ARM_CMNS
+GEN_LIB_NAME := $(GEN_LIB_NAME)_ARM_CMNS
 endif
 
-$(ANC_TEST_LIB_NAME)-y := $(src_obj)
+root_dir := $(abspath $(dir $(realpath $(firstword $(MAKEFILE_LIST))))/..)
+sinclude $(root_dir)/config/lib.mk
+$(GEN_LIB_NAME)-y := $(src_obj)
 
-obj-y += $(ANC_TEST_LIB_NAME).a
+obj-y += $(GEN_LIB_NAME).a
 
 ccflags-y += -Iutils/hexdump    \
         -Iapps/key  \
@@ -29,16 +28,16 @@ ccflags-y += -Iutils/hexdump    \
         -Iservices/bt_app   \
         -Iservices/bt_if/inc  \
         -Iplatform/drivers/ana \
-		-Iservices/multimedia/audio/process/anc/include \
-		-Iservices/multimedia/audio/process/psap/include \
+		-Imultimedia/inc/audio/process/anc/include \
+		-Imultimedia/inc/audio/process/psap/include \
 		-Iservices/audioflinger \
 		-Iservices/nv_section/aud_section \
 		-Iservices/nv_section/include \
 		-Iservices/audio_eq \
 		-Iplatform/hal \
 		-Iplatform/drivers/norflash \
-		-Iservices/multimedia/audio/process/filters/include \
-		-Iutils/crc32 \
+		-Imultimedia/inc/audio/process/filters/include \
+		-Iutils/crc \
 		-Iutils/boot_struct \
 		-Iutils/hwtimer_list \
 		-Iutils/heap \

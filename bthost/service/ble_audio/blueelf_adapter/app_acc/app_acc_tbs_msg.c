@@ -318,7 +318,7 @@ int app_acc_tbs_set_long_req(uint8_t bearer_lid, uint8_t char_type, uint8_t *val
 {
     uint8_t status = 0;
     status = tbs_set_character_val(bearer_lid, char_type, len, val);
-    TRACE(0, "%s bearer_lid %d char_type %d len %d status %04x", __func__, bearer_lid, char_type, len, status);
+    DEBUG_INFO(0, "%s bearer_lid %d char_type %d len %d status %04x", __func__, bearer_lid, char_type, len, status);
     return status;
 }
 

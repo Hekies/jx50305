@@ -109,10 +109,10 @@ int sco_cp_process(short *pcm_buf, short *ref_buf, short *fb_buf, int *_pcm_len,
 {
     int32_t pcm_len = *_pcm_len;
 
-    // TRACE(0, "[%s] pcm_len = %d, g_frame_len = %d", __FUNCTION__, pcm_len, g_frame_len);
+    // AUDIOPLAYERS_TRACE(0, "[%s] pcm_len = %d, g_frame_len = %d", __FUNCTION__, pcm_len, g_frame_len);
 
 #if defined(SCO_TRACE_CP_ACCEL)
-    TRACE(4,"[%s] g_require_cnt: %d, status: %d, pcm_len: %d", __func__, g_require_cnt, g_cp_state, pcm_len);
+    AUDIOPLAYERS_TRACE(4,"[%s] g_require_cnt: %d, status: %d, pcm_len: %d", __func__, g_require_cnt, g_cp_state, pcm_len);
 #endif
 
     capture_ctx_t *ctx = &g_capture_ctx;
@@ -126,14 +126,14 @@ int sco_cp_process(short *pcm_buf, short *ref_buf, short *fb_buf, int *_pcm_len,
             kfifo_put(&ctx->fb_fifo, (uint8_t *)fb_buf, pcm_len * sizeof(SPEECH_PCM_T));
         }
     } else {
-        TRACE(0, "[%s] Input buffer is overflow", __func__);
+        AUDIOPLAYERS_TRACE(0, "[%s] Input buffer is overflow", __func__);
     }
     memcpy(&g_sco_status_in, status, sizeof(sco_status_t));
 
     if (kfifo_len(&ctx->out_fifo) >= pcm_len / g_channel_num * sizeof(SPEECH_PCM_T)) {
         kfifo_get(&ctx->out_fifo, (uint8_t *)pcm_buf, pcm_len / g_channel_num * sizeof(SPEECH_PCM_T));
     } else {
-        TRACE(0, "[%s] Output buffer is underflow", __func__);
+        AUDIOPLAYERS_TRACE(0, "[%s] Output buffer is underflow", __func__);
         memset(pcm_buf, 0, pcm_len / g_channel_num * sizeof(SPEECH_PCM_T));
     }
     memcpy(status, &g_sco_status_out, sizeof(sco_status_t));
@@ -148,10 +148,10 @@ int sco_cp_process(short *pcm_buf, short *ref_buf, short *fb_buf, int *_pcm_len,
 CP_TEXT_SRAM_LOC
 static unsigned int sco_cp_main(uint8_t event)
 {
-    // TRACE(0, "[%s] g_channel_num = %d, ctx->algo_frame_len = %d", __FUNCTION__, g_channel_num, g_capture_ctx.algo_frame_len);
+    // AUDIOPLAYERS_TRACE(0, "[%s] g_channel_num = %d, ctx->algo_frame_len = %d", __FUNCTION__, g_channel_num, g_capture_ctx.algo_frame_len);
 
 #if defined(SCO_TRACE_CP_ACCEL)
-    TRACE(2,"[%s] g_run_cnt: %d", __func__, g_run_cnt);
+    AUDIOPLAYERS_TRACE(2,"[%s] g_run_cnt: %d", __func__, g_run_cnt);
 #endif
 
     capture_ctx_t *ctx = &g_capture_ctx;
@@ -168,7 +168,7 @@ static unsigned int sco_cp_main(uint8_t event)
             kfifo_put(&ctx->out_fifo, (uint8_t *)g_in_pcm_buf, pcm_len * sizeof(SPEECH_PCM_T));
         }
         else {
-            TRACE(0, "[%s] Output buffer is overflow when algo", __func__);
+            AUDIOPLAYERS_TRACE(0, "[%s] Output buffer is overflow when algo", __func__);
         }
     }
 
@@ -177,7 +177,7 @@ static unsigned int sco_cp_main(uint8_t event)
     g_run_cnt++;
 
 #if defined(SCO_TRACE_CP_ACCEL)
-    TRACE(1,"[%s] CP_SCO_STATE_IDLE", __func__);
+    AUDIOPLAYERS_TRACE(1,"[%s] CP_SCO_STATE_IDLE", __func__);
 #endif
 
     // UNLOCK BUFFER
@@ -188,7 +188,7 @@ static unsigned int sco_cp_main(uint8_t event)
 static const struct cp_task_desc task_desc_sco = {CP_ACCEL_STATE_CLOSED, sco_cp_main, NULL, NULL, NULL};
 int sco_cp_init(int frame_len, int channel_num)
 {
-    TRACE(3,"[%s] frame_len: %d, channel_num: %d", __func__, frame_len, channel_num);
+    AUDIOPLAYERS_TRACE(3,"[%s] frame_len: %d, channel_num: %d", __func__, frame_len, channel_num);
 
     g_require_cnt = 0;
     g_run_cnt = 0;
@@ -205,7 +205,7 @@ int sco_cp_init(int frame_len, int channel_num)
             if (cnt == 10 * 200) {     // 200ms
                 ASSERT(0, "[%s] ERROR: Can not init cp!!!", __func__);
             } else {
-                TRACE(1, "[%s] Wait CP init done...%d(ms)", __func__, cnt/10);
+                AUDIOPLAYERS_TRACE(1, "[%s] Wait CP init done...%d(ms)", __func__, cnt/10);
             }
         }
     }
@@ -246,7 +246,7 @@ int sco_cp_init(int frame_len, int channel_num)
 
     g_cp_state = CP_SCO_STATE_IDLE;
 
-    TRACE(2,"[%s] status = %d", __func__, g_cp_state);
+    AUDIOPLAYERS_TRACE(2,"[%s] status = %d", __func__, g_cp_state);
 
     return 0;
 
@@ -254,7 +254,7 @@ int sco_cp_init(int frame_len, int channel_num)
 
 int sco_cp_deinit(void)
 {
-    TRACE(1,"[%s] ...", __func__);
+    AUDIOPLAYERS_TRACE(1,"[%s] ...", __func__);
     capture_ctx_t *ctx = &g_capture_ctx;
 
     med_free(g_in_fb_buf);

@@ -86,6 +86,13 @@ enum PMU_NTC_USER_T {
     PMU_NTC_USER_QTY,
 };
 
+enum PMU_PACKAGE_TYPE_T {
+    PMU_PACKAGE_TYPE_IHC_V0 = 0,
+    PMU_PACKAGE_TYPE_IA,
+    PMU_PACKAGE_TYPE_IHC_V1_I2S,
+    PMU_PACKAGE_TYPE_IHC_V1_NO_I2S,
+};
+
 union SECURITY_VALUE_T {
     struct {
         unsigned short security_en      :1;
@@ -218,6 +225,8 @@ void pmu_get_vbat_calib_value(unsigned short *val_lv, unsigned short *val_hv);
 void pmu_get_ext_gpadc_calib_value(unsigned short *val_lv, unsigned short *val_hv);
 
 int pmu_get_acin_volt(uint16_t *volt);
+
+enum PMU_PACKAGE_TYPE_T pmu_get_chip_package_type(void);
 
 #ifdef __cplusplus
 }

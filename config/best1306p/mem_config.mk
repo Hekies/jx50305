@@ -20,7 +20,7 @@ export RAMCPX_SIZE := 0
 endif
 endif
 
-export FAST_XRAM_SECTION_SIZE ?= 0x5C00
+export FAST_XRAM_SECTION_SIZE ?= 0x5c00
 
 ifeq ($(USE_BASIC_THREADS),1)
 ifeq ($(TOTA_v2),1)

@@ -5,6 +5,7 @@ obj-y := $(patsubst $(cur_dir)%,%,$(wildcard $(cur_dir)*.c $(cur_dir)*.S))
 ccflags-y := -Iutils/rom_utils \
              -Iutils/boot_struct \
              -Iplatform/drivers/ana \
+             -Iplatform/hal \
              -Iservices/bt_app
 
 CFLAGS_user_secure_boot.o := -O0

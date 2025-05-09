@@ -183,7 +183,7 @@ int spp_receive_register_callback(spp_receive_func_typedef p)
 
     spp_receive_cb = p;
 
-    TRACE(1,"[%s] register receive callback success\n", __func__);
+    TOTA_V2_TRACE(1,"[%s] register receive callback success\n", __func__);
 
     return 0;
 }
@@ -196,12 +196,11 @@ int ux_app_spp_client_register_recv_callback(bt_spp_callback_t client_callback)
     }
 
     ux_app_spp_client_callback = client_callback;
-    TRACE(1, "[%s] register receive callback success\n", __func__);
+    TOTA_V2_TRACE(1, "[%s] register receive callback success\n", __func__);
 
     return 0;
 }
 #endif /*SDK_WITH_USER_PROGRAM*/
-
 /*
 static bt_sdp_record_attr_t TotaSppSdpAttributes2[] = { // list attr id in ascending order
 
@@ -221,16 +220,16 @@ static int tota_spp_handle_data_event_func(const bt_bdaddr_t *remote, bt_spp_eve
     uint8_t *pData = (uint8_t *)param->rx_data_ptr;
     uint16_t dataLen = param->rx_data_len;
 
-    TOTA_LOG_DBG(1,"spp tota v2 rx:%d", dataLen);
-    //TOTA_LOG_DUMP("[0x%x]", pData, dataLen);
+    TOTA_V2_TRACE(1,"spp tota v2 rx:%d", dataLen);
+    //TOTA_V2_DUMP8("[0x%x]", pData, dataLen);
 
 #ifdef SPP_DEBUG_TOOL
     if (app_spp_debug_cmd_check(pData, dataLen)) {
         uint8_t *ret_buf = app_spp_debug_cmd_process(pData, dataLen, &dataLen);
         if (ret_buf != NULL) {
-            bt_spp_write(param->spp_chan->rfcomm_handle, ret_buf, dataLen);
+            bta_spp_write(param->spp_chan->rfcomm_handle, ret_buf, dataLen);
         }
-        TRACE(0, "[%s] Bypass TOTA.", __func__);
+        TOTA_V2_TRACE(0, "[%s] Bypass TOTA.", __func__);
         return 0;
     }
 #endif
@@ -244,7 +243,7 @@ static int spp_tota_callback(const bt_bdaddr_t *remote, bt_spp_event_t event, bt
     switch (event)
     {
     case BT_SPP_EVENT_OPENED:
-        TOTA_LOG_DBG(0, "spp_tota_callback v2 ::BTIF_SPP_EVENT_REMDEV_CONNECTED");
+        TOTA_V2_TRACE(0, "spp_tota_callback v2 ::BTIF_SPP_EVENT_REMDEV_CONNECTED");
         tota_spp_ctl.isConnected = true;
         tota_spp_ctl.pSppDevice = param->spp_chan;
 #if defined(OTA_OVER_TOTA_ENABLED)
@@ -260,7 +259,7 @@ static int spp_tota_callback(const bt_bdaddr_t *remote, bt_spp_event_t event, bt
         }
         break;
     case BT_SPP_EVENT_CLOSED:
-        TOTA_LOG_DBG(0, "spp_tota_callback v2 ::BTIF_SPP_EVENT_REMDEV_DISCONNECTED");
+        TOTA_V2_TRACE(0, "spp_tota_callback v2 ::BTIF_SPP_EVENT_REMDEV_DISCONNECTED");
         tota_spp_ctl.isConnected = false;
 #if defined(OTA_OVER_TOTA_ENABLED)
         otaParam.pathType = DATA_PATH_SPP;
@@ -273,7 +272,7 @@ static int spp_tota_callback(const bt_bdaddr_t *remote, bt_spp_event_t event, bt
         }
         break;
     case BT_SPP_EVENT_TX_DONE:
-        TOTA_LOG_DBG(0, "spp_tota_callback v2 ::BTIF_SPP_EVENT_DATA_SENT");
+        TOTA_V2_TRACE(0, "spp_tota_callback v2 ::BTIF_SPP_EVENT_DATA_SENT");
         //osSemaphoreRelease(tota_spp_ctl.txSem);
         if (tota_spp_ctl.callBack->tx_done_cb)
         {
@@ -286,14 +285,12 @@ static int spp_tota_callback(const bt_bdaddr_t *remote, bt_spp_event_t event, bt
     default:
         break;
     }
-
 #ifdef SDK_WITH_USER_PROGRAM
     if (ux_app_spp_client_callback != NULL)
     {
         ux_app_spp_client_callback(remote, event, param);
     }
 #endif
-
     return 0;
 }
 
@@ -303,13 +300,13 @@ void app_spp_tota_init(const tota_callback_func_t *tota_callback_func)
     //tota_spp_ctl.txMutex = osMutexCreate(osMutex(tota_spp_tx_mutex));
     tota_spp_ctl.callBack = tota_callback_func;
 
-    bt_spp_create_port(RFCOMM_CHANNEL_TOTA, TotaSppSdpAttributes1, ARRAY_SIZE(TotaSppSdpAttributes1));
+    bta_spp_create_port(RFCOMM_CHANNEL_TOTA, TotaSppSdpAttributes1, ARRAY_SIZE(TotaSppSdpAttributes1));
 
-    bt_spp_set_callback(RFCOMM_CHANNEL_TOTA, TOTA_RX_BUF_SIZE, spp_tota_callback, NULL);
+    bta_spp_set_callback(RFCOMM_CHANNEL_TOTA, TOTA_RX_BUF_SIZE, spp_tota_callback, NULL);
 
-    bt_spp_listen(RFCOMM_CHANNEL_TOTA, false, NULL);
+    bta_spp_listen(RFCOMM_CHANNEL_TOTA, false, NULL);
 
-    tota_spp_ctl.pSppDevice = bt_spp_create_channel(BT_DEVICE_ID_1, RFCOMM_CHANNEL_TOTA);
+    tota_spp_ctl.pSppDevice = bta_spp_create_channel(BT_DEVICE_ID_1, RFCOMM_CHANNEL_TOTA);
 }
 
 /* this func is safe in thread */
@@ -333,8 +330,8 @@ bool app_spp_tota_send_data(uint8_t* ptrData, uint16_t length)
     //osMutexWait(tota_spp_ctl.txMutex, osWaitForever);
     //osSemaphoreWait(tota_spp_ctl.txSem, osWaitForever);
 
-    TOTA_LOG_DBG(1, "spp tx:%d", length);
-    ret = bt_spp_write(tota_spp_ctl.pSppDevice->rfcomm_handle, ptrData, length);
+    TOTA_V2_TRACE(1, "spp tx:%d", length);
+    ret = bta_spp_write(tota_spp_ctl.pSppDevice->rfcomm_handle, ptrData, length);
 
     //osMutexRelease(tota_spp_ctl.txMutex);
 

@@ -15,7 +15,8 @@ subdir-ccflags-y +=  \
 	$(BLUETOOTH_ADAPTER_INCLUDES) \
 	-Iservices/resources \
 	-Iservices/audio_dump/include \
-	-Iservices/multimedia/speech/inc \
+	-Imultimedia/inc \
+	-Imultimedia/inc/speech/inc \
 	-Iservices/audioflinger \
 	-Iservices/ai_voice/manager \
 	-Iutils/cqueue \

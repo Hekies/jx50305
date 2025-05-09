@@ -1,7 +1,6 @@
 #ifndef __APP_AI_VOICE_H
 #define __APP_AI_VOICE_H
 
-
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -544,6 +543,12 @@ uint32_t app_ai_voice_upstream_read_offset_update(uint32_t pre_roll_len, uint32_
  * @return uint32_t     Length of incoming data
  */
 uint32_t _mic_data_come(uint8_t *ptrBuf, uint32_t length);
+
+/**
+ * @brief Get the active AI user.
+ *
+ */
+uint8_t _get_stream_monopolizer(void);
 
 #ifdef __cplusplus
 }

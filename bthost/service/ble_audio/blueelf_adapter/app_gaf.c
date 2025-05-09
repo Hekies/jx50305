@@ -484,7 +484,9 @@ void app_gaf_earbuds_init(app_bap_capa_srv_dir_t *sink_capa_info, app_bap_capa_s
     role_bf &= ~GAF_TMAP_ROLE_UMS_BIT;
     // TMAP services init on earbuds
     app_tmap_server_init(role_bf);
+#ifdef AOB_MOBILE_ENABLED
     app_tmap_client_init();
+#endif
 #endif
 
 #if APP_GAF_GMAP_ENABLE
@@ -526,7 +528,9 @@ void app_gaf_earbuds_deinit_impl(void)
 
 #if APP_GAF_TMAP_ENABLE
     app_tmap_server_deinit();
+#ifdef AOB_MOBILE_ENABLED
     app_tmap_client_deinit();
+#endif
 #endif
 
 #if APP_GAF_GMAP_ENABLE
@@ -580,7 +584,9 @@ void app_gaf_mobile_init(void)
     role_bf &= ~GAF_TMAP_ROLE_UMR_BIT;
     // TMAP services init on mobile
     app_tmap_server_init(role_bf);
+#ifdef AOB_MOBILE_ENABLED
     app_tmap_client_init();
+#endif
 #endif
 
 #if APP_GAF_GMAP_ENABLE
@@ -626,7 +632,9 @@ void app_gaf_mobile_deinit_impl(void)
 
 #if APP_GAF_TMAP_ENABLE
     app_tmap_server_deinit();
+#ifdef AOB_MOBILE_ENABLED
     app_tmap_client_deinit();
+#endif
 #endif
 
 #if APP_GAF_GMAP_ENABLE

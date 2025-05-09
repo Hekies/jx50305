@@ -39,7 +39,6 @@ subdir-ccflags-y += -Iplatform/drivers/ana \
 					-Iapps/audioplayers \
 					-Iapps/factory \
 					-Iservices/audio_bt \
-					-Iservices/voicepath/gsound/gsound_target/ \
 					-Iservices/bridge/ \
 					-Iservices/interconnection/red \
 					-Iservices/interconnection/green \
@@ -47,22 +46,19 @@ subdir-ccflags-y += -Iplatform/drivers/ana \
 					-Iservices/ota \
 					-Iservices/norflash_api \
 					$(BES_MULTIMEDIA_INCLUDES) \
-					-Iservices/multimedia/speech/application/Pcm8kCvsd/include \
-					-Iservices/multimedia/speech/codec/codecs/adpcm \
-					-Iservices/multimedia/speech/process/lc_mmse_ns/include \
-					-Iservices/multimedia/speech/process/ns_and_ec/include \
-					-Iservices/multimedia/speech/process/speech_2mic_ns2_denoise/include \
-					-Iservices/multimedia/speech/process/dual_mic_denoise/include \
-					-Iservices/multimedia/speech/process/far_field_speech_enhancement/include \
-					-Iservices/multimedia/speech/process/plc/include \
-					-Iservices/multimedia/speech/process/common/include \
-					-Iservices/voicepath \
+					-Imultimedia/speech/application/Pcm8kCvsd/include \
+					-Imultimedia/speech/codec/codecs/adpcm \
+					-Imultimedia/speech/process/lc_mmse_ns/include \
+					-Imultimedia/speech/process/ns_and_ec/include \
+					-Imultimedia/speech/process/speech_2mic_ns2_denoise/include \
+					-Imultimedia/speech/process/dual_mic_denoise/include \
+					-Imultimedia/speech/process/far_field_speech_enhancement/include \
+					-Imultimedia/speech/process/plc/include \
+					-Imultimedia/speech/process/common/include \
 					-Iservices/nv_section/factory_section \
-					-Iservices/voicepath/smartvoice  \
 					-Iapps/battery   \
 					-Ithirdparty/userapi \
-					-Iutils/crc16 \
-					-Iutils/crc32 \
+					-Iutils/crc \
 					-Iutils/sha256	\
 					-Iutils/aes256 \
 					-Iutils/heap \

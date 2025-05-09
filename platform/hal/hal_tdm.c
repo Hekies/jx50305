@@ -24,14 +24,6 @@
 #include "hal_i2s_tdm.h"
 #endif
 
-#if 0
-#define TDM_TRACE   TRACE
-#define TDM_DUMP8   DUMP8
-#else
-#define TDM_TRACE(n, str, ...)
-#define TDM_DUMP8(str, ...)
-#endif
-
 #ifdef CHIP_HAS_TDM
 static bool tdm_stream_status[HAL_I2S_ID_QTY][AUD_STREAM_NUM];
 static bool tdm_chan_sep_buf[HAL_I2S_ID_QTY];
@@ -112,15 +104,15 @@ static inline bool tdm_fs_cycles_in_arrays(uint16_t fs_cycles)
 POSSIBLY_UNUSED static void tdm_dump_config(const char *title,
     struct HAL_TDM_CONFIG_T *cfg)
 {
-    TRACE(1, "%s: TDM DUMP CONFIG", title);
-    TRACE(1, "mode:%d",       cfg->mode);
-    TRACE(1, "edge:%d",       cfg->edge);
-    TRACE(1, "cycles:%d",     cfg->cycles);
-    TRACE(1, "fs_cycles:%d",  cfg->fs_cycles);
-    TRACE(1, "slot_cycles:%d",cfg->slot_cycles);
-    TRACE(1, "bits:%d",       cfg->bits);
-    TRACE(1, "chan:%d",       cfg->channel_num);
-    TRACE(1, "DUMP END");
+    HAL_TRACE(1, "%s: TDM DUMP CONFIG", title);
+    HAL_TRACE(1, "mode:%d",       cfg->mode);
+    HAL_TRACE(1, "edge:%d",       cfg->edge);
+    HAL_TRACE(1, "cycles:%d",     cfg->cycles);
+    HAL_TRACE(1, "fs_cycles:%d",  cfg->fs_cycles);
+    HAL_TRACE(1, "slot_cycles:%d",cfg->slot_cycles);
+    HAL_TRACE(1, "bits:%d",       cfg->bits);
+    HAL_TRACE(1, "chan:%d",       cfg->channel_num);
+    HAL_TRACE(1, "DUMP END");
 }
 
 static void tdm_get_config(enum HAL_I2S_ID_T i2s_id,struct HAL_TDM_CONFIG_T *tdm_config)
@@ -131,7 +123,7 @@ static void tdm_get_config(enum HAL_I2S_ID_T i2s_id,struct HAL_TDM_CONFIG_T *tdm
     base_addr = (uint32_t*)_tdm_get_reg_base(i2s_id);
     val = *base_addr;
 
-    TDM_TRACE(1, "%s: val=%x", __func__, val);
+    HAL_TRACE(1, "%s: val=%x", __func__, val);
 
     if((val & (TDM_MODE_FS_ASSERTED_AT_LAST << TDM_MODE_FS_ASSERTED_SHIFT)) == (TDM_MODE_FS_ASSERTED_AT_LAST << TDM_MODE_FS_ASSERTED_SHIFT)) {
         tdm_config->mode = HAL_TDM_MODE_FS_ASSERTED_AT_LAST;
@@ -283,7 +275,7 @@ static void tdm_set_config(enum HAL_I2S_ID_T i2s_id,struct HAL_TDM_CONFIG_T *tdm
         val |= (tdm_config->data_offset << TDM_DATA_OFFSET_SHIT);
     }
     val |= tdm_en;
-    TDM_TRACE(1, "%s: val=%x", __func__, val);
+    HAL_TRACE(1, "%s: val=%x", __func__, val);
     *base_addr = val;
 }
 
@@ -357,7 +349,7 @@ static int32_t tdm_open(enum HAL_I2S_ID_T i2s_id,enum AUD_STREAM_T stream,enum H
 {
     int ret;
 
-    TDM_TRACE(4,"%s:i2s_id=%d,stream=%d,mode=%d", __func__, i2s_id, stream, mode);
+    HAL_TRACE(4,"%s:i2s_id=%d,stream=%d,mode=%d", __func__, i2s_id, stream, mode);
     ret = hal_i2s_open(i2s_id, stream, mode);
     ASSERT(ret==0,"%s: i2s open failed,ret=%d", __func__, ret);
     return ret;
@@ -371,10 +363,10 @@ static int32_t tdm_setup_stream(enum HAL_I2S_ID_T i2s_id,
     struct HAL_I2S_CONFIG_T i2s_cfg;
     int ret;
 
-    TDM_TRACE(4,"%s: i2s_id = %d, stream = %d, sample_rate = %d",
+    HAL_TRACE(4,"%s: i2s_id = %d, stream = %d, sample_rate = %d",
           __func__, i2s_id, stream, sample_rate);
 
-    TDM_TRACE(5,"%s: tdm_cfg: mode = %d,edge = %d,cycles = %d,fs_cycles = %d,"
+    HAL_TRACE(5,"%s: tdm_cfg: mode = %d,edge = %d,cycles = %d,fs_cycles = %d,"
               "slot_cycles= %d, offs = %d.",
               __func__, tdm_cfg->mode, tdm_cfg->edge, tdm_cfg->cycles,
               tdm_cfg->fs_cycles,tdm_cfg->slot_cycles,tdm_cfg->data_offset);
@@ -405,7 +397,7 @@ static int32_t tdm_setup_stream(enum HAL_I2S_ID_T i2s_id,
     }
     tdm_set_config(i2s_id, tdm_cfg);
 
-    TDM_TRACE(1,"%s done", __func__);
+    HAL_TRACE(1,"%s done", __func__);
     return ret;
 }
 
@@ -418,7 +410,7 @@ static int32_t tdm_as_i2s_setup_stream(enum HAL_I2S_ID_T i2s_id,
     struct HAL_TDM_CONFIG_T tdm_cfg;
     int ret;
 
-    TDM_TRACE(4,"%s: i2s_id = %d, stream = %d, sample_rate = 0x%x.",
+    HAL_TRACE(4,"%s: i2s_id = %d, stream = %d, sample_rate = 0x%x.",
                   __func__, i2s_id, stream, sample_rate);
 
     memset(&i2s_cfg, 0, sizeof(i2s_cfg));
@@ -436,7 +428,7 @@ static int32_t tdm_as_i2s_setup_stream(enum HAL_I2S_ID_T i2s_id,
     tdm_get_i2s_config(&tdm_cfg, bits);
     tdm_set_config(i2s_id, &tdm_cfg);
 
-    TDM_TRACE(1,"%s: done.", __func__);
+    HAL_TRACE(1,"%s: done.", __func__);
     return ret;
 }
 
@@ -444,7 +436,7 @@ static int32_t tdm_start_stream(enum HAL_I2S_ID_T i2s_id, enum AUD_STREAM_T stre
 {
     int ret;
 
-    TDM_TRACE(3,"%s: i2s_id = %d, stream = %d.", __func__, i2s_id, stream);
+    HAL_TRACE(3,"%s: i2s_id = %d, stream = %d.", __func__, i2s_id, stream);
     if (tdm_stream_status[i2s_id][AUD_STREAM_PLAYBACK] == false &&
         tdm_stream_status[i2s_id][AUD_STREAM_CAPTURE] == false) {
 
@@ -454,7 +446,7 @@ static int32_t tdm_start_stream(enum HAL_I2S_ID_T i2s_id, enum AUD_STREAM_T stre
     ret = hal_i2s_start_stream(i2s_id, stream);
     ASSERT(ret==0, "%s: i2s start stream faild, ret=%d", __func__, ret);
 
-    TDM_TRACE(2,"%s done. ret = %d.", __func__, ret);
+    HAL_TRACE(2,"%s done. ret = %d.", __func__, ret);
     return ret;
 }
 
@@ -462,7 +454,7 @@ static int32_t tdm_stop_stream(enum HAL_I2S_ID_T i2s_id, enum AUD_STREAM_T strea
 {
     int ret;
 
-    TDM_TRACE(3,"%s: i2s_id = %d, stream = %d.", __func__, i2s_id, stream);
+    HAL_TRACE(3,"%s: i2s_id = %d, stream = %d.", __func__, i2s_id, stream);
     tdm_stream_status[i2s_id][stream] = false;
     if (tdm_stream_status[i2s_id][AUD_STREAM_PLAYBACK] == false &&
         tdm_stream_status[i2s_id][AUD_STREAM_CAPTURE] == false) {
@@ -472,7 +464,7 @@ static int32_t tdm_stop_stream(enum HAL_I2S_ID_T i2s_id, enum AUD_STREAM_T strea
     ret = hal_i2s_stop_stream(i2s_id,stream);
     ASSERT(ret==0, "%s: i2s stop stream faild, ret=%d", __func__, ret);
 
-    TDM_TRACE(2,"%s done. ret = %d.", __func__, ret);
+    HAL_TRACE(2,"%s done. ret = %d.", __func__, ret);
     return ret;
 }
 
@@ -480,11 +472,11 @@ static int32_t tdm_close(enum HAL_I2S_ID_T i2s_id, enum AUD_STREAM_T stream)
 {
     int ret;
 
-    TDM_TRACE(3,"%s: i2s_id = %d, stream = %d.", __func__, i2s_id, stream);
+    HAL_TRACE(3,"%s: i2s_id = %d, stream = %d.", __func__, i2s_id, stream);
 
     ret = hal_i2s_close(i2s_id,stream);
 
-    TDM_TRACE(2,"%s done. ret = %d.", __func__, ret);
+    HAL_TRACE(2,"%s done. ret = %d.", __func__, ret);
     return ret;
 }
 #endif // CHIP_HAS_TDM
@@ -493,7 +485,7 @@ int32_t hal_tdm_open(enum HAL_I2S_ID_T i2s_id,enum AUD_STREAM_T stream,enum HAL_
 {
     int ret;
 
-    TDM_TRACE(3,"hal_tdm_open:i2s_id = %d, stream = %d, mode = %d.",
+    HAL_TRACE(3,"hal_tdm_open:i2s_id = %d, stream = %d, mode = %d.",
               i2s_id, stream, mode);
     ASSERT(i2s_id < HAL_I2S_ID_QTY,"%s: i2s_id = %d!", __func__, i2s_id);
 
@@ -504,7 +496,7 @@ int32_t hal_tdm_open(enum HAL_I2S_ID_T i2s_id,enum AUD_STREAM_T stream,enum HAL_
     ret = hal_i2s_tdm_open(i2s_id, mode);
 #endif
 
-    TDM_TRACE(2,"%s done. ret = %d.", __func__, ret);
+    HAL_TRACE(2,"%s done. ret = %d.", __func__, ret);
     return ret;
 }
 
@@ -515,10 +507,10 @@ int32_t hal_tdm_setup_stream(enum HAL_I2S_ID_T i2s_id,
 {
     int ret;
 
-    TDM_TRACE(4,"%s:i2s_id = %d, stream = %d, sample_rate = %d.",
+    HAL_TRACE(4,"%s:i2s_id = %d, stream = %d, sample_rate = %d.",
         __func__, i2s_id, stream, sample_rate);
     ASSERT(i2s_id < HAL_I2S_ID_QTY,"%s: i2s_id = %d!", __func__, i2s_id);
-    TDM_TRACE(4,"%s: cycles = %d, fs_cycles = %d,slot_cycles = %d.",
+    HAL_TRACE(4,"%s: cycles = %d, fs_cycles = %d,slot_cycles = %d.",
                 __func__,
                 tdm_cfg->cycles,
                 tdm_cfg->fs_cycles,
@@ -536,7 +528,7 @@ int32_t hal_tdm_setup_stream(enum HAL_I2S_ID_T i2s_id,
     ret = hal_i2s_tdm_setup(i2s_id, sample_rate, &i2s_tdm_cfg);
 #endif
 
-    TDM_TRACE(2,"%s done. ret = %d.", __func__, ret);
+    HAL_TRACE(2,"%s done. ret = %d.", __func__, ret);
     return ret;
 }
 
@@ -547,7 +539,7 @@ int32_t hal_tdm_as_i2s_setup_stream(enum HAL_I2S_ID_T i2s_id,
 {
     int ret;
 
-    TDM_TRACE(4,"%s: i2s_id = %d, stream = %d, sample_rate = %d, bits = %d.",
+    HAL_TRACE(4,"%s: i2s_id = %d, stream = %d, sample_rate = %d, bits = %d.",
         __func__, i2s_id, stream, sample_rate, bits);
     ASSERT(i2s_id < HAL_I2S_ID_QTY,"%s: i2s_id = %d!", __func__, i2s_id);
 
@@ -562,7 +554,7 @@ int32_t hal_tdm_as_i2s_setup_stream(enum HAL_I2S_ID_T i2s_id,
     ret = hal_i2s_tdm_setup(i2s_id, sample_rate, &i2s_tdm_cfg);
 #endif
 
-    TDM_TRACE(2,"%s done. ret = %d.", __func__, ret);
+    HAL_TRACE(2,"%s done. ret = %d.", __func__, ret);
     return ret;
 }
 
@@ -570,7 +562,7 @@ int32_t hal_tdm_start_stream(enum HAL_I2S_ID_T i2s_id, enum AUD_STREAM_T stream)
 {
     int ret;
 
-    TDM_TRACE(3,"%s: i2s_id = %d stream = %d.",
+    HAL_TRACE(3,"%s: i2s_id = %d stream = %d.",
               __func__, i2s_id, stream);
     ASSERT(i2s_id < HAL_I2S_ID_QTY,"%s: i2s_id = %d!", __func__, i2s_id);
 
@@ -579,7 +571,7 @@ int32_t hal_tdm_start_stream(enum HAL_I2S_ID_T i2s_id, enum AUD_STREAM_T stream)
 #else
     ret = hal_i2s_tdm_start_stream(i2s_id);
 #endif
-    TDM_TRACE(2,"%s done. ret = %d.", __func__, ret);
+    HAL_TRACE(2,"%s done. ret = %d.", __func__, ret);
     return ret;
 }
 
@@ -587,7 +579,7 @@ int32_t hal_tdm_stop_stream(enum HAL_I2S_ID_T i2s_id, enum AUD_STREAM_T stream)
 {
     int32_t ret;
 
-    TDM_TRACE(3,"%s: i2s_id = %d stream = %d.",
+    HAL_TRACE(3,"%s: i2s_id = %d stream = %d.",
               __func__, i2s_id, stream);
     ASSERT(i2s_id < HAL_I2S_ID_QTY,"%s: i2s_id = %d!", __func__, i2s_id);
 #ifdef CHIP_HAS_TDM
@@ -595,7 +587,7 @@ int32_t hal_tdm_stop_stream(enum HAL_I2S_ID_T i2s_id, enum AUD_STREAM_T stream)
 #else
     ret = hal_i2s_tdm_stop_stream(i2s_id);
 #endif
-    TDM_TRACE(2,"%s done. ret = %d.", __func__, ret);
+    HAL_TRACE(2,"%s done. ret = %d.", __func__, ret);
     return ret;
 }
 
@@ -603,7 +595,7 @@ int32_t hal_tdm_close(enum HAL_I2S_ID_T i2s_id, enum AUD_STREAM_T stream)
 {
     int32_t ret;
 
-    TDM_TRACE(3,"%s: i2s_id = %d stream = %d.",
+    HAL_TRACE(3,"%s: i2s_id = %d stream = %d.",
               __func__, i2s_id, stream);
     ASSERT(i2s_id < HAL_I2S_ID_QTY,"%s: i2s_id = %d!", __func__, i2s_id);
 #ifdef CHIP_HAS_TDM
@@ -611,7 +603,7 @@ int32_t hal_tdm_close(enum HAL_I2S_ID_T i2s_id, enum AUD_STREAM_T stream)
 #else
     ret = hal_i2s_tdm_close(i2s_id);
 #endif
-    TDM_TRACE(2,"%s done. ret = %d.", __func__, ret);
+    HAL_TRACE(2,"%s done. ret = %d.", __func__, ret);
     return ret;
 }
 

@@ -15,7 +15,7 @@
  ****************************************************************************/
 #include "string.h"
 #include "hal_trace.h"
-#include "app_tws_ctrl_thread.h"
+#include "bts_core_if.h"
 #include "app_tws_ibrt_cmd_handler.h"
 #include "app_ibrt_ota_cmd.h"
 #include "app_ibrt_debug.h"
@@ -66,7 +66,7 @@ void app_ibrt_ota_cache_slave_info(uint8_t typeCode, uint16_t rsp_seq, uint8_t *
 void app_ibrt_ota_get_version_cmd_send(uint8_t *p_buff, uint16_t length)
 {
     app_ibrt_send_cmd_with_rsp(APP_TWS_CMD_OTA_GET_VERSION_CMD, p_buff, length);
-    LOG_I("%s", __func__);
+    OTA_TRACE(0,"%s", __func__);
 }
 
 void app_ibrt_ota_get_version_cmd_send_handler(uint16_t rsp_seq, uint8_t *p_buff, uint16_t length)
@@ -80,14 +80,14 @@ void app_ibrt_ota_get_version_cmd_send_handler(uint16_t rsp_seq, uint8_t *p_buff
     {
         app_ibrt_ota_cache_slave_info(OTA_RSP_VERSION, rsp_seq, p_buff, length);
     }
-    LOG_I("%s", __func__);
+    OTA_TRACE(0,"%s", __func__);
 }
 
 void app_ibrt_ota_get_version_cmd_send_rsp_handler(uint16_t rsp_seq, uint8_t *p_buff, uint16_t length)
 {
     get_version_resend_num = RESEND_TIME;
     ibrt_ota_send_version_rsp();
-    LOG_I("%s", __func__);
+    OTA_TRACE(0,"%s", __func__);
 }
 
 void app_ibrt_ota_get_version_cmd_send_rsp_timeout_handler(uint16_t rsp_seq, uint8_t *p_buff, uint16_t length)
@@ -101,13 +101,13 @@ void app_ibrt_ota_get_version_cmd_send_rsp_timeout_handler(uint16_t rsp_seq, uin
     {
         get_version_resend_num = RESEND_TIME;
     }
-    LOG_I("%s, %d", __func__, get_version_resend_num);
+    OTA_TRACE(0,"%s, %d", __func__, get_version_resend_num);
 }
 
 void app_ibrt_ota_select_side_cmd_send(uint8_t *p_buff, uint16_t length)
 {
     app_ibrt_send_cmd_with_rsp(APP_TWS_CMD_OTA_SELECT_SIDE_CMD, p_buff, length);
-    LOG_I("%s", __func__);
+    OTA_TRACE(0,"%s", __func__);
 }
 
 void app_ibrt_ota_select_side_cmd_send_handler(uint16_t rsp_seq, uint8_t *p_buff, uint16_t length)
@@ -121,7 +121,7 @@ void app_ibrt_ota_select_side_cmd_send_handler(uint16_t rsp_seq, uint8_t *p_buff
     {
         app_ibrt_ota_cache_slave_info(OTA_RSP_SIDE_SELECTION, rsp_seq, p_buff, length);
     }
-    LOG_I("%s", __func__);
+    OTA_TRACE(0,"%s", __func__);
 }
 
 void app_ibrt_ota_select_side_cmd_send_rsp_handler(uint16_t rsp_seq, uint8_t *p_buff, uint16_t length)
@@ -135,7 +135,7 @@ void app_ibrt_ota_select_side_cmd_send_rsp_handler(uint16_t rsp_seq, uint8_t *p_
     {
         ota_control_side_selection_rsp(false);
     }
-    LOG_I("%s", __func__);
+    OTA_TRACE(0,"%s", __func__);
 }
 
 void app_ibrt_ota_select_side_cmd_send_rsp_timeout_handler(uint16_t rsp_seq, uint8_t *p_buff, uint16_t length)
@@ -149,13 +149,13 @@ void app_ibrt_ota_select_side_cmd_send_rsp_timeout_handler(uint16_t rsp_seq, uin
     {
         select_side_resend_num = RESEND_TIME;
     }
-    LOG_I("%s, %d", __func__, select_side_resend_num);
+    OTA_TRACE(0,"%s, %d", __func__, select_side_resend_num);
 }
 
 void app_ibrt_ota_bp_check_cmd_send(uint8_t *p_buff, uint16_t length)
 {
     app_ibrt_send_cmd_with_rsp(APP_TWS_CMD_OTA_BP_CHECK_CMD, p_buff, length);
-    LOG_I("%s", __func__);
+    OTA_TRACE(0,"%s", __func__);
 }
 
 void app_ibrt_ota_bp_check_cmd_send_handler(uint16_t rsp_seq, uint8_t *p_buff, uint16_t length)
@@ -163,20 +163,20 @@ void app_ibrt_ota_bp_check_cmd_send_handler(uint16_t rsp_seq, uint8_t *p_buff, u
     OTA_LEGACY_PACKET_T* tRsp = (OTA_LEGACY_PACKET_T *)p_buff;
     if(ibrt_ota_cmd_type == OTA_RSP_RESUME_VERIFY)
     {
-        LOG_I("breakPoint:%x, received breakPoint:%x", twsBreakPoint, tRsp->payload.rspResumeBreakpoint.breakPoint);
+        OTA_TRACE(0,"breakPoint:%x, received breakPoint:%x", twsBreakPoint, tRsp->payload.rspResumeBreakpoint.breakPoint);
         if(twsBreakPoint == tRsp->payload.rspResumeBreakpoint.breakPoint)
         {
             if(twsBreakPoint == 0)
             {
-                LOG_I("reset random code:");
-                DUMP8("%02x ", (uint8_t *)tRsp, length);
+                OTA_TRACE(0,"reset random code:");
+                OTA_DUMP8("%02x ", (uint8_t *)tRsp, length);
                 ota_randomCode_log((uint8_t *)&tRsp->payload.rspResumeBreakpoint.randomCode);
             }
             ibrt_ota_cmd_type = 0;
         }
         else
         {
-            LOG_I("%s tws break-point is not synchronized", __func__);
+            OTA_TRACE(0,"%s tws break-point is not synchronized", __func__);
             ota_upgradeLog_destroy();
             ota_randomCode_log((uint8_t *)&tRsp->payload.rspResumeBreakpoint.randomCode);
             ota_control_reset_env(false);
@@ -190,7 +190,7 @@ void app_ibrt_ota_bp_check_cmd_send_handler(uint16_t rsp_seq, uint8_t *p_buff, u
     {
         app_ibrt_ota_cache_slave_info(OTA_RSP_RESUME_VERIFY, rsp_seq, p_buff, length);
     }
-    LOG_I("%s", __func__);
+    OTA_TRACE(0,"%s", __func__);
 }
 
 void app_ibrt_ota_bp_check_cmd_send_rsp_handler(uint16_t rsp_seq, uint8_t *p_buff, uint16_t length)
@@ -199,7 +199,7 @@ void app_ibrt_ota_bp_check_cmd_send_rsp_handler(uint16_t rsp_seq, uint8_t *p_buf
     OTA_LEGACY_PACKET_T* tRsp = (OTA_LEGACY_PACKET_T *)p_buff;
     if(tRsp->payload.rspResumeBreakpoint.breakPoint == 0xFFFFFFFF)
     {
-        LOG_I("%s tws break-point is not synchronized", __func__);
+        OTA_TRACE(0,"%s tws break-point is not synchronized", __func__);
         ota_upgradeLog_destroy();
         ota_randomCode_log((uint8_t *)&tRsp->payload.rspResumeBreakpoint.randomCode);
         ota_control_reset_env(false);
@@ -212,7 +212,7 @@ void app_ibrt_ota_bp_check_cmd_send_rsp_handler(uint16_t rsp_seq, uint8_t *p_buf
         ota_control_send_resume_response(tRsp->payload.rspResumeBreakpoint.breakPoint,
                                     tRsp->payload.rspResumeBreakpoint.randomCode);
     }
-    LOG_I("%s", __func__);
+    OTA_TRACE(0,"%s", __func__);
 }
 void app_ibrt_ota_bp_check_cmd_send_rsp_timeout_handler(uint16_t rsp_seq, uint8_t *p_buff, uint16_t length)
 {
@@ -225,13 +225,13 @@ void app_ibrt_ota_bp_check_cmd_send_rsp_timeout_handler(uint16_t rsp_seq, uint8_
     {
         bp_check_resend_num = RESEND_TIME;
     }
-    LOG_I("%s, %d", __func__, bp_check_resend_num);
+    OTA_TRACE(0,"%s, %d", __func__, bp_check_resend_num);
 }
 
 void app_ibrt_ota_start_cmd_send(uint8_t *p_buff, uint16_t length)
 {
     app_ibrt_send_cmd_with_rsp(APP_TWS_CMD_OTA_START_OTA_CMD, p_buff, length);
-    LOG_I("%s", __func__);
+    OTA_TRACE(0,"%s", __func__);
 }
 
 void app_ibrt_ota_start_cmd_send_handler(uint16_t rsp_seq, uint8_t *p_buff, uint16_t length)
@@ -245,14 +245,14 @@ void app_ibrt_ota_start_cmd_send_handler(uint16_t rsp_seq, uint8_t *p_buff, uint
     {
         app_ibrt_ota_cache_slave_info(OTA_RSP_START, rsp_seq, p_buff, length);
     }
-    LOG_I("%s", __func__);
+    OTA_TRACE(0,"%s", __func__);
 }
 
 void app_ibrt_ota_start_cmd_send_rsp_handler(uint16_t rsp_seq, uint8_t *p_buff, uint16_t length)
 {
     ota_start_resend_num = RESEND_TIME;
     ibrt_ota_send_start_response(*p_buff);
-    LOG_I("%s", __func__);
+    OTA_TRACE(0,"%s", __func__);
 }
 void app_ibrt_ota_start_cmd_send_rsp_timeout_handler(uint16_t rsp_seq, uint8_t *p_buff, uint16_t length)
 {
@@ -265,13 +265,13 @@ void app_ibrt_ota_start_cmd_send_rsp_timeout_handler(uint16_t rsp_seq, uint8_t *
     {
         ota_start_resend_num = RESEND_TIME;
     }
-    LOG_I("%s, %d", __func__, ota_start_resend_num);
+    OTA_TRACE(0,"%s, %d", __func__, ota_start_resend_num);
 }
 
 void app_ibrt_ota_config_cmd_send(uint8_t *p_buff, uint16_t length)
 {
     app_ibrt_send_cmd_with_rsp(APP_TWS_CMD_OTA_OTA_CONFIG_CMD, p_buff, length);
-    LOG_I("%s", __func__);
+    OTA_TRACE(0,"%s", __func__);
 }
 
 void app_ibrt_ota_config_cmd_send_handler(uint16_t rsp_seq, uint8_t *p_buff, uint16_t length)
@@ -304,7 +304,7 @@ void app_ibrt_ota_config_cmd_send_handler(uint16_t rsp_seq, uint8_t *p_buff, uin
     {
         app_ibrt_ota_cache_slave_info(OTA_RSP_CONFIG, rsp_seq, p_buff, length);
     }
-    LOG_I("%s", __func__);
+    OTA_TRACE(0,"%s", __func__);
 }
 
 void app_ibrt_ota_config_cmd_send_rsp_handler(uint16_t rsp_seq, uint8_t *p_buff, uint16_t length)
@@ -328,7 +328,7 @@ void app_ibrt_ota_config_cmd_send_rsp_handler(uint16_t rsp_seq, uint8_t *p_buff,
     {
         ibrt_ota_send_configuration_response(false);
     }
-    LOG_I("%s", __func__);
+    OTA_TRACE(0,"%s", __func__);
 }
 
 void app_ibrt_ota_config_cmd_send_rsp_timeout_handler(uint16_t rsp_seq, uint8_t *p_buff, uint16_t length)
@@ -342,13 +342,13 @@ void app_ibrt_ota_config_cmd_send_rsp_timeout_handler(uint16_t rsp_seq, uint8_t 
     {
         ota_config_resend_num = RESEND_TIME;
     }
-    LOG_I("%s, %d", __func__, ota_config_resend_num);
+    OTA_TRACE(0,"%s, %d", __func__, ota_config_resend_num);
 }
 
 void app_ibrt_ota_segment_crc_cmd_send(uint8_t *p_buff, uint16_t length)
 {
     app_ibrt_send_cmd_with_rsp(APP_TWS_CMD_OTA_SEGMENT_CRC_CMD, p_buff, length);
-    LOG_I("%s", __func__);
+    OTA_TRACE(0,"%s", __func__);
 }
 
 void app_ibrt_ota_segment_crc_cmd_send_handler(uint16_t rsp_seq, uint8_t *p_buff, uint16_t length)
@@ -385,7 +385,7 @@ void app_ibrt_ota_segment_crc_cmd_send_handler(uint16_t rsp_seq, uint8_t *p_buff
     {
         app_ibrt_ota_cache_slave_info(OTA_RSP_SEGMENT_VERIFY, rsp_seq, p_buff, length);
     }
-    LOG_I("%s", __func__);
+    OTA_TRACE(0,"%s", __func__);
 }
 
 void app_ibrt_ota_segment_crc_cmd_send_rsp_handler(uint16_t rsp_seq, uint8_t *p_buff, uint16_t length)
@@ -412,7 +412,7 @@ void app_ibrt_ota_segment_crc_cmd_send_rsp_handler(uint16_t rsp_seq, uint8_t *p_
         ibrt_ota_send_result_response(OTA_RESULT_ERR_FLASH_OFFSET);
     }
 
-    LOG_I("%s", __func__);
+    OTA_TRACE(0,"%s", __func__);
 }
 
 void app_ibrt_ota_segment_crc_cmd_send_rsp_timeout_handler(uint16_t rsp_seq, uint8_t *p_buff, uint16_t length)
@@ -428,13 +428,13 @@ void app_ibrt_ota_segment_crc_cmd_send_rsp_timeout_handler(uint16_t rsp_seq, uin
         ibrt_ota_send_result_response(OTA_RESULT_ERR_SEG_VERIFY);
         segment_crc_resend_num = RESEND_TIME;
     }
-    LOG_I("%s, %d", __func__, segment_crc_resend_num);
+    OTA_TRACE(0,"%s, %d", __func__, segment_crc_resend_num);
 }
 
 void app_ibrt_ota_image_crc_cmd_send(uint8_t *p_buff, uint16_t length)
 {
     app_ibrt_send_cmd_with_rsp(APP_TWS_CMD_OTA_IMAGE_CRC_CMD, p_buff, length);
-    LOG_I("%s", __func__);
+    OTA_TRACE(0,"%s", __func__);
 }
 
 void app_ibrt_ota_image_crc_cmd_send_handler(uint16_t rsp_seq, uint8_t *p_buff, uint16_t length)
@@ -463,7 +463,7 @@ void app_ibrt_ota_image_crc_cmd_send_handler(uint16_t rsp_seq, uint8_t *p_buff, 
     {
         app_ibrt_ota_cache_slave_info(OTA_RSP_RESULT, rsp_seq, p_buff, length);
     }
-    LOG_I("%s", __func__);
+    OTA_TRACE(0,"%s", __func__);
 }
 
 void app_ibrt_ota_image_crc_cmd_send_rsp_handler(uint16_t rsp_seq, uint8_t *p_buff, uint16_t length)
@@ -483,7 +483,7 @@ void app_ibrt_ota_image_crc_cmd_send_rsp_handler(uint16_t rsp_seq, uint8_t *p_bu
             ota_control_reset_env(true);
         }
     }
-    LOG_I("%s", __func__);
+    OTA_TRACE(0,"%s", __func__);
 }
 
 void app_ibrt_ota_image_crc_cmd_send_rsp_timeout_handler(uint16_t rsp_seq, uint8_t *p_buff, uint16_t length)
@@ -497,13 +497,13 @@ void app_ibrt_ota_image_crc_cmd_send_rsp_timeout_handler(uint16_t rsp_seq, uint8
     {
         image_crc_resend_num = RESEND_TIME;
     }
-    LOG_I("%s, %d", __func__, image_crc_resend_num);
+    OTA_TRACE(0,"%s, %d", __func__, image_crc_resend_num);
 }
 
 void app_ibrt_ota_image_overwrite_cmd_send(uint8_t *p_buff, uint16_t length)
 {
     app_ibrt_send_cmd_with_rsp(APP_TWS_CMD_OTA_IMAGE_OVERWRITE_CMD, p_buff, length);
-    LOG_I("%s", __func__);
+    OTA_TRACE(0,"%s", __func__);
 }
 
 void app_ibrt_ota_image_overwrite_cmd_send_handler(uint16_t rsp_seq, uint8_t *p_buff, uint16_t length)
@@ -542,7 +542,7 @@ void app_ibrt_ota_image_overwrite_cmd_send_rsp_handler(uint16_t rsp_seq, uint8_t
         ota_control_image_apply_rsp(false);
     }
     Bes_exit_ota_state();
-    LOG_I("%s", __func__);
+    OTA_TRACE(0,"%s", __func__);
 }
 
 void app_ibrt_ota_image_overwrite_cmd_send_rsp_timeout_handler(uint16_t rsp_seq, uint8_t *p_buff, uint16_t length)
@@ -556,18 +556,18 @@ void app_ibrt_ota_image_overwrite_cmd_send_rsp_timeout_handler(uint16_t rsp_seq,
     {
         image_overwrite_resend_num = RESEND_TIME;
     }
-    LOG_I("%s, %d", __func__, image_overwrite_resend_num);
+    OTA_TRACE(0,"%s, %d", __func__, image_overwrite_resend_num);
 }
 
 void app_ibrt_ota_set_user_cmd_send(uint8_t *p_buff, uint16_t length)
 {
     app_ibrt_send_cmd_with_rsp(APP_TWS_CMD_OTA_SET_USER_CMD, p_buff, length);
-    LOG_I("%s", __func__);
+    OTA_TRACE(0,"%s", __func__);
 }
 
 void app_ibrt_ota_set_user_cmd_handler(uint16_t rsp_seq, uint8_t *p_buff, uint16_t length)
 {
-    LOG_I("%s received user:%d, errOtaCode:%d", __func__, *p_buff, errOtaCode);
+    OTA_TRACE(0,"%s received user:%d, errOtaCode:%d", __func__, *p_buff, errOtaCode);
     if(ibrt_ota_cmd_type == OTA_RSP_SET_USER)
     {
         if(*p_buff != 0 && errOtaCode == 1)
@@ -599,7 +599,7 @@ void app_ibrt_ota_set_user_send_rsp_timeout_handler(uint16_t rsp_seq, uint8_t *p
     {
         set_user_resend_num = RESEND_TIME;
     }
-    LOG_I("%s, %d", __func__, set_user_resend_num);
+    OTA_TRACE(0,"%s, %d", __func__, set_user_resend_num);
 }
 
 void app_ibrt_ota_set_user_send_rsp_handler(uint16_t rsp_seq, uint8_t *p_buff, uint16_t length)
@@ -614,13 +614,13 @@ void app_ibrt_ota_set_user_send_rsp_handler(uint16_t rsp_seq, uint8_t *p_buff, u
     {
         ibrt_ota_send_set_user_response(false);
     }
-    LOG_I("%s", __func__);
+    OTA_TRACE(0,"%s", __func__);
 }
 
 void app_ibrt_ota_get_ota_version_cmd_send(uint8_t *p_buff, uint16_t length)
 {
     app_ibrt_send_cmd_with_rsp(APP_TWS_CMD_OTA_GET_OTA_VERSION_CMD, p_buff, length);
-    LOG_I("%s", __func__);
+    OTA_TRACE(0,"%s", __func__);
 }
 
 void app_ibrt_ota_get_ota_version_cmd_handler(uint16_t rsp_seq, uint8_t *p_buff, uint16_t length)
@@ -633,9 +633,9 @@ void app_ibrt_ota_get_ota_version_cmd_handler(uint16_t rsp_seq, uint8_t *p_buff,
     else
     {
         app_ibrt_ota_cache_slave_info(OTA_RSP_GET_OTA_VERSION, rsp_seq, p_buff, length);
-        LOG_I("Slave_typecode = %d",receivedResultAlreadyProcessedBySlave.typeCode);
+        OTA_TRACE(0,"Slave_typecode = %d",receivedResultAlreadyProcessedBySlave.typeCode);
     }
-    LOG_I("%s", __func__);
+    OTA_TRACE(0,"%s", __func__);
 }
 
 void app_ibrt_ota_get_ota_version_send_rsp_timeout_handler(uint16_t rsp_seq, uint8_t *p_buff, uint16_t length)
@@ -649,19 +649,19 @@ void app_ibrt_ota_get_ota_version_send_rsp_timeout_handler(uint16_t rsp_seq, uin
     {
         get_ota_version_resend_num = RESEND_TIME;
     }
-    LOG_I("%s, %d", __func__, get_ota_version_resend_num);
+    OTA_TRACE(0,"%s, %d", __func__, get_ota_version_resend_num);
 }
 
 void app_ibrt_ota_get_ota_version_send_rsp_handler(uint16_t rsp_seq, uint8_t *p_buff, uint16_t length)
 {
     get_ota_version_resend_num = RESEND_TIME;
     ibrt_ota_send_ota_version_rsp(p_buff, length);
-    LOG_I("%s", __func__);
+    OTA_TRACE(0,"%s", __func__);
 }
 
 void app_ibrt_ota_image_buff_cmd_send(uint8_t *p_buff, uint16_t length)
 {
-    TRACE(1,"%s", __func__);
+    OTA_TRACE(1,"%s", __func__);
     app_ibrt_send_cmd_without_rsp(APP_TWS_CMD_OTA_IMAGE_BUFF, p_buff, length);
 }
 
@@ -672,7 +672,7 @@ void app_ibrt_ota_image_buff_cmd_send_handler(uint16_t rsp_seq, uint8_t *p_buff,
 #elif defined(BES_OTA)
     ota_control_handle_received_data(p_buff, true, length);
 #endif
-    TRACE(1,"%s", __func__);
+    OTA_TRACE(1,"%s", __func__);
 }
 #endif
 
@@ -683,7 +683,7 @@ bool gma_crc = false;
 void app_ibrt_gmaOta_cmd_send(uint8_t *p_buff, uint16_t length)
 {
     app_ibrt_send_cmd_with_rsp(APP_TWS_CMD_GMA_OTA, p_buff, length);
-    LOG_I("%s", __func__);
+    OTA_TRACE(0,"%s", __func__);
 }
 
 void app_ibrt_gmaOta_cmd_send_handler(uint16_t rsp_seq, uint8_t *p_buff, uint16_t length)
@@ -721,7 +721,7 @@ void app_ibrt_gmaOta_cmd_send_handler(uint16_t rsp_seq, uint8_t *p_buff, uint16_
         }
         gma_start_ota = 0;
     }
-    LOG_I("%s", __func__);
+    OTA_TRACE(0,"%s", __func__);
 }
 
 void app_ibrt_gmaOta_cmd_send_rsp_handler(uint16_t rsp_seq, uint8_t *p_buff, uint16_t length)
@@ -731,7 +731,7 @@ void app_ibrt_gmaOta_cmd_send_rsp_handler(uint16_t rsp_seq, uint8_t *p_buff, uin
     {
         app_gma_ota_reboot();
     }
-    LOG_I("%s", __func__);
+    OTA_TRACE(0,"%s", __func__);
 }
 void app_ibrt_gmaOta_cmd_send_rsp_timeout_handler(uint16_t rsp_seq, uint8_t *p_buff, uint16_t length)
 {
@@ -744,15 +744,15 @@ void app_ibrt_gmaOta_cmd_send_rsp_timeout_handler(uint16_t rsp_seq, uint8_t *p_b
     {
         resend = RESEND_TIME;
     }
-    LOG_I("%s, %d", __func__, resend);
+    OTA_TRACE(0,"%s, %d", __func__, resend);
 }
 #endif
 
-#if defined(BISTO_ENABLED) || defined(__MMA_VOICE__) && !defined(FREEMAN_ENABLED_STERO) 
+#if defined(BISTO_ENABLED) || defined(__MMA_VOICE__) && !defined(FREEMAN_ENABLED_STERO)
 void app_ibrt_common_ota_cmd_send(uint8_t *p_buff, uint16_t length)
 {
     app_ibrt_send_cmd_without_rsp(APP_TWS_CMD_COMMON_OTA, p_buff, length);
-    LOG_I("%s", __func__);
+    OTA_TRACE(0,"%s", __func__);
 }
 
 void app_ibrt_common_ota_cmd_received(uint16_t rsp_seq, uint8_t *p_buff, uint16_t length)
@@ -761,16 +761,15 @@ void app_ibrt_common_ota_cmd_received(uint16_t rsp_seq, uint8_t *p_buff, uint16_
 }
 #endif
 
-#ifdef BES_OTA
 void app_ibrt_ota_start_role_switch_cmd_send(uint8_t *p_buff, uint16_t length)
 {
     app_ibrt_send_cmd_without_rsp(APP_TWS_CMD_OTA_ROLE_SWITCH_CMD, p_buff, length);
-    LOG_I("%s", __func__);
+    OTA_TRACE(0,"%s", __func__);
 }
 
 void app_ibrt_ota_start_role_switch_cmd_send_handler(uint16_t rsp_seq, uint8_t *p_buff, uint16_t length)
 {
-    LOG_I("%s:%d %d", __func__,p_buff[0],length);
+    OTA_TRACE(0,"%s:%d %d", __func__,p_buff[0],length);
 
     if ((p_buff[0] == OTA_RS_INFO_MASTER_SEND_RS_REQ_CMD)&&(length == 1))
     {
@@ -781,19 +780,21 @@ void app_ibrt_ota_start_role_switch_cmd_send_handler(uint16_t rsp_seq, uint8_t *
         ota_disconnect();
     }
 }
+
 void app_ibrt_ota_update_rd_cmd_send(uint8_t *p_buff, uint16_t length)
 {
 #ifdef BLE_RPA_OTA_WORKROUND
     app_ibrt_send_cmd_without_rsp(APP_TWS_CMD_OTA_UPDATE_RD_CMD, p_buff, length);
-    LOG_I("%s", __func__);
+    OTA_TRACE(0,"%s", __func__);
 #endif
 }
+
 void app_ibrt_ota_update_rd_cmd_send_handler(uint16_t rsp_seq, uint8_t *p_buff, uint16_t length)
 {
 #ifdef __IAG_BLE_INCLUDE__
 #ifdef BLE_RPA_OTA_WORKROUND
     uint32_t ota_rv = *((uint32_t*)(p_buff));
-    LOG_I("%s %x", __func__,ota_rv);
+    OTA_TRACE(0,"%s %x", __func__,ota_rv);
     nv_record_update_self_ble_rand(false,ota_rv);
     ota_control_send_get_random_response(ota_rv);
 #endif
@@ -803,17 +804,17 @@ void app_ibrt_ota_update_rd_cmd_send_handler(uint16_t rsp_seq, uint8_t *p_buff, 
 void app_ibrt_ota_mobile_disconnected_cmd_send(uint8_t *p_buff, uint16_t length)
 {
     app_ibrt_send_cmd_without_rsp(APP_TWS_CMD_OTA_MOBILE_DISC_CMD, p_buff, length);
-    LOG_I("%s", __func__);
+    OTA_TRACE(0,"%s", __func__);
 }
 
 void app_ibrt_ota_mobile_disconnected_cmd_send_handler(uint16_t rsp_seq, uint8_t *p_buff, uint16_t length)
 {
     uint8_t disc_link_type = *p_buff;
-    LOG_I("%s type %d", __func__, disc_link_type);
+    OTA_TRACE(0,"%s type %d", __func__, disc_link_type);
     if (DATA_PATH_BLE == disc_link_type)
     {
         Bes_exit_ota_state();
     }
 }
-#endif
+
 #endif

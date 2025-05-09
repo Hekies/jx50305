@@ -37,7 +37,7 @@ typedef funcptr funcptr_NS __attribute__((cmse_nonsecure_call));
 __attribute__((cmse_nonsecure_entry))
 int func1(int x)
 {
-    TRACE(0, "FUNC:%s", __func__);
+    MAIN_TRACE(0, "FUNC:%s", __func__);
 #ifndef SIMU
     hal_sys_timer_delay(MS_TO_TICKS(100));
 #endif
@@ -51,7 +51,7 @@ int func2(funcptr callback, int x)
     funcptr_NS callback_NS;               // non-secure callback function pointer
     int y;
 
-    TRACE(0, "FUNC:%s", __func__);
+    MAIN_TRACE(0, "FUNC:%s", __func__);
 #ifndef SIMU
     hal_sys_timer_delay(MS_TO_TICKS(200));
 #endif

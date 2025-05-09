@@ -107,8 +107,6 @@ static int16_t *downsample_buf_for_msbc = NULL;
 static IirResampleState *upsample_st = NULL;
 static IirResampleState *downsample_st = NULL;
 
-#define VOICEBTPCM_TRACE(s,...)
-//TRACE(s, ##__VA_ARGS__)
 
 /* voicebtpcm_pcm queue */
 #define FRAME_NUM (4)
@@ -175,7 +173,7 @@ int bt_sco_chain_set_master_role(bool is_master)
 #if 0
 extern "C" int32_t bt_sco_chain_bypass_tx_algo(uint32_t sel_ch)
 {
-    TRACE(1, "[%s] WARNING: Don't support this", __func__);
+    AUDIOPLAYERS_TRACE(1, "[%s] WARNING: Don't support this", __func__);
     return -1;
 }
 #endif
@@ -184,7 +182,7 @@ extern "C" int32_t bt_sco_chain_bypass_tx_algo(uint32_t sel_ch)
 //used by playback, store data from bt to memory
 int store_voicebtpcm_m2p_buffer(unsigned char *buf, unsigned int len)
 {
-    //TRACE(2,"[%s]: %d", __FUNCTION__, FAST_TICKS_TO_US(hal_fast_sys_timer_get()));
+    //AUDIOPLAYERS_TRACE(2,"[%s]: %d", __FUNCTION__, FAST_TICKS_TO_US(hal_fast_sys_timer_get()));
     int size;
 
     if (bt_sco_codec_is_msbc())
@@ -212,7 +210,7 @@ int store_voicebtpcm_m2p_buffer(unsigned char *buf, unsigned int len)
         voicebtpcm_cache_m2p_status = APP_AUDIO_CACHE_OK;
     }
 
-    //TRACE(2,"m2p :%d/%d", len, size);
+    //AUDIOPLAYERS_TRACE(2,"m2p :%d/%d", len, size);
 
     return 0;
 }
@@ -243,7 +241,7 @@ POSSIBLY_UNUSED plc_type_t check_cvsd_mute_pattern(uint8_t *buf, uint32_t len)
 extern uint32_t btdrv_syn_get_curr_ticks(void);
 int decode_cvsd_frame_impl(unsigned char *cvsd_buf, unsigned int cvsd_len, unsigned char *pcm_buf,unsigned int pcm_len)
 {
-    //TRACE(2,"process_downlink_cvsd_frames  pcm_len:%d,cvsd_len:%d",pcm_len,cvsd_len);
+    //AUDIOPLAYERS_TRACE(2,"process_downlink_cvsd_frames  pcm_len:%d,cvsd_len:%d",pcm_len,cvsd_len);
 
 #if defined(CVSD_BYPASS) && defined(ENABLE_LPC_PLC)
     ASSERT(cvsd_len % CVSD_PACKET_SIZE == 0, "[%s] cvsd input length(%d) error", __FUNCTION__, cvsd_len);
@@ -252,7 +250,7 @@ int decode_cvsd_frame_impl(unsigned char *cvsd_buf, unsigned int cvsd_len, unsig
         memcpy(cvsd_buf, cvsd_buf_all, CVSD_PACKET_SIZE);
         memcpy(cvsd_buf_all, &cvsd_buf_all[CVSD_PACKET_SIZE], CVSD_OFFSET_BYTES);
 
-        // DUMP16("0x%x, ", cvsd_buf, CVSD_PACKET_SIZE / 2);
+        // AUDIOPLAYERS_DUMP16("0x%x, ", cvsd_buf, CVSD_PACKET_SIZE / 2);
 
         plc_type_t plc_type = check_cvsd_mute_pattern(cvsd_buf, CVSD_PACKET_SIZE);
 
@@ -267,9 +265,9 @@ do_plc:
         if (plc_type == PLC_TYPE_PASS) {
             lpc_plc_save(msbc_plc_state, (int16_t *)pcm_buf);
         } else {
-            TRACE(1,"PLC bad frame, plc type: %d, curr clk=%x", plc_type, btdrv_syn_get_curr_ticks());
+            AUDIOPLAYERS_TRACE(1,"PLC bad frame, plc type: %d, curr clk=%x", plc_type, btdrv_syn_get_curr_ticks());
 #if defined(PLC_DEBUG_PRINT_DATA)
-            DUMP16("0x%x, ", cvsd_buf, CVSD_PACKET_SIZE / 2);
+            AUDIOPLAYERS_DUMP16("0x%x, ", cvsd_buf, CVSD_PACKET_SIZE / 2);
 #endif
             lpc_plc_generate(msbc_plc_state, (int16_t *)pcm_buf, NULL);
         }
@@ -319,7 +317,7 @@ int encode_cvsd_frame(unsigned char *pcm_buffer, unsigned int pcm_len)
         if (r == CQ_ERR)
         {
             memset(pcm_buffer, 0x55, pcm_len);
-            TRACE(0,"cvsd spk buff underflow");
+            AUDIOPLAYERS_TRACE(0,"cvsd spk buff underflow");
             return 0;
         }
 
@@ -344,11 +342,11 @@ int encode_cvsd_frame(unsigned char *pcm_buffer, unsigned int pcm_len)
 #if 0
     for (int cc = 0; cc < 32; ++cc)
     {
-        TRACE(1,"%x-", e1[cc]);
+        AUDIOPLAYERS_TRACE(1,"%x-", e1[cc]);
     }
 #endif
 
-    TRACE(3,"%s: processed_len %d, pcm_len %d", __func__, processed_len, pcm_len);
+    AUDIOPLAYERS_TRACE(3,"%s: processed_len %d, pcm_len %d", __func__, processed_len, pcm_len);
 
     return processed_len;
 }
@@ -419,7 +417,7 @@ int decode_msbc_frame(unsigned char *msbc_btpcm_buffer, unsigned int msbc_len)
 
     //unsigned int timer_begin=hal_sys_timer_get();
 
-    //TRACE(1,"decode_msbc_frame,msbc_len:%d",msbc_len);
+    //AUDIOPLAYERS_TRACE(1,"decode_msbc_frame,msbc_len:%d",msbc_len);
 #ifdef TX_RX_PCM_MASK
     if(btdrv_is_pcm_mask_enable() ==1)
     {
@@ -437,7 +435,7 @@ int decode_msbc_frame(unsigned char *msbc_btpcm_buffer, unsigned int msbc_len)
     /*
     for(i =0; i<msbc_len/2; i=i+10)
     {
-       TRACE(10,"0x%x,0x%x,0x%x,0x%x,0x%x,0x%x,0x%x,0x%x,0x%x,0x%x,",
+       AUDIOPLAYERS_TRACE(10,"0x%x,0x%x,0x%x,0x%x,0x%x,0x%x,0x%x,0x%x,0x%x,0x%x,",
        DecMsbcBufAll[i],DecMsbcBufAll[i+1],DecMsbcBufAll[i+2],DecMsbcBufAll[i+3],DecMsbcBufAll[i+4],
        DecMsbcBufAll[i+5],DecMsbcBufAll[i+6],DecMsbcBufAll[i+7],DecMsbcBufAll[i+8],DecMsbcBufAll[i+9]);
     }
@@ -455,8 +453,8 @@ int decode_msbc_frame(unsigned char *msbc_btpcm_buffer, unsigned int msbc_len)
             if((DecMsbcBufAll[i]==0x0100)&&((DecMsbcBufAll[i+1]&0x0f00)==0x0800)&&(DecMsbcBufAll[i+2]==0xad00))break;
         }
 
-        TRACE(1,"sync......:%d",i);
-        DUMP16("0x%04x, ", &DecMsbcBufAll[0], msbc_len / 2);
+        AUDIOPLAYERS_TRACE(1,"sync......:%d",i);
+        AUDIOPLAYERS_DUMP16("0x%04x, ", &DecMsbcBufAll[0], msbc_len / 2);
 
         if(i<(msbc_len/2))
         {
@@ -468,7 +466,7 @@ int decode_msbc_frame(unsigned char *msbc_btpcm_buffer, unsigned int msbc_len)
             {
                 msbc_offset_total=i;
             }
-            TRACE(2,"[%s] msbc header found, offset %d", __FUNCTION__, msbc_offset);
+            AUDIOPLAYERS_TRACE(2,"[%s] msbc header found, offset %d", __FUNCTION__, msbc_offset);
         }
         else
         {
@@ -554,7 +552,7 @@ int decode_msbc_frame(unsigned char *msbc_btpcm_buffer, unsigned int msbc_len)
                     frame_flag[j] = 0;
                     // It seems that offset is reduced by 1
                     msbc_offset_drift[j] = -1;
-                    TRACE(1,"[%s] msbc_offset is reduced by 1", __FUNCTION__);
+                    AUDIOPLAYERS_TRACE(1,"[%s] msbc_offset is reduced by 1", __FUNCTION__);
         /*          tail0 = DecMsbcBufAll[msbc_offset_lowdelay + j*(MSBC_LEN_FORMBT_PER_FRAME / 2) + 59 - 1];
                     if (tail0 == 0x0000 || tail0 == 0x0100|| tail0==0xff00)
                     {
@@ -585,7 +583,7 @@ int decode_msbc_frame(unsigned char *msbc_btpcm_buffer, unsigned int msbc_len)
                 {
                 frame_flag[j] = 0;
                 msbc_offset_drift[j] = 1;
-                TRACE(1,"[%s] msbc_offset is increased by 1", __FUNCTION__);
+                AUDIOPLAYERS_TRACE(1,"[%s] msbc_offset is increased by 1", __FUNCTION__);
 /*              tail0 = DecMsbcBufAll[msbc_offset_lowdelay + j*(MSBC_LEN_FORMBT_PER_FRAME / 2) + 59 + 1];
                     if (tail0 == 0x0000 || tail0==0x0100|| tail0==0xff00)
                     {
@@ -629,7 +627,7 @@ int decode_msbc_frame(unsigned char *msbc_btpcm_buffer, unsigned int msbc_len)
 
     while(frame_counter<msbc_len/MSBC_LEN_FORMBT_PER_FRAME)
     {
-        //TRACE(3,"[%s] decoding, offset %d, offset drift %d", __FUNCTION__, msbc_offset, msbc_offset_drift[frame_counter]);
+        //AUDIOPLAYERS_TRACE(3,"[%s] decoding, offset %d, offset drift %d", __FUNCTION__, msbc_offset, msbc_offset_drift[frame_counter]);
         // skip first byte when msbc_offset == 0 and msbc_offset_drift == -1
         unsigned int start_idx = 0;
         if (msbc_offset_lowdelay == 0 && msbc_offset_drift[frame_counter] == -1) {
@@ -642,7 +640,7 @@ int decode_msbc_frame(unsigned char *msbc_btpcm_buffer, unsigned int msbc_len)
             DecMsbcBuf[i]=DecMsbcBufAll[i+msbc_offset_lowdelay+msbc_offset_drift[frame_counter]+frame_counter*(MSBC_LEN_FORMBT_PER_FRAME/2)]>>8;
         }
 
-        //TRACE(1,"msbc header:0x%x",DecMsbcBuf[0]);
+        //AUDIOPLAYERS_TRACE(1,"msbc header:0x%x",DecMsbcBuf[0]);
 
 #ifdef SPEECH_RX_PLC_DUMP_DATA
         audio_dump_add_channel_data(2, (short *)DecMsbcBuf, MSBC_LEN_PER_FRAME/2);
@@ -689,9 +687,9 @@ do_plc:
         }
         else
         {
-            TRACE(1,"PLC bad frame, plc_type: %d", plc_type);
+            AUDIOPLAYERS_TRACE(1,"PLC bad frame, plc_type: %d", plc_type);
 #if defined(PLC_DEBUG_PRINT_DATA)
-            DUMP8("0x%02x, ", DecMsbcBuf, 60);
+            AUDIOPLAYERS_DUMP8("0x%02x, ", DecMsbcBuf, 60);
 #endif
 #ifdef SPEECH_RX_PLC_DUMP_DATA
             for(uint32_t i=0; i< MSBC_ENCODE_PCM_LEN/2; i++)
@@ -767,7 +765,7 @@ do_plc:
             DecMsbcBufAll[i]=DecMsbcBufAll[i+(msbc_len/2)];
         }
     }
-    //TRACE(1,"msbc + plc:%d", (hal_sys_timer_get()-timer_begin));
+    //AUDIOPLAYERS_TRACE(1,"msbc + plc:%d", (hal_sys_timer_get()-timer_begin));
 
     return 0;
 }
@@ -789,14 +787,14 @@ int store_voicebtpcm_p2m_buffer(unsigned char *buf, unsigned int len)
     }
     else
     {
-        VOICEBTPCM_TRACE(2,"mic buff overflow %d/%d", len, avail_size);
+        AUDIOPLAYERS_TRACE(2,"mic buff overflow %d/%d", len, avail_size);
         APP_AUDIO_DeCQueue(&voicebtpcm_p2m_pcm_queue, 0, len - avail_size);
         APP_AUDIO_EnCQueue(&voicebtpcm_p2m_pcm_queue, buf, len);
     }
     size = APP_AUDIO_LengthOfCQueue(&voicebtpcm_p2m_pcm_queue);
     UNLOCK_APP_AUDIO_QUEUE();
 
-    VOICEBTPCM_TRACE(2,"p2m :%d/%d", len, size);
+    AUDIOPLAYERS_TRACE(2,"p2m :%d/%d", len, size);
 
     return 0;
 }
@@ -842,11 +840,11 @@ int get_voicebtpcm_p2m_frame(unsigned char *buf, unsigned int len)
 {
     int  got_len = 0;
 
-    // TRACE(2,"[%s] pcm_len = %d", __func__, len / 2);
+    // AUDIOPLAYERS_TRACE(2,"[%s] pcm_len = %d", __func__, len / 2);
     if (voicebtpcm_cache_p2m_status == APP_AUDIO_CACHE_CACHEING)
     {
         app_audio_memset_16bit((short *)buf, 0, len/2);
-        TRACE(1,"[%s] APP_AUDIO_CACHE_CACHEING", __func__);
+        AUDIOPLAYERS_TRACE(1,"[%s] APP_AUDIO_CACHE_CACHEING", __func__);
         return len;
     }
 
@@ -900,8 +898,8 @@ int get_voicebtpcm_p2m_frame(unsigned char *buf, unsigned int len)
                 msbc_encoder_pcmdata.dataLen = MSBC_ENCODE_PCM_LEN;
                 memset(temp_msbc_buf1, 0, MSBC_FRAME_SIZE);
                 btif_sbc_encode_frames(msbc_encoder, &msbc_encoder_pcmdata, &bytes_encoded, temp_msbc_buf1, (uint16_t *)&buf_len, 0xFFFF);
-                //TRACE(1,"enc msbc %d t\n", hal_sys_timer_get()-t);
-                //TRACE(2,"encode len %d, out len %d\n", bytes_encoded, buf_len);
+                //AUDIOPLAYERS_TRACE(1,"enc msbc %d t\n", hal_sys_timer_get()-t);
+                //AUDIOPLAYERS_TRACE(2,"encode len %d, out len %d\n", bytes_encoded, buf_len);
 
                 dest_buf[offset++] = 1<<8;
                 dest_buf[offset++] = get_msbc_counter()<<8;
@@ -929,7 +927,7 @@ int get_voicebtpcm_p2m_frame(unsigned char *buf, unsigned int len)
                 status = APP_AUDIO_EnCQueue(&Tx_esco_queue,temp_mic_buff,len);
                 if(status)
                 {
-                    //TRACE(0,"Tx EnC Fail");
+                    //AUDIOPLAYERS_TRACE(0,"Tx EnC Fail");
                 }
             }
 #endif
@@ -948,7 +946,7 @@ int get_voicebtpcm_p2m_frame(unsigned char *buf, unsigned int len)
             r = APP_AUDIO_PeekCQueue(&voicebtpcm_p2m_pcm_queue, len - got_len, &e1, &len1, &e2, &len2);
             UNLOCK_APP_AUDIO_QUEUE();
 
-            //        VOICEBTPCM_TRACE(2,"p2m :%d/%d", len, APP_AUDIO_LengthOfCQueue(&voicebtpcm_p2m_queue));
+            //        AUDIOPLAYERS_TRACE(2,"p2m :%d/%d", len, APP_AUDIO_LengthOfCQueue(&voicebtpcm_p2m_queue));
 
             if(r == CQ_OK)
             {
@@ -971,7 +969,7 @@ int get_voicebtpcm_p2m_frame(unsigned char *buf, unsigned int len)
             }
             else
             {
-                VOICEBTPCM_TRACE(0,"mic buff underflow");
+                AUDIOPLAYERS_TRACE(0,"mic buff underflow");
                 app_audio_memset_16bit((short *)buf, 0, len/2);
                 got_len = len;
                 voicebtpcm_cache_p2m_status = APP_AUDIO_CACHE_CACHEING;
@@ -1013,7 +1011,7 @@ void get_mic_data_max(short *buf, uint32_t len)
             min1 = buf[i+1];
         }
     }
-    TRACE(6,"min0 = %d, max0 = %d, diff0 = %d, min1 = %d, max1 = %d, diff1 = %d", min0, max0, max0 - min0, min1, max1, max1 - min1);
+    AUDIOPLAYERS_TRACE(6,"min0 = %d, max0 = %d, diff0 = %d, min1 = %d, max1 = %d, diff1 = %d", min0, max0, max0 - min0, min1, max1, max1 - min1);
 }
 #endif
 
@@ -1026,7 +1024,7 @@ int speech_tx_aec_get_frame_len(void)
 
 void speech_tx_aec_set_frame_len(int len)
 {
-    TRACE(2,"[%s] len = %d", __func__, len);
+    AUDIOPLAYERS_TRACE(2,"[%s] len = %d", __func__, len);
     speech_tx_aec_frame_len = len;
 }
 
@@ -1114,7 +1112,7 @@ uint32_t voicebtpcm_pcm_audio_data_come(uint8_t *buf, uint32_t len)
     short *pcm_buf = (short*)buf;
     uint32_t pcm_len = len / 2;
 
-    // TRACE(2,"[%s] pcm_len = %d", __func__, pcm_len);
+    // AUDIOPLAYERS_TRACE(2,"[%s] pcm_len = %d", __func__, pcm_len);
 
     LOCK_APP_AUDIO_QUEUE();
     store_voicebtpcm_p2m_buffer((uint8_t *)pcm_buf, pcm_len*2);
@@ -1134,7 +1132,7 @@ uint32_t voicebtpcm_pcm_audio_data_come(uint8_t *buf, uint32_t len)
 uint32_t voicebtpcm_pcm_audio_more_data(uint8_t *buf, uint32_t len)
 {
     uint32_t l = 0;
-    //TRACE(3,"[%s]: pcm_len = %d, %d", __FUNCTION__, len / 2, FAST_TICKS_TO_US(hal_fast_sys_timer_get()));
+    //AUDIOPLAYERS_TRACE(3,"[%s]: pcm_len = %d, %d", __FUNCTION__, len / 2, FAST_TICKS_TO_US(hal_fast_sys_timer_get()));
     if ((voicebtpcm_cache_m2p_status == APP_AUDIO_CACHE_CACHEING)
 #if !defined(FPGA) || defined(FPGA_BUILD_IN_FLASH)
         ||(app_get_current_overlay() != APP_OVERLAY_HFP)
@@ -1185,7 +1183,7 @@ uint32_t voicebtpcm_pcm_audio_more_data(uint8_t *buf, uint32_t len)
         UNLOCK_APP_AUDIO_QUEUE();
         if (r == CQ_ERR)
         {
-            TRACE(0,"pcm buff underflow");
+            AUDIOPLAYERS_TRACE(0,"pcm buff underflow");
             memset(decode_buf, 0, decode_len);
             l = len;
             goto fail;
@@ -1193,7 +1191,7 @@ uint32_t voicebtpcm_pcm_audio_more_data(uint8_t *buf, uint32_t len)
 
         if (!len1)
         {
-            TRACE(2,"pcm  len1 underflow %d/%d\n", len1, len2);
+            AUDIOPLAYERS_TRACE(2,"pcm  len1 underflow %d/%d\n", len1, len2);
             memset(decode_buf, 0, decode_len);
             l = len;
             goto fail;
@@ -1276,7 +1274,7 @@ void *voicebtpcm_get_ext_buff(int size)
         size = size + (4 - size % 4);
     }
     app_audio_mempool_get_buff(&pBuff, size);
-    VOICEBTPCM_TRACE(2,"[%s] len:%d", __func__, size);
+    AUDIOPLAYERS_TRACE(2,"[%s] len:%d", __func__, size);
     return (void*)pBuff;
 }
 
@@ -1330,8 +1328,8 @@ int voicebtpcm_pcm_audio_init(int sco_sample_rate, int codec_sample_rate)
     sco_frame_length = SPEECH_FRAME_MS_TO_LEN(sco_sample_rate, SPEECH_SCO_FRAME_MS);
     codec_frame_length = SPEECH_FRAME_MS_TO_LEN(codec_sample_rate, SPEECH_SCO_FRAME_MS);
 
-    TRACE(3,"[%s] TX: sample rate = %d, frame len = %d", __func__, codec_sample_rate, codec_frame_length);
-    TRACE(3,"[%s] RX: sample rate = %d, frame len = %d", __func__, codec_sample_rate, codec_frame_length);
+    AUDIOPLAYERS_TRACE(3,"[%s] TX: sample rate = %d, frame len = %d", __func__, codec_sample_rate, codec_frame_length);
+    AUDIOPLAYERS_TRACE(3,"[%s] RX: sample rate = %d, frame len = %d", __func__, codec_sample_rate, codec_frame_length);
 
     // init cqueue
     uint8_t *p2m_pcm_buff = NULL;
@@ -1489,8 +1487,8 @@ int voicebtpcm_pcm_audio_init(int sco_sample_rate, int codec_sample_rate)
 
 int voicebtpcm_pcm_audio_deinit(void)
 {
-    TRACE(1,"[%s] Close...", __func__);
-    // TRACE(2,"[%s] app audio buffer free = %d", __func__, app_audio_mempool_free_buff_size());
+    AUDIOPLAYERS_TRACE(1,"[%s] Close...", __func__);
+    // AUDIOPLAYERS_TRACE(2,"[%s] app audio buffer free = %d", __func__, app_audio_mempool_free_buff_size());
 
 #if defined(ENABLE_LPC_PLC)
     lpc_plc_destroy(msbc_plc_state);
@@ -1507,7 +1505,7 @@ int voicebtpcm_pcm_audio_deinit(void)
 
     voicebtpcm_pcm_echo_buf_queue_deinit();
 
-    // TRACE(1,"Free buf = %d", app_audio_mempool_free_buff_size());
+    // AUDIOPLAYERS_TRACE(1,"Free buf = %d", app_audio_mempool_free_buff_size());
 
     return 0;
 }

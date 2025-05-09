@@ -53,6 +53,7 @@
 #define LHDC_LICENSE_SECTION_LOC			1
 #define USERDATA_SECTION_LOC				1
 #define RESERVED_SECTION_LOC				1
+#define FINDMY_INFO_SECTION_LOC             1
 #else
 #define COMBO_SECTION_LOC					0
 #define HOTWORD_SECTION_LOC					0
@@ -66,6 +67,7 @@
 #define LHDC_LICENSE_SECTION_LOC			0
 #define USERDATA_SECTION_LOC				0
 #define RESERVED_SECTION_LOC				0
+#define FINDMY_INFO_SECTION_LOC             0
 #endif
 
 #ifdef USE_MULTI_FLASH
@@ -114,6 +116,7 @@
 #if defined(SPA_AUDIO_SEC_TEST)
 							SECTION_SIZE_LOC(0, CUSTOMER_LOAD_ENC_DEC_RECORD) -
 #endif
+							SECTION_SIZE_LOC(0, FINDMY_INFO) -
 							0;
 
 	.dummy_flash_tail (__flash_tail_sec_start - 16) (NOLOAD) : AT (ADDR(.dummy_flash_tail))
@@ -156,6 +159,7 @@
 							SECTION_SIZE_LOC(1, PCBA_FACTORY) -
 							SECTION_SIZE_LOC(1, ODM_FACTORY) -
 #endif
+							SECTION_SIZE_LOC(0, FINDMY_INFO) -
 							0;
 
 
@@ -175,28 +179,28 @@
 		. = SECTION_SIZE(USER_DATA);
 		__user_data_end = .;
 	} > FLASH_LOC(USER_DATA)
-	
+
 	.user_battery (NOLOAD) :
 	{
 		__user_battery_start = .;
 		. = SECTION_SIZE(USER_BATTERY);
 		__user_battery_end = .;
 	} > FLASH_LOC(USER_BATTERY)
-	
+
 	.mass_data (NOLOAD) :
 	{
 		__mass_data_start = .;
 		. = SECTION_SIZE(MASS_DATA);
 		__mass_data_end = .;
 	} > FLASH_LOC(MASS_DATA)
-	
+
 	.pcba_factory (NOLOAD) :
 	{
 		__pcba_factory_start = .;
 		. = SECTION_SIZE(PCBA_FACTORY);
 		__pcba_factory_end = .;
 	} > FLASH_LOC(PCBA_FACTORY)
-	
+
 	.odm_factory (NOLOAD) :
 	{
 		__odm_factory_start = .;
@@ -257,6 +261,13 @@
 		. = SECTION_SIZE(OTA_APP_BOOT_INFO);
 		__ota_app_boot_info_end = .;
 	} > FLASH_LOC(OTA_APP_BOOT_INFO)
+
+	.findmy_info_section (NOLOAD):
+	{
+		__findmy_info_start = .;
+		. = SECTION_SIZE(FINDMY_INFO);
+		__findmy_info_end = .;
+	} > FLASH_LOC(FINDMY_INFO)
 
 	.ramdump_section (NOLOAD) :
 	{

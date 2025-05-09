@@ -88,7 +88,7 @@ static void hal_ir_irq_handler(void)
 #ifdef HAL_IR_DEBUG
     uint16_t fifostatus;
     hal_ir_get_fifo_status(&fifostatus);
-    TRACE(1,"ir irq status=0x%X,tx/rx fifo level=0x%X/0x%X", status, (fifostatus)>>8, (fifostatus)&0x3F);
+    HAL_TRACE(1,"ir irq status=0x%X,tx/rx fifo level=0x%X/0x%X", status, (fifostatus)>>8, (fifostatus)&0x3F);
 #endif
 
     if(rx_tx_flag == HAL_IR_MODE_TX)

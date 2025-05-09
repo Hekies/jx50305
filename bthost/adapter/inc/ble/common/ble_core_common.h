@@ -170,6 +170,7 @@ enum BLE_ADV_SWITCH_USER_E {
     BLE_SWITCH_USER_IBRT        = 5, // used for ibrt
     BLE_SWITCH_USER_FPGA        = 6, // used for fpga
     BLE_SWITCH_USER_BLE_AUDIO   = 7, // used for ble audio
+    BLE_SWITCH_USER_CUSTOM      = 8, // used for custom
 
     BLE_SWITCH_USER_NUM,
 };
@@ -667,12 +668,22 @@ typedef struct {
 } scan_starting_failed_handled_t;
 
 typedef struct {
+    uint8_t  conidx;
     bool     isEnhanced;    // true: eatt 0x17; false: le 0x14
     uint16_t spsm;
     uint16_t mtu;
     uint16_t mps;
     uint16_t initial_credits;
 } credit_based_conn_req_handled_t;
+
+typedef struct {
+    /// Connection index
+    uint8_t conidx;
+    /// Random address
+    bt_bdaddr_t random_addr;
+    /// Resolved public address
+    bt_bdaddr_t resolved_addr;
+} random_addr_resolved_handled_t;
 
 typedef struct {
     /// Connection index
@@ -772,6 +783,7 @@ typedef union {
     scan_data_report_handled_t scan_data_report_handled;
     scan_starting_failed_handled_t scan_starting_failed_handled;
     credit_based_conn_req_handled_t credit_based_conn_req_handled;
+    random_addr_resolved_handled_t random_addr_resolved_handled;
     read_tx_pwr_handled_t read_tx_power_handled;
     tx_pwr_change_reporting_handled_t tx_power_change_reporting_handled;
     path_loss_report_handled_t path_loss_report_handled;

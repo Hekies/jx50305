@@ -26,7 +26,7 @@ int rpc_ping_back(enum RPC_CORE_T core, uint32_t handle,
     struct rpc_args out_args = {0};
     char rsp[4] = "ok";
 
-    TRACE(0, "%s", __func__);
+    RPC_TRACE(0, "%s", __func__);
     out_args.args = &rsp[0];
     out_args.args_len = 4;
 
@@ -52,16 +52,16 @@ rpc_status_t rpc_ping_remote(enum RPC_CORE_T core, int try_times)
         if (ret == RPC_OK) {
             break;
         } else {
-            TRACE(0, "try ping remote...");
+            RPC_TRACE(0, "try ping remote...");
             osDelay(1000);
         }
     }
     if (try_times <= 0) {
-        TRACE(0, "ping fail %d", ret);
+        RPC_TRACE(0, "ping fail %d", ret);
         return RPC_NO_CONNECT;
     }
 
-    TRACE(0, "%s, %s", __func__, ping_rsp);
+    RPC_TRACE(0, "%s, %s", __func__, ping_rsp);
     return RPC_OK;
 }
 

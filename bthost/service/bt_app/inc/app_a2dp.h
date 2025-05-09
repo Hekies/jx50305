@@ -101,6 +101,12 @@ uint8_t a2dp_convert_local_vol_to_bt_vol(uint8_t localVol);
 
 void app_bt_a2dp_reconfig_codec(a2dp_stream_t *stream, uint8_t code_type);
 
+bool app_bt_a2dp_is_remote_suport_aac(uint8_t device_id);
+
+#if defined(A2DP_LDAC_ON)
+bool app_bt_a2dp_is_remote_suport_ldac(uint8_t device_id);
+#endif
+
 #if defined(A2DP_LHDC_ON) || defined(A2DP_LHDCV5_ON)
 bool a2dp_lhdc_get_ext_flags(uint32_t flags);
 uint8_t a2dp_lhdc_config_llc_get(void);

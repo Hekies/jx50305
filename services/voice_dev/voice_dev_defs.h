@@ -23,9 +23,6 @@ extern "C"
 {
 #endif
 
-#define LOG_INFO            TRACE
-#define LOG_WARNING         TRACE
-
 #define FRAME_MS_TO_LEN(fs, ms)             ((ms) * (fs) / 1000)
 #define FRAME_LEN_TO_MS(fs, len)            ((len) / ( (fs) / 1000))
 #define SAMPLE_BITS_TO_BYTES(bits)          ((bits) / 8)

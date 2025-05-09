@@ -49,13 +49,11 @@ subdir-ccflags-y += \
     -Iservices/ai_voice/manager \
     -Iservices/app_ai/inc \
     -Iapps/battery/ \
-    -Iutils/crc16 \
-    -Iutils/crc32 \
+    -Iutils/crc \
     -Iutils/hsm \
     -Iutils/rom_utils \
     $(BES_MULTIMEDIA_INCLUDES) \
     -Iservices/bt_app/a2dp_codecs/include \
-    -Iservices/voicepath/gsound/gsound_target \
     -Iservices/audio_manager \
     -Iservices/ota \
     -Iutils/list \

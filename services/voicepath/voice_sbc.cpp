@@ -51,7 +51,7 @@ static int voice_sbc_init_encoder(void)
 
     voice_sbc_frame_len = btif_sbc_frame_len(&(voice_sbc_encoder.streamInfo));
 
-    TRACE(1,"frame len is %d", voice_sbc_frame_len);
+    VOICEPATH_TRACE(1,"frame len is %d", voice_sbc_frame_len);
     return 0;
 }
 

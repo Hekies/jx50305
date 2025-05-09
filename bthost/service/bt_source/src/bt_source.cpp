@@ -20,7 +20,6 @@
 #include "app_avrcp_target.h"
 #include "app_hfp_ag.h"
 #include "btapp.h"
-#include "besbt_cfg.h"
 #include "nvrecord_env.h"
 #include "hal_trace.h"
 #include "app_bt_func.h"
@@ -67,13 +66,13 @@ static const uint8_t source_test_bt_addr[6] = {0xf8, 0x3a, 0x6b, 0x25, 0x11, 0x1
 
 struct BT_SOURCE_DEVICE_T *app_bt_source_get_device(int i)
 {
-    if (i >= BT_SOURCE_DEVICE_ID_1 && i < BT_SOURCE_DEVICE_ID_N)
+    if (i >= 0 && i < BT_DEVICE_NUM)
     {
-        return bt_source_manager.devices + (i - BT_SOURCE_DEVICE_ID_1);
+        return bt_source_manager.devices + i;
     }
     else
     {
-        TRACE(2, "%s invalid source device id %d", __func__, i);
+        DEBUG_INFO(2, "%s invalid source device id %d", __func__, i);
         return NULL;
     }
 }
@@ -82,10 +81,11 @@ struct BT_SOURCE_DEVICE_T *app_bt_source_find_device(bt_bdaddr_t *remote)
 {
     struct BT_SOURCE_DEVICE_T *device = NULL;
 
-    for(int i = BT_SOURCE_DEVICE_ID_1; i < BT_SOURCE_DEVICE_ID_N; i++)
+    for(int i = 0; i < BT_DEVICE_NUM; i++)
     {
         device = app_bt_source_get_device(i);
-        if (device && memcmp(&device->base_device->remote, remote, sizeof(bt_bdaddr_t)) == 0)
+        if (device && device->base_device &&
+            (memcmp(&device->base_device->remote, remote, sizeof(bt_bdaddr_t)) == 0))
         {
             return device;
         }
@@ -133,20 +133,20 @@ void app_bt_source_init(void)
     config = &bt_source_manager.config;
     memset(&bt_source_manager, 0, sizeof(struct BT_SOURCE_MANAGER_T));
 
-    for(i = 0; i < BT_SOURCE_DEVICE_NUM; i += 1)
+    for (i = 0; i < BT_DEVICE_NUM; i += 1)
     {
         base_device = app_bt_manager.source_base_devices + i;
         memset(base_device, 0, sizeof(struct BT_DEVICE_T));
         bt_source_manager.devices[i].base_device = base_device;
-        base_device->device_id = BT_SOURCE_DEVICE_ID_BASE + i;
+        base_device->device_id = i;
         base_device->battery_level = 0xff;
     }
 
-    bt_source_manager.curr_source_a2dp_id = BT_SOURCE_DEVICE_ID_1;
-    bt_source_manager.curr_source_playing_a2dp = BT_SOURCE_DEVICE_INVALID_ID;
+    bt_source_manager.curr_source_a2dp_id = BT_DEVICE_ID_1;
+    bt_source_manager.curr_source_playing_a2dp = BT_DEVICE_INVALID_ID;
 
-    bt_source_manager.curr_source_hfp_id = BT_SOURCE_DEVICE_ID_1;
-    bt_source_manager.curr_source_playing_sco = BT_SOURCE_DEVICE_INVALID_ID;
+    bt_source_manager.curr_source_hfp_id = BT_DEVICE_ID_1;
+    bt_source_manager.curr_source_playing_sco = BT_DEVICE_INVALID_ID;
 
     INIT_LIST_HEAD(&bt_source_manager.codec_packet_list);
     INIT_LIST_HEAD(&bt_source_manager.encoded_packet_list);
@@ -178,16 +178,17 @@ void app_bt_source_init(void)
         return;
     }
 
-    besbt_cfg.bt_source_enable = true;
+    bthost_cfg_t* bt_host_cfg = bt_host_get_cfg();
+    bt_host_cfg->bt_source_enable = true;
 
     if (config->ag_enable && config->ag_standalone)
     {
         config->av_enable = false;
     }
 
-    TRACE(0, "bt_sink_enable %d %d bt_source_enable %d ag_enable %d av_enable %d avdtp_cp %d",
-        besbt_cfg.bt_sink_enable, besbt_cfg.a2dp_sink_enable, besbt_cfg.bt_source_enable,
-        config->ag_enable, config->av_enable, besbt_cfg.avdtp_cp_enable);
+    DEBUG_INFO(0, "bt_sink_enable %d %d bt_source_enable %d ag_enable %d av_enable %d avdtp_cp %d",
+        bt_host_cfg->bt_sink_enable, bt_host_cfg->a2dp_sink_enable, bt_host_cfg->bt_source_enable,
+        config->ag_enable, config->av_enable, bt_host_cfg->avdtp_cp_enable);
 
     if (config->av_enable)
     {
@@ -231,7 +232,7 @@ void app_bt_source_init(void)
 
 void app_bt_source_set_connectable_state(bool enable)
 {
-    TRACE(2, "%s %d\n", __func__, enable);
+    DEBUG_INFO(2, "%s %d\n", __func__, enable);
 
     btif_me_set_accepting_source_link(enable ? true : false);
 
@@ -256,7 +257,7 @@ void bt_source_reconnect_a2dp_profile(const bt_bdaddr_t *remote)
     {
         btif_me_set_creating_source_link(remote, true);
 
-        app_bt_reconnect_a2dp_profile((bt_bdaddr_t *)remote);
+        app_bt_reconnect_a2dp_profile((bt_bdaddr_t *)remote, A2DP_ROLE_SRC);
     }
 }
 
@@ -276,18 +277,25 @@ void bt_source_reconnect_hfp_profile(const bt_bdaddr_t *remote)
     {
         btif_me_set_creating_source_link(remote, true);
 
-        app_bt_reconnect_hfp_profile((bt_bdaddr_t *)remote);
+        app_bt_AG_CreateServiceLink(NULL, (bt_bdaddr_t *)remote);
     }
 }
 
-#if defined(BT_HID_DEVICE)
+#if defined(BT_HID_HOST)
+
 void bt_source_reconnect_hid_profile(const bt_bdaddr_t *remote)
 {
     btif_me_set_creating_source_link(remote, true);
 
-    app_bt_hid_profile_connect_v1((bt_bdaddr_t *)remote);
+    app_hid_host_connect((bt_bdaddr_t *)remote);
 }
-#endif // BT_HID_DEVICE
+
+void bt_source_dis_hid_profile(const bt_bdaddr_t *remote)
+{
+    app_hid_host_disconnect((bt_bdaddr_t *)remote);
+}
+
+#endif // BT_HID_HOST
 
 void bt_source_create_audio_link(const bt_bdaddr_t *remote)
 {
@@ -296,13 +304,13 @@ void bt_source_create_audio_link(const bt_bdaddr_t *remote)
 
     if (!curr_device || !curr_device->base_device->acl_is_connected)
     {
-        TRACE(1, "%s related acl is not exist", __func__);
+        DEBUG_INFO(1, "%s related acl is not exist", __func__);
         return;
     }
 
     if (curr_device->base_device->hf_audio_state == BT_HFP_AUDIO_CON)
     {
-        TRACE(1, "%s already created", __func__);
+        DEBUG_INFO(1, "%s already created", __func__);
         return;
     }
 
@@ -316,7 +324,7 @@ void bt_source_disc_audio_link(const bt_bdaddr_t *remote)
 
     if (!curr_device || curr_device->base_device->hf_audio_state != BT_HFP_AUDIO_CON)
     {
-        TRACE(1, "%s related sco link is not created", __func__);
+        DEBUG_INFO(1, "%s related sco link is not created", __func__);
         return;
     }
 
@@ -337,24 +345,17 @@ void app_bt_report_source_link_connected(btif_remote_device_t *btm_conn, uint8_t
     uint8_t device_id = btif_me_get_device_id_from_rdev(btm_conn);
     struct BT_SOURCE_DEVICE_T* curr_device = NULL;
 
-    TRACE(4, "%s errcode 0x%x device %x [%x]", __func__, errcode, device_id, BT_SOURCE_DEVICE_ID_N);
+    DEBUG_INFO(4, "%s errcode 0x%x device %x [%x]", __func__, errcode, device_id, BT_DEVICE_NUM);
 
-    if (device_id >= BT_SOURCE_DEVICE_ID_1 && device_id < BT_SOURCE_DEVICE_ID_N)
+    curr_device = app_bt_source_get_device(device_id);
+    if (errcode == BTIF_BEC_NO_ERROR)
     {
-        curr_device = app_bt_source_get_device(device_id);
-        if (errcode == BTIF_BEC_NO_ERROR)
-        {
-            curr_device->base_device->acl_is_connected = true;
-            curr_device->base_device->acl_conn_hdl = btif_me_get_remote_device_hci_handle(btm_conn);
-            curr_device->base_device->remote = *btif_me_get_remote_device_bdaddr(btm_conn);
-            curr_device->base_device->btm_conn = btm_conn;
-            curr_device->base_device->profile_mgr.rmt_addr = curr_device->base_device->remote;
-            app_bt_reset_profile_manager(&curr_device->base_device->profile_mgr);
-        }
-        else
-        {
-            curr_device->base_device->acl_is_connected = false;
-        }
+        curr_device->base_device->acl_is_connected = true;
+        curr_device->base_device->remote = *btif_me_get_remote_device_bdaddr(btm_conn);
+        curr_device->base_device->acl_conn_hdl = btif_me_get_acl_conn_handle(&(curr_device->base_device->remote));
+        curr_device->base_device->btm_conn = btm_conn;
+        curr_device->base_device->profile_mgr.rmt_addr = curr_device->base_device->remote;
+        app_bt_reset_profile_manager(&curr_device->base_device->profile_mgr);
     }
 }
 
@@ -363,9 +364,9 @@ void app_bt_report_source_link_disconnected(const bt_bdaddr_t *remote, uint8_t e
     uint8_t device_id = app_bt_get_connected_device_id_byaddr(remote);
     struct BT_SOURCE_DEVICE_T* curr_device = NULL;
 
-    TRACE(3, "%s errcode 0x%x device %x\n", __func__, errcode, device_id);
+    DEBUG_INFO(3, "%s errcode 0x%x device %x\n", __func__, errcode, device_id);
 
-    if (device_id >= BT_SOURCE_DEVICE_ID_1 && device_id < BT_SOURCE_DEVICE_ID_N)
+    if (device_id >= 0 && device_id < BT_DEVICE_NUM)
     {
         curr_device = app_bt_source_get_device(device_id);
         curr_device->base_device->acl_is_connected = false;
@@ -410,7 +411,7 @@ static void bt_source_global_callback_handler(const btif_event_t* Event)
 
     if (etype != BTIF_BTEVENT_ACL_DATA_ACTIVE && etype != BTIF_BTEVENT_ACL_DATA_NOT_ACTIVE)
     {
-        TRACE(2, "%s %d", __func__, etype);
+        DEBUG_INFO(2, "%s %d", __func__, etype);
     }
     app_bt_source_coex_global_event_ind(Event);
     switch(etype){
@@ -428,14 +429,15 @@ static void bt_source_global_callback_handler(const btif_event_t* Event)
             {
                 active_source_cons = btif_me_get_source_activeCons();
 
-                TRACE(3, "%s ::BTEVENT_LINK_CONNECT_CNF/IND %d activeCons %d", __func__, etype, active_source_cons);
+                DEBUG_INFO(3, "%s ::BTEVENT_LINK_CONNECT_CNF/IND %d activeCons %d", __func__, etype, active_source_cons);
 
                 btif_remote_device_t *p_remote_dev = app_bt_get_remote_dev_by_handle(conn_handle);
                 btif_me_set_link_policy(p_remote_dev, BTIF_BLP_MASTER_SLAVE_SWITCH|BTIF_BLP_SNIFF_MODE);
 
                 if (active_source_cons >= BT_SOURCE_DEVICE_NUM)
                 {
-                    if(besbt_cfg.a2dp_sink_enable == true)
+                    bthost_cfg_t* bt_host_cfg = bt_host_get_cfg();
+                    if(bt_host_cfg->a2dp_sink_enable == true)
                     {
                         app_bt_set_accessible_by_source();
                     }
@@ -456,12 +458,12 @@ static void bt_source_global_callback_handler(const btif_event_t* Event)
             }
             else
             {
-                TRACE(3, "%s ::BTEVENT_LINK_CONNECT_CNF/IND %d err_code %x", __func__, etype, err_code);
+                DEBUG_INFO(3, "%s ::BTEVENT_LINK_CONNECT_CNF/IND %d err_code %x", __func__, etype, err_code);
                 app_bt_source_set_connectable_state(true);
             }
             break;
         case BTIF_BTEVENT_LINK_DISCONNECT:
-            TRACE(2, "%s ::BTIF_BTEVENT_LINK_DISCONNECT err_code %x", __func__, err_code);
+            DEBUG_INFO(2, "%s ::BTIF_BTEVENT_LINK_DISCONNECT err_code %x", __func__, err_code);
 
             remote_addr = btif_me_get_callback_event_address(Event);
             conn_handle = btif_me_get_callback_event_handle(Event);
@@ -480,16 +482,16 @@ static void bt_source_global_callback_handler(const btif_event_t* Event)
             app_bt_report_source_link_disconnected(remote_addr, err_code);
             break;
         case BTIF_BTEVENT_SCO_CONNECT_IND:
-            TRACE(2, "%s ::BTEVENT_SCO_CONNECT_IND %x", __func__, err_code);
+            DEBUG_INFO(2, "%s ::BTEVENT_SCO_CONNECT_IND %x", __func__, err_code);
             break;
         case BTIF_BTEVENT_SCO_DISCONNECT:
-            TRACE(2, "%s ::BTEVENT_SCO_DISCONNECT %x", __func__, err_code);
+            DEBUG_INFO(2, "%s ::BTEVENT_SCO_DISCONNECT %x", __func__, err_code);
             break;
         case BTIF_BTEVENT_NAME_RESULT:
             break;
         case BTIF_BTEVENT_AUTHENTICATED:
             {
-                TRACE(2, "%s ::BTEVENT_AUTHENTICATED %x", __func__, err_code);
+                DEBUG_INFO(2, "%s ::BTEVENT_AUTHENTICATED %x", __func__, err_code);
                 bool delete_record_link_key_only = true;
                 //after authentication completes, re-enable sniff mode.
                 if (err_code == BTIF_BEC_AUTHENTICATE_FAILURE || err_code == BTIF_BEC_MISSING_KEY)
@@ -500,18 +502,18 @@ static void bt_source_global_callback_handler(const btif_event_t* Event)
                     DUMP8("%02x ", bd_ddr->address, 6);
                     if (ddbif_find_record(bd_ddr, &record) == BT_STS_SUCCESS)
                     {
-                        TRACE(0,"delete link key as authen fail");
+                        DEBUG_INFO(0,"delete link key as authen fail");
                         ddbif_delete_record(bd_ddr);
                         if (delete_record_link_key_only)
                         {
-                            TRACE(0, "app_bt_global_handle: delete link key");
+                            DEBUG_INFO(0, "app_bt_global_handle: delete link key");
                             memset(&record, 0, sizeof(record));
                             record.bdAddr = *bd_ddr;
                             ddbif_add_record(&record);
                         }
                         else
                         {
-                            TRACE(0, "app_bt_global_handle: delete record");
+                            DEBUG_INFO(0, "app_bt_global_handle: delete record");
                         }
                         nv_record_flash_flush();
                     }
@@ -519,7 +521,7 @@ static void bt_source_global_callback_handler(const btif_event_t* Event)
             }
             break;
         case BTIF_BTEVENT_SIMPLE_PAIRING_COMPLETE:
-            TRACE(2, "%s ::BTEVENT_SIMPLE_PAIRING_COMPLETE %x", __func__, err_code);
+            DEBUG_INFO(2, "%s ::BTEVENT_SIMPLE_PAIRING_COMPLETE %x", __func__, err_code);
             break;
         case BTIF_BTEVENT_ENCRYPTION_CHANGE:
 #if defined(mHDT_SUPPORT)
@@ -528,7 +530,7 @@ static void bt_source_global_callback_handler(const btif_event_t* Event)
                 btif_me_mhdt_enter_mhdt_mode(p_remote_dev, 0x08, 0x08);
             }
 #endif
-            TRACE(2, "%s ::BTEVENT_ENCRYPTION_CHANGE %x", __func__, err_code);
+            DEBUG_INFO(2, "%s ::BTEVENT_ENCRYPTION_CHANGE %x", __func__, err_code);
             break;
         case BTIF_BTEVENT_ACL_DATA_NOT_ACTIVE:
             app_bt_conn_stop_sniff(btif_me_get_callback_event_handle(Event));
@@ -540,25 +542,25 @@ static void bt_source_global_callback_handler(const btif_event_t* Event)
             }
             break;
         case BTIF_BTEVENT_MAX_SLOT_CHANGED:
-            TRACE(3, "%s ::BTEVENT_MAX_SLOT_CHANGED %x max_slot %d", __func__, err_code, btif_me_get_callback_event_max_slot(Event));
+            DEBUG_INFO(3, "%s ::BTEVENT_MAX_SLOT_CHANGED %x max_slot %d", __func__, err_code, btif_me_get_callback_event_max_slot(Event));
             break;
         case BTIF_BTEVENT_CONN_PACKET_TYPE_CHNG:
-            TRACE(3, "%s ::BTEVENT_CONN_PACKET_TYPE_CHNG %x %04x", __func__, err_code, btif_me_get_callback_event_packet_type(Event));
+            DEBUG_INFO(3, "%s ::BTEVENT_CONN_PACKET_TYPE_CHNG %x %04x", __func__, err_code, btif_me_get_callback_event_packet_type(Event));
             break;
         case BTIF_BTEVENT_ACCESSIBLE_CHANGE:
-            TRACE(3, "%s ::BTEVENT_ACCESSIBLE_CHANGE %x accessible %d", __func__, err_code, btif_me_get_callback_event_a_mode(Event));
+            DEBUG_INFO(3, "%s ::BTEVENT_ACCESSIBLE_CHANGE %x accessible %d", __func__, err_code, btif_me_get_callback_event_a_mode(Event));
             app_bt_access_mode_change_event_handle(Event, err_code);
             break;
         case BTIF_BTEVENT_ROLE_CHANGE:
             btm_conn = btif_me_get_callback_event_rem_dev(Event);
-            TRACE(3, "%s ::BTEVENT_ROLE_CHANGE %x role %d", __func__, err_code, btif_me_get_current_role(btm_conn));
+            DEBUG_INFO(3, "%s ::BTEVENT_ROLE_CHANGE %x role %d", __func__, err_code, btif_me_get_current_role(btm_conn));
             break;
         case BTIF_BTEVENT_MODE_CHANGE:
             btm_conn = btif_me_get_callback_event_rem_dev(Event);
-            TRACE(3, "%s ::BTEVENT_MODE_CHANGE %x mode %d", __func__, err_code, btif_me_get_current_role(btm_conn));
+            DEBUG_INFO(3, "%s ::BTEVENT_MODE_CHANGE %x mode %d", __func__, err_code, btif_me_get_current_role(btm_conn));
             break;
         default:
-            TRACE(2, "%s unknown event %d", __func__, etype);
+            DEBUG_INFO(2, "%s unknown event %d", __func__, etype);
             break;
     }
 }
@@ -568,9 +570,9 @@ void app_bt_source_disconnect_all_connections(bool power_off)
     int i = 0;
     struct BT_SOURCE_DEVICE_T *device = NULL;
 
-    TRACE(2, "%s %d", __func__, power_off);
+    DEBUG_INFO(2, "%s %d", __func__, power_off);
 
-    for (i = BT_SOURCE_DEVICE_ID_1; i < BT_SOURCE_DEVICE_ID_N; i += 1)
+    for (i = 0; i < BT_DEVICE_NUM; i += 1)
     {
         device = app_bt_source_get_device(i);
         if (device->base_device->a2dp_conn_flag)
@@ -592,7 +594,7 @@ void app_bt_source_disconnect_mobile_connections(void)
 {
     struct BT_DEVICE_T *curr_device = NULL;
 
-    TRACE(1, "%s", __func__);
+    DEBUG_INFO(1, "%s", __func__);
     for (int i = 0; i < BT_DEVICE_NUM; ++i)
     {
         curr_device = app_bt_get_device(i);
@@ -638,15 +640,15 @@ void app_bt_source_init_global_handler(void)
 static void bt_source_device_search_complete_callback(bt_bdaddr_t *remote_addr)
 {
     bt_source_event_param_t param;
-    uint8_t connected_source_count = app_bt_source_count_connected_device();
+    POSSIBLY_UNUSED uint8_t connected_source_count = app_bt_source_count_connected_device();
 
     if (remote_addr == NULL)
     {
-        TRACE(2, "%s device not found, connected source %d", __func__, connected_source_count);
+        DEBUG_INFO(2, "%s device not found, connected source %d", __func__, connected_source_count);
     }
     else
     {
-        TRACE(7, "connected source %d, start conn %02x:%02x:%02x:%02x:%02x:%02x", connected_source_count,
+        DEBUG_INFO(7, "connected source %d, start conn %02x:%02x:%02x:%02x:%02x:%02x", connected_source_count,
                 remote_addr->address[0], remote_addr->address[1], remote_addr->address[2],
                 remote_addr->address[3], remote_addr->address[4], remote_addr->address[5]);
 
@@ -665,19 +667,19 @@ static void bt_source_device_search_result_callback(app_bt_search_result_t *resu
 
 void app_bt_source_search_device(void)
 {
-    bool enabled = app_bt_source_is_enabled();
+    bthost_cfg_t* bt_host_cfg = bt_host_get_cfg();
     uint8_t connected_source_count = app_bt_source_count_connected_device();
     POSSIBLY_UNUSED struct BT_SOURCE_DEVICE_T *curr_device = NULL;
 
-    TRACE(2,"app_bt_source_search_device %d connected %d", enabled, connected_source_count);
+    DEBUG_INFO(2,"app_bt_source_search_device %d connected %d", bt_host_cfg->bt_source_enable, connected_source_count);
 
-    if (enabled && connected_source_count < BT_SOURCE_DEVICE_NUM)
+    if (bt_host_cfg->bt_source_enable && connected_source_count < BT_SOURCE_DEVICE_NUM)
     {
         app_bt_source_set_connectable_state(false);
 
 #if (BT_SOURCE_DEVICE_NUM > 1)
         app_bt_clear_search_except_device_list();
-        for (int i = BT_SOURCE_DEVICE_ID_1; i < BT_SOURCE_DEVICE_ID_N; i += 1)
+        for (int i = 0; i < BT_DEVICE_NUM; i += 1)
         {
             curr_device = app_bt_source_get_device(i);
             if (curr_device->base_device->acl_is_connected)
@@ -700,9 +702,9 @@ void app_bt_source_set_source_addr(uint8_t *addr)
 bool app_bt_source_check_sink_audio_activity(void)
 {
     uint8_t sink_streaming_sco_count = app_bt_audio_count_connected_sco();
-    uint8_t sink_streaming_a2dp_count = app_bt_audio_count_streaming_a2dp();
+    POSSIBLY_UNUSED uint8_t sink_streaming_a2dp_count = app_bt_audio_count_streaming_a2dp();
 
-    TRACE(2,"sink_streaming_sco_count %d sink_streaming_a2dp_count %d", sink_streaming_sco_count, sink_streaming_a2dp_count);
+    DEBUG_INFO(2,"sink_streaming_sco_count %d sink_streaming_a2dp_count %d", sink_streaming_sco_count, sink_streaming_a2dp_count);
 
     return sink_streaming_sco_count != 0;
 }
@@ -711,7 +713,7 @@ bool app_bt_source_has_streaming_a2dp(void)
 {
     struct BT_SOURCE_DEVICE_T *device = NULL;
 
-    for(int i = BT_SOURCE_DEVICE_ID_1; i < BT_SOURCE_DEVICE_ID_N; i++)
+    for(int i = 0; i < BT_DEVICE_NUM; i++)
     {
         device = app_bt_source_get_device(i);
         if (device->base_device->a2dp_streamming)
@@ -727,7 +729,7 @@ bool app_bt_source_has_streaming_sco(void)
 {
     struct BT_SOURCE_DEVICE_T *device = NULL;
 
-    for(int i = BT_SOURCE_DEVICE_ID_1; i < BT_SOURCE_DEVICE_ID_N; i++)
+    for(int i = 0; i < BT_DEVICE_NUM; i++)
     {
         device = app_bt_source_get_device(i);
         if (device->base_device->hf_audio_state == BT_HFP_AUDIO_CON)
@@ -744,7 +746,7 @@ uint8_t app_bt_source_count_streaming_sco(void)
     struct BT_SOURCE_DEVICE_T *device = NULL;
     uint8_t count = 0;
 
-    for(int i = BT_SOURCE_DEVICE_ID_1; i < BT_SOURCE_DEVICE_ID_N; i++)
+    for(int i = 0; i < BT_DEVICE_NUM; i++)
     {
         device = app_bt_source_get_device(i);
         if (device->base_device->hf_audio_state == BT_HFP_AUDIO_CON)
@@ -753,7 +755,7 @@ uint8_t app_bt_source_count_streaming_sco(void)
         }
     }
 
-    TRACE(2,"%s %d", __func__, count);
+    DEBUG_INFO(2,"%s %d", __func__, count);
 
     return count;
 }
@@ -763,7 +765,7 @@ uint8_t app_bt_source_count_streaming_a2dp(void)
     struct BT_SOURCE_DEVICE_T *device = NULL;
     uint8_t count = 0;
 
-    for(int i = BT_SOURCE_DEVICE_ID_1; i < BT_SOURCE_DEVICE_ID_N; i++)
+    for(int i = 0; i < BT_DEVICE_NUM; i++)
     {
         device = app_bt_source_get_device(i);
         if (device->base_device->a2dp_streamming)
@@ -781,7 +783,7 @@ uint8_t app_bt_source_count_streaming_aac(void)
     struct BT_SOURCE_DEVICE_T *device = NULL;
     uint8_t count = 0;
 
-    for(int i = BT_SOURCE_DEVICE_ID_1; i < BT_SOURCE_DEVICE_ID_N; i++)
+    for(int i = 0; i < BT_DEVICE_NUM; i++)
     {
         device = app_bt_source_get_device(i);
         if (device->base_device->a2dp_streamming && device->base_device->codec_type == BT_A2DP_CODEC_TYPE_MPEG2_4_AAC)
@@ -802,7 +804,7 @@ uint8_t app_bt_source_count_streaming_lhdc(void)
     struct BT_SOURCE_DEVICE_T *device = NULL;
     uint8_t count = 0;
 
-    for(int i = BT_SOURCE_DEVICE_ID_1; i < BT_SOURCE_DEVICE_ID_N; i++)
+    for(int i = 0; i < BT_DEVICE_NUM; i++)
     {
         device = app_bt_source_get_device(i);
         if (device->base_device->a2dp_streamming && \
@@ -825,7 +827,7 @@ uint8_t app_bt_source_count_streaming_lhdcv5(void)
     struct BT_SOURCE_DEVICE_T *device = NULL;
     uint8_t count = 0;
 
-    for(int i = BT_SOURCE_DEVICE_ID_1; i < BT_SOURCE_DEVICE_ID_N; i++)
+    for(int i = 0; i < BT_DEVICE_NUM; i++)
     {
         device = app_bt_source_get_device(i);
         if (device->base_device->a2dp_streamming && \
@@ -848,7 +850,7 @@ uint8_t app_bt_source_count_streaming_ldac(void)
     struct BT_SOURCE_DEVICE_T *device = NULL;
     uint8_t count = 0;
 
-    for(int i = BT_SOURCE_DEVICE_ID_1; i < BT_SOURCE_DEVICE_ID_N; i++)
+    for(int i = 0; i < BT_DEVICE_NUM; i++)
     {
         device = app_bt_source_get_device(i);
         if (device->base_device->a2dp_streamming && \
@@ -865,12 +867,35 @@ uint8_t app_bt_source_count_streaming_ldac(void)
 #endif
 }
 
+uint8_t app_bt_source_count_streaming_mihc(void)
+{
+#ifdef A2DP_SOURCE_MIHC_ON
+    struct BT_SOURCE_DEVICE_T *device = NULL;
+    uint8_t count = 0;
+
+    for(int i = 0; i < BT_DEVICE_NUM; i++)
+    {
+        device = app_bt_source_get_device(i);
+        if (device->base_device->a2dp_streamming && \
+            (device->base_device->codec_type == BT_A2DP_CODEC_TYPE_NON_A2DP) && \
+            (device->base_device->a2dp_non_type == A2DP_SOURCE_NON_TYPE_MIHC))
+        {
+            count += 1;
+        }
+    }
+
+    return count;
+#else
+    return 0;
+#endif
+}
+
 uint8_t app_bt_source_count_streaming_sbc(void)
 {
     struct BT_SOURCE_DEVICE_T *device = NULL;
     uint8_t count = 0;
 
-    for(int i = BT_SOURCE_DEVICE_ID_1; i < BT_SOURCE_DEVICE_ID_N; i++)
+    for(int i = 0; i < BT_DEVICE_NUM; i++)
     {
         device = app_bt_source_get_device(i);
         if (device->base_device->a2dp_streamming && device->base_device->codec_type == BT_A2DP_CODEC_TYPE_SBC)
@@ -887,7 +912,7 @@ uint8_t app_bt_source_count_connected_device(void)
     struct BT_SOURCE_DEVICE_T *device = NULL;
     uint8_t count = 0;
 
-    for(int i = BT_SOURCE_DEVICE_ID_1; i < BT_SOURCE_DEVICE_ID_N; i++)
+    for(int i = 0; i < BT_DEVICE_NUM; i++)
     {
         device = app_bt_source_get_device(i);
         if (device->base_device->acl_is_connected)
@@ -931,10 +956,10 @@ static uint8_t app_bt_source_select_streaming_a2dp(void)
 {
     struct BT_SOURCE_DEVICE_T* curr_device = NULL;
     uint32_t stream_prio = 0;
-    uint8_t device_id = BT_SOURCE_DEVICE_INVALID_ID;
+    uint8_t device_id = BT_DEVICE_INVALID_ID;
     int i = 0;
 
-    for (i = BT_SOURCE_DEVICE_ID_1; i < BT_SOURCE_DEVICE_ID_N; ++i)
+    for (i = 0; i < BT_DEVICE_NUM; ++i)
     {
         curr_device = app_bt_source_get_device(i);
         if (curr_device->base_device->a2dp_streamming)
@@ -952,11 +977,11 @@ static uint8_t app_bt_source_select_streaming_a2dp(void)
 
 uint8_t app_bt_source_get_streaming_a2dp(void)
 {
-    uint8_t device_id = BT_SOURCE_DEVICE_INVALID_ID;
+    uint8_t device_id = BT_DEVICE_INVALID_ID;
 
     device_id = app_bt_source_get_playing_a2dp();
 
-    if (device_id == BT_SOURCE_DEVICE_INVALID_ID)
+    if (device_id == BT_DEVICE_INVALID_ID)
     {
         device_id = app_bt_source_select_streaming_a2dp();
     }
@@ -966,11 +991,11 @@ uint8_t app_bt_source_get_streaming_a2dp(void)
 
 uint8_t app_bt_source_get_current_a2dp(void)
 {
-    uint8_t device_id = BT_SOURCE_DEVICE_INVALID_ID;
+    uint8_t device_id = BT_DEVICE_INVALID_ID;
 
     device_id = app_bt_source_get_streaming_a2dp();
 
-    if (device_id == BT_SOURCE_DEVICE_INVALID_ID)
+    if (device_id == BT_DEVICE_INVALID_ID)
     {
         device_id = bt_source_manager.curr_source_a2dp_id;
     }
@@ -988,10 +1013,10 @@ static uint8_t app_bt_source_select_connected_a2dp(void)
 {
     struct BT_SOURCE_DEVICE_T* curr_device = NULL;
     uint32_t stream_prio = 0;
-    uint8_t device_id = BT_SOURCE_DEVICE_INVALID_ID;
+    uint8_t device_id = BT_DEVICE_INVALID_ID;
     int i = 0;
 
-    for (i = BT_SOURCE_DEVICE_ID_1; i < BT_SOURCE_DEVICE_ID_N; ++i)
+    for (i = 0; i < BT_DEVICE_NUM; ++i)
     {
         curr_device = app_bt_source_get_device(i);
         if (curr_device->base_device->a2dp_conn_flag)
@@ -1016,10 +1041,10 @@ static uint8_t app_bt_source_select_streaming_sco(void)
 {
     struct BT_SOURCE_DEVICE_T* curr_device = NULL;
     uint32_t stream_prio = 0;
-    uint8_t device_id = BT_SOURCE_DEVICE_INVALID_ID;
+    uint8_t device_id = BT_DEVICE_INVALID_ID;
     int i = 0;
 
-    for (i = BT_SOURCE_DEVICE_ID_1; i < BT_SOURCE_DEVICE_ID_N; ++i)
+    for (i = 0; i < BT_DEVICE_NUM; ++i)
     {
         curr_device = app_bt_source_get_device(i);
         if (curr_device->base_device->hf_audio_state == BT_HFP_AUDIO_CON)
@@ -1038,11 +1063,11 @@ static uint8_t app_bt_source_select_streaming_sco(void)
 static uint8_t app_bt_source_select_connected_hfp(void)
 {
     struct BT_SOURCE_DEVICE_T* curr_device = NULL;
-    uint8_t device_id = BT_SOURCE_DEVICE_INVALID_ID;
+    uint8_t device_id = BT_DEVICE_INVALID_ID;
     uint32_t hfp_prio = 0;
     int i = 0;
 
-    for (i = BT_SOURCE_DEVICE_ID_1; i < BT_SOURCE_DEVICE_ID_N; ++i)
+    for (i = 0; i < BT_DEVICE_NUM; ++i)
     {
         curr_device = app_bt_source_get_device(i);
         if (curr_device->base_device->hf_conn_flag)
@@ -1060,11 +1085,11 @@ static uint8_t app_bt_source_select_connected_hfp(void)
 
 uint8_t app_bt_source_get_streaming_sco(void)
 {
-    uint8_t device_id = BT_SOURCE_DEVICE_INVALID_ID;
+    uint8_t device_id = BT_DEVICE_INVALID_ID;
 
     device_id = app_bt_source_get_playing_sco();
 
-    if (device_id == BT_SOURCE_DEVICE_INVALID_ID)
+    if (device_id == BT_DEVICE_INVALID_ID)
     {
         device_id = app_bt_source_select_streaming_sco();
     }
@@ -1074,11 +1099,11 @@ uint8_t app_bt_source_get_streaming_sco(void)
 
 uint8_t app_bt_source_get_current_hfp(void)
 {
-    uint8_t device_id = BT_SOURCE_DEVICE_INVALID_ID;
+    uint8_t device_id = BT_DEVICE_INVALID_ID;
 
     device_id = app_bt_source_get_streaming_sco();
 
-    if (device_id == BT_SOURCE_DEVICE_INVALID_ID)
+    if (device_id == BT_DEVICE_INVALID_ID)
     {
         device_id = bt_source_manager.curr_source_hfp_id;
     }
@@ -1097,21 +1122,21 @@ static void app_bt_source_set_ag_curr_stream(uint8_t device_id)
     if (device_id == BT_DEVICE_AUTO_CHOICE_ID)
     {
         device_id = app_bt_source_get_playing_sco();
-        if (device_id == BT_SOURCE_DEVICE_INVALID_ID)
+        if (device_id == BT_DEVICE_INVALID_ID)
         {
             device_id = app_bt_source_select_streaming_sco();
-            if (device_id == BT_SOURCE_DEVICE_INVALID_ID)
+            if (device_id == BT_DEVICE_INVALID_ID)
             {
                 device_id = app_bt_source_select_connected_hfp();
-                if (device_id == BT_SOURCE_DEVICE_INVALID_ID)
+                if (device_id == BT_DEVICE_INVALID_ID)
                 {
-                    device_id = BT_SOURCE_DEVICE_ID_1;
+                    device_id = BT_DEVICE_ID_1;
                 }
             }
         }
     }
 
-    TRACE(2, "%s as %x", __func__, device_id);
+    DEBUG_INFO(2, "%s as %x", __func__, device_id);
 
     if (device_id == BT_DEVICE_INVALID_ID)
     {
@@ -1126,23 +1151,23 @@ void app_bt_source_set_a2dp_curr_stream(uint8_t device_id)
     if (device_id == BT_DEVICE_AUTO_CHOICE_ID)
     {
         device_id = app_bt_source_get_playing_a2dp();
-        if (device_id == BT_SOURCE_DEVICE_INVALID_ID)
+        if (device_id == BT_DEVICE_INVALID_ID)
         {
             device_id = app_bt_source_select_streaming_a2dp();
-            if (device_id == BT_SOURCE_DEVICE_INVALID_ID)
+            if (device_id == BT_DEVICE_INVALID_ID)
             {
                 device_id = app_bt_source_select_connected_a2dp();
-                if (device_id == BT_SOURCE_DEVICE_INVALID_ID)
+                if (device_id == BT_DEVICE_INVALID_ID)
                 {
-                    device_id = BT_SOURCE_DEVICE_ID_1;
+                    device_id = BT_DEVICE_ID_1;
                 }
             }
         }
     }
 
-    TRACE(2, "%s as %x", __func__, device_id);
+    DEBUG_INFO(2, "%s as %x", __func__, device_id);
 
-    if (device_id == BT_SOURCE_DEVICE_INVALID_ID)
+    if (device_id == BT_DEVICE_INVALID_ID)
     {
         return;
     }
@@ -1154,7 +1179,7 @@ static void app_bt_source_stop_sco_playing(uint8_t device_id)
 {
     if (bt_source_manager.curr_source_playing_sco == device_id)
     {
-        bt_source_manager.curr_source_playing_sco = BT_SOURCE_DEVICE_INVALID_ID;
+        bt_source_manager.curr_source_playing_sco = BT_DEVICE_INVALID_ID;
         Audio_device_t audio_device;
         audio_device.audio_device.device_id = device_id;
         audio_device.audio_device.device_type = AUDIO_TYPE_BT;
@@ -1175,7 +1200,7 @@ static void app_bt_source_start_sco_playing(uint8_t device_id)
     app_bt_source_set_ag_curr_stream(device_id);
 
 #ifndef AUDIO_PROMPT_USE_DAC2ORDAC3_ENABLED
-    for (int i = BT_SOURCE_DEVICE_ID_1; i < BT_SOURCE_DEVICE_ID_N; i += 1) // stop media if any
+    for (int i = 0; i < BT_DEVICE_NUM; i += 1) // stop media if any
     {
         if (app_audio_adm_media_stream_is_active())
         {
@@ -1213,7 +1238,7 @@ static void app_bt_source_select_sco_stream_to_play(uint8_t device_id)
     uint8_t curr_playing_sco = app_bt_source_get_playing_sco();
     struct BT_SOURCE_DEVICE_T *curr_device = NULL;
 
-    TRACE(4,"(d%x) %s curr_playing_sco %x select_sco_stream %x", device_id, __func__, curr_playing_sco, select_sco_stream);
+    DEBUG_INFO(4,"(d%x) %s curr_playing_sco %x select_sco_stream %x", device_id, __func__, curr_playing_sco, select_sco_stream);
 
     if (select_sco_stream == curr_playing_sco)
     {
@@ -1225,7 +1250,7 @@ static void app_bt_source_select_sco_stream_to_play(uint8_t device_id)
     if (curr_playing_sco != BT_DEVICE_INVALID_ID) // sco is playing
     {
         app_bt_source_swap_sco_playing(select_sco_stream);
-        TRACE(3,"(d%x) %s disconnect ag sco %x", device_id, __func__, curr_playing_sco);
+        DEBUG_INFO(3,"(d%x) %s disconnect ag sco %x", device_id, __func__, curr_playing_sco);
         curr_device = app_bt_source_get_device(curr_playing_sco);
         app_bt_HF_DisconnectAudioLink(curr_device->base_device->hf_channel);
     }
@@ -1256,13 +1281,13 @@ void app_bt_source_audio_event_handler(uint8_t device_id, enum app_bt_source_aud
         case APP_BT_SOURCE_AUDIO_EVENT_HF_SCO_CONNECTED:
             if (app_bt_source_has_streaming_a2dp())
             {
-                for(i = BT_SOURCE_DEVICE_ID_1; i < BT_SOURCE_DEVICE_ID_N; i++)
+                for(i = 0; i < BT_DEVICE_NUM; i++)
                 {
                     source_device = app_bt_source_get_device(i);
 
                     if (source_device->base_device->a2dp_streamming)
                     {
-                        TRACE(2, "(d%x) hf sco pause a2dp source d%x", device_id, i);
+                        DEBUG_INFO(2, "(d%x) hf sco pause a2dp source d%x", device_id, i);
 
                         source_device->a2dp_paused_by_sink = true;
 
@@ -1272,13 +1297,13 @@ void app_bt_source_audio_event_handler(uint8_t device_id, enum app_bt_source_aud
             }
             break;
         case APP_BT_SOURCE_AUDIO_EVENT_HF_SCO_DISCONNECTED:
-            for(i = BT_SOURCE_DEVICE_ID_1; i < BT_SOURCE_DEVICE_ID_N; i++)
+            for(i = 0; i < BT_DEVICE_NUM; i++)
             {
                 source_device = app_bt_source_get_device(i);
 
                 if (source_device->a2dp_paused_by_sink)
                 {
-                    TRACE(4, "(d%x) hf sco resume a2dp source d%x conn_flag %d strming %d", device_id, i,
+                    DEBUG_INFO(4, "(d%x) hf sco resume a2dp source d%x conn_flag %d strming %d", device_id, i,
                             source_device->base_device->a2dp_conn_flag, source_device->base_device->a2dp_streamming);
 
                     source_device->a2dp_paused_by_sink = false;
@@ -1305,13 +1330,13 @@ void app_bt_source_audio_event_handler(uint8_t device_id, enum app_bt_source_aud
         case APP_BT_SOURCE_AUDIO_EVENT_AG_SCO_CONNECTED:
             if (app_bt_source_has_streaming_a2dp())
             {
-                for(i = BT_SOURCE_DEVICE_ID_1; i < BT_SOURCE_DEVICE_ID_N; i++)
+                for(i = 0; i < BT_DEVICE_NUM; i++)
                 {
                     source_device = app_bt_source_get_device(i);
 
                     if (source_device->base_device->a2dp_streamming)
                     {
-                        TRACE(2, "(d%x) ag sco pause a2dp source d%x", device_id, i);
+                        DEBUG_INFO(2, "(d%x) ag sco pause a2dp source d%x", device_id, i);
 
                         source_device->a2dp_paused_by_ag_sco = true;
 
@@ -1330,13 +1355,13 @@ void app_bt_source_audio_event_handler(uint8_t device_id, enum app_bt_source_aud
             app_bt_source_stop_sco_playing(device_id);
             if (!app_bt_source_count_streaming_sco())
             {
-                for(i = BT_SOURCE_DEVICE_ID_1; i < BT_SOURCE_DEVICE_ID_N; i++)
+                for(i = 0; i < BT_DEVICE_NUM; i++)
                 {
                     source_device = app_bt_source_get_device(i);
 
                     if (source_device->a2dp_paused_by_ag_sco)
                     {
-                        TRACE(4, "(d%x) ag sco resume a2dp source d%x conn_flag %d strming %d", device_id, i,
+                        DEBUG_INFO(4, "(d%x) ag sco resume a2dp source d%x conn_flag %d strming %d", device_id, i,
                                 source_device->base_device->a2dp_conn_flag, source_device->base_device->a2dp_streamming);
 
                         source_device->a2dp_paused_by_ag_sco = false;
@@ -1402,44 +1427,9 @@ void app_bt_source_audio_event_handler(uint8_t device_id, enum app_bt_source_aud
             app_bt_source_set_a2dp_curr_stream(BT_DEVICE_AUTO_CHOICE_ID);
             break;
         default:
-            TRACE(2, "%s invalid event %d", __func__, event);
+            DEBUG_INFO(2, "%s invalid event %d", __func__, event);
             break;
     }
-}
-
-void app_bt_source_set_hfp_ag_pts_enable(bool enable)
-{
-    besbt_cfg.hfp_ag_pts_enable = enable;
-}
-
-void app_bt_source_set_hfp_ag_pts_esc_01_enable(bool enable)
-{
-    besbt_cfg.hfp_ag_pts_ecs_01 = enable;
-}
-
-void app_bt_source_set_hfp_ag_pts_esc_02_enable(bool enable)
-{
-    besbt_cfg.hfp_ag_pts_ecs_02 = enable;
-}
-
-void app_bt_source_set_hfp_ag_pts_ecc_enable(bool enable)
-{
-    besbt_cfg.hfp_ag_pts_ecc = enable;
-}
-
-void app_bt_source_set_source_pts_get_all_cap_flag(bool enable)
-{
-    besbt_cfg.source_get_all_cap_flag = enable;
-}
-
-void app_bt_source_set_source_pts_suspend_err_flag(bool enable)
-{
-    besbt_cfg.source_suspend_err_flag = enable;
-}
-
-void app_bt_source_set_source_pts_unknown_cmd_flag(bool enable)
-{
-    besbt_cfg.source_unknown_cmd_flag = enable;
 }
 
 static bt_source_event_global_cb_t bt_source_event_global_callback = NULL;

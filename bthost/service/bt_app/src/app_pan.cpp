@@ -14,7 +14,8 @@
  *
  ****************************************************************************/
 #ifdef BT_PAN_SUPPORT
-
+#undef MOUDLE
+#define MOUDLE PAN_API
 #include <stdio.h>
 #include "cmsis_os.h"
 #include "hal_uart.h"
@@ -29,7 +30,6 @@
 #include "btapp.h"
 #include "app_bt.h"
 #include "apps.h"
-#include "besbt_cfg.h"
 #include "app_bt_func.h"
 #include "app_bt_cmd.h"
 #include "app_pan.h"
@@ -37,7 +37,7 @@
 #include "pan_i.h"
 #include "bt_if.h"
 
-static struct app_bt_pan_register_t *g_pan_register_callback = NULL;
+static bt_pan_register_t *g_pan_register_callback = NULL;
 static void (*g_pan_enthernet_test_handle)(uint8_t, struct btif_pan_channel_t *, const struct pan_ethernet_data *) = NULL;
 static bool g_pan_web_site_access_test = false;
 
@@ -52,7 +52,7 @@ static void app_bt_pan_callback(uint8_t device_id, struct btif_pan_channel_t *pa
     if (device_id == BT_DEVICE_INVALID_ID && param->pan_event == PAN_EVENT_CHANNEL_CLOSED)
     {
         // pan profile is closed due to acl created fail
-        TRACE(2, "%s acl created error %x", __func__, param->error_code);
+        DEBUG_INFO(2, "%s acl created error %x", __func__, param->error_code);
         return;
     }
 
@@ -60,18 +60,18 @@ static void app_bt_pan_callback(uint8_t device_id, struct btif_pan_channel_t *pa
 
     ASSERT(curr_device->pan_channel == pan_ctl, "pan device channel must match");
 
-    TRACE(6, "(d%x) %s event %d errno %d pan %p state %d", device_id, __func__, param->pan_event, param->error_code, pan_ctl, param->pan_state);
+    DEBUG_INFO(6, "(d%x) %s event %d errno %d pan %p state %d", device_id, __func__, param->pan_event, param->error_code, pan_ctl, param->pan_state);
 
     switch (param->pan_event)
     {
         case PAN_EVENT_CHANNEL_OPENED:
             if (param->error_code == PAN_SUCCESS)
             {
-                TRACE(2, "(d%x) %s CHANNEL_OPEN!", device_id, __func__);
+                DEBUG_INFO(2, "(d%x) %s CHANNEL_OPEN!", device_id, __func__);
             }
             else
             {
-                TRACE(3, "(d%x) %s CHANNEL_OPEN FAILED %d", device_id, __func__, param->error_code);
+                DEBUG_INFO(3, "(d%x) %s CHANNEL_OPEN FAILED %d", device_id, __func__, param->error_code);
             }
             if (g_pan_register_callback && g_pan_register_callback->pan_opened)
             {
@@ -81,7 +81,7 @@ static void app_bt_pan_callback(uint8_t device_id, struct btif_pan_channel_t *pa
             g_pan_web_site_access_test = false;
             break;
         case PAN_EVENT_CHANNEL_CLOSED:
-            TRACE(3, "(d%x) %s CHANNEL_CLOSED %d", device_id, __func__, param->error_code);
+            DEBUG_INFO(3, "(d%x) %s CHANNEL_CLOSED %d", device_id, __func__, param->error_code);
             if (g_pan_register_callback && g_pan_register_callback->pan_closed)
             {
                 g_pan_register_callback->pan_closed(device_id, param->error_code);
@@ -115,7 +115,7 @@ static void app_bt_pan_callback(uint8_t device_id, struct btif_pan_channel_t *pa
                     }
                     break;
                 default:
-                    TRACE(3, "(d%x) %s protocol %04x not handled", device_id, __func__, protocol_type);
+                    DEBUG_INFO(3, "(d%x) %s protocol %04x not handled", device_id, __func__, protocol_type);
                     break;
             }
             if (g_pan_enthernet_test_handle)
@@ -124,7 +124,7 @@ static void app_bt_pan_callback(uint8_t device_id, struct btif_pan_channel_t *pa
             }
             break;
         default:
-            TRACE(2, "(d%x) %s unknown event %d", device_id, __func__, param->pan_event);
+            DEBUG_INFO(2, "(d%x) %s unknown event %d", device_id, __func__, param->pan_event);
             break;
     }
 }
@@ -140,7 +140,7 @@ int app_bt_pan_send_ARP_protocol_data(uint8_t device_id, const uint8_t *payload_
     }
     else
     {
-        TRACE(2, "(d%x) %s failed", device_id, __func__);
+        DEBUG_INFO(2, "(d%x) %s failed", device_id, __func__);
         ret = PAN_ERROR;
     }
 
@@ -158,7 +158,7 @@ int app_bt_pan_send_IPv4_protocol_data(uint8_t device_id, const uint8_t *payload
     }
     else
     {
-        TRACE(2, "(d%x) %s failed", device_id, __func__);
+        DEBUG_INFO(2, "(d%x) %s failed", device_id, __func__);
         ret = PAN_ERROR;
     }
 
@@ -177,7 +177,7 @@ int app_bt_pan_send_IPv6_protocol_data(uint8_t device_id, const uint8_t *payload
     }
     else
     {
-        TRACE(2, "(d%x) %s failed", device_id, __func__);
+        DEBUG_INFO(2, "(d%x) %s failed", device_id, __func__);
         ret = PAN_ERROR;
     }
 
@@ -185,7 +185,7 @@ int app_bt_pan_send_IPv6_protocol_data(uint8_t device_id, const uint8_t *payload
 }
 
 
-int app_bt_pan_send_address_specified_protocol_data(uint8_t device_id, const struct pan_ethernet_data_info *data)
+int app_bt_pan_send_address_specified_protocol_data(uint8_t device_id, const bt_pan_ethernet_data_info *data)
 {
     int ret;
     struct BT_DEVICE_T *curr_device = app_bt_get_device(device_id);
@@ -213,7 +213,7 @@ int app_bt_pan_send_address_specified_protocol_data(uint8_t device_id, const str
                 }
                 else
                 {
-                    TRACE(2, "(d%x) %s get sem failed", device_id, __func__);
+                    DEBUG_INFO(2, "(d%x) %s get sem failed", device_id, __func__);
                     ret = PAN_BUF_FULL;
                 }
             }
@@ -227,21 +227,21 @@ int app_bt_pan_send_address_specified_protocol_data(uint8_t device_id, const str
             }
             else
             {
-                TRACE(2, "(d%x) %s tx queue full", device_id, __func__);
+                DEBUG_INFO(2, "(d%x) %s tx queue full", device_id, __func__);
                 ret = PAN_BUF_FULL;
             }
         }
     }
     else
     {
-        TRACE(2, "(d%x) %s failed", device_id, __func__);
+        DEBUG_INFO(2, "(d%x) %s failed", device_id, __func__);
         ret = PAN_ERROR;
     }
 
     return ret;
 }
 
-void app_bt_pan_register_callbacks(struct app_bt_pan_register_t *pan_register_callbacks)
+void app_bt_pan_register_callbacks(bt_pan_register_t *pan_register_callbacks)
 {
     g_pan_register_callback = pan_register_callbacks;
 }
@@ -266,7 +266,7 @@ int app_bt_connect_pan_profile(bt_bdaddr_t *bdaddr)
     static bt_bdaddr_t remote;
     btif_device_record_t record;
 
-    TRACE(7, "%s address %p", __func__, bdaddr);
+    DEBUG_INFO(7, "%s address %p", __func__, bdaddr);
 
     if(NULL != bdaddr)
     {
@@ -276,13 +276,13 @@ int app_bt_connect_pan_profile(bt_bdaddr_t *bdaddr)
     {
         if(nv_record_enum_dev_records(0, &record))
         {
-            TRACE(0, "[APP_PAN][%s]ERROR:remote BT addr is NULL", __func__);
+            DEBUG_INFO(0, "[APP_PAN][%s]ERROR:remote BT addr is NULL", __func__);
             return -1;
         }
         remote = record.bdAddr;
     }
 
-    TRACE(7, "%s address %02x:%02x:%02x:%02x:%02x:%02x", __func__,
+    DEBUG_INFO(7, "%s address %02x:%02x:%02x:%02x:%02x:%02x", __func__,
         remote.address[0], remote.address[1], remote.address[2],
         remote.address[3], remote.address[4], remote.address[5]);
 
@@ -295,7 +295,7 @@ void app_bt_disconnect_pan_profile(uint8_t device_id)
 {
     struct BT_DEVICE_T *curr_device = app_bt_get_device(device_id);
 
-    TRACE(2, "(d%x) %s", device_id, __func__);
+    DEBUG_INFO(2, "(d%x) %s", device_id, __func__);
 
     if (curr_device)
     {
@@ -805,7 +805,7 @@ struct internet_payload_info app_bt_pan_get_ipv4_payload(struct pan_internet_pro
 
     if (ipv4_header_length < PAN_IPV4_HEADER_MIN_LENGTH || ipv4_header_length > PAN_IPV4_HEADER_MAX_LENGTH)
     {
-        TRACE(2, "%s invalid ipv4 header length %d", __func__, ipv4_header_length);
+        DEBUG_INFO(2, "%s invalid ipv4 header length %d", __func__, ipv4_header_length);
         return payload_info;
     }
 
@@ -851,7 +851,7 @@ struct internet_payload_info app_bt_pan_get_tcp_payload(struct pan_internet_prot
 
     if (tcp_header_length < PAN_TCP_HEADER_MIN_LENGTH || tcp_header_length > PAN_TCP_HEADER_MAX_LENGTH)
     {
-        TRACE(2, "%s invalid tcp header length %d", __func__, tcp_header_length);
+        DEBUG_INFO(2, "%s invalid tcp header length %d", __func__, tcp_header_length);
         return tcp_payload_info;
     }
 
@@ -877,7 +877,7 @@ struct internet_payload_info app_bt_pan_get_tcp_ipv6_payload(struct pan_internet
 
     if (tcp_header_length < PAN_TCP_HEADER_MIN_LENGTH || tcp_header_length > PAN_TCP_HEADER_MAX_LENGTH)
     {
-        TRACE(2, "%s invalid tcp header length %d", __func__, tcp_header_length);
+        DEBUG_INFO(2, "%s invalid tcp header length %d", __func__, tcp_header_length);
         return tcp_payload_info;
     }
 
@@ -934,7 +934,7 @@ void app_bt_pan_write_ipv4_header_checksum(struct pan_internet_protocol_4_header
 
     if (ipv4_header_length < PAN_IPV4_HEADER_MIN_LENGTH || ipv4_header_length > PAN_IPV4_HEADER_MAX_LENGTH)
     {
-        TRACE(2, "%s invalid ipv4 header length %d", __func__, ipv4_header_length);
+        DEBUG_INFO(2, "%s invalid ipv4 header length %d", __func__, ipv4_header_length);
         return;
     }
 
@@ -1020,7 +1020,7 @@ void app_bt_pan_receive_icmp_packet(uint8_t device_id, struct pan_internet_contr
 {
     pan_internet_control_management_header *icmp_header = &icmp_packet->icmp_header;
 
-    TRACE(3, "%s type %d code %d", __func__, icmp_header->icmp_type, icmp_header->icmp_code);
+    DEBUG_INFO(3, "%s type %d code %d", __func__, icmp_header->icmp_type, icmp_header->icmp_code);
 
     if (icmp_header->icmp_type == ICMP_TYPE_ECHO_REQUEST && icmp_header->icmp_code == ICMP_CODE_ECHO_REQUEST)
     {
@@ -1054,7 +1054,7 @@ void app_bt_pan_receive_icmp_packet(uint8_t device_id, struct pan_internet_contr
         {
             if (icmp_extra_data_length > ICMP_ECHO_REPLY_MAX_EXTRA_SIZE)
             {
-                TRACE(3, "%s extra data too long %d %d", __func__, icmp_extra_data_length, ICMP_ECHO_REPLY_MAX_EXTRA_SIZE);
+                DEBUG_INFO(3, "%s extra data too long %d %d", __func__, icmp_extra_data_length, ICMP_ECHO_REPLY_MAX_EXTRA_SIZE);
                 icmp_extra_data_length = ICMP_ECHO_REPLY_MAX_EXTRA_SIZE;
             }
 
@@ -1121,7 +1121,7 @@ void app_bt_pan_receive_icmp_6_packet(uint8_t device_id, struct pan_internet_con
 {
     pan_internet_control_management_6_header *icmp_header = &icmp_packet->icmp_header;
 
-    TRACE(3, "%s type %d code %d", __func__, icmp_header->icmp_type, icmp_header->icmp_code);
+    DEBUG_INFO(3, "%s type %d code %d", __func__, icmp_header->icmp_type, icmp_header->icmp_code);
 
     if (icmp_header->icmp_type == IPV6_ICMP_TYPE_ECHO_REQUEST && icmp_header->icmp_code == IPV6_ICMP_CODE_ECHO_REQUEST)
     {
@@ -1160,7 +1160,7 @@ void app_bt_pan_receive_icmp_6_packet(uint8_t device_id, struct pan_internet_con
         {
             if (icmp_extra_data_length > ICMP_ECHO_REPLY_MAX_EXTRA_SIZE)
             {
-                TRACE(3, "%s extra data too long %d %d", __func__, icmp_extra_data_length, ICMP_ECHO_REPLY_MAX_EXTRA_SIZE);
+                DEBUG_INFO(3, "%s extra data too long %d %d", __func__, icmp_extra_data_length, ICMP_ECHO_REPLY_MAX_EXTRA_SIZE);
                 icmp_extra_data_length = ICMP_ECHO_REPLY_MAX_EXTRA_SIZE;
             }
 
@@ -1192,7 +1192,7 @@ void app_bt_pan_receive_icmp_6_packet(uint8_t device_id, struct pan_internet_con
                 struct pan_internet_control_management_6_packet *icmp_reply_packet = NULL;
                 uint16_t icmp_checksum = 0;
                 uint16_t packet_total_length = 0;
-                struct pan_ethernet_data_info ethernet_data;
+                bt_pan_ethernet_data_info ethernet_data;
 
                 uint8_t ipv6_icmp_ns_reply_packet[] = {
                     0x60, // IPv6
@@ -1263,7 +1263,7 @@ void app_bt_pan_receive_hopopt_6_packet(uint8_t device_id, void *hopopt_packet, 
             struct pan_internet_control_management_6_header *icmp_header = NULL;
             uint16_t icmp_checksum = 0;
             uint16_t packet_total_length = 0;
-            struct pan_ethernet_data_info ethernet_data;
+            bt_pan_ethernet_data_info ethernet_data;
 
             uint8_t ipv6_hop_reply_packet[] = {
                 0x60, // IPv6
@@ -1383,7 +1383,7 @@ void app_bt_pan_test_send_NDP_request(uint8_t device_id)
     app_bt_pan_send_IPv6_protocol_data(device_id, ipv6_neighbor_solicitation_packet, packet_total_length);
 }
 
-void app_bt_pan_test_start_receive_enternet_data(void)
+void app_bt_pan_test_start_receive_enternet_data(const char* param, uint32_t len)
 {
     g_pan_enthernet_test_handle = app_bt_pan_enthernet_test_handle;
 }
@@ -1395,7 +1395,7 @@ void app_bt_pan_test_send_DHCP_protocol_discover(uint8_t device_id)
     struct pan_internet_protocol_4_header *ipv4_header = NULL;
     uint16_t ipv4_header_length = 0;
     uint16_t udp_length = 0;
-    struct pan_ethernet_data_info ethernet_info;
+    bt_pan_ethernet_data_info ethernet_info;
 
     g_pan_enthernet_test_handle = app_bt_pan_enthernet_test_handle;
 
@@ -1495,7 +1495,7 @@ void app_bt_pan_test_send_DHCP_protocol_request(uint8_t device_id)
     struct pan_internet_protocol_4_header *ipv4_header = NULL;
     uint16_t ipv4_header_length = 0;
     uint16_t udp_length = 0;
-    struct pan_ethernet_data_info ethernet_info;
+    bt_pan_ethernet_data_info ethernet_info;
 
     uint8_t dhcp_ipv4_protocol_packet[] = {
             0x45, // IPv4, Header Length 5 * 4 = 20-byte
@@ -1723,7 +1723,7 @@ void app_bt_pan_test_send_DNS_protocol_request(uint8_t device_id, const char* do
     uint8_t *type_field = NULL;
     uint8_t *class_field = NULL;
     uint16_t dns_length = 0;
-    struct pan_ethernet_data_info ethernet_data;
+    bt_pan_ethernet_data_info ethernet_data;
 
     //g_packet_identifier_seed += 1;
 
@@ -1734,7 +1734,7 @@ void app_bt_pan_test_send_DNS_protocol_request(uint8_t device_id, const char* do
 
     if (len > DNS_MAX_QUESTION_SIZE)
     {
-        TRACE(2, "%s domain name too long %d %d", __func__, len, DNS_MAX_QUESTION_SIZE);
+        DEBUG_INFO(2, "%s domain name too long %d %d", __func__, len, DNS_MAX_QUESTION_SIZE);
         return;
     }
 
@@ -1952,19 +1952,19 @@ static void app_bt_pan_test_wait_timer_start(void)
     switch (g_app_bt_pan_test_wait)
     {
         case APP_BT_PAN_TEST_WAIT_DHCP_OFFER:
-            TRACE(0, "APP_BT_PAN_TEST_WAIT_DHCP_OFFER");
+            DEBUG_INFO(0, "APP_BT_PAN_TEST_WAIT_DHCP_OFFER");
             break;
         case APP_BT_PAN_TEST_WAIT_DHCP_ACK:
-            TRACE(0, "APP_BT_PAN_TEST_WAIT_DHCP_ACK");
+            DEBUG_INFO(0, "APP_BT_PAN_TEST_WAIT_DHCP_ACK");
             break;
         case APP_BT_PAN_TEST_WAIT_ARP_REPLY:
-            TRACE(0, "APP_BT_PAN_TEST_WAIT_ARP_REPLY");
+            DEBUG_INFO(0, "APP_BT_PAN_TEST_WAIT_ARP_REPLY");
             break;
         case APP_BT_PAN_TEST_WAIT_DNS_RESPONSE:
-            TRACE(0, "APP_BT_PAN_TEST_WAIT_DNS_RESPONSE");
+            DEBUG_INFO(0, "APP_BT_PAN_TEST_WAIT_DNS_RESPONSE");
             break;
         case APP_BT_PAN_TEST_WAIT_HTTP_RESPONSE:
-            TRACE(0, "APP_BT_PAN_TEST_WAIT_HTTP_RESPONSE");
+            DEBUG_INFO(0, "APP_BT_PAN_TEST_WAIT_HTTP_RESPONSE");
             break;
         default:
             break;
@@ -1982,7 +1982,7 @@ static void app_bt_pan_test_wait_timer_start(void)
     }
     else
     {
-        TRACE(1, "%s invalid timer id", __func__);
+        DEBUG_INFO(1, "%s invalid timer id", __func__);
     }
 }
 
@@ -1994,7 +1994,7 @@ static void app_bt_pan_test_wait_timer_stop(void)
     }
     else
     {
-        TRACE(1, "%s invalid timer id", __func__);
+        DEBUG_INFO(1, "%s invalid timer id", __func__);
     }
 }
 
@@ -2032,7 +2032,7 @@ static void app_bt_pan_test_wait_timer_handler(void const *n)
     }
 }
 
-void app_bt_pan_test_web_site_access(void)
+void app_bt_pan_test_web_site_access(const char* param, uint32_t len)
 {
     g_pan_web_site_access_test = true;
 
@@ -2043,8 +2043,8 @@ void app_bt_pan_test_web_site_access(void)
 
 void app_bt_pan_handle_tcp_packet(uint8_t device_id, struct pan_transmission_control_protocol_header *tcp_header, uint16_t tcp_header_length, uint16_t tcp_payload_length)
 {
-    uint16_t tcp_source_port = PAN_BE_TO_HOST16(&tcp_header->source_port);
-    uint16_t tcp_dest_port = PAN_BE_TO_HOST16(&tcp_header->dest_port);
+    POSSIBLY_UNUSED uint16_t tcp_source_port = PAN_BE_TO_HOST16(&tcp_header->source_port);
+    POSSIBLY_UNUSED uint16_t tcp_dest_port = PAN_BE_TO_HOST16(&tcp_header->dest_port);
 
     switch (tcp_source_port)
     {
@@ -2054,18 +2054,18 @@ void app_bt_pan_handle_tcp_packet(uint8_t device_id, struct pan_transmission_con
                 http_protocol_data = ((const char *)tcp_header) + tcp_header_length;
                 if (http_protocol_data)
                 {
-                    TRACE(3, "HTTP port %d %d method %s", tcp_source_port, tcp_dest_port, http_protocol_data);
+                    DEBUG_INFO(3, "HTTP port %d %d method %s", tcp_source_port, tcp_dest_port, http_protocol_data);
                 }
                 if (g_pan_web_site_access_test)
                 {
                     g_pan_web_site_access_test = false;
                     app_bt_pan_test_wait_timer_stop();
-                    TRACE(1, "http response: %s", ((char *)tcp_header)+tcp_header_length);
+                    DEBUG_INFO(1, "http response: %s", ((char *)tcp_header)+tcp_header_length);
                 }
             }
             break;
         default:
-            TRACE(2, "%s port %d not handled", __func__, tcp_source_port);
+            DEBUG_INFO(2, "%s port %d not handled", __func__, tcp_source_port);
             break;
     }
 }
@@ -2094,12 +2094,12 @@ void app_bt_pan_receive_udp_packet(uint8_t device_id, struct pan_user_datagram_p
 {
     uint16_t udp_total_length = PAN_BE_TO_HOST16(&udp_header->udp_total_length);
     uint16_t udp_source_port = PAN_BE_TO_HOST16(&udp_header->source_port);
-    uint16_t udp_dest_port = PAN_BE_TO_HOST16(&udp_header->dest_port);
+    POSSIBLY_UNUSED uint16_t udp_dest_port = PAN_BE_TO_HOST16(&udp_header->dest_port);
     uint16_t udp_payload_length = udp_total_length - sizeof(struct pan_user_datagram_protocol_header);
 
     if (udp_total_length != udp_length)
     {
-        TRACE(3, "%s length not match %d %d", __func__, udp_total_length, udp_length);
+        DEBUG_INFO(3, "%s length not match %d %d", __func__, udp_total_length, udp_length);
     }
 
     switch (udp_source_port)
@@ -2112,7 +2112,7 @@ void app_bt_pan_receive_udp_packet(uint8_t device_id, struct pan_user_datagram_p
                 uint16_t curr_process_len = 0;
                 uint16_t option_process_len = 0;
                 dhcp_header = (struct pan_dynamic_host_configuration_header *)(((uint8_t *)udp_header) + sizeof(struct pan_user_datagram_protocol_header));
-                TRACE(3, "DHCP port %d %d opcode %d", udp_source_port, udp_dest_port, dhcp_header->op_code);
+                DEBUG_INFO(3, "DHCP port %d %d opcode %d", udp_source_port, udp_dest_port, dhcp_header->op_code);
                 memcpy(g_pan_requested_ip, dhcp_header->your_ip_address, sizeof(dhcp_header->your_ip_address));
                 memcpy(g_pan_local_ip_be, dhcp_header->your_ip_address, sizeof(dhcp_header->your_ip_address));
                 memcpy(g_pan_peer_ip_be, dhcp_header->ip_address_of_next_server, sizeof(dhcp_header->ip_address_of_next_server));
@@ -2135,11 +2135,11 @@ void app_bt_pan_receive_udp_packet(uint8_t device_id, struct pan_user_datagram_p
                                         }
                                         break;
                                     case DHCP_ACK:
-                                        TRACE(0, "DHCP ACK");
+                                        DEBUG_INFO(0, "DHCP ACK");
                                         if (g_pan_web_site_access_test)
                                         {
                                             
-                                            TRACE(8, "DHCP ACK allocated ip %d.%d.%d.%d peer ip %d.%d.%d.%d",
+                                            DEBUG_INFO(8, "DHCP ACK allocated ip %d.%d.%d.%d peer ip %d.%d.%d.%d",
                                                     g_pan_requested_ip[0], g_pan_requested_ip[1], g_pan_requested_ip[2], g_pan_requested_ip[3],
                                                     g_pan_peer_ip_be[0], g_pan_peer_ip_be[1], g_pan_peer_ip_be[2], g_pan_peer_ip_be[3]);
                                             app_bt_pan_test_send_ARP_protocol_request(device_id);
@@ -2148,10 +2148,10 @@ void app_bt_pan_receive_udp_packet(uint8_t device_id, struct pan_user_datagram_p
                                         }
                                         break;
                                     case DHCP_NAK:
-                                        TRACE(0, "DHCP NAK");
+                                        DEBUG_INFO(0, "DHCP NAK");
                                         break;
                                     default:
-                                        TRACE(3, "DHCP message %d not handled", message_type_option->message_type);
+                                        DEBUG_INFO(3, "DHCP message %d not handled", message_type_option->message_type);
                                         break;
                                 }
                             }
@@ -2166,25 +2166,25 @@ void app_bt_pan_receive_udp_packet(uint8_t device_id, struct pan_user_datagram_p
                             {
                                 struct pan_dhcp_router_ip_address_option *router_ip = (struct pan_dhcp_router_ip_address_option *)dhcp_option;
                                 memcpy(g_pan_router_ip, router_ip->router_ip_address, sizeof(router_ip->router_ip_address));
-                                TRACE(4, "DHCP router ip %d.%d.%d.%d", g_pan_router_ip[0], g_pan_router_ip[1], g_pan_router_ip[2], g_pan_router_ip[3]);
+                                DEBUG_INFO(4, "DHCP router ip %d.%d.%d.%d", g_pan_router_ip[0], g_pan_router_ip[1], g_pan_router_ip[2], g_pan_router_ip[3]);
                             }
                             break;
                         case DHCP_OPTION_DOMAIN_NAME_SERVIER:
                             {
                                 struct pan_dhcp_domain_name_server_option *domain_name_server = (struct pan_dhcp_domain_name_server_option *)dhcp_option;
                                 memcpy(g_pan_domain_name_server, domain_name_server->domain_name_server, sizeof(domain_name_server->domain_name_server));
-                                TRACE(4, "DHCP dns server %d.%d.%d.%d", g_pan_domain_name_server[0], g_pan_domain_name_server[1], g_pan_domain_name_server[2], g_pan_domain_name_server[3]);
+                                DEBUG_INFO(4, "DHCP dns server %d.%d.%d.%d", g_pan_domain_name_server[0], g_pan_domain_name_server[1], g_pan_domain_name_server[2], g_pan_domain_name_server[3]);
                             }
                             break;
                         case DHCP_OPTION_SERVER_IDENTIFIER:
                             {
                                 struct pan_dhcp_server_identifier_option *server_identifier = (struct pan_dhcp_server_identifier_option *)dhcp_option;
                                 memcpy(g_pan_server_identifier, server_identifier->server_address, sizeof(server_identifier->server_address));
-                                TRACE(4, "DHCP server identifier %d.%d.%d.%d", g_pan_server_identifier[0], g_pan_server_identifier[1], g_pan_server_identifier[2], g_pan_server_identifier[3]);
+                                DEBUG_INFO(4, "DHCP server identifier %d.%d.%d.%d", g_pan_server_identifier[0], g_pan_server_identifier[1], g_pan_server_identifier[2], g_pan_server_identifier[3]);
                             }
                             break;
                         default:
-                            TRACE(3, "DHCP option %x not handled", dhcp_option->option_code);
+                            DEBUG_INFO(3, "DHCP option %x not handled", dhcp_option->option_code);
                             break;
                     }
                     curr_process_len = sizeof(struct pan_dhcp_option_header) + dhcp_option->option_length;
@@ -2207,7 +2207,7 @@ void app_bt_pan_receive_udp_packet(uint8_t device_id, struct pan_user_datagram_p
                 dns_header = (struct pan_domain_name_server_header *)(((uint8_t *)udp_header) + sizeof(struct pan_user_datagram_protocol_header));
                 question_count = PAN_BE_TO_HOST16(&dns_header->question_count);
                 answer_count = PAN_BE_TO_HOST16(&dns_header->answer_count);
-                TRACE(3, "DNS Response %d queston count %d answer count %d", dns_header->dns_indicator ? true : false, question_count, answer_count);
+                DEBUG_INFO(3, "DNS Response %d queston count %d answer count %d", dns_header->dns_indicator ? true : false, question_count, answer_count);
                 question_start = ((uint8_t *)dns_header) + sizeof(struct pan_domain_name_server_header);
                 question_data = question_start;
                 while (question_count)
@@ -2230,7 +2230,7 @@ void app_bt_pan_receive_udp_packet(uint8_t device_id, struct pan_user_datagram_p
                     while (*question_data)
                     {
                         processed_length += *question_data + 1;
-                        TRACE(1, "DNS answer name field %s", question_data + 1);
+                        DEBUG_INFO(1, "DNS answer name field %s", question_data + 1);
                         question_data = question_start + processed_length;
                         if (processed_length >= question_length)
                         {
@@ -2239,7 +2239,7 @@ void app_bt_pan_receive_udp_packet(uint8_t device_id, struct pan_user_datagram_p
                     }
                     answer_tail = (struct pan_domain_name_server_answer_tail *)(question_data + 1);
                     answer_record_len = PAN_BE_TO_HOST16(&answer_tail->record_length);
-                    TRACE(5, "DNS answer record [%d] %d.%d.%d.%d", answer_record_len, answer_tail->record_data[0],
+                    DEBUG_INFO(5, "DNS answer record [%d] %d.%d.%d.%d", answer_record_len, answer_tail->record_data[0],
                         answer_tail->record_data[1], answer_tail->record_data[2], answer_tail->record_data[3]);
                     if (answer_record_len == sizeof(g_dns_resolved_ip))
                     {
@@ -2251,7 +2251,7 @@ void app_bt_pan_receive_udp_packet(uint8_t device_id, struct pan_user_datagram_p
                 }
                 if (g_pan_web_site_access_test)
                 {
-                    TRACE(4, "DNS resolved domain name ip address %d.%d.%d.%d",
+                    DEBUG_INFO(4, "DNS resolved domain name ip address %d.%d.%d.%d",
                             g_dns_resolved_ip[0], g_dns_resolved_ip[1], g_dns_resolved_ip[2], g_dns_resolved_ip[3]);
                     app_bt_pan_test_send_HTTP_request(device_id);
                     g_app_bt_pan_test_wait = APP_BT_PAN_TEST_WAIT_HTTP_RESPONSE;
@@ -2260,7 +2260,7 @@ void app_bt_pan_receive_udp_packet(uint8_t device_id, struct pan_user_datagram_p
             }
             break;
         default:
-            TRACE(2, "%s port %d not handled", __func__, udp_source_port);
+            DEBUG_INFO(2, "%s port %d not handled", __func__, udp_source_port);
             break;
     }
 }
@@ -2277,25 +2277,25 @@ static void app_bt_pan_enthernet_test_handle(uint8_t device_id, struct btif_pan_
             {
                 struct pan_address_resolution_protocol *ARP = NULL;
                 ARP = (struct pan_address_resolution_protocol *)payload_data;
-                TRACE(5, "%s ARP %d %d op_code %02x %02x", __func__, sizeof(struct pan_address_resolution_protocol), payload_length, ARP->op_code[0], ARP->op_code[1]);
+                DEBUG_INFO(5, "%s ARP %d %d op_code %02x %02x", __func__, sizeof(struct pan_address_resolution_protocol), payload_length, ARP->op_code[0], ARP->op_code[1]);
                 if (ARP->op_code[0] == 0x00 && ARP->op_code[1] == 0x01) // ARP request
                 {
-                    TRACE(6, "ARP request: peer mac address: %02x:%02x:%02x:%02x:%02x:%02x",
+                    DEBUG_INFO(6, "ARP request: peer mac address: %02x:%02x:%02x:%02x:%02x:%02x",
                             ARP->sender_hardware_address[0], ARP->sender_hardware_address[1], ARP->sender_hardware_address[2],
                             ARP->sender_hardware_address[3], ARP->sender_hardware_address[4], ARP->sender_hardware_address[5]);
-                    TRACE(4, "ARP request: peer ip address: %d.%d.%d.%d",
+                    DEBUG_INFO(4, "ARP request: peer ip address: %d.%d.%d.%d",
                             ARP->sender_protocol_address[0], ARP->sender_protocol_address[1], ARP->sender_protocol_address[2], ARP->sender_protocol_address[3]);
                     memcpy(g_pan_peer_mac_be, ARP->sender_hardware_address, sizeof(g_pan_peer_mac_be));
                     memcpy(g_pan_peer_ip_be, ARP->sender_protocol_address, sizeof(g_pan_peer_ip_be));
-                    TRACE(6, "ARP request: local mac address: %02x:%02x:%02x:%02x:%02x:%02x",
+                    DEBUG_INFO(6, "ARP request: local mac address: %02x:%02x:%02x:%02x:%02x:%02x",
                             ARP->dest_hardware_address[0], ARP->dest_hardware_address[1], ARP->dest_hardware_address[2],
                             ARP->dest_hardware_address[3], ARP->dest_hardware_address[4], ARP->dest_hardware_address[5]);
-                    TRACE(4, "ARP request: local ip address: %d.%d.%d.%d",
+                    DEBUG_INFO(4, "ARP request: local ip address: %d.%d.%d.%d",
                             ARP->dest_protocol_address[0], ARP->dest_protocol_address[1], ARP->dest_protocol_address[2], ARP->dest_protocol_address[3]);
                     if ((ARP->dest_protocol_address[0] == 0x00 && ARP->dest_protocol_address[1] == 0x00 && ARP->dest_protocol_address[2] == 0x00 && ARP->dest_protocol_address[3] == 0x00) ||
                         (ARP->dest_protocol_address[0] == 0xff && ARP->dest_protocol_address[1] == 0xff && ARP->dest_protocol_address[2] == 0xff && ARP->dest_protocol_address[3] == 0xff))
                     {
-                        TRACE(0, "ARP request: local ip address is not valid");
+                        DEBUG_INFO(0, "ARP request: local ip address is not valid");
                     }
                     else
                     {
@@ -2308,7 +2308,7 @@ static void app_bt_pan_enthernet_test_handle(uint8_t device_id, struct btif_pan_
                 }
                 else if (ARP->op_code[0] == 0x00 && ARP->op_code[1] == 0x02) // ARP reply
                 {
-                    TRACE(6, "ARP reply: peer mac address: %02x:%02x:%02x:%02x:%02x:%02x",
+                    DEBUG_INFO(6, "ARP reply: peer mac address: %02x:%02x:%02x:%02x:%02x:%02x",
                             ARP->dest_hardware_address[0], ARP->dest_hardware_address[1], ARP->dest_hardware_address[2],
                             ARP->dest_hardware_address[3], ARP->dest_hardware_address[4], ARP->dest_hardware_address[5]);
                     memcpy(g_pan_peer_mac_be, ARP->sender_hardware_address, sizeof(g_pan_peer_mac_be));
@@ -2327,7 +2327,7 @@ static void app_bt_pan_enthernet_test_handle(uint8_t device_id, struct btif_pan_
                 struct internet_payload_info payload = app_bt_pan_get_ipv4_payload(ipv4_header);
                 if (payload.payload_length + payload.header_length != payload_length)
                 {
-                    TRACE(4, "%s ipv4 length not match %d %d %d", __func__, payload.header_length, payload.payload_length, payload_length);
+                    DEBUG_INFO(4, "%s ipv4 length not match %d %d %d", __func__, payload.header_length, payload.payload_length, payload_length);
                 }
                 switch (ipv4_header->payload_protocol)
                 {
@@ -2341,7 +2341,7 @@ static void app_bt_pan_enthernet_test_handle(uint8_t device_id, struct btif_pan_
                         app_bt_pan_receive_udp_packet(device_id, (struct pan_user_datagram_protocol_header *)payload.payload_data, payload.payload_length);
                         break;
                     default:
-                        TRACE(2, "%s ipv4 protocol %02x not handled", __func__, ipv4_header->payload_protocol);
+                        DEBUG_INFO(2, "%s ipv4 protocol %02x not handled", __func__, ipv4_header->payload_protocol);
                         break;
                 }
             }
@@ -2352,7 +2352,7 @@ static void app_bt_pan_enthernet_test_handle(uint8_t device_id, struct btif_pan_
                 struct internet_payload_info payload = app_bt_pan_get_ipv6_payload(ipv6_header);
                 if (payload.payload_length + payload.header_length != payload_length)
                 {
-                    TRACE(4, "%s ipv6 length not match %d %d %d", __func__, payload.header_length, payload.payload_length, payload_length);
+                    DEBUG_INFO(4, "%s ipv6 length not match %d %d %d", __func__, payload.header_length, payload.payload_length, payload_length);
                 }
                 switch (ipv6_header->payload_protocol)
                 {
@@ -2366,7 +2366,7 @@ static void app_bt_pan_enthernet_test_handle(uint8_t device_id, struct btif_pan_
                         app_bt_pan_receive_tcp_ipv6_packet(device_id, (struct pan_internet_protocol_6_header *)payload_data, payload_length);
                         break;
                     default:
-                        TRACE(2, "%s ipv6 protocol %02x not handled", __func__, ipv6_header->payload_protocol);
+                        DEBUG_INFO(2, "%s ipv6 protocol %02x not handled", __func__, ipv6_header->payload_protocol);
                         break;
                 }
             }
@@ -2382,7 +2382,7 @@ static void app_bt_pts_pan_connect_mobile(const char* param, uint32_t len)
 
     if (len < 17)
     {
-        TRACE(0, "%s wrong len %d '%s'", __func__, len, param);
+        DEBUG_INFO(0, "%s wrong len %d '%s'", __func__, len, param);
         return;
     }
 
@@ -2467,6 +2467,15 @@ static void app_bt_pan_test_disable_web_test(const char* param, uint32_t len)
     g_pan_web_site_access_test = false;
 }
 
+static void app_bt_pts_pan_send_bnep_setup_req(const char* param, uint32_t len)
+{
+    struct BT_DEVICE_T *curr_device = app_bt_get_device(BT_DEVICE_ID_1);
+    if (curr_device && curr_device->acl_is_connected)
+    {
+        btif_pan_send_bnep_setup_req(curr_device->pan_channel);
+    }
+}
+
 static app_bt_host_cmd_table_t app_pan_test_cmd_table[] =
 {
     {"pa_connect",              app_bt_pts_pan_create_channel},
@@ -2485,13 +2494,15 @@ static app_bt_host_cmd_table_t app_pan_test_cmd_table[] =
     {"pa_disable_web_test",     app_bt_pan_test_disable_web_test},
     {"pa_access_web",           app_bt_pan_test_web_site_access},
     {"pa_conn_mobile",          app_bt_pts_pan_connect_mobile},
+    {"pa_send_bnep_setup_req",  app_bt_pts_pan_send_bnep_setup_req},
 };
 
 void app_bt_pan_init(void)
 {
     struct BT_DEVICE_T *curr_device = NULL;
+    bthost_cfg_t* bt_host_cfg = bt_host_get_cfg();
 
-    if (besbt_cfg.bt_sink_enable)
+    if (bt_host_cfg->bt_sink_enable)
     {
         btif_pan_init(app_bt_pan_callback);
 
@@ -2505,6 +2516,35 @@ void app_bt_pan_init(void)
     app_bt_host_add_cmd_table(sizeof(app_pan_test_cmd_table)/sizeof(app_pan_test_cmd_table[0]),
         app_pan_test_cmd_table);
 }
+
+
+void bta_pan_init(void)
+    __attribute__((alias("app_bt_pan_init")));
+
+bool bta_pan_is_connected(uint8_t device_id)
+    __attribute__((alias("app_bt_pan_is_connected")));
+
+int bta_connect_pan_profile(bt_bdaddr_t *bdaddr)
+    __attribute__((alias("app_bt_connect_pan_profile")));
+
+void bta_disconnect_pan_profile(uint8_t device_id)
+    __attribute__((alias("app_bt_disconnect_pan_profile")));
+
+void bta_pan_register_callbacks(bt_pan_register_t *pan_register_callbacks)
+    __attribute__((alias("app_bt_pan_register_callbacks")));
+
+int bta_pan_send_ARP_protocol_data(uint8_t device_id, const uint8_t *payload_data, uint16_t payload_length)
+    __attribute__((alias("app_bt_pan_send_ARP_protocol_data")));
+
+int bta_pan_send_IPv4_protocol_data(uint8_t device_id, const uint8_t *payload_data, uint16_t payload_length)
+    __attribute__((alias("app_bt_pan_send_IPv4_protocol_data")));
+
+int bta_pan_send_IPv6_protocol_data(uint8_t device_id, const uint8_t *payload_data, uint16_t payload_length)
+    __attribute__((alias("app_bt_pan_send_IPv6_protocol_data")));
+
+int bta_pan_send_address_specified_protocol_data(uint8_t device_id, const bt_pan_ethernet_data_info *data)
+    __attribute__((alias("app_bt_pan_send_address_specified_protocol_data")));
+
 
 #endif
 

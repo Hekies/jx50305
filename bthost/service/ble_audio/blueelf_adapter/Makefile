@@ -21,21 +21,23 @@ obj_c += $(patsubst $(cur_dir)%,%,$(wildcard $(cur_dir)app_tm/*.c))
 obj_c += $(patsubst $(cur_dir)%,%,$(wildcard $(cur_dir)media_mgr/*.c))
 
 
-BLE_AUDIO_LIB_NAME := libble_audio_new
+GEN_LIB_NAME := libble_audio_new
 
 ifeq ($(LC3PLUS_SUPPORT),1)
-BLE_AUDIO_LIB_NAME := $(BLE_AUDIO_LIB_NAME)_lc3plus
+GEN_LIB_NAME := $(GEN_LIB_NAME)_lc3plus
 endif
 
 ifeq ($(AOB_MOBILE_ENABLED), 1)
 ifeq ($(BLE_USB_AUDIO_SUPPORT), 1)
-BLE_AUDIO_LIB_NAME := $(BLE_AUDIO_LIB_NAME)_usb_dongle
+GEN_LIB_NAME := $(GEN_LIB_NAME)_usb_dongle
 endif
 endif
 
-$(BLE_AUDIO_LIB_NAME)-y := $(obj_c:.c=.o)
+root_dir := $(abspath $(dir $(realpath $(firstword $(MAKEFILE_LIST))))/..)
+sinclude $(root_dir)/config/lib.mk
+$(GEN_LIB_NAME)-y := $(obj_c:.c=.o)
 
-obj-y :=  $(BLE_AUDIO_LIB_NAME).a
+obj-y :=  $(GEN_LIB_NAME).a
 
 CFLAGS_app_gaf.o += -DBESLIB_INFO=$(BESLIB_INFO)
 

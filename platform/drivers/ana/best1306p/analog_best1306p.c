@@ -1686,12 +1686,14 @@ void analog_open(void)
     val = REG_CODEC_BUF_LOWVCM(4);
     analog_write(ANA_REG_83, val);
 
-    val = REG_CODEC_TX_REGULATOR_BIT(8);
+    val = REG_EXTPLL_SEL;
 #ifdef AUDPLL_SHUTDOWN_WORKAROUD
     val |= REG_PU_OSC;
 #endif
-    val |= REG_EXTPLL_SEL;
     analog_write(ANA_REG_84, val);
+
+    val = REG_CODEC_TX_REGULATOR_BIT(8);
+    analog_write(ANA_REG_5D, val);
 
     val = REG_CODEC_TX_EAR_DRE_GAIN_L(0x10) | REG_CODEC_TX_EAR_OCEN_L;
 #ifdef DAC_DRE_GAIN_DC_UPDATE

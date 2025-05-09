@@ -13,10 +13,10 @@ ccflags-y += \
 	$(BLUETOOTH_ADAPTER_INCLUDES) \
 	-Iservices/overlay \
 	-Iservices/resources \
-	-Iservices/multimedia/audio/process/resample/include \
-	-Iservices/multimedia/audio/process/filters/include \
-	-Iservices/multimedia/audio/process/drc/include \
-	-Iservices/multimedia/audio/process/anc/include\
+	-Imultimedia/inc/audio/process/resample/include \
+	-Imultimedia/inc/audio/process/filters/include \
+	-Imultimedia/inc/audio/process/drc/include \
+	-Imultimedia/inc/audio/process/anc/include\
 	-Iservices/nv_section/aud_section \
 	-Iservices/nv_section/factory_section \
 	-Iservices/nv_section/include   \
@@ -41,6 +41,6 @@ ccflags-y += \
 	-Iapps/mic \
 	-Ithirdparty/audio_codec_lib/liblhdc-dec/inc \
 	-Ithirdparty/cyberon/cspotter/src \
-	-Iutils/crc32 \
+	-Iutils/crc \
 	-Iservices/bt_app/a2dp_codecs/include \
 	-Iservices/audio_manager

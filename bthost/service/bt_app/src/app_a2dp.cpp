@@ -41,7 +41,6 @@
 #include "app_a2dp.h"
 #include "app_trace_rx.h"
 #include "ecc_p192.h"
-#include "user_audio.h"
 
 #if defined(A2DP_LHDC_ON) || defined(A2DP_LHDCV5_ON)
 #include "lhdcUtil.h"
@@ -55,7 +54,6 @@
 #include "a2dp_api.h"
 #include "avrcp_api.h"
 #include "besbt.h"
-#include "besbt_cfg.h"
 #include "cqueue.h"
 #include "btapp.h"
 #include "app_bt.h"
@@ -98,12 +96,12 @@
 
 #if defined(IBRT)
 #include "app_ibrt_internal.h"
-#include "app_ibrt_a2dp.h"
-#include "app_tws_ibrt_cmd_sync_a2dp_status.h"
-#if defined(IBRT_UI)
-#include "app_tws_ibrt_conn_api.h"
-#endif
-#include "app_tws_besaud.h"
+#include "app_tws_profile_sync.h"
+#include "bts_bt_conn.h"
+#include "bts_bt_if.h"
+#include "bts_core_if.h"
+#include "bts_ibrt_conn.h"
+#include "bts_tws_if.h"
 #endif
 
 #ifdef BISTO_ENABLED
@@ -132,6 +130,12 @@
 #endif
 
 #include "audio_player_adapter.h"
+
+#if (WIFI_BT_COEX_VER == 2)
+#ifdef WIRELESS_COEXIST_SUPPORT
+#include "bt_wifi_coex.h"
+#endif
+#endif
 
 #define APP_A2DP_STRM_FLAG_QUERY_CODEC  0x08
 
@@ -175,7 +179,6 @@ WEAK int a2dp_audio_latency_factor_setlow(void)
 
 extern void app_bt_audio_a2dp_stream_recheck_timer_callback(void const *param);
 extern void app_bt_delay_send_hfp_hold_callback(void const *param);
-extern void app_bt_audio_check_hf_pause_a2dp_timer_handler(void const *param);
 extern void app_bt_audio_check_a2dp_restreaming_timer_handler(void const *param);
 extern void app_bt_audio_delay_play_a2dp_timer_handler(void const *param);
 
@@ -186,7 +189,6 @@ osTimerDef (APP_A2DP_DELAY_PLAY_A2DP_TIMER0,app_bt_audio_delay_play_a2dp_timer_h
 #ifdef BT_HFP_SUPPORT
 osTimerDef (APP_HFP_DELAY_SEND_HOLD_TIMER0, app_bt_delay_send_hfp_hold_callback);
 osTimerDef (APP_SELF_RING_TONE_PLAY_TIMER0, app_bt_audio_self_ring_tone_play_timer_handler);
-osTimerDef (APP_CHECK_HF_PAUSE_A2DP_TIMER0, app_bt_audio_check_hf_pause_a2dp_timer_handler);
 #endif
 
 #if BT_DEVICE_NUM > 1
@@ -196,7 +198,6 @@ osTimerDef (APP_A2DP_DELAY_PLAY_A2DP_TIMER1,app_bt_audio_delay_play_a2dp_timer_h
 #ifdef BT_HFP_SUPPORT
 osTimerDef (APP_HFP_DELAY_SEND_HOLD_TIMER1, app_bt_delay_send_hfp_hold_callback);
 osTimerDef (APP_SELF_RING_TONE_PLAY_TIMER1, app_bt_audio_self_ring_tone_play_timer_handler);
-osTimerDef (APP_CHECK_HF_PAUSE_A2DP_TIMER1, app_bt_audio_check_hf_pause_a2dp_timer_handler);
 #endif
 osTimerDef (APP_A2DP_ABANDON_FOCUS_TIMER1,app_bt_audio_abandon_focus_timer_handler);
 #endif
@@ -206,7 +207,6 @@ osTimerDef (APP_A2DP_STREAM_RECHECK_TIMER2, app_bt_audio_a2dp_stream_recheck_tim
 #ifdef BT_HFP_SUPPORT
 osTimerDef (APP_HFP_DELAY_SEND_HOLD_TIMER2, app_bt_delay_send_hfp_hold_callback);
 osTimerDef (APP_SELF_RING_TONE_PLAY_TIMER2, app_bt_audio_self_ring_tone_play_timer_handler);
-osTimerDef (APP_CHECK_HF_PAUSE_A2DP_TIMER2, app_bt_audio_check_hf_pause_a2dp_timer_handler);
 #endif
 osTimerDef (APP_A2DP_ABANDON_FOCUS_TIMER2,app_bt_audio_abandon_focus_timer_handler);
 osTimerDef (APP_CHECK_A2DP_RESTERAMING_TIMER2, app_bt_audio_check_a2dp_restreaming_timer_handler);
@@ -267,11 +267,11 @@ static void a2dp_set_codec_info(uint8_t dev_num, const uint8_t *codec)
 static void app_sdp_connect_ibrt_tws_switch_protect_handle(uint8_t device_id, bt_bdaddr_t *remote, bool set_protect)
 {
     if (set_protect) {
-        if (remote && app_ibrt_conn_is_profile_exchanged(remote)) {
-            app_ibrt_set_profile_connect_protect(device_id, APP_IBRT_SDP_PROFILE_ID);
+        if (remote && bts_ibrt_conn_is_profile_exchanged(remote)) {
+            app_bt_rs_profile_protect_ind(device_id, APP_IBRT_SDP_PROFILE_ID, true, true);
         }
     } else {
-        app_ibrt_clear_profile_connect_protect(device_id, APP_IBRT_SDP_PROFILE_ID);
+        app_bt_rs_profile_protect_ind(device_id, APP_IBRT_SDP_PROFILE_ID, false, true);
     }
 }
 #endif
@@ -336,7 +336,8 @@ void a2dp_init(void)
 
     btif_a2dp_get_codec_non_type_func(a2dp_get_current_codec_non_type);
 
-    if (app_bt_sink_is_enabled())
+    bthost_cfg_t* bt_host_cfg = bt_host_get_cfg();
+    if (bt_host_cfg->bt_sink_enable)
     {
 #if BT_DEVICE_NUM > 1
         btif_a2dp_register_multi_link_connect_not_allowed_callback(app_bt_audio_a2dp_disconnect_self_check);
@@ -359,7 +360,7 @@ void a2dp_init(void)
         for(int i =0; i< BT_DEVICE_NUM; i++ )
         {
             struct BT_DEVICE_T* curr_device = app_bt_get_device(i);
-            curr_device->btif_a2dp_stream = btif_a2dp_alloc_sink_stream();
+            curr_device->btif_a2dp_stream = btif_a2dp_get_stream(i);
             curr_device->profile_mgr.stream = curr_device->btif_a2dp_stream->a2dp_stream;
             curr_device->a2dp_connected_stream = curr_device->btif_a2dp_stream->a2dp_stream;
             curr_device->channel_mode = 0;
@@ -379,7 +380,7 @@ void a2dp_init(void)
             curr_device->avdtp_cp = 0;
             memset(curr_device->a2dp_avdtp_cp_security_data, 0, sizeof(curr_device->a2dp_avdtp_cp_security_data));
 #endif
-            btif_a2dp_stream_init(curr_device->btif_a2dp_stream, BTIF_A2DP_STREAM_TYPE_SINK);
+            btif_a2dp_stream_init(curr_device->btif_a2dp_stream);
 
             a2dp_codec_sbc_init(i);
 
@@ -387,9 +388,7 @@ void a2dp_init(void)
             a2dp_codec_aac_init(i);
 #endif
 #if defined(A2DP_LDAC_ON)
-            if (true == audio_a2dp_get_is_ldac_mode()) {
-                a2dp_codec_ldac_init(i);
-            }
+            a2dp_codec_ldac_init(i);
 #endif
 #if defined(A2DP_LHDC_ON)
             a2dp_codec_lhdc_init(i);
@@ -409,6 +408,9 @@ void a2dp_init(void)
 #if defined(A2DP_L2HC_ON)
             a2dp_codec_l2hc_init(i);
 #endif
+#if defined(A2DP_MIHC_ON)
+            a2dp_codec_mihc_init(i);
+#endif
             if (i == 0)
             {
                 curr_device->a2dp_stream_recheck_timer = osTimerCreate(osTimer(APP_A2DP_STREAM_RECHECK_TIMER0), osTimerOnce, curr_device);
@@ -418,7 +420,6 @@ void a2dp_init(void)
                 curr_device->self_ring_tone_play_timer = osTimerCreate(osTimer(APP_SELF_RING_TONE_PLAY_TIMER0),osTimerOnce,curr_device);
 #endif
                 curr_device->abandon_focus_timer = osTimerCreate(osTimer(APP_A2DP_ABANDON_FOCUS_TIMER0), osTimerOnce, curr_device);
-				curr_device->check_hf_pause_a2dp_timer = osTimerCreate(osTimer(APP_CHECK_HF_PAUSE_A2DP_TIMER0), osTimerOnce, curr_device);
                 curr_device->check_a2dp_restreaming_timer = osTimerCreate(osTimer(APP_CHECK_A2DP_RESTERAMING_TIMER0), osTimerOnce, curr_device);
                 curr_device->delay_play_a2dp_timer = osTimerCreate(osTimer(APP_A2DP_DELAY_PLAY_A2DP_TIMER0), osTimerOnce, curr_device);
             }
@@ -432,9 +433,22 @@ void a2dp_init(void)
                 curr_device->self_ring_tone_play_timer = osTimerCreate(osTimer(APP_SELF_RING_TONE_PLAY_TIMER1),osTimerOnce,curr_device);
 #endif
                 curr_device->abandon_focus_timer = osTimerCreate(osTimer(APP_A2DP_ABANDON_FOCUS_TIMER1), osTimerOnce, curr_device);
-				curr_device->check_hf_pause_a2dp_timer = osTimerCreate(osTimer(APP_CHECK_HF_PAUSE_A2DP_TIMER1), osTimerOnce, curr_device);
                 curr_device->check_a2dp_restreaming_timer = osTimerCreate(osTimer(APP_CHECK_A2DP_RESTERAMING_TIMER1), osTimerOnce, curr_device);
                 curr_device->delay_play_a2dp_timer = osTimerCreate(osTimer(APP_A2DP_DELAY_PLAY_A2DP_TIMER1), osTimerOnce, curr_device);
+            }
+#endif
+#if BT_DEVICE_NUM > 2
+            else if (i == 2)
+            {
+#ifndef IBRT
+                curr_device->avrcp_reconnect_timer = osTimerCreate(osTimer(APP_AVRCP_RECONNECT_TIMER2), osTimerOnce, curr_device);
+#endif
+                curr_device->a2dp_stream_recheck_timer = osTimerCreate(osTimer(APP_A2DP_STREAM_RECHECK_TIMER2), osTimerOnce, curr_device);
+                curr_device->hfp_delay_send_hold_timer = osTimerCreate(osTimer(APP_HFP_DELAY_SEND_HOLD_TIMER2),osTimerOnce,curr_device);
+                curr_device->self_ring_tone_play_timer = osTimerCreate(osTimer(APP_SELF_RING_TONE_PLAY_TIMER2),osTimerOnce,curr_device);
+                curr_device->abandon_focus_timer = osTimerCreate(osTimer(APP_A2DP_ABANDON_FOCUS_TIMER2), osTimerOnce, curr_device);
+                curr_device->check_a2dp_restreaming_timer = osTimerCreate(osTimer(APP_CHECK_A2DP_RESTERAMING_TIMER2), osTimerOnce, curr_device);
+                curr_device->delay_play_a2dp_timer = osTimerCreate(osTimer(APP_A2DP_DELAY_PLAY_A2DP_TIMER2), osTimerOnce, curr_device);
             }
 #endif
         }
@@ -647,11 +661,47 @@ void app_bt_a2dp_reconfig_codec(a2dp_stream_t *stream, uint8_t code_type)
     app_bt_start_custom_function_in_bt_thread((uint32_t)(uintptr_t)stream, (uint32_t)code_type, (uint32_t)(uintptr_t)btif_a2dp_reconfig_codec);
 }
 
-FRAM_TEXT_LOC uint8_t bt_sbc_player_get_sample_bit(void) {
+bool app_bt_a2dp_is_remote_suport_aac(uint8_t device_id)
+{
+    struct BT_DEVICE_T *curr_device = app_bt_get_device(device_id);
+    bool ret = false;
+
+    if (curr_device == NULL ||
+        curr_device->a2dp_conn_flag == 0)
+    {
+        DEBUG_WARNING(0, "%s invalid conn %d", __func__, device_id);
+    }
+
+    ret = btif_a2dp_is_remote_support_codec(curr_device->btif_a2dp_stream, BT_A2DP_CODEC_TYPE_MPEG2_4_AAC, 0, 0);
+    DEBUG_INFO(0, "%s ret=%d", __func__, ret);
+    return ret;
+}
+
+#if defined(A2DP_LDAC_ON)
+bool app_bt_a2dp_is_remote_suport_ldac(uint8_t device_id)
+{
+    struct BT_DEVICE_T *curr_device = app_bt_get_device(device_id);
+    uint32_t vendor_id = A2DP_LDAC_VENDOR_ID;
+    uint16_t codec_id = A2DP_LDAC_CODEC_ID;
+    bool ret = false;
+
+    if (curr_device == NULL ||
+        curr_device->a2dp_conn_flag == 0)
+    {
+        DEBUG_WARNING(0, "%s invalid conn %d", __func__, device_id);
+    }
+
+    ret = btif_a2dp_is_remote_support_codec(curr_device->btif_a2dp_stream, BT_A2DP_CODEC_TYPE_NON_A2DP, vendor_id, codec_id);
+    DEBUG_INFO(0, "%s ret=%d", __func__, ret);
+    return ret;
+}
+#endif
+
+FRAM_TEXT_LOC uint8_t bt_a2dp_player_get_sample_bit(void) {
     return app_bt_get_device(app_bt_audio_get_curr_a2dp_device())->sample_bit;
 }
 
-FRAM_TEXT_LOC uint8_t bt_sbc_player_get_duration(void) {
+FRAM_TEXT_LOC uint8_t bt_a2dp_player_get_duration(void) {
     return app_bt_get_device(app_bt_audio_get_curr_a2dp_device())->a2dp_frame_dr;
 }
 
@@ -723,7 +773,7 @@ int a2dp_timestamp_parser_run(uint16_t timestamp, uint16_t framenum)
     struct A2DP_TIMESTAMP_INFO_T curr_timestamp;
     int skipframe = 0;
     uint16_t rtpdiff;
-    int32_t locdiff;
+    uint32_t locdiff;
     bool needsave_rtp_timestamp = true;
     bool needsave_loc_timestamp = true;
 
@@ -836,6 +886,10 @@ uint8_t lhdc_ext_flags;
 #define LHDCV5_EXT_FLAGS_HAS_META        0x04
 #define LHDCV5_EXT_FLAGS_LL_MODE         0x40
 #define LHDCV5_EXT_FLAGS_LOSSLESS_MODE   0x80
+
+#define LHDCV5_EXT_FLAGS_LOSSLESS_RAW    0x08
+#define LHDCV5_EXT_FLAGS_LOSSLESS_24BIT  0x10
+#define LHDCV5_EXT_FLAGS_LOSSLESS_96K    0x20
 //#define LHDCV5_SET_EXT_FLAGS(X) (lhdcv5_ext_flags |= X)
 //#define LHDCV5_CLR_EXT_FLAGS(X) (lhdcv5_ext_flags &= ~X)
 //#define LHDCV5_CLR_ALL_EXT_FLAGS() (lhdcv5_ext_flags = 0)
@@ -851,7 +905,7 @@ uint8_t lhdc_ext_flags;
 #define LHDC_CLR_EXT_FLAGS(X) (lhdc_ext_flags &= ~X)
 #define LHDC_CLR_ALL_EXT_FLAGS() (lhdc_ext_flags = 0)
 
-uint8_t bt_sbc_player_get_bitsDepth(void)
+uint8_t bt_a2dp_player_get_bitsDepth(void)
 {
     struct BT_DEVICE_T* curr_device = app_bt_get_device(app_bt_audio_get_curr_a2dp_device());
     return curr_device->sample_bit;
@@ -998,6 +1052,10 @@ void a2dp_lhdcv5_config(uint8_t device_id, uint8_t * elements)
             LHDC_SET_EXT_FLAGS(LHDCV5_EXT_FLAGS_HAS_JAS);
         if (elements[9] & A2DP_LHDCV5_HAS_META)
             LHDC_SET_EXT_FLAGS(LHDCV5_EXT_FLAGS_HAS_META);
+        if (elements[9] & A2DP_LHDCV5_LOSSLESS_24BIT)
+            LHDC_SET_EXT_FLAGS(LHDCV5_EXT_FLAGS_LOSSLESS_24BIT);
+        if (elements[9] & A2DP_LHDCV5_LOSSLESS_96K)
+            LHDC_SET_EXT_FLAGS(LHDCV5_EXT_FLAGS_LOSSLESS_96K);
         if (elements[9] & A2DP_LHDCV5_LL_MODE){
             LHDC_SET_EXT_FLAGS(LHDCV5_EXT_FLAGS_LL_MODE);
             curr_device->a2dp_lhdc_llc = true;
@@ -1008,8 +1066,8 @@ void a2dp_lhdcv5_config(uint8_t device_id, uint8_t * elements)
         if (elements[9] & A2DP_LHDCV5_LOSSLESS_MODE)
             LHDC_SET_EXT_FLAGS(LHDCV5_EXT_FLAGS_LOSSLESS_MODE);
 
-//        if (elements[10] & A2DP_LHDC_AR_ON)
-//            LHDC_SET_EXT_FLAGS(LHDC_EXT_FLAGS_AR_ON);
+       if (elements[10] & A2DP_LHDCV5_LOSSLESS_RAW)
+           LHDC_SET_EXT_FLAGS(LHDCV5_EXT_FLAGS_LOSSLESS_RAW);
 #endif
         curr_device->lhdc_ext_flags = lhdc_ext_flags;
         DEBUG_INFO(2,"%s:EXT flags = 0x%08x", __func__, curr_device->lhdc_ext_flags);
@@ -1556,6 +1614,133 @@ void a2dp_l2hc_config(uint8_t device_id, uint8_t * elements)
 }
 #endif // A2DP_L2HC_ON
 
+#if defined(A2DP_MIHC_ON)
+void a2dp_mihc_config(uint8_t device_id, uint8_t *elements)
+{
+    struct BT_DEVICE_T* curr_device = app_bt_get_device(device_id);
+    a2dp_mihc_info_t* mihc_info = a2dp_codec_mihc_get_info(device_id);
+
+    uint32_t vendor_id = (uint32_t)elements[0];
+    vendor_id |= ((uint32_t)elements[1]) << 8;
+    vendor_id |= ((uint32_t)elements[2]) << 16;
+    vendor_id |= ((uint32_t)elements[3]) << 24;
+
+    uint16_t codec_id = (uint16_t)elements[4];
+    codec_id |= ((uint16_t)elements[5]) << 8;
+
+    uint8_t version = elements[6];
+
+    uint8_t sample_rate = A2DP_MIHC_SR_DATA(elements[7]);
+    switch (sample_rate)
+    {
+        case A2DP_MIHC_SR_96000:
+            curr_device->sample_rate = A2D_SBC_IE_SAMP_FREQ_96;
+            break;
+        case A2DP_MIHC_SR_48000:
+            curr_device->sample_rate = A2D_SBC_IE_SAMP_FREQ_48;
+            break;
+        case A2DP_MIHC_SR_44100:
+            curr_device->sample_rate = A2D_SBC_IE_SAMP_FREQ_44;
+            break;
+        case A2DP_MIHC_SR_32000:
+            curr_device->sample_rate = A2D_SBC_IE_SAMP_FREQ_32;
+            break;
+        case A2DP_MIHC_SR_24000:
+            curr_device->sample_rate = A2D_SBC_IE_SAMP_FREQ_24;
+            break;
+        case A2DP_MIHC_SR_16000:
+            curr_device->sample_rate = A2D_SBC_IE_SAMP_FREQ_16;
+            break;
+        default:
+            DEBUG_ERROR(0, "sample_rate error 0x%x, need check", elements[7]);
+            break;
+    }
+
+    bool cbr = (elements[8] & A2DP_MIHC_CBR);
+
+    uint8_t frame_duration = A2DP_MIHC_FD_DATA(elements[8]);
+    switch (frame_duration)
+    {
+        case A2DP_MIHC_FD_10MS:
+            curr_device->a2dp_frame_dr = 100;
+            break;
+        case A2DP_MIHC_FD_5MS:
+            curr_device->a2dp_frame_dr = 50;
+            break;
+        default:
+            DEBUG_ERROR(0, "frame_duration error 0x%x, need check", elements[8]);
+            break;
+    }
+
+    uint8_t bit_deepth = A2DP_MIHC_BD_DATA(elements[8]);
+    switch (bit_deepth)
+    {
+        case A2DP_MIHC_BD_32:
+            curr_device->sample_bit = 32;
+            break;
+        case A2DP_MIHC_BD_24:
+            curr_device->sample_bit = 24;
+            break;
+        case A2DP_MIHC_BD_16:
+            curr_device->sample_bit = 16;
+            break;
+        default:
+            DEBUG_ERROR(0, "bit_deepth error 0x%x, need check", elements[8]);
+            break;
+    }
+
+    uint8_t channel_mode = A2DP_MIHC_CM_DATA(elements[9]);
+    switch (channel_mode)
+    {
+        case A2DP_MIHC_CM_STEREO:
+            curr_device->channel_mode = A2DP_MIHC_CM_STEREO;
+            curr_device->a2dp_channel_num = 2;
+            break;
+        case A2DP_MIHC_CM_MONO:
+            curr_device->channel_mode = A2DP_MIHC_CM_MONO;
+            curr_device->a2dp_channel_num = 1;
+            break;
+        default:
+            DEBUG_ERROR(0, "channel_mode error 0x%x, need check", elements[9]);
+            break;
+    }
+
+    uint8_t mode = A2DP_MIHC_MODE_DATA(elements[9]);
+
+    uint8_t min_bitrate = elements[10];
+    switch (min_bitrate)
+    {
+        case A2DP_MIHC_MIN_BR_128:
+        case A2DP_MIHC_MIN_BR_96:
+        case A2DP_MIHC_MIN_BR_64:
+        case A2DP_MIHC_MIN_BR_32:
+            // curr_device->mihc_min_bitrate = min_bitrate;
+            break;
+        default:
+            DEBUG_ERROR(0, "min_bitrate error 0x%x, need check", elements[10]);
+            break;
+    }
+
+    bool md = (A2DP_MIHC_MD & elements[11]);
+
+    DEBUG_INFO(0, "d(%d)%s info: ", device_id, __func__);
+    DEBUG_INFO(0, "vendor_id=%04x, codec_id=%02x, version=%x, sample_rate=%x, cbr=%d, frame_duration=%x",
+                    vendor_id, codec_id, version, sample_rate, cbr, frame_duration);
+    DEBUG_INFO(0, "bit_deepth=%x, channel_mode=%x, mode=%x, min_bitrate=%x, md=%d",
+                    bit_deepth, channel_mode, mode, min_bitrate, md);
+
+    mihc_info->version = version;
+    mihc_info->frame_duration = curr_device->a2dp_frame_dr / 10;
+    mihc_info->bit_deepth = curr_device->sample_bit;
+    mihc_info->channel_number = curr_device->a2dp_channel_num;
+    mihc_info->sample_rate = curr_device->sample_rate;
+    mihc_info->min_bitrate = min_bitrate;
+    mihc_info->mode = mode;
+    mihc_info->constant_bitrate = cbr;
+    mihc_info->multi_channel_mode = md;
+}
+#endif /* A2DP_MIHC_ON */
+
 #if defined(IBRT)
 a2dp_stream_t * app_bt_get_mobile_a2dp_stream(uint32_t deviceId);
 int app_bt_stream_ibrt_audio_mismatch_stopaudio(uint8_t device_id);
@@ -1610,7 +1795,7 @@ int a2dp_ibrt_sync_get_status(uint8_t device_id, ibrt_a2dp_status_t *a2dp_status
     ibrt_ctrl_t *p_ibrt_ctrl = app_ibrt_if_get_bt_ctrl_ctx();
 #if defined(IBRT_UI)
     struct BT_DEVICE_T *curr_device = app_bt_get_device(device_id);
-    ibrt_mobile_info_t *mobile_info = app_ibrt_conn_get_mobile_info_by_addr(&curr_device->remote);
+    ibrt_mobile_info_t *mobile_info = bts_bt_sink_conn_get_mobile_info_by_addr(&curr_device->remote);
 #endif
 
     a2dp_status->codec           = p_ibrt_ctrl->a2dp_codec;
@@ -1652,8 +1837,8 @@ int a2dp_ibrt_sync_set_status(uint8_t device_id,ibrt_a2dp_status_t *a2dp_status)
                     __func__, old_avdtp_stream_state, a2dp_status->state,
                     a2dp_status->codec.codec_type, a2dp_status->localVolume, curr_device->a2dp_status_recheck);
 
-    if ((!(app_ibrt_conn_get_mobile_constate(&curr_device->remote) & BTIF_APP_A2DP_PROFILE_ID)) &&
-        (!(app_ibrt_conn_get_ibrt_constate(&curr_device->remote) & BTIF_APP_A2DP_PROFILE_ID)))
+    if ((!(bts_bt_conn_get_dev_constate(&curr_device->remote) & BTIF_APP_A2DP_PROFILE_ID)) &&
+        (!(bts_ibrt_conn_get_ibrt_constate(&curr_device->remote) & BTIF_APP_A2DP_PROFILE_ID)))
     {
         DEBUG_INFO(1,"%s,a2dp profile not connected",__func__);
         return 1;
@@ -1665,7 +1850,7 @@ int a2dp_ibrt_sync_set_status(uint8_t device_id,ibrt_a2dp_status_t *a2dp_status)
     }
     info.event = BTIF_A2DP_EVENT_STREAM_OPEN_MOCK;
 
-    app_tws_ibrt_set_a2dp_codec_v2(&curr_device->remote, (a2dp_callback_parms_t*)&info);
+    bts_bt_sink_conn_set_a2dp_codec_v2(&curr_device->remote, (a2dp_callback_parms_t*)&info);
 
     audio_player_restore_volume((uint8_t *)&curr_device->remote);
 
@@ -1761,13 +1946,13 @@ int a2dp_ibrt_stream_event_stream_data_ind_needskip(uint8_t device_id, a2dp_stre
     int nRet = 0;
     ibrt_ctrl_t  *p_ibrt_ctrl = app_tws_ibrt_get_bt_ctrl_ctx();
     POSSIBLY_UNUSED struct BT_DEVICE_T *curr_device = app_bt_get_device(device_id);
-    if (app_tws_ibrt_mobile_link_connected(&curr_device->remote)){
-        if (app_ibrt_conn_get_mobile_mode(&curr_device->remote) == IBRT_SNIFF_MODE){
+    if (bts_bt_conn_dev_acl_link_connected(&curr_device->remote)){
+        if (bts_bt_conn_get_dev_link_mode(&curr_device->remote) == IBRT_SNIFF_MODE){
             DEBUG_INFO(0,"::A2DP_EVENT_STREAM_DATA_IND ibrt_link skip (mobile) skip sniff\n");
             nRet = 1;
         }
-        if (app_tws_ibrt_tws_link_connected()){
-            if (app_ibrt_conn_is_profile_exchanged(&curr_device->remote) &&
+        if (bts_tws_if_is_tws_link_connected()){
+            if (bts_ibrt_conn_is_profile_exchanged(&curr_device->remote) &&
                 p_ibrt_ctrl->tws_mode == IBRT_SNIFF_MODE){
                 DEBUG_INFO(0,"::A2DP_EVENT_STREAM_DATA_IND mobile_link (tws) skip sniff\n");
 #ifndef A2DP_IBRT_STREAM_SKIP_TWS_SNIFF_STATUS
@@ -1775,8 +1960,8 @@ int a2dp_ibrt_stream_event_stream_data_ind_needskip(uint8_t device_id, a2dp_stre
 #endif
             }
         }
-    }else if (app_tws_ibrt_slave_ibrt_link_connected(&curr_device->remote)){
-        if (app_ibrt_conn_get_mobile_mode(&curr_device->remote) == IBRT_SNIFF_MODE){
+    }else if (bts_ibrt_conn_is_ibrt_link_connected(&curr_device->remote)){
+        if (bts_bt_conn_get_dev_link_mode(&curr_device->remote) == IBRT_SNIFF_MODE){
             DEBUG_INFO(0,"::A2DP_EVENT_STREAM_DATA_IND ibrt_link skip (mobile) skip sniff\n");
             nRet = 1;
         }
@@ -1821,7 +2006,7 @@ void app_a2dp_stream_set_detect_time(uint8_t dev_id, codec_type_t codec, time_fl
         return;
     }
 
-    TRACE(0, "set_detect_time d(%d) codec %d tt %d time %d", dev_id, codec, time_type, time);
+    DEBUG_INFO(0, "set_detect_time d(%d) codec %d tt %d time %d", dev_id, codec, time_type, time);
 
     if (time_type == MUTE_TIME)
     {
@@ -1865,7 +2050,7 @@ uint32_t app_a2dp_convert_samplerate_to_sample_count(uint8_t sr)
             sc = 48000;
             break;
         default:
-            TRACE(0, "sample rate error");
+            DEBUG_INFO(0, "sample rate error");
     }
 
     return sc;
@@ -1891,7 +2076,7 @@ void app_a2dp_stream_detect_handle(uint8_t device_id, btif_a2dp_callback_parms_t
 
     if (curr_dev == NULL)
     {
-        TRACE(0, "a2dp_mute_stream_detect curr_dev NULL");
+        DEBUG_INFO(0, "a2dp_mute_stream_detect curr_dev NULL");
         return;
     }
 
@@ -1925,11 +2110,11 @@ void app_a2dp_stream_detect_handle(uint8_t device_id, btif_a2dp_callback_parms_t
     case BT_A2DP_CODEC_TYPE_MPEG2_4_AAC:
         mute_count_threshold = sc_ps * curr_dev->stream_detect.aac_mute_detect_time / 1000;
         normal_count_threshold = sc_ps * curr_dev->stream_detect.aac_normal_detect_time / 1000;
-        TRACE(0, "device_id %d", device_id);
+        DEBUG_INFO(0, "device_id %d", device_id);
         ret = app_a2dp_detect_aac_stream(media_payload, media_payload_len);
         break;
     default:
-        //TRACE(0, "unknow codec type %d", curr_codec);
+        //DEBUG_INFO(0, "unknow codec type %d", curr_codec);
         return;
         break;
     }
@@ -1966,7 +2151,7 @@ void app_a2dp_stream_detect_handle(uint8_t device_id, btif_a2dp_callback_parms_t
 
     if (detect_result == APP_BT_A2DP_STREAM_DETECT_INVALID)
     {
-        //TRACE(0, "cur_mute_detect_result invalid");
+        //DEBUG_INFO(0, "cur_mute_detect_result invalid");
         return;
     }
 
@@ -2117,6 +2302,14 @@ uint8_t a2dp_get_current_codec_non_type(uint8_t *elements)
         }
  #endif // A2DP_L2HC_ON
 
+#if defined(A2DP_MIHC_ON)
+        if (vendor_id == A2DP_MIHC_VENDOR_ID && codec_id == A2DP_MIHC_CODEC_ID )
+        {
+            DEBUG_INFO(0,"USE codec type is MIHC.");
+            current_codec_type = BT_A2DP_CODEC_NONE_TYPE_MIHC;
+        }
+#endif // A2DP_MIHC_ON
+
     return current_codec_type;
 }
 
@@ -2139,24 +2332,24 @@ osTimerDef (A2DP_MSG_SEND_TIMER, app_a2dp_message_send_timeout_callback);
 
 static void app_a2dp_message_send_timeout_callback(void const *para)
 {
-    TRACE(1,"%s", __func__);
+    DEBUG_INFO(1,"%s", __func__);
     if(bt_defer_curr_func_1(app_a2dp_message_send_timeout_callback, bt_fixed_param(NULL)))
     {
         return;
     }
 
     a2dp_evevnt_msg * node = (a2dp_evevnt_msg *)colist_single_link_pop_head(&a2dp_event_queue);
-    TRACE(1,"%s pop a2dp msg", __func__);
+    DEBUG_INFO(1,"%s pop a2dp msg", __func__);
     if (node != NULL)
     {
-        TRACE(2,"app_bt_audio_event_handler%d %d", node->link_id, node->event);
+        DEBUG_INFO(2,"app_bt_audio_event_handler%d %d", node->link_id, node->event);
         bt_audio_event_handler(node->link_id, node->event, 0);
         bes_bt_buf_free(node);
         node = (a2dp_evevnt_msg *)colist_single_link_get_head(&a2dp_event_queue);
         if(node != NULL)
         {
             osTimerStart(a2dp_message_send_timeout_timer_id, node->timeout);
-            TRACE(0,"a2dp_message_send time start 0");
+            DEBUG_INFO(0,"a2dp_message_send time start 0");
         }
     }
 }
@@ -2176,7 +2369,7 @@ void a2dp_event_handle(enum app_bt_audio_event_t event, uint8_t link_id)
     uint32_t deltaMs = end_time - start_time;
     start_time = end_time;
 
-    TRACE(3,"%s deltaMs deltaMs:%d end_time:%d", __func__, deltaMs, end_time);
+    DEBUG_INFO(3,"%s deltaMs deltaMs:%d end_time:%d", __func__, deltaMs, end_time);
     if (a2dp_message_send_timeout_timer_id == NULL)
     {
         a2dp_message_send_timeout_timer_id = osTimerCreate(osTimer(A2DP_MSG_SEND_TIMER), osTimerOnce, NULL);
@@ -2196,7 +2389,7 @@ void a2dp_event_handle(enum app_bt_audio_event_t event, uint8_t link_id)
 
     if(colist_single_link_is_list_empty(&a2dp_event_queue) && (deltaMs > 200))
     {
-        TRACE(2,"list is null, delttime long send msg %d %d",a2dp_msg->link_id, a2dp_msg->event);
+        DEBUG_INFO(2,"list is null, delttime long send msg %d %d",a2dp_msg->link_id, a2dp_msg->event);
         bt_audio_event_handler(a2dp_msg->link_id, a2dp_msg->event, 0);
         bes_bt_buf_free(a2dp_msg);
         a2dp_msg = NULL;
@@ -2205,18 +2398,18 @@ void a2dp_event_handle(enum app_bt_audio_event_t event, uint8_t link_id)
     {
         if(colist_single_link_is_list_empty(&a2dp_event_queue))
         {
-            TRACE(0,"a2dp_message_send time start 1");
+            DEBUG_INFO(0,"a2dp_message_send time start 1");
             osTimerStart(a2dp_message_send_timeout_timer_id, a2dp_msg->timeout);
         }
 
         if(colist_single_link_size(&a2dp_event_queue) < A2DP_MSG_EVENT_QUEUE_NUM_MAX)
         {
             colist_single_link_push_tail((single_link_node_t *)a2dp_msg, &a2dp_event_queue);
-            TRACE(0,"push a2dp_message_send time to list");
+            DEBUG_INFO(0,"push a2dp_message_send time to list");
         }
         else
         {
-            TRACE(0,"queue is full, pop/free a2dp_msg_event queue");
+            DEBUG_INFO(0,"queue is full, pop/free a2dp_msg_event queue");
             for (int i = 0; i < A2DP_MSG_EVENT_FREE_NUM; i++)
             {
                 a2dp_evevnt_msg * node = (a2dp_evevnt_msg *)colist_single_link_pop_head(&a2dp_event_queue);
@@ -2227,7 +2420,7 @@ void a2dp_event_handle(enum app_bt_audio_event_t event, uint8_t link_id)
                 }
             }
             colist_single_link_push_tail((single_link_node_t *)a2dp_msg, &a2dp_event_queue);
-            TRACE(0,"free queue and push a2dp_message_send time to list");
+            DEBUG_INFO(0,"free queue and push a2dp_message_send time to list");
         }
     }
 }
@@ -2255,6 +2448,7 @@ void a2dp_callback(uint8_t device_id, a2dp_stream_t *Stream, const a2dp_callback
     btif_remote_device_t *rdev = NULL;
     bt_bdaddr_t *bt_addr;
     bool is_duplicated_stream_event = false;
+    bthost_cfg_t* bt_host_cfg = NULL;
 
     POSSIBLY_UNUSED uint8_t a2dp_codec_non_type = BT_A2DP_CODEC_NONE_TYPE_INVALID;
 
@@ -2348,7 +2542,7 @@ void a2dp_callback(uint8_t device_id, a2dp_stream_t *Stream, const a2dp_callback
                 app_a2dp_set_vender_codec_non_type(device_id, a2dp_codec_non_type);
                 if (a2dp_codec_non_type == BT_A2DP_CODEC_NONE_TYPE_INVALID)
                 {
-                    TRACE(0, "a2dp_codec_non_type INVALID");
+                    DEBUG_INFO(0, "a2dp_codec_non_type INVALID");
                     goto find_complete;
                 }
 #if defined(A2DP_LHDC_ON)
@@ -2445,6 +2639,17 @@ void a2dp_callback(uint8_t device_id, a2dp_stream_t *Stream, const a2dp_callback
                     goto find_complete;
                 }
 #endif // A2DP_L2HC_ON
+
+#if defined(A2DP_MIHC_ON)
+                if (a2dp_codec_non_type == BT_A2DP_CODEC_NONE_TYPE_MIHC)
+                {
+                    DEBUG_INFO(2,"##codecType: MIHC Codec, Element length = %d, AVDTP_MAX_CODEC_ELEM_SIZE = %d\n", Info->p.configReq->codec.elemLen, BT_A2DP_MAX_CODEC_ELEM_SIZE);
+                    a2dp_mihc_config(device_id, &(Info->p.configReq->codec.elements[0]));
+                    find_non_type_success = true;
+                    goto find_complete;
+                }
+#endif
+
 find_complete:
                 if (find_non_type_success == false)
                 {
@@ -2510,15 +2715,16 @@ find_complete:
 
             if (Info->event == BTIF_A2DP_EVENT_STREAM_OPEN) // dont auto reconnect avrcp when open mock
             {
-                if (besbt_cfg.mark_some_code_for_fuzz_test)
+                bt_host_cfg = bt_host_get_cfg();
+                if (bt_host_cfg->mark_some_code_for_fuzz_test)
                 {
                     // cannot initiate profile connect for fuzz test
                 }
 #if defined(IBRT)
 #if defined(IBRT_UI)
-                else if ((IBRT_SLAVE == app_tws_get_ibrt_role(&curr_device->remote)) && (app_ibrt_conn_is_ibrt_connected(&curr_device->remote)))
+                else if ((IBRT_SLAVE == bts_bt_sink_conn_get_ibrt_role(&curr_device->remote)) && (bts_ibrt_conn_is_ibrt_connected(&curr_device->remote)))
 #else
-                else if ((IBRT_SLAVE == app_tws_get_ibrt_role(&curr_device->remote)) && (app_tws_ibrt_get_bt_ctrl_ctx()->snoop_connected))
+                else if ((IBRT_SLAVE == bts_bt_sink_conn_get_ibrt_role(&curr_device->remote)) && (app_tws_ibrt_get_bt_ctrl_ctx()->snoop_connected))
 #endif
                 {
                     DEBUG_INFO(0,"dont auto reconnect avrcp when IBRT SLAVE snoop connected");
@@ -2537,11 +2743,12 @@ find_complete:
 #if defined(IBRT)
             a2dp_ibrt_session_reset(device_id);
 #endif
-
-#if defined(IBRT) && defined(IBRT_UI)
-            app_ibrt_clear_profile_connect_protect(device_id, APP_IBRT_A2DP_PROFILE_ID);
-            app_ibrt_clear_profile_disconnect_protect(device_id, APP_IBRT_A2DP_PROFILE_ID);
-#endif
+            if (curr_device)
+            {
+                btif_a2dp_update_media_chan_state_to_crtl(&curr_device->remote, true);
+            }
+            app_bt_rs_profile_protect_ind(device_id, APP_IBRT_A2DP_PROFILE_ID, false, true);
+            app_bt_rs_profile_protect_ind(device_id, APP_IBRT_A2DP_PROFILE_ID, false, false);
             break;
         case BTIF_A2DP_EVENT_STREAM_OPEN_IND:
             DEBUG_INFO(2,"(d%x) ::A2DP_EVENT_STREAM_OPEN_IND %d", device_id, Info->event);
@@ -2576,14 +2783,14 @@ find_complete:
 #if defined(IBRT) &&  !defined(BTH_SUBSYS_ONLY)
             a2dp_ibrt_session_new(device_id);
 
-            if (app_tws_ibrt_mobile_link_connected(&curr_device->remote))
+            if (bts_bt_conn_dev_acl_link_connected(&curr_device->remote))
             {
-                rdev = btif_a2dp_get_remote_device(Stream);
+                bt_addr = btif_a2dp_stream_conn_remDev_bdAddr(Stream);
 #if defined(__3M_PACK__)
-                btif_me_send_prefer_rate(btif_me_get_remote_device_hci_handle(rdev),
+                btif_me_send_prefer_rate(btif_me_get_acl_conn_handle(bt_addr),
                     USE_5_SLOT_EDR_PKT|USE_3_MBPS_RATE);
 #else
-                btif_me_send_prefer_rate(btif_me_get_remote_device_hci_handle(rdev),
+                btif_me_send_prefer_rate(btif_me_get_acl_conn_handle(bt_addr),
                     USE_5_SLOT_EDR_PKT|USE_2_MBPS_RATE);
 #endif
             }
@@ -2597,7 +2804,8 @@ find_complete:
 #endif
 
             app_bt_set_keep_active_mode(true, BT_ACTIVE_MODE_KEEP_USER_A2DP_STREAMING, device_id);
-            if (!besbt_cfg.dont_auto_report_delay_report && btif_a2dp_is_stream_device_has_delay_reporting(Stream))
+            bt_host_cfg = bt_host_get_cfg();
+            if (!bt_host_cfg->dont_auto_report_delay_report && btif_a2dp_is_stream_device_has_delay_reporting(Stream))
             {
                 btif_a2dp_set_sink_delay(device_id, 150);
             }
@@ -2610,6 +2818,13 @@ find_complete:
             curr_device->a2dp_play_pause_flag = 1;
             detect_first_packet[device_id] = 1;
             curr_device->rsv_avdtp_start_signal = true;
+
+#if (WIFI_BT_COEX_VER == 2)
+#ifdef WIRELESS_COEXIST_SUPPORT
+            //use 0x96 as defult jitter_buffer set by customer
+            bt_wifi_coex_set_jitter_buffer_hci_cmd(curr_device->acl_conn_hdl, 0x96);
+#endif
+#endif
 
             DEBUG_INFO(3,"(d%x) ::A2DP_EVENT_STREAM_STARTED codec %d streaming %s",
                             device_id,
@@ -2654,6 +2869,13 @@ find_complete:
             curr_device->waiting_pause_suspend = false;
 #if defined(IBRT) &&  !defined(BTH_SUBSYS_ONLY)
             a2dp_audio_retrigger_set_on_process(false);
+#endif
+#if (WIFI_BT_COEX_VER == 2)
+#ifdef WIRELESS_COEXIST_SUPPORT
+            //use 0xff as invalid jitter_buffer for a2dp stop
+            //0xffff as defult acl conn handle
+            bt_wifi_coex_set_jitter_buffer_hci_cmd(0xffff, 0xff);
+#endif
 #endif
             DEBUG_INFO(2,"(d%x) ::A2DP_EVENT_STREAM_SUSPENDED streaming %s",
                 device_id, app_bt_a2dp_get_all_device_streaming_state());
@@ -2795,6 +3017,13 @@ find_complete:
             break;
         case BTIF_A2DP_EVENT_STREAM_CLOSED:
             DEBUG_INFO(3,"(d%x) ::A2DP_EVENT_STREAM_CLOSED reason %x force_disc %d", device_id, Info->discReason, curr_device->ibrt_slave_force_disc_a2dp);
+#if (WIFI_BT_COEX_VER == 2)
+#ifdef WIRELESS_COEXIST_SUPPORT
+            //use 0xff as invalid jitter_buffer for a2dp stop
+            //this case is for directly close instead of pause
+            bt_wifi_coex_set_jitter_buffer_hci_cmd(0xffff, 0xff);
+#endif
+#endif
 #if defined(IBRT) &&  !defined(BTH_SUBSYS_ONLY)
             a2dp_audio_retrigger_set_on_process(false);
 #endif
@@ -2822,10 +3051,8 @@ find_complete:
 #if defined(IBRT)
                 a2dp_ibrt_session_reset(device_id);
 #endif
-#if defined(IBRT) && defined(IBRT_UI)
-                app_ibrt_clear_profile_connect_protect(device_id, APP_IBRT_A2DP_PROFILE_ID);
-                app_ibrt_clear_profile_disconnect_protect(device_id, APP_IBRT_A2DP_PROFILE_ID);
-#endif
+                app_bt_rs_profile_protect_ind(device_id, APP_IBRT_A2DP_PROFILE_ID, false, true);
+                app_bt_rs_profile_protect_ind(device_id, APP_IBRT_A2DP_PROFILE_ID, false, false);
             }
 
             a2dp_timestamp_parser_init();
@@ -2834,11 +3061,16 @@ find_complete:
 #ifdef __A2DP_AVDTP_CP__
             curr_device->avdtp_cp = 0;
 #endif
+            if (curr_device)
+            {
+                btif_a2dp_update_media_chan_state_to_crtl(&curr_device->remote, false);
+            }
             bt_audio_event_handler(device_id, APP_BT_AUDIO_EVENT_A2DP_STREAM_CLOSE, 0);
             break;
         case BTIF_A2DP_EVENT_CODEC_INFO:
             DEBUG_INFO(2,"(d%x) ::A2DP_EVENT_CODEC_INFO %d", device_id, Info->event);
-            if (!besbt_cfg.dont_auto_report_delay_report && btif_a2dp_is_stream_device_has_delay_reporting(Stream))
+            bt_host_cfg = bt_host_get_cfg();
+            if (!bt_host_cfg->dont_auto_report_delay_report && btif_a2dp_is_stream_device_has_delay_reporting(Stream))
             {
                 btif_a2dp_set_sink_delay(device_id, 150);
             }
@@ -3255,9 +3487,16 @@ find_complete:
                 else if (recfg_a2dp_non_type == BT_A2DP_CODEC_NONE_TYPE_L2HC)
                 {
 #if defined(A2DP_L2HC_ON)
-                    DEBUG_INFO(2,"##L2HCA2DP_EVENT_STREAM_RECONFIG_IND");
+                    DEBUG_INFO(2,"##L2HC A2DP_EVENT_STREAM_RECONFIG_IND");
                     a2dp_l2hc_config(device_id, &(Info->p.configReq->codec.elements[0]));
 #endif // A2DP_L2HC_ON
+                }
+                else if (recfg_a2dp_non_type == BT_A2DP_CODEC_NONE_TYPE_MIHC)
+                {
+#if defined(A2DP_MIHC_ON)
+                    DEBUG_INFO(2,"##MIHC A2DP_EVENT_STREAM_RECONFIG_IND");
+                    a2dp_mihc_config(device_id, &(Info->p.configReq->codec.elements[0]));
+#endif // A2DP_MIHC_ON
                 }
                 else
                 {
@@ -3343,17 +3582,24 @@ find_complete:
             DEBUG_INFO(2,"(d%x) ::A2DP_EVENT_STREAM_SECURITY_CNF %d", device_id, Info->event);
             break;
 #endif
+        case BTIF_A2DP_EVENT_DISCOVERY_COMPLETE:
+            DEBUG_INFO(2,"(d%x) ::A2DP_EVENT_DISCOVER_COMPLETE %d", device_id, Info->event);
+            // Only discovery complete can get remote suport codecs
+            app_bt_a2dp_is_remote_suport_aac(device_id);
+#if defined(A2DP_LDAC_ON)
+            app_bt_a2dp_is_remote_suport_ldac(device_id);
+#endif
+            break;
     }
 
     app_a2dp_bt_driver_callback(device_id, Info->event);
 
-#if defined(IBRT)
-    app_tws_ibrt_profile_callback(device_id, BTIF_APP_A2DP_PROFILE_ID, (void *)Stream, (void *)info,&curr_device->remote);
-#endif
+    app_bt_notify_profile_evt_callback(device_id, BTIF_APP_A2DP_PROFILE_ID, (void *)Stream, (void *)info,&curr_device->remote);
 
 #if defined(IBRT)
     uint8_t *codec_info = (uint8_t *)btif_a2dp_get_stream_codec(curr_device->a2dp_connected_stream);
     uint8_t *cp_info = (uint8_t *)btif_a2dp_get_stream_cp_info(curr_device->a2dp_connected_stream);
+    bt_host_cfg = bt_host_get_cfg();
     if (Info->event == BTIF_A2DP_EVENT_STREAM_OPEN_MOCK)
     {
         bt_a2dp_opened_param_t param;
@@ -3361,7 +3607,7 @@ find_complete:
         param.codec_type = codec_info[0];
         param.codec_info_len = codec_info[1];
         param.codec_info = codec_info + 2;
-        if (besbt_cfg.avdtp_cp_enable && cp_info)
+        if (bt_host_cfg->avdtp_cp_enable && cp_info)
         {
             param.cp_info = cp_info + 3;
             param.cp_info_len = cp_info[1];
@@ -3382,7 +3628,7 @@ find_complete:
         param.codec_type = codec_info[0];
         param.codec_info_len = codec_info[1];
         param.codec_info = codec_info + 2;
-        if (besbt_cfg.avdtp_cp_enable && cp_info)
+        if (bt_host_cfg->avdtp_cp_enable && cp_info)
         {
             param.cp_info = cp_info + 3;
             param.cp_info_len = cp_info[1];

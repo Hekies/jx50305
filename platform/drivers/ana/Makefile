@@ -157,6 +157,10 @@ ifeq ($(PMU_DCDC_PWM),1)
 PMU_CFG_FLAGS += -DPMU_DCDC_PWM
 endif
 
+ifeq ($(PMU_VIO_3V3_ENABLE),1)
+PMU_CFG_FLAGS += -DPMU_VIO_3V3_ENABLE
+endif
+
 ifeq ($(MTEST_ENABLED),1)
 PMU_CFG_FLAGS +=-DMTEST_ENABLED
 ifneq ($(MTEST_CLK_MHZ),)
@@ -182,6 +186,10 @@ endif
 # 25mV, 50mV, 75mV...
 ifneq ($(PMU_VCORE_RISE_MV),)
 PMU_CFG_FLAGS += -DPMU_VCORE_RISE_MV=$(PMU_VCORE_RISE_MV)
+endif
+
+ifeq ($(call value_zero,$(OTA_BOOT_SIZE)),n)
+PMU_CFG_FLAGS += -DOTA_BOOT_IMAGE
 endif
 
 ANA_CFG_FLAGS += $(MAX_DAC_OUTPUT_FLAGS)

@@ -48,7 +48,7 @@ obj-y := $(obj-y:.S=.o)
 
 ccflags-y += \
 	-Iplatform/drivers/sensor_hub \
-	-Iutils/crc32 \
+	-Iutils/crc \
 	-Iutils/cqueue \
 	-Iutils/heap \
 	-Iplatform/hal \

@@ -31,19 +31,34 @@ extern "C" {
 void app_ai_manager_key_event_handle(APP_KEY_STATUS *status, void *param);
 
 /*---------------------------------------------------------------------------
- *            app_ai_manager_is_support_multi_point_ai
+ *            app_ai_manager_gva_onoff_key
  *---------------------------------------------------------------------------
  *
  *Synopsis:
- *    to know ai manager is support multi point ai
+ *    to turn gva on or off
  *
  * Parameters:
- *    void
- *
+ *    APP_KEY_STATUS *status
+ *    void *param
  * Return:
- *    bool -- true is support multi point ai, up to two ai can be connected at the same time
+ *    void
  */
-bool app_ai_manager_is_support_multi_point_ai(void);
+void app_ai_manager_gva_onoff_key(APP_KEY_STATUS *status, void *param);
+
+/*---------------------------------------------------------------------------
+ *            app_ai_manager_ama_onoff_key
+ *---------------------------------------------------------------------------
+ *
+ *Synopsis:
+ *    to turn ama on or off
+ *
+ * Parameters:
+ *    APP_KEY_STATUS *status
+ *    void *param
+ * Return:
+ *    void
+ */
+void app_ai_manager_ama_onoff_key(APP_KEY_STATUS *status, void *param);
 
 /*---------------------------------------------------------------------------
  *            app_ai_manager_is_in_multi_ai_mode

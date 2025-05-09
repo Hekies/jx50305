@@ -22,9 +22,11 @@
 #ifdef RTOS
 #include "cmsis_os.h"
 #endif
+#include "hal_trace.h"
 #include "capsensor_spi_best1306p.h"
 #include "tgt_hardware_capsensor.h"
 #include "capsensor_driver.h"
+#include "hal_trace.h"
 
 void capsensor_driver_init(void)
 {
@@ -57,13 +59,19 @@ uint16_t capsensor_samp_fs_get(void)
 
 uint8_t capsensor_ch_map_get(void)
 {
+#ifdef SDK_WITH_USER_PROGRAM
     return (CAP_CH2 | CAP_CH3);
+#else
+    return (CAP_CH0 | CAP_CH1 | CAP_CH2 | CAP_CH3 | CAP_CH4);
+#endif
 }
 
 void capsensor_gpio_init(void)
 {
 #ifdef CAP_CHNL_BONDING_WITH_GPIO
     uint8_t cap_ch_map = capsensor_ch_map_get();
+
+    ASSERT(pmu_get_chip_package_type() != PMU_PACKAGE_TYPE_IHC_V1_I2S, "%s: Not support!", __func__);
 
     if(cap_ch_map & CAP_CH0) {
         hal_iomux_set_io_pull_select(HAL_IOMUX_PIN_P1_0, HAL_IOMUX_PIN_NOPULL);
@@ -135,7 +143,6 @@ void capsensor_restart(void)
 }
 #endif
 #endif
-
 void capsensor_sens2mcu_irq_set(void)
 {
 }

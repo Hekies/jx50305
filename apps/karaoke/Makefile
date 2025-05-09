@@ -12,7 +12,7 @@ subdir-ccflags-y += \
     -Iservices/audio_bt \
     -Iservices/audio_process \
     -Iservices/overlay \
-    -Iservices/multimedia/speech/inc
+    -Imultimedia/inc/speech/inc
 
 ifeq ($(KARAOKE_ALGO_NS),1)
 CFLAGS_app_karaoke.o += -DKARAOKE_ALGO_NS

@@ -82,6 +82,30 @@ static const gatt_attribute_t g_ble_wireless_trans_attr_list[] = {
 static struct ble_wireless_trans_server_env_tag ble_wireless_trans_server_env = {0};
 static ble_wireless_trans_server_cb_t *ble_wireless_trans_server_cb = NULL;
 
+static uint8_t ble_wireless_trans_srv_send_notification(uint8_t conidx, const uint8_t *character, uint8_t *data, uint16_t len)
+{
+    gatt_char_notify_t val_ntf=
+    {
+        .character = character,
+        .service = g_ble_wireless_trans_service,
+    };
+
+    return gatts_send_value_notification(gap_conn_bf(gap_zero_based_conidx_to_ble_conidx(conidx)), \
+                                                    &val_ntf, data, len);
+}
+
+static uint8_t ble_wireless_trans_srv_send_indication(uint8_t conidx, const uint8_t *character, uint8_t *data, uint16_t len)
+{
+    gatt_char_notify_t val_ind=
+    {
+        .character = character,
+        .service = g_ble_wireless_trans_service,
+    };
+
+    return gatts_send_value_indication(gap_conn_bf(gap_zero_based_conidx_to_ble_conidx(conidx)), \
+                                                    &val_ind, data, len);
+}
+
 uint8_t ble_wireless_trans_srv_send_attr0_data_via_notification(uint8_t* data, uint32_t len)
 {
     uint8_t conidx = ble_wireless_trans_server_env.connectionIndex;
@@ -91,8 +115,7 @@ uint8_t ble_wireless_trans_srv_send_attr0_data_via_notification(uint8_t* data, u
         return BT_STS_FAILED;
     }
 
-    return gatts_send_notification(gap_conn_bf(gap_zero_based_conidx_to_ble_conidx(conidx)), \
-                                                    g_ble_wireless_trans_rx_attr0_character, data, (uint16_t)len);
+    return ble_wireless_trans_srv_send_notification(conidx, g_ble_wireless_trans_rx_attr0_character, data, (uint16_t)len);
 }
 
 uint8_t ble_wireless_trans_srv_send_attr0_data_via_indication(uint8_t* data, uint32_t len)
@@ -104,8 +127,7 @@ uint8_t ble_wireless_trans_srv_send_attr0_data_via_indication(uint8_t* data, uin
         return BT_STS_FAILED;
     }
 
-    return gatts_send_indication(gap_conn_bf(gap_zero_based_conidx_to_ble_conidx(conidx)), \
-                                                    g_ble_wireless_trans_rx_attr0_character, data, (uint16_t)len);
+    return ble_wireless_trans_srv_send_indication(conidx, g_ble_wireless_trans_rx_attr0_character, data, (uint16_t)len);
 }
 
 uint8_t ble_wireless_trans_srv_send_attr1_data_via_notification(uint8_t* data, uint32_t len)
@@ -117,8 +139,7 @@ uint8_t ble_wireless_trans_srv_send_attr1_data_via_notification(uint8_t* data, u
         return BT_STS_FAILED;
     }
 
-    return gatts_send_notification(gap_conn_bf(gap_zero_based_conidx_to_ble_conidx(conidx)), \
-                                                    g_ble_wireless_trans_tx_attr1_character, data, (uint16_t)len);
+    return ble_wireless_trans_srv_send_notification(conidx, g_ble_wireless_trans_tx_attr1_character, data, (uint16_t)len);
 }
 
 uint8_t ble_wireless_trans_srv_send_attr1_data_via_indication(uint8_t* data, uint32_t len)
@@ -130,8 +151,7 @@ uint8_t ble_wireless_trans_srv_send_attr1_data_via_indication(uint8_t* data, uin
         return BT_STS_FAILED;
     }
 
-    return gatts_send_indication(gap_conn_bf(gap_zero_based_conidx_to_ble_conidx(conidx)), \
-                                                    g_ble_wireless_trans_tx_attr1_character, data, (uint16_t)len);
+    return ble_wireless_trans_srv_send_indication(conidx, g_ble_wireless_trans_tx_attr1_character, data, (uint16_t)len);
 }
 
 uint8_t ble_wireless_trans_srv_send_attr2_data_via_notification(uint8_t* data, uint32_t len)
@@ -143,8 +163,7 @@ uint8_t ble_wireless_trans_srv_send_attr2_data_via_notification(uint8_t* data, u
         return BT_STS_FAILED;
     }
 
-    return gatts_send_notification(gap_conn_bf(gap_zero_based_conidx_to_ble_conidx(conidx)), \
-                                                    g_ble_wireless_trans_tx_attr2_character, data, (uint16_t)len);
+    return ble_wireless_trans_srv_send_notification(conidx, g_ble_wireless_trans_tx_attr2_character, data, (uint16_t)len);
 }
 
 uint8_t ble_wireless_trans_srv_send_attr2_data_via_indication(uint8_t* data, uint32_t len)
@@ -156,8 +175,7 @@ uint8_t ble_wireless_trans_srv_send_attr2_data_via_indication(uint8_t* data, uin
         return BT_STS_FAILED;
     }
 
-    return gatts_send_indication(gap_conn_bf(gap_zero_based_conidx_to_ble_conidx(conidx)), \
-                                                    g_ble_wireless_trans_tx_attr2_character, data, (uint16_t)len);
+    return ble_wireless_trans_srv_send_indication(conidx, g_ble_wireless_trans_tx_attr2_character, data, (uint16_t)len);
 }
 
 uint8_t ble_wireless_trans_srv_send_attr_data_via_notification(uint8_t* data, uint32_t len)
@@ -169,8 +187,7 @@ uint8_t ble_wireless_trans_srv_send_attr_data_via_notification(uint8_t* data, ui
         return BT_STS_FAILED;
     }
 
-    return gatts_send_notification(gap_conn_bf(gap_zero_based_conidx_to_ble_conidx(conidx)), \
-                                                    g_ble_wireless_trans_txrx_attr_character, data, (uint16_t)len);
+    return ble_wireless_trans_srv_send_notification(conidx, g_ble_wireless_trans_txrx_attr_character, data, (uint16_t)len);
 }
 
 uint8_t ble_wireless_trans_srv_send_attr_data_via_indication(uint8_t* data, uint32_t len)
@@ -182,8 +199,7 @@ uint8_t ble_wireless_trans_srv_send_attr_data_via_indication(uint8_t* data, uint
         return BT_STS_FAILED;
     }
 
-    return gatts_send_indication(gap_conn_bf(gap_zero_based_conidx_to_ble_conidx(conidx)), \
-                                                    g_ble_wireless_trans_txrx_attr_character, data, (uint16_t)len);
+    return ble_wireless_trans_srv_send_indication(conidx, g_ble_wireless_trans_txrx_attr_character, data, (uint16_t)len);
 }
 
 static void ble_wireless_trans_srv_mtu_exchanged(uint8_t conidx, uint16_t connhdl, uint16_t mtu)
@@ -396,7 +412,7 @@ static int ble_wireless_trans_srv_callback(gatt_svc_t *svc, gatt_server_event_t 
                                                                 p->value, p->value_len, p->character);
             if (p->rsp_error_code == ATT_ERROR_NO_ERROR)
             {
-                gatts_send_write_rsp(p->ctx, p->rsp_error_code);
+                gatts_send_write_rsp(p->conn->connhdl, p->token, p->rsp_error_code);
             }
             return p->rsp_error_code;
         }

@@ -57,12 +57,6 @@
 #  define ALIGN_UP(num, align) (((num) + ((align) - 1)) & ~((align) - 1))
 #endif
 
-#ifdef SIM_GPU
-#define LCDC_INFO(...)   //TR_INFO( TR_MOD(TEST), "//"  __VA_ARGS__)
-#define TRACE(...)
-#else
-#define LCDC_INFO(...)  TR_INFO( TR_MOD(TEST), "//"  __VA_ARGS__)
-#endif
 /**
  * GPU cache devices id
  *
@@ -267,7 +261,7 @@ void gpu_cache_config(void)
    static uint32_t l2cc_configured = 0;
    if (l2cc_configured) return;
    l2cc_configured = true;
-   TRACE(3, "%s ", __func__);
+   DRIVERS_TRACE(3, "%s ", __func__);
     uint32_t rvalue = 0;
    gpu_l2cc_hal_poke(L2CC_CACHE_INVALIDCR, 0xf);
 
@@ -399,7 +393,7 @@ extern void vg_lite_IRQHandler(void);
 
 static void gpu_done_irq_handler(void)
 {
-    //TRACE(3,"%s", __func__);
+    //DRIVERS_TRACE(3,"%s", __func__);
     #if _BAREMETAL
         #ifdef GPU_IRQ_TEST
         set_soft_break_point();

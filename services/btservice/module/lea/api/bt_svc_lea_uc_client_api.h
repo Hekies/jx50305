@@ -70,8 +70,6 @@ typedef struct
     uint32_t mobile_reconnect_timeout;
 }ble_audio_mobile_core_config;
 
-typedef void (*CallbackFunction)(void);
-
 /****************************function declearation**************************/
 void bt_svc_lea_uc_client_info_init(void);
 void bt_svc_lea_uc_client_info_connected_set(uint8_t conidx, uint8_t* earbud_ble_addr, uint8_t earbud_addr_type);
@@ -115,11 +113,53 @@ uint8_t bt_svc_lea_uc_client_discovery_modify_interval(uint8_t con_lid, DISCOVER
 void bt_svc_lea_uc_client_core_register_event_cb(const BLE_AUD_MOB_CORE_EVT_CB_T *cb);
 
 ble_audio_mobile_core_config* bt_svc_lea_uc_client_get_core_config();
-
-#ifdef BLE_USB_AUDIO_SUPPORT
-void bt_svc_lea_uc_client_register_usb_init(CallbackFunction callback);
 #endif
 
-#endif
+typedef enum
+{
+    // One audio channel plays synchronously locally and remotely
+    BT_SVC_LEA_UC_CLI_PLAY_MONO=0,
+    // Two audio channels, one channel plays locally and the other
+    // channel plays synchronously on remote devices
+    BT_SVC_LEA_UC_CLI_PLAY_ONE_CIS,
+    // Two audio channels are placed in one stream and played
+    // synchronously on both local and remote devices
+    BT_SVC_LEA_UC_CLI_PLAY_TWO_CIS,
+    // 
+    BT_SVC_LEA_UC_CLI_PLAY_UNKONW,
+} BT_SVC_LEA_UC_CLI_PLAY_MODE_E;
+
+typedef enum
+{
+    BT_SVC_LEA_UC_CLI_EVENT_ACL_CONN = 0,
+    BT_SVC_LEA_UC_CLI_EVENT_ACL_DISCONN,
+} BT_SVC_LEA_UC_CLI_EVENT_E;
+
+typedef struct
+{
+    
+} bt_svc_lea_uc_cli_event_apram_t;
+
+typedef struct
+{
+    uint8_t*    addr;
+    const char* name;
+} bt_svc_lea_uc_cli_pairing_t;
+
+typedef struct
+{
+    // see@BT_SVC_AUDIO_INPUT_TYPE_E
+    uint8_t input_type;
+    uint8_t local_paly;
+    uint8_t play_mode;
+    uint8_t pairing_dev_num;
+    bt_svc_lea_uc_cli_pairing_t* pairing_dev;
+
+    void (*event_callback)(uint8_t event_type, bt_svc_lea_uc_cli_event_apram_t* param);
+} bt_svc_lea_uc_cli_param_t;
+
+uint8_t bt_svc_lea_uc_cli_open(bt_svc_lea_uc_cli_param_t* param);
+
+uint8_t bt_svc_lea_uc_cli_close();
 
 #endif //__BT_SVC_LEA_API_H__

@@ -36,7 +36,7 @@
 #ifdef AUDIO_OUTPUT_ROUTE_SELECT
 #define AAC_MTU_LIMITER (10)
 #else
-#define AAC_MTU_LIMITER (30)
+#define AAC_MTU_LIMITER (25)
 #endif
 #endif
 
@@ -72,10 +72,10 @@ static void * aac_malloc(const unsigned size)
     multi_heap_info_t info;
     heap_get_info(aac_memhandle, &info);
     if (size >= info.total_free_bytes){
-        TRACE(0, "aac_malloc failed need:%d, free_bytes:%d \n", size, info.total_free_bytes);
+        AUDIOPLAYERS_TRACE(0, "aac_malloc failed need:%d, free_bytes:%d \n", size, info.total_free_bytes);
         return ptr;
     }
-    TRACE(0, "aac_malloc size=%u free=%u alloc=%u", size, info.total_free_bytes, info.total_allocated_bytes);
+    AUDIOPLAYERS_TRACE(0, "aac_malloc size=%u free=%u alloc=%u", size, info.total_free_bytes, info.total_allocated_bytes);
     ptr = heap_malloc(aac_memhandle,size);
     return ptr;
 }
@@ -205,7 +205,7 @@ static int a2dp_cp_aac_lc_mcu_decode(uint8_t *buffer, uint32_t buffer_bytes)
 
     ret = a2dp_cp_decoder_init(out_frame_len, cp_buffer_frames_max * 2);
     if (ret){
-        TRACE_A2DP_DECODER_W("[MCU][AAC] cp_decoder_init failed: ret=%d", ret);
+        AUDIOPLAYERS_TRACE(0,"[MCU][AAC] cp_decoder_init failed: ret=%d", ret);
         set_cp_reset_flag(true);
         return A2DP_DECODER_DECODE_ERROR;
     }
@@ -224,7 +224,7 @@ static int a2dp_cp_aac_lc_mcu_decode(uint8_t *buffer, uint32_t buffer_bytes)
 
              ret = a2dp_cp_put_in_frame(&in_info, sizeof(in_info), aac_decoder_frame_p->aac_buffer, aac_decoder_frame_p->aac_buffer_len);
              if (ret) {
-               TRACE_A2DP_DECODER_D("[MCU][AAC] piff !!!!!!ret: %d ", ret);
+                //AUDIOPLAYERS_TRACE(0,"[MCU][AAC] piff !!!!!!ret: %d ", ret);
                 break;
              }
              check_sum = a2dp_audio_decoder_internal_check_sum_generate(aac_decoder_frame_p->aac_buffer, aac_decoder_frame_p->aac_buffer_len);
@@ -234,7 +234,7 @@ static int a2dp_cp_aac_lc_mcu_decode(uint8_t *buffer, uint32_t buffer_bytes)
     ret = a2dp_cp_get_full_out_frame((void **)&out, &out_len);
     if (ret) {
         if (!get_in_cp_frame_cnt()){
-            TRACE_A2DP_DECODER_I("[MCU][AAC] cp cache underflow list:%d in_cp:%d",a2dp_audio_list_length(list), get_in_cp_frame_cnt());
+            AUDIOPLAYERS_TRACE(0,"[MCU][AAC] cp cache underflow list:%d in_cp:%d",a2dp_audio_list_length(list), get_in_cp_frame_cnt());
             return A2DP_DECODER_CACHE_UNDERFLOW_ERROR;
         }
         if (!a2dp_audio_sysfreq_boost_running()){
@@ -249,7 +249,7 @@ static int a2dp_cp_aac_lc_mcu_decode(uint8_t *buffer, uint32_t buffer_bytes)
             if (ret) {
                 if (delayCount >= 8)
                 {
-                    TRACE_A2DP_DECODER_I("[MCU][AAC] cp cache underflow list:%d in_cp:%d",a2dp_audio_list_length(list), get_in_cp_frame_cnt());
+                    AUDIOPLAYERS_TRACE(0,"[MCU][AAC] cp cache underflow list:%d in_cp:%d",a2dp_audio_list_length(list), get_in_cp_frame_cnt());
                     a2dp_cp_aac_lc_after_cache_underflow();
                     return A2DP_DECODER_CACHE_UNDERFLOW_ERROR;
                 }
@@ -267,11 +267,11 @@ static int a2dp_cp_aac_lc_mcu_decode(uint8_t *buffer, uint32_t buffer_bytes)
     if (out_len == 0) {
         memset(buffer, 0, buffer_bytes);
         a2dp_cp_consume_full_out_frame();
-        TRACE_A2DP_DECODER_I("[MCU][AAC] olz!!!%d ", __LINE__);
+        AUDIOPLAYERS_TRACE(0,"[MCU][AAC] olz!!!%d ", __LINE__);
         return A2DP_DECODER_NO_ERROR;
     }
     if (out_len != out_frame_len){
-        TRACE_A2DP_DECODER_I("[MCU][AAC] Bad out len %u (should be %u)", out_len, out_frame_len);
+        AUDIOPLAYERS_TRACE(0,"[MCU][AAC] Bad out len %u (should be %u)", out_len, out_frame_len);
         set_cp_reset_flag(true);
         return A2DP_DECODER_DECODE_ERROR;
     }
@@ -294,7 +294,7 @@ static int a2dp_cp_aac_lc_mcu_decode(uint8_t *buffer, uint32_t buffer_bytes)
         memcpy(buffer, p_out_info + 1, p_out_info->pcm_len);
         dec_ret = A2DP_DECODER_NO_ERROR;
     } else {
-        TRACE_A2DP_DECODER_I("[MCU][AAC] olne!!!%d ", __LINE__);
+        AUDIOPLAYERS_TRACE(0,"[MCU][AAC] olne!!!%d ", __LINE__);
         set_cp_reset_flag(true);
         return A2DP_DECODER_DECODE_ERROR;
     }
@@ -302,7 +302,7 @@ static int a2dp_cp_aac_lc_mcu_decode(uint8_t *buffer, uint32_t buffer_bytes)
     ret = a2dp_cp_consume_full_out_frame();
     if (ret){
 
-        TRACE_A2DP_DECODER_I("[MCU][AAC] cp consume_full_out_frame() failed: ret=%d", ret);
+        AUDIOPLAYERS_TRACE(0,"[MCU][AAC] cp consume_full_out_frame() failed: ret=%d", ret);
         set_cp_reset_flag(true);
         return A2DP_DECODER_DECODE_ERROR;
     }
@@ -381,11 +381,11 @@ static int a2dp_cp_aac_lc_cp_decode(void)
     dec_len = out_len - (dec_start - (uint8_t *)out);
 
     if(dec_len < DECODE_AAC_PCM_FRAME_LENGTH){
-        TRACE_A2DP_DECODER_W("[CP][AAC] aac_lc_decode pcm_len = %d \n", dec_len);
+        AUDIOPLAYERS_TRACE(0,"[CP][AAC] aac_lc_decode pcm_len = %d \n", dec_len);
         return 2;
     }
     if(!aacDec_handle){
-        TRACE_A2DP_DECODER_W("[CP][AAC] aac_lc_decode not ready");
+        AUDIOPLAYERS_TRACE(0,"[CP][AAC] aac_lc_decode not ready");
         return 3;
     }
 
@@ -426,14 +426,16 @@ static int a2dp_cp_aac_lc_cp_decode(void)
         /* decode one AAC frame */
         a2dp_audio_aac_lc_channel_select(p_in_info->chnl_sel);
         decoder_err = aac_decoder_process_frame(aacDec_handle, &aac_data, &pcm_data);
-        TRACE_A2DP_DECODER_D("[CP][AAC] decoder seq:%d len:%d err:%x", p_in_info->sequenceNumber,
+/*
+        AUDIOPLAYERS_TRACE(0,"[CP][AAC] decoder seq:%d len:%d err:%x", p_in_info->sequenceNumber,
                                                                 (dec_len - dec_sum),
                                                                 decoder_err);
+*/
         if (decoder_err != 0){
-            TRACE_A2DP_DECODER_W("[CP][AAC] aac_lc_decode failed:0x%x seq:%d", decoder_err, p_in_info->sequenceNumber);
+            AUDIOPLAYERS_TRACE(0,"[CP][AAC] aac_lc_decode failed:0x%x seq:%d", decoder_err, p_in_info->sequenceNumber);
             //if aac failed reopen it again
             a2dp_audio_aac_lc_decoder_reinit();
-            TRACE_A2DP_DECODER_I("[CP][AAC]aac_lc_decode reinin codec \n");
+            AUDIOPLAYERS_TRACE(0,"[CP][AAC]aac_lc_decode reinin codec \n");
             if(!need_refill){
                 need_refill = true;
                 ret = a2dp_cp_consume_in_frame();
@@ -448,7 +450,7 @@ static int a2dp_cp_aac_lc_cp_decode(void)
 
         aac_decoder_get_info(aacDec_handle, &stream_info);
         if (stream_info.sample_rate <= 0) {
-            TRACE_A2DP_DECODER_I("[CP][AAC]aac_lc_decode invalid stream info");
+            AUDIOPLAYERS_TRACE(0,"[CP][AAC]aac_lc_decode invalid stream info");
             error = 1;
             goto end_decode;
         }
@@ -464,7 +466,7 @@ end_decode:
         p_out_info->frame_samples = AAC_OUTPUT_FRAME_SAMPLES;
         p_out_info->frame_idx = a2dp_cp_get_in_frame_index();
         if (need_refill){
-            TRACE_A2DP_DECODER_W("[CP][AAC] resume refill seq:%d", p_in_info->sequenceNumber);
+            AUDIOPLAYERS_TRACE(0,"[CP][AAC] resume refill seq:%d", p_in_info->sequenceNumber);
         }else{
             ret = a2dp_cp_consume_in_frame();
             ASSERT_A2DP_DECODER(ret == 0, "[CP][AAC] a2dp_cp_consume_in_frame() failed: ret=%d", ret);
@@ -509,7 +511,7 @@ static int a2dp_audio_aac_lc_list_checker(void)
         }
     }while(node);
 
-    TRACE_A2DP_DECODER_I("[AAC][INIT] cnt:%d list:%d",  cnt, a2dp_audio_list_length(list));
+    AUDIOPLAYERS_TRACE(0,"[AAC][INIT] cnt:%d list:%d",  cnt, a2dp_audio_list_length(list));
 
     return 0;
 }
@@ -539,7 +541,7 @@ int a2dp_audio_aac_lc_channel_select(A2DP_AUDIO_CHANNEL_SELECT_E chnl_sel)
 
 int a2dp_audio_aac_lc_init(A2DP_AUDIO_OUTPUT_CONFIG_T *config, void *context)
 {
-    TRACE_A2DP_DECODER_I("[AAC] init");
+    AUDIOPLAYERS_TRACE(0,"[AAC] init");
 
     a2dp_audio_context_p = (A2DP_AUDIO_CONTEXT_T *)context;
 
@@ -577,7 +579,7 @@ int a2dp_audio_aac_lc_init(A2DP_AUDIO_OUTPUT_CONFIG_T *config, void *context)
             if (cnt == 10 * 200) {     // 200ms
                 ASSERT(0, "[%s] ERROR: Can not init cp!!!", __func__);
             } else {
-                TRACE(1, "[%s] Wait CP init done...%d(ms)", __func__, cnt/10);
+                AUDIOPLAYERS_TRACE(0, "[%s] Wait CP init done...%d(ms)", __func__, cnt/10);
             }
         }
     }
@@ -595,7 +597,7 @@ int a2dp_audio_aac_lc_init(A2DP_AUDIO_OUTPUT_CONFIG_T *config, void *context)
 
     ret = a2dp_cp_decoder_init(out_frame_len, cp_buffer_frames_max * 2);
     if (ret){
-        TRACE_A2DP_DECODER_W("[MCU][AAC] cp_decoder_init failed: ret=%d", ret);
+        AUDIOPLAYERS_TRACE(0,"[MCU][AAC] cp_decoder_init failed: ret=%d", ret);
         set_cp_reset_flag(true);
         return A2DP_DECODER_DECODE_ERROR;
     }
@@ -620,7 +622,7 @@ int a2dp_audio_aac_lc_deinit(void)
     size_t total = 0, used = 0, max_used = 0;
 
     heap_memory_info(aac_memhandle, &total, &used, &max_used);
-    TRACE_A2DP_DECODER_I("[AAC] deinit MEM: total - %d, used - %d, max_used - %d.",
+    AUDIOPLAYERS_TRACE(0,"[AAC] deinit MEM: total - %d, used - %d, max_used - %d.",
         total, used, max_used);
 #if defined(A2DP_CP_ACCEL)&&!defined(UNIFY_HEAP_ENABLED)
     a2dp_cp_heap_free(aac_mempoll);
@@ -648,17 +650,17 @@ int a2dp_audio_aac_lc_mcu_decode_frame(uint8_t *buffer, uint32_t buffer_bytes)
     int output_byte = 0;
 
     if(buffer_bytes < DECODE_AAC_PCM_FRAME_LENGTH){
-        TRACE_A2DP_DECODER_W("[MCU][AAC] pcm_len = %d \n", buffer_bytes);
+        AUDIOPLAYERS_TRACE(0,"[MCU][AAC] pcm_len = %d \n", buffer_bytes);
         return A2DP_DECODER_NO_ERROR;
     }
     if(!aacDec_handle){
-        TRACE_A2DP_DECODER_W("[MCU][AAC] aac_lc_decode not ready");
+        AUDIOPLAYERS_TRACE(0,"[MCU][AAC] aac_lc_decode not ready");
         return A2DP_DECODER_NO_ERROR;
     }
 
     node = a2dp_audio_list_begin(list);
     if (!node){
-        TRACE_A2DP_DECODER_W("[MCU][AAC] cache underflow");
+        AUDIOPLAYERS_TRACE(0,"[MCU][AAC] cache underflow");
         cache_underflow = true;
         goto exit;
     }else{
@@ -684,22 +686,22 @@ int a2dp_audio_aac_lc_mcu_decode_frame(uint8_t *buffer, uint32_t buffer_bytes)
         a2dp_audio_aac_lc_channel_select(a2dp_audio_context_p->chnl_sel);
         /* decode one AAC frame */
         decoder_err = aac_decoder_process_frame(aacDec_handle, &aac_data, &pcm_data);
-        TRACE_A2DP_DECODER_D("[MCU][AAC] decoder seq:%d len:%d err:%x", aac_decoder_frame_p->sequenceNumber,
+        AUDIOPLAYERS_TRACE(0,"[MCU][AAC] decoder seq:%d len:%d err:%x", aac_decoder_frame_p->sequenceNumber,
                                                                 aac_decoder_frame_p->aac_buffer_len,
                                                                 decoder_err);
         if (decoder_err != 0){
-            TRACE_A2DP_DECODER_W("[MCU][AAC]aac_lc_decode failed:0x%x", decoder_err);
+            AUDIOPLAYERS_TRACE(0,"[MCU][AAC]aac_lc_decode failed:0x%x", decoder_err);
             //if aac failed reopen it again
             if(aac_decoder_handle_valid(aacDec_handle)){
                 a2dp_audio_aac_lc_decoder_reinit();
-                TRACE_A2DP_DECODER_I("[MCU][AAC]aac_lc_decode reinin codec \n");
+                AUDIOPLAYERS_TRACE(0,"[MCU][AAC]aac_lc_decode reinin codec \n");
             }
             goto end_decode;
         }
 
         aac_decoder_get_info(aacDec_handle, &stream_info);
         if (stream_info.sample_rate <= 0) {
-            TRACE_A2DP_DECODER_W("[MCU][AAC]aac_lc_decode invalid stream info");
+            AUDIOPLAYERS_TRACE(0,"[MCU][AAC]aac_lc_decode invalid stream info");
             goto end_decode;
         }
 
@@ -750,7 +752,7 @@ int a2dp_audio_aac_lc_preparse_packet(btif_media_header_t * header, uint8_t *buf
     a2dp_audio_aac_lastframe_info.check_sum = 0;
     a2dp_audio_decoder_internal_lastframe_info_set(&a2dp_audio_aac_lastframe_info);
 
-    TRACE_A2DP_DECODER_I("[AAC][PRE] seq:%d timestamp:%08x", header->sequenceNumber, header->timestamp);
+    AUDIOPLAYERS_TRACE(0,"[AAC][PRE] seq:%d timestamp:%08x", header->sequenceNumber, header->timestamp);
 
     return A2DP_DECODER_NO_ERROR;
 }
@@ -795,11 +797,11 @@ int a2dp_audio_aac_lc_reorder_proc(a2dp_audio_aac_decoder_frame_t *aac_decoder_f
     if ((aac_decoder_frame_p->aac_buffer_len + buffer_bytes) > AAC_READBUF_SIZE){
         return A2DP_DECODER_NO_ERROR;
     }
-    TRACE_A2DP_DECODER_W("[AAC][INPUT][REORDER] proc enter seq:%d len:%d", aac_decoder_frame_p->sequenceNumber, aac_decoder_frame_p->aac_buffer_len);
+    AUDIOPLAYERS_TRACE(0,"[AAC][INPUT][REORDER] proc enter seq:%d len:%d", aac_decoder_frame_p->sequenceNumber, aac_decoder_frame_p->aac_buffer_len);
     dest_buf = &aac_decoder_frame_p->aac_buffer[aac_decoder_frame_p->aac_buffer_len];
     memcpy(dest_buf, buffer, buffer_bytes);
     aac_decoder_frame_p->aac_buffer_len += buffer_bytes;
-    TRACE_A2DP_DECODER_W("[AAC][INPUT][REORDER] proc exit seq:%d len:%d", aac_decoder_frame_p->sequenceNumber, aac_decoder_frame_p->aac_buffer_len);
+    AUDIOPLAYERS_TRACE(0,"[AAC][INPUT][REORDER] proc exit seq:%d len:%d", aac_decoder_frame_p->sequenceNumber, aac_decoder_frame_p->aac_buffer_len);
 
     return A2DP_DECODER_NO_ERROR;
 }
@@ -828,7 +830,7 @@ int a2dp_audio_aac_lc_packet_recover_find_missing(a2dp_audio_aac_decoder_frame_t
     diff_timestamp = a2dp_audio_get_passed(aac_decoder_frame->timestamp, aac_decoder_last_valid_frame.timestamp, UINT32_MAX);
 
     if (diff_seq > 1){
-        TRACE_A2DP_DECODER_W("[AAC][INPUT][PLC] seq:%d/%d stmp:%d/%d", aac_decoder_frame->sequenceNumber, aac_decoder_last_valid_frame.sequenceNumber,
+        AUDIOPLAYERS_TRACE(0,"[AAC][INPUT][PLC] seq:%d/%d stmp:%d/%d", aac_decoder_frame->sequenceNumber, aac_decoder_last_valid_frame.sequenceNumber,
                                                                                   aac_decoder_frame->timestamp, aac_decoder_last_valid_frame.timestamp);
         diff = diff_timestamp/diff_seq;
         if (diff%AAC_OUTPUT_FRAME_SAMPLES == 0){
@@ -838,10 +840,10 @@ int a2dp_audio_aac_lc_packet_recover_find_missing(a2dp_audio_aac_decoder_frame_t
             ((1000.f/(float)a2dp_audio_context_p->output_cfg.sample_rate)*(float)AAC_OUTPUT_FRAME_SAMPLES);
         }
         need_recover_pkt = (uint32_t)(tmp_pkt_cnt+0.5f);
-        TRACE_A2DP_DECODER_W("[AAC][INPUT][PLC] diff_seq:%d diff_stmp:%d diff:%d missing:%d", diff_seq, diff_timestamp, diff, need_recover_pkt);
+        AUDIOPLAYERS_TRACE(0,"[AAC][INPUT][PLC] diff_seq:%d diff_stmp:%d diff:%d missing:%d", diff_seq, diff_timestamp, diff, need_recover_pkt);
         if (need_recover_pkt == diff_seq){
             need_recover_pkt--;
-            TRACE_A2DP_DECODER_W("[AAC][INPUT][PLC] need_recover_pkt seq:%d", need_recover_pkt);
+            AUDIOPLAYERS_TRACE(0,"[AAC][INPUT][PLC] need_recover_pkt seq:%d", need_recover_pkt);
         }else{
             need_recover_pkt = 0;
         }
@@ -914,13 +916,13 @@ int a2dp_audio_aac_lc_packet_adjust(uint32_t buffer_bytes)
                 if(a2dp_audio_list_remove(list, aac_decoder_frame_p))
                 {
                     a2dp_audio_context_p->adjust_frame_cnt_after_no_cache++;
-                    TRACE_A2DP_DECODER_W("[AAC][INPUT][RECOVER] adjust_frame_cnt_after_no_cache =%d remove\n",
+                    AUDIOPLAYERS_TRACE(0,"[AAC][INPUT][RECOVER] adjust_frame_cnt_after_no_cache =%d remove\n",
                         a2dp_audio_context_p->adjust_frame_cnt_after_no_cache);
                 }
             }
             else
             {
-                TRACE_A2DP_DECODER_W("[AAC][INPUT][RECOVER] try next time to a2dp_audio_list_remove front of list !");
+                AUDIOPLAYERS_TRACE(0,"[AAC][INPUT][RECOVER] try next time to a2dp_audio_list_remove front of list !");
             }
         }
     }
@@ -938,7 +940,7 @@ int a2dp_audio_aac_lc_packet_adjust(uint32_t buffer_bytes)
                 if(a2dp_audio_list_prepend(list, aac_decoder_frame_p))
                 {
                     a2dp_audio_context_p->adjust_frame_cnt_after_no_cache--;
-                    TRACE_A2DP_DECODER_W("[AAC][INPUT][RECOVER] adjust_frame_cnt_after_no_cache=%d add\n",
+                    AUDIOPLAYERS_TRACE(0,"[AAC][INPUT][RECOVER] adjust_frame_cnt_after_no_cache=%d add\n",
                         a2dp_audio_context_p->adjust_frame_cnt_after_no_cache);
                 }
             }
@@ -963,7 +965,7 @@ int a2dp_audio_aac_lc_store_packet(btif_media_header_t * header, uint8_t *buffer
         if (aac_decoder_frame_reorder_p == NULL){
             aac_decoder_frame_p = (a2dp_audio_aac_decoder_frame_t *)a2dp_audio_aac_lc_frame_malloc(buffer_bytes);
             aac_decoder_frame_reorder_p = aac_decoder_frame_p;
-            TRACE_A2DP_DECODER_W("[AAC][INPUT][REORDER] start seq:%d len:%d", header->sequenceNumber, buffer_bytes);
+            AUDIOPLAYERS_TRACE(0,"[AAC][INPUT][REORDER] start seq:%d len:%d", header->sequenceNumber, buffer_bytes);
             a2dp_audio_aac_lc_reorder_store_packet(aac_decoder_frame_p, header, buffer, buffer_bytes);
         }else{
             if (aac_decoder_frame_reorder_p->aac_buffer[0] == buffer[0] &&
@@ -985,7 +987,7 @@ int a2dp_audio_aac_lc_store_packet(btif_media_header_t * header, uint8_t *buffer
             }
         }
     }else{
-        TRACE_A2DP_DECODER_W("[AAC][INPUT] list full current list_len:%d buff_len:%d", a2dp_audio_list_length(list), buffer_bytes);
+        AUDIOPLAYERS_TRACE(0,"[AAC][INPUT] list full current list_len:%d buff_len:%d", a2dp_audio_list_length(list), buffer_bytes);
         nRet = A2DP_DECODER_MTU_LIMTER_ERROR;
     }
 
@@ -1013,7 +1015,7 @@ int a2dp_audio_aac_lc_discards_packet(uint32_t packets)
         nRet = A2DP_DECODER_NO_ERROR;
     }
 
-    TRACE_A2DP_DECODER_I("[AAC][DISCARDS] packets:%d nRet:%d", packets, nRet);
+    AUDIOPLAYERS_TRACE(0,"[AAC][DISCARDS] packets:%d nRet:%d", packets, nRet);
     return nRet;
 }
 
@@ -1059,7 +1061,7 @@ int a2dp_audio_aac_lc_synchronize_packet(A2DP_AUDIO_SYNCFRAME_INFO_T *sync_info,
         node = a2dp_audio_list_begin(list);
         if (node){
             aac_decoder_frame_p = (a2dp_audio_aac_decoder_frame_t *)a2dp_audio_list_node(node);
-            TRACE_A2DP_DECODER_D("[synchronize_packet]%d/%d %x/%x", aac_decoder_frame_p->sequenceNumber, sync_info->sequenceNumber,
+            AUDIOPLAYERS_TRACE(0,"[synchronize_packet]%d/%d %x/%x", aac_decoder_frame_p->sequenceNumber, sync_info->sequenceNumber,
                                   aac_decoder_frame_p->timestamp, sync_info->timestamp);
             if (A2DP_AUDIO_SYNCFRAME_CHK(aac_decoder_frame_p->sequenceNumber  == sync_info->sequenceNumber, A2DP_AUDIO_SYNCFRAME_MASK_SEQ,       mask)&&
                 A2DP_AUDIO_SYNCFRAME_CHK(aac_decoder_frame_p->timestamp       == sync_info->timestamp,      A2DP_AUDIO_SYNCFRAME_MASK_TIMESTAMP, mask)){
@@ -1073,17 +1075,17 @@ int a2dp_audio_aac_lc_synchronize_packet(A2DP_AUDIO_SYNCFRAME_INFO_T *sync_info,
     node = a2dp_audio_list_begin(list);
     if (node){
         aac_decoder_frame_p = (a2dp_audio_aac_decoder_frame_t *)a2dp_audio_list_node(node);
-        TRACE_A2DP_DECODER_I("[MCU][SYNC][AAC] sync pkt nRet:%d SEQ:%d timestamp:%d", nRet, aac_decoder_frame_p->sequenceNumber, aac_decoder_frame_p->timestamp);
+        AUDIOPLAYERS_TRACE(0,"[MCU][SYNC][AAC] sync pkt nRet:%d SEQ:%d timestamp:%d", nRet, aac_decoder_frame_p->sequenceNumber, aac_decoder_frame_p->timestamp);
     }else{
-        TRACE_A2DP_DECODER_I("[MCU][SYNC][AAC] sync pkt nRet:%d",  nRet);
+        AUDIOPLAYERS_TRACE(0,"[MCU][SYNC][AAC] sync pkt nRet:%d",  nRet);
         if(aac_decoder_frame_reorder_p) {
             aac_decoder_frame_p = aac_decoder_frame_reorder_p;
-            TRACE_A2DP_DECODER_D("[synchronize_packet]%d/%d %x/%x", aac_decoder_frame_p->sequenceNumber, sync_info->sequenceNumber,
+            AUDIOPLAYERS_TRACE(0,"[synchronize_packet]%d/%d %x/%x", aac_decoder_frame_p->sequenceNumber, sync_info->sequenceNumber,
                                   aac_decoder_frame_p->timestamp, sync_info->timestamp);
             if (A2DP_AUDIO_SYNCFRAME_CHK(aac_decoder_frame_p->sequenceNumber  == sync_info->sequenceNumber, A2DP_AUDIO_SYNCFRAME_MASK_SEQ,       mask)&&
                 A2DP_AUDIO_SYNCFRAME_CHK(aac_decoder_frame_p->timestamp       == sync_info->timestamp,      A2DP_AUDIO_SYNCFRAME_MASK_TIMESTAMP, mask)){
                 nRet = A2DP_DECODER_NO_ERROR;
-                TRACE_A2DP_DECODER_I("[MCU][SYNC][AAC] sync pkt reorder_p nRet:%d SEQ:%d timestamp:%d", nRet, aac_decoder_frame_p->sequenceNumber, aac_decoder_frame_p->timestamp);
+                AUDIOPLAYERS_TRACE(0,"[MCU][SYNC][AAC] sync pkt reorder_p nRet:%d SEQ:%d timestamp:%d", nRet, aac_decoder_frame_p->sequenceNumber, aac_decoder_frame_p->timestamp);
             }
         }
     }
@@ -1116,7 +1118,7 @@ int a2dp_audio_aac_lc_synchronize_dest_packet_mut(uint16_t packet_mut)
         }
     }
 
-    TRACE_A2DP_DECODER_I("[MCU][SYNC][AAC] dest pkt list:%d", a2dp_audio_list_length(list));
+    AUDIOPLAYERS_TRACE(0,"[MCU][SYNC][AAC] dest pkt list:%d", a2dp_audio_list_length(list));
     return A2DP_DECODER_NO_ERROR;
 }
 
@@ -1128,7 +1130,7 @@ int a2dp_audio_aac_lc_convert_list_to_samples(uint32_t *samples)
     list_len = a2dp_audio_list_length(list);
     *samples = AAC_OUTPUT_FRAME_SAMPLES*list_len;
 
-    TRACE_A2DP_DECODER_I("AUD][DECODER][MCU][AAC] list:%d samples:%d", list_len, *samples);
+    AUDIOPLAYERS_TRACE(0,"AUD][DECODER][MCU][AAC] list:%d samples:%d", list_len, *samples);
 
     return A2DP_DECODER_NO_ERROR;
 }

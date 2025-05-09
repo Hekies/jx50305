@@ -2,14 +2,10 @@
  * lhdcv5_util_dec.h
  *
  */
-
 #ifndef LHDCV5_UTIL_DEC_H
 #define LHDCV5_UTIL_DEC_H
-
 #include <stdbool.h>
 #include <stdint.h>
-#include "bluetooth_bt_api.h"
-
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -30,9 +26,7 @@ typedef struct bes_bt_local_info_t{
 }bes_bt_local_info;
 typedef int (*LHDC_GET_BT_INFO)(bes_bt_local_info * bt_info);
 #else
-
 #define BD_ADDR_SIZE 6
-
 typedef struct bt_local_info_t{
     uint8_t bt_addr[BD_ADDR_SIZE];
     const char *bt_name;
@@ -41,9 +35,7 @@ typedef struct bt_local_info_t{
     const char *ble_name;
     uint8_t ble_len;
 }bt_local_info;
-
 typedef int (*LHDC_GET_BT_INFO)(bt_local_info * bt_info);
-
 #endif
 
 typedef struct _lhdcv5_frame_Info
@@ -60,7 +52,7 @@ typedef enum {
     LHDCV5_OUTPUT_RIGHT_CAHNNEL,
 } lhdcv5_channel_t;
 
-#define A2DP_LHDC_HDR_FRAME_NO_MASK 0xfc
+#define A2DP_LHDC_HDR_FRAME_NO_MASK         0xfc
 
 //audio_fmt
 #define LHDCV5_AUDIO_FMT_OUT_PCM            0   //2 channel input, 2 channel output (interleaved)
@@ -69,18 +61,13 @@ typedef enum {
 #define LHDCV5_AUDIO_FMT_OUT_DAT            3   //2 channel input, 2 channel output (not interleaved)
 
 // return value
-#define LHDCV5_UTIL_DEC_SUCCESS 0 
-#define LHDCV5_UTIL_DEC_ERROR_NO_INIT -1
-#define LHDCV5_UTIL_DEC_ERROR_PARAM -2
-#define LHDCV5_UTIL_DEC_ERROR -3
-#define LHDCV5_UTIL_DEC_ERROR_WRONG_DEC -10
+#define LHDCV5_UTIL_DEC_SUCCESS             0
+#define LHDCV5_UTIL_DEC_ERROR_NO_INIT      -1
+#define LHDCV5_UTIL_DEC_ERROR_PARAM        -2
+#define LHDCV5_UTIL_DEC_ERROR              -3
+#define LHDCV5_UTIL_DEC_ERROR_WRONG_DEC    -10
 
 typedef void (*print_log_fp)(char*  msg);
-
-
-
-
-
 
 /**
  * @brief Initial lhdcv5 decoder. Must call this function before lhdcv5 decode process
@@ -95,7 +82,7 @@ typedef void (*print_log_fp)(char*  msg);
  * @param[in] version, Must be VERSION_5
  * @return return value
  */
-int32_t lhdcv5_util_init_decoder(void *ptr, uint32_t bitPerSample, uint32_t sampleRate, uint32_t audioFormat, uint32_t frm_duration, uint32_t lossless_enable, lhdcv5_ver_t version);
+int32_t lhdcv5_util_init_decoder(void *ptr, uint32_t bitPerSample, uint32_t sampleRate, uint32_t audioFormat, uint32_t frm_duration, uint32_t lossless_enable, uint32_t is_lossless_raw_enable, lhdcv5_ver_t version);
 
 /**
  * @brief lhdcv5 decoder processing

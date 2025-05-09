@@ -119,7 +119,7 @@ void nv_record_update_ibrt_info(uint32_t newMode, bt_bdaddr_t *ibrtPeerAddr)
         return;
     }
 
-    TRACE(2,"##%s,%d",__func__,newMode);
+    NV_SECTION_TRACE(2,"##%s,%d",__func__,newMode);
 
     uint32_t lock = nv_record_pre_write_operation();
 
@@ -137,7 +137,7 @@ void nv_record_update_tws_side(uint8_t side)
         return;
     }
 
-    TRACE(2, "##%s,%d", __func__, side);
+    NV_SECTION_TRACE(2, "##%s,%d", __func__, side);
 
     uint32_t lock = nv_record_pre_write_operation();
 
@@ -158,7 +158,7 @@ void nv_record_update_conn_mode(uint8_t mode)
         return;
     }
 
-    TRACE(2, "##%s,%d", __func__, mode);
+    NV_SECTION_TRACE(2, "##%s,%d", __func__, mode);
 
     uint32_t lock = nv_record_pre_write_operation();
 
@@ -177,12 +177,12 @@ int nv_record_set_tws_name(uint8_t* name, uint8_t length)
 {
     if (NULL == nvrecord_extension_p)
     {
-        TRACE(0,"nv_record: nvrecord_extension is null!");
+        NV_SECTION_TRACE(0,"nv_record: nvrecord_extension is null!");
         return -1;
     }
     if (TWS_NAME_MAX_LENGTH <= length)
     {
-        TRACE(2,"nv_record: tws name invalid length, current len:%d,max:%d", length, TWS_NAME_MAX_LENGTH);
+        NV_SECTION_TRACE(2,"nv_record: tws name invalid length, current len:%d,max:%d", length, TWS_NAME_MAX_LENGTH);
         return -1;
     }
 
@@ -193,7 +193,7 @@ int nv_record_set_tws_name(uint8_t* name, uint8_t length)
         memcpy(nvrecord_extension_p->system_info.ibrt_mode.tws_name, name, length);
         nv_record_update_runtime_userdata();
         nv_record_post_write_operation(lock);
-        TRACE(0,"nv_record: set tws name success");
+        NV_SECTION_TRACE(0,"nv_record: set tws name success");
     }
     return 0;
 }
@@ -201,12 +201,12 @@ int nv_record_set_tws_name(uint8_t* name, uint8_t length)
 int nv_record_get_tws_name(uint8_t* name, uint8_t* length)
 {
     if (NULL == nvrecord_extension_p) {
-        TRACE(0, "nv_record: nvrecord_extension is null!");
+        NV_SECTION_TRACE(0, "nv_record: nvrecord_extension is null!");
         return -1;
     }
     uint8_t len = nvrecord_extension_p->system_info.ibrt_mode.tws_name_len;
     if (len == 0) {
-        TRACE(0, "nv_record: tws name is invalid!");
+        NV_SECTION_TRACE(0, "nv_record: tws name is invalid!");
         return -1;
     }
 
@@ -227,7 +227,7 @@ void nv_record_clean_tws_name(void)
     nvrecord_extension_p->system_info.ibrt_mode.tws_name_len = 0;
     nv_record_update_runtime_userdata();
     nv_record_post_write_operation(lock);
-    TRACE(0,"nv_record: clesn tws name success");
+    NV_SECTION_TRACE(0,"nv_record: clesn tws name success");
 }
 
 bool nv_record_tws_name_is_valid(void)
@@ -236,14 +236,14 @@ bool nv_record_tws_name_is_valid(void)
 
     if (NULL == nvrecord_extension_p)
     {
-        TRACE(0,"nv_record: nvrecord_extension is null!");
+        NV_SECTION_TRACE(0,"nv_record: nvrecord_extension is null!");
         return status;
     }
     if (nvrecord_extension_p->system_info.ibrt_mode.tws_name_len > 0)
     {
         status = true;
     }
-    TRACE(1,"nv_record: tws name valid:%d", status);
+    NV_SECTION_TRACE(1,"nv_record: tws name valid:%d", status);
     return status;
 
 }
@@ -258,7 +258,7 @@ void nv_record_set_tws_enable(void)
     nvrecord_extension_p->system_info.ibrt_mode.tws_enable = true;
     nv_record_update_runtime_userdata();
     nv_record_post_write_operation(lock);
-    TRACE(0,"nv_record: set tws enble");
+    NV_SECTION_TRACE(0,"nv_record: set tws enble");
 }
 
 void nv_record_clean_tws_enable(void)
@@ -271,7 +271,7 @@ void nv_record_clean_tws_enable(void)
     nvrecord_extension_p->system_info.ibrt_mode.tws_enable = false;
     nv_record_update_runtime_userdata();
     nv_record_post_write_operation(lock);
-    TRACE(0,"nv_record: clean tws enble");
+    NV_SECTION_TRACE(0,"nv_record: clean tws enble");
 }
 
 bool nv_record_tws_is_enabled(void)
@@ -280,11 +280,11 @@ bool nv_record_tws_is_enabled(void)
 
     if (NULL == nvrecord_extension_p)
     {
-        TRACE(0,"nv_record: nvrecord_extension is null!");
+        NV_SECTION_TRACE(0,"nv_record: nvrecord_extension is null!");
         return status;
     }
     status  = nvrecord_extension_p->system_info.ibrt_mode.tws_enable;
-    TRACE(1,"nv_record: get tws enble:%d", status);
+    NV_SECTION_TRACE(1,"nv_record: get tws enble:%d", status);
     return status;
 }
 
@@ -310,7 +310,7 @@ void nv_record_update_factory_tx_single_tone_env(uint8_t channel)
         return;
     }
 
-    TRACE(1,"factory tx single tone %d \n", channel);
+    NV_SECTION_TRACE(1,"factory tx single tone %d \n", channel);
 
     uint32_t lock = nv_record_pre_write_operation();
 

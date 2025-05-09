@@ -60,7 +60,7 @@ int app_factorymode_audioloop(bool on, enum APP_SYSFREQ_FREQ_T freq)
     uint8_t *buff_loop = NULL;
     struct AF_STREAM_CONFIG_T stream_cfg;
     static bool isRun =  false;
-    APP_FACTORY_TRACE(3,"app_factorymode_audioloop work:%d op:%d freq:%d", isRun, on, freq);
+    FACTORY_TRACE(3,"app_factorymode_audioloop work:%d op:%d freq:%d", isRun, on, freq);
 
     if (isRun==on)
         return 0;
@@ -115,13 +115,13 @@ int app_factorymode_audioloop(bool on, enum APP_SYSFREQ_FREQ_T freq)
 
         af_stream_start(AUD_STREAM_ID_0, AUD_STREAM_PLAYBACK);
         af_stream_start(AUD_STREAM_ID_0, AUD_STREAM_CAPTURE);
-        APP_FACTORY_TRACE(0,"app_factorymode_audioloop on");
+        FACTORY_TRACE(0,"app_factorymode_audioloop on");
     } else {
         af_stream_stop(AUD_STREAM_ID_0, AUD_STREAM_CAPTURE);
         af_stream_stop(AUD_STREAM_ID_0, AUD_STREAM_PLAYBACK);
         af_stream_close(AUD_STREAM_ID_0, AUD_STREAM_CAPTURE);
         af_stream_close(AUD_STREAM_ID_0, AUD_STREAM_PLAYBACK);
-        APP_FACTORY_TRACE(0,"app_factorymode_audioloop off");
+        FACTORY_TRACE(0,"app_factorymode_audioloop off");
 
         app_sysfreq_req(APP_SYSFREQ_USER_APP_0, APP_SYSFREQ_32K);
     }
@@ -130,6 +130,7 @@ int app_factorymode_audioloop(bool on, enum APP_SYSFREQ_FREQ_T freq)
     return 0;
 }
 
+#ifdef SDK_WITH_USER_PROGRAM
 int set_audioloop(bool on, enum APP_SYSFREQ_FREQ_T freq,uint8_t loop)
 {
     uint8_t *buff_play = NULL;
@@ -137,12 +138,12 @@ int set_audioloop(bool on, enum APP_SYSFREQ_FREQ_T freq,uint8_t loop)
     uint8_t *buff_loop = NULL;
     struct AF_STREAM_CONFIG_T stream_cfg;
     static bool isRun =  false;
-    APP_FACTORY_TRACE(3,"%s work:%d op:%d freq:%d", __func__,isRun, on, freq);
+    FACTORY_TRACE(3,"%s work:%d op:%d freq:%d", __func__,isRun, on, freq);
     
     if (isRun==on)
         return 0;
 
-    if (on){
+    if (on) {
         if (freq < APP_SYSFREQ_52M) {
             freq = APP_SYSFREQ_52M;
         }
@@ -171,15 +172,12 @@ int set_audioloop(bool on, enum APP_SYSFREQ_FREQ_T freq,uint8_t loop)
         stream_cfg.device = AUD_STREAM_USE_EXT_CODEC;
 #endif
         stream_cfg.vol = TGT_VOLUME_LEVEL_15;
-        if(loop==1)
-        {
+        if (loop==1) {
             stream_cfg.io_path = AUD_INPUT_PATH_AUDIOLOOP_TALK;
-            TRACE(0,"AUD_INPUT_PATH_AUDIOLOOP_TALK");
-        }
-        else if(loop==2)
-        {
+            FACTORY_TRACE(0,"AUD_INPUT_PATH_AUDIOLOOP_TALK");
+        } else if (loop == 2) {
             stream_cfg.io_path = AUD_INPUT_PATH_AUDIOLOOP_FF;
-            TRACE(0,"AUD_INPUT_PATH_AUDIOLOOP_FF");
+            FACTORY_TRACE(0,"AUD_INPUT_PATH_AUDIOLOOP_FF");
         }
 
         stream_cfg.handler = app_factorymode_data_come;
@@ -195,13 +193,13 @@ int set_audioloop(bool on, enum APP_SYSFREQ_FREQ_T freq,uint8_t loop)
         af_stream_open(AUD_STREAM_ID_0, AUD_STREAM_PLAYBACK, &stream_cfg);
         af_stream_start(AUD_STREAM_ID_0, AUD_STREAM_PLAYBACK);
         af_stream_start(AUD_STREAM_ID_0, AUD_STREAM_CAPTURE);
-        APP_FACTORY_TRACE(0,"audioloop on");
+        FACTORY_TRACE(0,"audioloop on");
     } else {
         af_stream_stop(AUD_STREAM_ID_0, AUD_STREAM_CAPTURE);
         af_stream_stop(AUD_STREAM_ID_0, AUD_STREAM_PLAYBACK);
         af_stream_close(AUD_STREAM_ID_0, AUD_STREAM_CAPTURE);
         af_stream_close(AUD_STREAM_ID_0, AUD_STREAM_PLAYBACK);
-        APP_FACTORY_TRACE(0,"audioloop off");
+        FACTORY_TRACE(0,"audioloop off");
 
         app_sysfreq_req(APP_SYSFREQ_USER_APP_0, APP_SYSFREQ_32K);
     }
@@ -209,6 +207,8 @@ int set_audioloop(bool on, enum APP_SYSFREQ_FREQ_T freq,uint8_t loop)
     isRun=on;
     return 0;
 }
+
+#endif
 
 int app_factorymode_output_pcmpatten(audio_test_pcmpatten_t *pcmpatten, uint8_t *buf, uint32_t len)
 {

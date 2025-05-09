@@ -35,7 +35,7 @@ void app_hfp_ag_connect_test(void)
     app_bt_source_set_source_addr(rmt_addr.address);
 
     //memcpy(&rmt_addr->address[0],&source_test_bt_addr[0],6);
-    TRACE(0,"hfp ag connect addr:");
+    DEBUG_INFO(0,"hfp ag connect addr:");
     DUMP8("%x ",&rmt_addr.address[0],BT_ADDR_OUTPUT_PRINT_NUM);
 
     bt_source_reconnect_hfp_profile(&rmt_addr);
@@ -47,7 +47,7 @@ void app_hfp_ag_create_audio_link_test(void)
     app_bt_source_set_source_addr(rmt_addr.address);
 
     //memcpy(&rmt_addr->address[0],&source_test_bt_addr[0],6);
-    TRACE(0,"hfp ag connect audio link addr:");
+    DEBUG_INFO(0,"hfp ag connect audio link addr:");
     DUMP8("%x ",&rmt_addr.address[0],BT_ADDR_OUTPUT_PRINT_NUM);
 
     bt_source_create_audio_link(&rmt_addr);
@@ -59,7 +59,7 @@ void app_hfp_ag_disc_audio_link_test(void)
     app_bt_source_set_source_addr(rmt_addr.address);
 
     //memcpy(&rmt_addr->address[0],&source_test_bt_addr[0],6);
-    TRACE(0,"hfp ag disc audio link addr:");
+    DEBUG_INFO(0,"hfp ag disc audio link addr:");
     DUMP8("%x ",&rmt_addr.address[0],BT_ADDR_OUTPUT_PRINT_NUM);
 
     bt_source_disc_audio_link(&rmt_addr);
@@ -101,7 +101,7 @@ int app_hfp_ag_uart_cmd_handler(unsigned char *buf, unsigned int length)
     else
     {
         ret = -1;
-        TRACE(0,"hfp ag can not find handle function");
+        DEBUG_INFO(0,"hfp ag can not find handle function");
     }
     return ret;
 }
@@ -109,14 +109,14 @@ int app_hfp_ag_uart_cmd_handler(unsigned char *buf, unsigned int length)
 unsigned int app_hfp_ag_uart_cmd_callback(unsigned char *buf, unsigned int len)
 {
     // Check len
-    TRACE(2,"[%s] len = %d", __func__, len);
+    DEBUG_INFO(2,"[%s] len = %d", __func__, len);
     app_hfp_ag_uart_cmd_handler((unsigned char*)buf,strlen((char*)buf));
     return 0;
 }
 
 void app_hfp_ag_uart_cmd_init(void)
 {
-    TRACE(0,"hfp ag uart cmd init");
+    DEBUG_INFO(0,"hfp ag uart cmd init");
     app_trace_rx_register("hfp_ag", app_hfp_ag_uart_cmd_callback);
 }
 #endif
@@ -132,23 +132,22 @@ void app_hfp_ag_event_callback(uint8_t device_id, btif_hf_channel_t* chan, struc
     if (device_id == BT_DEVICE_INVALID_ID && ctx->event == BTIF_HF_EVENT_SERVICE_DISCONNECTED)
     {
         // hfp profile is closed due to acl created fail
-        TRACE(2,"%s ::HF_EVENT_SERVICE_DISCONNECTED acl created error=%x", __func__, ctx->disc_reason);
+        DEBUG_INFO(2,"%s ::HF_EVENT_SERVICE_DISCONNECTED acl created error=%x", __func__, ctx->disc_reason);
         return;
     }
 
     curr_device = app_bt_source_get_device(device_id);
 
-    ASSERT(device_id >= BT_SOURCE_DEVICE_ID_BASE &&
-           device_id < (BT_SOURCE_DEVICE_ID_BASE + BT_SOURCE_DEVICE_NUM) &&
+    ASSERT(device_id < BT_DEVICE_NUM &&
            curr_device->base_device->hf_channel == chan, "hfp gateway device channel must match");
 
     switch(ctx->event)
     {
     case BTIF_HF_EVENT_REMOTE_NOT_SUPPORT:
-        TRACE(2,"(d%x) %s ::HF_EVENT_REMOTE_NOT_SUPPORT", device_id, __func__);
+        DEBUG_INFO(2,"(d%x) %s ::HF_EVENT_REMOTE_NOT_SUPPORT", device_id, __func__);
         break;
     case BTIF_HF_EVENT_SERVICE_CONNECTED:
-        TRACE(3,"(d%x) %s ::HF_EVENT_SERVICE_CONNECTED reason=%x", device_id, __func__, ctx->disc_reason);
+        DEBUG_INFO(3,"(d%x) %s ::HF_EVENT_SERVICE_CONNECTED reason=%x", device_id, __func__, ctx->disc_reason);
 
         curr_device->base_device->hf_conn_flag = 1;
 
@@ -161,12 +160,12 @@ void app_hfp_ag_event_callback(uint8_t device_id, btif_hf_channel_t* chan, struc
 #endif
 
 #if defined(BT_HFP_AG_ROLE) && defined(HFP_AG_SCO_AUTO_CONN)
-        TRACE(1, "(d%x) hfp ag create audio link...", device_id);
+        DEBUG_INFO(1, "(d%x) hfp ag create audio link...", device_id);
         btif_ag_create_audio_link(app_bt_get_device(device_id)->hf_channel);
 #endif
         break;
     case BTIF_HF_EVENT_SERVICE_DISCONNECTED:
-        TRACE(3,"(d%x) %s ::HF_EVENT_SERVICE_DISCONNECTED reason=%x", device_id, __func__, ctx->disc_reason);
+        DEBUG_INFO(3,"(d%x) %s ::HF_EVENT_SERVICE_DISCONNECTED reason=%x", device_id, __func__, ctx->disc_reason);
 
         btif_hf_set_negotiated_codec(chan, BT_HFP_SCO_CODEC_CVSD);
 
@@ -183,7 +182,7 @@ void app_hfp_ag_event_callback(uint8_t device_id, btif_hf_channel_t* chan, struc
 
         codec_id = btif_hf_get_negotiated_codec(curr_device->base_device->hf_channel);
 
-        TRACE(3,"(d%x) %s ::HF_EVENT_AUDIO_CONNECTED codec %d", device_id, __func__, codec_id);
+        DEBUG_INFO(3,"(d%x) %s ::HF_EVENT_AUDIO_CONNECTED codec %d", device_id, __func__, codec_id);
 
         bt_adapter_set_hfp_sco_codec_type(device_id, codec_id);
 
@@ -192,7 +191,7 @@ void app_hfp_ag_event_callback(uint8_t device_id, btif_hf_channel_t* chan, struc
         app_bt_source_audio_event_handler(device_id, APP_BT_SOURCE_AUDIO_EVENT_AG_SCO_CONNECTED, NULL);
         break;
     case BTIF_HF_EVENT_AUDIO_DISCONNECTED:
-        TRACE(2,"(d%x) %s ::HF_EVENT_AUDIO_DISCONNECTED", device_id, __func__);
+        DEBUG_INFO(2,"(d%x) %s ::HF_EVENT_AUDIO_DISCONNECTED", device_id, __func__);
         curr_device->base_device->hf_audio_state = BT_HFP_AUDIO_DISCON;
 
         app_bt_source_audio_event_handler(device_id, APP_BT_SOURCE_AUDIO_EVENT_AG_SCO_DISCONNECTED, NULL);
@@ -205,7 +204,7 @@ void app_hfp_ag_event_callback(uint8_t device_id, btif_hf_channel_t* chan, struc
         hfp_speak_volume_handler(device_id, chan, ctx);
         break;
     default:
-        TRACE(3,"(d%x) %s unhandled event %d", device_id, __func__, ctx->event);
+        DEBUG_INFO(3,"(d%x) %s unhandled event %d", device_id, __func__, ctx->event);
         break;
     }
 
@@ -226,7 +225,7 @@ void app_hfp_ag_disc_audio_link(btif_hf_channel_t* hf_channel)
 
 void app_hfp_ag_toggle_audio_link(void)
 {
-    uint8_t device_id = BT_SOURCE_DEVICE_INVALID_ID;
+    uint8_t device_id = BT_DEVICE_INVALID_ID;
     struct BT_SOURCE_DEVICE_T *curr_device = NULL;
 
     if (app_bt_source_has_streaming_sco())
@@ -240,19 +239,19 @@ void app_hfp_ag_toggle_audio_link(void)
 
     curr_device = app_bt_source_get_device(device_id);
 
-    TRACE(3,"ag_toggle_audio_link d%x hf_conn_flag %d hf_audio_state %d", device_id,
+    DEBUG_INFO(3,"ag_toggle_audio_link d%x hf_conn_flag %d hf_audio_state %d", device_id,
             curr_device->base_device->hf_conn_flag, curr_device->base_device->hf_audio_state);
 
     if (curr_device->base_device->hf_conn_flag)
     {
         if (curr_device->base_device->hf_audio_state == BT_HFP_AUDIO_CON)
         {
-            TRACE(0, "hfp ag disconnect audio link");
+            DEBUG_INFO(0, "hfp ag disconnect audio link");
             app_hfp_ag_disc_audio_link(curr_device->base_device->hf_channel);
         }
         else
         {
-            TRACE(0, "hfp ag create audio link");
+            DEBUG_INFO(0, "hfp ag create audio link");
             app_hfp_ag_create_audio_link(curr_device->base_device->hf_channel);
         }
     }
@@ -264,7 +263,7 @@ int app_hfp_ag_battery_report(uint8_t level)
     bt_status_t status = BT_STS_FAILED;
     btif_hf_channel_t* chan;
 
-    for(int i = BT_SOURCE_DEVICE_ID_BASE; i < BT_SOURCE_DEVICE_ID_BASE + BT_SOURCE_DEVICE_NUM; i++)
+    for(int i = 0; i < BT_DEVICE_NUM; i++)
     {
         chan = app_bt_get_device(i)->hf_channel;
         if (btif_get_hf_chan_state(chan) == BT_HFP_CHAN_STATE_OPEN)
@@ -293,124 +292,124 @@ int app_hfp_ag_battery_report(uint8_t level)
 
 static int app_hfp_ag_answer_call(btif_hf_channel_t *chan)
 {
-    TRACE(1, "%s", __func__);
+    DEBUG_INFO(1, "%s", __func__);
     return 0;
 }
 
 static int app_hfp_ag_hungup_call(btif_hf_channel_t *chan)
 {
-    TRACE(1, "%s", __func__);
+    DEBUG_INFO(1, "%s", __func__);
     return 0;
 }
 
 static int app_hfp_ag_dialing_last_number(btif_hf_channel_t *chan)
 {
-    TRACE(1, "%s", __func__);
+    DEBUG_INFO(1, "%s", __func__);
     return 0;
 }
 
 static int app_hfp_ag_release_held_calls(btif_hf_channel_t *chan)
 {
-    TRACE(1, "%s", __func__);
+    DEBUG_INFO(1, "%s", __func__);
     return 0;
 }
 
 static int app_hfp_ag_release_active_and_accept_calls(btif_hf_channel_t *chan)
 {
-    TRACE(1, "%s", __func__);
+    DEBUG_INFO(1, "%s", __func__);
     return 0;
 }
 
 static int app_hfp_ag_hold_active_and_accept_calls(btif_hf_channel_t *chan)
 {
-    TRACE(1, "%s", __func__);
+    DEBUG_INFO(1, "%s", __func__);
     return 0;
 }
 
 static int app_hfp_ag_add_held_call_to_conversation(btif_hf_channel_t *chan)
 {
-    TRACE(1, "%s", __func__);
+    DEBUG_INFO(1, "%s", __func__);
     return 0;
 }
 
 static int app_hfp_ag_connect_remote_two_calls(btif_hf_channel_t *chan)
 {
-    TRACE(1, "%s", __func__);
+    DEBUG_INFO(1, "%s", __func__);
     return 0;
 }
 
 static int app_hfp_ag_disable_mobile_nrec(btif_hf_channel_t *chan)
 {
-    TRACE(1, "%s", __func__);
+    DEBUG_INFO(1, "%s", __func__);
     return 0;
 }
 
 static int app_hfp_ag_release_specified_active_call(btif_hf_channel_t *chan, int n)
 {
-    TRACE(1, "%s", __func__);
+    DEBUG_INFO(1, "%s", __func__);
     return 0;
 }
 
 static int app_hfp_ag_hold_all_calls_except_specified_one(btif_hf_channel_t *chan, int n)
 {
-    TRACE(1, "%s", __func__);
+    DEBUG_INFO(1, "%s", __func__);
     return 0;
 }
 
 static int app_hfp_ag_hf_battery_change(btif_hf_channel_t *chan, int n)
 {
     /* battery level 0 ~ 100 */
-    TRACE(1, "%s", __func__);
+    DEBUG_INFO(1, "%s", __func__);
     return 0;
 }
 
 static int app_hfp_ag_hf_spk_gain_change(btif_hf_channel_t *chan, int n)
 {
     /* speaker gain 0 ~ 15 */
-    TRACE(1, "%s", __func__);
+    DEBUG_INFO(1, "%s", __func__);
     return 0;
 }
 
 static int app_hfp_ag_hf_mic_gain_change(btif_hf_channel_t *chan, int n)
 {
     /* mic gain 0 ~ 15 */
-    TRACE(1, "%s", __func__);
+    DEBUG_INFO(1, "%s", __func__);
     return 0;
 }
 
 static int app_hfp_ag_transmit_dtmf_code(btif_hf_channel_t *chan, int n)
 {
-    TRACE(1, "%s", __func__);
+    DEBUG_INFO(1, "%s", __func__);
     return 0;
 }
 
 static int app_hfp_ag_memory_dialing_call(btif_hf_channel_t *chan, int n)
 {
-    TRACE(1, "%s", __func__);
+    DEBUG_INFO(1, "%s", __func__);
     return 0;
 }
 
 static int app_hfp_ag_dialing_call(btif_hf_channel_t *chan, const char* s)
 {
-    TRACE(1, "%s", __func__);
+    DEBUG_INFO(1, "%s", __func__);
     return 0;
 }
 
 static int app_hfp_ag_handle_at_command(btif_hf_channel_t *chan, const char* s)
 {
-    TRACE(1, "%s", __func__);
+    DEBUG_INFO(1, "%s", __func__);
     return 0;
 }
 
 static const char *app_hfp_ag_query_current_operator(btif_hf_channel_t *chan)
 {
-    TRACE(1, "%s", __func__);
+    DEBUG_INFO(1, "%s", __func__);
     return 0;
 }
 
 static int app_hfp_ag_iterate_current_call(btif_hf_channel_t *chan, struct btif_ag_call_info* out)
 {
-    TRACE(1, "%s", __func__);
+    DEBUG_INFO(1, "%s", __func__);
     return 0;
 }
 
@@ -439,19 +438,15 @@ static struct btif_ag_module_handler app_hfp_ag_module_handler = {
 
 void app_hfp_ag_init(void)
 {
-    struct BT_SOURCE_DEVICE_T* curr_device = NULL;
-    int i = 0;
-
     if (bt_source_manager.config.ag_enable)
     {
         btif_hfp_initialize();
+        app_hfp_common_init();
 
-        for (i = BT_SOURCE_DEVICE_ID_1; i < BT_SOURCE_DEVICE_ID_N; i += 1)
+        for (int i = 0; i < BT_DEVICE_NUM; i += 1)
         {
-            curr_device = app_bt_source_get_device(i);
-            curr_device->base_device->hf_channel = btif_ag_alloc_channel();
-            ASSERT(curr_device->base_device->hf_channel, "app_hfp_ag_init cannot alloc hf channel");
-            btif_hf_init_channel(curr_device->base_device->hf_channel);
+            struct BT_SOURCE_DEVICE_T *curr_device = app_bt_source_get_device(i);
+            curr_device->base_device->hf_channel = btif_hfp_get_channel(i);
             btif_ag_register_module_handler(curr_device->base_device->hf_channel, &app_hfp_ag_module_handler);
         }
 

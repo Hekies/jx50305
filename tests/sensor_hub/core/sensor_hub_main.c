@@ -364,13 +364,13 @@ int MAIN_ENTRY(void)
     norflash_api_init();
 #endif
     ret = app_init();
-    TRACE(0,"app_init done:%d",ret);
+    SENSOR_HUB_TRACE(0,"app_init done:%d",ret);
 #endif
 
 #ifdef __NuttX__
     struct mallinfo minfo;
     minfo = kumm_mallinfo();
-    TRACE(4, "nuttx heap total:%d, used:%d, free:%d-%d", minfo.arena, minfo.uordblks, minfo.fordblks, minfo.mxordblk);
+    SENSOR_HUB_TRACE(4, "nuttx heap total:%d, used:%d, free:%d-%d", minfo.arena, minfo.uordblks, minfo.fordblks, minfo.mxordblk);
 #endif
 
     while (1) {

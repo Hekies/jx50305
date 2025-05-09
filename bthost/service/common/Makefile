@@ -3,6 +3,7 @@ cur_dir := $(dir $(lastword $(MAKEFILE_LIST)))
 
 obj_s := $(patsubst $(cur_dir)%,%,$(wildcard $(cur_dir)*.S))
 obj_c := $(patsubst $(cur_dir)%,%,$(wildcard $(cur_dir)*.c))
+obj_c += $(patsubst $(cur_dir)%,%,$(wildcard $(cur_dir)/custom_cfg/*.c))
 obj_cpp := $(patsubst $(cur_dir)%,%,$(wildcard $(cur_dir)*.cpp))
 
 obj-y := $(obj_c:.c=.o) $(obj_s:.S=.o) $(obj_cpp:.cpp=.o)
@@ -71,7 +72,7 @@ ccflags-y += \
 	-Iutils \
 	-Iutils/cqueue \
 	-Iutils/heap \
-	-Iutils/crc16 \
+	-Iutils/crc \
 	-Iservices/audioflinger \
 	-Iutils/lockcqueue \
 	-Iutils/intersyshci \
@@ -110,10 +111,6 @@ ccflags-y += \
 	-Iservices/bt_watch_service/inc \
 	-Iapps/earbuds/conn \
 	-Iservices/ble_stack/profiles/gfps/api
-
-ifeq ($(SDK_WITH_USER_PROGRAM),1)
-ccflags-y += -Iapps/user/ux/ux_app
-endif
 
 ifeq ($(GATT_OVER_BR_EDR),1)
 ccflags-y += -Iservices/ble_stack/hl/src/l2c/l2cm

@@ -15,7 +15,7 @@ APP_THIRDPARTY_HANDLE_TAB_T app_thirdparty_handle_table[AI_SPEC_COUNT];
 
 void app_thirdparty_callback_init(THIRDPARTY_CALLBACK_TYPE type, APP_THIRDPARTY_CUSTOM_CB_T cb, uint8_t ai)
 {
-    LOG_I("%s type:%d, ai:%d", __func__, type, ai);
+    USERAPI_TRACE(0,"%s type:%d, ai:%d", __func__, type, ai);
     ASSERT((ai < AI_SPEC_COUNT) && (ai >= AI_SPEC_INIT), "%s invalid AI(%d)", __func__, ai);
 
     switch (type)
@@ -31,7 +31,7 @@ void app_thirdparty_callback_init(THIRDPARTY_CALLBACK_TYPE type, APP_THIRDPARTY_
 uint32_t app_thirdparty_callback_handle(uint8_t ai, THIRDPARTY_CALLBACK_TYPE type, void* param1, uint32_t param2)
 {
     uint32_t ret = 0xFFFFFFFF;
-    //TRACE(2, "%s type %d", __func__, type);
+    //USERAPI_TRACE(2, "%s type %d", __func__, type);
     ASSERT((ai < AI_SPEC_COUNT) && (ai >= AI_SPEC_INIT), "%s invalid AI(%d)", __func__, ai);
 
     switch (type)
@@ -51,7 +51,7 @@ uint32_t app_thirdparty_callback_handle(uint8_t ai, THIRDPARTY_CALLBACK_TYPE typ
 
 int app_thirdparty_specific_lib_event_handle(THIRDPARTY_FUNC_ID funcId, THIRDPARTY_EVENT_TYPE event_type, uint8_t ai)
 {
-    LOG_D("%s funcId:%d event_type:0x%x ai:%d", __func__, funcId, event_type, ai);
+    USERAPI_TRACE(0,"%s funcId:%d event_type:0x%x ai:%d", __func__, funcId, event_type, ai);
     ASSERT((ai < AI_SPEC_COUNT) && (ai >= AI_SPEC_INIT), "%s invalid AI(%d)", __func__, ai);
     const APP_THIRDPARTY_HANDLE *dest_handle;
 
@@ -64,7 +64,7 @@ int app_thirdparty_specific_lib_event_handle(THIRDPARTY_FUNC_ID funcId, THIRDPAR
             dest_handle = &app_thirdparty_handle_table[ai].thirdparty_handler_tab[index];
             if (dest_handle->thirdparty_sign.event == event_type)
             {
-                LOG_V("find index=%d",index);
+                USERAPI_TRACE(0,"find index=%d",index);
                 if (dest_handle->function)
                 {
                     return dest_handle->function(dest_handle->status, dest_handle->param);
@@ -74,7 +74,7 @@ int app_thirdparty_specific_lib_event_handle(THIRDPARTY_FUNC_ID funcId, THIRDPAR
     }
     else
     {
-        TRACE(1, "func ID not match:%d|%d", app_thirdparty_handle_table[ai].thirdparty_func_id, funcId);
+        USERAPI_TRACE(1, "func ID not match:%d|%d", app_thirdparty_handle_table[ai].thirdparty_func_id, funcId);
     }
 
     return 0;
@@ -89,7 +89,7 @@ void app_thirdparty_init(void)
     app_thirdparty_handle_table[AI_SPEC_AMA].thirdparty_handler_cnt = THIRDPARTY_GET_HANDLER_TAB_SIZE(ALEXA_WWE_LIB_NAME);
     app_thirdparty_handle_table[AI_SPEC_AMA].thirdparty_func_id = app_thirdparty_handle_table[AI_SPEC_AMA].thirdparty_handler_tab[0].thirdparty_sign.func_id;
     app_thirdparty_handle_table[AI_SPEC_AMA].thirdparty_lib_id  = app_thirdparty_handle_table[AI_SPEC_AMA].thirdparty_handler_tab[0].thirdparty_sign.lib_id;
-    LOG_I("%s ai:%d, cnt:%d id:%d", __func__, AI_SPEC_AMA,
+    USERAPI_TRACE(0,"%s ai:%d, cnt:%d id:%d", __func__, AI_SPEC_AMA,
           app_thirdparty_handle_table[AI_SPEC_AMA].thirdparty_handler_cnt,
           app_thirdparty_handle_table[AI_SPEC_AMA].thirdparty_lib_id);
 #endif
@@ -98,10 +98,18 @@ void app_thirdparty_init(void)
     app_thirdparty_handle_table[AI_SPEC_BIXBY].thirdparty_handler_cnt = THIRDPARTY_GET_HANDLER_TAB_SIZE(BIXBY_NAME);
     app_thirdparty_handle_table[AI_SPEC_BIXBY].thirdparty_func_id = app_thirdparty_handle_table[AI_SPEC_BIXBY].thirdparty_handler_tab[0].thirdparty_sign.func_id;
     app_thirdparty_handle_table[AI_SPEC_BIXBY].thirdparty_lib_id  = app_thirdparty_handle_table[AI_SPEC_BIXBY].thirdparty_handler_tab[0].thirdparty_sign.lib_id;
-    LOG_I("%s ai:%d, cnt:%d id:%d", __func__, AI_SPEC_BIXBY,
+    USERAPI_TRACE(0,"%s ai:%d, cnt:%d id:%d", __func__, AI_SPEC_BIXBY,
           app_thirdparty_handle_table[AI_SPEC_BIXBY].thirdparty_handler_cnt,
           app_thirdparty_handle_table[AI_SPEC_BIXBY].thirdparty_lib_id);
 #endif
+
+#ifdef __SMART_VOICE_KWS_AQE__
+    app_thirdparty_handle_table[AI_SPEC_BES].thirdparty_handler_tab = THIRDPARTY_GET_HANDLER_TAB(BES_AQE_NAME);
+    app_thirdparty_handle_table[AI_SPEC_BES].thirdparty_handler_cnt = THIRDPARTY_GET_HANDLER_TAB_SIZE(BES_AQE_NAME);
+    app_thirdparty_handle_table[AI_SPEC_BES].thirdparty_func_id = app_thirdparty_handle_table[AI_SPEC_BES].thirdparty_handler_tab[0].thirdparty_sign.func_id;
+    app_thirdparty_handle_table[AI_SPEC_BES].thirdparty_lib_id  = app_thirdparty_handle_table[AI_SPEC_BES].thirdparty_handler_tab[0].thirdparty_sign.lib_id;
+#endif
+
 #if 0
 #if defined(AQE_KWS_ALEXA)
     app_thirdparty_handle_table[AI_SPEC_INIT].thirdparty_handler_tab = THIRDPARTY_GET_HANDLER_TAB(KWS_ALEXA_LIB_NAME);
@@ -127,7 +135,7 @@ void app_thirdparty_init(void)
     app_thirdparty_handle_table[AI_SPEC_INIT].thirdparty_func_id = app_thirdparty_handle_table[AI_SPEC_INIT].thirdparty_handler_tab[0].thirdparty_sign.func_id;
     app_thirdparty_handle_table[AI_SPEC_INIT].thirdparty_lib_id  = app_thirdparty_handle_table[AI_SPEC_INIT].thirdparty_handler_tab[0].thirdparty_sign.lib_id;
 
-    LOG_I("%s ai:%d, cnt:%d id:%d", __func__, AI_SPEC_INIT,
+    USERAPI_TRACE(0,"%s ai:%d, cnt:%d id:%d", __func__, AI_SPEC_INIT,
           app_thirdparty_handle_table[AI_SPEC_INIT].thirdparty_handler_cnt,
           app_thirdparty_handle_table[AI_SPEC_INIT].thirdparty_lib_id);
 #endif

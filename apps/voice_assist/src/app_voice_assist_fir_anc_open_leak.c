@@ -28,13 +28,13 @@
  }
 int32_t app_voice_assist_fir_anc_open_leak_open(void)
 {
-    TRACE(0, "[%s] fir anc open leak start stream", __func__);
+    VOICE_ASSIST_TRACE(0, "[%s] fir anc open leak start stream", __func__);
     app_anc_assist_open(ANC_ASSIST_USER_FIR_ANC_OPEN_LEAK);
     return 0;
 }
 int32_t app_voice_assist_fir_anc_open_leak_close(void)
 {
-    TRACE(0, "[%s] fir anc open leak close stream", __func__);
+    VOICE_ASSIST_TRACE(0, "[%s] fir anc open leak close stream", __func__);
     app_anc_assist_close(ANC_ASSIST_USER_FIR_ANC_OPEN_LEAK);
     return 0;
 }
@@ -42,11 +42,11 @@ static int32_t _voice_assist_fir_anc_open_leak_callback(void * buf, uint32_t len
 {
     uint32_t *res = (uint32_t *)buf;
     uint32_t wear_leak_status = *res;
-    TRACE(0, "[%s] wear_leak_status = %d", __func__, wear_leak_status);
+    VOICE_ASSIST_TRACE(0, "[%s] wear_leak_status = %d", __func__, wear_leak_status);
     if (wear_leak_status == 1) {
         // app_voice_assist_fir_lms_open();
     } else {
-        TRACE(1, "1111111111111111111111111111");
+        VOICE_ASSIST_TRACE(1, "1111111111111111111111111111");
     }
     return 0;
 }

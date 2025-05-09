@@ -43,7 +43,7 @@ void bluetooth_nv_mgr_register_callback(bluetooth_nv_mgr_del_cb_t *cb)
 {
     if (!cb)
     {
-        TRACE(1, "Warning:input null pointer");
+        DEBUG_INFO(1, "Warning:input null pointer");
         return;
     }
     if (bluetooth_nv_mgr_hooks.size < NV_MGR_HOOK_LIST_SIZE)
@@ -75,7 +75,7 @@ int bluetooth_nv_mgr_ble_record_add(le_nv_rec_add_evt input_event, const bluetoo
         return BT_STS_INVALID_PARM;
     }
 
-    TRACE(1, "NV-LE-ADD input event:%d, ca:%p", input_event, __builtin_return_address(0));
+    DEBUG_INFO(1, "NV-LE-ADD input event:%d, ca:%p", input_event, __builtin_return_address(0));
 
     return nv_record_blerec_add(p_record);;
 }
@@ -87,7 +87,7 @@ int bluetooth_nv_mgr_ble_record_del(le_nv_rec_del_evt input_event, const uint8_t
         return BT_STS_INVALID_PARM;
     }
 
-    TRACE(1, "NV-LE-DEL input event:%d, ca:%p", input_event, __builtin_return_address(0));
+    DEBUG_INFO(1, "NV-LE-DEL input event:%d, ca:%p", input_event, __builtin_return_address(0));
 
     nv_record_ble_delete_entry(p_addr);
     bluetooth_nv_mgr_ble_record_del_hook(p_addr);
@@ -101,7 +101,7 @@ int bluetooth_nv_mgr_bt_record_add(bt_nv_rec_add_evt input_event, const bluetoot
         return BT_STS_INVALID_PARM;
     }
 
-    TRACE(1, "NV-BT-ADD input event:%d, ca:%p", input_event, __builtin_return_address(0));
+    DEBUG_INFO(1, "NV-BT-ADD input event:%d, ca:%p", input_event, __builtin_return_address(0));
     
     switch (input_event)
     {
@@ -122,7 +122,7 @@ int bluetooth_nv_mgr_bt_record_del(bt_nv_rec_del_evt input_event, const uint8_t 
         return BT_STS_INVALID_PARM;
     }
 
-    TRACE(1, "NV-BT-DEL input event:%d, ca:%p", input_event, __builtin_return_address(0));
+    DEBUG_INFO(1, "NV-BT-DEL input event:%d, ca:%p", input_event, __builtin_return_address(0));
 
     nv_record_ddbrec_delete((bt_bdaddr_t *)p_addr);
 

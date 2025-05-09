@@ -153,6 +153,18 @@ typedef uint8_t btif_rem_dev_state_t;
 #define BTIF_BDS_OUT_CON2      0x06 /* In SCO, used when connection request has
                                        been sent */
 
+typedef uint8_t btif_sco_conn_state_t;
+
+// Macro that defines the SCO connection state
+#define BTIF_SCO_STATE_CLOSED          0x00  // disconnected
+#define BTIF_SCO_STATE_WAIT_ACL        0x01  // the SCO connection is waiting for the ACL connection to be connected first
+#define BTIF_SCO_STATE_CONNECTING      0x02  // outgoing connecting
+#define BTIF_SCO_STATE_INCOMING_REQ    0x03  // incoming request
+#define BTIF_SCO_STATE_INCOMING_ACCEPT 0x04  // incoming accept
+#define BTIF_SCO_STATE_INCOMING_REJECT 0x05  // incoming reject
+#define BTIF_SCO_STATE_OPENED          0x06  // connected
+#define BTIF_SCO_STATE_INVALID         0xFF  // invalid state
+
 typedef uint8_t btif_eir_data_type_t;
 
 #define BTIF_EIR_FLAGS                0x01
@@ -209,8 +221,6 @@ bt_status_t btif_me_set_connect_no_filter(uint32_t auto_accept_flag);
 bt_status_t btif_me_set_connect_cod_filter(uint32_t class_of_device_value, uint32_t class_of_device_mask_value, uint32_t auto_accept_flag);
 
 bt_status_t btif_me_set_connect_address_filter(uint32_t bdaddr_high_4_byte, uint32_t bdaddr_low_2_byte, uint32_t auto_accept_flag);
-
-#define BTIF_BTM_INVALID_HANDLE             (0xFFFF)
 
 typedef struct {
     list_entry_t node;
@@ -642,27 +652,25 @@ enum btif_le_phy_rate
     LE_RATE_MAX     = 4,
 };   //must be synced with @enum phy_rate
 
+typedef struct {
+    bool (*find_record_device)(const bt_bdaddr_t *bd_addr, btif_device_record_t *rec_dev);
+    bool (*link_key_notify)(const bt_bdaddr_t *bd_addr, btif_device_record_t *rec_dev);
+    bool (*encrypt_changed)(const bt_bdaddr_t *bd_addr);
+} me_nv_operator;
+
 typedef void (*ibrt_disconnect_callback)(const btif_event_t *event);
 
-bt_status_t btif_me_get_tws_slave_mobile_rssi(uint16_t ConnHandle);
+uint16_t btif_me_get_acl_conn_handle(const bt_bdaddr_t *addr);
 void btif_me_set_sniffer_env(uint8_t sniffer_acitve, uint8_t sniffer_role,
                              uint8_t * monitored_addr, uint8_t * sniffer_addr);
 BOOL btif_me_get_remote_device_initiator(btif_remote_device_t * rdev);
-uint16_t btif_me_get_remote_device_hci_handle(btif_remote_device_t * rdev);
 btif_remote_device_t* btif_me_get_remote_device_by_handle(uint16_t hci_handle);
-uint16_t btif_me_get_conhandle_by_remote_address(bt_bdaddr_t *addr);
 btif_remote_device_t* btif_me_get_remote_device_by_addr(const bt_bdaddr_t *remote);
-uint16_t btif_me_get_hci_handle_by_remote_dev(btif_remote_device_t *p_remote_dev);
 btif_remote_device_t* btif_me_get_remote_device_by_bdaddr(bt_bdaddr_t *bdaddr);
-uint8_t btif_me_get_remote_device_op_optype(btif_remote_device_t * rdev);
 btif_connection_role_t btif_me_get_remote_device_role(btif_remote_device_t * rdev);
 void btif_me_set_remote_device_role(uint16_t conn_handle, uint8_t role);
 BOOL *btif_me_get_remote_device_new_link_key(btif_remote_device_t * rdev);
-void *btif_me_get_remote_device_parms(btif_remote_device_t * rdev);
-bt_status_t btif_me_exchange_bt_addr(uint16_t connHandle);
 bool btif_me_role_switch_pending(uint16_t handle);
-bool btif_me_is_tws_role_switch_pending();
-bool btif_me_is_exechange_bt_addr_pending();
 bool is_btif_me_current_role_bcr_master(btif_remote_device_t * device);
 bt_status_t btif_me_inquiry(uint32_t lap, uint8_t len, uint8_t maxResp);
 bt_status_t btif_me_ble_add_dev_to_whitelist(uint8_t addr_type, bt_bdaddr_t * addr);
@@ -704,22 +712,19 @@ btif_remote_device_t *btif_me_get_callback_event_disconnect_rem_dev(const btif_e
 btif_remote_device_t *btif_me_get_callback_event_role_change_rem_dev(const btif_event_t *event);
 uint8_t btif_me_get_callback_event_disconnect_rem_dev_disc_reason_saved(const btif_event_t *
         event);
-uint8_t btif_me_get_callback_event_disconnect_rem_dev_disc_reason(const btif_event_t *
-        event);
-uint8_t btif_me_reset_this_device_to_source(uint8_t device_id);
+
+bool btif_is_source(uint8_t device_id);
+void btif_me_reset_this_device_to_source(btif_remote_device_t *item);
 
 uint8_t btif_me_get_pendCons(void);
 
 uint8_t btif_me_get_source_activeCons(void);
-
-void btif_me_set_pendCons(uint8_t pendCons);
 
 void btif_me_reset_l2cap_sigid(const bt_bdaddr_t *addr);
 
 uint8_t btif_me_get_callback_event_max_slot(const btif_event_t *event);
 uint16_t btif_me_get_callback_event_packet_type(const btif_event_t * event);
 
-btif_remote_device_t *btif_me_get_callback_event_sco_connect_rem_dev(const btif_event_t *event);
 uint8_t btif_me_get_callback_event_role_change_new_role(const btif_event_t * event);
 bt_bdaddr_t *btif_me_get_callback_event_inq_result_bd_addr(const btif_event_t * event);
 bt_bdaddr_t *btif_me_get_callback_event_name_rsp_bd_addr(const btif_event_t * event);
@@ -738,14 +743,11 @@ uint16_t btif_me_get_callback_event_mode_change_interval(const btif_event_t * ev
 uint16_t btif_me_get_callback_event_remote_dev_name(const btif_event_t * event, const uint8_t** ppName);
 uint32_t btif_me_get_callback_event_passkey_notify_passkey(const btif_event_t *event);
 
-bt_status_t btif_me_get_remote_device_name(const bt_bdaddr_t * bdAddr, btif_global_handle handler);
+bt_status_t btif_me_get_remote_device_name(const bt_bdaddr_t * bdAddr);
 
 uint8_t btif_me_get_ext_inq_data(uint8_t * eir, btif_eir_data_type_t type,
                                  uint8_t * outBuffer, uint8_t Length);
 bt_status_t btif_me_cancel_inquiry(void);
-bt_status_t btif_sec_delete_device_record(const bt_bdaddr_t * bdAddr);
-bt_status_t btif_me_cancel_create_link(btif_handler * handler,
-                                       btif_remote_device_t * rdev);
 void btif_me_set_handler(void *handler, btif_callback cb);
 bool btif_me_current_bt_role_is_master(btif_remote_device_t *rem_dev_ptr);
 bool btif_me_current_bt_role_is_slave(btif_remote_device_t *rem_dev_ptr);
@@ -753,7 +755,6 @@ bool btif_me_is_conn_preferred_as_slave(btif_remote_device_t *rem_dev_ptr);
 bool btif_me_is_conn_preferred_as_master(btif_remote_device_t *rem_dev_ptr);
 bt_status_t btif_me_disconnect_link(btif_handler * handler,
                                     btif_remote_device_t * rdev);
-bt_status_t btif_me_fault_free_link(uint16 conn_handle);
 bt_status_t btif_me_set_link_policy(btif_remote_device_t *rdev, btif_link_policy_t policy);
 bt_status_t btif_me_set_link_lowlayer_monitor(btif_remote_device_t * rdev, uint8_t control_flag,uint8_t report_format,
         uint32_t data_format,uint8_t report_unit);
@@ -765,7 +766,6 @@ void btif_me_fake_tws_connect(uint8_t status, bt_bdaddr_t * bdAddr);
 void btif_me_reset_bt_controller(void);
 void btif_me_fake_mobile_connect(uint8_t status, uint16_t hci_handle, bt_bdaddr_t *bdAddr);
 
-bt_status_t btif_me_set_lbrt_enable(uint16_t connHandle, uint8_t enable);
 bt_status_t btif_me_set_accessible_mode(btif_accessible_mode_t mode,
                                         const btif_access_mode_info_t * info);
 bt_status_t btif_me_write_page_timeout(uint16_t timeout);
@@ -776,11 +776,9 @@ void *btif_me_register_accept_handler(void *handler);
 bt_status_t btif_me_set_event_mask(void *handler, btif_event_mask_t mask);
 void *btif_me_get_bt_handler(void);
 bt_status_t btif_me_set_bt_address(const uint8_t * btAddr);
-bt_status_t btif_me_set_local_device_name(const U8 *name, U8 length);
 bt_status_t btif_me_set_ble_bd_address(const uint8_t * btAddr);
 bt_status_t btif_me_set_ble_tx_pwr(uint16_t connhdl, int8_t tx_pwr);
 bt_status_t btif_me_write_automatic_flush_timeout(uint16 connhandle, uint16 flush_timeout);
-bt_status_t btif_sec_add_device_record(btif_device_record_t * record);
 bt_status_t btif_enum_device_record(U16 dev_id, btif_device_record_t *record);
 bt_bdaddr_t *btif_me_get_remote_device_bdaddr(const btif_remote_device_t * rdev);
 btif_rem_dev_state_t btif_me_get_remote_device_state(btif_remote_device_t * rdev);
@@ -817,21 +815,15 @@ bt_status_t btif_me_send_data_to_peer_dev(uint16_t connHandle, uint8_t dataLen, 
 void btif_me_init_handler(btif_handler * handler);
 bt_status_t btif_me_dbg_sniffer_interface(uint16_t connHandle, uint8_t subCode);
 uint8_t *btif_me_get_remote_device_version(btif_remote_device_t * rdev);
-void *btif_me_get_cmgr_handler();
-bt_status_t btif_bind_cmgr_handler(void *cmgr_handler, bt_bdaddr_t * bdAddr,btif_cmgr_callback Callback);
+bt_status_t btif_create_acl_to_slave_with_page_timeout(const bt_bdaddr_t * bdAddr, uint16_t page_timeout);
 bt_status_t btif_create_acl_to_slave(const bt_bdaddr_t * bdAddr);
-bt_status_t btif_register_cmgr_handle(void *cmgr_handler,btif_cmgr_callback Callback);
 void btif_me_unregister_globa_handler(btif_handler * handler);
 void btif_me_set_inquiry_mode(uint8_t mode);
 void btif_me_inquiry_result_setup(uint8_t *inquiry_buff, bool rssi,
                                   bool extended_mode);
 btif_remote_device_t *btif_me_enumerate_remote_devices(uint32_t devid);
 
-bool btif_me_get_remote_dip_queried(btif_remote_device_t *rdev);
-void btif_me_set_remote_dip_queried(const bt_bdaddr_t *remote, bool queried);
-bool btif_me_is_remote_dip_query_on_going(btif_remote_device_t *rdev);
 bool btif_me_is_connection_simple_pairing_completed(const bt_bdaddr_t *remote);
-void btif_me_set_remote_dip_query_state(const bt_bdaddr_t *remote, bool isInQuery);
 
 uint8_t btif_me_get_remote_sevice_encrypt_state(btif_remote_device_t* rdev);
 
@@ -847,6 +839,7 @@ bool btif_me_wait_acl_complete(void* remote, void (*cb)(uint8_t device_id, void*
 uint8_t btif_me_get_device_id_from_addr(const bt_bdaddr_t *addr);
 uint8_t btif_me_get_device_id_from_rdev(btif_remote_device_t *rdev);
 bool btif_me_stop_pending_page_activity(const bt_bdaddr_t* addr);
+void btif_me_coex_register_page_event_handle(void (*func)(uint8_t is_page));
 
 void  btif_me_event_report(me_event_t *event);
 
@@ -857,6 +850,7 @@ void btif_me_set_accepting_source_link(bool set_source_link);
 bool btif_me_is_accepting_source_link(const bt_bdaddr_t *remote);
 
 void btif_me_register_is_creating_source_link(bool (*cb)(const void *remote));
+void btif_me_mark_as_source_link(btif_remote_device_t *conn);
 
 void btif_me_init_peer_headset_addr(uint8_t *p_remote_addr);
 bt_bdaddr_t * btif_me_get_peer_headset_addr(void);
@@ -931,7 +925,6 @@ bt_status_t btif_me_stop_ibrt(uint16_t mobile_conhdl,uint8_t reason);
 bt_status_t btif_me_suspend_ibrt(void);
 bt_status_t btif_me_ibrt_mode_init(bool enable);
 bt_status_t btif_me_ibrt_role_switch(uint16_t mobile_conhdl);
-void btif_me_set_devctx_state(uint8_t acl_array_idx, uint16_t state);
 void btif_me_set_devctx_link(uint8_t acl_array_idx, btif_remote_device_t * rm_dev);
 bt_bdaddr_t*  btif_me_get_devctx_btaddr(uint8_t acl_array_idx);
 btif_remote_device_t* btif_me_get_remote_device(uint8_t acl_array_idx);
@@ -940,22 +933,13 @@ btif_remote_device_t*  btif_me_get_devctx_remote_device(uint8_t acl_array_idx);
 
 uint32_t btif_me_save_record_ctx(uint8_t *ctx_buffer, uint8_t *addr);
 uint32_t btif_me_set_record_ctx(uint8_t *ctx_buffer,  uint8_t *addr);
-uint32_t btif_me_save_me_ctx(uint8_t *ctx_buffer, uint16_t dev_id);
-uint32_t btif_me_set_me_ctx(uint8_t *ctx_buffer, uint16_t dev_id);
-uint8_t btif_me_get_mobile_avdev_index(uint16_t mobile_handle);
-uint8_t btif_me_get_free_avdev_index(void);
-uint32_t btif_me_save_avdev_ctx(uint8_t*  ctx_buffer, uint16_t dev_id);
-uint32_t btif_me_set_avdev_ctx(uint8_t *ctx_buffer, uint16_t dev_id, uint8_t rm_devtbl_idx);
-void btif_me_conn_auto_accept_enable(uint8_t *condition);
 
 bt_status_t btif_me_resume_ibrt(uint8_t enable);
 void btif_me_ibrt_simu_hci_event_disallow(uint8_t opcode1, uint8_t opcode2);
-void btif_me_register_get_ibrt_handle_callback(uint16_t (*cb)(void* remote));
 void btif_me_set_ecc_ibrt_data_test(uint8_t  ecc_data_test_en, uint8_t ecc_data_len, uint16_t ecc_count, uint32_t data_pattern);
 bt_status_t btif_me_ibrt_conn_connected(bt_bdaddr_t *bt_addr, uint16_t conhdl);
 bt_status_t btif_me_ibrt_conn_disconnected(bt_bdaddr_t *bt_addr, uint16_t conhdl, uint8_t status, uint8_t reason);
 void btif_me_send_prefer_rate(uint16_t connhdl, uint8_t rate);
-uint16_t btif_me_get_ibrt_hci_handle(bt_bdaddr_t *bd_addr);
 void btif_me_configure_keeping_both_scan(bool isToKeepBothScan);
 uint8_t btif_me_get_mobile_link_num(void);
 btif_remote_device_t *btif_me_conn_acl_search_by_handle(uint16 conn_handle);
@@ -968,12 +952,13 @@ uint8_t btif_me_get_callback_event_encrypt_mode(const btif_event_t * event);
 btif_dev_linkkey *btif_me_get_callback_link_key(const btif_event_t *event);
 bt_status_t btif_me_auth_req(uint16_t conn_handle);
 void btif_me_write_scan_activity_specific(uint16_t opcode, uint16_t scan_interval, uint16_t scan_window);
-uint16_t btif_me_get_connhandle_by_addr(const bt_bdaddr_t *addr);
 bt_status_t btif_me_bt_dbg_set_iso_quality_rep_thr(uint16_t conn_handle, uint16_t qlty_rep_evt_cnt_thr,
     uint16_t tx_unack_pkts_thr, uint16_t tx_flush_pkts_thr, uint16_t tx_last_subevent_pkts_thr, uint16_t retrans_pkts_thr,
     uint16_t crc_err_pkts_thr, uint16_t rx_unreceived_pkts_thr, uint16_t duplicate_pkts_thr);
 bt_status_t btif_me_bt_dbg_le_tx_power_request(uint16_t conn_handle, uint8_t enable, int8_t delta, enum btif_le_phy_rate rx_rate);
 void btif_register_debug_trace_callback(void (*cb)(uint8_t* p_buf, uint16_t buf_len));
+void btif_me_register_nv_operator(me_nv_operator *op);
+void btif_me_register_bt_calibration_event_cb(void (*cb)(uint16_t opcode, uint8_t *data));
 #ifdef __cplusplus
 }
 #endif                          /*  */

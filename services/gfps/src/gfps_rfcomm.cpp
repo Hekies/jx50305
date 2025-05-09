@@ -115,7 +115,7 @@ static void app_fp_disconnect_rfcomm_handler(uint8_t device_id)
     fpRfcommEnv_t *env = fp_rfcomm_get_handler_by_id(device_id);
     if(env && env->isConnected && env->spp_chan)
     {
-        bt_spp_disconnect(env->spp_chan->rfcomm_handle, 0);
+        bta_spp_disconnect(env->spp_chan->rfcomm_handle, 0);
     }
 }
 
@@ -132,7 +132,7 @@ bool app_fp_rfcomm_send(uint8_t device_id, uint8_t *ptrData, uint32_t length)
 
     if ((env == NULL) || !env->isConnected)
     {
-        TRACE(0,"Fast pair rfcomm has not connected!");
+        GFPS_TRACE(0,"Fast pair rfcomm has not connected!");
         return false;
     }
 
@@ -141,7 +141,7 @@ bool app_fp_rfcomm_send(uint8_t device_id, uint8_t *ptrData, uint32_t length)
            FP_RFCOMM_TX_BUF_CHUNK_SIZE,
            length);
 
-    if (BT_STS_FAILED == bt_spp_write(env->spp_chan->rfcomm_handle, ptrData, (uint16_t)length))
+    if (BT_STS_FAILED == bta_spp_write(env->spp_chan->rfcomm_handle, ptrData, (uint16_t)length))
     {
         return false;
     }
@@ -158,7 +158,7 @@ static int app_fp_rfcomm_accept_channel_request(const bt_bdaddr_t *remote, bt_so
     fpRfcommEnv_t * env = fp_rfcomm_get_handler_by_id(accept->device_id);
     if (env && (server_channel == RFCOMM_CHANNEL_FP) && (env->isConnected == true))
     {
-        TRACE(3,"%s server_channel %d, env %p", __func__, server_channel, env);
+        GFPS_TRACE(3,"%s server_channel %d, env %p", __func__, server_channel, env);
         ret = false;
     }
     return ret;
@@ -166,12 +166,15 @@ static int app_fp_rfcomm_accept_channel_request(const bt_bdaddr_t *remote, bt_so
 
 static void app_fp_rfcomm_data_accumulator(uint8_t device_id, uint8_t* ptr, uint16_t len)
 {
-    uint8_t totalLen = fp_accumulated_data_size[device_id];
+    uint8_t totalLen = 0;
     if (device_id >= BT_DEVICE_NUM)
     {
-        TRACE(1, "%s warning: bt device id is error!!!", __func__);
+        GFPS_TRACE(1, "%s warning: bt device id is error!!!", __func__);
     }
+
     osMutexWait(app_rfcomm_fifo_mutex_id, osWaitForever);
+
+    totalLen = fp_accumulated_data_size[device_id];
 
     if((totalLen + len) > FP_ACCUMULATED_DATA_BUF_SIZE)
     {
@@ -180,16 +183,17 @@ static void app_fp_rfcomm_data_accumulator(uint8_t device_id, uint8_t* ptr, uint
     }
 
     memcpy(&fp_accumulated_data_buf[device_id][totalLen], ptr, len);
-    fp_accumulated_data_size[device_id] += len;
 
-    if (fp_accumulated_data_size[device_id] > 0)
+    if (fp_accumulated_data_size[device_id] == 0)
     {
         GFPS_SRV_EVENT_RFCOM_PARAM_T evtParam;
         evtParam.event = FP_SRV_EVENT_RFCOMM_DATA_IND;
         evtParam.p.data.pBuf= fp_accumulated_data_buf[device_id];
-        evtParam.p.data.len = fp_accumulated_data_size[device_id];
+        evtParam.p.data.len = len;
         gfps_event_rfcomm_callback(SET_BT_ID(device_id), &evtParam);
     }
+
+    fp_accumulated_data_size[device_id] += len;
 
     osMutexRelease(app_rfcomm_fifo_mutex_id);
 }
@@ -197,13 +201,15 @@ static void app_fp_rfcomm_data_accumulator(uint8_t device_id, uint8_t* ptr, uint
 void app_fp_rfcomm_data_done(uint8_t devId, uint16_t consumeLen, uint8_t *buf, uint16_t *len)
 {
     uint8_t device_id = GET_BT_ID(devId);
+
+    osMutexWait(app_rfcomm_fifo_mutex_id, osWaitForever);
+
     if ((device_id >= BT_DEVICE_NUM) ||
         (fp_accumulated_data_size[device_id] < consumeLen))
     {
-        TRACE(2, "%s warning: bt device id or len is error %d!!!", __func__, fp_accumulated_data_size[device_id]);
+        GFPS_TRACE(2, "%s warning: bt device id or len is error %d!!!", __func__, fp_accumulated_data_size[device_id]);
         return;
     }
-    osMutexWait(app_rfcomm_fifo_mutex_id, osWaitForever);
 
     fp_accumulated_data_size[device_id] -= consumeLen;
     memmove(fp_accumulated_data_buf[device_id], &fp_accumulated_data_buf[device_id][consumeLen],
@@ -219,7 +225,7 @@ uint16_t app_fp_rfcomm_get_data_len(uint8_t devId)
     uint8_t device_id = GET_BT_ID(devId);
     if (device_id >= BT_DEVICE_NUM)
     {
-        TRACE(2, "%s: device id is error:%d!!!", __func__, devId);
+        GFPS_TRACE(2, "%s: device id is error:%d!!!", __func__, devId);
         return 0;
     }
 
@@ -255,7 +261,7 @@ static void fp_rfcomm_connected_handler(bt_spp_channel_t *spp_chan, uint8_t inst
 
 static void fp_rfcomm_disconnected_handler(bt_spp_channel_t *spp_chan, uint8_t *pBtAddr)
 {
-    TRACE(1,"%s",__func__);
+    GFPS_TRACE(1,"%s",__func__);
     fpRfcommEnv_t *env = fp_rfcomm_get_handler(spp_chan);
     if(env)
     {
@@ -275,21 +281,21 @@ static int fp_rfcomm_callback(const bt_bdaddr_t *remote, bt_spp_event_t event, b
     bt_spp_channel_t *spp_chan = param->spp_chan;
     bt_spp_port_t *port = spp_chan->port;
     uint8_t instanceIndex = port->server_instance_id;
-    uint16_t connHandle = spp_chan->connhdl;
+    POSSIBLY_UNUSED uint16_t connHandle = spp_chan->connhdl;
     uint8_t* pBtAddr = spp_chan->remote.address;
 
-    TRACE(2,"%s,event is %d",__func__,event);
+    GFPS_TRACE(2,"%s,event is %d",__func__,event);
     switch (event)
     {
         case BT_SPP_EVENT_ACCEPT:
         {
-            TRACE(0,"Connected Indication RFComm device info:");
-            TRACE(2,"hci handle is 0x%x service index %d",
+            GFPS_TRACE(0,"Connected Indication RFComm device info:");
+            GFPS_TRACE(2,"hci handle is 0x%x service index %d",
                 connHandle, instanceIndex);
             if (pBtAddr)
             {
-                TRACE(0,"Bd addr is:");
-                DUMP8("%02x ", pBtAddr, BT_ADDR_OUTPUT_PRINT_NUM);
+                GFPS_TRACE(0,"Bd addr is:");
+                GFPS_DUMP8("%02x ", pBtAddr, BT_ADDR_OUTPUT_PRINT_NUM);
             }
 
             fp_rfcomm_connected_handler(spp_chan, instanceIndex, pBtAddr);
@@ -299,8 +305,8 @@ static int fp_rfcomm_callback(const bt_bdaddr_t *remote, bt_spp_event_t event, b
         {
             if (pBtAddr)
             {
-              TRACE(0,"Bd addr is:");
-              DUMP8("%02x ", pBtAddr, BT_ADDR_OUTPUT_PRINT_NUM);
+              GFPS_TRACE(0,"Bd addr is:");
+              GFPS_DUMP8("%02x ", pBtAddr, BT_ADDR_OUTPUT_PRINT_NUM);
             }
 
             fp_rfcomm_connected_handler(spp_chan, instanceIndex, pBtAddr);
@@ -308,12 +314,12 @@ static int fp_rfcomm_callback(const bt_bdaddr_t *remote, bt_spp_event_t event, b
         }
         case BT_SPP_EVENT_CLOSED:
         {
-            TRACE(0,"Disconnected Rfcomm device info:");
-            TRACE(0,"Bd addr is:");
-            DUMP8("%02x ", pBtAddr, BT_ADDR_OUTPUT_PRINT_NUM);
-            TRACE(1,"hci handle is 0x%x", connHandle);
+            GFPS_TRACE(0,"Disconnected Rfcomm device info:");
+            GFPS_TRACE(0,"Bd addr is:");
+            GFPS_DUMP8("%02x ", pBtAddr, BT_ADDR_OUTPUT_PRINT_NUM);
+            GFPS_TRACE(1,"hci handle is 0x%x", connHandle);
 
-            TRACE(1,"::BT_SPP_EVENT_CLOSED %d", event);
+            GFPS_TRACE(1,"::BT_SPP_EVENT_CLOSED %d", event);
 
             fp_rfcomm_disconnected_handler(spp_chan, pBtAddr);
             break;
@@ -329,7 +335,7 @@ static int fp_rfcomm_callback(const bt_bdaddr_t *remote, bt_spp_event_t event, b
         }
         default:
         {
-            TRACE(1,"Unkown rfcomm event %d", event);
+            GFPS_TRACE(1,"Unkown rfcomm event %d", event);
             break;
         }
     }
@@ -339,7 +345,7 @@ static int fp_rfcomm_callback(const bt_bdaddr_t *remote, bt_spp_event_t event, b
 
 bt_status_t app_fp_rfcomm_init(void)
 {
-    TRACE(1,"%s",__func__);
+    GFPS_TRACE(1,"%s",__func__);
     bt_spp_server_config_t config = {0};
     int i = 0;
 
@@ -348,7 +354,7 @@ bt_status_t app_fp_rfcomm_init(void)
     config.app_spp_callback = fp_rfcomm_callback;
     config.accept_callback = app_fp_rfcomm_accept_channel_request;
 
-    bt_spp_server_listen(&config);
+    bta_spp_server_listen(&config);
 
     for (; i < BT_DEVICE_NUM; i++)
     {

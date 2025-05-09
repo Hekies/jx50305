@@ -88,7 +88,7 @@ CP_TEXT_SRAM_LOC
 static unsigned int spatial_audio_algo_cp_main(unsigned char event)
 {
 #ifdef TRACE_CP_ACCEL
-    SPA_LOG_I("[%s] g_run_cnt: %d", __func__, g_run_cnt);
+    USERAPI_TRACE(0,"[%s] g_run_cnt: %d", __func__, g_run_cnt);
 #endif
 
     // LOCK BUFFER
@@ -114,7 +114,7 @@ static unsigned int spatial_audio_algo_cp_main(unsigned char event)
     g_cp_state = CP_SPATIAL_AUDIO_ALGO_STATE_IDLE;
 
 #ifdef TRACE_CP_ACCEL
-    SPA_LOG_I("[%s] CP_SPATIAL_AUDIO_ALGO_STATE_IDLE", __func__);
+    USERAPI_TRACE(0,"[%s] CP_SPATIAL_AUDIO_ALGO_STATE_IDLE", __func__);
 #endif
 
     // UNLOCK BUFFER
@@ -133,7 +133,7 @@ static const struct cp_task_desc task_desc_spatial_audio_algo =
 
 int spatial_audio_algo_cp_init(int frame_in_len,int frame_out_len, int channel_num)
 {
-    SPA_LOG_I("[%s] frame_len: %d %d, channel_num: %d", __func__, frame_in_len,frame_out_len, channel_num);
+    USERAPI_TRACE(0,"[%s] frame_len: %d %d, channel_num: %d", __func__, frame_in_len,frame_out_len, channel_num);
     ASSERT(frame_in_len <= FRAME_LEN_IN_MAX*sizeof(short), "[%s] frame_len(%d) > FRAME_LEN_MAX", __func__, frame_in_len);
     ASSERT(frame_out_len <= FRAME_LEN_OUT_MAX*sizeof(short), "[%s] frame_len(%d) > FRAME_LEN_MAX", __func__, frame_out_len);
     ASSERT(channel_num <= CHANNEL_NUM_MAX, "[%s] channel_num(%d) > CHANNEL_NUM_MAX", __func__, channel_num);
@@ -176,7 +176,7 @@ int spatial_audio_algo_cp_init(int frame_in_len,int frame_out_len, int channel_n
 //    algo_set_int16(g_in_ref_buf, 0, g_frame_len);
     g_cp_state = CP_SPATIAL_AUDIO_ALGO_STATE_IDLE;
 
-    SPA_LOG_I("[%s] status = %d", __func__, g_cp_state);
+    USERAPI_TRACE(0,"[%s] status = %d", __func__, g_cp_state);
 
     return 0;
 
@@ -184,7 +184,7 @@ int spatial_audio_algo_cp_init(int frame_in_len,int frame_out_len, int channel_n
 
 int spatial_audio_algo_cp_deinit(void)
 {
-    SPA_LOG_I("[%s] ...", __func__);
+    USERAPI_TRACE(0,"[%s] ...", __func__);
 
     cp_accel_close(CP_TASK_SPATIAL_AUDIO_ALGO);
 
@@ -205,7 +205,7 @@ int spatial_audio_algo_cp_process(short *pcm_buf, short *ref_buf, int _pcm_in_le
 #ifdef TRACE_CP_ACCEL
     SPA_LOG_I"[%s] g_require_cnt: %d, status: %d, pcm_len: %d", __func__, g_require_cnt, g_cp_state, _pcm_in_len);
 #endif
-    //SPA_LOG_I("require [%d]: %d %d %d",__LINE__,_pcm_in_len,*_pcm_out_len,g_pcm_out_len);
+    //USERAPI_TRACE(0,"require [%d]: %d %d %d",__LINE__,_pcm_in_len,*_pcm_out_len,g_pcm_out_len);
 #ifdef TRACE_CP_ACCEL
     unsigned int time_s = hal_fast_sys_timer_get();
 #endif
@@ -252,11 +252,11 @@ int spatial_audio_algo_cp_process(short *pcm_buf, short *ref_buf, int _pcm_in_le
 
         // Check abs(g_require_cnt - g_run_cnt) > threshold, reset or assert
 
-        SPA_LOG_I("[%s] ERROR: status = %d", __func__, g_cp_state);
+        USERAPI_TRACE(0,"[%s] ERROR: status = %d", __func__, g_cp_state);
     }
-    //SPA_LOG_I("require [%d]: %d %d %d",__LINE__,_pcm_in_len,*_pcm_out_len,g_pcm_out_len);
+    //USERAPI_TRACE(0,"require [%d]: %d %d %d",__LINE__,_pcm_in_len,*_pcm_out_len,g_pcm_out_len);
 #ifdef TRACE_CP_ACCEL
-    SPA_LOG_I("time cost = %d(us)",FAST_TICKS_TO_US(hal_fast_sys_timer_get() - time_s));
+    USERAPI_TRACE(0,"time cost = %d(us)",FAST_TICKS_TO_US(hal_fast_sys_timer_get() - time_s));
 #endif
     return 0;
 }

@@ -26,7 +26,7 @@
 #include "gaf_service.h"
 
 #if defined(IBRT)
-#include "app_tws_ctrl_thread.h"
+#include "bts_core_if.h"
 #endif
 
 #if (APP_BLE_DEMO_APP_ENABLED)
@@ -80,14 +80,14 @@ static void ble_demo_app_add_ble_record_handler(uint16_t connhdl, BleDevicePairi
 static void ble_demo_app_get_specific_irk_ia_handler(uint16_t connhdl, uint8_t **p_irk, bt_bdaddr_t **p_ia);
 static bool ble_demo_app_get_specific_record_handler(uint16_t connhdl, const ble_bdaddr_t *peer_addr, BleDevicePairingInfo *pairing_info);
 #if BLE_GATT_CLIENT_SUPPORT
-static int ble_demo_app_gatt_client_callback(gatt_prf_t *prf, gatt_profile_event_t event, gatt_profile_callback_param_t param);
+static bool ble_demo_app_gatt_client_callback(gatt_prf_t *prf, gatt_profile_event_t event, gatt_profile_callback_param_t param);
 #endif /* BLE_GATT_CLIENT_SUPPORT */
 static void ble_demo_app_get_specific_hash_handler(uint16_t connhdl, uint8_t **pp_hash);
 
 /* FUNCTIONS */
 int ble_demo_app_init(uint8_t adv_hdl_shared, const bt_bdaddr_t *p_app_ia_shared, const uint8_t *p_irk_shared)
 {
-    TRACE(1, "%s using adv hdl: %d", __func__, adv_hdl_shared);
+    DEBUG_INFO(1, "%s using adv hdl: %d", __func__, adv_hdl_shared);
 
     if (p_app_ia_shared == NULL || p_irk_shared == NULL)
     {
@@ -188,7 +188,7 @@ static void ble_demo_app_add_ble_record_handler(uint16_t connhdl, BleDevicePairi
 
     if (found == true)
     {
-        TRACE(1, "%s exist ble record", __func__);
+        DEBUG_INFO(1, "%s exist ble record", __func__);
     }
 
     if (conn != NULL && conn->conn_type == HCI_CONN_TYPE_BT_ACL)
@@ -217,7 +217,7 @@ static void ble_demo_app_add_ble_record_handler(uint16_t connhdl, BleDevicePairi
             (p_record->peer_addr.addr_type == 0 &&
              (p_record->bond_info_bf & CO_BIT_MASK(BONDED_WITH_DEMO_APP_ADV)) != 0))
     {
-        TRACE(1, "update connection[%d] solved addr:", conn->con_idx);
+        DEBUG_INFO(1, "update connection[%d] solved addr:", conn->con_idx);
         DUMP8("%02x ", conn->peer_addr.address, sizeof(bt_bdaddr_t));
         DUMP8("%02x ", p_record->peer_addr.addr, sizeof(bt_bdaddr_t));
         // Update to record addr
@@ -389,7 +389,7 @@ static void ble_demo_app_smp_requirements_modify(uint16_t connhdl, ble_smp_requi
     if ((conn->adv_handle == p_demo_app_info->adv_hdl) &&
                 (IS_IOS_DEV(conn->con_idx) == 0) && (IS_CTKD_SUPPORT() == 0))
     {
-        TRACE(1, "adv hdl:%d smp reurements modify", conn->adv_handle);
+        DEBUG_INFO(1, "adv hdl:%d smp reurements modify", conn->adv_handle);
         p_requirements->init_key_dist &= ~GAP_KDIST_LINKKEY;
         p_requirements->resp_key_dist &= ~GAP_KDIST_LINKKEY;
     }
@@ -458,7 +458,7 @@ static bool ble_demo_app_get_specific_record_handler(uint16_t connhdl, const ble
 
     if (found == true && conn != NULL)
     {
-        TRACE(1, "update connection[%d] solved addr:", conn->con_idx);
+        DEBUG_INFO(1, "update connection[%d] solved addr:", conn->con_idx);
         DUMP8("%02x ", conn->peer_addr.address, sizeof(bt_bdaddr_t));
         DUMP8("%02x ", loop_addr.addr, sizeof(bt_bdaddr_t));
         // Update to record addr
@@ -506,7 +506,7 @@ static void ble_demo_app_visible_svc_database_hash_gen_cmp(void *priv, int error
 
     if (error_code || hash == NULL)
     {
-        TRACE(1, "%s %d", __func__, error_code);
+        DEBUG_INFO(1, "%s %d", __func__, error_code);
         ppb_free(ppb);
         return;
     }
@@ -634,7 +634,7 @@ uint32_t ble_demo_app_role_switch_handler(uint8_t conidx, bool is_restore, uint8
 {
     if (buf_len < sizeof(bt_bdaddr_t) + GAP_KEY_LEN)
     {
-        TRACE(1, "%s no more ctx buf:%d", __func__, buf_len);
+        DEBUG_INFO(1, "%s no more ctx buf:%d", __func__, buf_len);
         return 0;
     }
 
@@ -644,7 +644,7 @@ uint32_t ble_demo_app_role_switch_handler(uint8_t conidx, bool is_restore, uint8
     {
         BTIF_CTX_LDR_BUF(p_demo_app_info->app_demo_addr.address, sizeof(bt_bdaddr_t));
         BTIF_CTX_LDR_BUF(p_demo_app_info->irk, GAP_KEY_LEN);
-        TRACE(1, "demo app restore ctx here");
+        DEBUG_INFO(1, "demo app restore ctx here");
         DUMP8("%02x ", p_demo_app_info->app_demo_addr.address, sizeof(bt_bdaddr_t));
         DUMP8("%02x ", p_demo_app_info->irk, GAP_KEY_LEN);
 
@@ -659,14 +659,14 @@ uint32_t ble_demo_app_role_switch_handler(uint8_t conidx, bool is_restore, uint8
         BTIF_CTX_STR_BUF(p_demo_app_info->irk, GAP_KEY_LEN);
         BTIF_CTX_SAVE_UPDATE_DATA_LEN();
 
-        TRACE(1, "demo app save ctx here");
+        DEBUG_INFO(1, "demo app save ctx here");
     }
 
     return BTIF_CTX_GET_TOTAL_LEN();
 }
 
 #if BLE_GATT_CLIENT_SUPPORT
-static int ble_demo_app_gatt_client_callback(gatt_prf_t *prf, gatt_profile_event_t event, gatt_profile_callback_param_t param)
+static bool ble_demo_app_gatt_client_callback(gatt_prf_t *prf, gatt_profile_event_t event, gatt_profile_callback_param_t param)
 {
     if (p_demo_app_info == NULL)
     {
@@ -702,7 +702,7 @@ static int ble_demo_app_gatt_client_callback(gatt_prf_t *prf, gatt_profile_event
                     p_demo_app_info->ios_dev_bf &= ~(1 << gap_zero_based_conidx(p->conn->con_idx));
                 }
 
-                TRACE(1, "demo app ios dev bf: 0x%x", p_demo_app_info->ios_dev_bf);
+                DEBUG_INFO(1, "demo app ios dev bf: 0x%x", p_demo_app_info->ios_dev_bf);
             }
             break;
         }

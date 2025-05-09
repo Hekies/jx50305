@@ -83,6 +83,7 @@ typedef enum
     APP_PROMPT_CONTINUOUS_REMOTE_PLAY       = 8,
     APP_PROMPT_CACHED_ORG_REQUEST       = 9,
     APP_PROMPT_PENDING_FOR_MASTER_SYNC_PLAY_REQ = 10,
+    APP_PROMPT_PENDING_FOR_SLAVE_PLAY_REQ       = 11,
 } APP_PROMPT_PLAY_REQ_TYPE_E;
 
 typedef struct 
@@ -175,6 +176,15 @@ void media_PlayAudio_locally_continuous_end(AUD_ID_ENUM id, uint8_t device_id);
 void app_prompt_push_request(APP_PROMPT_PLAY_REQ_TYPE_E reqType,
     AUD_ID_ENUM id, uint8_t device_id, bool isLocalPlaying);
 
+void app_prompt_list_clear_specific_prompt(uint8_t deviceId, uint16_t promptId);
+
+void app_tws_cmd_prompt_play_req_handler(uint8_t *ptrParam, uint32_t paramLen);
+
+bool app_tws_let_peer_device_play_audio_prompt(uint32_t promptId,
+    uint16_t promptType, uint8_t dev_id);
+
+void app_prompt_forward_play_handler(APP_PROMPT_PLAY_REQ_TYPE_E prompt_type, AUD_ID_ENUM voicePrompt, uint8_t dev_id);
+
 void media_Set_IncomingNumber(const char* pNumber);
 
 void media_FreeMemory(void* data);
@@ -211,11 +221,6 @@ int app_play_audio_get_aud_id(void);
 
 void trigger_media_play(AUD_ID_ENUM id, uint8_t device_id, uint16_t aud_pram);
 void trigger_media_stop(AUD_ID_ENUM id, uint8_t device_id);
-
-#ifdef IBRT
-void trigger_prompt_local(bool isTriggerLocal);
-bool is_trigger_prompt_local(void);
-#endif
 
 #ifdef AUDIO_LINEIN
 uint32_t app_play_audio_lineinmode_more_data(uint8_t *buf, uint32_t len);

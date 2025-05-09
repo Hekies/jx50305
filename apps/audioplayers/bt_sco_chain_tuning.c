@@ -43,11 +43,11 @@ int store_speech_cfg_into_audio_section(SpeechConfig *cfg)
 
     if(res)
     {
-        TRACE(2,"[%s] ERROR: res = %d", __func__, res);
+        AUDIOPLAYERS_TRACE(2,"[%s] ERROR: res = %d", __func__, res);
     }
     else
     {
-        TRACE(1,"[%s] Store speech cfg into audio section!!!", __func__);
+        AUDIOPLAYERS_TRACE(1,"[%s] Store speech cfg into audio section!!!", __func__);
     }
 
     return res;
@@ -64,12 +64,12 @@ void *load_speech_cfg_from_audio_section(void)
 
     if (res)
     {
-        TRACE(2,"[%s] ERROR: res = %d", __func__, res);
+        AUDIOPLAYERS_TRACE(2,"[%s] ERROR: res = %d", __func__, res);
         res_ptr = NULL;
     }
     else
     {
-        TRACE(1,"[%s] Load speech cfg from audio section!!!", __func__);
+        AUDIOPLAYERS_TRACE(1,"[%s] Load speech cfg from audio section!!!", __func__);
         res_ptr = (void *)&audio_section_speech_cfg.cfg;
     }
 
@@ -98,26 +98,26 @@ uint32_t speech_tuning_check(unsigned char *buf, uint32_t len)
 
     if (config_size != len)
     {
-        TRACE(2,"[speech tuning] len(%d) != config_size(%d)", len, config_size);
+        AUDIOPLAYERS_TRACE(2,"[speech tuning] len(%d) != config_size(%d)", len, config_size);
         res = 1;
     }
     else
     {
-        TRACE(1,"[speech tuning] len(%d) is OK", len);
+        AUDIOPLAYERS_TRACE(1,"[speech tuning] len(%d) is OK", len);
         //SpeechConfig POSSIBLY_UNUSED *cfg = (SpeechConfig *)buf;
 
         // Test parameters
 //#if defined(SPEECH_TX_2MIC_NS2)
-//        TRACE(1,"[speech tuning] TX: delay_taps(x100): %d", (int)(cfg->tx_2mic_ns2.delay_taps * 100));
+//        AUDIOPLAYERS_TRACE(1,"[speech tuning] TX: delay_taps(x100): %d", (int)(cfg->tx_2mic_ns2.delay_taps * 100));
 //#endif
 //#if defined(SPEECH_TX_NOISE_GATE)
-//        TRACE(1,"[speech tuning] TX: data_threshold: %d", cfg->tx_noise_gate.data_threshold);
+//        AUDIOPLAYERS_TRACE(1,"[speech tuning] TX: data_threshold: %d", cfg->tx_noise_gate.data_threshold);
 //#endif
 //#if defined(SPEECH_TX_EQ)
-//        TRACE(1,"[speech tuning] TX: eq num: %d", cfg->tx_eq.num);
+//        AUDIOPLAYERS_TRACE(1,"[speech tuning] TX: eq num: %d", cfg->tx_eq.num);
 //#endif
 //#if defined(SPEECH_RX_EQ)
-//        TRACE(1,"[speech tuning] RX: eq num: %d", cfg->rx_eq.num);
+//        AUDIOPLAYERS_TRACE(1,"[speech tuning] RX: eq num: %d", cfg->rx_eq.num);
 //#endif
     }
 
@@ -132,8 +132,8 @@ unsigned int speech_tuning_rx_callback(unsigned char *buf, unsigned int len)
 
     if (res)
     {
-        TRACE(1,"[speech tuning] ERROR: Send check res = %d", res);
-        TRACE(0,"[Speech Tuning] res : 1; info : Send len(%d) != config_size(%d);", len, sizeof(SpeechConfig));
+        AUDIOPLAYERS_TRACE(1,"[speech tuning] ERROR: Send check res = %d", res);
+        AUDIOPLAYERS_TRACE(0,"[Speech Tuning] res : 1; info : Send len(%d) != config_size(%d);", len, sizeof(SpeechConfig));
     }
     else
     {
@@ -143,8 +143,8 @@ unsigned int speech_tuning_rx_callback(unsigned char *buf, unsigned int len)
         // Set status
         speech_tuning_set_status(true);
 
-        TRACE(0,"[speech tuning] OK: Send cfg");
-        TRACE(0,"[Speech Tuning] res : 0;");
+        AUDIOPLAYERS_TRACE(0,"[speech tuning] OK: Send cfg");
+        AUDIOPLAYERS_TRACE(0,"[Speech Tuning] res : 0;");
     }
 
     return res;
@@ -159,8 +159,8 @@ unsigned int speech_tuning_burn_rx_callback(unsigned char *buf, unsigned int len
 
     if (res)
     {
-        TRACE(1,"[speech tuning] ERROR: Burn check res = %d", res);
-        TRACE(0,"[Speech Tuning] res : 1; info : Burn len(%d) != config_size(%d);", len, sizeof(SpeechConfig));
+        AUDIOPLAYERS_TRACE(1,"[speech tuning] ERROR: Burn check res = %d", res);
+        AUDIOPLAYERS_TRACE(0,"[Speech Tuning] res : 1; info : Burn len(%d) != config_size(%d);", len, sizeof(SpeechConfig));
     }
     else
     {
@@ -168,14 +168,14 @@ unsigned int speech_tuning_burn_rx_callback(unsigned char *buf, unsigned int len
 
         if(res)
         {
-            TRACE(1,"[speech tuning] ERROR: Store res = %d", res);
+            AUDIOPLAYERS_TRACE(1,"[speech tuning] ERROR: Store res = %d", res);
             res += 100;
-            TRACE(0,"[Speech Tuning] res : 2; info : Do not enable AUDIO_SECTION_ENABLE;");
+            AUDIOPLAYERS_TRACE(0,"[Speech Tuning] res : 2; info : Do not enable AUDIO_SECTION_ENABLE;");
         }
         else
         {
-            TRACE(0,"[speech tuning] OK: Store cfg");
-            TRACE(0,"[Speech Tuning] res : 0;");
+            AUDIOPLAYERS_TRACE(0,"[speech tuning] OK: Store cfg");
+            AUDIOPLAYERS_TRACE(0,"[Speech Tuning] res : 0;");
         }
     }
 

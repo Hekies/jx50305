@@ -45,10 +45,10 @@ static bool a2dp_source_mcu_encode_ldac_packet(a2dp_source_packet_t *source_pack
         (int*)&packet->dataLen, &frame_num);
 
     if (ret) {
-        TRACE(0, "[ldac] LDAC encode error: %d", ret);
+        DEBUG_INFO(0, "[ldac] LDAC encode error: %d", ret);
         return false;
     } else {
-        TRACE(0, "encode_size: %d, %d, %d", packet->dataLen, used_pcm_size,frame_num);
+        DEBUG_INFO(0, "encode_size: %d, %d, %d", packet->dataLen, used_pcm_size,frame_num);
     }
     return true;
 }
@@ -64,7 +64,7 @@ bool a2dp_source_encode_ldac_packet(a2dp_source_packet_t *source_packet)
         hData = ldacBT_get_handle();
         if(!hData)
         {
-            TRACE(0, "Error: Can not Get LDAC Handle!");
+            DEBUG_INFO(0, "Error: Can not Get LDAC Handle!");
             return false;
         }
     }
@@ -81,7 +81,7 @@ void a2dp_source_ldac_encoder_init(void)
     hData = ldacBT_get_handle();
     if(!hData)
     {
-        TRACE(0, "Error: Can not Get LDAC Handle!");
+        DEBUG_INFO(0, "Error: Can not Get LDAC Handle!");
         return;
     }
 
@@ -89,11 +89,11 @@ void a2dp_source_ldac_encoder_init(void)
     int ret = ldacBT_init_handle_encode(hData, 679, 0, 1, LDACBT_SMPL_FMT_S32, 96000);
     if(ret)
     {
-        TRACE(0, "Initializing LDAC Handle for analysis!");
+        DEBUG_INFO(0, "Initializing LDAC Handle for analysis!");
         return;
     }
     ldac_init_flag = true;
-    TRACE(0, "Initializing LDAC done, %d, %d", 0, 1);
+    DEBUG_INFO(0, "Initializing LDAC done, %d, %d", 0, 1);
 
     return;
 }
@@ -102,7 +102,7 @@ void a2dp_source_ldac_encoder_deinit(void)
 {
     if (hData) ldacBT_free_handle(hData);
     hData = 0;
-    TRACE(1,"%s",__func__);
+    DEBUG_INFO(1,"%s",__func__);
 }
 
 static btif_avdtp_codec_t a2dp_source_ldac_avdtpcodec;

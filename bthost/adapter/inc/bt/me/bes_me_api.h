@@ -28,13 +28,6 @@ void ble_buffer_free_with_ca(void *buffer, uint32_t ca, uint32_t line);
 int bt_audio_event_handler(uint8_t device_id, enum app_bt_audio_event_t event, uint32_t data);
 void bt_audio_set_event_handler(int (*hdlr)(uint8_t device_id, enum app_bt_audio_event_t event, uint32_t data));
 
-#define BT_BES_CFG_VENDOR_CODEC_EN 1
-#define BT_BES_CFG_DONT_PLAY_MUTE_WHEN_A2DP_STUCK 2
-#define BT_BES_CFG_MARK_CODE_FOR_FUZZ_TEST 3
-#define BT_BES_CFG_KEEP_ONLY_ONE_STREAM_CLOSE_CONNECTED_A2DP 4
-#define BT_BES_CFG_BT_SINK_ENABLED 5
-#define BT_BES_CFG_PTS_TEST_DONT_ROLE_SWITCH 6
-
 void bes_bt_app_start_inquiry(void);
 
 void bes_bt_app_stop_inquiry(void);
@@ -61,6 +54,8 @@ bt_status_t bes_bt_me_set_ble_host_chnl_classification(uint8_t *chnl_map);
 
 void bes_bt_sco_response(uint8_t device_id, uint8_t accept);
 
+void bes_bt_sco_connect_req(bt_bdaddr_t *bdaddr);
+
 bt_status_t bes_bt_me_setup_acl_qos_with_tpoll_generic(uint16_t conn_handle, uint32_t tpoll_slot, uint8_t service_type);
 
 bool bes_bt_me_is_in_active_mode(bt_bdaddr_t *remote);
@@ -82,8 +77,6 @@ int bes_bt_me_set_bt_local_name(const unsigned char *device_name, uint8_t len);
 void bes_bt_me_set_extended_inquiry_response(uint8_t* eir, uint32_t len);
 
 void bes_bt_me_send_bt_key(APP_KEY_STATUS *status);
-
-uint32_t bes_bt_me_bes_cfg_get(int cfg);
 
 void bes_bt_me_reset_bt_controller(void);
 
@@ -213,8 +206,6 @@ bt_bdaddr_t *bes_bt_me_get_addr_by_sco_handle(uint16_t handle);
 void bes_bt_me_report_inquiry_result(uint8_t *inquiry_buff, bool rssi, bool extended_mode);
 
 void bes_bt_me_handle_bt_key_click(void);
-
-int bes_bt_call_func_in_app_thread(uint32_t message_id, uint32_t param0, uint32_t param1, uint32_t param2,uint32_t ptr);
 
 int bes_bt_call_func_in_bt_thread(uint32_t param0, uint32_t param1, uint32_t param2, uint32_t param3, uint32_t funcPtr);
 

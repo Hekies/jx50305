@@ -115,15 +115,12 @@
 #if defined(IBRT)
 #include "app_ibrt_internal.h"
 #include "earbud_ux_api.h"
-#include "app_tws_ctrl_thread.h"
+#include "bts_core_if.h"
 #include "app_tws_ibrt_audio_analysis.h"
 #include "app_tws_ibrt_audio_sync.h"
-#include "app_ibrt_a2dp.h"
+#include "app_tws_profile_sync.h"
+#include "bts_module_if.h"
 #undef MUSIC_DELAY_CONTROL
-#endif
-
-#if defined(IBRT_UI)
-#include "app_tws_ibrt_conn_api.h"
 #endif
 
 #ifdef __IAG_BLE_INCLUDE__
@@ -142,6 +139,9 @@
 
 #if defined(ANC_ASSIST_ENABLED)
 #include "app_anc_assist.h"
+#ifdef VOICE_ASSIST_ONESHOT_ADAPTIVE_ANC
+#include "app_voice_assist_oneshot_adapt_anc.h"
+#endif
 #if defined(AUDIO_ADAPTIVE_EQ)
 #include "app_voice_assist_adaptive_eq.h"
 #endif
@@ -503,7 +503,7 @@ int app_noise_estimation_stop(void);
 #endif
 #endif
 
-static uint32_t a2dp_data_buf_size;
+POSSIBLY_UNUSED static uint32_t a2dp_data_buf_size;
 #ifdef AUDIO_OUTPUT_ROUTE_SELECT
 
 #define NOTIFY_RECEIVE_DATA_SIGNAL        0x01
@@ -512,7 +512,7 @@ static uint32_t a2dp_data_buf_size;
 typedef uint32_t (*bt_stream_read_callback)(uint8_t *data_ptr, uint32_t data_len);
 
 extern void a2dp_audio_reg_store_data_ntf_cb(void *cb);
-FRAM_TEXT_LOC uint32_t bt_sbc_player_more_data(uint8_t *buf, uint32_t len);
+FRAM_TEXT_LOC uint32_t bt_a2dp_player_more_data(uint8_t *buf, uint32_t len);
 static void app_bt_output_thread(const void *arg);
 
 typedef struct
@@ -569,6 +569,11 @@ static void app_bt_output_thread(const void *arg)
     {
         evt = osSignalWait(NOTIFY_RECEIVE_DATA_SIGNAL, osWaitForever);
 
+        if(stream_route_info.mutex_id == NULL)
+        {
+            return;
+        }
+
         osMutexAcquire(stream_route_info.mutex_id, osWaitForever);
         if (!stream_route_info.buffer_samples)
         {
@@ -580,7 +585,7 @@ static void app_bt_output_thread(const void *arg)
         {
             if(app_bt_stream_store_data_not_enough())
             {
-                bt_sbc_player_more_data(stream_route_info.send_buf,stream_route_info.buffer_samples);
+                bt_a2dp_player_more_data(stream_route_info.send_buf,stream_route_info.buffer_samples);
 
                 if (stream_route_info.output_route_info)
                 {
@@ -595,6 +600,11 @@ static void app_bt_output_thread(const void *arg)
 
 static void app_bt_notify_receive_bt_meida_data(void)
 {
+    if(stream_route_info.mutex_id == NULL)
+    {
+        return;
+    }
+
     osMutexAcquire(stream_route_info.mutex_id, osWaitForever);
     if (stream_route_info.buffer_samples && app_bt_stream_store_data_not_enough())
     {
@@ -636,10 +646,15 @@ static uint32 app_bt_stream_read_meida_data(uint8_t *data_ptr, uint32_t data_len
 {
     uint32_t read_data_len = 0;
 
+    if(stream_route_info.mutex_id == NULL)
+    {
+        return read_data_len;
+    }
+
     osMutexAcquire(stream_route_info.mutex_id, osWaitForever);
     if(stream_route_info.buffer_samples && app_bt_stream_store_data_not_enough())
     {
-        bt_sbc_player_more_data(data_ptr, data_len);
+        bt_a2dp_player_more_data(data_ptr, data_len);
         read_data_len = data_len;
     }
     osMutexRelease(stream_route_info.mutex_id);
@@ -649,7 +664,7 @@ static uint32 app_bt_stream_read_meida_data(uint8_t *data_ptr, uint32_t data_len
 
 static void app_bt_output_route_init(uint32_t sample_rate, uint8_t bits_depth, uint8_t num_channels, uint32_t frame_samples, uint8_t vol)
 {
-    TRACE(1,"app_bt_output_route_init start");
+    AUDIO_BT_TRACE(1,"app_bt_output_route_init start");
 
     stream_route_info.mutex_id = osMutexNew(&stream_route_info.mutex_attr);
 
@@ -661,17 +676,17 @@ static void app_bt_output_route_init(uint32_t sample_rate, uint8_t bits_depth, u
 
     if (stream_route_info.output_route_info)
     {
-        TRACE(1,"route_init,ttransfer_mode %d", stream_route_info.output_route_info->data_transfer_mode);
+        AUDIO_BT_TRACE(1,"route_init,ttransfer_mode %d", stream_route_info.output_route_info->data_transfer_mode);
         if(stream_route_info.output_route_info->data_transfer_mode)
         {
-            TRACE(1,"route_init,read_data_func = 0x%p", app_bt_stream_read_meida_data);
+            AUDIO_BT_TRACE(1,"route_init,read_data_func = 0x%p", app_bt_stream_read_meida_data);
             stream_route_info.output_route_info->output_reg_read_cb(app_bt_stream_read_meida_data);
         }
         else
         {
             stream_route_info.cache_pack_num = 0;
             stream_route_info.output_thread_id = osThreadCreate(osThread(app_bt_output_thread), NULL);
-            TRACE(1,"route_init,thread_id 0x%p", stream_route_info.output_thread_id);
+            AUDIO_BT_TRACE(1,"route_init,thread_id 0x%p", stream_route_info.output_thread_id);
         }
 
         stream_route_info.output_route_info->output_start(sample_rate, bits_depth, num_channels, frame_samples, vol);
@@ -682,12 +697,13 @@ static void app_bt_output_route_init(uint32_t sample_rate, uint8_t bits_depth, u
     #else
         a2dp_audio_reg_store_data_ntf_cb((void *)app_bt_notify_receive_bt_meida_data);
     #endif
-    TRACE(1,"app_bt_output_route_init end");
+    AUDIO_BT_TRACE(1,"app_bt_output_route_init end");
 
 }
 
 static void app_bt_output_route_deinit(void)
 {
+    AUDIO_BT_TRACE(0,"app_bt_output_route_deinit start");
     osStatus evt;
 
 #if (A2DP_DECODER_VER == 2)
@@ -698,10 +714,6 @@ static void app_bt_output_route_deinit(void)
 
     osMutexAcquire(stream_route_info.mutex_id, osWaitForever);
     stream_route_info.buffer_samples   = 0;
-    if (stream_route_info.output_route_info)
-    {
-        stream_route_info.output_route_info->output_stop();
-    }
 
     if(stream_route_info.output_thread_id)
     {
@@ -713,7 +725,15 @@ static void app_bt_output_route_deinit(void)
     osMutexRelease(stream_route_info.mutex_id);
     osMutexDelete(stream_route_info.mutex_id);
 
-    TRACE(0,"app_bt_decode_to_pcm_thread end");
+    stream_route_info.mutex_id = NULL;
+
+    AUDIO_BT_TRACE(0,"app_bt_output_route_deinit output_stop");
+    if (stream_route_info.output_route_info)
+    {
+        stream_route_info.output_route_info->output_stop();
+    }
+
+    AUDIO_BT_TRACE(0,"app_bt_output_route_deinit end");
 }
 #endif
 
@@ -777,7 +797,7 @@ int app_bt_stream_trigger_success(uint32_t trigger_checker)
         //limter to water line upper
         uint32_t list_samples = 0;
         a2dp_audio_convert_list_to_samples(&list_samples);
-        TRACE_AUD_STREAM_W("[STRM_TRIG][CHK] synchronize:%d", list_samples);
+        AUDIO_BT_TRACE(0,"[STRM_TRIG][CHK] synchronize:%d", list_samples);
     }
 #endif
 #endif
@@ -861,7 +881,7 @@ int app_bt_stream_register_get_a2dp_non_type_callback(APP_STREAM_GET_A2DP_PARAM_
     return 0;
 }
 
-int bt_sbc_player_setup(uint8_t freq)
+int bt_a2dp_player_setup(uint8_t freq)
 {
     struct AF_STREAM_CONFIG_T *stream_cfg = NULL;
     static uint8_t sbc_samp_rate = 0xff;
@@ -880,17 +900,17 @@ int bt_sbc_player_setup(uint8_t freq)
 #if defined(A2DP_LHDC_ON) || defined(A2DP_LHDCV5_ON) ||defined(A2DP_SCALABLE_ON) || defined(A2DP_LC3_ON) || defined(A2DP_LDAC_ON) || defined(A2DP_L2HC_ON)
         case A2D_SBC_IE_SAMP_FREQ_96:
             a2dp_sample_rate = AUD_SAMPRATE_96000;
-            TRACE_AUD_STREAM_I("%s:Sample rate :%d", __func__, freq);
+            AUDIO_BT_TRACE(0,"%s:Sample rate :%d", __func__, freq);
             break;
         case A2D_SBC_IE_SAMP_FREQ_88D2:
             a2dp_sample_rate = AUD_SAMPRATE_88200;
-            TRACE_AUD_STREAM_I("%s:Sample rate :%d", __func__, freq);
+            AUDIO_BT_TRACE(0,"%s:Sample rate :%d", __func__, freq);
             break;
 #endif
 #if defined(A2DP_LDAC_ON) || defined(A2DP_LHDCV5_ON)
         case A2D_SBC_IE_SAMP_FREQ_192:
             a2dp_sample_rate = AUD_SAMPRATE_192000;
-            TRACE_AUD_STREAM_I("%s:Sample rate :%d", __func__, freq);
+            AUDIO_BT_TRACE(0,"%s:Sample rate :%d", __func__, freq);
             break;
 #endif //A2DP_LHDCV5_ON or A2DP_LHDCV5_ON
         case A2D_SBC_IE_SAMP_FREQ_44:
@@ -977,7 +997,7 @@ const char *player2str(uint16_t player_type) {
     if (player_type != 0) {
         for (int i = 15 ; i >= 0; i--) {
             _cat = 1;
-            //TRACE_AUD_STREAM_I("i=%d,player_type=0x%d,player_type&(1<<i)=0x%x", i, player_type, player_type&(1<<i));
+            //AUDIO_BT_TRACE(0,"i=%d,player_type=0x%d,player_type&(1<<i)=0x%x", i, player_type, player_type&(1<<i));
             switch(player_type&(1<<i)) {
                 case 0: _cat = 0; break;
                 case APP_BT_STREAM_HFP_PCM: s = "HFP_PCM"; break;
@@ -1012,7 +1032,7 @@ const char *player2str(uint16_t player_type) {
             if (_cat) {
                 if (!first)
                     d = _catstr(d, "|");
-                //TRACE_AUD_STREAM_I("d=%s,s=%s", d, s);
+                //AUDIO_BT_TRACE(0,"d=%s,s=%s", d, s);
                 d = _catstr(d, s);
                 first = 0;
             }
@@ -1095,7 +1115,7 @@ bool process_delay(int32_t delay_ms)
 #if defined(MUSIC_DELAY_CONTROL) && (defined(CHIP_BEST2300) || defined(CHIP_BEST2300P) || defined(CHIP_BEST2300A)|| defined(CHIP_BEST1400)|| defined(CHIP_BEST1402))
     if (delay_ms == 0)return 0;
 
-    TRACE_AUD_STREAM_I("delay_ms:%d", delay_ms);
+    AUDIO_BT_TRACE(0,"delay_ms:%d", delay_ms);
 
     if(calib_flag==0)
     {
@@ -1126,7 +1146,7 @@ void a2dp_clock_calib_process(uint32_t len)
     btcnt = *((volatile uint32_t*)0xd02201f8);
     btcnt=0;
 
-   // TRACE_AUD_STREAM_I("bt_sbc_player_more_data btclk:%08x,btcnt:%08x\n", btclk, btcnt);
+   // AUDIO_BT_TRACE（0,"bt_a2dp_player_more_data btclk:%08x,btcnt:%08x\n", btclk, btcnt);
 
 
  //  a2dp_get_curStream_remDev(&p_a2dp_remDev);
@@ -1213,7 +1233,7 @@ void a2dp_clock_calib_process(uint32_t len)
 
             local_clock_ms=local_clock_ms+calib_total_delay;
 
-            //TRACE_AUD_STREAM_I("A2DP bt_clock_ms:%8d,local_clock_ms:%8d,bt_total_offset_us:%8d\n",bt_clock_ms, local_clock_ms,bt_total_offset_us);
+            //AUDIO_BT_TRACE(0,"A2DP bt_clock_ms:%8d,local_clock_ms:%8d,bt_total_offset_us:%8d\n",bt_clock_ms, local_clock_ms,bt_total_offset_us);
 
             if(bt_clock_ms>(local_clock_ms+CALIB_DEVIATION_MS))
             {
@@ -1223,7 +1243,7 @@ void a2dp_clock_calib_process(uint32_t len)
                 af_codec_tune(AUD_STREAM_PLAYBACK, CALIB_FACTOR_DELAY);
 #endif
                 calib_factor_flag=1;
-                //TRACE_AUD_STREAM_I("*************1***************");
+                //AUDIO_BT_TRACE(0,"*************1***************");
             }
             else if(bt_clock_ms<(local_clock_ms-CALIB_DEVIATION_MS))
             {
@@ -1233,7 +1253,7 @@ void a2dp_clock_calib_process(uint32_t len)
                 af_codec_tune(AUD_STREAM_PLAYBACK, -CALIB_FACTOR_DELAY);
 #endif
                 calib_factor_flag=-1;
-                //TRACE_AUD_STREAM_I("*************-1***************");
+                //AUDIO_BT_TRACE(0,"*************-1***************");
             }
             else
             {
@@ -1258,10 +1278,10 @@ void a2dp_clock_calib_process(uint32_t len)
 #endif
                     calib_factor_flag=0;
                     calib_flag=0;
-                    //TRACE_AUD_STREAM_I("*************0***************");
+                    //AUDIO_BT_TRACE(0,"*************0***************");
                 }
             }
-          //  TRACE_AUD_STREAM_I("factoroffset:%d\n",(int32_t)((factoroffset)*(float)10000000.0f));
+          //  AUDIO_BT_TRACE(0,"factoroffset:%d\n",(int32_t)((factoroffset)*(float)10000000.0f));
         }
     }
 
@@ -1284,7 +1304,7 @@ bool bt_is_playback_triggered(void)
 
 static void bt_set_playback_triggered(bool isEnable)
 {
-    TRACE(0, "%s isEnable %d", __func__, isEnable);
+    AUDIO_BT_TRACE(0, "%s isEnable %d", __func__, isEnable);
     isBtPlaybackTriggered = isEnable;
 }
 
@@ -1305,8 +1325,8 @@ static int32_t audio_cache_buffer[AUDIO_CACHE_LEN];
 extern int get_ibrt_ch(void);
 extern int32_t g_adj_eq;
 #endif
-extern void spatial_audio_app_run_if(unsigned char * data_ptr, int data_size, unsigned char role);
-FRAM_TEXT_LOC uint32_t bt_sbc_player_more_data(uint8_t *buf, uint32_t len)
+
+FRAM_TEXT_LOC uint32_t bt_a2dp_player_more_data(uint8_t *buf, uint32_t len)
 {
     POSSIBLY_UNUSED uint8_t nonType = bta_get_curr_a2dp_vender_codec_type();
     uint8_t device_id = app_bt_audio_get_curr_a2dp_device();
@@ -1333,8 +1353,8 @@ FRAM_TEXT_LOC uint32_t bt_sbc_player_more_data(uint8_t *buf, uint32_t len)
     if (!bt_is_playback_triggered())
     {
 #if defined(IBRT)
-        app_tws_ibrt_request_modify_tws_bandwidth(TWS_TIMING_CONTROL_USER_FAST_COMMUNICATION, false);
-        app_tws_ibrt_request_modify_tws_bandwidth(TWS_TIMING_CONTROL_USER_A2DP, true);
+        bts_tws_if_request_modify_tws_bandwidth(TWS_TIMING_CONTROL_USER_FAST_COMMUNICATION, false);
+        bts_tws_if_request_modify_tws_bandwidth(TWS_TIMING_CONTROL_USER_A2DP, true);
 #endif
         bt_set_playback_triggered(true);
     }
@@ -1403,7 +1423,7 @@ FRAM_TEXT_LOC uint32_t bt_sbc_player_more_data(uint8_t *buf, uint32_t len)
         } else
 #endif // A2DP_L2HC_ON
         {
-            TRACE(0, "WARNING nonType Invalid");
+            AUDIO_BT_TRACE(0, "WARNING nonType Invalid");
         }
     }
     else
@@ -1436,7 +1456,7 @@ FRAM_TEXT_LOC uint32_t bt_sbc_player_more_data(uint8_t *buf, uint32_t len)
     }
 
 #if defined(AUDIO_ADJ_EQ)
-    TRACE(0,"[%s] g_adj_eq = %d", __func__, g_adj_eq);
+    AUDIO_BT_TRACE(0,"[%s] g_adj_eq = %d", __func__, g_adj_eq);
     //g_adj_eq = 0;
     uint32_t current_ch = 2;
     if(g_adj_eq){
@@ -1526,13 +1546,16 @@ if (stream_route_info.output_route_info)
     {
         audio_process_run(buf, len);
 
+#if !defined(DOLBY_AUDIO_ENABLE)
 #if defined(SPA_AUDIO_ENABLE)
-        //spatial_audio_app_run_if(buf,len,app_ibrt_if_get_ui_role());
+        spatial_audio_app_run_if(buf,len,bts_core_get_ui_role());
 #ifdef SPA_AUDIO_SEC
-        //tz_audio_process_stream_proc_handler(buf,len);
-       // ree_audio_test_demo(buf,len);
+        tz_audio_process_stream_proc_handler(buf,len);
+        ree_audio_test_demo(buf,len);
 #endif
 #endif
+#endif
+
 #if defined(IBRT) && !defined(FPGA)
         app_tws_ibrt_audio_analysis_audiohandler_tick(device_id);
 #endif
@@ -1544,7 +1567,7 @@ if (stream_route_info.output_route_info)
     return len;
 }
 
-FRAM_TEXT_LOC void bt_sbc_player_playback_post_handler(uint8_t *buf, uint32_t len, void *cfg)
+FRAM_TEXT_LOC void bt_a2dp_player_playback_post_handler(uint8_t *buf, uint32_t len, void *cfg)
 {
     POSSIBLY_UNUSED struct AF_STREAM_CONFIG_T *config = (struct AF_STREAM_CONFIG_T *)cfg;
 
@@ -1627,7 +1650,7 @@ static uint32_t audio_adj_mc_data_playback_a2dp(uint8_t *buf, uint32_t mc_len_by
    uint32_t begin_time;
    //uint32_t end_time;
    begin_time = hal_sys_timer_get();
-   TRACE_AUD_STREAM_I("[A2DP][MUSIC_CANCEL] begin_time: %d",begin_time);
+   AUDIO_BT_TRACE(0,"[A2DP][MUSIC_CANCEL] begin_time: %d",begin_time);
 
    float left_gain;
    float right_gain;
@@ -1637,10 +1660,10 @@ static uint32_t audio_adj_mc_data_playback_a2dp(uint8_t *buf, uint32_t mc_len_by
 
    hal_codec_get_dac_gain(&left_gain,&right_gain);
 
-   //TRACE_AUD_STREAM_I("[A2DP][MUSIC_CANCEL]playback_samplerate_ratio:  %d",playback_samplerate_ratio);
+   //AUDIO_BT_TRACE(0,"[A2DP][MUSIC_CANCEL]playback_samplerate_ratio:  %d",playback_samplerate_ratio);
 
-  // TRACE_AUD_STREAM_I("[A2DP][MUSIC_CANCEL]left_gain:  %d",(int)(left_gain*(1<<12)));
-  // TRACE_AUD_STREAM_I("[A2DP][MUSIC_CANCEL]right_gain: %d",(int)(right_gain*(1<<12)));
+  // AUDIO_BT_TRACE(0,"[A2DP][MUSIC_CANCEL]left_gain:  %d",(int)(left_gain*(1<<12)));
+  // AUDIO_BT_TRACE(0,"[A2DP][MUSIC_CANCEL]right_gain: %d",(int)(right_gain*(1<<12)));
 
    playback_len_bytes=mc_len_bytes/playback_samplerate_ratio_bt;
 
@@ -1827,7 +1850,7 @@ static uint32_t audio_adj_mc_data_playback_a2dp(uint8_t *buf, uint32_t mc_len_by
 
   //  end_time = hal_sys_timer_get();
 
- //   TRACE_AUD_STREAM_I("[A2DP][MUSIC_CANCEL] run time: %d", end_time-begin_time);
+ //   AUDIO_BT_TRACE(0,"[A2DP][MUSIC_CANCEL] run time: %d", end_time-begin_time);
 
     return 0;
 }
@@ -1837,7 +1860,7 @@ static uint32_t audio_mc_data_playback_a2dp(uint8_t *buf, uint32_t mc_len_bytes)
 //    uint32_t begin_time;
 //    uint32_t end_time;
 //    begin_time = hal_sys_timer_get();
-//    TRACE_AUD_STREAM_I("music cancel: %d",begin_time);
+//    AUDIO_BT_TRACE(0,"music cancel: %d",begin_time);
 
    float left_gain;
    float right_gain;
@@ -1847,10 +1870,10 @@ static uint32_t audio_mc_data_playback_a2dp(uint8_t *buf, uint32_t mc_len_bytes)
 
    hal_codec_get_dac_gain(&left_gain,&right_gain);
 
-   //TRACE_AUD_STREAM_I("playback_samplerate_ratio:  %d",playback_samplerate_ratio);
+   //AUDIO_BT_TRACE(0,"playback_samplerate_ratio:  %d",playback_samplerate_ratio);
 
-  // TRACE_AUD_STREAM_I("left_gain:  %d",(int)(left_gain*(1<<12)));
-  // TRACE_AUD_STREAM_I("right_gain: %d",(int)(right_gain*(1<<12)));
+  // AUDIO_BT_TRACE(0,"left_gain:  %d",(int)(left_gain*(1<<12)));
+  // AUDIO_BT_TRACE(0,"right_gain: %d",(int)(right_gain*(1<<12)));
 
    playback_len_bytes=mc_len_bytes/playback_samplerate_ratio_bt;
 
@@ -2033,7 +2056,7 @@ static uint32_t audio_mc_data_playback_a2dp(uint8_t *buf, uint32_t mc_len_bytes)
     }
   //  end_time = hal_sys_timer_get();
 
- //   TRACE_AUD_STREAM_I("%s:run time: %d", __FUNCTION__, end_time-begin_time);
+ //   AUDIO_BT_TRACE(0,"%s:run time: %d", __FUNCTION__, end_time-begin_time);
 
     return 0;
 }
@@ -2083,7 +2106,7 @@ int app_audio_set_eq(uint8_t index)
 
 void bt_audio_updata_eq(uint8_t index)
 {
-    TRACE_AUD_STREAM_I("[EQ] update idx = %d", index);
+    AUDIO_BT_TRACE(0,"[EQ] update idx = %d", index);
 #if defined(__SW_IIR_EQ_PROCESS__) || defined(__HW_FIR_EQ_PROCESS__)|| defined(__HW_DAC_IIR_EQ_PROCESS__)|| defined(__HW_IIR_EQ_PROCESS__)
     AUDIO_EQ_TYPE_T audio_eq_type;
 #ifdef __SW_IIR_EQ_PROCESS__
@@ -2126,7 +2149,7 @@ uint8_t bt_audio_updata_eq_for_anc(uint8_t anc_status)
         hal_sysfreq_req(HAL_SYSFREQ_USER_ANC, HAL_CMU_FREQ_104M);
 
         anc_status_record = anc_status;
-        TRACE_AUD_STREAM_I("[EQ] update anc_status = %d",  anc_status);
+        AUDIO_BT_TRACE(0,"[EQ] update anc_status = %d",  anc_status);
 #ifdef __SW_IIR_EQ_PROCESS__
         bt_audio_set_eq(AUDIO_EQ_TYPE_SW_IIR,bt_audio_get_eq_index(AUDIO_EQ_TYPE_SW_IIR,anc_status));
 #endif
@@ -2261,8 +2284,8 @@ IIR_CFG_T user_eq_all_cfg = {0};
 
 void bt_audio_update_eq_config(void)
 {
-    TRACE_AUD_STREAM_I("%s index:%d area:%d", __func__, audio_get_nv_eq_mode(), app_odm_facotry_get_market_region_is_india());
-    TRACE_AUD_STREAM_I("audio_factory_eq_bypass:%d", audio_factory_eq_bypass_get());
+    AUDIO_BT_TRACE(0, "%s index:%d area:%d", __func__, audio_get_nv_eq_mode(), app_odm_facotry_get_market_region_is_india());
+    AUDIO_BT_TRACE(0, "audio_factory_eq_bypass:%d", audio_factory_eq_bypass_get());
     const IIR_CFG_T *iir_cfg = NULL;
     APP_IIR_CFG_CUSTOM_T p_record_eq = {0};
     FACTORY_IIR_CFG_T factory_eq = {0};
@@ -2278,7 +2301,7 @@ void bt_audio_update_eq_config(void)
         index = EQ_CUSTOM_MODE_DEFAULT;
     }
 
-    TRACE_AUD_STREAM_I("index:%d", index);
+    AUDIO_BT_TRACE(0, "index:%d", index);
 
     iir_cfg = audio_eq_sw_iir_cfg_list[index];
 
@@ -2294,10 +2317,10 @@ void bt_audio_update_eq_config(void)
             user_eq_all_cfg.param[i + user_eq_all_cfg.num].Q = factory_eq.param[i].Q; 
         }
         user_eq_all_cfg.num += factory_eq.num;
-        TRACE_AUD_STREAM_W("[EQ_CALIB] gain0:%d/10 gain1:%d/10 total num:%d", 
+        AUDIO_BT_TRACE(0, "[EQ_CALIB] gain0:%d/10 gain1:%d/10 total num:%d", 
                             (int32_t)(factory_eq.gain0 * 10), (int32_t)(factory_eq.gain1 * 10), factory_eq.num);
         for (uint8_t i = 0; i< factory_eq.num; i++) {
-            TRACE_AUD_STREAM_W("[EQ_CALIB] %d,t:%d,g:%d/10,f:%d,Q:%d/1000", i,
+            AUDIO_BT_TRACE(0, "[EQ_CALIB] %d,t:%d,g:%d/10,f:%d,Q:%d/1000", i,
             (uint32_t)(factory_eq.param[i].type),
             (int32_t)(factory_eq.param[i].gain * 10),
             (uint32_t)(factory_eq.param[i].fc),
@@ -2319,10 +2342,10 @@ void bt_audio_update_eq_config(void)
         }
         user_eq_all_cfg.num += p_record_eq.num;
     }
-    TRACE_AUD_STREAM_W("[EQ_TOTAL] gain0:%d/10 gain1:%d/10 total num:%d", 
+    AUDIO_BT_TRACE(0, "[EQ_TOTAL] gain0:%d/10 gain1:%d/10 total num:%d", 
                         (int32_t)(user_eq_all_cfg.gain0 * 10), (int32_t)(user_eq_all_cfg.gain1 * 10), user_eq_all_cfg.num);
     for (uint8_t i = 0; i< user_eq_all_cfg.num; i++) {
-    TRACE_AUD_STREAM_W("[EQ_TOTAL] %d,t:%d,g:%d/10,f:%d,Q:%d/1000", i,
+    AUDIO_BT_TRACE(0, "[EQ_TOTAL] %d,t:%d,g:%d/10,f:%d,Q:%d/1000", i,
         (uint32_t)(user_eq_all_cfg.param[i].type),
         (int32_t)(user_eq_all_cfg.param[i].gain * 10),
         (uint32_t)(user_eq_all_cfg.param[i].fc),
@@ -2348,7 +2371,7 @@ uint32_t bt_audio_set_eq(AUDIO_EQ_TYPE_T audio_eq_type, uint8_t index)
     const IIR_CFG_T *iir_cfg_2=NULL;
 #endif
 
-    TRACE_AUD_STREAM_I("[EQ] set type=%d,index=%d",  audio_eq_type,index);
+    AUDIO_BT_TRACE(0,"[EQ] set type=%d,index=%d",  audio_eq_type,index);
 
 #if defined(__SW_IIR_EQ_PROCESS__) || defined(__HW_FIR_EQ_PROCESS__)|| defined(__HW_DAC_IIR_EQ_PROCESS__)|| defined(__HW_IIR_EQ_PROCESS__)
     switch (audio_eq_type)
@@ -2358,7 +2381,7 @@ uint32_t bt_audio_set_eq(AUDIO_EQ_TYPE_T audio_eq_type, uint8_t index)
         {
             if(index >= EQ_SW_IIR_LIST_NUM)
             {
-                TRACE_AUD_STREAM_W("[EQ] SET index %u > EQ_SW_IIR_LIST_NUM", index);
+                AUDIO_BT_TRACE(0,"[EQ] SET index %u > EQ_SW_IIR_LIST_NUM", index);
                 return 1;
             }
 
@@ -2372,7 +2395,7 @@ uint32_t bt_audio_set_eq(AUDIO_EQ_TYPE_T audio_eq_type, uint8_t index)
         {
             if(index >= EQ_HW_FIR_LIST_NUM)
             {
-                TRACE_AUD_STREAM_W("[EQ] SET index %u > EQ_HW_FIR_LIST_NUM", index);
+                AUDIO_BT_TRACE(0,"[EQ] SET index %u > EQ_HW_FIR_LIST_NUM", index);
                 return 1;
             }
 
@@ -2391,7 +2414,7 @@ uint32_t bt_audio_set_eq(AUDIO_EQ_TYPE_T audio_eq_type, uint8_t index)
         {
             if(index >= EQ_HW_DAC_IIR_LIST_NUM)
             {
-                TRACE_AUD_STREAM_W("[EQ] SET index %u > EQ_HW_DAC_IIR_LIST_NUM", index);
+                AUDIO_BT_TRACE(0,"[EQ] SET index %u > EQ_HW_DAC_IIR_LIST_NUM", index);
                 return 1;
             }
 
@@ -2408,7 +2431,7 @@ uint32_t bt_audio_set_eq(AUDIO_EQ_TYPE_T audio_eq_type, uint8_t index)
         {
             if(index >= EQ_HW_IIR_LIST_NUM)
             {
-                TRACE_AUD_STREAM_W("[EQ] SET index %u > EQ_HW_IIR_LIST_NUM", index);
+                AUDIO_BT_TRACE(0,"[EQ] SET index %u > EQ_HW_IIR_LIST_NUM", index);
                 return 1;
             }
 
@@ -2493,6 +2516,18 @@ void app_bt_stream_playback_irq_notification(enum AUD_STREAM_ID_T id, enum AUD_S
 #endif
 }
 
+#if defined(A2DP_LHDC_ON) || defined(A2DP_LHDCV5_ON)
+bool app_bt_stream_lhdc_get_ext_flags(uint32_t flags)
+{
+    return a2dp_lhdc_get_ext_flags(flags);
+}
+
+uint8_t app_bt_stream_lhdc_config_llc_get(void)
+{
+    return a2dp_lhdc_config_llc_get();
+}
+#endif
+
 void app_bt_stream_sco_irq_notification(enum AUD_STREAM_ID_T id, enum AUD_STREAM_T stream)
 {
     if ((id == AUD_STREAM_ID_1) && (stream == AUD_STREAM_CAPTURE)) {
@@ -2506,7 +2541,7 @@ extern float a2dp_audio_latency_factor_get(void);
 int app_bt_stream_detect_next_packet_cb(uint8_t device_id, btif_media_header_t * header, unsigned char *buf, unsigned int len)
 {
     if(app_bt_stream_trigger_onprocess()){
-        TRACE_AUD_STREAM_I("[AUTO_SYNC] start");
+        AUDIO_BT_TRACE(0,"[AUTO_SYNC] start");
         app_bt_stream_trigger_start(device_id, 0);
     }
     return 0;
@@ -2527,11 +2562,11 @@ static a2dp_customer_codec_delay_mtu a2dp_player_playback_delay_mtu =
 void app_audio_dynamic_update_dest_packet_mtu_set(uint8_t codec_index, uint8_t packet_mtu, uint8_t user_configure)
 {
     if (codec_index != A2DP_AUDIO_CODEC_TYPE_SBC && codec_index != A2DP_AUDIO_CODEC_TYPE_MPEG2_4_AAC){
-        TRACE(0,"error codec type index %d",codec_index);
+        AUDIO_BT_TRACE(0,"error codec type index %d",codec_index);
         return ;
     }
 
-    TRACE(3,"%s index %d mtu %d",__func__,codec_index,packet_mtu);
+    AUDIO_BT_TRACE(3,"%s index %d mtu %d",__func__,codec_index,packet_mtu);
     if (user_configure)
     {
         switch(codec_index)
@@ -2561,7 +2596,7 @@ uint8_t app_audio_a2dp_player_playback_delay_mtu_get(uint16_t codec_type)
     else if (codec_type == A2DP_AUDIO_CODEC_TYPE_MPEG2_4_AAC)
         mtu = a2dp_player_playback_delay_mtu.a2dp_aac_delay_mtu;
     else{
-        TRACE(0,"error codec tpye [%d]",codec_type);
+        AUDIO_BT_TRACE(0,"error codec tpye [%d]",codec_type);
     }
     return mtu;
 }
@@ -2583,7 +2618,7 @@ int32_t stereo_surround_is_ldac(void){
 }
 #endif
 
-static enum APP_SYSFREQ_FREQ_T sbc_player_reselect_freq(
+enum APP_SYSFREQ_FREQ_T sbc_player_reselect_freq(
                 enum APP_SYSFREQ_FREQ_T old_freq, uint8_t codec_type)
 {
     enum APP_SYSFREQ_FREQ_T freq = old_freq;
@@ -2629,7 +2664,7 @@ static enum APP_SYSFREQ_FREQ_T sbc_player_reselect_freq(
 #endif
 
 #if defined(A2DP_LHDC_ON) || defined(A2DP_LHDCV5_ON) ||defined(A2DP_AAC_ON) || defined(A2DP_SCALABLE_ON) || defined(A2DP_LDAC_ON) || defined(A2DP_L2HC_ON)
-    TRACE_AUD_STREAM_I("[A2DP_PLAYER] codec_type:%d", codec_type);
+    AUDIO_BT_TRACE(0,"[A2DP_PLAYER] codec_type:%d", codec_type);
 #endif
 
     POSSIBLY_UNUSED bool isFreqConfiguredFromCodecType = false;
@@ -2662,7 +2697,7 @@ static enum APP_SYSFREQ_FREQ_T sbc_player_reselect_freq(
 
         isFreqConfiguredFromCodecType = true;
     }
-    TRACE_AUD_STREAM_I("[A2DP_PLAYER] a2dp_sample_rate=%d",a2dp_sample_rate);
+    AUDIO_BT_TRACE(0,"[A2DP_PLAYER] a2dp_sample_rate=%d",a2dp_sample_rate);
 #endif
 
 
@@ -2734,8 +2769,8 @@ static enum APP_SYSFREQ_FREQ_T sbc_player_reselect_freq(
 #if defined(A2DP_LDAC_ON)
     if ((codec_type == BT_A2DP_CODEC_TYPE_NON_A2DP)
         && (nonType == BT_A2DP_CODEC_NONE_TYPE_LDAC)){
-        if (freq < APP_SYSFREQ_208M) {
-            freq = APP_SYSFREQ_208M;
+        if (freq < APP_SYSFREQ_104M) {
+            freq = APP_SYSFREQ_104M;
         }
 #if defined(__VIRTUAL_SURROUND__) || defined(__VIRTUAL_SURROUND_CP__) || defined(__VIRTUAL_SURROUND_HWFIR__) || defined(__VIRTUAL_SURROUND_STEREO__)
         stereo_surround_ldac = 1;
@@ -2763,15 +2798,12 @@ static enum APP_SYSFREQ_FREQ_T sbc_player_reselect_freq(
         if((codec_type == BT_A2DP_CODEC_TYPE_SBC) && (a2dp_sample_rate == AUD_SAMPRATE_48000))
         {
             freq = APP_SYSFREQ_52M;
-            TRACE(1,"sbc 48k freq %d",freq);
+            AUDIO_BT_TRACE(1,"sbc 48k freq %d",freq);
         }
     }
 #endif
 #endif
 
-#ifdef APP_BT_SPEAKER
-    freq = (freq < APP_SYSFREQ_208M) ? APP_SYSFREQ_208M : freq;
-#endif
 #ifdef SPA_AUDIO_ENABLE
         freq = (freq < APP_SYSFREQ_104M) ? APP_SYSFREQ_104M : freq;
 #endif
@@ -2787,15 +2819,16 @@ static enum APP_SYSFREQ_FREQ_T sbc_player_reselect_freq(
 #ifdef DIRAC_AUDIO_ENABLE 
     freq = APP_SYSFREQ_208M;
 #endif
-    TRACE(0, "[444] %d", freq);
+
     return freq;
 }
 
 #ifdef CODEC_VCM_CHECK
 uint8_t vcm_sta = 0;
 #endif
-static int bt_sbc_player(enum PLAYER_OPER_T on, enum APP_SYSFREQ_FREQ_T freq)
+static int bt_a2dp_player(enum PLAYER_OPER_T on, enum APP_SYSFREQ_FREQ_T freq)
 {
+#ifdef BT_A2DP_SUPPORT
     struct AF_STREAM_CONFIG_T stream_cfg;
 #ifdef AUDIO_ANC_FB_ADJ_MC
     struct AF_STREAM_CONFIG_T stream_cfg_adj_mc;
@@ -2821,11 +2854,11 @@ static int bt_sbc_player(enum PLAYER_OPER_T on, enum APP_SYSFREQ_FREQ_T freq)
     uint8_t POSSIBLY_UNUSED adma_ch = HAL_DMA_CHAN_NONE;
     uint32_t POSSIBLY_UNUSED dma_base;
     POSSIBLY_UNUSED uint8_t *ldac_cc_mem_pool = NULL;
-    TRACE_AUD_STREAM_I("[A2DP_PLAYER] work:%d op:%s freq:%d :sample:%d \n", a2dp_is_run, g_log_player_oper_str[on], freq,a2dp_sample_rate);
+    AUDIO_BT_TRACE(0,"[A2DP_PLAYER] work:%d op:%s freq:%d :sample:%d \n", a2dp_is_run, g_log_player_oper_str[on], freq,a2dp_sample_rate);
 
     if ((a2dp_is_run && on == PLAYER_OPER_START) || (!a2dp_is_run && on == PLAYER_OPER_STOP))
     {
-        TRACE_AUD_STREAM_W("[A2DP_PLAYER],fail,isRun=%x,on=%x",a2dp_is_run,on);
+        AUDIO_BT_TRACE(0,"[A2DP_PLAYER],fail,isRun=%x,on=%x",a2dp_is_run,on);
         return 0;
     }
 
@@ -2952,7 +2985,7 @@ static int bt_sbc_player(enum PLAYER_OPER_T on, enum APP_SYSFREQ_FREQ_T freq)
 
         audio_process_close();
 
-        TRACE_AUD_STREAM_I("[A2DP_PLAYER] syspool free size: %d/%d", syspool_free_size(), syspool_total_size());
+        AUDIO_BT_TRACE(0,"[A2DP_PLAYER] syspool free size: %d/%d", syspool_free_size(), syspool_total_size());
 
 #if !(defined(__AUDIO_RESAMPLE__) && defined(SW_PLAYBACK_RESAMPLE))
         af_codec_tune(AUD_STREAM_PLAYBACK, 0);
@@ -3013,10 +3046,12 @@ static int bt_sbc_player(enum PLAYER_OPER_T on, enum APP_SYSFREQ_FREQ_T freq)
 #endif
 #endif
             a2dp_audio_deinit();
+#if !defined(DOLBY_AUDIO_ENABLE)
 #if defined(SPA_AUDIO_ENABLE)
-       // spatial_audio_app_deinit_if();
+        spatial_audio_app_deinit_if();
 #ifdef SPA_AUDIO_SEC
         tz_audio_process_info_deinit();
+#endif
 #endif
 #endif
 
@@ -3078,10 +3113,10 @@ static int bt_sbc_player(enum PLAYER_OPER_T on, enum APP_SYSFREQ_FREQ_T freq)
         freq = sbc_player_reselect_freq(freq, codec_type);
         app_audio_set_a2dp_freq(freq);
 
-        TRACE_AUD_STREAM_I("[A2DP_PLAYER] sysfreq %d", freq);
+        AUDIO_BT_TRACE(0,"[A2DP_PLAYER] sysfreq %d", freq);
 
 #if defined(ENABLE_CALCU_CPU_FREQ_LOG)
-        TRACE_AUD_STREAM_I("[A2DP_PLAYER] sysfreq calc : %d\n", hal_sys_timer_calc_cpu_freq(5, 0));
+        AUDIO_BT_TRACE(0,"[A2DP_PLAYER] sysfreq calc : %d\n", hal_sys_timer_calc_cpu_freq(5, 0));
 #endif
 
         if (on == PLAYER_OPER_START)
@@ -3100,10 +3135,10 @@ static int bt_sbc_player(enum PLAYER_OPER_T on, enum APP_SYSFREQ_FREQ_T freq)
 #endif
             else if (codec_type == BT_A2DP_CODEC_TYPE_NON_A2DP)
             {
-                TRACE(0, "[APP_BT_STREAM] %d, nonType %d", __LINE__, nonType);
+                AUDIO_BT_TRACE(0, "[APP_BT_STREAM] %d, nonType %d", __LINE__, nonType);
                 if (nonType == BT_A2DP_CODEC_NONE_TYPE_INVALID)
                 {
-                    TRACE(0, "WARNING nonType Invalid");
+                    AUDIO_BT_TRACE(0, "WARNING nonType Invalid");
                 }
 #if defined(A2DP_LHDC_ON)
                 else if (nonType == BT_A2DP_CODEC_NONE_TYPE_LHDC)
@@ -3132,20 +3167,20 @@ static int bt_sbc_player(enum PLAYER_OPER_T on, enum APP_SYSFREQ_FREQ_T freq)
 #if defined(A2DP_LC3_ON)
                 else if (nonType == BT_A2DP_CODEC_NONE_TYPE_LC3)
                 {
-                    TRACE(0,"bt_sbc_player lc3 overlay select \n");
+                    AUDIO_BT_TRACE(0,"bt_a2dp_player lc3 overlay select \n");
                     app_overlay_select(APP_OVERLAY_A2DP_LC3);
                 }
 #endif // A2DP_LC3_ON
 #if defined(A2DP_L2HC_ON)
                 else if (nonType == BT_A2DP_CODEC_NONE_TYPE_L2HC)
                 {
-                    TRACE(0,"bt_sbc_player l2hc overlay select \n");
+                    AUDIO_BT_TRACE(0,"bt_a2dp_player l2hc overlay select \n");
                     app_overlay_select(APP_OVERLAY_A2DP_L2HC);
                 }
 #endif // A2DP_L2HC_ON
                 else
                 {
-                    TRACE(0, "WARNING nonType Invalid");
+                    AUDIO_BT_TRACE(0, "WARNING nonType Invalid");
                 }
             }
             else
@@ -3183,12 +3218,12 @@ static int bt_sbc_player(enum PLAYER_OPER_T on, enum APP_SYSFREQ_FREQ_T freq)
         memset(&stream_cfg, 0, sizeof(stream_cfg));
 
         stream_cfg.channel_num = AUD_CHANNEL_NUM_2;
-#if defined(A2DP_LHDCV5_ON)
-        if ((codec_type == BT_A2DP_CODEC_TYPE_NON_A2DP)
-            &&(nonType == BT_A2DP_CODEC_NONE_TYPE_LHDCV5)){
-                stream_cfg.channel_num = AUD_CHANNEL_NUM_1;
-        }
-#endif
+// #if defined(A2DP_LHDCV5_ON)
+//         if ((codec_type == BT_A2DP_CODEC_TYPE_NON_A2DP)
+//             &&(nonType == BT_A2DP_CODEC_NONE_TYPE_LHDCV5)){
+//                 stream_cfg.channel_num = AUD_CHANNEL_NUM_1;
+//         }
+// #endif
 #ifdef PLAYBACK_FORCE_48K
         stream_cfg.sample_rate = AUD_SAMPRATE_48000;
 #else
@@ -3211,7 +3246,7 @@ static int bt_sbc_player(enum PLAYER_OPER_T on, enum APP_SYSFREQ_FREQ_T freq)
 #endif
 
         stream_cfg.vol = stream_local_volume;
-        stream_cfg.handler = bt_sbc_player_more_data;
+        stream_cfg.handler = bt_a2dp_player_more_data;
 
 #if defined(A2DP_SCALABLE_ON)
         if ((codec_type == BT_A2DP_CODEC_TYPE_NON_A2DP)
@@ -3223,47 +3258,56 @@ static int bt_sbc_player(enum PLAYER_OPER_T on, enum APP_SYSFREQ_FREQ_T freq)
 #if defined(A2DP_LHDC_ON)
         if ((codec_type == BT_A2DP_CODEC_TYPE_NON_A2DP)
             && (nonType == BT_A2DP_CODEC_NONE_TYPE_LHDC)){
-            if (a2dp_lhdc_config_llc_get()){
-                if (a2dp_lhdc_get_ext_flags(LHDC_EXT_FLAGS_LLAC)) // LLAC
-                {
-                    if (bt_get_sbc_sample_rate() == AUD_SAMPRATE_44100) {
-                        TRACE_AUD_STREAM_I("[A2DP_PLAYER] LLAC USE 44.1K Buffer");
-                        stream_cfg.data_size = LLAC_AUDIO_44P1K_BUFF_SIZE>>1;
-                    } else {
-                        TRACE_AUD_STREAM_I("[A2DP_PLAYER] LLAC USE 48K Buffer");
-                        stream_cfg.data_size = LLAC_AUDIO_BUFF_SIZE>>1;
-                    }
-                }else{ // LHDC
-                    if (bt_get_sbc_sample_rate() != AUD_SAMPRATE_96000) {
-                        TRACE_AUD_STREAM_I("[A2DP_PLAYER] LHDC USE 48K Buffer");
-                        stream_cfg.data_size = LHDC_AUDIO_BUFF_SIZE>>1;
-                    } else {
-                        TRACE_AUD_STREAM_I("[A2DP_PLAYER] LHDC USE 96K Buffer");
-                        stream_cfg.data_size = LHDC_AUDIO_96K_BUFF_SIZE>>1;
-                    }
-                }              
-            }
-            else
+#if defined(A2DP_LHDC_V3)
+            //stream_cfg.data_size = LHDC_AUDIO_96K_BUFF_SIZE;
+            if (a2dp_lhdc_get_ext_flags(LHDC_EXT_FLAGS_LLAC))
             {
-                if (a2dp_lhdc_get_ext_flags(LHDC_EXT_FLAGS_LLAC)) // LLAC
-                {
-                    if (bt_get_sbc_sample_rate() == AUD_SAMPRATE_44100) {
-                        stream_cfg.data_size = LLAC_AUDIO_44P1K_BUFF_SIZE;
-                        TRACE_AUD_STREAM_I("[A2DP_PLAYER] LLAC USE 44.1K LL Buffer");
-                    } else {
-                        TRACE_AUD_STREAM_I("[A2DP_PLAYER] LLAC USE 48K LL Buffer");
-                        stream_cfg.data_size = LLAC_AUDIO_BUFF_SIZE;
-                    }
-                }else{ // LHDC
-                    if (bt_get_sbc_sample_rate() != AUD_SAMPRATE_96000) {
-                        TRACE_AUD_STREAM_I("[A2DP_PLAYER] LHDC USE 48K LL Buffer");
-                        stream_cfg.data_size = (LHDC_AUDIO_BUFF_SIZE);
-                    } else {
-                        TRACE_AUD_STREAM_I("[A2DP_PLAYER] LHDC USE 96K LL Buffer");
-                        stream_cfg.data_size = LHDC_AUDIO_96K_BUFF_SIZE;
-                    }
+                if (bt_get_sbc_sample_rate() == AUD_SAMPRATE_44100) {
+                    stream_cfg.data_size = LHDC_AUDIO_44P1K_BUFF_SIZE;
+                    AUDIO_BT_TRACE(0,"[A2DP_PLAYER] USE 44.1K Buffer (kaiden:220)");
+
+                } else {
+                    stream_cfg.data_size = LHDC_AUDIO_BUFF_SIZE;
+                    AUDIO_BT_TRACE(0,"[A2DP_PLAYER] USE Normal Buffer");
+                }
+            }else if(a2dp_lhdc_get_ext_flags(LHDC_EXT_FLAGS_V4)) {
+                if (bt_get_sbc_sample_rate() == AUD_SAMPRATE_44100) {
+                    AUDIO_BT_TRACE(0,"[A2DP_PLAYER] LHDC V4 USE 44.1K Buffer");
+                    stream_cfg.data_size = (LHDC_AUDIO_96K_BUFF_SIZE >> 2);
+                } else {
+                    AUDIO_BT_TRACE(0,"[A2DP_PLAYER] USE 96K Buffer");
+                    stream_cfg.data_size = LHDC_AUDIO_96K_BUFF_SIZE;
+                }
+            }else{
+                if (a2dp_lhdc_config_llc_get()){
+                    AUDIO_BT_TRACE(0,"[A2DP_PLAYER] USE LHDC_LLC");
+                    stream_cfg.data_size = LHDC_LLC_AUDIO_BUFF_SIZE;
+                }
+                else if (bt_get_sbc_sample_rate() == AUD_SAMPRATE_44100) {
+                    AUDIO_BT_TRACE(0,"[A2DP_PLAYER] LHDC V4 USE 44.1K Buffer");
+                    stream_cfg.data_size = (LHDC_AUDIO_96K_BUFF_SIZE >> 2);
+                } else {
+                    AUDIO_BT_TRACE(0,"[A2DP_PLAYER] USE 96K Buffer");
+                    stream_cfg.data_size = LHDC_AUDIO_96K_BUFF_SIZE;
                 }
             }
+#else
+            stream_cfg.data_size = LHDC_AUDIO_BUFF_SIZE;
+#endif
+#if 0
+            if(bt_sbc_player_get_sample_bit() == AUD_BITS_16)
+            {
+#if defined(A2DP_LHDC_V3)
+                if (bt_get_sbc_sample_rate() == AUD_SAMPRATE_96000) {
+                    stream_cfg.data_size = LHDC_AUDIO_96K_16BITS_BUFF_SIZE;
+                } else {
+                    stream_cfg.data_size = LHDC_AUDIO_16BITS_BUFF_SIZE;
+                }
+#else
+                stream_cfg.data_size = LHDC_AUDIO_16BITS_BUFF_SIZE;
+#endif
+            }
+#endif
         }else
 #endif //#if defined(A2DP_LHDC_ON)
 #if defined(A2DP_LHDCV5_ON)
@@ -3274,19 +3318,19 @@ static int bt_sbc_player(enum PLAYER_OPER_T on, enum APP_SYSFREQ_FREQ_T freq)
                 if ((bt_get_sbc_sample_rate() == AUD_SAMPRATE_44100) ||
                     (bt_get_sbc_sample_rate() == AUD_SAMPRATE_48000)) {
                     // 44.1KHz or 48KHz
-                    TRACE_AUD_STREAM_I("[A2DP_PLAYER] USE LHDCV5-LL 44.1KHz or 48KHz Buf");
+                    AUDIO_BT_TRACE(0,"[A2DP_PLAYER] USE LHDCV5-LL 44.1KHz or 48KHz Buf");
 
                     stream_cfg.data_size = LHDCV5_AUDIO_48K_LLC_BUFF_SIZE;
                 } else if (bt_get_sbc_sample_rate() == AUD_SAMPRATE_96000){
                     // 96KHz
 
-                    TRACE_AUD_STREAM_I("[A2DP_PLAYER] USE LHDCV5-LL 96KHz Buf");
+                    AUDIO_BT_TRACE(0,"[A2DP_PLAYER] USE LHDCV5-LL 96KHz Buf");
 
                     stream_cfg.data_size = LHDCV5_AUDIO_96K_LLC_BUFF_SIZE;
                 } else {
                     // 192KHz
 
-                    TRACE_AUD_STREAM_I("[A2DP_PLAYER] USE LHDCV5-LL 192KHz Buf");
+                    AUDIO_BT_TRACE(0,"[A2DP_PLAYER] USE LHDCV5-LL 192KHz Buf");
 
                     stream_cfg.data_size = LHDCV5_AUDIO_192K_LLC_BUFF_SIZE;
                 }
@@ -3295,17 +3339,17 @@ static int bt_sbc_player(enum PLAYER_OPER_T on, enum APP_SYSFREQ_FREQ_T freq)
                 if ((bt_get_sbc_sample_rate() == AUD_SAMPRATE_44100) ||
                     (bt_get_sbc_sample_rate() == AUD_SAMPRATE_48000)) {
                     // 44.1KHz or 48KHz
-                    TRACE_AUD_STREAM_I("[A2DP_PLAYER] USE LHDCV5 44.1KHz or 48KHz Buf");
+                    AUDIO_BT_TRACE(0,"[A2DP_PLAYER] USE LHDCV5 44.1KHz or 48KHz Buf");
 
                     stream_cfg.data_size = LHDCV5_AUDIO_48K_BUFF_SIZE;
                 } else if (bt_get_sbc_sample_rate() == AUD_SAMPRATE_96000){
                     // 96KHz
-                    TRACE_AUD_STREAM_I("[A2DP_PLAYER] USE LHDCV5 96KHz Buf");
+                    AUDIO_BT_TRACE(0,"[A2DP_PLAYER] USE LHDCV5 96KHz Buf");
 
                     stream_cfg.data_size = LHDCV5_AUDIO_96K_BUFF_SIZE;
                 } else {
                     // 192KHz
-                    TRACE_AUD_STREAM_I("[A2DP_PLAYER] USE LHDCV5 192KHz Buf");
+                    AUDIO_BT_TRACE(0,"[A2DP_PLAYER] USE LHDCV5 192KHz Buf");
 
                     stream_cfg.data_size = LHDCV5_AUDIO_192K_BUFF_SIZE;
                 }
@@ -3347,11 +3391,11 @@ static int bt_sbc_player(enum PLAYER_OPER_T on, enum APP_SYSFREQ_FREQ_T freq)
             && (nonType == BT_A2DP_CODEC_NONE_TYPE_L2HC))
         {
             uint8_t duration = bes_bt_a2dp_get_curr_duration();
-            TRACE(0, "L2HC duration %d", duration/10);
+            AUDIO_BT_TRACE(0, "L2HC duration %d", duration/10);
             if ((bt_get_sbc_sample_rate() == AUD_SAMPRATE_44100) ||
                 (bt_get_sbc_sample_rate() == AUD_SAMPRATE_48000)) {
                 // 44.1KHz or 48KHz
-                TRACE_AUD_STREAM_I("[A2DP_PLAYER] USE L2HC 44.1KHz or 48KHz Buf");
+                AUDIO_BT_TRACE(0,"[A2DP_PLAYER] USE L2HC 44.1KHz or 48KHz Buf");
                 if(duration == 50)
                     stream_cfg.data_size = L2HC_AUDIO_BUFF_SIZE_1; //duration 5
                 else
@@ -3359,7 +3403,7 @@ static int bt_sbc_player(enum PLAYER_OPER_T on, enum APP_SYSFREQ_FREQ_T freq)
             } else if ((bt_get_sbc_sample_rate() == AUD_SAMPRATE_88200) ||
                        (bt_get_sbc_sample_rate() == AUD_SAMPRATE_96000)) {
                 // 88.2KHz or 96KHz
-                TRACE_AUD_STREAM_I("[A2DP_PLAYER] USE L2HC 88.2KHz or 96KHz Buf");
+                AUDIO_BT_TRACE(0,"[A2DP_PLAYER] USE L2HC 88.2KHz or 96KHz Buf");
                 if(duration == 50)
                     stream_cfg.data_size = L2HC_AUDIO_BUFF_SIZE_2; //duration 5
                 else
@@ -3395,7 +3439,7 @@ static int bt_sbc_player(enum PLAYER_OPER_T on, enum APP_SYSFREQ_FREQ_T freq)
 #if 0//defined(A2DP_LHDC_ON)
         if (codec_type == BT_A2DP_CODEC_TYPE_NON_A2DP)
         {
-            if(bt_sbc_player_get_sample_bit() == AUD_BITS_16)
+            if(bt_a2dp_player_get_sample_bit() == AUD_BITS_16)
             {
                 stream_cfg.bits = AUD_BITS_16;
             }
@@ -3473,11 +3517,16 @@ static int bt_sbc_player(enum PLAYER_OPER_T on, enum APP_SYSFREQ_FREQ_T freq)
             force48k_resample= app_force48k_resample_any_open(bt_get_sbc_sample_rate(), stream_cfg.channel_num,
                                 app_force48k_resample_iter, stream_cfg.data_size / stream_cfg.channel_num / (force48k_pcm_bytes / sizeof(int16_t)),
                                 (float)sample_rate / AUD_SAMPRATE_48000);
-            TRACE(3, "[%s] Resample: %d --> %d", __func__, sample_rate, AUD_SAMPRATE_48000);
+            AUDIO_BT_TRACE(3, "[%s] Resample: %d --> %d", __func__, sample_rate, AUD_SAMPRATE_48000);
         }
 #endif
 
 #if defined(ANC_ASSIST_ENABLED)
+#ifdef VOICE_ASSIST_ONESHOT_ADAPTIVE_ANC
+    if(app_voice_assist_oneshot_adapt_anc_work_status()){
+        app_voice_assist_oneshot_adapt_anc_close();
+    }
+#endif
         app_anc_assist_set_playback_info(stream_cfg.sample_rate);
 #if 1
         app_anc_assist_set_mode(ANC_ASSIST_MODE_MUSIC);
@@ -3498,7 +3547,7 @@ static int bt_sbc_player(enum PLAYER_OPER_T on, enum APP_SYSFREQ_FREQ_T freq)
 #endif
 #endif
 
-        TRACE(4, "A2DP Playback: sample rate: %d, bits = %d, channel number = %d, data size:%d",
+        AUDIO_BT_TRACE(4, "A2DP Playback: sample rate: %d, bits = %d, channel number = %d, data size:%d",
                                             stream_cfg.sample_rate,
                                             stream_cfg.bits,
                                             stream_cfg.channel_num,
@@ -3518,8 +3567,10 @@ static int bt_sbc_player(enum PLAYER_OPER_T on, enum APP_SYSFREQ_FREQ_T freq)
         else
 #endif
         {
+            // stream_cfg.sample_rate = AUD_SAMPRATE_96000;
             af_stream_open(AUD_STREAM_ID_0, AUD_STREAM_PLAYBACK, &stream_cfg);
         }
+        // stream_cfg.sample_rate = AUD_SAMPRATE_96000;
 
 #if BLE_AUDIO_ENABLED
         af_codec_set_device_bt_sync_source(stream_cfg.device, AUD_STREAM_PLAYBACK, A2DP_SCO_TRIGGER_CHANNEL);
@@ -3545,8 +3596,8 @@ static int bt_sbc_player(enum PLAYER_OPER_T on, enum APP_SYSFREQ_FREQ_T freq)
 		struct AF_STREAM_CONFIG_T stream_a2dp_dump;
 		audio_dump_init(A2DP_DUMP_FRAME_LEN, sizeof(short), 2);
 		app_sysfreq_req(APP_SYSFREQ_USER_VOICE_ASSIST, APP_SYSFREQ_104M);
-        TRACE(0, "[A2DP_DUMP] sysfreq %d", freq);
-        // TRACE(0, "[A2DP_DUMP] sysfreq calc : %d\n", hal_sys_timer_calc_cpu_freq(5, 0));
+        AUDIO_BT_TRACE(0, "[A2DP_DUMP] sysfreq %d", freq);
+        // AUDIO_BT_TRACE(0, "[A2DP_DUMP] sysfreq calc : %d\n", hal_sys_timer_calc_cpu_freq(5, 0));
 		memset(&stream_a2dp_dump, 0, sizeof(stream_a2dp_dump));
         stream_a2dp_dump.channel_num = (enum AUD_CHANNEL_NUM_T)A2DP_DUMP_CHANNEL_NUM;
         stream_a2dp_dump.channel_map = (enum AUD_CHANNEL_MAP_T)(ANC_FB_MIC_CH_L | AUD_CHANNEL_MAP_ECMIC_CH0);
@@ -3597,8 +3648,8 @@ static int bt_sbc_player(enum PLAYER_OPER_T on, enum APP_SYSFREQ_FREQ_T freq)
         // ASSERT(ret == 0, "af_stream_open playback failed: %d", ret);
 #ifdef AUDIO_ANC_FB_ADJ_MC
         app_sysfreq_req(APP_SYSFREQ_USER_VOICE_ASSIST, APP_SYSFREQ_104M);
-        TRACE(0, "[ADJ_MC] sysfreq %d", freq);
-        // TRACE(0, "[ADJ_MC] sysfreq calc : %d\n", hal_sys_timer_calc_cpu_freq(5, 0));
+        AUDIO_BT_TRACE(0, "[ADJ_MC] sysfreq %d", freq);
+        // AUDIO_BT_TRACE(0, "[ADJ_MC] sysfreq calc : %d\n", hal_sys_timer_calc_cpu_freq(5, 0));
 
         adj_mc_capture_sample_rate = sample_rate_play_bt / 3;
         adj_mc_init(ADJ_MC_FRAME_LEN);
@@ -3614,7 +3665,7 @@ static int bt_sbc_player(enum PLAYER_OPER_T on, enum APP_SYSFREQ_FREQ_T freq)
         stream_cfg_adj_mc.io_path = AUD_INPUT_PATH_ANC_ASSIST;
         stream_cfg_adj_mc.handler = adj_mc_filter_estimate;
         stream_cfg_adj_mc.data_ptr = adj_mc_buf;
-        TRACE(2, "[A2DP_PLAYER] capture sample_rate:%d, data_size:%d", stream_cfg_adj_mc.sample_rate, stream_cfg_adj_mc.data_size);
+        AUDIO_BT_TRACE(2, "[A2DP_PLAYER] capture sample_rate:%d, data_size:%d", stream_cfg_adj_mc.sample_rate, stream_cfg_adj_mc.data_size);
         af_stream_open(ADJ_MC_STREAM_ID, AUD_STREAM_CAPTURE, &stream_cfg_adj_mc);
 #if BLE_AUDIO_ENABLED
         af_codec_set_device_bt_sync_source(stream_cfg_adj_mc.device, AUD_STREAM_CAPTURE, A2DP_SCO_TRIGGER_CHANNEL);
@@ -3625,8 +3676,8 @@ static int bt_sbc_player(enum PLAYER_OPER_T on, enum APP_SYSFREQ_FREQ_T freq)
 
 #ifdef AUDIO_ADJ_EQ
         app_sysfreq_req(APP_SYSFREQ_USER_VOICE_ASSIST, APP_SYSFREQ_104M);
-        TRACE(0, "[ADJ_EQ] sysfreq %d", freq);
-        // TRACE(0, "[ADJ_MC] sysfreq calc : %d\n", hal_sys_timer_calc_cpu_freq(5, 0));
+        AUDIO_BT_TRACE(0, "[ADJ_EQ] sysfreq %d", freq);
+        // AUDIO_BT_TRACE(0, "[ADJ_MC] sysfreq calc : %d\n", hal_sys_timer_calc_cpu_freq(5, 0));
 
         adj_eq_capture_sample_rate = sample_rate_play_bt / 3;
         adj_eq_init(ADJ_EQ_FRAME_LEN);
@@ -3642,7 +3693,7 @@ static int bt_sbc_player(enum PLAYER_OPER_T on, enum APP_SYSFREQ_FREQ_T freq)
         stream_cfg_adj_eq.io_path = AUD_INPUT_PATH_ANC_ASSIST;
         stream_cfg_adj_eq.handler = adj_eq_filter_estimate;
         stream_cfg_adj_eq.data_ptr = adj_eq_buf;
-        TRACE(2, "[ADJ_EQ] capture sample_rate:%d, data_size:%d", stream_cfg_adj_eq.sample_rate, stream_cfg_adj_eq.data_size);
+        AUDIO_BT_TRACE(2, "[ADJ_EQ] capture sample_rate:%d, data_size:%d", stream_cfg_adj_eq.sample_rate, stream_cfg_adj_eq.data_size);
         af_stream_open(ADJ_EQ_STREAM_ID, AUD_STREAM_CAPTURE, &stream_cfg_adj_eq);
 #endif
 
@@ -3697,8 +3748,9 @@ static int bt_sbc_player(enum PLAYER_OPER_T on, enum APP_SYSFREQ_FREQ_T freq)
 #endif
 
         audio_process_open(stream_cfg.sample_rate, stream_cfg.bits, sw_ch_num, stream_cfg.channel_num, stream_cfg.data_size/stream_cfg.channel_num/(stream_cfg.bits <= AUD_BITS_16 ? 2 : 4)/2, bt_eq_buff, eq_buff_size);
+#if !defined(DOLBY_AUDIO_ENABLE)
 #if defined(SPA_AUDIO_ENABLE)
-        //spatial_audio_app_init_if(stream_cfg.sample_rate,stream_cfg.bits,stream_cfg.channel_num,stream_cfg.data_size/sw_ch_num/(stream_cfg.bits <= AUD_BITS_16 ? 2 : 4)/2,(void*)app_audio_mempool_get_buff, app_ibrt_if_get_ui_role(), ((ibrt_ctrl_t *)app_tws_ibrt_get_bt_ctrl_ctx())->audio_chnl_sel);
+        spatial_audio_app_init_if(stream_cfg.sample_rate,stream_cfg.bits,stream_cfg.channel_num,stream_cfg.data_size/sw_ch_num/(stream_cfg.bits <= AUD_BITS_16 ? 2 : 4)/2,(void*)app_audio_mempool_get_buff, bts_core_get_ui_role(), ((ibrt_ctrl_t *)app_tws_ibrt_get_bt_ctrl_ctx())->audio_chnl_sel);
 #ifdef SPA_AUDIO_SEC
         {
             tz_audio_process_info_t info;
@@ -3712,6 +3764,7 @@ static int bt_sbc_player(enum PLAYER_OPER_T on, enum APP_SYSFREQ_FREQ_T freq)
             }
             tz_audio_process_info_init((void *)&info);
         }
+#endif
 #endif
 #endif
 
@@ -3821,7 +3874,7 @@ static int bt_sbc_player(enum PLAYER_OPER_T on, enum APP_SYSFREQ_FREQ_T freq)
                 case BT_A2DP_CODEC_TYPE_NON_A2DP:
                     if (nonType == BT_A2DP_CODEC_NONE_TYPE_INVALID)
                     {
-                        TRACE(0, "[APP_BT_STREAM] WARNNING %d non_type invalid %d", __LINE__, nonType);
+                        AUDIO_BT_TRACE(0, "[APP_BT_STREAM] WARNNING %d non_type invalid %d", __LINE__, nonType);
                     }
 #if defined(A2DP_LHDC_ON)
                     else if (nonType == BT_A2DP_CODEC_NONE_TYPE_LHDC)
@@ -3903,7 +3956,7 @@ static int bt_sbc_player(enum PLAYER_OPER_T on, enum APP_SYSFREQ_FREQ_T freq)
 #endif // A2DP_LC3_ON
                     else
                     {
-                        TRACE(0, "[APP_BT_STREAM] WARNNING %d non_type invalid %d", __LINE__, nonType);
+                        AUDIO_BT_TRACE(0, "[APP_BT_STREAM] WARNNING %d non_type invalid %d", __LINE__, nonType);
                     }
                     break;
                 default:
@@ -3936,14 +3989,12 @@ static int bt_sbc_player(enum PLAYER_OPER_T on, enum APP_SYSFREQ_FREQ_T freq)
                 default:
                     break;
             }
-            if(app_ibrt_conn_is_freeman_mode())
+            if(bts_core_is_freeman_mode())
                 a2dp_audio_channel_sel = A2DP_AUDIO_CHANNEL_SELECT_LRMERGE;
 
 #if defined(__AUDIO_REVERB__) || defined(SPA_AUDIO_ENABLE)|| defined(__AUDIO_DYNAMIC_BOOST__)
             // force stereo
- #ifndef SDK_WITH_USER_PROGRAM
             a2dp_audio_channel_sel = A2DP_AUDIO_CHANNEL_SELECT_STEREO;
-#endif
 #endif
 #if defined(FREEMAN_ENABLED_STERO)
             a2dp_audio_channel_sel = A2DP_AUDIO_CHANNEL_SELECT_STEREO;
@@ -3990,7 +4041,7 @@ static int bt_sbc_player(enum PLAYER_OPER_T on, enum APP_SYSFREQ_FREQ_T freq)
 #else
             app_tws_ibrt_audio_analysis_interval_set(sample_rate > AUD_SAMPRATE_48000 ? AUDIO_ANALYSIS_INTERVAL*2 : AUDIO_ANALYSIS_INTERVAL);
 #endif
-            if (APP_IBRT_MOBILE_LINK_CONNECTED(&curr_device->remote))
+            if (bts_bt_if_is_dev_link_connected(&curr_device->remote))
             {
 #ifdef AUDIO_OUTPUT_ROUTE_SELECT
                 if (!stream_route_info.output_route_info)
@@ -4001,17 +4052,17 @@ static int bt_sbc_player(enum PLAYER_OPER_T on, enum APP_SYSFREQ_FREQ_T freq)
                     app_bt_stream_ibrt_audio_master_detect_next_packet_start();
                 }
             }
-            else if (APP_IBRT_SLAVE_IBRT_LINK_CONNECTED(&curr_device->remote))
+            else if (bts_ibrt_if_is_ibrt_link_connected(&curr_device->remote))
             {
                 app_bt_stream_ibrt_audio_slave_detect_next_packet_start(need_autotrigger);
             }
             else
             {
-                TRACE_AUD_STREAM_E("[A2DP_PLAYER] mobile_link:%d %04x ibrt_link:%d %04x", \
-                    APP_IBRT_MOBILE_LINK_CONNECTED(&curr_device->remote), \
-                    APP_IBRT_UI_GET_MOBILE_CONNHANDLE(&curr_device->remote), \
-                    APP_IBRT_SLAVE_IBRT_LINK_CONNECTED(&curr_device->remote),
-                    APP_IBRT_UI_GET_IBRT_HANDLE(&curr_device->remote));
+                AUDIO_BT_TRACE(0,"[A2DP_PLAYER] mobile_link:%d %04x ibrt_link:%d %04x", \
+                    bts_bt_if_is_dev_link_connected(&curr_device->remote), \
+                    bts_bt_if_get_dev_acl_handle(&curr_device->remote), \
+                    bts_ibrt_if_is_ibrt_link_connected(&curr_device->remote),
+                    bts_ibrt_if_get_dev_ibrt_handle(&curr_device->remote));
             }
 #else
             uint8_t codec_type = bta_get_curr_a2dp_codec_type();
@@ -4030,7 +4081,7 @@ static int bt_sbc_player(enum PLAYER_OPER_T on, enum APP_SYSFREQ_FREQ_T freq)
                 case BT_A2DP_CODEC_TYPE_NON_A2DP:
                     if (nonType == BT_A2DP_CODEC_NONE_TYPE_INVALID)
                     {
-                        TRACE(0, "[APP_BT_STREAM] WARNNING %d non_type invalid %d", __LINE__, nonType);
+                        AUDIO_BT_TRACE(0, "[APP_BT_STREAM] WARNNING %d non_type invalid %d", __LINE__, nonType);
                     }
 #if defined(A2DP_LHDC_ON)
                     else if (nonType == BT_A2DP_CODEC_NONE_TYPE_LHDC)
@@ -4100,7 +4151,7 @@ static int bt_sbc_player(enum PLAYER_OPER_T on, enum APP_SYSFREQ_FREQ_T freq)
 #endif // A2DP_LC3_ON
                     else
                     {
-                        TRACE(0, "[APP_BT_STREAM] WARNNING %d non_type invalid %d", __LINE__, nonType);
+                        AUDIO_BT_TRACE(0, "[APP_BT_STREAM] WARNNING %d non_type invalid %d", __LINE__, nonType);
                     }
                     break;
                 default:
@@ -4141,7 +4192,7 @@ static int bt_sbc_player(enum PLAYER_OPER_T on, enum APP_SYSFREQ_FREQ_T freq)
         af_codec_dac1_sw_gain_enable(false);
 #endif
 
-        af_codec_set_playback_post_handler(bt_sbc_player_playback_post_handler);
+        af_codec_set_playback_post_handler(bt_a2dp_player_playback_post_handler);
 
 #ifdef __A2DP_PLAYER_USE_BT_TRIGGER__
 #ifdef AUDIO_OUTPUT_ROUTE_SELECT
@@ -4215,6 +4266,7 @@ static int bt_sbc_player(enum PLAYER_OPER_T on, enum APP_SYSFREQ_FREQ_T freq)
 
     a2dp_is_run = (on != PLAYER_OPER_STOP);
     a2dp_audio_status_updated_callback(a2dp_is_run);
+#endif
     return 0;
 }
 
@@ -4249,23 +4301,23 @@ static int app_bt_stream_sco_trigger_codecpcm_tick(void)
     app_bt_stream_sco_trigger_set_codecpcm_triggle(0);
 #if defined(IBRT)
     POSSIBLY_UNUSED struct BT_DEVICE_T *curr_device = app_bt_get_device(app_bt_audio_get_curr_sco_device());
-    if (APP_IBRT_MOBILE_LINK_CONNECTED(&curr_device->remote))
+    if (bts_bt_if_is_dev_link_connected(&curr_device->remote))
     {
-        TRACE_AUD_STREAM_I("[SCO_PLAYER] codecpcm_tick:%x/%x", btdrv_syn_get_curr_ticks(),
-                bt_syn_get_curr_ticks(APP_IBRT_UI_GET_MOBILE_CONNHANDLE(&curr_device->remote)));
+        AUDIO_BT_TRACE(0,"[SCO_PLAYER] codecpcm_tick:%x/%x", btdrv_syn_get_curr_ticks(),
+                bt_syn_get_curr_ticks(bts_bt_if_get_dev_acl_handle(&curr_device->remote)));
     }
-    else if (APP_IBRT_SLAVE_IBRT_LINK_CONNECTED(&curr_device->remote))
+    else if (bts_ibrt_if_is_ibrt_link_connected(&curr_device->remote))
     {
-        TRACE_AUD_STREAM_I("[SCO_PLAYER] codecpcm_tick:%x/%x", btdrv_syn_get_curr_ticks(),
-                bt_syn_get_curr_ticks(APP_IBRT_UI_GET_IBRT_HANDLE(&curr_device->remote)));
+        AUDIO_BT_TRACE(0,"[SCO_PLAYER] codecpcm_tick:%x/%x", btdrv_syn_get_curr_ticks(),
+                bt_syn_get_curr_ticks(bts_ibrt_if_get_dev_ibrt_handle(&curr_device->remote)));
     }
     else
     {
-        TRACE_AUD_STREAM_E("[SCO_PLAYER] codecpcm_tick mobile_link:%d %04x ibrt_link:%d %04x",
-                APP_IBRT_MOBILE_LINK_CONNECTED(&curr_device->remote), \
-                APP_IBRT_UI_GET_MOBILE_CONNHANDLE(&curr_device->remote), \
-                APP_IBRT_SLAVE_IBRT_LINK_CONNECTED(&curr_device->remote), \
-                APP_IBRT_UI_GET_IBRT_HANDLE(&curr_device->remote));
+        AUDIO_BT_TRACE(0,"[SCO_PLAYER] codecpcm_tick mobile_link:%d %04x ibrt_link:%d %04x",
+                bts_bt_if_is_dev_link_connected(&curr_device->remote), \
+                bts_bt_if_get_dev_acl_handle(&curr_device->remote), \
+                bts_ibrt_if_is_ibrt_link_connected(&curr_device->remote), \
+                bts_ibrt_if_get_dev_ibrt_handle(&curr_device->remote));
     }
 #else
     uint16_t conhdl = 0xFFFF;
@@ -4281,7 +4333,7 @@ static int app_bt_stream_sco_trigger_codecpcm_tick(void)
 #endif
     }
     if (conhdl != 0xFFFF){
-        TRACE_AUD_STREAM_I("[SCO_PLAYER] codecpcm_tick:%x", bt_syn_get_curr_ticks(conhdl));
+        AUDIO_BT_TRACE(0,"[SCO_PLAYER] codecpcm_tick:%x", bt_syn_get_curr_ticks(conhdl));
     }
 #endif
 
@@ -4302,24 +4354,24 @@ int app_bt_stream_sco_trigger_btpcm_tick(void)
     app_bt_stream_sco_trigger_set_btpcm_triggle(0);
 #if defined(IBRT)
     POSSIBLY_UNUSED struct BT_DEVICE_T *curr_device = app_bt_get_device(app_bt_audio_get_curr_sco_device());
-    bool is_link_connected = APP_IBRT_MOBILE_LINK_CONNECTED(&curr_device->remote);
+    bool is_link_connected = bts_bt_if_is_dev_link_connected(&curr_device->remote);
     if (is_link_connected)
     {
-        TRACE_AUD_STREAM_I("[SCO_PLAYER] btpcm_tick:%x/%x", btdrv_syn_get_curr_ticks(),
-                            bt_syn_get_curr_ticks(APP_IBRT_UI_GET_MOBILE_CONNHANDLE(&curr_device->remote)));
+        AUDIO_BT_TRACE(0,"[SCO_PLAYER] btpcm_tick:%x/%x", btdrv_syn_get_curr_ticks(),
+                            bt_syn_get_curr_ticks(bts_bt_if_get_dev_acl_handle(&curr_device->remote)));
     }
-    else if (APP_IBRT_SLAVE_IBRT_LINK_CONNECTED(&curr_device->remote))
+    else if (bts_ibrt_if_is_ibrt_link_connected(&curr_device->remote))
     {
-        TRACE_AUD_STREAM_I("[SCO_PLAYER] btpcm_tick:%x/%x", btdrv_syn_get_curr_ticks(),
-                            bt_syn_get_curr_ticks(APP_IBRT_UI_GET_IBRT_HANDLE(&curr_device->remote)));
+        AUDIO_BT_TRACE(0,"[SCO_PLAYER] btpcm_tick:%x/%x", btdrv_syn_get_curr_ticks(),
+                            bt_syn_get_curr_ticks(bts_ibrt_if_get_dev_ibrt_handle(&curr_device->remote)));
     }
     else
     {
-        TRACE_AUD_STREAM_I("[SCO_PLAYER] btpcm_tick: mobile_link:%d %04x ibrt_link:%d %04x", \
+        AUDIO_BT_TRACE(0,"[SCO_PLAYER] btpcm_tick: mobile_link:%d %04x ibrt_link:%d %04x", \
                 is_link_connected, \
-                APP_IBRT_UI_GET_MOBILE_CONNHANDLE(&curr_device->remote), \
-                APP_IBRT_SLAVE_IBRT_LINK_CONNECTED(&curr_device->remote), \
-                APP_IBRT_UI_GET_IBRT_HANDLE(&curr_device->remote));
+                bts_bt_if_get_dev_acl_handle(&curr_device->remote), \
+                bts_ibrt_if_is_ibrt_link_connected(&curr_device->remote), \
+                bts_ibrt_if_get_dev_ibrt_handle(&curr_device->remote));
     }
 #else
     uint16_t conhdl = 0xFFFF;
@@ -4334,7 +4386,7 @@ int app_bt_stream_sco_trigger_btpcm_tick(void)
         conhdl = btif_hf_get_remote_hci_handle(app_audio_manager_get_active_sco_chnl());
 #endif
     }
-    TRACE_AUD_STREAM_I("[SCO_PLAYER] btpcm_tick:%x", bt_syn_get_curr_ticks(conhdl));
+    AUDIO_BT_TRACE(0,"[SCO_PLAYER] btpcm_tick:%x", bt_syn_get_curr_ticks(conhdl));
 #endif
     btdrv_syn_clr_trigger(0);
     bt_syn_cancel_tg_ticks(0);
@@ -4351,18 +4403,18 @@ void app_bt_stream_sco_trigger_btpcm_start(void )
 
 #if defined(IBRT)
     POSSIBLY_UNUSED struct BT_DEVICE_T *curr_device = app_bt_get_device(app_bt_audio_get_curr_sco_device());
-    if (APP_IBRT_MOBILE_LINK_CONNECTED(&curr_device->remote)){
-        conhdl = APP_IBRT_UI_GET_MOBILE_CONNHANDLE(&curr_device->remote);
+    if (bts_bt_if_is_dev_link_connected(&curr_device->remote)){
+        conhdl = bts_bt_if_get_dev_acl_handle(&curr_device->remote);
     }
-    else if (APP_IBRT_SLAVE_IBRT_LINK_CONNECTED(&curr_device->remote))
+    else if (bts_ibrt_if_is_ibrt_link_connected(&curr_device->remote))
     {
-        conhdl = APP_IBRT_UI_GET_IBRT_HANDLE(&curr_device->remote);
+        conhdl = bts_ibrt_if_get_dev_ibrt_handle(&curr_device->remote);
     }
     else
     {
-        TRACE_AUD_STREAM_I("[STRM_TRIG][SCO] btpcm_start mobile_link:%d %04x ibrt_link:%d %04x", \
-            APP_IBRT_MOBILE_LINK_CONNECTED(&curr_device->remote), APP_IBRT_UI_GET_MOBILE_CONNHANDLE(&curr_device->remote), \
-            APP_IBRT_SLAVE_IBRT_LINK_CONNECTED(&curr_device->remote),APP_IBRT_UI_GET_IBRT_HANDLE(&curr_device->remote));
+        AUDIO_BT_TRACE(0,"[STRM_TRIG][SCO] btpcm_start mobile_link:%d %04x ibrt_link:%d %04x", \
+            bts_bt_if_is_dev_link_connected(&curr_device->remote), bts_bt_if_get_dev_acl_handle(&curr_device->remote), \
+            bts_ibrt_if_is_ibrt_link_connected(&curr_device->remote),bts_ibrt_if_get_dev_ibrt_handle(&curr_device->remote));
     }
 #else
     int curr_sco;
@@ -4386,29 +4438,29 @@ void app_bt_stream_sco_trigger_btpcm_start(void )
     btdrv_enable_playback_triggler(SCO_TRIGGLE_MODE);
 
 #if defined(IBRT)
-    if (APP_IBRT_MOBILE_LINK_CONNECTED(&curr_device->remote))
+    if (bts_bt_if_is_dev_link_connected(&curr_device->remote))
     {
-        bt_syn_set_tg_ticks(tg_acl_trigger_offset_time, APP_IBRT_UI_GET_MOBILE_CONNHANDLE(&curr_device->remote), BT_TRIG_SLAVE_ROLE,0,false);
-        TRACE_AUD_STREAM_I("[STRM_TRIG][SCO] btpcm_start set ticks:%d,",tg_acl_trigger_offset_time);
+        bt_syn_set_tg_ticks(tg_acl_trigger_offset_time, bts_bt_if_get_dev_acl_handle(&curr_device->remote), BT_TRIG_SLAVE_ROLE,0,false);
+        AUDIO_BT_TRACE(0,"[STRM_TRIG][SCO] btpcm_start set ticks:%d,",tg_acl_trigger_offset_time);
     }
-    else if (APP_IBRT_SLAVE_IBRT_LINK_CONNECTED(&curr_device->remote)){
-        bt_syn_set_tg_ticks(tg_acl_trigger_offset_time, APP_IBRT_UI_GET_IBRT_HANDLE(&curr_device->remote), BT_TRIG_SLAVE_ROLE,0,false);
-        TRACE_AUD_STREAM_I("[STRM_TRIG][SCO] btpcm_start set ticks:%d,",tg_acl_trigger_offset_time);
+    else if (bts_ibrt_if_is_ibrt_link_connected(&curr_device->remote)){
+        bt_syn_set_tg_ticks(tg_acl_trigger_offset_time, bts_ibrt_if_get_dev_ibrt_handle(&curr_device->remote), BT_TRIG_SLAVE_ROLE,0,false);
+        AUDIO_BT_TRACE(0,"[STRM_TRIG][SCO] btpcm_start set ticks:%d,",tg_acl_trigger_offset_time);
     }
     else
     {
-        TRACE_AUD_STREAM_I("[STRM_TRIG][SCO] btpcm_start mobile_link:%d %04x ibrt_link:%d %04x", \
-            APP_IBRT_MOBILE_LINK_CONNECTED(&curr_device->remote), APP_IBRT_UI_GET_MOBILE_CONNHANDLE(&curr_device->remote),
-            APP_IBRT_SLAVE_IBRT_LINK_CONNECTED(&curr_device->remote),APP_IBRT_UI_GET_IBRT_HANDLE(&curr_device->remote));
+        AUDIO_BT_TRACE(0,"[STRM_TRIG][SCO] btpcm_start mobile_link:%d %04x ibrt_link:%d %04x", \
+            bts_bt_if_is_dev_link_connected(&curr_device->remote), bts_bt_if_get_dev_acl_handle(&curr_device->remote),
+            bts_ibrt_if_is_ibrt_link_connected(&curr_device->remote),bts_ibrt_if_get_dev_ibrt_handle(&curr_device->remote));
     }
-    TRACE_AUD_STREAM_I("[STRM_TRIG][SCO] btpcm_start get ticks:%d,",curr_ticks);
+    AUDIO_BT_TRACE(0,"[STRM_TRIG][SCO] btpcm_start get ticks:%d,",curr_ticks);
 
 #else
     bt_syn_set_tg_ticks(tg_acl_trigger_offset_time, conhdl, BT_TRIG_SLAVE_ROLE,0,false);
 #endif
 
     app_bt_stream_sco_trigger_set_btpcm_triggle(1);
-    TRACE_AUD_STREAM_I("[STRM_TRIG][SCO] btpcm_start curr clk=%x, triggle_clk=%x, bt_clk=%x",
+    AUDIO_BT_TRACE(0,"[STRM_TRIG][SCO] btpcm_start curr clk=%x, triggle_clk=%x, bt_clk=%x",
                             btdrv_syn_get_curr_ticks(),
                             tg_acl_trigger_offset_time,
                             bt_syn_get_curr_ticks(conhdl));
@@ -4436,20 +4488,20 @@ void app_bt_stream_sco_trigger_codecpcm_start(uint32_t btclk, uint16_t btcnt )
 
 #if defined(IBRT)
     POSSIBLY_UNUSED struct BT_DEVICE_T *curr_device = app_bt_get_device(app_bt_audio_get_curr_sco_device());
-    bool is_link_connected = APP_IBRT_MOBILE_LINK_CONNECTED(&curr_device->remote);
+    bool is_link_connected = bts_bt_if_is_dev_link_connected(&curr_device->remote);
     if (is_link_connected)
     {
-        conhdl = APP_IBRT_UI_GET_MOBILE_CONNHANDLE(&curr_device->remote);
+        conhdl = bts_bt_if_get_dev_acl_handle(&curr_device->remote);
     }
-    else if (APP_IBRT_SLAVE_IBRT_LINK_CONNECTED(&curr_device->remote))
+    else if (bts_ibrt_if_is_ibrt_link_connected(&curr_device->remote))
     {
-        conhdl = APP_IBRT_UI_GET_IBRT_HANDLE(&curr_device->remote);
+        conhdl = bts_ibrt_if_get_dev_ibrt_handle(&curr_device->remote);
     }
     else
     {
-        TRACE_AUD_STREAM_I("[STRM_TRIG][SCO] codecpcm_start mobile_link:%d %04x ibrt_link:%d %04x",
-            is_link_connected, APP_IBRT_UI_GET_MOBILE_CONNHANDLE(&curr_device->remote),
-            APP_IBRT_SLAVE_IBRT_LINK_CONNECTED(&curr_device->remote),   APP_IBRT_UI_GET_IBRT_HANDLE(&curr_device->remote));
+        AUDIO_BT_TRACE(0,"[STRM_TRIG][SCO] codecpcm_start mobile_link:%d %04x ibrt_link:%d %04x",
+            is_link_connected, bts_bt_if_get_dev_acl_handle(&curr_device->remote),
+            bts_ibrt_if_is_ibrt_link_connected(&curr_device->remote),   bts_ibrt_if_get_dev_ibrt_handle(&curr_device->remote));
     }
 #else
     int curr_sco;
@@ -4466,7 +4518,7 @@ void app_bt_stream_sco_trigger_codecpcm_start(uint32_t btclk, uint16_t btcnt )
 
     lock = int_lock();
     curr_ticks = bt_syn_get_curr_ticks(conhdl);
-    TRACE_AUD_STREAM_I("[[STRM_TRIG][SCO] codecpcm_start 1 curr:%d clk:%dcnt:%d", curr_ticks,btclk,btcnt);
+    AUDIO_BT_TRACE(0,"[[STRM_TRIG][SCO] codecpcm_start 1 curr:%d clk:%dcnt:%d", curr_ticks,btclk,btcnt);
 
 #ifdef LOW_DELAY_SCO
     tg_acl_trigger_offset_time=btclk+BUF_BTCLK_NUM+CODEC_TRIG_BTCLK_OFFSET;
@@ -4488,10 +4540,10 @@ void app_bt_stream_sco_trigger_codecpcm_start(uint32_t btclk, uint16_t btcnt )
         if(tirg_delay>TIRG_DELAY_MAX)
         {
             tirg_delay=TIRG_DELAY_MAX;
-            TRACE_AUD_STREAM_W("[STRM_TRIG][SCO] codecpcm_start bt clk convolution!");
+            AUDIO_BT_TRACE(0,"[STRM_TRIG][SCO] codecpcm_start bt clk convolution!");
         }
         tg_acl_trigger_offset_time=tg_acl_trigger_offset_time+tirg_delay*TIRG_DELAY_325US;
-        TRACE_AUD_STREAM_W("[STRM_TRIG][SCO] codecpcm_start need more tirg_delay:%d offset:%d curr:%d,",
+        AUDIO_BT_TRACE(0,"[STRM_TRIG][SCO] codecpcm_start need more tirg_delay:%d offset:%d curr:%d,",
                             tirg_delay,tg_acl_trigger_offset_time,curr_ticks);
     }
 
@@ -4510,19 +4562,19 @@ void app_bt_stream_sco_trigger_codecpcm_start(uint32_t btclk, uint16_t btcnt )
 #if defined(IBRT)
     if (is_link_connected)
     {
-        bt_syn_set_tg_ticks(tg_acl_trigger_offset_time, APP_IBRT_UI_GET_MOBILE_CONNHANDLE(&curr_device->remote), BT_TRIG_SLAVE_ROLE,0,false);
-        TRACE_AUD_STREAM_I("[STRM_TRIG][SCO] codecpcm_start set 2 tg_acl_trigger_offset_time:%d",tg_acl_trigger_offset_time);
+        bt_syn_set_tg_ticks(tg_acl_trigger_offset_time, bts_bt_if_get_dev_acl_handle(&curr_device->remote), BT_TRIG_SLAVE_ROLE,0,false);
+        AUDIO_BT_TRACE(0,"[STRM_TRIG][SCO] codecpcm_start set 2 tg_acl_trigger_offset_time:%d",tg_acl_trigger_offset_time);
     }
-    else if (APP_IBRT_SLAVE_IBRT_LINK_CONNECTED(&curr_device->remote))
+    else if (bts_ibrt_if_is_ibrt_link_connected(&curr_device->remote))
     {
-        bt_syn_set_tg_ticks(tg_acl_trigger_offset_time, APP_IBRT_UI_GET_IBRT_HANDLE(&curr_device->remote), BT_TRIG_SLAVE_ROLE,0,false);
-        TRACE_AUD_STREAM_I("[STRM_TRIG][SCO] codecpcm_start set 2 tg_acl_trigger_offset_time:%d",tg_acl_trigger_offset_time);
+        bt_syn_set_tg_ticks(tg_acl_trigger_offset_time, bts_ibrt_if_get_dev_ibrt_handle(&curr_device->remote), BT_TRIG_SLAVE_ROLE,0,false);
+        AUDIO_BT_TRACE(0,"[STRM_TRIG][SCO] codecpcm_start set 2 tg_acl_trigger_offset_time:%d",tg_acl_trigger_offset_time);
     }
     else
     {
-        TRACE_AUD_STREAM_I("[STRM_TRIG][SCO] codecpcm_start mobile_link:%d %04x ibrt_link:%d %04x",
-            is_link_connected, APP_IBRT_UI_GET_MOBILE_CONNHANDLE(&curr_device->remote),
-            APP_IBRT_SLAVE_IBRT_LINK_CONNECTED(&curr_device->remote),   APP_IBRT_UI_GET_IBRT_HANDLE(&curr_device->remote));
+        AUDIO_BT_TRACE(0,"[STRM_TRIG][SCO] codecpcm_start mobile_link:%d %04x ibrt_link:%d %04x",
+            is_link_connected, bts_bt_if_get_dev_acl_handle(&curr_device->remote),
+            bts_ibrt_if_is_ibrt_link_connected(&curr_device->remote),   bts_ibrt_if_get_dev_ibrt_handle(&curr_device->remote));
     }
 #else
     bt_syn_set_tg_ticks(tg_acl_trigger_offset_time, conhdl, BT_TRIG_SLAVE_ROLE,0,false);
@@ -4533,7 +4585,7 @@ void app_bt_stream_sco_trigger_codecpcm_start(uint32_t btclk, uint16_t btcnt )
 
     int_unlock(lock);
 
-    TRACE_AUD_STREAM_I("[STRM_TRIG][SCO] codecpcm_start enable curr:%x trig:%x curr:%x",
+    AUDIO_BT_TRACE(0,"[STRM_TRIG][SCO] codecpcm_start enable curr:%x trig:%x curr:%x",
                         btdrv_syn_get_curr_ticks(),
                         tg_acl_trigger_offset_time,
                         curr_ticks);
@@ -4582,10 +4634,10 @@ static void bt_sco_codec_store(void)
     g_bt_sco_codec_type = app_audio_manager_get_scocodecid();
 
     if (g_bt_sco_codec_type == BT_HFP_SCO_CODEC_NONE) {
-        TRACE(2, "[%s] WARNING:%d is invalid sco codec type, use default codec type!", __func__, g_bt_sco_codec_type);
+        AUDIO_BT_TRACE(2, "[%s] WARNING:%d is invalid sco codec type, use default codec type!", __func__, g_bt_sco_codec_type);
         g_bt_sco_codec_type = BT_HFP_SCO_CODEC_CVSD;
     }
-    TRACE(0, "[%s] Codec Type: %d", __func__, g_bt_sco_codec_type);
+    AUDIO_BT_TRACE(0, "[%s] Codec Type: %d", __func__, g_bt_sco_codec_type);
 }
 
 hfp_sco_codec_t bt_sco_codec_get_type(void)
@@ -4643,12 +4695,12 @@ void bt_sco_mobile_clkcnt_get(uint32_t btclk, uint16_t btcnt,
 
     if (conhdl != BT_INVALID_CONN_HANDLE){
         bt_drv_reg_op_piconet_clk_offset_get(conhdl, &clock_offset, &bit_offset);
-        //TRACE_AUD_STREAM_I("mobile piconet clk:%d bit:%d loc clk:%d cnt:%d", clock_offset, bit_offset, btclk, btcnt);
+        //AUDIO_BT_TRACE(0,"mobile piconet clk:%d bit:%d loc clk:%d cnt:%d", clock_offset, bit_offset, btclk, btcnt);
         btdrv_slave2master_clkcnt_convert(btclk, btcnt,
                                           clock_offset, bit_offset,
                                           mobile_master_clk, mobile_master_cnt);
     }else{
-        TRACE_AUD_STREAM_W("[STRM_TRIG][SCO] mobile_clkcnt_get warning conhdl NULL conhdl:%x", conhdl);
+        AUDIO_BT_TRACE(0,"[STRM_TRIG][SCO] mobile_clkcnt_get warning conhdl NULL conhdl:%x", conhdl);
         *mobile_master_clk = 0;
         *mobile_master_cnt = 0;
     }
@@ -4742,14 +4794,14 @@ static void bt_sco_codec_sync_tuning(void)
                                              &mobile_master_clk, &mobile_master_cnt);
 
 #if defined(SCO_DMA_SNAPSHOT_DEBUG)
-    TRACE_AUD_STREAM_I("[STRM_TRIG][SCO] tune btclk:%d,btcnt:%d,",mobile_master_clk,mobile_master_cnt);
+    AUDIO_BT_TRACE(0,"[STRM_TRIG][SCO] tune btclk:%d,btcnt:%d,",mobile_master_clk,mobile_master_cnt);
 #endif
 
     if((mobile_master_clk < last_mobile_master_clk)&&(mobile_master_clk < BUF_BTCLK_NUM*2))
     {
         //clock wrapped, 0x555556*24=0x8000010, so after clock wrap, offset init need add 16
         mobile_master_clk_offset_init = (mobile_master_clk_offset_init+WRAPED_CLK_OFFSET)%BUF_BTCLK_NUM;
-        TRACE_AUD_STREAM_I("[STRM_TRIG][SCO]:MAX_CLOCK reach btclk:%d,last btclk:%d",mobile_master_clk,last_mobile_master_clk);
+        AUDIO_BT_TRACE(0,"[STRM_TRIG][SCO]:MAX_CLOCK reach btclk:%d,last btclk:%d",mobile_master_clk,last_mobile_master_clk);
     }
     last_mobile_master_clk = mobile_master_clk;
 
@@ -4842,7 +4894,7 @@ static void bt_sco_codec_sync_tuning(void)
        }
         mobile_master_cnt_offset=(int32_t)(mobile_master_clk_offset*BTCLK_UNIT+(625-mobile_master_cnt)*BTCNT_UNIT);
         mobile_master_cnt_offset=(int32_t)(mobile_master_cnt_offset-(CODEC_TRIG_DELAY_OFFSET+mobile_master_cnt_offset_init));
-        TRACE_AUD_STREAM_I("[STRM_TRIG][SCO] tune mobile_master_cnt_offset:%d,",mobile_master_cnt_offset);
+        AUDIO_BT_TRACE(0,"[STRM_TRIG][SCO] tune mobile_master_cnt_offset:%d,",mobile_master_cnt_offset);
 
 #if defined( __AUDIO_RESAMPLE__) && !defined(AUDIO_RESAMPLE_ANTI_DITHER)
 #ifdef LOW_DELAY_SCO
@@ -4903,7 +4955,7 @@ static void bt_sco_codec_sync_tuning(void)
                {
                    mobile_master_cnt_offset_resample=0;
                }
-              TRACE_AUD_STREAM_I("[STRM_TRIG][SCO] tune mobile_master_cnt_offset:%d/%d",mobile_master_cnt_offset_min,mobile_master_cnt_offset_max);
+              AUDIO_BT_TRACE(0,"[STRM_TRIG][SCO] tune mobile_master_cnt_offset:%d/%d",mobile_master_cnt_offset_min,mobile_master_cnt_offset_max);
                mobile_master_cnt_offset=mobile_master_cnt_offset_resample;
 
             if(first_proc_flag==0)
@@ -4921,7 +4973,7 @@ static void bt_sco_codec_sync_tuning(void)
 
             mobile_master_cnt_offset_old=mobile_master_cnt_offset;
 #if defined(SCO_DMA_SNAPSHOT_DEBUG)
-               TRACE_AUD_STREAM_I("[STRM_TRIG][SCO] tune mobile_master_cnt_offset:%d", mobile_master_cnt_offset);
+               AUDIO_BT_TRACE(0,"[STRM_TRIG][SCO] tune mobile_master_cnt_offset:%d", mobile_master_cnt_offset);
 #endif
                mobile_master_cnt_offset_max=0;
                mobile_master_cnt_offset_min=0;
@@ -4980,7 +5032,7 @@ static void bt_sco_codec_sync_tuning(void)
                 int freq_ppm_Fra=(int)(fre_offset_long_time*10000000.0f)-((int)(fre_offset_long_time*1000000.0f))*10;
                 if(freq_ppm_Fra<0)freq_ppm_Fra=-freq_ppm_Fra;
 
-                TRACE(1,"freq_offset_long_time(ppm):%d.%d",freq_ppm_int,freq_ppm_Fra);
+                AUDIO_BT_TRACE(1,"freq_offset_long_time(ppm):%d.%d",freq_ppm_int,freq_ppm_Fra);
             }
 #endif
 
@@ -5013,8 +5065,8 @@ static void bt_sco_codec_sync_tuning(void)
             POSSIBLY_UNUSED int freq_ppm_int=(int)(fre_offset*1000000.0f);
             int freq_ppm_Fra=(int)(fre_offset*10000000.0f)-((int)(fre_offset*1000000.0f))*10;
             if(freq_ppm_Fra<0)freq_ppm_Fra=-freq_ppm_Fra;
-            TRACE_AUD_STREAM_I("[STRM_TRIG][SCO] time_offset(us):%d",mobile_master_cnt_offset);
-            TRACE_AUD_STREAM_I("[STRM_TRIG][SCO] freq_offset(ppm):%d.%d",freq_ppm_int,freq_ppm_Fra);
+            AUDIO_BT_TRACE(0,"[STRM_TRIG][SCO] time_offset(us):%d",mobile_master_cnt_offset);
+            AUDIO_BT_TRACE(0,"[STRM_TRIG][SCO] freq_offset(ppm):%d.%d",freq_ppm_int,freq_ppm_Fra);
         }
 #endif
         if(first_proc_flag==1)
@@ -5216,7 +5268,7 @@ static uint32_t bt_sco_codec_capture_data(uint8_t *buf, uint32_t len)
 #endif
 #endif
 
-    //TRACE_AUD_STREAM_I("pcm length:%d",len);
+    //AUDIO_BT_TRACE(0,"pcm length:%d",len);
 
     //processing clock
     bt_sco_codec_sync_tuning();
@@ -5257,7 +5309,7 @@ static uint32_t bt_sco_codec_capture_data(uint8_t *buf, uint32_t len)
 
 #if defined(BT_SCO_HANDLER_PROFILE)
     uint32_t end_ticks = hal_fast_sys_timer_get();
-    TRACE_AUD_STREAM_I("[SCO][MIC] takes %d us",
+    AUDIO_BT_TRACE(0,"[SCO][MIC] takes %d us",
         FAST_TICKS_TO_US(end_ticks - start_ticks));
 #endif
 
@@ -5291,7 +5343,7 @@ static uint32_t bt_sco_codec_capture_data(uint8_t *buf, uint32_t len)
 
 #if defined(BT_SCO_HANDLER_PROFILE)
     uint32_t end_ticks = hal_fast_sys_timer_get();
-    TRACE_AUD_STREAM_I("[SCO][MIC] takes %d us",
+    AUDIO_BT_TRACE(0,"[SCO][MIC] takes %d us",
         FAST_TICKS_TO_US(end_ticks - start_ticks));
 #endif
 
@@ -5317,7 +5369,7 @@ static uint32_t bt_sco_btpcm_playback_data(uint8_t *buf, uint32_t len)
 
 #if defined(BT_SCO_HANDLER_PROFILE)
     uint32_t end_ticks = hal_fast_sys_timer_get();
-    TRACE_AUD_STREAM_I("[SCO][SPK] takes %d us",
+    AUDIO_BT_TRACE(0,"[SCO][SPK] takes %d us",
         FAST_TICKS_TO_US(end_ticks - start_ticks));
 #endif
 
@@ -5332,7 +5384,7 @@ void codec_capture_i2s_enable(void)
 {
     uint32_t lock;
 
-    TRACE_AUD_STREAM_I("[SCO][IIS] Start...", __func__);
+    AUDIO_BT_TRACE(0,"[SCO][IIS] Start...", __func__);
 
     lock = int_lock();
     hal_codec_capture_enable();
@@ -5382,7 +5434,7 @@ void bt_sco_btpcm_get_pcm_priv_data(struct PCM_DATA_FLAG_T *pcm_data, uint8_t *b
         pcm_data[i].offset = bt_sco_pri_data_get_head_pos(buf, len, head_pos, frame_num);
         if(pcm_data[i].offset == 127)
         {
-            TRACE(0,"sco_pri_data: found head offset failed!");
+            AUDIO_BT_TRACE(0,"sco_pri_data: found head offset failed!");
         }
         else
         {
@@ -5477,10 +5529,10 @@ static uint32_t bt_sco_btpcm_capture_data(uint8_t *buf, uint32_t len)
                 bt_drv_reg_op_enable_dma_tc(adma_ch&0xFF, dma_base);
             }
 #endif
-            TRACE_AUD_STREAM_I("[SCO][BTPCMRX] buf:%p,capture_buf_btpcm:%p",buf,capture_buf_btpcm);
+            AUDIO_BT_TRACE(0,"[SCO][BTPCMRX] buf:%p,capture_buf_btpcm:%p",buf,capture_buf_btpcm);
 
             // uint16_t *source=(uint16_t *)buf;
-            // DUMP16("%02x,", source, MSBC_FRAME_LEN);
+            // AUDIO_BT_DUMP16("%02x,", source, MSBC_FRAME_LEN);
 
             mobile_master_clk_offset_init=mobile_master_clk%BUF_BTCLK_NUM;
             last_mobile_master_clk = mobile_master_clk;
@@ -5488,7 +5540,7 @@ static uint32_t bt_sco_btpcm_capture_data(uint8_t *buf, uint32_t len)
             is_codec_stream_started = true;
 
 #if defined(SCO_DMA_SNAPSHOT_DEBUG)
-            TRACE_AUD_STREAM_I("[SCO][BTPCMRX] btclk:%d,btcnt:%d,",mobile_master_clk,mobile_master_cnt);
+            AUDIO_BT_TRACE(0,"[SCO][BTPCMRX] btclk:%d,btcnt:%d,",mobile_master_clk,mobile_master_cnt);
 #endif
         }
     } else {
@@ -5504,13 +5556,13 @@ static uint32_t bt_sco_btpcm_capture_data(uint8_t *buf, uint32_t len)
         bt_drv_reg_op_dma_tc_clkcnt_get(&btclk, &btcnt);
 #endif
         bt_sco_mobile_clkcnt_get(btclk, btcnt,&mobile_master_clk, &mobile_master_cnt);
-        TRACE_AUD_STREAM_I("[SCO][BTPCMRX]:btclk:%d,btcnt:%d,",mobile_master_clk,mobile_master_cnt);
+        AUDIO_BT_TRACE(0,"[SCO][BTPCMRX]:btclk:%d,btcnt:%d,",mobile_master_clk,mobile_master_cnt);
 #endif
     }
 
 #if defined(BT_SCO_HANDLER_PROFILE)
     uint32_t end_ticks = hal_fast_sys_timer_get();
-    TRACE_AUD_STREAM_I("[SCO][BTPCMRX] takes %d us",
+    AUDIO_BT_TRACE(0,"[SCO][BTPCMRX] takes %d us",
             FAST_TICKS_TO_US(end_ticks - start_ticks));
 #endif
 
@@ -5522,13 +5574,13 @@ static uint32_t bt_sco_btpcm_capture_data(uint8_t *buf, uint32_t len)
 #endif
 
     if(!is_sco_mode()){
-        TRACE_AUD_STREAM_E("[SCO][BTPCMRX] player exit!");
+        AUDIO_BT_TRACE(0,"[SCO][BTPCMRX] player exit!");
         memset(buf,0x0,len);
         return len;
     }
 
 #if defined(TX_RX_PCM_MASK)
-    TRACE_AUD_STREAM_I("[SCO][BTPCMRX] TX_RX_PCM_MASK");
+    AUDIO_BT_TRACE(0,"[SCO][BTPCMRX] TX_RX_PCM_MASK");
     CQueue* Rx_esco_queue_temp = NULL;
     Rx_esco_queue_temp = get_rx_esco_queue_ptr();
     if(bt_sco_codec_is_msbc() && btdrv_is_pcm_mask_enable() ==1 )
@@ -5545,7 +5597,7 @@ static uint32_t bt_sco_btpcm_capture_data(uint8_t *buf, uint32_t len)
         len*=2;
         if(status)
         {
-            TRACE_AUD_STREAM_E("[SCO][BTPCMRX] Rx Dec Fail");
+            AUDIO_BT_TRACE(0,"[SCO][BTPCMRX] Rx Dec Fail");
         }
     }
 #endif
@@ -5554,7 +5606,7 @@ static uint32_t bt_sco_btpcm_capture_data(uint8_t *buf, uint32_t len)
         if (bt_sco_codec_is_cvsd())
             hal_sys_timer_delay_us(3000);
 
-        TRACE_AUD_STREAM_I("[SCO][BTPCMRX] start codec %d", FAST_TICKS_TO_US(hal_fast_sys_timer_get()));
+        AUDIO_BT_TRACE(0,"[SCO][BTPCMRX] start codec %d", FAST_TICKS_TO_US(hal_fast_sys_timer_get()));
 #if defined(AUDIO_ANC_FB_MC) && defined(ANC_APP) && !defined(__AUDIO_RESAMPLE__)
         af_stream_start(AUD_STREAM_ID_2, AUD_STREAM_PLAYBACK);
 #endif
@@ -5578,7 +5630,7 @@ static uint32_t bt_sco_btpcm_capture_data(uint8_t *buf, uint32_t len)
 
 #if defined(BT_SCO_HANDLER_PROFILE)
     uint32_t end_ticks = hal_fast_sys_timer_get();
-    TRACE_AUD_STREAM_I("[SCO][BTPCMRX] takes %d us",
+    AUDIO_BT_TRACE(0,"[SCO][BTPCMRX] takes %d us",
             FAST_TICKS_TO_US(end_ticks - start_ticks));
 #endif
 
@@ -5653,17 +5705,17 @@ void bt_sco_tx_gain_mode_ajdustment_handler(void)
     if (ret)
     {
         int32_t average_rssi = app_bt_tx_rssi_analyzer(mobile_agc.rssi);
-        //TRACE(0, "S:    %d  db:  %d  db", average_rssi, mobile_agc.rssi);
+        //AUDIO_BT_TRACE(0, "S:    %d  db:  %d  db", average_rssi, mobile_agc.rssi);
         if ((average_rssi < APP_SCO_LOWER_RSSI_THRESHOLD) && isScoStreamingSwitchedToLowPowerTxGain)
         {
-            TRACE(0, "switch to normal mode tx gain as rssi is %d", average_rssi);
+            AUDIO_BT_TRACE(0, "switch to normal mode tx gain as rssi is %d", average_rssi);
             isScoStreamingSwitchedToLowPowerTxGain = false;
 
             bt_drv_rf_high_efficency_tx_pwr_ctrl(false, false);
         }
         else if ((average_rssi >= APP_SCO_UPPER_RSSI_THRESHOLD) && !isScoStreamingSwitchedToLowPowerTxGain)
         {
-            TRACE(0, "switch to low power mode tx gain as rssi is %d", average_rssi);
+            AUDIO_BT_TRACE(0, "switch to low power mode tx gain as rssi is %d", average_rssi);
             isScoStreamingSwitchedToLowPowerTxGain = true;
 
             bt_drv_rf_high_efficency_tx_pwr_ctrl(true, true);
@@ -5677,7 +5729,7 @@ static uint32_t bt_sco_codec_playback_data(uint8_t *buf, uint32_t len)
     app_bt_stream_trigger_checker_handler(TRIGGER_CHECKER_HFP_AUDPCM_PLAYERBLACK);
     if(sco_switch_trigger_check && sco_switch_trigger_check() == true)
     {
-        TRACE(1,"%s switch ok",__func__);
+        AUDIO_BT_TRACE(1,"%s switch ok",__func__);
     }
 
     if (!bt_is_playback_triggered())
@@ -5691,15 +5743,15 @@ static uint32_t bt_sco_codec_playback_data(uint8_t *buf, uint32_t len)
     bool valid = false;
     uint32_t bitoffset = 0;
     POSSIBLY_UNUSED struct BT_DEVICE_T *curr_device = app_bt_get_device(app_bt_audio_get_curr_sco_device());
-    if (APP_IBRT_MOBILE_LINK_CONNECTED(&curr_device->remote))
+    if (bts_bt_if_is_dev_link_connected(&curr_device->remote))
     {
         valid = true;
-        bitoffset = btdrv_rf_bitoffset_get(APP_IBRT_UI_GET_MOBILE_CONNHANDLE(&curr_device->remote) -0x80);
+        bitoffset = btdrv_rf_bitoffset_get(bts_bt_if_get_dev_acl_handle(&curr_device->remote) -0x80);
     }
-    else if (APP_IBRT_SLAVE_IBRT_LINK_CONNECTED(&curr_device->remote))
+    else if (bts_ibrt_if_is_ibrt_link_connected(&curr_device->remote))
     {
         valid = true;
-        bitoffset = btdrv_rf_bitoffset_get(APP_IBRT_UI_GET_IBRT_HANDLE(&curr_device->remote) -0x80);
+        bitoffset = btdrv_rf_bitoffset_get(bts_ibrt_if_get_dev_ibrt_handle(&curr_device->remote) -0x80);
     }
 
     if(valid)
@@ -5754,9 +5806,9 @@ static uint32_t bt_sco_codec_playback_data(uint8_t *buf, uint32_t len)
     plc_monitor_dump_data(source, source_len);
 
 #ifdef SCO_DUMP_BTPCM_DATA
-    // TRACE(2, "[%s] len:%d", __func__, source_len);
+    // AUDIO_BT_TRACE(2, "[%s] len:%d", __func__, source_len);
     for (uint32_t i=0; i<source_len/120; i++) {
-        DUMP16("%04x,", source + 120 * i, 60);
+        AUDIO_BT_DUMP16("%04x,", source + 120 * i, 60);
         hal_sys_timer_delay_us(100);
     }
 #endif
@@ -5778,7 +5830,7 @@ static uint32_t bt_sco_codec_playback_data(uint8_t *buf, uint32_t len)
         for(uint32_t i =0; i < source_len; i++) {
             source[i]=MUTE_PATTERN;
         }
-        TRACE_AUD_STREAM_I("[SCO][SPK]mute....................");
+        AUDIO_BT_TRACE(0,"[SCO][SPK]mute....................");
     } else {
         sco_btpcm_mute_flag=1;
     }
@@ -5838,7 +5890,7 @@ static uint32_t bt_sco_codec_playback_data(uint8_t *buf, uint32_t len)
             app_resample_reset(sco_playback_resample);
             app_resample_reset(sco_capture_resample);
             voicebtpcm_pcm_echo_buf_queue_reset();
-            TRACE_AUD_STREAM_I("[SCO][SPK]: DMA buffer error: reset resample");
+            AUDIO_BT_TRACE(0,"[SCO][SPK]: DMA buffer error: reset resample");
         }
         app_playback_resample_run(sco_playback_resample, dec_buf, mono_len);
     }
@@ -5880,7 +5932,7 @@ static uint32_t bt_sco_codec_playback_data(uint8_t *buf, uint32_t len)
 
 #if defined(BT_SCO_HANDLER_PROFILE)
     uint32_t end_ticks = hal_fast_sys_timer_get();
-    TRACE_AUD_STREAM_I("[SCO][SPK] takes %d us",
+    AUDIO_BT_TRACE(0,"[SCO][SPK] takes %d us",
         FAST_TICKS_TO_US(end_ticks - start_ticks));
 #endif
 
@@ -5914,7 +5966,7 @@ static uint32_t audio_mc_data_playback_sco(uint8_t *buf, uint32_t mc_len_bytes)
   // uint32_t begin_time;
    //uint32_t end_time;
   // begin_time = hal_sys_timer_get();
-  // TRACE_AUD_STREAM_I("phone cancel: %d",begin_time);
+  // AUDIO_BT_TRACE(0,"phone cancel: %d",begin_time);
 
    float left_gain;
    float right_gain;
@@ -5926,11 +5978,11 @@ static uint32_t audio_mc_data_playback_sco(uint8_t *buf, uint32_t mc_len_bytes)
 
    hal_codec_get_dac_gain(&left_gain,&right_gain);
 
-   TRACE_AUD_STREAM_I("[SCO][SPK][MC] playback_samplerate_ratio:  %d,ch:%d,sample_size:%d.",playback_samplerate_ratio_bt,playback_ch_num_bt,sample_size_play_bt);
-   TRACE_AUD_STREAM_I("[SCO][SPK][MC] len:  %d",mc_len_bytes);
+   AUDIO_BT_TRACE(0,"[SCO][SPK][MC] playback_samplerate_ratio:  %d,ch:%d,sample_size:%d.",playback_samplerate_ratio_bt,playback_ch_num_bt,sample_size_play_bt);
+   AUDIO_BT_TRACE(0,"[SCO][SPK][MC] len:  %d",mc_len_bytes);
 
-  // TRACE_AUD_STREAM_I("left_gain:  %d",(int)(left_gain*(1<<12)));
-  // TRACE_AUD_STREAM_I("right_gain: %d",(int)(right_gain*(1<<12)));
+  // AUDIO_BT_TRACE(0,"left_gain:  %d",(int)(left_gain*(1<<12)));
+  // AUDIO_BT_TRACE(0,"right_gain: %d",(int)(right_gain*(1<<12)));
 
    playback_len_bytes=mc_len_bytes/playback_samplerate_ratio_bt;
 
@@ -6167,7 +6219,7 @@ static uint32_t audio_mc_data_playback_sco(uint8_t *buf, uint32_t mc_len_bytes)
 
   //  end_time = hal_sys_timer_get();
 
- //   TRACE_AUD_STREAM_I("[SCO][SPK][MC]:run time: %d", end_time-begin_time);
+ //   AUDIO_BT_TRACE(0,"[SCO][SPK][MC]:run time: %d", end_time-begin_time);
 
     return 0;
 }
@@ -6204,6 +6256,9 @@ static int speech_get_btpcm_buf_len(hfp_sco_codec_t sco_codec, int fs,int ms)
     case BT_HFP_SCO_CODEC_MSBC:
         buf_len=buf_len/4;
         break;
+    case BT_HFP_SCO_CODEC_LC3_SWB:
+        buf_len=buf_len/8;
+        break;
     default:
         ASSERT(0, "sco codec is not correct!");
         break;
@@ -6225,7 +6280,7 @@ static int speech_get_btpcm_buf_len(hfp_sco_codec_t sco_codec, int fs,int ms)
     buf_len=buf_len/2;
 #endif
 
-    TRACE_AUD_STREAM_I("speech_get_btpcm_buf_len:%d", buf_len);
+    AUDIO_BT_TRACE(0,"speech_get_btpcm_buf_len:%d", buf_len);
 
     return buf_len;
 }
@@ -6294,7 +6349,7 @@ enum AUD_SAMPRATE_T sco_sample_rate;
 #if defined(AF_ADC_I2S_SYNC)
 void bt_sco_bt_trigger_callback(void)
 {
-    TRACE_AUD_STREAM_I("[SCO][IIS] Start...", __func__);
+    AUDIO_BT_TRACE(0,"[SCO][IIS] Start...", __func__);
 
     hal_i2s_enable(HAL_I2S_ID_0);
 }
@@ -6343,7 +6398,7 @@ osTimerId app_multipoint_timer_id = NULL;
 bool isInMultipointTimer = false;
 static void app_multipoint_timer_handler(void const *param)
 {
-    TRACE(0, "%s", __func__);
+    AUDIO_BT_TRACE(0, "%s", __func__);
     isInMultipointTimer = false;
 }
 
@@ -6354,7 +6409,7 @@ void app_start_multipoint_timer_handler(void)
         app_multipoint_timer_id =
             osTimerCreate(osTimer(APP_MULTIPOINT_TIMER), osTimerOnce, NULL);
     }
-    TRACE(0, "%s", __func__);
+    AUDIO_BT_TRACE(0, "%s", __func__);
     isInMultipointTimer = true;
     osTimerStart(app_multipoint_timer_id, 1500);
 }
@@ -6373,7 +6428,7 @@ static int bt_sco_player(bool on, enum APP_SYSFREQ_FREQ_T freq)
     uint8_t POSSIBLY_UNUSED adma_ch = HAL_DMA_CHAN_NONE;
     uint32_t POSSIBLY_UNUSED dma_base;
 
-    TRACE_AUD_STREAM_I("[SCO_PLAYER] work:%d op:%d freq:%d", isRun, on, freq);
+    AUDIO_BT_TRACE(0,"[SCO_PLAYER] work:%d op:%d freq:%d", isRun, on, freq);
 
 #ifdef CHIP_BEST2000
     btdrv_enable_one_packet_more_head(0);
@@ -6405,7 +6460,7 @@ static int bt_sco_player(bool on, enum APP_SYSFREQ_FREQ_T freq)
         if (btdrv_is_pcm_mask_enable() ==1 && bt_sco_codec_is_msbc())
         {
             bt_drv_reg_op_pcm_set(1);
-            TRACE_AUD_STREAM_I("[SCO_PLAYER] PCM MASK");
+            AUDIO_BT_TRACE(0,"[SCO_PLAYER] PCM MASK");
         }
 #endif
 
@@ -6443,7 +6498,7 @@ static int bt_sco_player(bool on, enum APP_SYSFREQ_FREQ_T freq)
         app_sysfreq_req(APP_SYSFREQ_USER_BT_SCO, freq);
 
 #if defined(ENABLE_CALCU_CPU_FREQ_LOG)
-        TRACE_AUD_STREAM_I("[SCO_PLAYER] sysfreq calc[%d]: %d\n", freq, hal_sys_timer_calc_cpu_freq(5, 0));
+        AUDIO_BT_TRACE(0,"[SCO_PLAYER] sysfreq calc[%d]: %d\n", freq, hal_sys_timer_calc_cpu_freq(5, 0));
 #endif
 
 #if defined(VPU_CFG_ON_SENSOR_HUB)
@@ -6491,6 +6546,11 @@ static int bt_sco_player(bool on, enum APP_SYSFREQ_FREQ_T freq)
         bt_sco_mode = 1;
 
 #if defined(ANC_ASSIST_ENABLED)
+#ifdef VOICE_ASSIST_ONESHOT_ADAPTIVE_ANC
+    if(app_voice_assist_oneshot_adapt_anc_work_status()){
+        app_voice_assist_oneshot_adapt_anc_close();
+    }
+#endif
 #if defined(VOICE_ASSIST_FF_FIR_LMS)
         app_voice_assist_fir_lms_enable_fir(false);
 #endif
@@ -6600,7 +6660,7 @@ static int bt_sco_player(bool on, enum APP_SYSFREQ_FREQ_T freq)
         capture_size_codecpcm=stream_cfg.data_size;
 #endif
 
-        TRACE_AUD_STREAM_I("[SCO_PLAYER] Capture: sample_rate: %d, data_size: %d, chan_num: %d",
+        AUDIO_BT_TRACE(0,"[SCO_PLAYER] Capture: sample_rate: %d, data_size: %d, chan_num: %d",
                         stream_cfg.sample_rate, stream_cfg.data_size, stream_cfg.channel_num);
 
         af_stream_open(AUD_STREAM_ID_0, AUD_STREAM_CAPTURE, &stream_cfg);
@@ -6728,7 +6788,7 @@ static int bt_sco_player(bool on, enum APP_SYSFREQ_FREQ_T freq)
         app_audio_mempool_get_buff(&bt_audio_buff, stream_cfg.data_size);
         stream_cfg.data_ptr = BT_AUDIO_CACHE_2_UNCACHE(bt_audio_buff);
 
-        TRACE_AUD_STREAM_I("[SCO_PLAYER] playback sample_rate:%d, data_size:%d",stream_cfg.sample_rate,stream_cfg.data_size);
+        AUDIO_BT_TRACE(0,"[SCO_PLAYER] playback sample_rate:%d, data_size:%d",stream_cfg.sample_rate,stream_cfg.data_size);
 
 #if defined(AUDIO_ANC_FB_MC_SCO) && defined(ANC_APP) && !defined(__AUDIO_RESAMPLE__)
         sample_size_play_bt=stream_cfg.bits;
@@ -6851,14 +6911,15 @@ static int bt_sco_player(bool on, enum APP_SYSFREQ_FREQ_T freq)
         enum AUD_SAMPRATE_T cur_sco_sample_rate;
         cur_sco_sample_rate = speech_sco_get_sample_rate();
 #if defined(SCO_DMA_SNAPSHOT)
-        voicebtpcm_pcm_audio_init(cur_sco_sample_rate, speech_vqe_get_sample_rate(),
-                    cur_sco_sample_rate, sample_rate, cur_sco_sample_rate, sco_algo_chan_num);
+        voicebtpcm_pcm_audio_init(cur_sco_sample_rate,
+                    speech_vqe_get_sample_rate(), speech_vqe_get_sample_rate(),
+                    speech_codec_get_sample_rate(), cur_sco_sample_rate, sco_algo_chan_num);
 #else
         voicebtpcm_pcm_audio_init(cur_sco_sample_rate, sample_rate);
 #endif
 
         /*
-        TRACE_AUD_STREAM_I("[SCO_PLAYER] start codec %d", FAST_TICKS_TO_US(hal_fast_sys_timer_get()));
+        AUDIO_BT_TRACE(0,"[SCO_PLAYER] start codec %d", FAST_TICKS_TO_US(hal_fast_sys_timer_get()));
 #if defined(AUDIO_ANC_FB_MC) && defined(ANC_APP) && !defined(__AUDIO_RESAMPLE__)
         af_stream_start(AUD_STREAM_ID_2, AUD_STREAM_PLAYBACK);
 #endif
@@ -6876,7 +6937,7 @@ static int bt_sco_player(bool on, enum APP_SYSFREQ_FREQ_T freq)
             hal_codec_sidetone_enable();
 #ifdef __AUDIO_RESAMPLE__
             sample_rate_hw_sidetone_iir = hal_codec_get_real_sample_rate(cur_sco_sample_rate,1);
-            TRACE(3,"sco sample rate:%d, sample_rate_hw_sidetone_iir: %d.",
+            AUDIO_BT_TRACE(3,"sco sample rate:%d, sample_rate_hw_sidetone_iir: %d.",
                             cur_sco_sample_rate, sample_rate_hw_sidetone_iir);
 #else
             sample_rate_hw_sidetone_iir=cur_sco_sample_rate;
@@ -6899,6 +6960,9 @@ static int bt_sco_player(bool on, enum APP_SYSFREQ_FREQ_T freq)
         if (bt_sco_codec_is_cvsd()) {
             stream_cfg.data_size = speech_get_btpcm_buf_len(BT_HFP_SCO_CODEC_CVSD,
                                             stream_cfg.sample_rate, SPEECH_SCO_FRAME_MS);
+        } else if (bt_sco_codec_is_lc3()) {
+            stream_cfg.data_size = speech_get_btpcm_buf_len(BT_HFP_SCO_CODEC_LC3_SWB,
+                                                            stream_cfg.sample_rate, SPEECH_SCO_FRAME_MS);
         } else {
             stream_cfg.data_size = speech_get_btpcm_buf_len(BT_HFP_SCO_CODEC_MSBC,
                                             stream_cfg.sample_rate, SPEECH_SCO_FRAME_MS);
@@ -6910,7 +6974,7 @@ static int bt_sco_player(bool on, enum APP_SYSFREQ_FREQ_T freq)
         app_audio_mempool_get_buff(&bt_audio_buff, stream_cfg.data_size);
         stream_cfg.data_ptr = BT_AUDIO_CACHE_2_UNCACHE(bt_audio_buff);
 
-        TRACE_AUD_STREAM_I("[SCO_PLAYER] sco btpcm sample_rate:%d, data_size:%d",stream_cfg.sample_rate,stream_cfg.data_size);
+        AUDIO_BT_TRACE(0,"[SCO_PLAYER] sco btpcm sample_rate:%d, data_size:%d",stream_cfg.sample_rate,stream_cfg.data_size);
 
 #if defined(SCO_DMA_SNAPSHOT)
         sco_btpcm_mute_flag=0;
@@ -6967,7 +7031,7 @@ static int bt_sco_player(bool on, enum APP_SYSFREQ_FREQ_T freq)
         af_codec_tune(AUD_STREAM_NUM, 0);
 #endif
 
-        TRACE_AUD_STREAM_I("[SCO_PLAYER] start btpcm %d", FAST_TICKS_TO_US(hal_fast_sys_timer_get()));
+        AUDIO_BT_TRACE(0,"[SCO_PLAYER] start btpcm %d", FAST_TICKS_TO_US(hal_fast_sys_timer_get()));
 #if defined(CHIP_BEST1501) || defined(CHIP_BEST2003) || defined(CHIP_BEST1600)
         btdrv_pcm_disable();
 #endif
@@ -6983,8 +7047,7 @@ static int bt_sco_player(bool on, enum APP_SYSFREQ_FREQ_T freq)
 #if defined(CVSD_BYPASS)
         btdrv_cvsd_bypass_enable();
 #endif
-
-#ifdef IBRT
+#ifndef BLE_ONLY_ENABLED
         app_bt_enable_bt_pcm(true);
 #endif
         is_codec_stream_started = false;
@@ -7005,7 +7068,7 @@ static int bt_sco_player(bool on, enum APP_SYSFREQ_FREQ_T freq)
         extern int bt_sco_chain_set_master_role(bool is_master);
         bool is_master = 1;
 #ifdef IBRT
-        if (app_ibrt_if_get_ui_role() == TWS_UI_SLAVE)
+        if (bts_core_get_ui_role() == TWS_UI_SLAVE)
         {
             is_master = 0;
         }
@@ -7018,7 +7081,7 @@ static int bt_sco_player(bool on, enum APP_SYSFREQ_FREQ_T freq)
 #ifdef AUDIO_RMS_MONITOR_ENABLE
         rms_debug_cnt = 256;
 #endif
-        TRACE_AUD_STREAM_I("[SCO_PLAYER] on");
+        AUDIO_BT_TRACE(0,"[SCO_PLAYER] on");
     }
     else
     {
@@ -7106,12 +7169,12 @@ static int bt_sco_player(bool on, enum APP_SYSFREQ_FREQ_T freq)
 #endif
 
 #ifdef _SCO_BTPCM_CHANNEL_
+#ifndef BLE_ONLY_ENABLED
         af_stream_stop(AUD_STREAM_ID_1, AUD_STREAM_CAPTURE);
         af_stream_stop(AUD_STREAM_ID_1, AUD_STREAM_PLAYBACK);
 
         af_stream_close(AUD_STREAM_ID_1, AUD_STREAM_CAPTURE);
         af_stream_close(AUD_STREAM_ID_1, AUD_STREAM_PLAYBACK);
-#ifdef IBRT
         app_bt_enable_bt_pcm(false);
 #endif
 #endif
@@ -7119,7 +7182,7 @@ static int bt_sco_player(bool on, enum APP_SYSFREQ_FREQ_T freq)
         if (btdrv_is_pcm_mask_enable()==1 && bt_drv_reg_op_pcm_get())
         {
             bt_drv_reg_op_pcm_set(0);
-            TRACE_AUD_STREAM_I("[SCO_PLAYER] PCM UNMASK");
+            AUDIO_BT_TRACE(0,"[SCO_PLAYER] PCM UNMASK");
         }
 #endif
 #if defined(PCM_FAST_MODE)
@@ -7183,7 +7246,7 @@ static int bt_sco_player(bool on, enum APP_SYSFREQ_FREQ_T freq)
                                        BLE_ADV_INVALID_INTERVAL);
 #endif
 
-        TRACE_AUD_STREAM_I("[SCO_PLAYER] off");
+        AUDIO_BT_TRACE(0,"[SCO_PLAYER] off");
         bt_sco_mode = 0;
 
 #if defined(IBRT)
@@ -7314,7 +7377,7 @@ int app_play_linein_onoff(bool onoff)
     uint32_t POSSIBLY_UNUSED eq_buff_size;
     uint8_t POSSIBLY_UNUSED play_samp_size;
 
-    TRACE_AUD_STREAM_I("[LINEIN_PLAYER] work:%d op:%d", isRun, onoff);
+    AUDIO_BT_TRACE(0,"[LINEIN_PLAYER] work:%d op:%d", isRun, onoff);
 
     if (isRun == onoff)
         return 0;
@@ -7350,7 +7413,7 @@ int app_play_linein_onoff(bool onoff)
         stream_cfg.device = AUD_STREAM_USE_EXT_CODEC;
 #endif
         stream_cfg.vol = stream_linein_volume;
-        TRACE_AUD_STREAM_I("[LINEIN_PLAYER] vol = %d",stream_linein_volume);
+        AUDIO_BT_TRACE(0,"[LINEIN_PLAYER] vol = %d",stream_linein_volume);
         stream_cfg.io_path = AUD_OUTPUT_PATH_SPEAKER;
         stream_cfg.handler = app_linein_need_pcm_data;
         stream_cfg.data_ptr = BT_AUDIO_CACHE_2_UNCACHE(linein_audio_play_buff);
@@ -7498,7 +7561,7 @@ int app_play_linein_onoff(bool onoff)
      }
 
     isRun = onoff;
-    TRACE_AUD_STREAM_I("[LINEIN_PLAYER] end!\n");
+    AUDIO_BT_TRACE(0,"[LINEIN_PLAYER] end!\n");
     return 0;
 }
 #endif
@@ -7541,8 +7604,8 @@ int app_bt_stream_open(APP_AUDIO_STATUS* status)
     APP_AUDIO_STATUS next_status = {0};
     enum APP_SYSFREQ_FREQ_T freq = (enum APP_SYSFREQ_FREQ_T)status->freq;
 
-    TRACE_AUD_STREAM_I("[STRM_PLAYER][OPEN] prev:0x%x%s freq:%d", gStreamplayer, player2str(gStreamplayer), freq);
-    TRACE_AUD_STREAM_I("[STRM_PLAYER][OPEN] cur:0x%x%s freq:%d", player, player2str(player), freq);
+    AUDIO_BT_TRACE(0,"[STRM_PLAYER][OPEN] prev:0x%x%s freq:%d", gStreamplayer, player2str(gStreamplayer), freq);
+    AUDIO_BT_TRACE(0,"[STRM_PLAYER][OPEN] cur:0x%x%s freq:%d", player, player2str(player), freq);
 
     APP_AUDIO_STATUS streamToClose = {0};
 
@@ -7550,7 +7613,7 @@ int app_bt_stream_open(APP_AUDIO_STATUS* status)
     {
         if (gStreamplayer & player)
         {
-            TRACE_AUD_STREAM_I("[STRM_PLAYER][OPEN] 0x%x%s has opened", player, player2str(player));
+            AUDIO_BT_TRACE(0,"[STRM_PLAYER][OPEN] 0x%x%s has opened", player, player2str(player));
             return -1;
         }
 
@@ -7558,7 +7621,7 @@ int app_bt_stream_open(APP_AUDIO_STATUS* status)
         {
             if (APP_BT_INPUT_STREAM_INDEX(gStreamplayer) > 0)
             {
-                TRACE_AUD_STREAM_I("[STRM_PLAYER][OPEN] close 0x%x%s prev opening", gStreamplayer, player2str(gStreamplayer));
+                AUDIO_BT_TRACE(0,"[STRM_PLAYER][OPEN] close 0x%x%s prev opening", gStreamplayer, player2str(gStreamplayer));
             }
         }
 #if  defined(AUDIO_PROMPT_USE_DAC2_ENABLED)
@@ -7574,7 +7637,7 @@ int app_bt_stream_open(APP_AUDIO_STATUS* status)
         {
             if (APP_BT_OUTPUT_STREAM_INDEX(gStreamplayer) > 0)
             {
-                TRACE_AUD_STREAM_I("[STRM_PLAYER][OPEN] close 0x%x%s prev opening", gStreamplayer, player2str(gStreamplayer));
+                AUDIO_BT_TRACE(0,"[STRM_PLAYER][OPEN] close 0x%x%s prev opening", gStreamplayer, player2str(gStreamplayer));
                 uint16_t player2close = APP_BT_OUTPUT_STREAM_INDEX(gStreamplayer);
                 nRet = app_bt_stream_close(player2close);
                 if (nRet)
@@ -7614,7 +7677,7 @@ int app_bt_stream_open(APP_AUDIO_STATUS* status)
     case APP_BT_STREAM_A2DP_SBC:
     case APP_BT_STREAM_A2DP_AAC:
     case APP_BT_STREAM_A2DP_VENDOR:
-        nRet = bt_sbc_player(PLAYER_OPER_START, freq);
+        nRet = bt_a2dp_player(PLAYER_OPER_START, freq);
         break;
 #ifdef __FACTORY_MODE_SUPPORT__
     case APP_FACTORYMODE_AUDIO_LOOP:
@@ -7678,7 +7741,7 @@ int app_bt_stream_open(APP_AUDIO_STATUS* status)
     if (!nRet)
     {
         gStreamplayer |= player;
-        TRACE_AUD_STREAM_I("[STRM_PLAYER][OPEN] updated to  0x%x%s", gStreamplayer, player2str(gStreamplayer));
+        AUDIO_BT_TRACE(0,"[STRM_PLAYER][OPEN] updated to  0x%x%s", gStreamplayer, player2str(gStreamplayer));
 #if defined(APP_AUDIO_DELAY_AFTER_OPEN_FOR_TRIGGER)
         // Add extra delay to resolve trigger conflict
         app_bt_stream_trigger_delay(player);
@@ -7690,8 +7753,8 @@ int app_bt_stream_open(APP_AUDIO_STATUS* status)
 int app_bt_stream_close(uint16_t player)
 {
     int nRet = -1;
-    TRACE_AUD_STREAM_I("[STRM_PLAYER][CLOSE] gStreamplayer: 0x%x%s", gStreamplayer, player2str(gStreamplayer));
-    TRACE_AUD_STREAM_I("[STRM_PLAYER][CLOSE] player:0x%x%s", player, player2str(player));
+    AUDIO_BT_TRACE(0,"[STRM_PLAYER][CLOSE] gStreamplayer: 0x%x%s", gStreamplayer, player2str(gStreamplayer));
+    AUDIO_BT_TRACE(0,"[STRM_PLAYER][CLOSE] player:0x%x%s", player, player2str(player));
 
     if ((gStreamplayer & player) != player)
     {
@@ -7708,7 +7771,7 @@ int app_bt_stream_close(uint16_t player)
         case APP_BT_STREAM_A2DP_SBC:
         case APP_BT_STREAM_A2DP_AAC:
         case APP_BT_STREAM_A2DP_VENDOR:
-            nRet = bt_sbc_player(PLAYER_OPER_STOP, APP_SYSFREQ_32K);
+            nRet = bt_a2dp_player(PLAYER_OPER_STOP, APP_SYSFREQ_32K);
             break;
 #ifdef __FACTORY_MODE_SUPPORT__
         case APP_FACTORYMODE_AUDIO_LOOP:
@@ -7768,7 +7831,7 @@ int app_bt_stream_close(uint16_t player)
     if (!nRet)
     {
         gStreamplayer &= (~player);
-        TRACE_AUD_STREAM_I("[STRM_PLAYER][CLOSE] updated to 0x%x%s", gStreamplayer, player2str(gStreamplayer));
+        AUDIO_BT_TRACE(0,"[STRM_PLAYER][CLOSE] updated to 0x%x%s", gStreamplayer, player2str(gStreamplayer));
     }
     return nRet;
 }
@@ -7777,8 +7840,8 @@ int app_bt_stream_setup(uint16_t player, uint8_t status)
 {
     int nRet = -1;
 
-    TRACE_AUD_STREAM_I("[STRM_PLAYER][SETUP] prev:%d%s sample:%d", gStreamplayer, player2str(gStreamplayer), status);
-    TRACE_AUD_STREAM_I("[STRM_PLAYER][SETUP] cur:%d%s sample:%d", player, player2str(player), status);
+    AUDIO_BT_TRACE(0,"[STRM_PLAYER][SETUP] prev:%d%s sample:%d", gStreamplayer, player2str(gStreamplayer), status);
+    AUDIO_BT_TRACE(0,"[STRM_PLAYER][SETUP] cur:%d%s sample:%d", player, player2str(player), status);
 
     switch (player)
     {
@@ -7789,7 +7852,7 @@ int app_bt_stream_setup(uint16_t player, uint8_t status)
         case APP_BT_STREAM_A2DP_SBC:
         case APP_BT_STREAM_A2DP_AAC:
         case APP_BT_STREAM_A2DP_VENDOR:
-            bt_sbc_player_setup(status);
+            bt_a2dp_player_setup(status);
             break;
         default:
             nRet = -1;
@@ -7805,8 +7868,8 @@ int app_bt_stream_restart(APP_AUDIO_STATUS* status)
     uint16_t player = status->id;
     enum APP_SYSFREQ_FREQ_T freq = (enum APP_SYSFREQ_FREQ_T)status->freq;
 
-    TRACE_AUD_STREAM_I("[STRM_PLAYER][RESTART] prev:%d%s freq:%d", gStreamplayer, player2str(gStreamplayer), freq);
-    TRACE_AUD_STREAM_I("[STRM_PLAYER][RESTART] cur:%d%s freq:%d", player, player2str(player), freq);
+    AUDIO_BT_TRACE(0,"[STRM_PLAYER][RESTART] prev:%d%s freq:%d", gStreamplayer, player2str(gStreamplayer), freq);
+    AUDIO_BT_TRACE(0,"[STRM_PLAYER][RESTART] cur:%d%s freq:%d", player, player2str(player), freq);
 
     if ((gStreamplayer & player) != player)
     {
@@ -7831,16 +7894,16 @@ int app_bt_stream_restart(APP_AUDIO_STATUS* status)
                 POSSIBLY_UNUSED struct BT_DEVICE_T *curr_device = NULL;
                 device_id = app_bt_audio_get_curr_a2dp_device();
                 curr_device = app_bt_get_device(device_id);
-                a2dp_ibrt_sync_get_status(device_id, &a2dp_status);
-                TRACE_AUD_STREAM_I("[STRM_PLAYER][RESTART] state:%d", a2dp_status.state);
+                bta_tws_ibrt_a2dp_sync_get_status(device_id, &a2dp_status);
+                AUDIO_BT_TRACE(0,"[STRM_PLAYER][RESTART] state:%d", a2dp_status.state);
                 if (a2dp_status.state == BT_A2DP_STREAM_STATE_STREAMING){
                     if (app_audio_manager_a2dp_is_active(device_id)){
-                        TRACE_AUD_STREAM_I("[STRM_PLAYER][RESTART] resume");
-                        nRet = bt_sbc_player(PLAYER_OPER_STOP, freq);
-                        nRet = bt_sbc_player(PLAYER_OPER_START, freq);
+                        AUDIO_BT_TRACE(0,"[STRM_PLAYER][RESTART] resume");
+                        nRet = bt_a2dp_player(PLAYER_OPER_STOP, freq);
+                        nRet = bt_a2dp_player(PLAYER_OPER_START, freq);
                     }else{
-                        if (APP_IBRT_IS_PROFILE_EXCHANGED(&curr_device->remote)){
-                            TRACE_AUD_STREAM_I("[STRM_PLAYER][RESTART] force_audio_retrigger");
+                        if (bts_ibrt_if_is_profile_exchanged(&curr_device->remote)){
+                            AUDIO_BT_TRACE(0,"[STRM_PLAYER][RESTART] force_audio_retrigger");
                             app_audio_manager_sendrequest(APP_BT_STREAM_MANAGER_START,BT_STREAM_MUSIC, device_id,MAX_RECORD_NUM);
                             app_ibrt_if_force_audio_retrigger(RETRIGGER_BY_STREAM_RESTART);
                         }
@@ -7890,7 +7953,7 @@ static uint8_t app_bt_stream_volumeup_generic(bool isToUpdateLocalVolumeLevel)
         if (stream_linein_volume > TGT_VOLUME_LEVEL_MAX)
         stream_linein_volume = TGT_VOLUME_LEVEL_MAX;
         app_bt_stream_volumeset(stream_linein_volume);
-        TRACE_AUD_STREAM_I("[STRM_PLAYER][VOL][UP] set linein volume %d\n", stream_linein_volume);
+        AUDIO_BT_TRACE(0,"[STRM_PLAYER][VOL][UP] set linein volume %d\n", stream_linein_volume);
     }else
 #endif
     if (app_bt_stream_isrun(APP_BT_STREAM_HFP_PCM))
@@ -7898,13 +7961,13 @@ static uint8_t app_bt_stream_volumeup_generic(bool isToUpdateLocalVolumeLevel)
         AUD_ID_ENUM prompt_id = AUD_ID_INVALID;
         uint8_t hfp_local_vol = 0;
 
-        TRACE_AUD_STREAM_I("[STRM_PLAYER][VOL][UP] hfp volume");
+        AUDIO_BT_TRACE(0,"[STRM_PLAYER][VOL][UP] hfp volume");
 
         curr_device = app_bt_get_device(bt_media_current_sco_get());
 
         if (!curr_device)
         {
-            TRACE(2, "%s invalid sco id %x", __func__, bt_media_current_sco_get());
+            AUDIO_BT_TRACE(2, "%s invalid sco id %x", __func__, bt_media_current_sco_get());
             return BT_DEVICE_INVALID_ID;
         }
 
@@ -7952,7 +8015,7 @@ static uint8_t app_bt_stream_volumeup_generic(bool isToUpdateLocalVolumeLevel)
     #endif
         {
             if (prompt_id != AUD_ID_INVALID) {
-                TRACE(1, "AUD_ID=%d", prompt_id);
+                AUDIO_BT_TRACE(1, "AUD_ID=%d", prompt_id);
 #ifdef MEDIA_PLAYER_SUPPORT
                 media_PlayAudio(prompt_id, 0);
 #endif
@@ -7969,11 +8032,11 @@ static uint8_t app_bt_stream_volumeup_generic(bool isToUpdateLocalVolumeLevel)
 
         if (!curr_device)
         {
-            TRACE(2, "%s invalid sbc id %x", __func__, bt_media_current_music_get());
+            AUDIO_BT_TRACE(2, "%s invalid sbc id %x", __func__, bt_media_current_music_get());
             return BT_DEVICE_INVALID_ID;
         }
 
-        TRACE(1, "%s set a2dp volume", __func__);
+        AUDIO_BT_TRACE(1, "%s set a2dp volume", __func__);
 
         a2dp_local_vol = a2dp_volume_local_get(curr_device->device_id);
 
@@ -8022,7 +8085,7 @@ static uint8_t app_bt_stream_volumeup_generic(bool isToUpdateLocalVolumeLevel)
     #endif
         {
             if (prompt_id != AUD_ID_INVALID) {
-                TRACE(1, "AUD_ID=%d", prompt_id);
+                AUDIO_BT_TRACE(1, "AUD_ID=%d", prompt_id);
 #ifdef MEDIA_PLAYER_SUPPORT
                 media_PlayAudio(prompt_id, 0);
 #endif
@@ -8030,8 +8093,8 @@ static uint8_t app_bt_stream_volumeup_generic(bool isToUpdateLocalVolumeLevel)
         }
     }
 
-    TRACE(2,"%s a2dp: %d", __func__, current_btdevice_volume.a2dp_vol);
-    TRACE(2,"%s hfp: %d", __func__, current_btdevice_volume.hfp_vol);
+    AUDIO_BT_TRACE(2,"%s a2dp: %d", __func__, current_btdevice_volume.a2dp_vol);
+    AUDIO_BT_TRACE(2,"%s hfp: %d", __func__, current_btdevice_volume.hfp_vol);
 
 #ifndef FPGA
     nv_record_touch_cause_flush();
@@ -8055,12 +8118,12 @@ void app_bt_stream_update_local_hfp_vol(uint8_t updatedLocalVol)
 {
     if (app_bt_stream_isrun(APP_BT_STREAM_HFP_PCM))
     {
-        TRACE_AUD_STREAM_I("[STRM_PLAYER][VOL][SET] hfp volume");
+        AUDIO_BT_TRACE(0,"[STRM_PLAYER][VOL][SET] hfp volume");
         struct BT_DEVICE_T *curr_device = app_bt_get_device(bt_media_current_sco_get());
 
         if (!curr_device)
         {
-            TRACE(2, "%s invalid sco id %x", __func__, bt_media_current_sco_get());
+            AUDIO_BT_TRACE(2, "%s invalid sco id %x", __func__, bt_media_current_sco_get());
             return;
         }
 
@@ -8079,7 +8142,7 @@ void app_bt_stream_update_local_hfp_vol(uint8_t updatedLocalVol)
         app_bt_stream_volumeset(btdevice_volume_p->hfp_vol);
     }
 
-    TRACE(2,"%s hfp: %d", __func__, btdevice_volume_p->hfp_vol);
+    AUDIO_BT_TRACE(2,"%s hfp: %d", __func__, btdevice_volume_p->hfp_vol);
 
 #ifndef FPGA
     nv_record_touch_cause_flush();
@@ -8089,7 +8152,7 @@ void app_bt_stream_update_local_hfp_vol(uint8_t updatedLocalVol)
 void app_bt_set_volume(uint16_t type,uint8_t level)
 {
     if ((type&APP_BT_STREAM_HFP_PCM) && app_bt_stream_isrun(APP_BT_STREAM_HFP_PCM)) {
-        TRACE_AUD_STREAM_I("[STRM_PLAYER][VOL] set hfp volume");
+        AUDIO_BT_TRACE(0,"[STRM_PLAYER][VOL] set hfp volume");
         if (level >= TGT_VOLUME_LEVEL_MUTE && level <= TGT_VOLUME_LEVEL_15)
         {
             uint32_t lock = nv_record_pre_write_operation();
@@ -8111,7 +8174,7 @@ void app_bt_set_volume(uint16_t type,uint8_t level)
     }
     if ((type&APP_BT_STREAM_A2DP_SBC) && ((app_bt_stream_isrun(APP_BT_STREAM_INVALID)) ||
         (app_bt_stream_isrun(APP_BT_STREAM_A2DP_SBC)))) {
-        TRACE_AUD_STREAM_I("[STRM_PLAYER][VOL] set a2dp volume");
+        AUDIO_BT_TRACE(0,"[STRM_PLAYER][VOL] set a2dp volume");
         if (level >= TGT_VOLUME_LEVEL_MUTE && level <= TGT_VOLUME_LEVEL_15)
         {
             uint32_t lock = nv_record_pre_write_operation();
@@ -8132,8 +8195,8 @@ void app_bt_set_volume(uint16_t type,uint8_t level)
         }
     }
 
-    TRACE_AUD_STREAM_I("[STRM_PLAYER][VOL] a2dp: %d", btdevice_volume_p->a2dp_vol);
-    TRACE_AUD_STREAM_I("[STRM_PLAYER][VOL] hfp: %d", btdevice_volume_p->hfp_vol);
+    AUDIO_BT_TRACE(0,"[STRM_PLAYER][VOL] a2dp: %d", btdevice_volume_p->a2dp_vol);
+    AUDIO_BT_TRACE(0,"[STRM_PLAYER][VOL] hfp: %d", btdevice_volume_p->hfp_vol);
 #ifndef FPGA
     nv_record_touch_cause_flush();
 #endif
@@ -8154,7 +8217,7 @@ static uint8_t app_bt_stream_volumedown_generic(bool isToUpdateLocalVolumeLevel)
         if (stream_linein_volume < TGT_VOLUME_LEVEL_MUTE)
             stream_linein_volume = TGT_VOLUME_LEVEL_MUTE;
         app_bt_stream_volumeset(stream_linein_volume);
-        TRACE(1,"set linein volume %d\n", stream_linein_volume);
+        AUDIO_BT_TRACE(1,"set linein volume %d\n", stream_linein_volume);
     }else
 #endif
     if (app_bt_stream_isrun(APP_BT_STREAM_HFP_PCM))
@@ -8166,11 +8229,11 @@ static uint8_t app_bt_stream_volumedown_generic(bool isToUpdateLocalVolumeLevel)
 
         if (!curr_device)
         {
-            TRACE(2, "%s invalid sco id %x", __func__, bt_media_current_sco_get());
+            AUDIO_BT_TRACE(2, "%s invalid sco id %x", __func__, bt_media_current_sco_get());
             return BT_DEVICE_INVALID_ID;
         }
 
-        TRACE(1, "%s set hfp volume", __func__);
+        AUDIO_BT_TRACE(1, "%s set hfp volume", __func__);
 
         hfp_local_vol = hfp_volume_local_get(curr_device->device_id);
 
@@ -8218,7 +8281,7 @@ static uint8_t app_bt_stream_volumedown_generic(bool isToUpdateLocalVolumeLevel)
     #endif
         {
             if (prompt_id != AUD_ID_INVALID) {
-                TRACE(1, "AUD_ID=%d", prompt_id);
+                AUDIO_BT_TRACE(1, "AUD_ID=%d", prompt_id);
 #ifdef MEDIA_PLAYER_SUPPORT
                 media_PlayAudio(prompt_id, 0);
 #endif
@@ -8235,11 +8298,11 @@ static uint8_t app_bt_stream_volumedown_generic(bool isToUpdateLocalVolumeLevel)
 
         if (!curr_device)
         {
-            TRACE(2, "%s invalid sbc id %x", __func__, bt_media_current_music_get());
+            AUDIO_BT_TRACE(2, "%s invalid sbc id %x", __func__, bt_media_current_music_get());
             return BT_DEVICE_INVALID_ID;
         }
 
-        TRACE(1, "%s set a2dp volume", __func__);
+        AUDIO_BT_TRACE(1, "%s set a2dp volume", __func__);
 
         a2dp_local_vol = a2dp_volume_local_get(curr_device->device_id);
 
@@ -8289,7 +8352,7 @@ static uint8_t app_bt_stream_volumedown_generic(bool isToUpdateLocalVolumeLevel)
     #endif
         {
             if (prompt_id != AUD_ID_INVALID) {
-                TRACE(1, "AUD_ID=%d", prompt_id);
+                AUDIO_BT_TRACE(1, "AUD_ID=%d", prompt_id);
 #ifdef MEDIA_PLAYER_SUPPORT
                 media_PlayAudio(prompt_id, 0);
 #endif
@@ -8297,8 +8360,8 @@ static uint8_t app_bt_stream_volumedown_generic(bool isToUpdateLocalVolumeLevel)
         }
     }
 
-    TRACE(2,"%s a2dp: %d", __func__, current_btdevice_volume.a2dp_vol);
-    TRACE(2,"%s hfp: %d", __func__, current_btdevice_volume.hfp_vol);
+    AUDIO_BT_TRACE(2,"%s a2dp: %d", __func__, current_btdevice_volume.a2dp_vol);
+    AUDIO_BT_TRACE(2,"%s hfp: %d", __func__, current_btdevice_volume.hfp_vol);
 
 #ifndef FPGA
     nv_record_touch_cause_flush();
@@ -8383,7 +8446,7 @@ int app_bt_stream_volumeset(int8_t vol)
     if (vol < TGT_VOLUME_LEVEL_MUTE)
         vol = TGT_VOLUME_LEVEL_MUTE;
 
-    TRACE_AUD_STREAM_I("[STRM_PLAYER][VOL][SET] vol=%d", vol);
+    AUDIO_BT_TRACE(0,"[STRM_PLAYER][VOL][SET] vol=%d", vol);
 
     stream_local_volume = vol;
 #ifdef MIX_AUDIO_PROMPT_WITH_A2DP_MEDIA_ENABLED
@@ -8408,7 +8471,7 @@ void app_bt_stream_set_tune_samplerate_ratio(enum AUD_STREAM_T stream, float rat
     else
 #endif
     {
-        TRACE(1,"codec_tune_resample_rate:%d", (int32_t)(ratio * 10000000));
+        AUDIO_BT_TRACE(1,"codec_tune_resample_rate:%d", (int32_t)(ratio * 10000000));
         af_codec_tune(stream, ratio);
     }
 }
@@ -8416,7 +8479,7 @@ void app_bt_stream_set_tune_samplerate_ratio(enum AUD_STREAM_T stream, float rat
 void app_bt_stream_set_output_route(void *route_info)
 {
     #ifdef AUDIO_OUTPUT_ROUTE_SELECT
-        TRACE(0, "[%s][%d]: %p", __FUNCTION__, __LINE__, route_info);
+        AUDIO_BT_TRACE(0, "[%s][%d]: %p", __FUNCTION__, __LINE__, route_info);
         stream_route_info.output_route_info = (app_bt_stream_output_device_info_t *)route_info;
     #endif
 }
@@ -8461,16 +8524,16 @@ void app_bt_stream_volume_ptr_update(uint8_t *bdAddr)
     if (bdAddr && !nv_record_btdevicerecord_find((bt_bdaddr_t*)bdAddr,&record))
     {
         btdevice_volume_p = &(record->device_vol);
-        DUMP8("0x%02x ", bdAddr, BT_ADDR_OUTPUT_PRINT_NUM);
-        TRACE_AUD_STREAM_I("[STRM_PLAYER][VOL][UPDATE] a2dp_vol:%d hfp_vol:%d ptr:%p",  btdevice_volume_p->a2dp_vol, btdevice_volume_p->hfp_vol,btdevice_volume_p);
+        AUDIO_BT_DUMP8("0x%02x ", bdAddr, BT_ADDR_OUTPUT_PRINT_NUM);
+        AUDIO_BT_TRACE(0,"[STRM_PLAYER][VOL][UPDATE] a2dp_vol:%d hfp_vol:%d ptr:%p",  btdevice_volume_p->a2dp_vol, btdevice_volume_p->hfp_vol,btdevice_volume_p);
     }
     else
 #endif
     {
         btdevice_volume_p = &default_stream_volume;
-        TRACE_AUD_STREAM_I("[STRM_PLAYER][VOL][UPDATE] default");
+        AUDIO_BT_TRACE(0,"[STRM_PLAYER][VOL][UPDATE] default");
         if (bdAddr){
-            DUMP8("0x%02x ", bdAddr, BT_ADDR_OUTPUT_PRINT_NUM);
+            AUDIO_BT_DUMP8("0x%02x ", bdAddr, BT_ADDR_OUTPUT_PRINT_NUM);
         }
     }
     current_btdevice_volume.a2dp_vol=btdevice_volume_p->a2dp_vol;
@@ -8497,10 +8560,10 @@ bool app_bt_stream_isrun(uint16_t player)
 
 int app_bt_stream_closeall()
 {
-    TRACE_AUD_STREAM_I("[STRM_PLAYER][CLOSEALL]");
+    AUDIO_BT_TRACE(0,"[STRM_PLAYER][CLOSEALL]");
 
     bt_sco_player(false, APP_SYSFREQ_32K);
-    bt_sbc_player(PLAYER_OPER_STOP, APP_SYSFREQ_32K);
+    bt_a2dp_player(PLAYER_OPER_STOP, APP_SYSFREQ_32K);
 
 #if defined(MEDIA_PLAYER_SUPPORT) && !defined(AUDIO_PROMPT_USE_DAC2_ENABLED)
     app_play_audio_onoff(false, 0);
@@ -8622,7 +8685,7 @@ static void memzero_int16(void *dst, uint32_t len)
     }
     else
     {
-        TRACE_AUD_STREAM_I("WRN: receive null pointer");
+        AUDIO_BT_TRACE(0,"WRN: receive null pointer");
     }
 }
 
@@ -8630,7 +8693,7 @@ struct APP_RESAMPLE_T *app_resample_open_with_preallocated_buf(enum AUD_STREAM_T
         APP_RESAMPLE_ITER_CALLBACK cb, uint32_t iter_len,
         float ratio_step, uint8_t* buf, uint32_t bufSize)
 {
-    TRACE_AUD_STREAM_I("[STRM_PLAYER][PROMPT_MIXER][OPEN]");
+    AUDIO_BT_TRACE(0,"[STRM_PLAYER][PROMPT_MIXER][OPEN]");
     struct APP_RESAMPLE_T *resamp;
     struct RESAMPLE_CFG_T cfg;
     enum RESAMPLE_STATUS_T status;
@@ -8678,7 +8741,7 @@ static struct APP_RESAMPLE_T *app_resample_open(enum AUD_STREAM_T stream, const 
         APP_RESAMPLE_ITER_CALLBACK cb, uint32_t iter_len,
         float ratio_step)
 {
-    TRACE_AUD_STREAM_I("[STRM_PLAYER][RESAMPLE][OPEN] ratio: %d/1000", uint32_t(ratio_step * 1000));
+    AUDIO_BT_TRACE(0,"[STRM_PLAYER][RESAMPLE][OPEN] ratio: %d/1000", uint32_t(ratio_step * 1000));
     struct APP_RESAMPLE_T *resamp;
     struct RESAMPLE_CFG_T cfg;
     enum RESAMPLE_STATUS_T status;
@@ -9031,7 +9094,7 @@ void app_resample_tune(struct APP_RESAMPLE_T *resamp, float ratio)
         return;
     }
 
-    TRACE_AUD_STREAM_I("%s: stream=%d ratio=%d", __FUNCTION__, resamp->stream, FLOAT_TO_PPB_INT(ratio));
+    AUDIO_BT_TRACE(0,"%s: stream=%d ratio=%d", __FUNCTION__, resamp->stream, FLOAT_TO_PPB_INT(ratio));
 
     if (resamp->stream == AUD_STREAM_PLAYBACK) {
         new_step = resamp->ratio_step + resamp->ratio_step * ratio;
@@ -9102,11 +9165,11 @@ void store_encode_frame2buff()
     {
         status = DeCQueue(Tx_esco_queue_temp,(uint8_t *)(*(volatile uint32_t *)(MIC_BUFF_ADRR_REG)),len);
         if(status){
-            //TRACE_AUD_STREAM_I("TX DeC Fail");
+            //AUDIO_BT_TRACE(0,"TX DeC Fail");
         }
         status =EnCQueue(Rx_esco_queue_temp, (uint8_t *)(*(volatile uint32_t *)(RX_BUFF_ADRR)), len);
         if(status){
-            //TRACE_AUD_STREAM_I("RX EnC Fail");
+            //AUDIO_BT_TRACE(0,"RX EnC Fail");
         }
     }
 

@@ -252,12 +252,12 @@ SECTIONS
 
 	. = FLASHX_TO_FLASH(.);
 
-	.system_info (LOADADDR(.data) + SIZEOF(.data)) : AT (LOADADDR(.data) + SIZEOF(.data))
+	.system_info (.) :
 	{
 		KEEP(*(.system_info_list_size))
 		KEEP(*(.system_info_list))
 		. = ALIGN(4);
-	}  > FLASH
+	} > FLASH
 
 	.build_info (.) :
 	{

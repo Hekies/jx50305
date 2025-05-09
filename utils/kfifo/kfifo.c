@@ -107,47 +107,47 @@ void kfifo_test(void)
 {
     unsigned char b[10];
     kfifo_init(&test_kfifo, kfifo_buffer, 32);
-    TRACE(1,"init 32 : fifo size %d", test_kfifo.size);
+    KFIFO_TRACE(1,"init 32 : fifo size %d", test_kfifo.size);
 
     kfifo_put(&test_kfifo, "1234567890", 10);
-    TRACE(1,"put 10 : fifo  len %d", kfifo_len(&test_kfifo));
+    KFIFO_TRACE(1,"put 10 : fifo  len %d", kfifo_len(&test_kfifo));
 
     kfifo_put(&test_kfifo, "abcdefghij", 10);
-    TRACE(1,"put 10 : fifo  len %d", kfifo_len(&test_kfifo));
+    KFIFO_TRACE(1,"put 10 : fifo  len %d", kfifo_len(&test_kfifo));
 
     kfifo_put(&test_kfifo, "!@#$%^&*()", 10);
-    TRACE(1,"put 10 : fifo  len %d", kfifo_len(&test_kfifo));
+    KFIFO_TRACE(1,"put 10 : fifo  len %d", kfifo_len(&test_kfifo));
 
     kfifo_put(&test_kfifo, "VVVV", 4);
-    TRACE(1,"put 4 : fifo  len %d", kfifo_len(&test_kfifo));
+    KFIFO_TRACE(1,"put 4 : fifo  len %d", kfifo_len(&test_kfifo));
 
     kfifo_get(&test_kfifo, b, 2);
-    TRACE(1,"get 2 : fifo  len %d", kfifo_len(&test_kfifo));
-    TRACE(0,"data:");
+    KFIFO_TRACE(1,"get 2 : fifo  len %d", kfifo_len(&test_kfifo));
+    KFIFO_TRACE(0,"data:");
     for(int i = 0; i < 2; ++i) {
-        TRACE(1,"%c-", b[i]);
+        KFIFO_TRACE(1,"%c-", b[i]);
     }
-    TRACE(0," ");
+    KFIFO_TRACE(0," ");
     kfifo_get(&test_kfifo, b, 10);
-    TRACE(1,"get 10 : fifo  len %d", kfifo_len(&test_kfifo));
-    TRACE(0,"data:");
+    KFIFO_TRACE(1,"get 10 : fifo  len %d", kfifo_len(&test_kfifo));
+    KFIFO_TRACE(0,"data:");
     for(int i = 0; i < 10; ++i) {
-        TRACE(1,"%c-", b[i]);
+        KFIFO_TRACE(1,"%c-", b[i]);
     }
-    TRACE(0," ");
+    KFIFO_TRACE(0," ");
     kfifo_get(&test_kfifo, b, 10);
-    TRACE(1,"get 10 : fifo  len %d", kfifo_len(&test_kfifo));
-    TRACE(0,"data:");
+    KFIFO_TRACE(1,"get 10 : fifo  len %d", kfifo_len(&test_kfifo));
+    KFIFO_TRACE(0,"data:");
     for(int i = 0; i < 10; ++i) {
-        TRACE(1,"%c-", b[i]);
+        KFIFO_TRACE(1,"%c-", b[i]);
     }
-    TRACE(0," ");
+    KFIFO_TRACE(0," ");
     kfifo_get(&test_kfifo, b, 10);
-    TRACE(1,"get 10 : fifo  len %d", kfifo_len(&test_kfifo));
-    TRACE(0,"data:");
+    KFIFO_TRACE(1,"get 10 : fifo  len %d", kfifo_len(&test_kfifo));
+    KFIFO_TRACE(0,"data:");
     for(int i = 0; i < 10; ++i) {
-        TRACE(1,"%c-", b[i]);
+        KFIFO_TRACE(1,"%c-", b[i]);
     }
-    TRACE(0," ");
+    KFIFO_TRACE(0," ");
 }
 #endif

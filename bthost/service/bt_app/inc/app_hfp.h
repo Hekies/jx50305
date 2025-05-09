@@ -26,14 +26,13 @@ void app_hfp_hf_register_callback(app_hfp_hf_callback_t cb);
 void btapp_hfp_report_speak_gain(void);
 bool btapp_hfp_mic_need_skip_frame(void);
 uint8_t btapp_hfp_need_mute(void);
+uint8_t hfp_volume_local_get(int id);
 void hfp_volume_local_set(int id, uint8_t vol);
 uint8_t app_bt_hfp_adjust_volume(uint8_t device_id, bool up, bool adjust_local_vol_level);
 void app_pts_hfp_siri_voice_enable(void);
 void app_pts_hfp_siri_voice_disable(void);
 void app_pts_hf_acs_bi_13_i_set_enable(void);
 void app_pts_hf_acs_bi_13_i_set_disable(void);
-void app_pts_hf_acs_bv_09_i_set_enable(void);
-void app_pts_hf_acs_bv_09_i_set_disable(void);
 void app_pts_av_create_channel(bt_bdaddr_t *btaddr);
 void app_pts_av_set_sink_delay(void);
 void app_pts_hf_create_service_link(bt_bdaddr_t *btaddr);
@@ -122,6 +121,7 @@ void app_bt_hfp_enahnced_battery_report(uint8_t level);
 bool app_bt_is_hfp_disconnected(uint8_t device_id);
 
 void app_hfp_init(void);
+void app_hfp_common_init(void);
 
 void app_hfp_set_battery_level(uint8_t level);
 

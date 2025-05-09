@@ -41,6 +41,7 @@
 
 #define GAF_SUPP_MAX_BIG_NUM            (BAP_TOTAL_BIG_COUNT)
 
+#if (DEBUG)
 #define GAF_MODULE_GEN_AUD              "GEN_AUD"
 
 #define GAF_MODULE_BAP_UC_TEST          "BAP_UC_TEST"
@@ -88,6 +89,7 @@
 #define GAF_MODULE_OTS                  "OTS"
 #define GAF_MODULE_GMAS                 "GMAS"
 #define GAF_MODULE_GMAC                 "GMAC"
+#endif
 
 #if (BLE_AUDIO_ENABLED) || defined(BUILD_BTH_ROM)
 /// CAP
@@ -101,12 +103,12 @@
 #define BAP_ASCC_ENABLE                 (1)
 #define BAP_PACS_ENABLE                 (1)
 #define BAP_PACC_ENABLE                 (1)
-#define BAP_BASS_ENABLE                 (1)
-#define BAP_SCAN_DELEGATOR              (1)
-#define BAP_BROADCAST_SINK              (1)
-#define BAP_BROADCAST_SCAN              (1)
-#define BAP_BROADCAST_SRC               (1)
-#define BAP_BROADCAST_ASSIST            (1)
+#define BAP_SCAN_DELEGATOR              (APP_BLE_BIS_DELEG_ENABLE)
+#define BAP_BROADCAST_SINK              (APP_BLE_BIS_SINK_ENABLE)
+#define BAP_BROADCAST_SRC               (APP_BLE_BIS_SRC_ENABLE)
+#define BAP_BROADCAST_ASSIST            (APP_BLE_BIS_ASSIST_ENABLE)
+#define BAP_BASS_ENABLE                 (BAP_SCAN_DELEGATOR)
+#define BAP_BROADCAST_SCAN              (BAP_BROADCAST_SINK || BAP_SCAN_DELEGATOR || BAP_BROADCAST_ASSIST)
 /// MCP
 #define ACC_MCC_ENABLE                  (1)
 #define ACC_MCS_ENABLE                  (1)
@@ -120,10 +122,10 @@
 #define ARC_MICS_ENABLE                 (1)
 #define ARC_MICC_ENABLE                 (1)
 /// AICP
-#define ARC_AICS_ENABLE                 (1)
+#define ARC_AICS_ENABLE                 (0)
 #define ARC_AICC_ENABLE                 (1)
 /// VOCP
-#define ARC_VOCS_ENABLE                 (1)
+#define ARC_VOCS_ENABLE                 (0)
 #define ARC_VOCC_ENABLE                 (1)
 /// TMAP
 #define TMAP_TMAS_ENABLE                (1)
@@ -133,7 +135,7 @@
 #define HAP_HAC_ENABLE                  (1)
 /// OTP
 #define ACC_OTS_ENABLE                  (1)
-#define ACC_OTC_ENABLE                  (1)
+#define ACC_OTC_ENABLE                  (0)
 /// GMAP
 #define GMAP_GMAS_ENABLE                (1)
 #define GMAP_GMAC_ENABLE                (1)

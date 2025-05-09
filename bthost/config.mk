@@ -70,13 +70,10 @@ endif
 ifeq ($(A2DP_SOURCE_AAC_ON),1)
 KBUILD_CPPFLAGS += -DA2DP_SOURCE_AAC_ON
 KBUILD_CPPFLAGS += -D__A2DP_AVDTP_CP__
+export SMF_A2DP_SOURCE_AAC_ON ?= 0
+ifeq ($(SMF_A2DP_SOURCE_AAC_ON),1)
+KBUILD_CPPFLAGS += -DSMF_A2DP_SOURCE_AAC_ON
 endif
-
-#----- HFP features -----#
-export HFP_1_9_ENABLE ?= 1
-ifeq ($(HFP_1_9_ENABLE),1)
-KBUILD_CPPFLAGS += -DHFP_1_9_ENABLE
-KBUILD_CPPFLAGS += -DHFP_SUPPORT_LC3_SWB
 endif
 
 export BT_HFP_DONT_SUPPORT_CLI_FEATURE ?= 0
@@ -124,6 +121,11 @@ ifeq ($(HFP_AG_TEST),1)
 KBUILD_CPPFLAGS += -DHFP_AG_TEST
 endif
 endif # BT_HFP_AG_ROLE
+
+export BT_LOCAL_PLAYER_DISABLE ?= 0
+ifeq ($(BT_LOCAL_PLAYER_DISABLE),1)
+KBUILD_CPPFLAGS += -DBT_LOCAL_PLAYER_DISABLE
+endif
 
 #----- Other features -----#
 export SPP_SERVICE_NUM ?= 5
@@ -211,6 +213,11 @@ ifeq ($(BLE),1)
 export mHDT_LE_SUPPORT ?= 0
 ifeq ($(mHDT_LE_SUPPORT),1)
 KBUILD_CPPFLAGS += -DmHDT_LE_SUPPORT=1
+endif
+
+export HDT_LE_SUPPORT ?= 0
+ifeq ($(HDT_LE_SUPPORT),1)
+KBUILD_CPPFLAGS += -DHDT_LE_SUPPORT=1
 endif
 
 # BLE custom if module
@@ -389,8 +396,9 @@ endif
 
 export BES_AHP ?= 0
 ifeq ($(BES_AHP),1)
-KBUILD_CPPFLAGS += -DBES_AHP
+KBUILD_CPPFLAGS += -DBES_AHP=1
 KBUILD_CPPFLAGS += -DCFG_APP_AHP_SERVER
+KBUILD_CPPFLAGS += -DCFG_APP_AHP_CLIENT
 endif
 
 ## Heart Rate Sensor
@@ -495,9 +503,9 @@ endif
 #----- BLE audio features -----#
 ifeq ($(BLE_AUDIO_ENABLED),1)
 
-export BLE_ISO_ENABLED ?= 1
-ifeq ($(BLE_ISO_ENABLED),1)
-KBUILD_CPPFLAGS += -DBLE_ISO_ENABLED
+export ISO_BEARER_SUPPORT ?= 1
+ifeq ($(ISO_BEARER_SUPPORT),1)
+KBUILD_CPPFLAGS += -DISO_BEARER_SUPPORT
 endif
 
 KBUILD_CPPFLAGS += -DBLE_AUDIO_IS_ALWAYS_USE_TEST_MODE_CIG_BIG_CREATING
@@ -549,6 +557,11 @@ endif
 
 endif #BLE_AUDIO_ENABLED
 endif #BLE
+
+# -------------------------------------------
+#  middleware features
+# -------------------------------------------
+export BTHOST_MIDDLEWARE ?= DISABLE
 
 # -------------------------------------------
 # nearlink features

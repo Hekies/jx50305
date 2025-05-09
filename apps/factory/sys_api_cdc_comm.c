@@ -144,12 +144,12 @@ static int usb_handle_error(void)
 {
     int ret;
 
-    TRACE(0,"****** Send break ******");
+    FACTORY_TRACE(0,"****** Send break ******");
 
     // Send break signal, to tell the peer to reset the connection
     ret = usb_serial_send_break();
     if (ret) {
-        TRACE(1,"Sending break failed: %d", ret);
+        FACTORY_TRACE(1,"Sending break failed: %d", ret);
     }
     return ret;
 }

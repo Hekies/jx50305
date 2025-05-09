@@ -6,8 +6,7 @@ obj-y := \
     hw_dsp/ \
     voice_dev/ \
     overlay/ \
-    ../utils/crc32/ \
-    ../utils/crc16/ \
+    ../utils/crc/ \
     ../utils/heap/ \
     ../utils/hsm/ \
     osif/ \
@@ -59,12 +58,7 @@ obj-y += rpc/
 endif
 
 ifneq ($(BT_BUILD_WITH_CUSTOMER_HOST),1)
-ifeq ($(VOICE_DATAPATH_ENABLED),1)
-obj-y += voicepath/
-obj-y += voicepath/$(VOICE_DATAPATH_TYPE)/
-endif
-
-ifneq ($(filter 1, $(VOICE_DATAPATH_ENABLED) $(AI_VOICE)),)
+ifeq ($(AI_VOICE),1)
 obj-y += app_ai/
 endif
 
@@ -164,9 +158,9 @@ ifeq ($(ACTIVITY_MANAGER_ENABLE),1)
 obj-y += activity_manager/
 endif
 
-ifeq ($(CAPSENSOR_ENABLE),1)
+#ifeq ($(CAPSENSOR_ENABLE),1)
 obj-y += capsensor/
-endif
+#endif
 
 ifeq ($(BLE),1)
 ifeq ($(BLE_AUDIO_ENABLED),1)

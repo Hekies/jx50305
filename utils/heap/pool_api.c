@@ -58,18 +58,18 @@ void syspool_init_specific_size(uint32_t size)
         uint8_t *overlay_addr = (uint8_t *)hal_overlay_get_data_free_address();
         if(overlay_addr == NULL){
             memset(__cp_mem_pool_start__,0,syspool_size);
-            TRACE(2,"syspool_init: %p,0x%x",__cp_mem_pool_start__,syspool_size);
+            HEAP_TRACE(2,"syspool_init: %p,0x%x",__cp_mem_pool_start__,syspool_size);
         }else{
             memset(overlay_addr,0,syspool_size);
-            TRACE(2,"syspool_init: %p,0x%x",overlay_addr,syspool_size);
+            HEAP_TRACE(2,"syspool_init: %p,0x%x",overlay_addr,syspool_size);
         }
     }else{
         memset(__cp_bss_sram_end,0,syspool_size);
-        TRACE(2,"syspool_init: %p,0x%x",__cp_bss_sram_end,syspool_size);
+        HEAP_TRACE(2,"syspool_init: %p,0x%x",__cp_bss_sram_end,syspool_size);
     }
 #else
     memset(__mem_pool_start__,0,syspool_size);
-    TRACE(2,"syspool_init: %p,0x%x", __mem_pool_start__,syspool_size);
+    HEAP_TRACE(2,"syspool_init: %p,0x%x", __mem_pool_start__,syspool_size);
 #endif
 }
 
@@ -132,7 +132,7 @@ int syspool_get_buff(uint8_t **buff, uint32_t size)
     *buff = __mem_pool_start__ + syspool_used;
 #endif
     syspool_used += size;
-    TRACE(0, "[%s] ptr=%p size=%u free=%u user=%p", __func__, *buff, size, buff_size_free, __builtin_return_address(0));
+    HEAP_TRACE(0, "[%s] ptr=%p size=%u free=%u user=%p", __func__, *buff, size, buff_size_free, __builtin_return_address(0));
     return buff_size_free;
 }
 
@@ -141,7 +141,7 @@ int syspool_get_available(uint8_t **buff)
     uint32_t buff_size_free;
     buff_size_free = syspool_free_size();
 
-    TRACE(2, "[%s] free=%d", __func__, buff_size_free);
+    HEAP_TRACE(2, "[%s] free=%d", __func__, buff_size_free);
     if (buff_size_free < 8)
         return -1;
     if (buff != NULL)
@@ -238,7 +238,7 @@ void cp_pool_init(void)
 {
     cp_pool_size = __cp_mem_pool_end__ - __cp_mem_pool_start__;
     cp_pool_used = 0;
-    TRACE(5,"[CP] %s start %p end %p size 0x%x %d",__FUNCTION__,
+    HEAP_TRACE(5,"[CP] %s start %p end %p size 0x%x %d",__FUNCTION__,
             __cp_mem_pool_start__,
             __cp_mem_pool_end__,cp_pool_size,cp_pool_size);
     if (cp_pool_size) {
@@ -264,7 +264,7 @@ int cp_pool_get_buff(uint8_t **buff, uint32_t size)
     } else {
         *buff = NULL;
     }
-    TRACE(5,"[CP] %s get %d used %d free 0x%x %d",__FUNCTION__,
+    HEAP_TRACE(5,"[CP] %s get %d used %d free 0x%x %d",__FUNCTION__,
             size,cp_pool_used,buff_size_free,buff_size_free);
     return buff_size_free;
 }
@@ -313,7 +313,7 @@ void off_bth_syspool_init(off_bth_syspool_user user, off_bth_user_callback cb)
     off_bth_syspool_user_bitmap |= (1 << user);
     off_bth_user_cb[user] = cb;
     int_unlock(lock);
-    TRACE(2,"%s,%p,size:0x%x,user:%d,map:0x%x", __func__, __HeapLimit,
+    HEAP_TRACE(2,"%s,%p,size:0x%x,user:%d,map:0x%x", __func__, __HeapLimit,
         off_bth_syspool_size, user, off_bth_syspool_user_bitmap);
 }
 
@@ -330,18 +330,18 @@ void off_bth_syspool_deinit(off_bth_syspool_user user)
     }
     int_unlock(lock);
 
-    TRACE(0, "%s,user:%d, map:0x%x", __func__, user, off_bth_syspool_user_bitmap);
+    HEAP_TRACE(0, "%s,user:%d, map:0x%x", __func__, user, off_bth_syspool_user_bitmap);
 }
 
 void off_bth_syspool_init_specific_size(uint32_t size)
 {
     off_bth_syspool_size = off_bth_syspool_original_size();
     off_bth_syspool_used = 0;
-    TRACE(2, "off bth syspool_init_specific_size: %d/%d",size, off_bth_syspool_size);
+    HEAP_TRACE(2, "off bth syspool_init_specific_size: %d/%d",size, off_bth_syspool_size);
     if(size<off_bth_syspool_size)
         off_bth_syspool_size = size;
     memset(__HeapLimit,0,off_bth_syspool_size);
-    TRACE(2, "off bth syspool_init_specific_size: %p,0x%x", __HeapLimit, size);
+    HEAP_TRACE(2, "off bth syspool_init_specific_size: %p,0x%x", __HeapLimit, size);
 }
 
 int off_bth_syspool_free_size(void)
@@ -362,7 +362,7 @@ int off_bth_syspool_get_buff(uint8_t **buff, uint32_t size)
         size, buff_size_free);
     *buff = __HeapLimit + off_bth_syspool_used;
     off_bth_syspool_used += size;
-    TRACE(0, "[%s] ptr=%p size=%u free=%u user=%p", __func__, *buff, size, buff_size_free, __builtin_return_address(0));
+    HEAP_TRACE(0, "[%s] ptr=%p size=%u free=%u user=%p", __func__, *buff, size, buff_size_free, __builtin_return_address(0));
     return buff_size_free;
 }
 
@@ -406,7 +406,7 @@ void ble_bis_tran_syspool_init(void)
     ble_bis_tran_syspool_size = ble_bis_tran_syspool_get_original_size();
     ble_bis_tran_syspool_used = 0;
     memset(__ble_bis_tran_mem_pool_start__,0,ble_bis_tran_syspool_size);
-    TRACE(2,"syspool_init: %p,0x%x",__ble_bis_tran_mem_pool_start__,ble_bis_tran_syspool_size);
+    HEAP_TRACE(2,"syspool_init: %p,0x%x",__ble_bis_tran_mem_pool_start__,ble_bis_tran_syspool_size);
 }
 
 uint32_t ble_bis_tran_syspool_get_free_size(void)
@@ -427,7 +427,7 @@ uint32_t ble_bis_tran_syspool_get_buff(uint8_t **buff, uint32_t size)
         size, buff_size_free);
     *buff = __ble_bis_tran_mem_pool_start__ + ble_bis_tran_syspool_used;
     ble_bis_tran_syspool_used += size;
-    TRACE(0, "[%s] ptr=%p size=%u free=%u user=%p", __func__, *buff, size, buff_size_free, __builtin_return_address(0));
+    HEAP_TRACE(0, "[%s] ptr=%p size=%u free=%u user=%p", __func__, *buff, size, buff_size_free, __builtin_return_address(0));
     return buff_size_free;
 }
 #endif

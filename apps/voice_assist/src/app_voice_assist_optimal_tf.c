@@ -171,7 +171,7 @@ int32_t app_voice_assist_optimal_tf_anc_close(void)
 int32_t app_voice_assist_optimal_tf_choose_mode(void)
 {
     voice_assist_optimal_tf_inst *ctx = voice_assist_get_ctx();
-    int32_t best_mode = STAGE_NUM;
+    POSSIBLY_UNUSED int32_t best_mode = STAGE_NUM;
 
     float feat = anc_optimal_tf_get_TF_feature(ctx->anc_inst);
 
@@ -191,14 +191,14 @@ int32_t app_voice_assist_optimal_tf_choose_mode(void)
     //     }
     // }
 
-    TRACE(2, "[%s] ---------feat = %de-2 best_mode = mode %d--------", __FUNCTION__, (int)(feat * 100), best_mode);
+    VOICE_ASSIST_TRACE(2, "[%s] ---------feat = %de-2 best_mode = mode %d--------", __FUNCTION__, (int)(feat * 100), best_mode);
     // if (best_mode != 1)
         // anc_set_cfg(anc_coef_list_50p7k[best_mode-1], ANC_TALKTHRU, ANC_GAIN_NO_DELAY);
     // app_anc_switch(best_mode);
     return 0;
 }
 
-static char *stage_desc[ANC_OPTIMAL_TF_STAGE_NUM] = {
+POSSIBLY_UNUSED static char *stage_desc[ANC_OPTIMAL_TF_STAGE_NUM] = {
     "IDLE",
     "PNC",
     "WAITING ANC ON",
@@ -215,7 +215,7 @@ static int32_t _voice_assist_optimal_tf_anc_callback(void * buf, uint32_t len, v
 
     voice_assist_optimal_tf_inst *ctx = voice_assist_get_ctx();
 
-    // TRACE(0, "[%s] len = %d", __FUNCTION__, len);
+    // VOICE_ASSIST_TRACE(0, "[%s] len = %d", __FUNCTION__, len);
 
     anc_optimal_tf_process(ctx->anc_inst, ff_data, fb_data, ref_data, len, ctx->stage);
 
@@ -238,7 +238,9 @@ static int32_t _voice_assist_optimal_tf_anc_callback(void * buf, uint32_t len, v
 #endif
     } else if (ctx->stage == ANC_OPTIMAL_TF_STAGE_PNC) {
         if (ctx->frame_count == ctx->pnc_total_frame) {
+#ifdef ANC_APP
             app_anc_switch(APP_ANC_MODE1);
+#endif
             ctx->stage = ANC_OPTIMAL_TF_STAGE_WAITING_ANC_ON;
             ctx->frame_count = 0;
         }
@@ -259,7 +261,7 @@ static int32_t _voice_assist_optimal_tf_anc_callback(void * buf, uint32_t len, v
     }
 
     if (ctx->frame_count == 0) {
-        TRACE(2, "[%s] switch to stage %s", __FUNCTION__, stage_desc[ctx->stage]);
+        VOICE_ASSIST_TRACE(2, "[%s] switch to stage %s", __FUNCTION__, stage_desc[ctx->stage]);
     }
 
     return 0;

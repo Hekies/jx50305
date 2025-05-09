@@ -23,7 +23,7 @@
 #include "hal_trace.h"
 #include "bluetooth_bt_api.h"
 #include "app_a2dp.h"
-#include "crc32_c.h"
+#include "crc_c.h"
 #include "besbt.h"
 #include "bt_drv_interface.h"
 #include "norflash_api.h"
@@ -36,16 +36,10 @@
 #ifdef SDK_WITH_USER_PROGRAM
 #include "ux_bt.h"
 #endif
-
 // #define nv_record_verbose_log
 
-#define nvrec_trace TRACE
-#define OS_DUMP8(x...)
-#define CRASH_DUMP_DEBUG_TRACE(attr, str, ...)  \
-    TRACE(((attr) | TR_ATTR_NO_ID), str, ##__VA_ARGS__)
-
 #ifdef IBRT
-extern bool app_ibrt_if_is_tws_addr(const uint8_t* pBdAddr);
+extern bool bts_tws_if_is_tws_addr(const uint8_t* pBdAddr);
 #endif
 
 #ifdef RAM_NV_RECORD
@@ -281,22 +275,22 @@ int nv_record_get_paired_dev_list(nvrec_btdevicerecord** record)
 
 static void nv_record_print_dev_record(const btif_device_record_t* record)
 {
-    TRACE(0,"nv record bdAddr = ");
-    DUMP8("%02x ",record->bdAddr.address,BT_ADDR_OUTPUT_PRINT_NUM);
+    NV_SECTION_TRACE(0,"nv record bdAddr = ");
+    NV_SECTION_DUMP8("%02x ",record->bdAddr.address,BT_ADDR_OUTPUT_PRINT_NUM);
 #ifdef nv_record_verbose_log
-    TRACE(0,"record_trusted = ");
-    DUMP8("%d ",&record->trusted,sizeof((uint8_t)record->trusted));
-    TRACE(0,"record_for_bt_source = ");
-    DUMP8("%d ",&record->for_bt_source,sizeof((uint8_t)record->for_bt_source));
+    NV_SECTION_TRACE(0,"record_trusted = ");
+    NV_SECTION_DUMP8("%d ",&record->trusted,sizeof((uint8_t)record->trusted));
+    NV_SECTION_TRACE(0,"record_for_bt_source = ");
+    NV_SECTION_DUMP8("%d ",&record->for_bt_source,sizeof((uint8_t)record->for_bt_source));
 #endif
-    TRACE(0,"record_linkKey = ");
-    DUMP8("%02x ",record->linkKey,sizeof(record->linkKey));
-    TRACE(0, "remote device name: %s", record->remote_dev_name);
+    NV_SECTION_TRACE(0,"record_linkKey = ");
+    NV_SECTION_DUMP8("%02x ",record->linkKey,sizeof(record->linkKey));
+    NV_SECTION_TRACE(0, "remote device name: %s", record->remote_dev_name);
 #ifdef nv_record_verbose_log
-    TRACE(0,"record_keyType = ");
-    DUMP8("%x ",&record->keyType,sizeof(record->keyType));
-    TRACE(0,"record_pinLen = ");
-    DUMP8("%x ",&record->pinLen,sizeof(record->pinLen));
+    NV_SECTION_TRACE(0,"record_keyType = ");
+    NV_SECTION_DUMP8("%x ",&record->keyType,sizeof(record->keyType));
+    NV_SECTION_TRACE(0,"record_pinLen = ");
+    NV_SECTION_DUMP8("%x ",&record->pinLen,sizeof(record->pinLen));
 #endif
 }
 
@@ -304,7 +298,7 @@ void nv_record_all_ddbrec_print(void)
 {
     if (NULL == nvrecord_extension_p)
     {
-        TRACE(0,"No BT paired dev.");
+        NV_SECTION_TRACE(0,"No BT paired dev.");
         return;
     }
 
@@ -323,7 +317,7 @@ void nv_record_all_ddbrec_print(void)
     }
     else
     {
-        TRACE(0,"No BT paired dev.");
+        NV_SECTION_TRACE(0,"No BT paired dev.");
     }
 }
 
@@ -367,8 +361,8 @@ static NEWDEVICE_PAIRED_CB_T new_device_paired_cb[NEW_DEVICE_CB_NUM] = {NULL};
 
 static void nv_record_btdevice_new_device_paired_default_callback(const uint8_t* btAddr)
 {
-    TRACE(0, "New device paired:");
-    DUMP8("%02x ", btAddr, BT_ADDR_OUTPUT_PRINT_NUM);
+    NV_SECTION_TRACE(0, "New device paired:");
+    NV_SECTION_DUMP8("%02x ", btAddr, BT_ADDR_OUTPUT_PRINT_NUM);
     memcpy(LatestNewlyPairedDeviceBtAddr, btAddr, sizeof(LatestNewlyPairedDeviceBtAddr));
 }
 
@@ -402,7 +396,7 @@ static void nv_record_bt_distribute_new_dev_paired_event(uint8_t* pBtAddr)
     }
 
 #ifdef IBRT
-    if (app_ibrt_if_is_tws_addr(pBtAddr))
+    if (bts_tws_if_is_tws_addr(pBtAddr))
     {
         if (new_device_paired_cb[NEW_DEVICE_CB_TWS])
         {
@@ -433,7 +427,7 @@ static void nv_record_pairing_info_reset(nvrec_btdevicerecord* pPairingInfo)
     pPairingInfo->device_vol.a2dp_vol = hal_codec_get_default_dac_volume_index();
     pPairingInfo->device_vol.hfp_vol = hal_codec_get_default_dac_volume_index();
     pPairingInfo->device_plf.hfp_act = false;
-    pPairingInfo->device_plf.a2dp_abs_vol = a2dp_convert_local_vol_to_bt_vol(default_dac_volume);
+    pPairingInfo->device_plf.a2dp_abs_vol = bes_bt_a2dp_local_vol_to_bt_vol(default_dac_volume);
     pPairingInfo->device_plf.a2dp_act = false;
 }
 
@@ -489,7 +483,7 @@ static bt_status_t POSSIBLY_UNUSED nv_record_ddbrec_add(const btif_device_record
 #endif
         pBtDevInfo->pairedDevNum++;
 
-        TRACE(0, "%s new added", __FUNCTION__);
+        NV_SECTION_TRACE(0, "%s new added", __FUNCTION__);
 
         uint8_t zero_key[16] = {0};
         if (memcmp(param_rec->linkKey, zero_key, 16)) {
@@ -509,7 +503,7 @@ static bt_status_t POSSIBLY_UNUSED nv_record_ddbrec_add(const btif_device_record
                        (uint8_t *)param_rec, sizeof(btif_device_record_t)))
         {
 
-            TRACE(0, "%s used to be paired, link changed", __FUNCTION__);
+            NV_SECTION_TRACE(0, "%s used to be paired, link changed", __FUNCTION__);
 
             nv_record_bt_distribute_new_dev_paired_event(pBtDevInfo->pairedBtDevInfo[indexOfEntry].record.bdAddr.address);
 
@@ -571,8 +565,8 @@ static bt_status_t POSSIBLY_UNUSED nv_record_ddbrec_add(const btif_device_record
     nv_record_post_write_operation(lock);
 
 
-    TRACE(1,"paired Bt dev:%d", pBtDevInfo->pairedDevNum);
-    TRACE(1,"isUpdateNv: %d", isUpdateNv);
+    NV_SECTION_TRACE(1,"paired Bt dev:%d", pBtDevInfo->pairedDevNum);
+    NV_SECTION_TRACE(1,"isUpdateNv: %d", isUpdateNv);
     nv_record_all_ddbrec_print();
 
     return BT_STS_SUCCESS;
@@ -625,11 +619,11 @@ bt_status_t nv_record_change_order(const btif_device_record_t *record, uint8_t t
     NV_RECORD_PAIRED_BT_DEV_INFO_T* pBtDevInfo =
         (NV_RECORD_PAIRED_BT_DEV_INFO_T *)(&(nvrecord_extension_p->bt_pair_info));
     cur_index = nv_record_get_bt_pairing_info_index(record->bdAddr.address);
-    TRACE(2,"CUR_DEV:%d,TARGET:%d",cur_index,target);
+    NV_SECTION_TRACE(2,"CUR_DEV:%d,TARGET:%d",cur_index,target);
 
     if (cur_index == -1)
     {
-        TRACE(0,"current record is not in the list");
+        NV_SECTION_TRACE(0,"current record is not in the list");
     }
     else
     {
@@ -668,7 +662,7 @@ bt_status_t nv_record_change_order(const btif_device_record_t *record, uint8_t t
         }
         else
         {
-            TRACE(0,"current record is already in target index position");
+            NV_SECTION_TRACE(0,"current record is already in target index position");
         }
     }
 
@@ -730,14 +724,14 @@ bool nv_record_get_pnp_info(bt_bdaddr_t *bdAddr, bt_dip_pnp_info_t *pPnpInfo)
 #ifdef BT_DIP_SUPPORT
     nvrec_btdevicerecord *record = NULL;
 
-    TRACE(1,"%s", __func__);
-    DUMP8("%x ", bdAddr->address, BTIF_BD_ADDR_SIZE);
+    NV_SECTION_TRACE(1,"%s", __func__);
+    NV_SECTION_DUMP8("%x ", bdAddr->address, BTIF_BD_ADDR_SIZE);
 
     if (!nv_record_btdevicerecord_find(bdAddr, &record))
     {
         if (record->pnp_info.vend_id)
         {
-            TRACE(2, "has the vend_id 0x%x vend_id_source 0x%x",
+            NV_SECTION_TRACE(2, "has the vend_id 0x%x vend_id_source 0x%x",
                 record->pnp_info.vend_id, record->pnp_info.vend_id_source);
             *pPnpInfo = record->pnp_info;
             return true;
@@ -909,7 +903,7 @@ void nv_record_btdevicevolume_set_hfp_vol(btdevice_volume* device_vol, int8_t vo
 void nv_record_btdevicerecord_set_pnp_info(nvrec_btdevicerecord* pRecord, bt_dip_pnp_info_t* pPnpInfo)
 {
 #ifdef BT_DIP_SUPPORT
-    TRACE(2, "%s vend id 0x%x", __func__, pPnpInfo->vend_id);
+    NV_SECTION_TRACE(2, "%s vend id 0x%x", __func__, pPnpInfo->vend_id);
     uint32_t lock = nv_record_pre_write_operation();
     if (pPnpInfo->vend_id != pRecord->pnp_info.vend_id)
     {
@@ -938,21 +932,21 @@ void nv_record_btdevicerecord_crash_dump(void)
             ret_status = nv_record_enum_dev_records(tmp_i, &record);
             if (BT_STS_SUCCESS == ret_status)
             {
-                CRASH_DUMP_DEBUG_TRACE(0,"nv record bdAddr = \n\r");
-                DUMP8("%02x ",record.bdAddr.address,BT_ADDR_OUTPUT_PRINT_NUM);
-                CRASH_DUMP_DEBUG_TRACE(0,"record_trusted = ");
-                DUMP8("%d ",&record.trusted,sizeof((uint8_t)record.trusted));
-                CRASH_DUMP_DEBUG_TRACE(0,"record_linkKey = ");
-                DUMP8("%02x ",record.linkKey,sizeof(record.linkKey));
-                CRASH_DUMP_DEBUG_TRACE(0,"record_keyType = ");
-                DUMP8("%x ",&record.keyType,sizeof(record.keyType));
-                CRASH_DUMP_DEBUG_TRACE(0,"record_pinLen = ");
-                DUMP8("%x ",&record.pinLen,sizeof(record.pinLen));
-                CRASH_DUMP_DEBUG_TRACE(1,"record_a2dp_vol = %d",nvrecord_extension_p->bt_pair_info.pairedBtDevInfo[tmp_i].device_vol.a2dp_vol);
-                CRASH_DUMP_DEBUG_TRACE(1,"record_hfp_vol = %d",nvrecord_extension_p->bt_pair_info.pairedBtDevInfo[tmp_i].device_vol.hfp_vol);
-                CRASH_DUMP_DEBUG_TRACE(1,"record_a2dp_codec = %d",nvrecord_extension_p->bt_pair_info.pairedBtDevInfo[tmp_i].device_plf.a2dp_codectype);
-                CRASH_DUMP_DEBUG_TRACE(1,"record_a2dp_act = %d",nvrecord_extension_p->bt_pair_info.pairedBtDevInfo[tmp_i].device_plf.a2dp_act);
-                CRASH_DUMP_DEBUG_TRACE(1,"record_hfp_act = %d",nvrecord_extension_p->bt_pair_info.pairedBtDevInfo[tmp_i].device_plf.hfp_act);
+                NV_SECTION_TRACE(0,"nv record bdAddr = \n\r");
+                NV_SECTION_DUMP8("%02x ",record.bdAddr.address,BT_ADDR_OUTPUT_PRINT_NUM);
+                NV_SECTION_TRACE(0,"record_trusted = ");
+                NV_SECTION_DUMP8("%d ",&record.trusted,sizeof((uint8_t)record.trusted));
+                NV_SECTION_TRACE(0,"record_linkKey = ");
+                NV_SECTION_DUMP8("%02x ",record.linkKey,sizeof(record.linkKey));
+                NV_SECTION_TRACE(0,"record_keyType = ");
+                NV_SECTION_DUMP8("%x ",&record.keyType,sizeof(record.keyType));
+                NV_SECTION_TRACE(0,"record_pinLen = ");
+                NV_SECTION_DUMP8("%x ",&record.pinLen,sizeof(record.pinLen));
+                NV_SECTION_TRACE(1,"record_a2dp_vol = %d",nvrecord_extension_p->bt_pair_info.pairedBtDevInfo[tmp_i].device_vol.a2dp_vol);
+                NV_SECTION_TRACE(1,"record_hfp_vol = %d",nvrecord_extension_p->bt_pair_info.pairedBtDevInfo[tmp_i].device_vol.hfp_vol);
+                NV_SECTION_TRACE(1,"record_a2dp_codec = %d",nvrecord_extension_p->bt_pair_info.pairedBtDevInfo[tmp_i].device_plf.a2dp_codectype);
+                NV_SECTION_TRACE(1,"record_a2dp_act = %d",nvrecord_extension_p->bt_pair_info.pairedBtDevInfo[tmp_i].device_plf.a2dp_act);
+                NV_SECTION_TRACE(1,"record_hfp_act = %d",nvrecord_extension_p->bt_pair_info.pairedBtDevInfo[tmp_i].device_plf.hfp_act);
             }
         }
     }
@@ -983,17 +977,9 @@ bt_status_t nv_record_ddbrec_clear_all_bt_paired_list()
                sizeof(nvrec_btdevicerecord));
     }
     pBtDevInfo->pairedDevNum = 0;
-
 #ifdef SDK_WITH_USER_PROGRAM
-    if (mode)
-    {
+    if (mode) {
         nvrecord_extension_p->system_info.ibrt_mode.mode = 0xff;
-#ifdef PRODUCT_PM136
-        if (nvrecord_extension_p)
-        {
-            memset(nvrecord_extension_p->system_info.ibrt_mode.record.bdAddr.address,0,6);
-        }
-#endif
     }
 #endif
 
@@ -1024,19 +1010,19 @@ bool nvrec_dev_data_open(void)
     uint32_t vermagic;
 
     vermagic = __factory_start[dev_version_and_magic];
-    nvrec_trace(2, "%s,vermagic=0x%x", __func__, vermagic);
+    NV_SECTION_TRACE(2, "%s,vermagic=0x%x", __func__, vermagic);
     if ((nvrec_dev_magic != (vermagic & 0xFFFF)) ||
         ((vermagic >> 16) > NVREC_DEV_NEWEST_REV))
     {
         dev_sector_valid = false;
-        nvrec_trace(1, "%s,dev sector invalid.", __func__);
+        NV_SECTION_TRACE(1, "%s,dev sector invalid.", __func__);
         return dev_sector_valid;
     }
 
     // following the nv rec version number programmed by the downloader tool,
     // to be backward compatible
     nv_record_dev_rev = vermagic >> 16;
-    nvrec_trace(1, "Nv record dev version %d", nv_record_dev_rev);
+    NV_SECTION_TRACE(1, "Nv record dev version %d", nv_record_dev_rev);
 
     if (NVREC_DEV_VERSION_1 == nv_record_dev_rev)
     {
@@ -1048,7 +1034,7 @@ bool nvrec_dev_data_open(void)
         // check the data length
         if ((rev2_dev_section_start_reserved * sizeof(uint32_t)) + __factory_start[rev2_dev_data_len] > 4096)
         {
-            nvrec_trace(1, "nv rec dev data len %d has exceeds the facory sector size!.",
+            NV_SECTION_TRACE(1, "nv rec dev data len %d has exceeds the facory sector size!.",
                         __factory_start[rev2_dev_data_len]);
             dev_sector_valid = false;
             return false;
@@ -1061,7 +1047,7 @@ bool nvrec_dev_data_open(void)
                                __factory_start[rev2_dev_data_len]);
     }
 
-    nvrec_trace(4, "%s: data len 0x%x,dev_zone_flsh_crc=0x%x,dev_zone_crc=0x%x", __func__,
+    NV_SECTION_TRACE(4, "%s: data len 0x%x,dev_zone_flsh_crc=0x%x,dev_zone_crc=0x%x", __func__,
                 __factory_start[rev2_dev_data_len], dev_zone_flsh_crc, dev_zone_crc);
     if (dev_zone_flsh_crc == dev_zone_crc)
     {
@@ -1070,11 +1056,11 @@ bool nvrec_dev_data_open(void)
 
     if (dev_sector_valid)
     {
-        nvrec_trace(1, "%s: nv rec dev is valid.", __func__);
+        NV_SECTION_TRACE(1, "%s: nv rec dev is valid.", __func__);
     }
     else
     {
-        nvrec_trace(1, "%s: nv rec dev is invalid.", __func__);
+        NV_SECTION_TRACE(1, "%s: nv rec dev is invalid.", __func__);
     }
     return dev_sector_valid;
 }
@@ -1086,7 +1072,7 @@ bool nvrec_dev_localname_addr_init(dev_addr_name *dev)
 
     if(true == dev_sector_valid)
     {
-        nvrec_trace(1,"%s: nv dev data valid", __func__);
+        NV_SECTION_TRACE(1,"%s: nv dev data valid", __func__);
         if (NVREC_DEV_VERSION_1 == nv_record_dev_rev)
         {
             memcpy((void *) dev->btd_addr,(void *)&p_devdata_cache[dev_bt_addr],BTIF_BD_ADDR_SIZE);
@@ -1103,10 +1089,8 @@ bool nvrec_dev_localname_addr_init(dev_addr_name *dev)
             dev->localname = (char *)&p_devdata_cache[rev2_dev_name];
             dev->ble_name = (char *)&p_devdata_cache[rev2_dev_ble_name];
         }
-
 #ifdef SDK_WITH_USER_PROGRAM
-        if(ux_bt_get_at_set_bt_name_flag() == false)
-        {
+        if (ux_bt_get_at_set_bt_name_flag() == false) {
             dev->localname = BT_USER_NAME;
             dev->ble_name = BLE_USER_NAME;
         }
@@ -1131,17 +1115,17 @@ bool nvrec_dev_localname_addr_init(dev_addr_name *dev)
     }
     else
     {
-        nvrec_trace(1,"%s: nv dev data invalid", __func__);
+        NV_SECTION_TRACE(1,"%s: nv dev data invalid", __func__);
     }
 
-    nvrec_trace(0,"BT addr is:");
-    DUMP8("%02x ", dev->btd_addr, BT_ADDR_OUTPUT_PRINT_NUM);
-    nvrec_trace(0,"BLE addr is:");
-    DUMP8("%02x ", dev->ble_addr, BT_ADDR_OUTPUT_PRINT_NUM);
-    nvrec_trace(2,"localname=%s, namelen=%d", dev->localname, strlen(dev->localname));
+    NV_SECTION_TRACE(0,"BT addr is:");
+    NV_SECTION_DUMP8("%02x ", dev->btd_addr, BT_ADDR_OUTPUT_PRINT_NUM);
+    NV_SECTION_TRACE(0,"BLE addr is:");
+    NV_SECTION_DUMP8("%02x ", dev->ble_addr, BT_ADDR_OUTPUT_PRINT_NUM);
+    NV_SECTION_TRACE(2,"localname=%s, namelen=%d", dev->localname, strlen(dev->localname));
     if (dev->ble_name)
     {
-        nvrec_trace(2,"blename=%s, namelen=%d", dev->ble_name, strlen(dev->ble_name));
+        NV_SECTION_TRACE(2,"blename=%s, namelen=%d", dev->ble_name, strlen(dev->ble_name));
     }
 
     return dev_sector_valid;
@@ -1191,7 +1175,7 @@ static void nvrec_dev_data_fill_xtal_fcap(uint32_t *mem_pool, uint32_t val)
             memset((void *)&mem_pool[dev_dongle_addr], 0x0, BTIF_BD_ADDR_SIZE);
             mem_pool[dev_xtal_fcap] = val;
             mem_pool[dev_crc] = crc32_c(0, (uint8_t *)(&mem_pool[dev_reserv1]), (dev_data_len - dev_reserv1) * sizeof(uint32_t));
-            nvrec_trace(2, "%s: mem_pool[dev_crc]=%x.\n", __func__, mem_pool[dev_crc]);
+            NV_SECTION_TRACE(2, "%s: mem_pool[dev_crc]=%x.\n", __func__, mem_pool[dev_crc]);
         }
     }
     else
@@ -1224,7 +1208,7 @@ static void nvrec_dev_data_fill_xtal_fcap(uint32_t *mem_pool, uint32_t val)
             mem_pool[rev2_dev_crc] = crc32_c(0,
                                              (uint8_t *)(&mem_pool[rev2_dev_section_start_reserved]),
                                              mem_pool[rev2_dev_data_len]);
-            nvrec_trace(2, "%s: mem_pool[rev2_dev_crc] = 0x%x.\n",
+            NV_SECTION_TRACE(2, "%s: mem_pool[rev2_dev_crc] = 0x%x.\n",
                         __func__, mem_pool[rev2_dev_crc]);
         }
     }
@@ -1257,7 +1241,7 @@ void nvrec_dev_flash_flush(unsigned char *mempool)
         memset(devdata, 0x0, dev_data_len * sizeof(uint32_t));
         memcpy(devdata, __factory_start, dev_data_len * sizeof(uint32_t));
         recrc = crc32_c(0, (uint8_t *)(&devdata[dev_reserv1]), (dev_data_len - dev_reserv1) * sizeof(uint32_t));
-        nvrec_trace(3, "%s: devdata[dev_crc]=%x.recrc=%x\n", __func__, devdata[dev_crc], recrc);
+        NV_SECTION_TRACE(3, "%s: devdata[dev_crc]=%x.recrc=%x\n", __func__, devdata[dev_crc], recrc);
 
         if (devdata[dev_crc] != recrc)
         {
@@ -1272,7 +1256,7 @@ void nvrec_dev_rand_btaddr_gen(uint8_t* bdaddr)
     unsigned int seed;
     int i;
 
-    OS_DUMP8("%x ",bdaddr,6);
+    NV_SECTION_DUMP8("%x ",bdaddr,6);
     seed = hal_sys_timer_get();
     for(i=0;i<BTIF_BD_ADDR_SIZE;i++)
     {
@@ -1282,7 +1266,7 @@ void nvrec_dev_rand_btaddr_gen(uint8_t* bdaddr)
         bdaddr[i] = (randval&0xff);
         seed += rand();
     }
-    OS_DUMP8("%x ",bdaddr,6);
+    NV_SECTION_DUMP8("%x ",bdaddr,6);
 }
 
 void nvrec_dev_set_xtal_fcap(unsigned int xtal_fcap)
@@ -1316,7 +1300,7 @@ void nvrec_dev_set_xtal_fcap(unsigned int xtal_fcap)
         memset(devdata, 0x0, dev_data_len * sizeof(uint32_t));
         memcpy(devdata, __factory_start, dev_data_len * sizeof(uint32_t));
         recrc = crc32_c(0, (uint8_t *)(&devdata[dev_reserv1]), (dev_data_len - dev_reserv1) * sizeof(uint32_t));
-        nvrec_trace(4, "%s xtal_fcap=%d, devdata[dev_crc]=%x, recrc=%x\n",
+        NV_SECTION_TRACE(4, "%s xtal_fcap=%d, devdata[dev_crc]=%x, recrc=%x\n",
                     __func__, devdata[dev_xtal_fcap], devdata[dev_crc], recrc);
 
         if (devdata[dev_crc] != recrc)
@@ -1447,7 +1431,7 @@ int nv_record_stash_original_bt_record(void)
     memcpy(&(nvrecord_extension_p->bt_pair_info_cache), &(nvrecord_extension_p->bt_pair_info), sizeof(NV_RECORD_PAIRED_BT_DEV_INFO_T));
     memset((NV_RECORD_PAIRED_BT_DEV_INFO_T *)&(nvrecord_extension_p->bt_pair_info), 0, sizeof(NV_RECORD_PAIRED_BT_DEV_INFO_T));
 #endif
-    TRACE(1, "%s", __func__);
+    NV_SECTION_TRACE(1, "%s", __func__);
     return BT_STS_SUCCESS;
 }
 
@@ -1464,7 +1448,7 @@ int nv_record_pop_original_bt_record(void)
 #else
     memcpy(&(nvrecord_extension_p->bt_pair_info), &(nvrecord_extension_p->bt_pair_info_cache), sizeof(NV_RECORD_PAIRED_BT_DEV_INFO_T));
 #endif
-    TRACE(1, "%s", __func__);
+    NV_SECTION_TRACE(1, "%s", __func__);
     return BT_STS_SUCCESS;
 }
 #endif

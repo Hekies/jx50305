@@ -26,17 +26,12 @@ osMailQDef (usb_mailbox, USB_MAILBOX_MAX, USB_MESSAGE);
 static osMailQId usb_mailbox = NULL;
 static uint8_t usb_mailbox_cnt = 0;
 #define LOG_MODULE HAL_TRACE_MODULE_BTUSB
-#if 0
-#define USBAUDIO_DEBUG  TR_DEBUG
-#else
-#define USBAUDIO_DEBUG(...)  //TR_DEBUG
-#endif
 static int usb_mailbox_init(void)
 {
-    USBAUDIO_DEBUG(1, "%s,%d",__func__,__LINE__);
+    BTUSBAUDIO_TRACE(1, "%s,%d",__func__,__LINE__);
 	usb_mailbox = osMailCreate(osMailQ(usb_mailbox), NULL);
 	if (usb_mailbox == NULL)  {
-        USBAUDIO_DEBUG(1, "Failed to Create usb_mailbox\n");
+        BTUSBAUDIO_TRACE(1, "Failed to Create usb_mailbox\n");
 		return -1;
 	}
 	usb_mailbox_cnt = 0;
@@ -48,10 +43,10 @@ int usb_mailbox_put(USB_MESSAGE* msg_src)
 	osStatus status;
 	USB_MESSAGE *msg_p = NULL;
 
-    USBAUDIO_DEBUG(1, "%s,%d",__func__,__LINE__);
+    BTUSBAUDIO_TRACE(1, "%s,%d",__func__,__LINE__);
     if(usb_mailbox_cnt >= 1)
     {
-        USBAUDIO_DEBUG(1, "%s,%d usb_mailbox_cnt  = %d.",
+        BTUSBAUDIO_TRACE(1, "%s,%d usb_mailbox_cnt  = %d.",
               __func__,__LINE__,usb_mailbox_cnt);
         return 0;
     }
@@ -65,7 +60,7 @@ int usb_mailbox_put(USB_MESSAGE* msg_src)
 	status = osMailPut(usb_mailbox, msg_p);
 	if (osOK == status)
 		usb_mailbox_cnt++;
-    USBAUDIO_DEBUG(1, "%s,%d,usb_mailbox_cnt = %d.",__func__,__LINE__,usb_mailbox_cnt);
+    BTUSBAUDIO_TRACE(1, "%s,%d,usb_mailbox_cnt = %d.",__func__,__LINE__,usb_mailbox_cnt);
 	return (int)status;
 }
 
@@ -73,11 +68,11 @@ int usb_mailbox_free(USB_MESSAGE* msg_p)
 {
 	osStatus status;
 
-    USBAUDIO_DEBUG(1, "%s,%d",__func__,__LINE__);
+    BTUSBAUDIO_TRACE(1, "%s,%d",__func__,__LINE__);
 	status = osMailFree(usb_mailbox, msg_p);
 	if (osOK == status)
 		usb_mailbox_cnt--;
-    USBAUDIO_DEBUG(1, "%s,%d,usb_mailbox_cnt = %d.",__func__,__LINE__,usb_mailbox_cnt);
+    BTUSBAUDIO_TRACE(1, "%s,%d,usb_mailbox_cnt = %d.",__func__,__LINE__,usb_mailbox_cnt);
 	return (int)status;
 }
 
@@ -95,13 +90,13 @@ int usb_mailbox_get(USB_MESSAGE **msg_p)
 static void usb_thread(void const *argument)
 {
     // USB_FUNC_T usb_funcp;
-    USBAUDIO_DEBUG(1, "%s,%d",__func__,__LINE__);
+    BTUSBAUDIO_TRACE(1, "%s,%d",__func__,__LINE__);
 	while(1){
 		USB_MESSAGE *msg_p = NULL;
 
 		if (!usb_mailbox_get(&msg_p)) {
-            //TRACE(2,"_debug: %s,%d",__func__,__LINE__);
-            USBAUDIO_DEBUG(1, "usb_thread: id = 0x%x, ptr = 0x%x,param0 = 0x%x,param1 = 0x%x.",
+            //BTUSBAUDIO_TRACE(2,"_debug: %s,%d",__func__,__LINE__);
+            BTUSBAUDIO_TRACE(1, "usb_thread: id = 0x%x, ptr = 0x%x,param0 = 0x%x,param1 = 0x%x.",
                 msg_p->id,msg_p->ptr,msg_p->param0,msg_p->param1);
             usb_mailbox_free(msg_p);
             usb_audio_app_loop();
@@ -125,14 +120,14 @@ int usb_os_init(void)
 {
     osThreadId usb_tid;
 
-    USBAUDIO_DEBUG(1, "%s", __func__);
+    BTUSBAUDIO_TRACE(1, "%s", __func__);
 	if (usb_mailbox_init())	{
-        USBAUDIO_DEBUG(1, "_debug: %s,%d",__func__,__LINE__);
+        BTUSBAUDIO_TRACE(1, "_debug: %s,%d",__func__,__LINE__);
 		return -1;
 	}
 	usb_tid = osThreadCreate(osThread(usb_thread), NULL);
 	if (usb_tid == NULL)  {
-        USBAUDIO_DEBUG(1, "Failed to Create usb_thread\n");
+        BTUSBAUDIO_TRACE(1, "Failed to Create usb_thread\n");
 		return 0;
 	}
 

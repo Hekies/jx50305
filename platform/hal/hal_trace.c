@@ -570,64 +570,64 @@ int hal_trace_output_linefeed(void)
 #if (defined(CPU_PC_DUMP) && defined(CPUDUMP_BASE))
 #ifdef CPU_PC_DUMP_LR
 #define PC_DUMP_TYPE                    "lr"
-#define TRACE_PC_DUMP_START(type)       TRACE_IMM(0,"LR "#type" DUMP START")
+#define TRACE_PC_DUMP_START(type)       HAL_TRACE_IMM(0,"LR "#type" DUMP START")
 #else
 #define PC_DUMP_TYPE                    "pc"
-#define TRACE_PC_DUMP_START(type)       TRACE_IMM(0,"PC "#type" DUMP START")
+#define TRACE_PC_DUMP_START(type)       HAL_TRACE_IMM(0,"PC "#type" DUMP START")
 #endif
 
 void hal_trace_pc_dump(bool is_pc_full_dump)
 {
     uint32_t last_pc_idx = 0, j = 0;
     uint32_t print_start_pos = 0;
-    volatile uint32_t *maddr = (uint32_t*)CPUDUMP_BASE;
+    POSSIBLY_UNUSED volatile uint32_t *maddr = (uint32_t*)CPUDUMP_BASE;
 
     hal_cpudump_disable();
     last_pc_idx = (hal_cpudump_get_last_pc_addr()) % DUMPPC_TOTAL_NUM;
     if (last_pc_idx != 0) {
-        TRACE_IMM(0,"find pc last idx=%d, last %s record=0x%08x", last_pc_idx, PC_DUMP_TYPE, maddr[last_pc_idx]);
+        HAL_TRACE_IMM(0,"find pc last idx=%d, last %s record=0x%08x", last_pc_idx, PC_DUMP_TYPE, maddr[last_pc_idx]);
     } else {
 #ifdef CHIP_BEST1306
         for(last_pc_idx = 0; last_pc_idx < DUMPPC_TOTAL_NUM; last_pc_idx++) {
             if((maddr[last_pc_idx] & 0x1) == 1) {
-                TRACE_IMM(0, "second method, find pc last idx=%d, last pc record=0x%08x", last_pc_idx, maddr[last_pc_idx]);
+                HAL_TRACE_IMM(0, "second method, find pc last idx=%d, last pc record=0x%08x", last_pc_idx, maddr[last_pc_idx]);
                 break;
             }
         }
 #else
-        TRACE_IMM(0, "not find pc last idx");
+        HAL_TRACE_IMM(0, "not find pc last idx");
 #endif
     }
     if (is_pc_full_dump) {
         TRACE_PC_DUMP_START(FULL);
         for (j = 0; j < DUMPPC_TOTAL_NUM/4; j++) {
-            TRACE_IMM(0, "0x%08x, 0x%08x, 0x%08x, 0x%08x", (maddr[j*4]), (maddr[j*4 + 1]), (maddr[j*4 + 2]), (maddr[j*4 + 3]));
+            HAL_TRACE_IMM(0, "0x%08x, 0x%08x, 0x%08x, 0x%08x", (maddr[j*4]), (maddr[j*4 + 1]), (maddr[j*4 + 2]), (maddr[j*4 + 3]));
         }
     }else {
         TRACE_PC_DUMP_START(SPOT);
         if (last_pc_idx > DUMPPC_NUM) {
             print_start_pos = last_pc_idx + 1 - DUMPPC_NUM;
             for(j = 0; j < DUMPPC_NUM/4; j++)
-            TRACE_IMM(0, "0x%08x, 0x%08x, 0x%08x, 0x%08x", maddr[print_start_pos + j*4], maddr[print_start_pos + j*4 + 1],
+            HAL_TRACE_IMM(0, "0x%08x, 0x%08x, 0x%08x, 0x%08x", maddr[print_start_pos + j*4], maddr[print_start_pos + j*4 + 1],
             maddr[print_start_pos + j*4 + 2], maddr[print_start_pos + j*4 + 3]);
         }else {
             print_start_pos = DUMPPC_TOTAL_NUM - (DUMPPC_NUM - (last_pc_idx + 1));
             for(j = 0; j < DUMPPC_NUM/4; j++)
             {
                 if((print_start_pos + j*4) < (DUMPPC_TOTAL_NUM - 3))
-                TRACE_IMM(0, "0x%08x, 0x%08x, 0x%08x, 0x%08x", maddr[print_start_pos + j*4], maddr[print_start_pos + j*4 + 1],
+                HAL_TRACE_IMM(0, "0x%08x, 0x%08x, 0x%08x, 0x%08x", maddr[print_start_pos + j*4], maddr[print_start_pos + j*4 + 1],
                 maddr[print_start_pos + j*4 + 2], maddr[print_start_pos + j*4 + 3]);
                 else if((print_start_pos + j*4) == (DUMPPC_TOTAL_NUM - 3))
-                TRACE_IMM(0, "0x%08x, 0x%08x, 0x%08x, 0x%08x", maddr[print_start_pos + j*4], maddr[print_start_pos + j*4 + 1],
+                HAL_TRACE_IMM(0, "0x%08x, 0x%08x, 0x%08x, 0x%08x", maddr[print_start_pos + j*4], maddr[print_start_pos + j*4 + 1],
                 maddr[print_start_pos + j*4 + 2], maddr[print_start_pos + j*4 + 3 - DUMPPC_TOTAL_NUM]);
                 else if((print_start_pos + j*4) == (DUMPPC_TOTAL_NUM - 2))
-                TRACE_IMM(0, "0x%08x, 0x%08x, 0x%08x, 0x%08x", maddr[print_start_pos + j*4], maddr[print_start_pos + j*4 + 1],
+                HAL_TRACE_IMM(0, "0x%08x, 0x%08x, 0x%08x, 0x%08x", maddr[print_start_pos + j*4], maddr[print_start_pos + j*4 + 1],
                 maddr[print_start_pos + j*4 + 2 - DUMPPC_TOTAL_NUM], maddr[print_start_pos + j*4 + 3 - DUMPPC_TOTAL_NUM+1]);
                 else if((print_start_pos + j*4) == (DUMPPC_TOTAL_NUM - 1))
-                TRACE_IMM(0, "0x%08x, 0x%08x, 0x%08x, 0x%08x", maddr[print_start_pos + j*4], maddr[print_start_pos + j*4 + 1 - DUMPPC_TOTAL_NUM],
+                HAL_TRACE_IMM(0, "0x%08x, 0x%08x, 0x%08x, 0x%08x", maddr[print_start_pos + j*4], maddr[print_start_pos + j*4 + 1 - DUMPPC_TOTAL_NUM],
                 maddr[print_start_pos + j*4 + 2 - DUMPPC_TOTAL_NUM+1], maddr[print_start_pos + j*4 + 3 - DUMPPC_TOTAL_NUM+2]);
                 else
-                TRACE_IMM(0, "0x%08x, 0x%08x, 0x%08x, 0x%08x", maddr[print_start_pos + j*4 - DUMPPC_TOTAL_NUM], maddr[print_start_pos + j*4 + 1 - DUMPPC_TOTAL_NUM],
+                HAL_TRACE_IMM(0, "0x%08x, 0x%08x, 0x%08x, 0x%08x", maddr[print_start_pos + j*4 - DUMPPC_TOTAL_NUM], maddr[print_start_pos + j*4 + 1 - DUMPPC_TOTAL_NUM],
                 maddr[print_start_pos + j*4 + 2 - DUMPPC_TOTAL_NUM], maddr[print_start_pos + j*4 + 3 - DUMPPC_TOTAL_NUM]);
             }
         }
@@ -1095,14 +1095,17 @@ int hal_trace_output(const unsigned char *buf, unsigned int buf_len)
     return hal_trace_output_internal(buf,buf_len);
 }
 
+#ifdef SDK_WITH_USER_PROGRAM
 bool trace_output = false;
-
+#endif
 int hal_trace_output_internal(const unsigned char *buf, unsigned int buf_len)
 {
+#ifdef SDK_WITH_USER_PROGRAM
     if(trace_output)
     {
         return 0;
     }
+#endif
     int ret;
     uint32_t lock;
     POSSIBLY_UNUSED uint32_t app_wptr = 0;
@@ -3686,7 +3689,7 @@ static void hal_trace_rx_irq_handler(uint32_t xfer_size, int dma_error, union HA
 
     if (xfer_size) {
         res = trace_rx_cb(trace_rx_buf, xfer_size);
-        //TRACE(0, "%s: trace_rx_cb (%p) prase data error: %d", __func__, trace_rx_cb, res);
+        //HAL_TRACE(0, "%s: trace_rx_cb (%p) prase data error: %d", __func__, trace_rx_cb, res);
     }
     if (xfer_size || status.RT) {
         if (trace_rx_state == HAL_TRACE_RX_STATE_OPENED) {

@@ -27,7 +27,7 @@ endif
 
 obj-y += ../../services/audio_process/
 obj-y += ../../services/nv_section/
-obj-y += ../../utils/crc32/
+obj-y += ../../utils/crc/
 
 
 ifeq ($(USB_AUDIO_SPEECH),1)
@@ -65,18 +65,19 @@ endif
 
 ccflags-y +=  \
 	-Iutils/boot_struct \
-	-Iutils/crc32 \
+	-Iutils/crc \
 	-Iutils/heap \
 	-Iutils/hexdump \
 	-Iutils/hwtimer_list \
 	-Iplatform/drivers/usb/usb_dev/inc	\
 	-Iplatform/drivers/ana \
 	-Imultimedia/inc/audio/process/adp/include \
-	-Imultimedia/inc/audio/process/anc/include \
+	-Imultimedia/inc/inc/audio/process/anc/include \
 	-Imultimedia/inc/audio/process/psap/include \
 	-Imultimedia/inc/audio/process/filters/include \
 	-Imultimedia/inc/audio/process/resample/include \
 	-Iservices/audio_dump/include \
+	-Imultimedia/inc \
 	-Imultimedia/inc/speech/inc \
 	-Iservices/audio_process \
 	-Iservices/nv_section/aud_section \

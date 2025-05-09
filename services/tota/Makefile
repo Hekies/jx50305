@@ -6,15 +6,13 @@ obj_cpp := $(patsubst $(cur_dir)%,%,$(wildcard $(cur_dir)*.cpp))
 
 src_obj := $(obj_c:.c=.o) $(obj_s:.S=.o) $(obj_cpp:.cpp=.o)
 
-TOTA_LIB_NAME := libtota
+GEN_LIB_NAME := libtota
 
-ifeq ($(USE_TRACE_ID), 1)
-TOTA_LIB_NAME := $(TOTA_LIB_NAME)_log_compressed
-endif
+root_dir := $(abspath $(dir $(realpath $(firstword $(MAKEFILE_LIST))))/..)
+sinclude $(root_dir)/config/lib.mk
+$(GEN_LIB_NAME)-y := $(src_obj)
 
-$(TOTA_LIB_NAME)-y := $(src_obj)
-
-obj-y += $(TOTA_LIB_NAME).a
+obj-y += $(GEN_LIB_NAME).a
 
 CFLAGS_app_tota.o += -DBESLIB_INFO=$(BESLIB_INFO)
 
@@ -45,11 +43,11 @@ subdir-ccflags-y += -Iplatform/drivers/ana \
                     -Iapps/factory \
                     -Iservices/bridge/ \
                     -Iservices/bt_app \
-                    -Iservices/multimedia/speech/codec/codecs/adpcm \
+                    -Imultimedia/speech/codec/codecs/adpcm \
                     -Iservices/anc_spp_tool \
                     -Iservices/tws/inc \
                     -Iservices/ibrt_core/inc \
-                    -Iutils/crc32 \
+                    -Iutils/crc \
                     -Ithirdparty/userapi \
                     -Iapps/battery \
                     -Iservices/nv_section/factory_section \

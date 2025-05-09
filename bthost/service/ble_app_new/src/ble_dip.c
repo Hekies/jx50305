@@ -62,13 +62,13 @@ static int app_ble_dip_server_callback(gatt_svc_t *svc, gatt_server_event_t even
             if (c == g_ble_dip_manufacturer_name)
             {
                 char manufacturer_name[] = {MANUFACTURER_NAME};
-                gatts_write_read_rsp_data(p->ctx, (uint8_t *)manufacturer_name, strlen(manufacturer_name));
+                gatts_send_read_rsp(p->conn->connhdl, p->token, 0, (uint8_t *)manufacturer_name, strlen(manufacturer_name));
                 return true;
             }
             else if (c == g_ble_dip_firmware_revision)
             {
                 char fw_revision[] = {FIRMWARE_REVISION_STRING};
-                gatts_write_read_rsp_data(p->ctx, (uint8_t *)fw_revision, strlen(fw_revision));
+                gatts_send_read_rsp(p->conn->connhdl, p->token, 0, (uint8_t *)fw_revision, strlen(fw_revision));
                 return true;
             }
             else if (c == g_ble_dip_pnp_info)
@@ -78,7 +78,7 @@ static int app_ble_dip_server_callback(gatt_svc_t *svc, gatt_server_event_t even
                 pnp_info.vendor_id = co_host_to_uint16_le(PNP_VENDOR_ID);
                 pnp_info.product_id = co_host_to_uint16_le(PNP_PRODUCT_ID);
                 pnp_info.product_version = co_host_to_uint16_le(PNP_PRODUCT_VER);
-                gatts_write_read_rsp_data(p->ctx, (uint8_t *)&pnp_info, sizeof(pnp_info));
+                gatts_send_read_rsp(p->conn->connhdl, p->token, 0, (uint8_t *)&pnp_info, sizeof(pnp_info));
                 return true;
             }
             break;
@@ -171,11 +171,11 @@ bt_status_t app_ble_discover_dip_service(uint16_t connhdl)
     conn = (app_ble_dip_prf_conn_t *)gattc_get_profile(g_dip_prf_id, connhdl);
     if (conn == NULL)
     {
-        TRACE(0, "dip invalid conn: %d %04x", g_dip_prf_id, connhdl);
+        DEBUG_INFO(0, "dip invalid conn: %d %04x", g_dip_prf_id, connhdl);
         return BT_STS_INVALID_CONN_HANDLE;
     }
 
-    TRACE(0, "dip start discover: %d %04x", g_dip_prf_id, connhdl);
+    DEBUG_INFO(0, "dip start discover: %d %04x", g_dip_prf_id, connhdl);
 
     app_ble_dip_clear_prf_conn(conn);
 
@@ -191,11 +191,11 @@ bt_status_t app_ble_dip_read_peer_info(uint16_t connhdl, app_ble_dip_info_type_t
     conn = (app_ble_dip_prf_conn_t *)gattc_get_profile(g_dip_prf_id, connhdl);
     if (conn == NULL || type > BLE_DIP_MEDICAL_UDI)
     {
-        TRACE(0, "dip invalid conn: %d %04x %d", g_dip_prf_id, connhdl, type);
+        DEBUG_INFO(0, "dip invalid conn: %d %04x %d", g_dip_prf_id, connhdl, type);
         return BT_STS_INVALID_CONN_HANDLE;
     }
 
-    TRACE(0, "dip read info: %d %04x type %d", g_dip_prf_id, connhdl, type);
+    DEBUG_INFO(0, "dip read info: %d %04x type %d", g_dip_prf_id, connhdl, type);
 
     switch (type)
     {
@@ -235,14 +235,14 @@ bt_status_t app_ble_dip_read_peer_info(uint16_t connhdl, app_ble_dip_info_type_t
 
     if (peer_character == NULL)
     {
-        TRACE(0, "dip character not found: %d %04x %d", g_dip_prf_id, connhdl, type);
+        DEBUG_INFO(0, "dip character not found: %d %04x %d", g_dip_prf_id, connhdl, type);
         return BT_STS_CHARACTER_NOT_FOUND;
     }
 
     return gattc_read_character_value(&conn->head, peer_character);
 }
 
-static int app_ble_dip_client_callback(gatt_prf_t *prf, gatt_profile_event_t event, gatt_profile_callback_param_t param)
+static bool app_ble_dip_client_callback(gatt_prf_t *prf, gatt_profile_event_t event, gatt_profile_callback_param_t param)
 {
     app_ble_dip_prf_conn_t *conn = (app_ble_dip_prf_conn_t *)prf;
 
@@ -264,7 +264,7 @@ static int app_ble_dip_client_callback(gatt_prf_t *prf, gatt_profile_event_t eve
             gatt_profile_service_t *p = (gatt_profile_service_t *)param.service;
             if (p->error_code || p->count == 0)
             {
-                TRACE(0, "dip service not found: %02x %d", p->error_code, p->count);
+                DEBUG_INFO(0, "dip service not found: %02x %d", p->error_code, p->count);
                 break;
             }
             uint16_t read_chars[] = {
@@ -287,7 +287,7 @@ static int app_ble_dip_client_callback(gatt_prf_t *prf, gatt_profile_event_t eve
             gatt_profile_character_t *p = (gatt_profile_character_t *)param.character;
             if (p->error_code || p->count == 0)
             {
-                TRACE(0, "dip char not found: %02x %04x", p->error_code, p->char_uuid);
+                DEBUG_INFO(0, "dip char not found: %02x %04x", p->error_code, p->char_uuid);
                 break;
             }
             gattc_read_character_value(&conn->head, p->character);
@@ -339,57 +339,57 @@ static int app_ble_dip_client_callback(gatt_prf_t *prf, gatt_profile_event_t eve
             gatt_profile_char_read_rsp_t *p = (gatt_profile_char_read_rsp_t *)param.char_read_rsp;
             if (p->error_code || p->value_len == 0)
             {
-                TRACE(0, "dip read fail: %02x %d", p->error_code, p->value_len);
+                DEBUG_INFO(0, "dip read fail: %02x %d", p->error_code, p->value_len);
                 break;
             }
             if (p->character == conn->pnp_info)
             {
-                TRACE(0, "peer pnp info %d: %08x %08x", p->value_len, CO_COMBINE_UINT32_BE(p->value), CO_COMBINE_UINT32_BE(p->value+4));
+                DEBUG_INFO(0, "peer pnp info %d: %08x %08x", p->value_len, CO_COMBINE_UINT32_BE(p->value), CO_COMBINE_UINT32_BE(p->value+4));
                 type = BLE_DIP_PNP_INFO;
             }
             else if (p->character == conn->manufacturer_name)
             {
-                TRACE(0, "peer manufacturer name %d: %s", p->value_len, p->value);
+                DEBUG_INFO(0, "peer manufacturer name %d: %s", p->value_len, p->value);
                 type = BLE_DIP_MANUFACTURER_NAME;
             }
             else if (p->character == conn->model_number_string)
             {
-                TRACE(0, "peer model number %d: %s", p->value_len, p->value);
+                DEBUG_INFO(0, "peer model number %d: %s", p->value_len, p->value);
                 type = BLE_DIP_MODEL_NUMBER_STRING;
             }
             else if (p->character == conn->serial_number_string)
             {
-                TRACE(0, "peer serial number %d: %s", p->value_len, p->value);
+                DEBUG_INFO(0, "peer serial number %d: %s", p->value_len, p->value);
                 type = BLE_DIP_SERIAL_NUMBER_STRING;
             }
             else if (p->character == conn->hw_revision_string)
             {
-                TRACE(0, "peer hw reversion %d: %s", p->value_len, p->value);
+                DEBUG_INFO(0, "peer hw reversion %d: %s", p->value_len, p->value);
                 type = BLE_DIP_HW_REVISION_STRING;
             }
             else if (p->character == conn->fw_revision_string)
             {
-                TRACE(0, "peer fw reversion %d: %s", p->value_len, p->value);
+                DEBUG_INFO(0, "peer fw reversion %d: %s", p->value_len, p->value);
                 type = BLE_DIP_FW_REVISION_STRING;
             }
             else if (p->character == conn->sw_revision_string)
             {
-                TRACE(0, "peer sw reversion %d: %s", p->value_len, p->value);
+                DEBUG_INFO(0, "peer sw reversion %d: %s", p->value_len, p->value);
                 type = BLE_DIP_SW_REVISION_STRING;
             }
             else if (p->character == conn->system_id)
             {
-                TRACE(0, "peer system id %d: %08x", p->value_len, CO_COMBINE_UINT32_BE(p->value));
+                DEBUG_INFO(0, "peer system id %d: %08x", p->value_len, CO_COMBINE_UINT32_BE(p->value));
                 type = BLE_DIP_SYSTEM_ID;
             }
             else if (p->character == conn->ieee_cdl)
             {
-                TRACE(0, "peer ieee cdl %d: %08x", p->value_len, CO_COMBINE_UINT32_BE(p->value));
+                DEBUG_INFO(0, "peer ieee cdl %d: %08x", p->value_len, CO_COMBINE_UINT32_BE(p->value));
                 type = BLE_DIP_IEEE_CDL;
             }
             else if (p->character == conn->medical_udi)
             {
-                TRACE(0, "peer medical udi %d: %08x", p->value_len, CO_COMBINE_UINT32_BE(p->value));
+                DEBUG_INFO(0, "peer medical udi %d: %08x", p->value_len, CO_COMBINE_UINT32_BE(p->value));
                 type = BLE_DIP_MEDICAL_UDI;
             }
             if (type != BLE_DIP_INVALID_TYPE)

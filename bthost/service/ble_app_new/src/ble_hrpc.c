@@ -100,7 +100,7 @@ __STATIC void hrpc_unpack_meas(uint8_t conidx, const uint8_t* packet, uint16_t l
 
     if (p_buf > p_buf_end)
     {
-        TRACE(0, "%s error!", __func__);
+        DEBUG_INFO(0, "%s error!", __func__);
         return;
     }
     // Inform application about received vector
@@ -127,7 +127,7 @@ uint16_t ble_hrpc_enable(uint8_t conidx)
                 gatt_prf_t *p_prf = gattc_get_profile(p_hrpc_env->gatt_prf_id, conhdl);
                 if (p_prf == NULL)
                 {
-                    TRACE(0, "hrp invalid conn: %d %04x", p_hrpc_env->gatt_prf_id, conhdl);
+                    DEBUG_INFO(0, "hrp invalid conn: %d %04x", p_hrpc_env->gatt_prf_id, conhdl);
                     bes_bt_buf_free(p_hrpc_env->p_env[conidx]);
                     p_hrpc_env->p_env[conidx] = NULL;
                     return BT_STS_INVALID_CONN_HANDLE;
@@ -290,7 +290,7 @@ uint16_t ble_hrpc_ctnl_pt_req(uint8_t conidx, uint8_t value)
 }
 
 
-__STATIC int app_ble_hrp_client_callback(gatt_prf_t *prf, gatt_profile_event_t event, gatt_profile_callback_param_t param)
+__STATIC bool app_ble_hrp_client_callback(gatt_prf_t *prf, gatt_profile_event_t event, gatt_profile_callback_param_t param)
 {
     uint8_t conidx = prf->con_idx;
     hrpc_cnx_env_t* p_con_env = NULL;
@@ -340,7 +340,7 @@ __STATIC int app_ble_hrp_client_callback(gatt_prf_t *prf, gatt_profile_event_t e
         {
             gatt_profile_character_t *p = param.character;
             status = p->error_code;
-            TRACE(0, "Char discover uuid=%d, cmpl=%d, status=%d", p->char_uuid, p->discover_cmpl, status);
+            DEBUG_INFO(0, "Char discover uuid=%d, cmpl=%d, status=%d", p->char_uuid, p->discover_cmpl, status);
             if (status != ATT_ERROR_NO_ERROR)
             {
                 break;

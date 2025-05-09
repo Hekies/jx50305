@@ -346,13 +346,7 @@
 #endif
 /* Debug option */
 //#define GRAPHIC_DRV_DEBUG
-#ifdef  GRAPHIC_DRV_DEBUG
-#define LCDC_INFO(...)  TR_INFO( TR_MOD(TEST), "//"  __VA_ARGS__)
-#define LCDC_REGINFO(...)  TR_INFO( TR_MOD(TEST), __VA_ARGS__)
-#else
-#define LCDC_INFO(...)
-#define LCDC_REGINFO(...)
-#endif
+
 
 #define LCDC_REP(...)  TR_INFO( TR_MOD(TEST), "//" __VA_ARGS__)
 #define LCDC_ERR(...)   TR_ERROR( TR_MOD(TEST), "//" __VA_ARGS__)
@@ -1335,7 +1329,7 @@ static void pm_notify(struct pm_callback_s *cb, int domain,
     if (PM_NORMAL == pmstate) {
         for (i = ARRAY_SIZE(g_vtable.pmcb) - 1; i >= 0; i--) {
             if (g_vtable.pmcb[i] != NULL) {
-                LCDC_INFO("%s, call pm notify function %p\n", __func__,
+                DRIVERS_TRACE(0,"%s, call pm notify function %p\n", __func__,
                           g_vtable.pmcb[i]->notify);
                 g_vtable.pmcb[i]->notify(g_vtable.pmcb[i], domain, pmstate);
             }
@@ -1344,7 +1338,7 @@ static void pm_notify(struct pm_callback_s *cb, int domain,
     else {
         for (i = 0; i < ARRAY_SIZE(g_vtable.pmcb); i++) {
             if (g_vtable.pmcb[i] != NULL) {
-                LCDC_INFO("%s, call pm notify function %p\n", __func__,
+                DRIVERS_TRACE(0,"%s, call pm notify function %p\n", __func__,
                           g_vtable.pmcb[i]->notify);
                 g_vtable.pmcb[i]->notify(g_vtable.pmcb[i], domain, pmstate);
             }
@@ -1390,7 +1384,7 @@ static int pm_prepare(struct pm_callback_s *cb, int domain,
     if (PM_STANDBY == g_vtable.sys_pmstate && PM_NORMAL == pmstate) {
         for (i = ARRAY_SIZE(g_vtable.pmcb) - 1; i >= 0; i--) {
             if (g_vtable.pmcb[i] != NULL) {
-                LCDC_INFO("%s, call pm prepare function %p\n", __func__,
+                DRIVERS_TRACE(0,"%s, call pm prepare function %p\n", __func__,
                       g_vtable.pmcb[i]->prepare);
                 ret |= g_vtable.pmcb[i]->prepare(g_vtable.pmcb[i], domain, pmstate);
             }
@@ -1399,7 +1393,7 @@ static int pm_prepare(struct pm_callback_s *cb, int domain,
     else {
         for (i = 0; i < ARRAY_SIZE(g_vtable.pmcb); i++) {
             if (g_vtable.pmcb[i] != NULL) {
-                LCDC_INFO("%s, call pm prepare function %p\n", __func__,
+                DRIVERS_TRACE(0,"%s, call pm prepare function %p\n", __func__,
                       g_vtable.pmcb[i]->prepare);
                 ret |= g_vtable.pmcb[i]->prepare(g_vtable.pmcb[i], domain, pmstate);
             }
@@ -1672,7 +1666,7 @@ static void lcdc_periphconfig(void)
 static void lcdc_ldefaultcolor(FAR struct lcdc_s *layer, uint32_t rgb)
 {
     ASSERT(layer->layerno < LCDC_NLAYERS, "%s", __func__);
-    LCDC_INFO("set LCDC_L%dDCCR=%08x\n", layer->layerno + 1, (unsigned int)rgb);
+    DRIVERS_TRACE(0,"set LCDC_L%dDCCR=%08x\n", layer->layerno + 1, (unsigned int)rgb);
     hal_lcdc_lcolor(LCDC_LAYER_SPU, rgb);
 
 }
@@ -1723,7 +1717,7 @@ static void lcdc_axifastmode(bool enable)
 
 void lcdc_enter_lowpower()
 {
-    //LCDC_REP("%s\n", __func__);
+    //DRIVERS_TRACE(0,"%s\n", __func__);
 #ifndef CONFIG_DSI_VIDEO_MODE
 #if defined(CONFIG_ULPS_MODE_SUPPORT)
     hal_dsi_enter_ulps_mode();
@@ -1740,7 +1734,7 @@ void lcdc_enter_lowpower()
 
 void lcdc_exit_lowpower()
 {
-    //LCDC_REP("%s\n", __func__);
+    //DRIVERS_TRACE(0,"%s\n", __func__);
     hal_sysfreq_req(HAL_SYSFREQ_USER_LCDC, HAL_CMU_FREQ_104M);
 #ifndef CONFIG_DSI_VIDEO_MODE
 #ifdef CONFIG_LCDC_SLEEP
@@ -1757,7 +1751,7 @@ void lcdc_exit_lowpower()
 
 void lcdc_exit_lowpower_with_cb(LCDC_IRQ_CALLBACK cb, void *param)
 {
-    //LCDC_REP("%s\n", __func__);
+    //DRIVERS_TRACE(0,"%s\n", __func__);
     hal_sysfreq_req(HAL_SYSFREQ_USER_LCDC, HAL_CMU_FREQ_104M);
 #ifndef CONFIG_DSI_VIDEO_MODE
 #ifdef CONFIG_LCDC_SLEEP
@@ -1786,7 +1780,7 @@ static void lcdc_pandisp_exec(void)
     FAR struct lcdcdev_s* priv = &g_vtable;
     if (priv->panfo.panaddr) {
         lcdc_exit_lowpower();
-        LCDC_INFO("%s panaddr = %08x,yoffset = %d\n", __func__, priv->panfo.panaddr,priv->panfo.yoffset);
+        DRIVERS_TRACE(0,"%s panaddr = %08x,yoffset = %d\n", __func__, priv->panfo.panaddr,priv->panfo.yoffset);
         hal_lcdc_lstartaddr(0, (uint32_t)priv->panfo.panaddr);
         priv->pinfo.yoffset = priv->panfo.yoffset;
 #ifndef CONFIG_DSI_VIDEO_MODE
@@ -1838,7 +1832,7 @@ static int lcd_irq(int irq, void *context, FAR void *arg)
 {
     FAR struct interrupt_s *priv = &g_interrupt;
     uint32_t regval = hal_lcdc_get_irqstat();
-    LCDC_INFO("%s lcd irq = %d, regval = %08x\n", __func__, irq,regval);
+    DRIVERS_TRACE(0,"%s lcd irq = %d, regval = %08x\n", __func__, irq,regval);
     if (regval & 0xffffff00) {
         if (hal_lcdc_irq_is_framedone(regval)) {
             hal_lcdc_framedone_irqstat_clr(); //clear irq
@@ -1865,19 +1859,19 @@ static int lcd_irq(int irq, void *context, FAR void *arg)
                 priv->error = OK;
             }  else if (hal_lcdc_irq_is_error(regval)) {
                 /* Configuration error interrupt */
-                LCDC_ERR("%s irq = %d, regval = %08x\n", __func__, irq, regval);
-                LCDC_ERR("ERROR: configuration\n");
+                DRIVERS_TRACE(0,"%s irq = %d, regval = %08x\n", __func__, irq, regval);
+                DRIVERS_TRACE(0,"ERROR: configuration\n");
                 //hal_lcdc_error_irqstat_clr();
                 priv->error = -ECANCELED;
             } else {
-                LCDC_REP("%s irq = %d, regval = %08x\n", __func__, irq,regval);
+                DRIVERS_TRACE(0,"%s irq = %d, regval = %08x\n", __func__, irq,regval);
                 priv->error = -EINVAL;
             }
 
         } else {
             /* Unknown irq, should not occur */
             //ASSERT(0, "Unknown interrupt error\n");
-            //LCDC_ERR("%s Unknown status irq = %d, regval = %08x\n", __func__, irq,regval);
+            //DRIVERS_TRACE(0,"%s Unknown status irq = %d, regval = %08x\n", __func__, irq,regval);
         }
     }
 #ifdef CONFIG_DSI_UNIFIED_IRQ
@@ -1894,12 +1888,12 @@ __attribute__((unused)) static int lcdc_waitforirq(void)
     int ret = OK;
     FAR struct interrupt_s *priv = &g_interrupt;
     TC_INIT
-    LCDC_REGINFO("lcdc_waitforirq();");
+    DRIVERS_TRACE(0,"lcdc_waitforirq();");
     TC_START
     ret = lcdc_sem_wait(priv->sem);
 
     if (ret < 0) {
-        LCDC_ERR("ERROR: lcdc_sem_wait() failed\n");
+        DRIVERS_TRACE(0,"ERROR: lcdc_sem_wait() failed\n");
     }
 
     ret = priv->error;
@@ -1927,18 +1921,18 @@ static void lcdc_irqconfig(void)
     lcdc_sem_init(g_interrupt.sem, 0, 1);
     //lcdc_sem_setprotocol(g_interrupt.sem, SEM_PRIO_NONE);
     /* Attach LCDC interrupt vector */
-    LCDC_REGINFO("g_interrupt.irq = hal_lcdc_irqn();");
+    DRIVERS_TRACE(0,"g_interrupt.irq = hal_lcdc_irqn();");
 
-    LCDC_INFO("%s irq:%d irq_handler:%p", __func__, g_interrupt.irq,
+    DRIVERS_TRACE(0,"%s irq:%d irq_handler:%p", __func__, g_interrupt.irq,
           lcd_irq);
     NVIC_SetVector(g_interrupt.irq, (uint32_t) lcd_irq);
-    LCDC_REGINFO("NVIC_SetVector(g_interrupt.irq, (uint32_t)lcd_irq);");
+    DRIVERS_TRACE(0,"NVIC_SetVector(g_interrupt.irq, (uint32_t)lcd_irq);");
     NVIC_SetPriority(g_interrupt.irq, IRQ_PRIORITY_NORMAL);
-    LCDC_REGINFO("NVIC_SetPriority(g_interrupt.irq, IRQ_PRIORITY_NORMAL);");
+    DRIVERS_TRACE(0,"NVIC_SetPriority(g_interrupt.irq, IRQ_PRIORITY_NORMAL);");
     NVIC_ClearPendingIRQ(g_interrupt.irq);
-    LCDC_REGINFO("NVIC_ClearPendingIRQ(g_interrupt.irq);");
+    DRIVERS_TRACE(0,"NVIC_ClearPendingIRQ(g_interrupt.irq);");
     NVIC_EnableIRQ(g_interrupt.irq);
-    LCDC_REGINFO("NVIC_EnableIRQ(g_interrupt.irq);");
+    DRIVERS_TRACE(0,"NVIC_EnableIRQ(g_interrupt.irq);");
 }
 
 
@@ -1952,7 +1946,7 @@ __attribute__((unused)) static int dsi_irq(int irq, void *context, FAR void *arg
 {
     FAR struct teinterrupt_s *priv = &g_teinterrupt;
     uint32_t regval = hal_dsi_get_irqstate();
-    LCDC_INFO("%s dsi irq = %d, regval = %08x\n", __func__, irq,regval);
+    DRIVERS_TRACE(0,"%s dsi irq = %d, regval = %08x\n", __func__, irq,regval);
     if (hal_dsi_irq_is_te(regval)) {
         hal_dsi_clear_teirq_flag();
 #if defined(CONFIG_LCDC_AUTOREFRESH_MODE) && defined(CONFIG_TRIGGER_FRAME_BY_SW)
@@ -1971,7 +1965,7 @@ __attribute__((unused)) static int dsi_irq(int irq, void *context, FAR void *arg
         if (ret < 1)
             lcdc_sem_post(priv->sem);
         if (ret < 0) {
-            LCDC_ERR("ERROR: lcdc_sem_post() failed at dsi interrupt\n");
+            DRIVERS_TRACE(0,"ERROR: lcdc_sem_post() failed at dsi interrupt\n");
         }
     }
 
@@ -1985,7 +1979,7 @@ __attribute__((unused)) static int dsi_irq(int irq, void *context, FAR void *arg
 #ifdef CONFIG_DSI_GPIO_TE_IRQ
 static void dsi_te_gpio_irq(void)
 {
-    LCDC_INFO("%s\n", __func__);
+    DRIVERS_TRACE(0,"%s\n", __func__);
     FAR struct teinterrupt_s *priv = &g_teinterrupt;
 #if defined(CONFIG_LCDC_AUTOREFRESH_MODE) && defined(CONFIG_TRIGGER_FRAME_BY_SW)
     lcdc_pandisp_exec();
@@ -2002,7 +1996,7 @@ static void dsi_te_gpio_irq(void)
     if (ret < 1)
         lcdc_sem_post(priv->sem);
     if (ret < 0) {
-        LCDC_ERR("ERROR: lcdc_sem_post() failed at dsi interrupt\n");
+        DRIVERS_TRACE(0,"ERROR: lcdc_sem_post() failed at dsi interrupt\n");
     }
 }
 #endif
@@ -2088,7 +2082,7 @@ static void lcdc_lpixelformat(FAR struct lcdc_s *layer)
 
     /* Configure PFCR register */
 
-    LCDC_INFO("set LCDC_L%dPFCR=%08x\n", overlay + 1, (unsigned int)fmt_layer_t[overlay]);
+    DRIVERS_TRACE(0,"set LCDC_L%dPFCR=%08x\n", overlay + 1, (unsigned int)fmt_layer_t[overlay]);
     hal_lcdc_lpfc_fmt(layer->layerno, fmt_layer_t[overlay]);
 
 }
@@ -2104,7 +2098,7 @@ static void lcdc_lframebuffer(FAR struct lcdc_s *layer)
     uint8_t layerno = layer->layerno;
 
     ASSERT(layer->layerno < LCDC_NLAYERS, "%s", __func__);
-    LCDC_INFO("xpos = %d, ypos = %d, xres = %d, yres = %d\n", 0, 0,
+    DRIVERS_TRACE(0,"xpos = %d, ypos = %d, xres = %d, yres = %d\n", 0, 0,
           (int)width_layer_t[layerno], (int)height_layer_t[layerno]);
 
     /* Configure Layer start addr register */
@@ -2213,7 +2207,7 @@ static void lcdc_lchromakey(FAR struct lcdc_s *layer,
 
 #endif
 
-    LCDC_INFO("set LCDC_L%dCKCR=%08x\n", layer->layerno + 1, rgb);
+    DRIVERS_TRACE(0,"set LCDC_L%dCKCR=%08x\n", layer->layerno + 1, rgb);
 
     hal_lcdc_lchromakey(layer->layerno, rgb, rrgb, 0);
 
@@ -2270,7 +2264,7 @@ int lcdc_setclut(FAR const struct fb_cmap_s *cmap)
         citem =
             ((cmap->red[n] << 16) | (cmap->green[n] << 8) | cmap->
              blue[n]) & 0xffffff;
-        //LCDC_INFO("n=%d, red=%02x, green=%02x, blue=%02x\n", n, cmap->red[n],
+        //DRIVERS_TRACE(0,"n=%d, red=%02x, green=%02x, blue=%02x\n", n, cmap->red[n],
         //        cmap->green[n], cmap->blue[n]);
 
         hal_lcdc_write_clut(citem, n);
@@ -2328,8 +2322,8 @@ static void lcdc_lgetclut(FAR struct lcdc_s *layer, FAR struct fb_cmap_s *cmap)
         cmap->green[n] = priv_cmap->green[n];
         cmap->blue[n] = priv_cmap->blue[n];
 
-        LCDC_INFO
-            ("color = %d, transp=%02x, red=%02x, green=%02x, blue=%02x\n",
+        DRIVERS_TRACE
+            (0,"color = %d, transp=%02x, red=%02x, green=%02x, blue=%02x\n",
              n,
 #ifdef CONFIG_FB_TRANSPARENCY
              cmap->transp[n],
@@ -2380,7 +2374,7 @@ static int lcdc_setcadjcurves(FAR const struct fb_cadjmap_s *cadjmap)
             ((cadjmap->red[n] << 16) | (cadjmap->green[n] << 8) |
              cadjmap->blue[n]) & 0xffffff;
 
-        LCDC_INFO("n=%d, red=%02x, green=%02x, blue=%02x\n", n,
+        DRIVERS_TRACE(0,"n=%d, red=%02x, green=%02x, blue=%02x\n", n,
               cadjmap->red[n], cadjmap->green[n], cadjmap->blue[n]);
 
         hal_lcdc_write_gamma(citem, n);
@@ -2434,7 +2428,7 @@ static void lcdc_lgetcadjcurves(FAR struct lcdc_s *layer,
         cadjmap->green[n] = priv_cmap->green[n];
         cadjmap->blue[n] = priv_cmap->blue[n];
 
-        LCDC_INFO("color = %d, red=%02x, green=%02x, blue=%02x\n", n,
+        DRIVERS_TRACE(0,"color = %d, red=%02x, green=%02x, blue=%02x\n", n,
               cadjmap->red[n], cadjmap->green[n], cadjmap->blue[n]);
     }
 }
@@ -2481,7 +2475,7 @@ static int pan_display(FAR struct fb_vtable_s *vtable,
     if (pinfo->yoffset != 0)
         dispbuff = pinfo->yoffset;
 #endif
-    LCDC_INFO("%s panaddr =%08x, %08x,yoffset = %d\n", __func__, priv->panfo.panaddr, dispbuff ,priv->panfo.yoffset);
+    DRIVERS_TRACE(0,"%s panaddr =%08x, %08x,yoffset = %d\n", __func__, priv->panfo.panaddr, dispbuff ,priv->panfo.yoffset);
     lcdc_cache_sync(HAL_CACHE_ID_D_CACHE, dispbuff, LCDC_WIDTH*4*LCDC_HEIGHT);
     priv->panfo.panaddr = (uint8_t *)dispbuff;
     priv->panfo.yoffset = pinfo->yoffset;
@@ -2515,7 +2509,7 @@ static int video_mirror(FAR struct fb_vtable_s *vtable,
 
     mirro_enable = (var->rotate == 180) ? true : false;
 
-    LCDC_INFO("%s enable lid:%d", __func__, lid);
+    DRIVERS_TRACE(0,"%s enable lid:%d", __func__, lid);
     if (mirro_enable) {
         hal_lcdc_lstartaddr(lid,
                     lcdc_memaddress(poverlay, poverlay->sarea.x,
@@ -2547,7 +2541,7 @@ uint32_t lcdc_memaddress(struct fb_overlayinfo_s * poverlay,
 
     offset = xpos * (poverlay->bpp / 8) + poverlay->stride * ypos;
 
-    //LCDC_INFO("0x%x, offset=%d\n", ((uint32_t) poverlay->fbmem) + offset,
+    //DRIVERS_TRACE(0,"0x%x, offset=%d\n", ((uint32_t) poverlay->fbmem) + offset,
     //      offset);
     return ((uint32_t) poverlay->fbmem) + offset;
 }
@@ -2646,7 +2640,7 @@ static int updatearea(FAR struct fb_vtable_s *vtable, const struct fb_area_s *ar
 #endif
     /* update Layer start addr register */
     //lcdc_lenable(layer, true);
-    LCDC_INFO("updatearea:x:%d,y:%d  w: %d h:%d", area->x,area->y, area->w,area->h);
+    DRIVERS_TRACE(0,"updatearea:x:%d,y:%d  w: %d h:%d", area->x,area->y, area->w,area->h);
     ret = lcdc_update();
     return ret;
 }
@@ -2668,9 +2662,9 @@ static bool lcdc_lvalidate(FAR const struct lcdc_s *layer,
         (area->y + area->h - 1) * layer->oinfo.stride + (area->x +
                                  area->w) *
         layer->oinfo.bpp / 8;
-    LCDC_INFO("layer->oinfo.fblen: %d", layer->oinfo.fblen);
-    LCDC_INFO("offset: %ld", offset);
-    LCDC_INFO(" stride:%d  w: %d h:%d", layer->oinfo.stride, area->w,
+    DRIVERS_TRACE(0,"layer->oinfo.fblen: %d", layer->oinfo.fblen);
+    DRIVERS_TRACE(0,"offset: %ld", offset);
+    DRIVERS_TRACE(0," stride:%d  w: %d h:%d", layer->oinfo.stride, area->w,
           area->h);
     return (offset <= layer->oinfo.fblen && area->w > 0 && area->h > 0);
 }
@@ -2724,7 +2718,7 @@ static void lcdc_linit(uint8_t overlay)
     /* Layers chromakey */
 #ifdef CONFIG_LCDC_CHROMAKEY
 
-    LCDC_INFO("%s chromkey:0x%x", __func__, chromakey_layer_t[overlay]);
+    DRIVERS_TRACE(0,"%s chromkey:0x%x", __func__, chromakey_layer_t[overlay]);
     lcdc_lchromakey(layer, chromakey_layer_t[overlay], 0);
 
     /* Enable chromakey */
@@ -2827,7 +2821,7 @@ static int getvideoinfo(struct fb_vtable_s *vtable,
 {
     FAR struct lcdcdev_s *priv = (FAR struct lcdcdev_s *)vtable;
 
-    LCDC_INFO("vtable=%p vinfo=%p\n", vtable, vinfo);
+    DRIVERS_TRACE(0,"vtable=%p vinfo=%p\n", vtable, vinfo);
     ASSERT(vtable != NULL && priv == &g_vtable
            && vinfo != NULL, "%s", __func__);
 
@@ -2862,14 +2856,14 @@ static int getplaneinfo(struct fb_vtable_s *vtable, int planeno,
     FAR struct lcdcdev_s *priv = (FAR struct lcdcdev_s *)vtable;
 
     ASSERT(vtable != NULL && priv == &g_vtable, "%s", __func__);
-    //LCDC_INFO("vtable=%p planeno=%d pinfo=%p\n", vtable, planeno, pinfo);
+    //DRIVERS_TRACE(0,"vtable=%p planeno=%d pinfo=%p\n", vtable, planeno, pinfo);
 
     if (planeno == 0) {
         memcpy(pinfo, &priv->pinfo, sizeof(struct fb_planeinfo_s));
         return OK;
     }
 
-    LCDC_ERR("ERROR: Returning EINVAL\n");
+    DRIVERS_TRACE(0,"ERROR: Returning EINVAL\n");
     return -EINVAL;
 }
 
@@ -2905,7 +2899,7 @@ static int getpower(FAR struct fb_vtable_s *vtable)
     ASSERT(vtable != NULL && priv == &g_vtable, "%s", __func__);
     ASSERT(priv->lcddev != NULL && priv->lcddev->getpower != NULL,
            "%s", __func__);
-    LCDC_REP("lcdc get power %d\n");
+    DRIVERS_TRACE(0,"lcdc get power %d\n");
     return priv->lcddev->getpower(priv->lcddev);
 }
 #endif
@@ -2929,7 +2923,7 @@ static int getcmap(struct fb_vtable_s *vtable, struct fb_cmap_s *cmap)
 
     ASSERT(vtable != NULL && priv == &g_vtable
            && cmap != NULL, "%s", __func__);
-    LCDC_INFO("vtable=%p cmap=%p\n", vtable, cmap);
+    DRIVERS_TRACE(0,"vtable=%p cmap=%p\n", vtable, cmap);
 
     if (priv->vinfo.fmt != FB_FMT_RGB8) {
         LCDC_ERR
@@ -2937,7 +2931,7 @@ static int getcmap(struct fb_vtable_s *vtable, struct fb_cmap_s *cmap)
              priv->vinfo.fmt);
         ret = -EINVAL;
     } else if (cmap->first >= LCDC_NCLUT) {
-        LCDC_ERR("ERROR: only %d color table entries supported\n",
+        DRIVERS_TRACE(0,"ERROR: only %d color table entries supported\n",
              LCDC_NCLUT);
         ret = -EINVAL;
     } else {
@@ -2981,7 +2975,7 @@ static int putcmap(struct fb_vtable_s *vtable, const struct fb_cmap_s *cmap)
 
     ASSERT(vtable != NULL && priv == &g_vtable
            && cmap != NULL, "%s", __func__);
-    LCDC_INFO("vtable=%p cmap=%p\n", vtable, cmap);
+    DRIVERS_TRACE(0,"vtable=%p cmap=%p\n", vtable, cmap);
 
     if (priv->vinfo.fmt != FB_FMT_RGB8) {
         LCDC_ERR
@@ -2989,7 +2983,7 @@ static int putcmap(struct fb_vtable_s *vtable, const struct fb_cmap_s *cmap)
              priv->vinfo.fmt);
         ret = -EINVAL;
     } else if (cmap->first >= LCDC_NCLUT) {
-        LCDC_ERR("ERROR: only %d color table entries supported\n",
+        DRIVERS_TRACE(0,"ERROR: only %d color table entries supported\n",
              LCDC_NCLUT);
         ret = -EINVAL;
     } else {
@@ -3054,10 +3048,10 @@ static int getcadjmap(struct fb_vtable_s *vtable, struct fb_cadjmap_s *cadjmap)
 
     ASSERT(vtable != NULL && priv == &g_vtable
            && cadjmap != NULL, "%s", __func__);
-    LCDC_INFO("vtable=%p cadjmap=%p\n", vtable, cadjmap);
+    DRIVERS_TRACE(0,"vtable=%p cadjmap=%p\n", vtable, cadjmap);
 
     if (cadjmap->first >= LCDC_NCLUT) {
-        LCDC_ERR("ERROR: only %d color table entries supported\n",
+        DRIVERS_TRACE(0,"ERROR: only %d color table entries supported\n",
              LCDC_NCLUT);
         ret = -EINVAL;
     } else {
@@ -3102,10 +3096,10 @@ static int putcadjmap(struct fb_vtable_s *vtable,
 
     ASSERT(vtable != NULL && priv == &g_vtable
            && cadjmap != NULL, "%s", __func__);
-    LCDC_INFO("vtable=%p cadjmap=%p\n", vtable, cadjmap);
+    DRIVERS_TRACE(0,"vtable=%p cadjmap=%p\n", vtable, cadjmap);
 
     if (cadjmap->first >= LCDC_NCLUT) {
-        LCDC_ERR("ERROR: only %d color table entries supported\n",
+        DRIVERS_TRACE(0,"ERROR: only %d color table entries supported\n",
              LCDC_NCLUT);
         ret = -EINVAL;
     } else {
@@ -3188,7 +3182,7 @@ static int putcdithermap(struct fb_vtable_s *vtable,
 
     ASSERT(vtable != NULL && priv == &g_vtable
            && cdithermap != NULL, "%s", __func__);
-    LCDC_INFO("vtable=%p cdithermap=%p\n", vtable, cdithermap);
+    DRIVERS_TRACE(0,"vtable=%p cdithermap=%p\n", vtable, cdithermap);
 
     if (cdithermap->first >= 4) {
         LCDC_ERR
@@ -3208,7 +3202,7 @@ static int putcdithermap(struct fb_vtable_s *vtable,
 
         for (n = cdithermap->first; n < cdithermap->len && n < 4; n++) {
             priv_cmap->data[n] = cdithermap->data[n];
-            //LCDC_REP("cdithermap->data[%d]: 0x%x", n, cdithermap->data[n]);
+            //DRIVERS_TRACE(0,"cdithermap->data[%d]: 0x%x", n, cdithermap->data[n]);
         }
 
         priv_cmap->first = cdithermap->first;
@@ -3247,12 +3241,12 @@ static int dsi_waitforirq(void)
     int ret = OK;
     FAR struct teinterrupt_s *priv = &g_teinterrupt;
     //TC_INIT
-    LCDC_REGINFO("dsi_waitforirq();");
+    DRIVERS_TRACE(0,"dsi_waitforirq();");
     //TC_START
     ret = lcdc_sem_wait(priv->sem);
 
     if (ret < 0) {
-        LCDC_ERR("ERROR: lcdc_sem_wait() failed\n");
+        DRIVERS_TRACE(0,"ERROR: lcdc_sem_wait() failed\n");
     }
 
     ret = priv->error;
@@ -3292,17 +3286,17 @@ static int getoverlayinfo(FAR struct fb_vtable_s *vtable,
 {
     FAR struct lcdcdev_s *priv = (FAR struct lcdcdev_s *)vtable;
 
-    LCDC_INFO("vtable=%p overlay=%d oinfo=%p\n", vtable, overlayno, oinfo);
+    DRIVERS_TRACE(0,"vtable=%p overlay=%d oinfo=%p\n", vtable, overlayno, oinfo);
     ASSERT(vtable != NULL && priv == &g_vtable, "%s", __func__);
 
     if (overlayno < LCDC_NOVERLAYS) {
         FAR struct lcdc_s *layer = &priv->layer[overlayno];
         memcpy(oinfo, &layer->oinfo, sizeof(struct fb_overlayinfo_s));
-        LCDC_INFO("oinfo->fbmem=%p\n", oinfo->fbmem);
+        DRIVERS_TRACE(0,"oinfo->fbmem=%p\n", oinfo->fbmem);
         return OK;
     }
 
-    LCDC_ERR("ERROR: Returning EINVAL\n");
+    DRIVERS_TRACE(0,"ERROR: Returning EINVAL\n");
     return -EINVAL;
 }
 
@@ -3318,7 +3312,7 @@ static int settransp(FAR struct fb_vtable_s *vtable,
              FAR const struct fb_overlayinfo_s *oinfo)
 {
     FAR struct lcdcdev_s *priv = (FAR struct lcdcdev_s *)vtable;
-    LCDC_INFO("vtable=%p, overlay=%d, transp=%02x, transp_mode=%02x\n",
+    DRIVERS_TRACE(0,"vtable=%p, overlay=%d, transp=%02x, transp_mode=%02x\n",
           vtable, oinfo->overlay, oinfo->transp.transp,
           oinfo->transp.transp_mode);
 
@@ -3356,7 +3350,7 @@ static int settransp(FAR struct fb_vtable_s *vtable,
         return OK;
     }
 
-    LCDC_ERR("ERROR: Returning EINVAL\n");
+    DRIVERS_TRACE(0,"ERROR: Returning EINVAL\n");
     return -EINVAL;
 }
 
@@ -3376,7 +3370,7 @@ static int setchromakey(FAR struct fb_vtable_s *vtable,
     FAR struct lcdcdev_s *priv = (FAR struct lcdcdev_s *)vtable;
     ASSERT(vtable != NULL && priv == &g_vtable
            && oinfo != NULL, "%s", __func__);
-    LCDC_INFO("vtable=%p, overlay=%d, chromakey=%08x\n", vtable,
+    DRIVERS_TRACE(0,"vtable=%p, overlay=%d, chromakey=%08x\n", vtable,
           oinfo->overlay, oinfo->chromakey);
 
     if (oinfo->overlay < LCDC_NLAYERS) {
@@ -3397,7 +3391,7 @@ static int setchromakey(FAR struct fb_vtable_s *vtable,
         lcdc_sem_wait(layer->lock);
 #ifdef CONFIG_FB_CMAP
         if (oinfo->chromakey >= g_vtable.cmap.len) {
-            LCDC_ERR("ERROR: Clut index %d is out of range\n",
+            DRIVERS_TRACE(0,"ERROR: Clut index %d is out of range\n",
                  oinfo->chromakey);
             ret = -EINVAL;
         } else
@@ -3422,7 +3416,7 @@ static int setchromakey(FAR struct fb_vtable_s *vtable,
     }
 #endif
 
-    LCDC_ERR("ERROR: Returning EINVAL\n");
+    DRIVERS_TRACE(0,"ERROR: Returning EINVAL\n");
     return -EINVAL;
 }
 
@@ -3440,7 +3434,7 @@ static int setcolor(FAR struct fb_vtable_s *vtable,
 {
     ASSERT(vtable != NULL && vtable == &g_vtable.vtable
            && oinfo != NULL, "%s", __func__);
-    LCDC_INFO(" %s vtable=%p,lid:%d color=%08x\n",__func__,vtable ,oinfo->overlay, (unsigned int)oinfo->color);
+    DRIVERS_TRACE(0," %s vtable=%p,lid:%d color=%08x\n",__func__,vtable ,oinfo->overlay, (unsigned int)oinfo->color);
 
     if (oinfo->overlay < LCDC_NOVERLAYS) {
 #ifdef CONFIG_DMA2D
@@ -3469,7 +3463,7 @@ static int setcolor(FAR struct fb_vtable_s *vtable,
 #endif
     }
 
-    LCDC_ERR("ERROR: Returning EINVAL\n");
+    DRIVERS_TRACE(0,"ERROR: Returning EINVAL\n");
     return -EINVAL;
 }
 
@@ -3488,7 +3482,7 @@ static int setblank(FAR struct fb_vtable_s *vtable,
 
     ASSERT(vtable != NULL && priv == &g_vtable
            && oinfo != NULL, "%s", __func__);
-    LCDC_INFO("vtable=%p, overlay=%d, blank=%02x\n", vtable ,oinfo->overlay ,oinfo->blank);
+    DRIVERS_TRACE(0,"vtable=%p, overlay=%d, blank=%02x\n", vtable ,oinfo->overlay ,oinfo->blank);
 
     if (oinfo->overlay < LCDC_NLAYERS) {
         FAR struct lcdc_s *layer = &priv->layer[oinfo->overlay];
@@ -3509,7 +3503,7 @@ static int setblank(FAR struct fb_vtable_s *vtable,
     }
 #endif
 
-    LCDC_ERR("ERROR: Returning EINVAL\n");
+    DRIVERS_TRACE(0,"ERROR: Returning EINVAL\n");
     return -EINVAL;
 }
 
@@ -3526,7 +3520,7 @@ static int setarea(FAR struct fb_vtable_s *vtable,
 {
     ASSERT(vtable != NULL && vtable == &g_vtable.vtable
            && oinfo != NULL, "%s", __func__);
-    LCDC_INFO("vtable=%p, overlay=%d, x=%d, y=%d, w=%d, h=%d\n", vtable,
+    DRIVERS_TRACE(0,"vtable=%p, overlay=%d, x=%d, y=%d, w=%d, h=%d\n", vtable,
           oinfo->overlay, oinfo->sarea.x, oinfo->sarea.y,
           oinfo->sarea.w, oinfo->sarea.h);
 
@@ -3548,7 +3542,7 @@ static int setarea(FAR struct fb_vtable_s *vtable,
     }
 #endif
 
-    LCDC_ERR("ERROR: Returning EINVAL\n");
+    DRIVERS_TRACE(0,"ERROR: Returning EINVAL\n");
     return -EINVAL;
 }
 
@@ -3566,7 +3560,7 @@ static int blit(FAR struct fb_vtable_s *vtable,
 {
     ASSERT(vtable != NULL && vtable == &g_vtable.vtable
            && blit != NULL, "%s", __func__);
-    LCDC_INFO("vtable = %p, blit = %p\n", vtable, blit);
+    DRIVERS_TRACE(0,"vtable = %p, blit = %p\n", vtable, blit);
     if (blit->dest.overlay < LCDC_NOVERLAYS
         && blit->src.overlay < LCDC_NOVERLAYS) {
 #ifdef CONFIG_DMA2D
@@ -3584,14 +3578,14 @@ static int blit(FAR struct fb_vtable_s *vtable,
         /* DMA2D support image scale, so set to the smallest area */
 
         memcpy(&sarea, &blit->src.area, sizeof(struct fb_area_s));
-        LCDC_INFO("darea x = %d y = %d, sarea x = %d y = %d \n",
+        DRIVERS_TRACE(0,"darea x = %d y = %d, sarea x = %d y = %d \n",
               darea->x, darea->y, sarea.x, sarea.y);
 
         /* Check if area is within the entire overlay */
 
         if (!lcdc_lvalidate(dlayer, darea) ||
             !lcdc_lvalidate(slayer, &sarea)) {
-            LCDC_INFO("%s lcdc_linvalidate", __func__);
+            DRIVERS_TRACE(0,"%s lcdc_linvalidate", __func__);
             return -EINVAL;
         }
         lcdc_sem_wait(dlayer->lock);
@@ -3609,7 +3603,7 @@ static int blit(FAR struct fb_vtable_s *vtable,
 #endif
     }
 
-    LCDC_ERR("ERROR: Returning EINVAL\n");
+    DRIVERS_TRACE(0,"ERROR: Returning EINVAL\n");
     return -EINVAL;
 }
 
@@ -3624,7 +3618,7 @@ static int blit(FAR struct fb_vtable_s *vtable,
 static int blend(FAR struct fb_vtable_s *vtable,
          FAR const struct fb_overlayblend_s *blend)
 {
-    LCDC_INFO("vtable = %p, blend = %p\n", vtable, blend);
+    DRIVERS_TRACE(0,"vtable = %p, blend = %p\n", vtable, blend);
     ASSERT(vtable != NULL && vtable == &g_vtable.vtable
            && blend != NULL, "%s", __func__);
 
@@ -3655,14 +3649,14 @@ static int blend(FAR struct fb_vtable_s *vtable,
 
         /* Check if area is within the entire overlay */
 
-        LCDC_REP("%s dlayer on:%d stride:%d  fmt:%d", __func__,
+        DRIVERS_TRACE(0,"%s dlayer on:%d stride:%d  fmt:%d", __func__,
              blend->dest.overlay, dlayer->oinfo.stride,
              dlayer->dma2dinfo.fmt);
 
         if (!lcdc_lvalidate(dlayer, darea) ||
             !lcdc_lvalidate(flayer, farea) ||
             !lcdc_lvalidate(blayer, &barea)) {
-            LCDC_ERR("ERROR: Returning EINVAL\n");
+            DRIVERS_TRACE(0,"ERROR: Returning EINVAL\n");
             return -EINVAL;
         }
         lcdc_sem_wait(dlayer->lock);
@@ -3680,7 +3674,7 @@ static int blend(FAR struct fb_vtable_s *vtable,
 #endif
     }
 
-    LCDC_ERR("ERROR: Returning EINVAL\n");
+    DRIVERS_TRACE(0,"ERROR: Returning EINVAL\n");
     return -EINVAL;
 }
 #endif /* CONFIG_FB_OVERLAY_BLIT */
@@ -3718,7 +3712,7 @@ static void timer_handler(void *param)
 int lcdc_initialize(void *fbmem, uint32_t fbsize)
 {
     int ret = OK;
-    LCDC_INFO("Initialize LCDC driver fbmem:0x%x,fbsize:%d\n",fbmem,fbsize);
+    DRIVERS_TRACE(0,"Initialize LCDC driver fbmem:0x%x,fbsize:%d\n",fbmem,fbsize);
     if (g_initialized == true) {
         return ret;
     }
@@ -3731,23 +3725,23 @@ int lcdc_initialize(void *fbmem, uint32_t fbsize)
 #endif
     lcdc_setup_layer_fbmem(fbmem, fbsize);
 
-    LCDC_INFO("Configuring the LCD controller\n");
+    DRIVERS_TRACE(0,"Configuring the LCD controller\n");
     /* Configure LCD periphery */
-    LCDC_INFO("Configure lcd periphery\n");
+    DRIVERS_TRACE(0,"Configure lcd periphery\n");
     lcdc_periphconfig();
 
     /* Configure interrupts */
-    LCDC_INFO("Configure interrupts\n");
+    DRIVERS_TRACE(0,"Configure interrupts\n");
 
     lcdc_irqconfig();
 
 #if defined(CONFIG_LCDC_TE_IRQ_ENABLE)
-    LCDC_INFO("Configure dsi interrupts\n");
+    DRIVERS_TRACE(0,"Configure dsi interrupts\n");
     lcdc_teirqconfig();
 #endif
 
     /* Configure global lcdc register */
-    LCDC_INFO("Configure global register\n");
+    DRIVERS_TRACE(0,"Configure global register\n");
 
     lcdc_globalconfig();
 
@@ -3758,7 +3752,7 @@ int lcdc_initialize(void *fbmem, uint32_t fbsize)
     /* Initialize the dma2d controller */
 
     ret = dma2dinitialize();
-    LCDC_REGINFO("dma2dinitialize();");
+    DRIVERS_TRACE(0,"dma2dinitialize();");
 
     if (ret != OK) {
         return ret;
@@ -3785,7 +3779,7 @@ int lcdc_initialize(void *fbmem, uint32_t fbsize)
 
     /* Initialize lcdc layer */
 
-    LCDC_INFO("Initialize lcdc layer\n");
+    DRIVERS_TRACE(0,"Initialize lcdc layer\n");
     lcdc_linit(LCDC_LAYER_L1);
 #ifdef CONFIG_LCDC_L2
     lcdc_linit(LCDC_LAYER_L2);
@@ -3807,19 +3801,19 @@ int lcdc_initialize(void *fbmem, uint32_t fbsize)
     backlight(true);
 #endif
 
-    LCDC_INFO("Enabling the display\n");
+    DRIVERS_TRACE(0,"Enabling the display\n");
 
     /* Set initialized state */
 #ifdef CONFIG_PM
     lcdc_pmcb_init();
     ret = pm_register(&module_pmcb);
     if (ret) {
-        LCDC_ERR("fail to register module pmcb !!!!!!");
+        DRIVERS_TRACE(0,"fail to register module pmcb !!!!!!");
     }
 #endif
 
 #if defined(CONFIG_FB_PANDISPLAY)
-    LCDC_INFO("Init mutible buffer support.\n");
+    DRIVERS_TRACE(0,"Init mutible buffer support.\n");
     lcdc_pandisp_init();
 #endif
 
@@ -3891,7 +3885,7 @@ int lcdc_teirq_callback_register(LCDC_IRQ_CALLBACK cb)
  */
 struct fb_vtable_s *lcdcgetvplane(int vplane)
 {
-    LCDC_INFO("vplane: %d\n", vplane);
+    DRIVERS_TRACE(0,"vplane: %d\n", vplane);
 
     if (vplane == 0) {
         return &g_vtable.vtable;
@@ -3931,7 +3925,7 @@ void backlight(bool blon)
 {
     /* Set default backlight level CONFIG_STM32_LCDC_DEFBACKLIGHT */
 
-    LCDC_ERR("ERROR: Not supported\n");
+    DRIVERS_TRACE(0,"ERROR: Not supported\n");
 }
 #endif
 
@@ -3995,7 +3989,7 @@ static inline uint8_t lcdc_cache_invalidate(enum HAL_CACHE_ID_T id, uint32_t sta
 int lcdc_update(void)
 {
     int ret = 0;
-    LCDC_INFO("%s enter", __func__);
+    DRIVERS_TRACE(0,"%s enter", __func__);
 
 #ifdef CONFIG_PM
     module_pm_activity();
@@ -4022,8 +4016,8 @@ int lcdc_update(void)
     lcdc_cache_invalidate(HAL_CACHE_ID_D_CACHE,CONFIG_LCDC_FBWB_BASE, LCDC_L1_STRIDE * LCDC_HEIGHT);
 #endif
 
-    LCDC_INFO("lcdcirqstatus:0x%x", (unsigned int)hal_lcdc_get_irqstat());
-    LCDC_INFO("%s exit", __func__);
+    DRIVERS_TRACE(0,"lcdcirqstatus:0x%x", (unsigned int)hal_lcdc_get_irqstat());
+    DRIVERS_TRACE(0,"%s exit", __func__);
     return ret;
 }
 

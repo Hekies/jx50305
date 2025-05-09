@@ -109,7 +109,7 @@ void *a2dp_encode_cp_heap_malloc(uint32_t size)
     void *ptr = NULL;
 
 #ifdef A2DP_ENCODE_CP_HEAP_DEBUG
-    TRACE(0, "[%s] ptr=%p size=%u user=%p", __func__, ptr, size, __builtin_return_address(0));
+    DEBUG_INFO(0, "[%s] ptr=%p size=%u user=%p", __func__, ptr, size, __builtin_return_address(0));
 #endif
 
     if (cp_heap) {
@@ -129,7 +129,7 @@ void *a2dp_encode_cp_heap_cmalloc(uint32_t size)
     void *ptr = NULL;
 
 #ifdef A2DP_ENCODE_CP_HEAP_DEBUG
-    TRACE(0, "[%s] ptr=%p size=%u user=%p", __func__, ptr, size, __builtin_return_address(0));
+    DEBUG_INFO(0, "[%s] ptr=%p size=%u user=%p", __func__, ptr, size, __builtin_return_address(0));
 #endif
 
     if (cp_heap) {
@@ -150,7 +150,7 @@ void *a2dp_encode_cp_heap_realloc(void *rmem, uint32_t newsize)
     void *ptr = NULL;
 
 #ifdef A2DP_ENCODE_CP_HEAP_DEBUG
-    TRACE(0, "[%s] ptr=%p/%p size=%u user=%p", __func__, rmem, ptr, newsize, __builtin_return_address(0));
+    DEBUG_INFO(0, "[%s] ptr=%p/%p size=%u user=%p", __func__, rmem, ptr, newsize, __builtin_return_address(0));
 #endif
 
     if (heap_ptr_in_heap(cp_heap, rmem)) {
@@ -167,7 +167,7 @@ SRAM_TEXT_LOC
 void a2dp_encode_cp_heap_free(void *rmem)
 {
 #ifdef A2DP_ENCODE_CP_HEAP_DEBUG
-    TRACE(0, "[%s] ptr=%p user=%p", __func__, rmem, __builtin_return_address(0));
+    DEBUG_INFO(0, "[%s] ptr=%p user=%p", __func__, rmem, __builtin_return_address(0));
 #endif
     if (heap_ptr_in_heap(cp_heap, rmem)) {
         heap_free(cp_heap, rmem);
@@ -290,16 +290,16 @@ static unsigned int cp_a2dp_encode_main(uint8_t event)
 #endif
 
 #ifdef A2DP_TRACE_ENCODE_CP_ACCEL
-        TRACE_A2DP_ENCODER_I("%s: encode_frame:%p IN", __func__, encode_frame);
+        DEBUG_INFO(0,"%s: encode_frame:%p IN", __func__, encode_frame);
 #endif
             ret = encode_frame();
 #ifdef A2DP_TRACE_ENCODE_CP_ACCEL
-        TRACE_A2DP_ENCODER_I("%s: encode_frame:%p OUT", __func__, encode_frame);
+        DEBUG_INFO(0,"%s: encode_frame:%p OUT", __func__, encode_frame);
 #endif
 
 #ifdef A2DP_TRACE_CP_ENC_TIME
             etime = hal_fast_sys_timer_get();
-            TRACE_A2DP_ENCODER_I("cp_encode: %5u us in %5u us", FAST_TICKS_TO_US(etime - stime), FAST_TICKS_TO_US(etime - cp_last_enc_time));
+            DEBUG_INFO(0,"cp_encode: %5u us in %5u us", FAST_TICKS_TO_US(etime - stime), FAST_TICKS_TO_US(etime - cp_last_enc_time));
             cp_last_enc_time = etime;
 #endif
         } while (ret == 0);
@@ -308,7 +308,7 @@ static unsigned int cp_a2dp_encode_main(uint8_t event)
     if (reset_frames) {
         reset_frame_info();
 #ifdef A2DP_TRACE_ENCODE_CP_ACCEL
-        TRACE_A2DP_ENCODER_I("%s: Reset frames", __func__);
+        DEBUG_INFO(0,"%s: Reset frames", __func__);
 #endif
     }
 
@@ -327,7 +327,7 @@ int a2dp_encode_cp_init(A2DP_ENCODE_CP_ENCODE_T encode_func, enum CP_PROC_DELAY_
     mcu_enc_inited = false;
     encode_frame = encode_func;
 #ifdef A2DP_TRACE_ENCODE_CP_ACCEL
-        TRACE_A2DP_ENCODER_I("%s: encode_func:%p", __func__, encode_func);
+        DEBUG_INFO(0,"%s: encode_func:%p", __func__, encode_func);
 #endif
     proc_delay = delay;
 #ifdef A2DP_TRACE_CP_ENC_TIME
@@ -336,11 +336,11 @@ int a2dp_encode_cp_init(A2DP_ENCODE_CP_ENCODE_T encode_func, enum CP_PROC_DELAY_
     
     norflash_api_flush_disable(NORFLASH_API_USER_CP,(uint32_t)cp_accel_init_done);
 #ifdef A2DP_TRACE_ENCODE_CP_ACCEL
-        TRACE_A2DP_ENCODER_I("%s: cp_accel_open IN", __func__);
+        DEBUG_INFO(0,"%s: cp_accel_open IN", __func__);
 #endif
     cp_accel_open(CP_TASK_A2DP_ENCODE, &task_desc_a2dp);
 #ifdef A2DP_TRACE_ENCODE_CP_ACCEL
-        TRACE_A2DP_ENCODER_I("%s: cp_accel_open OUT", __func__);
+        DEBUG_INFO(0,"%s: cp_accel_open OUT", __func__);
 #endif
     while(cp_accel_init_done() == false) {
         hal_sys_timer_delay_us(100);
@@ -363,10 +363,10 @@ int a2dp_encode_cp_frame_init(uint32_t out_frame_len, uint8_t max_frames)
     max_buffer_frames = max_frames;
     if (!mcu_enc_inited) {
 #ifdef A2DP_TRACE_ENCODE_CP_ACCEL
-        TRACE_A2DP_ENCODER_I("%s: Encoder init", __func__);
+        DEBUG_INFO(0,"%s: Encoder init", __func__);
 #endif
         if(cp_accel_init_done() == false){
-            TRACE_A2DP_ENCODER_I("%s: CP ACCEL not init yet", __func__);
+            DEBUG_INFO(0,"%s: CP ACCEL not init yet", __func__);
             return 6;
         }
 
@@ -605,7 +605,7 @@ SRAM_TEXT_LOC
 void a2dp_encode_cp_reset_frame(void)
 {
 #ifdef A2DP_TRACE_ENCODE_CP_ACCEL
-    TRACE_A2DP_ENCODER_I("%s: Reset frames", __func__);
+    DEBUG_INFO(0,"%s: Reset frames", __func__);
 #endif
 
     reset_frames = true;
@@ -676,7 +676,7 @@ int a2dp_encode_cp_consume_emtpy_out_frame(void)
     out_frames[out_widx].state = CP_ENC_STATE_DONE;
 
 #ifdef A2DP_TRACE_ENCODE_CP_ACCEL
-    TRACE_A2DP_ENCODER_I("A2DP-ENC-CP out frame W[%d]", out_widx);
+    DEBUG_INFO(0,"A2DP-ENC-CP out frame W[%d]", out_widx);
 #endif
 
     out_widx += 1;
@@ -751,7 +751,7 @@ int a2dp_encode_cp_consume_full_out_frame(void)
     }
 
 #ifdef A2DP_TRACE_ENCODE_CP_ACCEL
-    TRACE_A2DP_ENCODER_I("A2DP-ENC-CP out frame R[%d]", out_ridx);
+    DEBUG_INFO(0,"A2DP-ENC-CP out frame R[%d]", out_ridx);
 #endif
 
     out_frames[out_ridx].state = CP_ENC_STATE_IDLE;
@@ -777,7 +777,7 @@ CP_TEXT_SRAM_LOC
 static int a2dp_cp_encode_test_code(void)
 {
 #ifdef A2DP_TRACE_ENCODE_CP_ACCEL
-    TRACE_A2DP_ENCODER_I("a2dp_cp_custome_encode");
+    DEBUG_INFO(0,"a2dp_cp_custome_encode");
 #endif
     uint8_t *out_buff = NULL;
     uint32_t out_len = 0;
@@ -825,7 +825,7 @@ void a2dp_cp_encode_test()
     {
         ret=a2dp_encode_cp_frame_init(256, 10);//malloc buffer for in cache and out cache
         ret=a2dp_encode_cp_put_in_frame(test_buffer, 256);
-        TRACE(0,"DATA IN:");
+        DEBUG_INFO(0,"DATA IN:");
         DUMP8("%02x ",test_buffer,10);
         for(int i=0;i<256;i++)
         {
@@ -833,13 +833,13 @@ void a2dp_cp_encode_test()
         }
 
         ret=a2dp_encode_cp_get_full_out_frame((void **)&out_buffer, &out_len);
-        TRACE(1,"DATA OUT:%d",out_len);
+        DEBUG_INFO(1,"DATA OUT:%d",out_len);
         if((out_buffer!=NULL)&&(out_len!=0))
             DUMP8("%02x ",out_buffer,10);
         ret=a2dp_encode_cp_consume_full_out_frame();
 
         osDelay(2000);
     }
-    TRACE(1,"ret=%d",ret);
+    DEBUG_INFO(1,"ret=%d",ret);
 }
 #endif

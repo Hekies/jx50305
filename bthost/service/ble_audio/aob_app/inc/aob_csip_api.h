@@ -53,6 +53,7 @@ extern "C" {
 void aob_csip_if_update_rsi_data();
 bool aob_csip_if_get_rsi_data(uint8_t *p_rsi_get);
 void aob_csip_if_update_sirk(uint8_t *sirk, uint8_t sirk_len);
+void aob_csip_if_set_sirk_encrypted(bool encrypted);
 void aob_csip_if_user_parameters_init(uint8_t size);
 void aob_csip_if_use_temporary_sirk();
 void aob_csip_if_refresh_sirk(uint8_t *sirk);

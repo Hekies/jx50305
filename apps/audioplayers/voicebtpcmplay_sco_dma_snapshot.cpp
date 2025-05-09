@@ -41,7 +41,7 @@
 #include "arm_math_ex.h"
 
 #ifdef IBRT
-#include "app_tws_ibrt_conn_api.h"
+#include "bts_core_if.h"
 #endif
 
 #if defined(SPEECH_TX_24BIT)
@@ -59,7 +59,11 @@ typedef short   RX_PCM_T;
 extern TX_PCM_T *aec_echo_buf;
 
 // app_bt_stream.cpp::bt_sco_player(), used buffer size
+#ifdef HFP_SUPPORT_LC3_SWB
+#define APP_BT_STREAM_USE_BUF_SIZE      (1024*4)
+#else
 #define APP_BT_STREAM_USE_BUF_SIZE      (1024*2)
+#endif
 
 static int sco_sample_rate;
 static int tx_vqe_sample_rate;
@@ -83,15 +87,13 @@ static IirResampleState *uplink_resample_vpu2vqe_st = NULL;
 static bool speech_inited = false;
 static uint32_t g_bypass_tx_algo_sel_ch = 0xFF;
 
-#define VOICEBTPCM_TRACE(s,...)
-//TRACE(s, ##__VA_ARGS__)
 
 #ifdef AUDIO_RMS_MONITOR_ENABLE
 extern int32_t rms_dac_volume;
 extern uint32_t rms_debug_cnt;
 #endif
 
-static bt_sco_codec_t *g_bt_sco_codec_ptr = NULL;
+static const bt_sco_codec_t *g_bt_sco_codec_ptr = NULL;
 
 extern hfp_sco_codec_t bt_sco_codec_get_type(void);
 extern "C" uint8_t is_sco_mode(void);
@@ -111,7 +113,7 @@ static bool bt_sco_chain_get_bypass_flag(void)
 int bt_sco_chain_set_master_role(bool is_master)
 {
 #if defined(CALL_BYPASS_SLAVE_TX_PROCESS)
-    TRACE(2, "[%s] is_master: %d", __func__, is_master);
+    AUDIOPLAYERS_TRACE(2, "[%s] is_master: %d", __func__, is_master);
 
     if (is_sco_mode()) {
         if (is_master) {
@@ -131,16 +133,13 @@ int bt_sco_chain_set_master_role(bool is_master)
 
 extern "C" int32_t bt_sco_chain_bypass_tx_algo(uint32_t sel_ch)
 {
-    TRACE(2, "[%s] sel_ch: %d", __func__, sel_ch);
-#ifdef SDK_WITH_USER_PROGRAM
-    if (sel_ch < SPEECH_CODEC_CAPTURE_CHANNEL_NUM || sel_ch == 0xFF) {
-#else
+    AUDIOPLAYERS_TRACE(2, "[%s] sel_ch: %d", __func__, sel_ch);
+
     if (sel_ch < SPEECH_CODEC_CAPTURE_CHANNEL_NUM) {
-#endif
         g_bypass_tx_algo_sel_ch = sel_ch;
         return 0;
     } else {
-        TRACE(2, "[%s] WARNING: Failed to set sel_ch: %d ", __func__, SPEECH_CODEC_CAPTURE_CHANNEL_NUM);
+        AUDIOPLAYERS_TRACE(2, "[%s] WARNING: Failed to set sel_ch: %d ", __func__, SPEECH_CODEC_CAPTURE_CHANNEL_NUM);
         return -1;
     }
 }
@@ -170,10 +169,10 @@ extern "C" int32_t speech_bone_sensor_resample_process(void *pcm_buf, int pcm_le
  */
 int process_downlink_bt_voice_frames(uint8_t *in_buf, uint32_t in_len, uint8_t *out_buf, uint32_t out_len)
 {
-    // TRACE(3,"[%s] in_len = %d, out_len = %d", __FUNCTION__, in_len, out_len);
+    // AUDIOPLAYERS_TRACE(3,"[%s] in_len = %d, out_len = %d", __FUNCTION__, in_len, out_len);
 
     if (speech_inited == false) {
-        TRACE(1, "[%s] warnning: speech init not finished", __FUNCTION__);
+        AUDIOPLAYERS_TRACE(1, "[%s] warnning: speech init not finished", __FUNCTION__);
         memset(out_buf, 0, out_len);
         return 0;
     }
@@ -223,7 +222,7 @@ int process_downlink_bt_voice_frames(uint8_t *in_buf, uint32_t in_len, uint8_t *
         {
             int16_t* rms_buff = (int16_t*)pcm_buf;
             rms_debug_cnt = 0;
-            TRACE(7, "RMS CVSD:%d dbfs %d %d %d %d %d %d", rms_dac_volume, rms_buff[0], rms_buff[1], rms_buff[2], rms_buff[3], rms_buff[4], rms_buff[5]);
+            AUDIOPLAYERS_TRACE(7, "RMS CVSD:%d dbfs %d %d %d %d %d %d", rms_dac_volume, rms_buff[0], rms_buff[1], rms_buff[2], rms_buff[3], rms_buff[4], rms_buff[5]);
         }
     }
     else if (sco_codec_type == BT_HFP_SCO_CODEC_MSBC)
@@ -233,7 +232,7 @@ int process_downlink_bt_voice_frames(uint8_t *in_buf, uint32_t in_len, uint8_t *
         {
             int16_t* rms_buff = (int16_t*)pcm_buf;
             rms_debug_cnt = 0;
-            TRACE(7, "RMS MSBC:%d dbfs %d %d %d %d %d %d", rms_dac_volume, rms_buff[0], rms_buff[1], rms_buff[2], rms_buff[3], rms_buff[4], rms_buff[5]);
+            AUDIOPLAYERS_TRACE(7, "RMS MSBC:%d dbfs %d %d %d %d %d %d", rms_dac_volume, rms_buff[0], rms_buff[1], rms_buff[2], rms_buff[3], rms_buff[4], rms_buff[5]);
         }
     }
 #endif
@@ -313,22 +312,22 @@ static inline void split_uplink_data(TX_PCM_T *pcm_buf, TX_PCM_T *echo_buf, uint
  */
 int process_uplink_bt_voice_frames(uint8_t *in_buf, uint32_t in_len, uint8_t *ref_buf, uint32_t ref_len, uint8_t *out_buf, uint32_t out_len)
 {
-    //TRACE(3,"[%s] in_len = %d, out_len = %d", __FUNCTION__, in_len, out_len);
+    //AUDIOPLAYERS_TRACE(3,"[%s] in_len = %d, out_len = %d", __FUNCTION__, in_len, out_len);
 
     if (speech_inited == false) {
-        TRACE(1, "[%s] warnning: speech init not finished", __FUNCTION__);
+        AUDIOPLAYERS_TRACE(1, "[%s] warnning: speech init not finished", __FUNCTION__);
         memset(out_buf, MSBC_MUTE_PATTERN, out_len);
         return 0;
     }
 
 #if defined(CALL_BYPASS_SLAVE_TX_PROCESS)
 #ifdef IBRT
-    if (app_ibrt_conn_get_ui_role() != TWS_UI_UNKNOWN)
+    if (bts_core_get_ui_role() != TWS_UI_UNKNOWN)
     {
         if (bt_sco_chain_get_bypass_flag()) {
             if (g_tx_chain_bypass_log_cnt++ >= TX_CHAIN_BYPASS_LOG_THD) {
                 g_tx_chain_bypass_log_cnt = 0;
-                TRACE(0, "[MUTE] Bypass phone call tx chain for slave side ...");
+                AUDIOPLAYERS_TRACE(0, "[MUTE] Bypass phone call tx chain for slave side ...");
             }
             return 0;
         }
@@ -403,7 +402,7 @@ void *voicebtpcm_get_ext_buff(int size)
         size = size + (4 - size % 4);
     }
     app_audio_mempool_get_buff(&pBuff, size);
-    VOICEBTPCM_TRACE(2,"[%s] len:%d", __func__, size);
+    AUDIOPLAYERS_TRACE(2,"[%s] len:%d", __func__, size);
     return (void*)pBuff;
 }
 // sco sample rate: encoder/decoder sample rate
@@ -439,14 +438,14 @@ int voicebtpcm_pcm_audio_init(int _sco_sample_rate,
     tx_codec_frame_length = SPEECH_FRAME_MS_TO_LEN(tx_codec_sample_rate, SPEECH_SCO_FRAME_MS);
     rx_codec_frame_length = SPEECH_FRAME_MS_TO_LEN(rx_codec_sample_rate, SPEECH_SCO_FRAME_MS);
 
-    TRACE(3, "[%s] SCO  : sample rate = %d, frame len = %d", __func__, sco_sample_rate, sco_frame_length);
-    TRACE(3, "[%s] VQE  : tx_sample rate = %d, tx_frame len = %d, rx_sample_rate = %d, rx_frame_len = %d", __func__,
+    AUDIOPLAYERS_TRACE(3, "[%s] SCO  : sample rate = %d, frame len = %d", __func__, sco_sample_rate, sco_frame_length);
+    AUDIOPLAYERS_TRACE(3, "[%s] VQE  : tx_sample rate = %d, tx_frame len = %d, rx_sample_rate = %d, rx_frame_len = %d", __func__,
         tx_vqe_sample_rate, tx_vqe_frame_length, rx_vqe_sample_rate, rx_vqe_frame_length);
-    TRACE(3, "[%s] CODEC: tx_sample rate = %d, tx_frame len = %d, rx_sample_rate = %d, rx_frame_len = %d", __func__,
+    AUDIOPLAYERS_TRACE(3, "[%s] CODEC: tx_sample rate = %d, tx_frame len = %d, rx_sample_rate = %d, rx_frame_len = %d", __func__,
         tx_codec_sample_rate, tx_codec_frame_length, rx_codec_sample_rate, rx_codec_frame_length);
 
     if ((sco_sample_rate < tx_codec_sample_rate) || (sco_sample_rate < rx_codec_sample_rate) || (tx_codec_sample_rate > rx_codec_sample_rate)) {
-        TRACE(1, "[%s] SCO <-- Resample --> VQE", __func__);
+        AUDIOPLAYERS_TRACE(1, "[%s] SCO <-- Resample --> VQE", __func__);
         resample_buf = (int16_t *)voicebtpcm_get_ext_buff(sizeof(int16_t) * sco_frame_length);
     }
 
@@ -460,35 +459,35 @@ int voicebtpcm_pcm_audio_init(int _sco_sample_rate,
     // NOTE: Some modules must be created after speech init if they use speech heap
 
     if (tx_vqe_sample_rate != sco_sample_rate) {
-        TRACE(1, "[%s] TX VQE <-- Resample --> SCO", __func__);
+        AUDIOPLAYERS_TRACE(1, "[%s] TX VQE <-- Resample --> SCO", __func__);
         uplink_resample_vqe2sco_st = iir_resample_init(tx_vqe_frame_length, 16, iir_resample_choose_mode(tx_vqe_sample_rate, sco_sample_rate));
     } else {
         uplink_resample_vqe2sco_st = NULL;
     }
 
     if (sco_sample_rate != rx_vqe_sample_rate) {
-        TRACE(1, "[%s] RX VQE <-- Resample --> SCO", __func__);
+        AUDIOPLAYERS_TRACE(1, "[%s] RX VQE <-- Resample --> SCO", __func__);
         downlink_resample_sco2vqe_st = iir_resample_init(sco_frame_length, 16, iir_resample_choose_mode(sco_sample_rate, rx_vqe_sample_rate));
     } else {
         downlink_resample_sco2vqe_st = NULL;
     }
 
     if (tx_codec_sample_rate != tx_vqe_sample_rate) {
-        TRACE(1, "[%s] TX CODEC <-- Resample --> VQE", __func__);
+        AUDIOPLAYERS_TRACE(1, "[%s] TX CODEC <-- Resample --> VQE", __func__);
         uplink_resample_codec2vqe_st = multi_iir_resample_init(tx_codec_frame_length * _capture_channel_num, sizeof(TX_PCM_T) * 8,  _capture_channel_num, iir_resample_choose_mode(tx_codec_sample_rate, tx_vqe_sample_rate));
     } else {
         uplink_resample_codec2vqe_st = NULL;
     }
 
     if (rx_vqe_sample_rate != rx_codec_sample_rate) {
-        TRACE(1, "[%s] RX VQE <-- Resample --> CODEC", __func__);
+        AUDIOPLAYERS_TRACE(1, "[%s] RX VQE <-- Resample --> CODEC", __func__);
         downlink_resample_vqe2codec_st = iir_resample_init(rx_vqe_frame_length, sizeof(RX_PCM_T) * 8, iir_resample_choose_mode(rx_vqe_sample_rate, rx_codec_sample_rate));
     } else {
         downlink_resample_vqe2codec_st = NULL;
     }
 
     if (16000 != tx_vqe_sample_rate) {
-        TRACE(1, "[%s] TX VPU <-- Resample --> VQE", __func__);
+        AUDIOPLAYERS_TRACE(1, "[%s] TX VPU <-- Resample --> VQE", __func__);
         uplink_resample_vpu2vqe_st = iir_resample_init(240, sizeof(TX_PCM_T), iir_resample_choose_mode(16000, tx_vqe_sample_rate));
     } else {
         uplink_resample_vpu2vqe_st = NULL;
@@ -497,7 +496,7 @@ int voicebtpcm_pcm_audio_init(int _sco_sample_rate,
 #if !defined(SPEECH_TX_AEC_CODEC_REF)
 #if defined(SPEECH_TX_AEC) || defined(SPEECH_TX_AEC2) || defined(SPEECH_TX_AEC3) || defined(SPEECH_TX_AEC2FLOAT) || defined(SPEECH_TX_3MIC_NS) || defined(SPEECH_TX_2MIC_NS4) || defined(SPEECH_TX_2MIC_NS7) || defined(SPEECH_TX_2MIC_NS8) || defined(SPEECH_TX_THIRDPARTY)
     if (tx_codec_sample_rate != rx_codec_sample_rate) {
-        TRACE(1, "[%s] RX ECHO <-- Resample --> TX ECHO", __func__);
+        AUDIOPLAYERS_TRACE(1, "[%s] RX ECHO <-- Resample --> TX ECHO", __func__);
         resample_echo_st = iir_resample_init(rx_codec_frame_length, sizeof(RX_PCM_T) * 8, iir_resample_choose_mode(rx_codec_sample_rate, tx_vqe_sample_rate));
     } else
 #endif
@@ -512,6 +511,10 @@ int voicebtpcm_pcm_audio_init(int _sco_sample_rate,
             g_bt_sco_codec_ptr = &bt_sco_codec_cvsd;
         } else if (sco_codec_type == BT_HFP_SCO_CODEC_MSBC) {
             g_bt_sco_codec_ptr = &bt_sco_codec_msbc;
+#if defined(HFP_SUPPORT_LC3_SWB)
+        } else if (sco_codec_type == BT_HFP_SCO_CODEC_LC3_SWB) {
+            g_bt_sco_codec_ptr = &bt_sco_codec_lc3_swb;
+#endif
 #if defined(SCO_ADD_CUSTOMER_CODEC)
         } else if (sco_codec_type == BT_HFP_SCO_CODEC_XXXX) {
             g_bt_sco_codec_ptr = &bt_sco_codec_xxxx;
@@ -532,8 +535,8 @@ int voicebtpcm_pcm_audio_init(int _sco_sample_rate,
 
 int voicebtpcm_pcm_audio_deinit(void)
 {
-    TRACE(1,"[%s] Close...", __func__);
-    // TRACE(2,"[%s] app audio buffer free = %d", __func__, app_audio_mempool_free_buff_size());
+    AUDIOPLAYERS_TRACE(1,"[%s] Close...", __func__);
+    // AUDIOPLAYERS_TRACE(2,"[%s] app audio buffer free = %d", __func__, app_audio_mempool_free_buff_size());
 
     g_bt_sco_codec_ptr->deinit();
     g_bt_sco_codec_ptr = NULL;
@@ -568,7 +571,7 @@ int voicebtpcm_pcm_audio_deinit(void)
 
     speech_inited = false;
 
-    // TRACE(1,"Free buf = %d", app_audio_mempool_free_buff_size());
+    // AUDIOPLAYERS_TRACE(1,"Free buf = %d", app_audio_mempool_free_buff_size());
 
     return 0;
 }

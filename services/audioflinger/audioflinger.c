@@ -58,7 +58,7 @@
 #undef FPGA
 #endif
 
-#define AF_TRACE_DEBUG()   // TRACE(2,"%s:%d\n", __func__, __LINE__)
+#define AF_TRACE_DEBUG()   // AUDIOFLINGER_TRACE(2,"%s:%d\n", __func__, __LINE__)
 
 //#define AF_STREAM_ID_0_PLAYBACK_FADEOUT
 
@@ -455,7 +455,7 @@ void af_unlock_thread(void)
 #if defined(RTOS) && defined(AF_STREAM_ID_0_PLAYBACK_FADEOUT)
 int af_stream_fadeout_start(uint32_t sample)
 {
-    TRACE(2,"%s, fadeout sample: %d", __func__, sample);
+    AUDIOFLINGER_TRACE(2,"%s, fadeout sample: %d", __func__, sample);
     af_lock_thread();
     af_stream_fade_out.stop_process_cnt = 0;
     af_stream_fade_out.need_fadeout_samples = sample;
@@ -468,7 +468,7 @@ int af_stream_fadeout_start(uint32_t sample)
 
 int af_stream_fadeout_stop(void)
 {
-    TRACE(2,"%s, stop_process_cnt: %d", __func__, af_stream_fade_out.stop_process_cnt);
+    AUDIOFLINGER_TRACE(2,"%s, stop_process_cnt: %d", __func__, af_stream_fade_out.stop_process_cnt);
     af_lock_thread();
     af_stream_fade_out.stop_process_cnt = 0;
     af_stream_fade_out.stop_on_process = false;
@@ -483,7 +483,7 @@ static uint32_t af_stream_fadeout(uint8_t *buf, uint32_t len, enum AUD_CHANNEL_N
     uint32_t end;
 
     if (af_stream_fade_out.need_fadeout_samples_processed == 0) {
-        TRACE(4 ,"%s end, fade ch:%d bit:%d weight:%d(/10000)",
+        AUDIOFLINGER_TRACE(4 ,"%s end, fade ch:%d bit:%d weight:%d(/10000)",
             __func__, num, bits, (int32_t)(af_stream_fade_out.weight * 10000));
         memset(buf, 0, len);
         af_stream_fade_out.stop_process_cnt += 1;
@@ -498,7 +498,7 @@ static uint32_t af_stream_fadeout(uint8_t *buf, uint32_t len, enum AUD_CHANNEL_N
 
     end = MIN(af_stream_fade_out.need_fadeout_samples_processed, sample_len);
 
-    TRACE(2 ,"fade ch:%d bit:%d samples:%d/%d weight:%d(/10000)",
+    AUDIOFLINGER_TRACE(2 ,"fade ch:%d bit:%d samples:%d/%d weight:%d(/10000)",
             num, bits, end, sample_len, (int32_t)(af_stream_fade_out.weight * 10000));
 
     if (bits == AUD_BITS_16) {
@@ -595,14 +595,14 @@ void af_stream_fadeout_wait_finish()
 void af_stream_fadeout_process(struct af_stream_cfg_t *af_cfg, uint8_t *buf, uint32_t len)
 {
     if (af_stream_fade_out.stop_on_process){
-        TRACE(5,"fadeout num:%d size:%d len:%d cnt:%d",
+        AUDIOFLINGER_TRACE(5,"fadeout num:%d size:%d len:%d cnt:%d",
 				af_cfg->cfg.channel_num, af_cfg->cfg.data_size, len,  af_stream_fade_out.stop_process_cnt);
         uint32_t ret = af_stream_fadeout(buf, len, af_cfg->cfg.channel_num, af_cfg->cfg.bits);
-        TRACE(3,"process ret:%d %d %d",
+        AUDIOFLINGER_TRACE(3,"process ret:%d %d %d",
 				*(int16_t *)(buf+len-2-2-2), *(int16_t *)(buf+len-2-2), *(int16_t *)(buf+len-2));
         // Wait an extra handler to stop fadeout
         if (ret == 0 && af_stream_fade_out.stop_process_cnt == 2) {
-            TRACE(0,"fadeout_process end");
+            AUDIOFLINGER_TRACE(0,"fadeout_process end");
             osSignalSet(af_stream_fade_out.stop_request_tid, (1 << AF_FADE_OUT_SIGNAL_ID));
         }
     }
@@ -623,7 +623,7 @@ uint32_t af_stream_playback_fadeout(enum AUD_STREAM_ID_T id, uint32_t ms)
     }
 
     fadt_out_samples = (uint32_t)(ms * stream_cfg->sample_rate / 1000);
-    TRACE(3,"[%s] ms:%d sample:%d bit:%d ch:%d", __func__, ms, (uint32_t)fadt_out_samples,
+    AUDIOFLINGER_TRACE(3,"[%s] ms:%d sample:%d bit:%d ch:%d", __func__, ms, (uint32_t)fadt_out_samples,
                                             stream_cfg->bits, stream_cfg->channel_num);
 
     af_stream_fadeout_start(fadt_out_samples);
@@ -719,7 +719,7 @@ static void af_dump_cfg()
 {
     struct af_stream_cfg_t *role = NULL;
 
-    TRACE(0,"dump cfg.........start");
+    AUDIOFLINGER_TRACE(0,"dump cfg.........start");
     //initial parameter
     for(uint8_t id=0; id< AUD_STREAM_ID_NUM; id++)
     {
@@ -727,13 +727,13 @@ static void af_dump_cfg()
         {
             role = af_get_stream_role((enum AUD_STREAM_ID_T)id, (enum AUD_STREAM_T)stream);
 
-            TRACE(2,"id = %d, stream = %d:", id, stream);
-            TRACE(1,"ctl.use_device = %d", role->ctl.use_device);
-            TRACE(1,"cfg.device = %d", role->cfg.device);
-            TRACE(1,"dma_cfg.ch = %d", role->dma_cfg.ch);
+            AUDIOFLINGER_TRACE(2,"id = %d, stream = %d:", id, stream);
+            AUDIOFLINGER_TRACE(1,"ctl.use_device = %d", role->ctl.use_device);
+            AUDIOFLINGER_TRACE(1,"cfg.device = %d", role->cfg.device);
+            AUDIOFLINGER_TRACE(1,"dma_cfg.ch = %d", role->dma_cfg.ch);
         }
     }
-    TRACE(0,"dump cfg.........end");
+    AUDIOFLINGER_TRACE(0,"dump cfg.........end");
 }
 #endif
 
@@ -741,19 +741,19 @@ static void af_dump_cfg()
 static void af_codec_dac1_output_gain_changed(float coef)
 {
     dac1_saved_output_coef = coef;
-    TRACE(1, "output_gain_change da1:%08d, final:%08d", (int32_t)(coef * 10000000), (int32_t)(dac1_saved_output_coef * 10000000));
+    AUDIOFLINGER_TRACE(1, "output_gain_change da1:%08d, final:%08d", (int32_t)(coef * 10000000), (int32_t)(dac1_saved_output_coef * 10000000));
 }
 
 void af_codec_dac1_set_algo_gain(float coef)
 {
-    TRACE(1, "algo_gain da1:%08d", (int32_t)(coef * 10000000));
+    AUDIOFLINGER_TRACE(1, "algo_gain da1:%08d", (int32_t)(coef * 10000000));
     dac1_algo_gain = coef;
     fade_update_gain(&dac1_fade, dac1_algo_gain);
 }
 
 void af_codec_dac1_set_custom_eq_peak(float peak)
 {
-    TRACE(1, "eq_master_gain:%08d", (int32_t)(peak * 10000000));
+    AUDIOFLINGER_TRACE(1, "eq_master_gain:%08d", (int32_t)(peak * 10000000));
     custom_eq_peak = peak;
 }
 #endif /* AUDIO_OUTPUT_SW_GAIN */
@@ -761,7 +761,7 @@ void af_codec_dac1_set_custom_eq_peak(float peak)
 #ifdef AUDIO_OUTPUT_DAC2_SW_GAIN
 static void af_codec_dac2_output_gain_changed(float coef)
 {
-    TRACE(1, "output_gain_change da2:%08d", (int32_t)(coef * 10000000));
+    AUDIOFLINGER_TRACE(1, "output_gain_change da2:%08d", (int32_t)(coef * 10000000));
     dac2_saved_output_coef = coef;
 }
 #endif /* AUDIO_OUTPUT_DAC2_SW_GAIN */
@@ -769,7 +769,7 @@ static void af_codec_dac2_output_gain_changed(float coef)
 #ifdef AUDIO_OUTPUT_DAC3_SW_GAIN
 static void af_codec_dac3_output_gain_changed(float coef)
 {
-	TRACE(1, "output_gain_change da3:%08d", (int32_t)(coef * 10000000));
+	AUDIOFLINGER_TRACE(1, "output_gain_change da3:%08d", (int32_t)(coef * 10000000));
     dac3_saved_output_coef = coef;
 }
 #endif /* AUDIO_OUTPUT_DAC3_SW_GAIN */
@@ -799,7 +799,7 @@ static void af_codec_sw_gain_process(uint8_t *buf, uint32_t size, enum AUD_BITS_
 
     float output_gain=1.0f;
 
-    //TRACE(1,"af_codec_sw_gain_process:%d",(int32_t)(saved_output_coef*1000));
+    //AUDIOFLINGER_TRACE(1,"af_codec_sw_gain_process:%d",(int32_t)(saved_output_coef*1000));
 
     float coefs_b0,coefs_b1,coefs_b2;
     float coefs_a1,coefs_a2;
@@ -819,7 +819,7 @@ static void af_codec_sw_gain_process(uint8_t *buf, uint32_t size, enum AUD_BITS_
     history_y0=iir->history_y[0];
     history_y1=iir->history_y[1];
 
-   //TRACE(1,"chans:%d,bits:%d,size:%d",chans,bits,size);
+   //AUDIOFLINGER_TRACE(1,"chans:%d,bits:%d,size:%d",chans,bits,size);
 
    // uint32_t lock;
 
@@ -1371,7 +1371,7 @@ static void af_codec_playback_post_handler(uint8_t *buf, uint32_t len, const str
         {
             vcm_sta = 1;
             analog_vcm_status_check();
-            //TRACE(0, "analog_vcm_status_check\n");
+            //AUDIOFLINGER_TRACE(0, "analog_vcm_status_check\n");
             //hal_sys_timer_delay(MS_TO_TICKS(3));
         }
 #endif
@@ -1486,7 +1486,7 @@ static void _config_handler_interval_check(struct af_stream_cfg_t *role)
 
     af_get_role_id_stream(role, &id, &stream);
 
-    TRACE(0, "[%s] id=%d stream=%d rate=%u samp_size=%d chans=%d size=%u us=%d",
+    AUDIOFLINGER_TRACE(0, "[%s] id=%d stream=%d rate=%u samp_size=%d chans=%d size=%u us=%d",
         __func__, id, stream, rate, samp_size, role->cfg.channel_num, role->cfg.data_size, us);
 #endif
 }
@@ -1500,7 +1500,7 @@ static uint32_t _get_fast_time_stamp(void)
 #endif
 }
 
-static uint32_t _fast_time_to_us(uint32_t ticks)
+POSSIBLY_UNUSED static uint32_t _fast_time_to_us(uint32_t ticks)
 {
 #ifdef TIMER1_BASE
     return FAST_TICKS_TO_US(ticks);
@@ -1555,7 +1555,7 @@ static inline void af_thread_stream_handler(enum AUD_STREAM_ID_T id, enum AUD_ST
 
         af_sig_lost_cnt[id][stream] = pp_cnt - 1;
         if (af_sig_lost_cnt[id][stream]) {
-            TRACE(3,"af_thread:WARNING: id=%d stream=%d lost %u signals", id, stream, af_sig_lost_cnt[id][stream]);
+            AUDIOFLINGER_TRACE(3,"af_thread:WARNING: id=%d stream=%d lost %u signals", id, stream, af_sig_lost_cnt[id][stream]);
         }
 
         pp_index = role->ctl.pp_index;
@@ -1564,7 +1564,7 @@ static inline void af_thread_stream_handler(enum AUD_STREAM_ID_T id, enum AUD_ST
         dma_addr = af_stream_get_cur_dma_addr(id, stream);
         hw_pos = dma_addr - (uint32_t)role->dma_buf_ptr;
         if (hw_pos > role->dma_buf_size) {
-            TRACE(3,"af_thread: Failed to get valid dma addr for id=%d stream=%d: 0x%08x", id, stream, dma_addr);
+            AUDIOFLINGER_TRACE(3,"af_thread: Failed to get valid dma addr for id=%d stream=%d: 0x%08x", id, stream, dma_addr);
         }
 #ifndef CHIP_BEST1000
         if (role->cfg.chan_sep_buf && role->cfg.channel_num > AUD_CHANNEL_NUM_1) {
@@ -1615,7 +1615,7 @@ static inline void af_thread_stream_handler(enum AUD_STREAM_ID_T id, enum AUD_ST
                 role->ctl.first_hdlr_proc = false;
             } else {
                 if (intvl_err) {
-                    TRACE(3,"af_thread:WARNING: id=%d stream=%d hdlr intvl ERROR: %u us (expecting %u)",
+                    AUDIOFLINGER_TRACE(3,"af_thread:WARNING: id=%d stream=%d hdlr intvl ERROR: %u us (expecting %u)",
                         id, stream, _fast_time_to_us(cur_fast_time - role->ctl.prev_hdlr_time), _fast_time_to_us(role->ctl.hdlr_intvl_ticks));
                 }
             }
@@ -1665,23 +1665,23 @@ static inline void af_thread_stream_handler(enum AUD_STREAM_ID_T id, enum AUD_ST
                 if (role->cfg.bits <= AUD_BITS_16) {
                     int16_t* rms_buff = (int16_t*)buf;
                     rms_debug_cnt = 0;
-                    TRACE(1, "RMS AF:%d coef %d %d %d %d %d %d",(int32_t)(dac1_saved_output_coef * 10000000), rms_buff[0], rms_buff[1], rms_buff[2], rms_buff[3], rms_buff[4], rms_buff[5]);
+                    AUDIOFLINGER_TRACE(1, "RMS AF:%d coef %d %d %d %d %d %d",(int32_t)(dac1_saved_output_coef * 10000000), rms_buff[0], rms_buff[1], rms_buff[2], rms_buff[3], rms_buff[4], rms_buff[5]);
                 }
                 else {
                     int32_t* rms_buff = (int32_t*)buf;
                     rms_debug_cnt = 0;
-                    TRACE(1, "RMS AF:%d coef %d %d %d %d %d %d",(int32_t)(dac1_saved_output_coef * 10000000), rms_buff[0], rms_buff[1], rms_buff[2], rms_buff[3], rms_buff[4], rms_buff[5]);
+                    AUDIOFLINGER_TRACE(1, "RMS AF:%d coef %d %d %d %d %d %d",(int32_t)(dac1_saved_output_coef * 10000000), rms_buff[0], rms_buff[1], rms_buff[2], rms_buff[3], rms_buff[4], rms_buff[5]);
                 }
             #else
                 if (role->cfg.bits <= AUD_BITS_16) {
                     int16_t* rms_buff = (int16_t*)buf;
                     rms_debug_cnt = 0;
-                    TRACE(1, "RMS AF: %d %d %d %d %d %d", rms_buff[0], rms_buff[1], rms_buff[2], rms_buff[3], rms_buff[4], rms_buff[5]);
+                    AUDIOFLINGER_TRACE(1, "RMS AF: %d %d %d %d %d %d", rms_buff[0], rms_buff[1], rms_buff[2], rms_buff[3], rms_buff[4], rms_buff[5]);
                 }
                 else {
                     int32_t* rms_buff = (int32_t*)buf;
                     rms_debug_cnt = 0;
-                    TRACE(1, "RMS AF: %d %d %d %d %d %d", rms_buff[0], rms_buff[1], rms_buff[2], rms_buff[3], rms_buff[4], rms_buff[5]);
+                    AUDIOFLINGER_TRACE(1, "RMS AF: %d %d %d %d %d %d", rms_buff[0], rms_buff[1], rms_buff[2], rms_buff[3], rms_buff[4], rms_buff[5]);
                 }
             #endif
             }
@@ -1689,7 +1689,7 @@ static inline void af_thread_stream_handler(enum AUD_STREAM_ID_T id, enum AUD_ST
 #endif
 
         if (role->ctl.pp_cnt) {
-            TRACE(3,"af_thread:WARNING: id=%d stream=%d hdlr ran too long (pp_cnt=%u)", id, stream, role->ctl.pp_cnt);
+            AUDIOFLINGER_TRACE(3,"af_thread:WARNING: id=%d stream=%d hdlr ran too long (pp_cnt=%u)", id, stream, role->ctl.pp_cnt);
         }
     }
 
@@ -1711,7 +1711,7 @@ static void af_thread(void const *argument)
         hal_trace_fault_dump_cp_print();
         evt = osSignalWait(0x0, osWaitForever);
         signals = evt.value.signals;
-//        TRACE(3,"[%s] status = %x, signals = %d", __func__, evt.status, evt.value.signals);
+//        AUDIOFLINGER_TRACE(3,"[%s] status = %x, signals = %d", __func__, evt.status, evt.value.signals);
 
         if(evt.status == osEventSignal)
         {
@@ -1731,7 +1731,7 @@ static void af_thread(void const *argument)
         }
         else
         {
-            TRACE(2,"[%s] ERROR: evt.status = %d", __func__, evt.status);
+            AUDIOFLINGER_TRACE(2,"[%s] ERROR: evt.status = %d", __func__, evt.status);
             continue;
         }
     }
@@ -1816,8 +1816,8 @@ static void af_dma_irq_handler(uint8_t ch, uint32_t remain_dst_tsize, uint32_t e
             if (role->dma_cfg.ch == ch)
             {
                 role->ctl.pp_cnt++;
-                //TRACE(4,"[%s] id = %d, stream = %d, ch = %d", __func__, id, stream, ch);
-                //TRACE(2,"[%s] PLAYBACK pp_cnt = %d", __func__, role->ctl.pp_cnt);
+                //AUDIOFLINGER_TRACE(4,"[%s] id = %d, stream = %d, ch = %d", __func__, id, stream, ch);
+                //AUDIOFLINGER_TRACE(2,"[%s] PLAYBACK pp_cnt = %d", __func__, role->ctl.pp_cnt);
                 if (irq_notif) {
                     irq_notif(id, stream);
                 }
@@ -2029,7 +2029,7 @@ static void af_stream_update_dma_buffer(enum AUD_STREAM_ID_T id, enum AUD_STREAM
     } else if (desc_cnt & (desc_cnt - 1)) {
         desc_cnt = 1 << (31 - __CLZ(desc_cnt) + 1);
     }
-    TRACE(4,"%s: desc_cnt=%u data_size=%u samp_size=%u", __func__, desc_cnt, cfg->data_size, samp_size);
+    AUDIOFLINGER_TRACE(4,"%s: desc_cnt=%u data_size=%u samp_size=%u", __func__, desc_cnt, cfg->data_size, samp_size);
     ASSERT(MIN_AUDIO_BUFFER_COUNT <= desc_cnt && desc_cnt <= MAX_AUDIO_BUFFER_COUNT, "%s: Bad desc_cnt=%u", __func__, desc_cnt);
     role->dma_desc_cnt = desc_cnt;
 #endif
@@ -2140,7 +2140,7 @@ uint32_t af_stream_open(enum AUD_STREAM_ID_T id, enum AUD_STREAM_T stream, const
     struct HAL_DMA_CH_CFG_T *dma_cfg = NULL;
 
     role = af_get_stream_role(id, stream);
-    TRACE(3,"[%s] id = %d, stream = %d", __func__, id, stream);
+    AUDIOFLINGER_TRACE(3,"[%s] id = %d, stream = %d", __func__, id, stream);
 
     ASSERT(cfg->data_ptr != NULL, "[%s] ERROR: data_ptr == NULL!!!", __func__);
     ASSERT(((uint32_t)cfg->data_ptr) % 4 == 0, "[%s] ERROR: data_ptr(%p) is not align!!!", __func__, cfg->data_ptr);
@@ -2164,7 +2164,7 @@ uint32_t af_stream_open(enum AUD_STREAM_ID_T id, enum AUD_STREAM_T stream, const
     //check af is open
     if(role->ctl.status != AF_STATUS_OPEN_CLOSE)
     {
-        TRACE(2,"[%s] ERROR: status = %d",__func__, role->ctl.status);
+        AUDIOFLINGER_TRACE(2,"[%s] ERROR: status = %d",__func__, role->ctl.status);
         goto _exit;
     }
 
@@ -2667,7 +2667,7 @@ uint32_t af_stream_setup(enum AUD_STREAM_ID_T id, enum AUD_STREAM_T stream, cons
     enum AUD_STREAM_USE_DEVICE_T device;
 
     role = af_get_stream_role(id, stream);
-    TRACE(3,"[%s] id = %d, stream = %d", __func__, id, stream);
+    AUDIOFLINGER_TRACE(3,"[%s] id = %d, stream = %d", __func__, id, stream);
 
     ret = AF_RES_FAILD;
 
@@ -2676,7 +2676,7 @@ uint32_t af_stream_setup(enum AUD_STREAM_ID_T id, enum AUD_STREAM_T stream, cons
     //check stream is open
     if(!(role->ctl.status & AF_STATUS_STREAM_OPEN_CLOSE))
     {
-        TRACE(2,"[%s] ERROR: status = %d", __func__, role->ctl.status);
+        AUDIOFLINGER_TRACE(2,"[%s] ERROR: status = %d", __func__, role->ctl.status);
         goto _exit;
     }
 
@@ -2687,16 +2687,16 @@ uint32_t af_stream_setup(enum AUD_STREAM_ID_T id, enum AUD_STREAM_T stream, cons
         bool update_intvl_chk = false;
 
         if (role->cfg.bits != cfg->bits) {
-            TRACE(4,"[%s] Change bits from %d to %d for stream %d", __func__, role->cfg.bits, cfg->bits, stream);
+            AUDIOFLINGER_TRACE(4,"[%s] Change bits from %d to %d for stream %d", __func__, role->cfg.bits, cfg->bits, stream);
             update_dma = true;
         }
         if (role->cfg.data_ptr != cfg->data_ptr) {
-            TRACE(4,"[%s] Change data_ptr from %p to %p for stream %d",
+            AUDIOFLINGER_TRACE(4,"[%s] Change data_ptr from %p to %p for stream %d",
                             __func__, role->cfg.data_ptr, cfg->data_ptr, stream);
             update_dma = true;
         }
         if (role->cfg.data_size != cfg->data_size) {
-            TRACE(4,"[%s] Change data_size from %d to %d for stream %d",
+            AUDIOFLINGER_TRACE(4,"[%s] Change data_size from %d to %d for stream %d",
                             __func__, role->cfg.data_size, cfg->data_size, stream);
             update_dma = true;
         }
@@ -2709,7 +2709,7 @@ uint32_t af_stream_setup(enum AUD_STREAM_ID_T id, enum AUD_STREAM_T stream, cons
         }
 
         if (role->cfg.sample_rate != cfg->sample_rate) {
-            TRACE(4,"[%s] Change sample rate from %d to %d for stream %d",
+            AUDIOFLINGER_TRACE(4,"[%s] Change sample rate from %d to %d for stream %d",
                     __func__, role->cfg.sample_rate, cfg->sample_rate, stream);
 
             // To avoid L/R sample misalignment, streams must be stopped before changing sample rate
@@ -2827,7 +2827,7 @@ uint32_t af_stream_setup(enum AUD_STREAM_ID_T id, enum AUD_STREAM_T stream, cons
         tdm_cfg.chan_sep_buf = cfg->chan_sep_buf;
         tdm_cfg.sync_start = cfg->sync_start;
         tdm_cfg.ext_mclk_freq = cfg->ext_mclk_freq;
-        TRACE(5,"%s: cycle=%d fs_cycles=%d slot_cycles=%d wait=%d",
+        AUDIOFLINGER_TRACE(5,"%s: cycle=%d fs_cycles=%d slot_cycles=%d wait=%d",
             __func__, tdm_cfg.cycles, tdm_cfg.fs_cycles, tdm_cfg.slot_cycles,tdm_cfg.sync_start);
         hal_tdm_setup_stream(i2s_id, stream, cfg->sample_rate, &tdm_cfg);
     }
@@ -2848,7 +2848,7 @@ uint32_t af_stream_setup(enum AUD_STREAM_ID_T id, enum AUD_STREAM_T stream, cons
         codec_cfg.io_path = cfg->io_path;
 
         AF_TRACE_DEBUG();
-        TRACE(2, "[%s] current vol:%d", __func__, cfg->vol);
+        AUDIOFLINGER_TRACE(2, "[%s] current vol:%d", __func__, cfg->vol);
         codec_int_stream_setup(stream, &codec_cfg);
     }
 #endif
@@ -2867,7 +2867,7 @@ uint32_t af_stream_setup(enum AUD_STREAM_ID_T id, enum AUD_STREAM_T stream, cons
         codec_cfg.io_path = cfg->io_path;
 
         AF_TRACE_DEBUG();
-        TRACE(2, "[%s] current vol:%d", __func__, cfg->vol);
+        AUDIOFLINGER_TRACE(2, "[%s] current vol:%d", __func__, cfg->vol);
         codec2_int_stream_setup(stream, &codec_cfg);
     }
 #endif
@@ -2886,7 +2886,7 @@ uint32_t af_stream_setup(enum AUD_STREAM_ID_T id, enum AUD_STREAM_T stream, cons
         codec_cfg.io_path = cfg->io_path;
 
         AF_TRACE_DEBUG();
-        TRACE(2, "[%s] current vol:%d", __func__, cfg->vol);
+        AUDIOFLINGER_TRACE(2, "[%s] current vol:%d", __func__, cfg->vol);
         codec3_int_stream_setup(stream, &codec_cfg);
     }
 #endif
@@ -2972,7 +2972,7 @@ uint32_t af_stream_mute(enum AUD_STREAM_ID_T id, enum AUD_STREAM_T stream, bool 
     af_lock_thread();
 
     if ((role->ctl.status & AF_STATUS_STREAM_OPEN_CLOSE) == 0) {
-        TRACE(2,"[%s] ERROR: status = %d", __func__, role->ctl.status);
+        AUDIOFLINGER_TRACE(2,"[%s] ERROR: status = %d", __func__, role->ctl.status);
         goto _exit;
     }
 
@@ -3015,7 +3015,7 @@ uint32_t af_stream_set_chan_vol(enum AUD_STREAM_ID_T id, enum AUD_STREAM_T strea
     af_lock_thread();
 
     if ((role->ctl.status & AF_STATUS_STREAM_OPEN_CLOSE) == 0) {
-        TRACE(2,"[%s] ERROR: status = %d", __func__, role->ctl.status);
+        AUDIOFLINGER_TRACE(2,"[%s] ERROR: status = %d", __func__, role->ctl.status);
         goto _exit;
     }
 
@@ -3058,7 +3058,7 @@ uint32_t af_stream_restore_chan_vol(enum AUD_STREAM_ID_T id, enum AUD_STREAM_T s
     af_lock_thread();
 
     if ((role->ctl.status & AF_STATUS_STREAM_OPEN_CLOSE) == 0) {
-        TRACE(2,"[%s] ERROR: status = %d", __func__, role->ctl.status);
+        AUDIOFLINGER_TRACE(2,"[%s] ERROR: status = %d", __func__, role->ctl.status);
         goto _exit;
     }
 
@@ -3167,14 +3167,14 @@ uint32_t af_stream_start(enum AUD_STREAM_ID_T id, enum AUD_STREAM_T stream)
     enum HAL_DMA_RET_T dma_ret;
 
     role = af_get_stream_role(id, stream);
-    TRACE(3,"[%s] id = %d, stream = %d", __func__, id, stream);
+    AUDIOFLINGER_TRACE(3,"[%s] id = %d, stream = %d", __func__, id, stream);
 
     af_lock_thread();
 
     //check stream is open and not start.
     if(role->ctl.status != (AF_STATUS_OPEN_CLOSE | AF_STATUS_STREAM_OPEN_CLOSE))
     {
-        TRACE(2,"[%s] ERROR: status = %d",__func__, role->ctl.status);
+        AUDIOFLINGER_TRACE(2,"[%s] ERROR: status = %d",__func__, role->ctl.status);
         ret = AF_RES_FAILD;
         goto _exit;
     }
@@ -3401,7 +3401,7 @@ uint32_t af_stream_stop(enum AUD_STREAM_ID_T id, enum AUD_STREAM_T stream)
     enum AUD_STREAM_USE_DEVICE_T device;
 
     role = af_get_stream_role(id, stream);
-    TRACE(3,"[%s] id = %d, stream = %d", __func__, id, stream);
+    AUDIOFLINGER_TRACE(3,"[%s] id = %d, stream = %d", __func__, id, stream);
 
     af_lock_thread();
 
@@ -3417,7 +3417,7 @@ uint32_t af_stream_stop(enum AUD_STREAM_ID_T id, enum AUD_STREAM_T stream)
     //check stream is start and not stop
     if (role->ctl.status != (AF_STATUS_OPEN_CLOSE | AF_STATUS_STREAM_OPEN_CLOSE | AF_STATUS_STREAM_START_STOP))
     {
-        TRACE(2,"[%s] ERROR: status = %d",__func__, role->ctl.status);
+        AUDIOFLINGER_TRACE(2,"[%s] ERROR: status = %d",__func__, role->ctl.status);
         ret = AF_RES_FAILD;
         goto _exit;
     }
@@ -3434,6 +3434,10 @@ uint32_t af_stream_stop(enum AUD_STREAM_ID_T id, enum AUD_STREAM_T stream)
 
     if (device == AUD_STREAM_USE_INT_CODEC && stream == AUD_STREAM_PLAYBACK) {
 #ifdef AUDIO_OUTPUT_PA_OFF_FADE_OUT
+#ifdef RTOS
+        fade_thread_id = osThreadGetId();
+        osSignalClear(fade_thread_id, (1 << AF_FADE_OUT_SIGNAL_ID));
+#endif
         dac_pa_state = AF_DAC_PA_OFF_TRIGGER;
         af_unlock_thread();
         while (dac_pa_state != AF_DAC_PA_NULL) {
@@ -3602,14 +3606,14 @@ uint32_t af_stream_close(enum AUD_STREAM_ID_T id, enum AUD_STREAM_T stream)
     enum AUD_STREAM_USE_DEVICE_T device;
 
     role = af_get_stream_role(id, stream);
-    TRACE(3,"[%s] id = %d, stream = %d", __func__, id, stream);
+    AUDIOFLINGER_TRACE(3,"[%s] id = %d, stream = %d", __func__, id, stream);
 
     af_lock_thread();
 
     //check stream is stop and not close.
     if(role->ctl.status != (AF_STATUS_OPEN_CLOSE | AF_STATUS_STREAM_OPEN_CLOSE))
     {
-        TRACE(2,"[%s] ERROR: status = %d",__func__, role->ctl.status);
+        AUDIOFLINGER_TRACE(2,"[%s] ERROR: status = %d",__func__, role->ctl.status);
         ret = AF_RES_FAILD;
         goto _exit;
     }
@@ -4728,7 +4732,7 @@ static uint32_t codec_dac_calc_dc_handler(uint8_t *buf, uint32_t len)
     uint32_t samp_cnt;
 //    uint32_t time = TICKS_TO_MS(hal_sys_timer_get());
 
-//    TRACE(1, "[%d] CODEC_CAP: %s, buf=%x, len=%d", time, __func__, (int)buf, len);
+//    AUDIOFLINGER_TRACE(1, "[%d] CODEC_CAP: %s, buf=%x, len=%d", time, __func__, (int)buf, len);
 
     if (dc_calib_first_irq) {
         dc_calib_first_irq = false;
@@ -4782,7 +4786,7 @@ static uint32_t codec_dac_calc_dc_handler(uint8_t *buf, uint32_t len)
     dc_l /= (int)i;
     dc_r /= (int)i;
 
-    TRACE(1, "[%4u] DC_L=%6d (%6d/%6d) DC_R=%6d (%6d/%6d)", dc_calib_loop_cnt, dc_l, min_l, max_l, dc_r, min_r, max_r);
+    AUDIOFLINGER_TRACE(1, "[%4u] DC_L=%6d (%6d/%6d) DC_R=%6d (%6d/%6d)", dc_calib_loop_cnt, dc_l, min_l, max_l, dc_r, min_r, max_r);
 #endif
 
     return 0;
@@ -4811,9 +4815,9 @@ static void get_codec_dac_dc(int32_t *dc_l, int32_t *dc_r)
         osStatus_t r;
         r = osDelay(2);
         if (r != osOK) {
-            TRACE(1, "osDelay failed %d", (int)r);
+            AUDIOFLINGER_TRACE(1, "osDelay failed %d", (int)r);
         } else {
-//            TRACE(1, "dc_calib_samp_cnt=%d", dc_calib_samp_cnt);
+//            AUDIOFLINGER_TRACE(1, "dc_calib_samp_cnt=%d", dc_calib_samp_cnt);
         }
 #else
         af_thread(NULL);
@@ -4825,7 +4829,7 @@ static void get_codec_dac_dc(int32_t *dc_l, int32_t *dc_r)
     *dc_r = (int32_t)(dc_calib_sum_r / (int64_t)dc_calib_samp_cnt);
     int_unlock(lock);
 
-    TRACE(1, "Dac dc_l=%d dc_r=%d cnt=%u", *dc_l, *dc_r, dc_calib_samp_cnt);
+    AUDIOFLINGER_TRACE(1, "Dac dc_l=%d dc_r=%d cnt=%u", *dc_l, *dc_r, dc_calib_samp_cnt);
 }
 #endif
 
@@ -4889,7 +4893,7 @@ static uint32_t codec_dac_output_dc_handler(uint8_t *buf, uint32_t len)
         for (i = 0; i < n; i++) {
             p[i] = outval;
         }
-//        TRACE("DC OUTPUT: 0x%x, len=%d", outval, len);
+//        AUDIOFLINGER_TRACE(0,"DC OUTPUT: 0x%x, len=%d", outval, len);
     }
     return 0;
 }
@@ -4918,7 +4922,7 @@ int codec_calib_dac_dig_dc(uint32_t ch_l_en, uint32_t ch_r_en,
     if ((!ch_l_en) && (!ch_r_en)) {
         return 0;
     }
-    TRACE(1, "CALIB: TGT_DC: tgt_dc_l=%d, tgt_dc_r=%d", tgt_dc_l, tgt_dc_r);
+    AUDIOFLINGER_TRACE(1, "CALIB: TGT_DC: tgt_dc_l=%d, tgt_dc_r=%d", tgt_dc_l, tgt_dc_r);
 
     analog_aud_dac_dc_auto_calib_set_mode(ANA_DAC_DC_CALIB_MODE_DAC_TO_ADC);
     osDelay(10);
@@ -4929,14 +4933,14 @@ int codec_calib_dac_dig_dc(uint32_t ch_l_en, uint32_t ch_r_en,
 
     for (i = DC_REG_MSB_POS; i >= 0;) {
 #ifdef DC_CALIB_DEBUG
-        TRACE(1, "[%d]:dc_l=%d,tgt_dc_l=%d,det_l=%d",i,dc_l,tgt_dc_l,det_l);
-        TRACE(1, "[%d]:dc_r=%d,tgt_dc_r=%d,det_r=%d",i,dc_r,tgt_dc_r,det_r);
+        AUDIOFLINGER_TRACE(1, "[%d]:dc_l=%d,tgt_dc_l=%d,det_l=%d",i,dc_l,tgt_dc_l,det_l);
+        AUDIOFLINGER_TRACE(1, "[%d]:dc_r=%d,tgt_dc_r=%d,det_r=%d",i,dc_r,tgt_dc_r,det_r);
 #endif
         if (ch_l_en) {
             if (!ch_l_done) {
                 if (ABS(det_l) < det_gate_l) {
                     ch_l_done = 1;
-                    TRACE(1, "[%d]: DONE: comp_val_l=%x", i, comp_val_l);
+                    AUDIOFLINGER_TRACE(1, "[%d]: DONE: comp_val_l=%x", i, comp_val_l);
                 }
                 if (!ch_l_done) {
                     if (det_l < 0) {
@@ -4954,14 +4958,14 @@ int codec_calib_dac_dig_dc(uint32_t ch_l_en, uint32_t ch_r_en,
                 }
             }
 #ifdef DC_CALIB_DEBUG
-            TRACE(1, "[%d]:comp_val_l=%x,regval_l=%x",i,comp_val_l,regval_l);
+            AUDIOFLINGER_TRACE(1, "[%d]:comp_val_l=%x,regval_l=%x",i,comp_val_l,regval_l);
 #endif
         }
         if (ch_r_en) {
             if (!ch_r_done) {
                 if (ABS(det_r) < det_gate_r) {
                     ch_r_done = 1;
-                    TRACE(1, "[%d]: DONE: comp_val_r=%x", i, comp_val_r);
+                    AUDIOFLINGER_TRACE(1, "[%d]: DONE: comp_val_r=%x", i, comp_val_r);
                 }
                 if (!ch_r_done) {
                     if (det_r < 0) {
@@ -4979,24 +4983,24 @@ int codec_calib_dac_dig_dc(uint32_t ch_l_en, uint32_t ch_r_en,
                 }
             }
 #ifdef DC_CALIB_DEBUG
-            TRACE(1, "[%d]:comp_val_r=%x,regval_r=%x",i,comp_val_r,regval_r);
+            AUDIOFLINGER_TRACE(1, "[%d]:comp_val_r=%x,regval_r=%x",i,comp_val_r,regval_r);
 #endif
         }
         if (ch_l_en && ch_r_en) {
             if (ch_l_done && ch_r_done) {
-                TRACE(1, "DAC CH L/R DC calib done");
+                AUDIOFLINGER_TRACE(1, "DAC CH L/R DC calib done");
                 success = 1;
                 break;
             }
         } else if (ch_l_en) {
             if (ch_l_done) {
-                TRACE(1, "DAC CH L DC calib done");
+                AUDIOFLINGER_TRACE(1, "DAC CH L DC calib done");
                 success = 1;
                 break;
             }
         } else if (ch_r_en) {
             if (ch_r_done) {
-                TRACE(1, "DAC CH R DC calib done");
+                AUDIOFLINGER_TRACE(1, "DAC CH R DC calib done");
                 success = 1;
                 break;
             }
@@ -5009,30 +5013,30 @@ int codec_calib_dac_dig_dc(uint32_t ch_l_en, uint32_t ch_r_en,
         det_r = dc_r - tgt_dc_r;
         i--;
 #ifdef DC_CALIB_DEBUG
-        TRACE(1,"-----------------------");
+        AUDIOFLINGER_TRACE(1,"-----------------------");
 #endif
     }
     // DC CALIB CHECK
     if (!success) {
         if (ch_l_en && !ch_l_done) {
             if (ABS(det_l) > DC_DET_GATE_ERR) {
-                TRACE(false, " ** L DAC CALIB FAIL det_l=%d **", det_l);
+                AUDIOFLINGER_TRACE(false, " ** L DAC CALIB FAIL det_l=%d **", det_l);
             } else {
                 ch_l_done = 1;
             }
         }
         if (ch_r_en && !ch_r_done) {
             if (ABS(det_r) > DC_DET_GATE_ERR) {
-                TRACE(false, " ** R DAC CALIB FAIL det_l=%d **", det_r);
+                AUDIOFLINGER_TRACE(false, " ** R DAC CALIB FAIL det_l=%d **", det_r);
             } else {
                 ch_r_done = 1;
             }
         }
         success = (ch_l_en ? ch_l_done : 1) && (ch_r_en ? ch_r_done : 1);
-        TRACE(1, "DAC DC CALIB CHECK success = %d", success);
+        AUDIOFLINGER_TRACE(1, "DAC DC CALIB CHECK success = %d", success);
     }
 
-    TRACE(1, "FINAL DIG DC: regval_l=%x, regval_r=%x", regval_l, regval_r);
+    AUDIOFLINGER_TRACE(1, "FINAL DIG DC: regval_l=%x, regval_r=%x", regval_l, regval_r);
     if (comp_dc_l) {
         *comp_dc_l = regval_l;
     }
@@ -5068,10 +5072,10 @@ int af_codec_calib_dac_dc(enum AF_CODEC_CALIB_CMD_T calib_cmd,
 #ifdef AUDIO_OUTPUT_DC_CALIB_ANA
     int16_t dc_step_old_l = 0, dc_step_old_r = 0;
 #else
-    uint32_t comp_gate_l = 0, comp_gate_r = 0;
+    POSSIBLY_UNUSED uint32_t comp_gate_l = 0, comp_gate_r = 0;
 #endif
 
-    uint32_t time = hal_fast_sys_timer_get();
+    POSSIBLY_UNUSED uint32_t time = hal_fast_sys_timer_get();
 
     en_l = (cal_dac_chan_enable >> 0)&0x1;
     en_r = (cal_dac_chan_enable >> 1)&0x1;
@@ -5080,18 +5084,18 @@ int af_codec_calib_dac_dc(enum AF_CODEC_CALIB_CMD_T calib_cmd,
     // open stream for dac calibration
     if (calib_cmd == CODEC_CALIB_CMD_OPEN) {
         if (cal_stream_is_opened) {
-            TRACE(1, "dac calib stream already opened");
+            AUDIOFLINGER_TRACE(1, "dac calib stream already opened");
             goto _end;
         }
-        TRACE(1, "\nOPEN CALIB STREAM\n");
+        AUDIOFLINGER_TRACE(1, "\nOPEN CALIB STREAM\n");
 
         play_buf = (uint8_t *)(((uint32_t)buf + 0x3) & ~0x3);
         play_buf_len = DAC_DC_CALIB_SAMP_RATE / 1000 * 2 * 2 * 10; //48K,16bit,2ch,10 frame
         cap_buf = play_buf + play_buf_len;
         cap_buf_len = dc_avg_samp_cnt * 2 * 4; //48K, 24bit, 2ch, 4 frame
 
-        TRACE(1, "playback stream: play_buf=%x, play_buf_len=%d", (int)play_buf, play_buf_len);
-        TRACE(1, "capture  stream: cap_buf=%x,  cap_buf_len=%d",  (int)cap_buf,  cap_buf_len);
+        AUDIOFLINGER_TRACE(1, "playback stream: play_buf=%x, play_buf_len=%d", (int)play_buf, play_buf_len);
+        AUDIOFLINGER_TRACE(1, "capture  stream: cap_buf=%x,  cap_buf_len=%d",  (int)cap_buf,  cap_buf_len);
 
         ASSERT(cap_buf + cap_buf_len <= buf + len, "buf too small: len=%u but needs %u", len, cap_buf + cap_buf_len - buf);
 
@@ -5110,7 +5114,7 @@ int af_codec_calib_dac_dc(enum AF_CODEC_CALIB_CMD_T calib_cmd,
         stream_cfg.handler     = codec_dac_output_dc_handler;
         stream_cfg.data_ptr    = play_buf;
         stream_cfg.data_size   = play_buf_len;
-        TRACE(1, "PLAY_BUF:%x, LEN=%d", (uint32_t)play_buf, play_buf_len);
+        AUDIOFLINGER_TRACE(1, "PLAY_BUF:%x, LEN=%d", (uint32_t)play_buf, play_buf_len);
 
         ret = af_stream_open(AUD_STREAM_ID_0, AUD_STREAM_PLAYBACK, &stream_cfg);
         ASSERT(ret == 0, "af_stream_open playback failed: %d", ret);
@@ -5126,7 +5130,7 @@ int af_codec_calib_dac_dc(enum AF_CODEC_CALIB_CMD_T calib_cmd,
         stream_cfg.handler     = codec_dac_calc_dc_handler;
         stream_cfg.data_ptr    = cap_buf;
         stream_cfg.data_size   = cap_buf_len;
-        TRACE(1, "CAP_BUF:%x, LEN=%d", (uint32_t)cap_buf, cap_buf_len);
+        AUDIOFLINGER_TRACE(1, "CAP_BUF:%x, LEN=%d", (uint32_t)cap_buf, cap_buf_len);
 
         ret = af_stream_open(AUD_STREAM_ID_0, AUD_STREAM_CAPTURE, &stream_cfg);
         ASSERT(ret == 0, "af_stream_open playback failed: %d", ret);
@@ -5150,7 +5154,7 @@ int af_codec_calib_dac_dc(enum AF_CODEC_CALIB_CMD_T calib_cmd,
     }
 
     if (calib_cmd == CODEC_CALIB_CMD_CLOSE) {
-        TRACE(1, "\nCLOSE CALIB STREAM\n");
+        AUDIOFLINGER_TRACE(1, "\nCLOSE CALIB STREAM\n");
         ret = af_stream_stop(AUD_STREAM_ID_0, AUD_STREAM_CAPTURE);
         ASSERT(ret == 0, "af_stream_stop capture failed: %d", ret);
 
@@ -5169,7 +5173,7 @@ int af_codec_calib_dac_dc(enum AF_CODEC_CALIB_CMD_T calib_cmd,
         codec_int_stream_reset_state(AUD_STREAM_CAPTURE);
         codec_int_stream_reset_state(AUD_STREAM_PLAYBACK);
 
-        TRACE(1, "\nDC auto calib consumes %u ms\n", FAST_TICKS_TO_MS(hal_fast_sys_timer_get() - time));
+        AUDIOFLINGER_TRACE(1, "\nDC auto calib consumes %u ms\n", FAST_TICKS_TO_MS(hal_fast_sys_timer_get() - time));
 
         cal_stream_is_opened = false;
 
@@ -5179,7 +5183,7 @@ int af_codec_calib_dac_dc(enum AF_CODEC_CALIB_CMD_T calib_cmd,
 
     ASSERT(cal_stream_is_opened == true, "calib stream is not opend");
 
-    TRACE(1, "\nADC only\n");
+    AUDIOFLINGER_TRACE(1, "\nADC only\n");
     analog_aud_dac_dc_auto_calib_set_mode(ANA_DAC_DC_CALIB_MODE_ADC_ONLY);
 #ifdef AUDIO_OUTPUT_DEBUG_ANA_ADC
     osDelay(3000);
@@ -5188,7 +5192,7 @@ int af_codec_calib_dac_dc(enum AF_CODEC_CALIB_CMD_T calib_cmd,
     get_codec_dac_dc(&dc_target_l, &dc_target_r);
 #ifdef AUDIO_OUTPUT_USE_FIXED_DC
     analog_aud_dc_calib_get_fixed_comp_value(cal_dac_ana_gain, &dc_l, &dc_r);
-    TRACE(1, "FIXED DC: GAIN=%d, L=%d, R=%d", cal_dac_ana_gain, dc_l, dc_r);
+    AUDIOFLINGER_TRACE(1, "FIXED DC: GAIN=%d, L=%d, R=%d", cal_dac_ana_gain, dc_l, dc_r);
     dc_target_l += dc_l;
     dc_target_r += dc_r;
 #endif
@@ -5218,7 +5222,7 @@ int af_codec_calib_dac_dc(enum AF_CODEC_CALIB_CMD_T calib_cmd,
         }
 #endif
     }
-    TRACE(1, "\nDAC TO ADC\n");
+    AUDIOFLINGER_TRACE(1, "\nDAC TO ADC\n");
     analog_aud_dac_dc_auto_calib_set_mode(ANA_DAC_DC_CALIB_MODE_DAC_TO_ADC);
 #ifdef AUDIO_OUTPUT_DC_CALIB_ANA
     analog_aud_dc_calib_set_value(0, 0);
@@ -5234,7 +5238,7 @@ int af_codec_calib_dac_dc(enum AF_CODEC_CALIB_CMD_T calib_cmd,
         comp_gate_l = dc_step_l * 50 ;//0.049*50=2.45
         comp_gate_r = dc_step_r * 50 ;
     }
-    TRACE(1, "comp_gate_l=%d, comp_gate_r=%d", comp_gate_l, comp_gate_r);
+    AUDIOFLINGER_TRACE(1, "comp_gate_l=%d, comp_gate_r=%d", comp_gate_l, comp_gate_r);
     hal_codec_set_dac_ana_gain(cal_dac_ini_ana_gain, cal_dac_gain_offset);
     hal_codec_dac_dc_offset_enable(0, 0);
     analog_aud_dc_calib_set_value(0, 0);
@@ -5245,18 +5249,18 @@ int af_codec_calib_dac_dc(enum AF_CODEC_CALIB_CMD_T calib_cmd,
 #ifdef AUDIO_OUTPUT_SET_LARGE_ANA_DC
         bool ok_l = false, ok_r = false;
 
-        TRACE(1,"\nSET LARGE ANA DC\n");
-        TRACE(1,"dc_target_l=%d,dc_target_r=%d", dc_target_l, dc_target_r);
+        AUDIOFLINGER_TRACE(1,"\nSET LARGE ANA DC\n");
+        AUDIOFLINGER_TRACE(1,"dc_target_l=%d,dc_target_r=%d", dc_target_l, dc_target_r);
         dc_l = dc_r = 0;
         get_codec_dac_dc(&dc_l, &dc_r);
-        TRACE(1,"INIT DAC DC dc_l=%d,dc_r=%d", dc_l, dc_r);
+        AUDIOFLINGER_TRACE(1,"INIT DAC DC dc_l=%d,dc_r=%d", dc_l, dc_r);
         analog_aud_dc_calib_get_large_ana_dc_value(&ana_dc_l, dc_l, dc_target_l, 0, true);
         analog_aud_dc_calib_get_large_ana_dc_value(&ana_dc_r, dc_r, dc_target_r, 1, true);
-        TRACE(1, "ANA_DC init: ana_dc_l=%d,ana_dc_r=%d", ana_dc_l, ana_dc_r);
+        AUDIOFLINGER_TRACE(1, "ANA_DC init: ana_dc_l=%d,ana_dc_r=%d", ana_dc_l, ana_dc_r);
         ana_reg_val_l = analog_aud_dac_dc_diff_to_val(ana_dc_l);
         ana_reg_val_r = analog_aud_dac_dc_diff_to_val(ana_dc_r);
         analog_aud_dc_calib_set_value(ana_reg_val_l, ana_reg_val_r);
-        TRACE(1, "ANA_DC init: ana_reg_val_l=0x%x,ana_reg_val_l=0x%x", ana_reg_val_l, ana_reg_val_l);
+        AUDIOFLINGER_TRACE(1, "ANA_DC init: ana_reg_val_l=0x%x,ana_reg_val_l=0x%x", ana_reg_val_l, ana_reg_val_l);
         analog_aud_dc_calib_enable(true);
         for (i = 0; i < SET_LARGE_ANA_DC_CNT; i++) {
             osDelay(5);
@@ -5278,32 +5282,32 @@ int af_codec_calib_dac_dc(enum AF_CODEC_CALIB_CMD_T calib_cmd,
                     break;
                 }
             }
-            TRACE(1, "ANA_DC[%d]: ana_dc_l=%d,ana_dc_r=%d,dc_l=%d,dc_r=%d", i, ana_dc_l, ana_dc_r, dc_l, dc_r);
+            AUDIOFLINGER_TRACE(1, "ANA_DC[%d]: ana_dc_l=%d,ana_dc_r=%d,dc_l=%d,dc_r=%d", i, ana_dc_l, ana_dc_r, dc_l, dc_r);
             ana_reg_val_l = analog_aud_dac_dc_diff_to_val(ana_dc_l);
             ana_reg_val_r = analog_aud_dac_dc_diff_to_val(ana_dc_r);
             analog_aud_dc_calib_set_value(ana_reg_val_l, ana_reg_val_r);
-            TRACE(1, "ANA_DC[%d]: ana_reg_val_l=0x%x,ana_reg_val_r=0x%x,dc_l=%d,dc_r=%d", i, ana_reg_val_l, ana_reg_val_r, dc_l, dc_r);
+            AUDIOFLINGER_TRACE(1, "ANA_DC[%d]: ana_reg_val_l=0x%x,ana_reg_val_r=0x%x,dc_l=%d,dc_r=%d", i, ana_reg_val_l, ana_reg_val_r, dc_l, dc_r);
         }
 #endif /* AUDIO_OUTPUT_SET_LARGE_ANA_DC */
         ana_reg_val_l = analog_aud_dac_dc_diff_to_val(ana_dc_l);
         ana_reg_val_r = analog_aud_dac_dc_diff_to_val(ana_dc_r);
         cfg->ana_dc_l = ana_reg_val_l;
         cfg->ana_dc_r = ana_reg_val_r;
-        TRACE(1, "====>Final ana_dc_l=0x%x, ana_dc_r=0x%x",cfg->ana_dc_l, cfg->ana_dc_r);
+        AUDIOFLINGER_TRACE(1, "====>Final ana_dc_l=0x%x, ana_dc_r=0x%x",cfg->ana_dc_l, cfg->ana_dc_r);
         goto _end;
     }
 #endif
 
-    TRACE(1, "\nSET ANA DC\n");
-    TRACE(1, "cal_dac_ana_dc_l=0x%x, cal_dac_ana_dc_r=0x%x", cal_dac_ana_dc_l, cal_dac_ana_dc_r);
+    AUDIOFLINGER_TRACE(1, "\nSET ANA DC\n");
+    AUDIOFLINGER_TRACE(1, "cal_dac_ana_dc_l=0x%x, cal_dac_ana_dc_r=0x%x", cal_dac_ana_dc_l, cal_dac_ana_dc_r);
     analog_aud_dc_calib_set_value(cal_dac_ana_dc_l, cal_dac_ana_dc_r);
     analog_aud_dc_calib_enable(true);
 
     if (calib_cmd == CODEC_CALIB_CMD_DIG_GAIN) {
         int32_t dc_out_l = 0, dc_out_r = 0;
 
-        TRACE(1, "\nCALIB DAC GAIN\n");
-        TRACE(1, "cal_dac_dig_dc_l=%d, cal_dac_dig_dc_r=%d",cal_dac_dig_dc_l, cal_dac_dig_dc_r);
+        AUDIOFLINGER_TRACE(1, "\nCALIB DAC GAIN\n");
+        AUDIOFLINGER_TRACE(1, "cal_dac_dig_dc_l=%d, cal_dac_dig_dc_r=%d",cal_dac_dig_dc_l, cal_dac_dig_dc_r);
         hal_codec_dac_dc_offset_enable(cal_dac_dig_dc_l, cal_dac_dig_dc_r);
         hal_codec_set_dig_dac_gain_dr(DAC_DC_CALIB_SPK_CHAN_MAP, 0);
         cal_dac_out_enable = true;
@@ -5319,7 +5323,7 @@ int af_codec_calib_dac_dc(enum AF_CODEC_CALIB_CMD_T calib_cmd,
         dc_out_r /= DAC_GAIN_CALIB_AUTO_CNT;
         cfg->out_dc_l = dc_out_l;
         cfg->out_dc_r = dc_out_r;
-        TRACE(1, "====>Final dc_out_l=%d, dc_out_r=%d", dc_out_l, dc_out_r);
+        AUDIOFLINGER_TRACE(1, "====>Final dc_out_l=%d, dc_out_r=%d", dc_out_l, dc_out_r);
         goto _end;
     }
 
@@ -5330,12 +5334,12 @@ int af_codec_calib_dac_dc(enum AF_CODEC_CALIB_CMD_T calib_cmd,
         cfg->dig_dc_r = dc_target_r;
         cfg->out_dc_l = dc_l;
         cfg->out_dc_r = dc_r;
-        TRACE(1, "====>GET_CUR_DC: tgt_l=%d, tgt_r=%d, dc_l=%d, dc_r=%d",
+        AUDIOFLINGER_TRACE(1, "====>GET_CUR_DC: tgt_l=%d, tgt_r=%d, dc_l=%d, dc_r=%d",
             dc_target_l, dc_target_r, dc_l, dc_r);
         goto _end;
     }
 
-    TRACE(1, "\nCALIB DIG DC\n");
+    AUDIOFLINGER_TRACE(1, "\nCALIB DIG DC\n");
     val_l = val_r = 0;
     diff_l = diff_r = 0;
     comp_old_l = comp_old_r = 0;
@@ -5343,7 +5347,7 @@ int af_codec_calib_dac_dc(enum AF_CODEC_CALIB_CMD_T calib_cmd,
     do {
         osDelay(5);
         get_codec_dac_dc(&dc_l, &dc_r);
-        TRACE(1, "dc_tgt_l=%d, dc_tgt_r=%d", dc_target_l, dc_target_r);
+        AUDIOFLINGER_TRACE(1, "dc_tgt_l=%d, dc_tgt_r=%d", dc_target_l, dc_target_r);
     } while (1);
 #endif
 #ifdef AUDIO_OUTPUT_DIG_DC_DEEP_CALIB
@@ -5372,7 +5376,7 @@ int af_codec_calib_dac_dc(enum AF_CODEC_CALIB_CMD_T calib_cmd,
         if (en_r) {
             comp_r = dc_target_r - dc_r;
         }
-        TRACE(1, "[%u] comp_l=%d comp_r=%d", i, comp_l, comp_r);
+        AUDIOFLINGER_TRACE(1, "[%u] comp_l=%d comp_r=%d", i, comp_l, comp_r);
 
 #ifdef AUDIO_OUTPUT_DC_CALIB_ANA
         if (i == 1) {
@@ -5384,7 +5388,7 @@ int af_codec_calib_dac_dc(enum AF_CODEC_CALIB_CMD_T calib_cmd,
                 dc_step_old_r = dc_step_r;
                 dc_step_r -= diff_r ? comp_r / diff_r : 0;
             }
-            TRACE(1, "Update dc_step_l=%d->%d dc_step_r=%d->%d", dc_step_old_l, dc_step_l, dc_step_old_r, dc_step_r);
+            AUDIOFLINGER_TRACE(1, "Update dc_step_l=%d->%d dc_step_r=%d->%d", dc_step_old_l, dc_step_l, dc_step_old_r, dc_step_r);
         }
 #endif
 
@@ -5395,7 +5399,7 @@ int af_codec_calib_dac_dc(enum AF_CODEC_CALIB_CMD_T calib_cmd,
                 || (ABS(comp_l) <= comp_gate_l)
 #endif
                 ) {
-                TRACE(1, "break: comp_l=%d, dc_step_l=%d", comp_l, dc_step_l);
+                AUDIOFLINGER_TRACE(1, "break: comp_l=%d, dc_step_l=%d", comp_l, dc_step_l);
                 break;
             }
         } else if (en_l && en_r) {
@@ -5404,8 +5408,8 @@ int af_codec_calib_dac_dc(enum AF_CODEC_CALIB_CMD_T calib_cmd,
                 || (ABS(comp_l) <= comp_gate_l && ABS(comp_r) <= comp_gate_r)
 #endif
                 ) {
-                TRACE(1, "break: comp_l=%d, dc_step_l=%d", comp_l, dc_step_l);
-                TRACE(1, "break: comp_r=%d, dc_step_r=%d", comp_r, dc_step_r);
+                AUDIOFLINGER_TRACE(1, "break: comp_l=%d, dc_step_l=%d", comp_l, dc_step_l);
+                AUDIOFLINGER_TRACE(1, "break: comp_r=%d, dc_step_r=%d", comp_r, dc_step_r);
                 break;
             }
         } else if (!en_l && en_r) {
@@ -5414,7 +5418,7 @@ int af_codec_calib_dac_dc(enum AF_CODEC_CALIB_CMD_T calib_cmd,
                 || ABS(comp_r) <= comp_gate_r
 #endif
                 ) {
-                TRACE(1, "break: comp_r=%d, dc_step_r=%d", comp_r, dc_step_r);
+                AUDIOFLINGER_TRACE(1, "break: comp_r=%d, dc_step_r=%d", comp_r, dc_step_r);
                 break;
             }
         }
@@ -5422,13 +5426,13 @@ int af_codec_calib_dac_dc(enum AF_CODEC_CALIB_CMD_T calib_cmd,
             if (en_l) {
                 if (ABS(comp_l) > 5 * ABS(comp_old_l) && ABS(comp_l) > 5 * dc_step_l) {
                     comp_l = dc_step_l * ((comp_l > 0) ? 1 : -1);
-                    TRACE(1, "[%u] ERROR: comp_l too large -- reset to %d", i, comp_l);
+                    AUDIOFLINGER_TRACE(1, "[%u] ERROR: comp_l too large -- reset to %d", i, comp_l);
                 }
             }
             if (en_r) {
                 if (ABS(comp_r) > 5 * ABS(comp_old_r) && ABS(comp_r) > 5 * dc_step_r) {
                     comp_r = dc_step_r * ((comp_r > 0) ? 1 : -1);
-                    TRACE(1, "[%u] ERROR: comp_r too large -- reset to %d", i, comp_r);
+                    AUDIOFLINGER_TRACE(1, "[%u] ERROR: comp_r too large -- reset to %d", i, comp_r);
                 }
             }
         }
@@ -5472,7 +5476,7 @@ int af_codec_calib_dac_dc(enum AF_CODEC_CALIB_CMD_T calib_cmd,
 #endif
         hal_codec_dac_dc_offset_enable(val_l, val_r);
 #endif
-        TRACE(1, "[%u] val_l=0x%08X val_r=0x%08X diff_l=%d diff_r=%d", i, val_l, val_r, diff_l, diff_r);
+        AUDIOFLINGER_TRACE(1, "[%u] val_l=0x%08X val_r=0x%08X diff_l=%d diff_r=%d", i, val_l, val_r, diff_l, diff_r);
     }
 #endif /* AUDIO_OUTPUT_DIG_DC_DEEP_CALIB */
     if (calib_cmd == CODEC_CALIB_CMD_DIG_DC) {
@@ -5498,15 +5502,15 @@ int af_codec_calib_dac_dc(enum AF_CODEC_CALIB_CMD_T calib_cmd,
         }
 #endif
     }
-    TRACE(1, "Final analog_gain: %d", cal_dac_ana_gain);
-    TRACE(1, "Final comp_l=%d, comp_r=%d", comp_l, comp_r);
-    TRACE(1, "Final diff_l=%d, diff_r=%d", diff_l, diff_r);
-    TRACE(1, "Final val_l  =0x%08X val_r  =0x%08X", val_l, val_r);
+    AUDIOFLINGER_TRACE(1, "Final analog_gain: %d", cal_dac_ana_gain);
+    AUDIOFLINGER_TRACE(1, "Final comp_l=%d, comp_r=%d", comp_l, comp_r);
+    AUDIOFLINGER_TRACE(1, "Final diff_l=%d, diff_r=%d", diff_l, diff_r);
+    AUDIOFLINGER_TRACE(1, "Final val_l  =0x%08X val_r  =0x%08X", val_l, val_r);
 #ifdef AUDIO_OUTPUT_DC_CALIB_ANA
-    TRACE(1, "Final efuse_l=0x%04X efuse_r=0x%04X", analog_aud_dc_calib_val_to_efuse(val_l), analog_aud_dc_calib_val_to_efuse(val_r));
+    AUDIOFLINGER_TRACE(1, "Final efuse_l=0x%04X efuse_r=0x%04X", analog_aud_dc_calib_val_to_efuse(val_l), analog_aud_dc_calib_val_to_efuse(val_r));
 #endif
 
-    TRACE(1, "\nGetting final values consumes %u ms\n", FAST_TICKS_TO_MS(hal_fast_sys_timer_get() - time));
+    AUDIOFLINGER_TRACE(1, "\nGetting final values consumes %u ms\n", FAST_TICKS_TO_MS(hal_fast_sys_timer_get() - time));
 
     //hal_codec_set_dac_dc_offset(val_l, val_r);
     //hal_codec_dac_dc_offset_enable(val_l, val_r);

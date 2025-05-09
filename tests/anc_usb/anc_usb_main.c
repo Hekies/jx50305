@@ -190,7 +190,7 @@ static void uart_i2c_switch(void)
 
 static int key_event_process(uint32_t key_code, uint8_t key_event)
 {
-    TRACE(3,"%s: code=0x%X, event=%u", __FUNCTION__, key_code, key_event);
+    ANC_USB_TRACE(3,"%s: code=0x%X, event=%u", __FUNCTION__, key_code, key_event);
 
 #ifdef CFG_HW_KEY_LED_PIN
     if (key_event == HAL_KEY_EVENT_DOWN) {
@@ -229,7 +229,7 @@ static int key_event_process(uint32_t key_code, uint8_t key_event)
 
 void anc_usb_open(void)
 {
-    TRACE(1,"%s", __FUNCTION__);
+    ANC_USB_TRACE(1,"%s", __FUNCTION__);
 
 #ifdef __AUDIO_RESAMPLE__
     hal_cmu_audio_resample_enable();
@@ -339,10 +339,10 @@ void gpadc_key_handler(uint16_t irq_val, HAL_GPADC_MV_T volt)
 
     if (volt < 100) {
         stable_cnt++;
-        //TRACE(5,"adc_key down: volt=%u stable=%u click_cnt=%u click_time=%u time=%u", volt, stable_cnt, click_cnt, click_time, time);
+        //ANC_USB_TRACE(5,"adc_key down: volt=%u stable=%u click_cnt=%u click_time=%u time=%u", volt, stable_cnt, click_cnt, click_time, time);
     } else {
         if (stable_cnt > 1) {
-            //TRACE(5,"adc_key up: volt=%u stable=%u click_cnt=%u click_time=%u time=%u", volt, stable_cnt, click_cnt, click_time, time);
+            //ANC_USB_TRACE(5,"adc_key up: volt=%u stable=%u click_cnt=%u click_time=%u time=%u", volt, stable_cnt, click_cnt, click_time, time);
             if (click_cnt == 0 || (time - click_time) < MS_TO_TICKS(500)) {
                 click_time = time;
                 click_cnt++;
@@ -360,7 +360,7 @@ void gpadc_key_handler(uint16_t irq_val, HAL_GPADC_MV_T volt)
         }
 
         if (send_event) {
-            //TRACE(5,"adc_key click: volt=%u stable=%u click_cnt=%u click_time=%u time=%u", volt, stable_cnt, click_cnt, click_time, time);
+            //ANC_USB_TRACE(5,"adc_key click: volt=%u stable=%u click_cnt=%u click_time=%u time=%u", volt, stable_cnt, click_cnt, click_time, time);
             if (click_cnt == 1) {
                 event = HAL_KEY_EVENT_CLICK;
             } else if (click_cnt == 2) {
@@ -414,7 +414,7 @@ int MAIN_ENTRY(void)
 #if !defined(SIMU) && !defined(FPGA)
     uint8_t flash_id[HAL_NORFLASH_DEVICE_ID_LEN];
     hal_norflash_get_id(HAL_FLASH_ID_0, flash_id, ARRAY_SIZE(flash_id));
-    TRACE(3,"FLASH_ID: %02X-%02X-%02X", flash_id[0], flash_id[1], flash_id[2]);
+    ANC_USB_TRACE(3,"FLASH_ID: %02X-%02X-%02X", flash_id[0], flash_id[1], flash_id[2]);
     hal_norflash_show_calib_result(HAL_FLASH_ID_0);
 #endif
 
@@ -463,7 +463,7 @@ int MAIN_ENTRY(void)
 
     anc_usb_open();
 
-    TRACE(0,"byebye~~~\n");
+    ANC_USB_TRACE(0,"byebye~~~\n");
 
     hal_sys_timer_delay(MS_TO_TICKS(200));
 

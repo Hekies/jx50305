@@ -70,7 +70,7 @@ bool fir_lms_fifo_data_is_ready(fir_lms_fifo_t *fifo)
 uint32_t fir_lms_fifo_put_data(fir_lms_fifo_t *fifo, process_frame_data_t *data_buf, uint32_t mic_frame_len, void *evc_buf, uint32_t evc_buf_size)
 {
     if (fifo == NULL) {
-        TRACE(1, "[%s] fifo is NULL", __func__);
+        VOICE_ASSIST_TRACE(1, "[%s] fifo is NULL", __func__);
         return -2;
     }
 
@@ -96,10 +96,10 @@ uint32_t fir_lms_fifo_put_data(fir_lms_fifo_t *fifo, process_frame_data_t *data_
         kfifo_put(&(fifo->event_control_fifo), (uint8_t *)evc_buf, evc_buf_size);
 
 #if defined(ANC_ASSIST_VPU)
-        kfifo_put(&(fifo->vpu_fifo), (uint8_t *)vpu, len);
+        kfifo_put(&(fifo->vpu_fifo), (uint8_t *)data_buf->vpu_mic, len);
 #endif
     } else {
-        TRACE(0, "[%s]fifo %p Input buffer is overflow", __FUNCTION__, fifo);
+        VOICE_ASSIST_TRACE(0, "[%s]fifo %p Input buffer is overflow", __FUNCTION__, fifo);
         return -1;
     }
 
@@ -110,7 +110,7 @@ void fir_lms_fifo_get_data(fir_lms_fifo_t *fifo, process_frame_data_t *process_d
 {
     if(!(kfifo_len(&fifo->event_control_fifo) >= evc_buf_size))
     {
-        TRACE(0,"[%s]warning!! data is not ready",__func__);
+        VOICE_ASSIST_TRACE(0,"[%s]warning!! data is not ready",__func__);
         return;
     }
 
@@ -135,7 +135,7 @@ void fir_lms_fifo_get_data(fir_lms_fifo_t *fifo, process_frame_data_t *process_d
     kfifo_get(&(fifo->event_control_fifo), (uint8_t *)evc_buf, evc_buf_size);
 
 #if defined(ANC_ASSIST_VPU)
-    kfifo_get(&(fifo->vpu_fifo), (uint8_t *)vpu, len);
+    kfifo_get(&(fifo->vpu_fifo), (uint8_t *)process_data->vpu_mic, len);
 #endif
 }
 

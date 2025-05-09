@@ -24,23 +24,30 @@ extern "C" {
 #include "hal_aud.h"
 #include "stdint.h"
 #define BT_AUDIO_BUFF_AAC_SIZE (1024*2*2*2)
-
+#ifdef DOLBY_AUDIO_ENABLE
 #define BT_AUDIO_BUFF_SBC_44P1K_SIZE (128*8*2*2*2)
+#else
+#define BT_AUDIO_BUFF_SBC_44P1K_SIZE (128*5*2*2*2)
+#endif
 #define BT_AUDIO_BUFF_SBC_48K_SIZE (128*6*2*2*2)
 
 #ifdef A2DP_LHDC_ON
-#define LHDC_AUDIO_96K_BUFF_SIZE        (256*2*4*8) // 2.6ms * 8 = 20.8ms
-#define LHDC_AUDIO_BUFF_SIZE            (256*2*4*4) //48khz: 5.2ms * 4 = 20.8ms
-                                                    //44.1khz: 5.8ms * 4 = 23.2ms
-#define LLAC_AUDIO_44P1K_BUFF_SIZE      (220*2*4*4) // 4.9ms * 4 = 19.9ms
-#define LLAC_AUDIO_BUFF_SIZE            (240*2*4*4) // 5ms * 4 = 20ms
+#if defined(A2DP_LHDC_V3)
+#define LHDC_AUDIO_96K_BUFF_SIZE        (256*2*4*8)
+
+//John:20210311:44.1k change from 240 to 220 pcm samples
+#define LHDC_AUDIO_44P1K_BUFF_SIZE      (220*2*2*4)
+#define LHDC_AUDIO_BUFF_SIZE            (240*2*2*4)
 #define LHDC_LLC_AUDIO_BUFF_SIZE        (256*2*2*2)
+#else
+#define LHDC_AUDIO_BUFF_SIZE            (512*2*4)
+#endif
 #endif
 
 #if defined(A2DP_LHDCV5_ON)
-#define LHDCV5_AUDIO_192K_BUFF_SIZE                (960*2*4)//(960*2*2*4)
-#define LHDCV5_AUDIO_96K_BUFF_SIZE                 (480*2*4)//(480*2*2*4)
-#define LHDCV5_AUDIO_48K_BUFF_SIZE                 (240*2*8)//(240*2*2*8)
+#define LHDCV5_AUDIO_192K_BUFF_SIZE                (960*2*2*4)
+#define LHDCV5_AUDIO_96K_BUFF_SIZE                 (480*2*2*4)
+#define LHDCV5_AUDIO_48K_BUFF_SIZE                 (240*2*2*8)
 #define LHDCV5_AUDIO_192K_LLC_BUFF_SIZE            (960*2*2*2)
 #define LHDCV5_AUDIO_96K_LLC_BUFF_SIZE             (480*2*2*2)
 #define LHDCV5_AUDIO_48K_LLC_BUFF_SIZE             (240*2*2*2)
@@ -108,7 +115,7 @@ extern "C" {
 #if defined (SPEECH_TX_3MIC_NS) || !defined (SCO_CP_ACCEL)
 #define APP_SYSFREQ_USER_BT_SCO_MASTER APP_SYSFREQ_208M
 #else
-#define APP_SYSFREQ_USER_BT_SCO_MASTER APP_SYSFREQ_208M
+#define APP_SYSFREQ_USER_BT_SCO_MASTER APP_SYSFREQ_104M
 #endif
 
 #define APP_SYSFREQ_USER_BT_SCO_SLAVE APP_SYSFREQ_52M
@@ -323,12 +330,15 @@ typedef bool (*app_bt_sco_switch_trigger_t)(void);
 void app_bt_sco_switch_trigger_init(app_bt_sco_switch_trigger_t sco_switch_trigger);
 
 void app_bt_sco_switch_trigger_deinit(void);
+#if defined(A2DP_LHDC_ON) || defined(A2DP_LHDCV5_ON)
+bool app_bt_stream_lhdc_get_ext_flags(uint32_t flags);
 
+uint8_t app_bt_stream_lhdc_config_llc_get(void);
+#endif
 #ifdef SDK_WITH_USER_PROGRAM
 uint32_t a2dp_get_codec_type(void);
 void bt_audio_update_eq_config(void);
 #endif
-
 #ifdef __cplusplus
 }
 #endif

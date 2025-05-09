@@ -56,7 +56,7 @@ void sensor_hub_trace_server_open(void)
 
     rmt_trace_server_dump_register(sens_trace_server_dump);
 
-    TRACE(0, "Start to rx sensor_hub trace");
+    DRIVERS_TRACE(0, "Start to rx sensor_hub trace");
 }
 
 void sensor_hub_trace_server_close(void)
@@ -65,7 +65,7 @@ void sensor_hub_trace_server_close(void)
     hal_mcu2sens_stop_recv(HAL_MCU2SENS_ID_1);
     hal_mcu2sens_close(HAL_MCU2SENS_ID_1);
 
-    TRACE(0, "Stop rx sensor_hub trace");
+    DRIVERS_TRACE(0, "Stop rx sensor_hub trace");
 }
 
 #endif

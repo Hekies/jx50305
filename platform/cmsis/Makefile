@@ -33,7 +33,7 @@ obj-y := $(obj-y:.c=.o)
 obj-y := $(obj-y:.S=.o)
 
 ccflags-y := -I$(obj)/inc -Iplatform/drivers/ana
-subdir-ccflags-y := -O2
+
 MPU_FLAGS :=
 ifeq ($(NO_MPU_DEFAULT_MAP),1)
 MPU_FLAGS += -DNO_MPU_DEFAULT_MAP
@@ -102,4 +102,9 @@ endif
 
 ifeq ($(NO_CACHE),1)
 CFLAGS_system_utils.o += -DNO_CACHE
+endif
+
+ifneq ($(LTO_CFLAGS),)
+KBUILD_CFLAGS := $(filter-out $(LTO_CFLAGS),$(KBUILD_CFLAGS))
+KBUILD_CPPFLAGS := $(filter-out $(LTO_CPPFLAGS),$(KBUILD_CPPFLAGS))
 endif

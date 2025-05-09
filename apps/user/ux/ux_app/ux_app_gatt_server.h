@@ -70,4 +70,4 @@ bool ux_app_gatt_server_init(const gatt_server_config_t *config);
 bool ux_app_gatt_server_recv_callback(uint8_t conidx, uint8_t *ptrData, uint16_t length);
 bool ux_app_gatt_server_send_data(bt_bdaddr_t remote, const uint8_t *ptrData, uint16_t length);
 
-#endif //__UX_APP_GATT_SERVER_H__
+#endif //__UX_APP_GATT_SERVICE_H__

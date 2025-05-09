@@ -59,7 +59,21 @@ static short tmp_data[FIR_BLOCK_SIZE];
 
 extern const struct_anc_cfg * anc_coef_list_50p7k[];
 
-#define HEAP_BUFF_SIZE (156 * 1024 * FIR_CHANNEL_NUM ) // fir_lms heap:157K for 2048 ,used:142k
+// #define HEAP_BUFF_SIZE (232 * 1024 * FIR_CHANNEL_NUM )
+
+#if (FIR_CHANNEL_NUM == 2)
+#if defined(VOICE_ASSIST_FF_FIR_LMS_M55)
+#define HEAP_BUFF_SIZE (271 * 1024)
+#else
+#define HEAP_BUFF_SIZE (228 * 1024)
+#endif
+#else
+#if defined(VOICE_ASSIST_FF_FIR_LMS_M55)
+#define HEAP_BUFF_SIZE (172 * 1024)
+#else
+#define HEAP_BUFF_SIZE (142 * 1024)
+#endif
+#endif
 
 #include "ext_heap.h"
 #if defined(APP_MCPP_CLI)
@@ -75,6 +89,7 @@ static ALIGNED(4) uint8_t fir_ext_heap_event[HEAP_BUFF_EVENT_SIZE];
 static ALIGNED(4) uint8_t fir_ext_heap[HEAP_BUFF_SIZE];
 #endif
 
+static int32_t _fir_tool_debug = 0;
 static EventDetectionState *event_st = NULL;
 #ifdef MC_FIR_LMS_ENABLED
 static ANCMCFirLmsSt *mc_fir_st[FIR_CHANNEL_NUM] = {NULL, };
@@ -84,7 +99,7 @@ static ANCFFFirLmsSt *fir_st[FIR_CHANNEL_NUM]= {NULL, };
 static ANCFFFIRlmsAecSt *aec_st = NULL;
 #endif
 
-#ifdef __NuttX__
+#if defined(RTOS)
 #if (FIR_CHANNEL_NUM == 2)
 // stereo
 #define FREQ_FIR_LOW       (APP_SYSFREQ_104M)
@@ -109,7 +124,9 @@ typedef enum {
     SET_FREQ_NUM,
 } set_freq_enum_t;
 static set_freq_enum_t _set_freq_state = SET_FREQ_NONE;
-
+#endif
+ 
+#if defined(__NuttX__)
 typedef enum {
     SENSOR_CPU0 = 0,
     SENSOR_CPU1 = 1,
@@ -125,7 +142,7 @@ static int _thread_switch_to_cpu(osThreadId thread_id, _SENSOR_CPU_T cpu_id)
     p_thread_def = (osThreadDef_t *)thread_id;
     thread = p_thread_def->thread;
     if (thread < 0) {
-        TRACE(1, "thread:%d error please check!!!!!\n", thread);
+        VOICE_ASSIST_TRACE(1, "thread:%d error please check!!!!!\n", thread);
         return 2;
     }
 
@@ -137,14 +154,16 @@ static int _thread_switch_to_cpu(osThreadId thread_id, _SENSOR_CPU_T cpu_id)
     nxsched_get_affinity(thread, sizeof(cpu_set_curr), &cpu_set_curr);
     if (cpu_set != cpu_set_curr) {
         sched_setaffinity(thread, sizeof(cpu_set), &cpu_set);
-        TRACE(2, "thread:%d switch to cpu:%d", thread, cpu_id);
+        VOICE_ASSIST_TRACE(2, "thread:%d switch to cpu:%d", thread, cpu_id);
     } else {
         ret = 1;
     }
 
     return ret;
 }
-
+#endif
+ 
+#if defined(RTOS)
 static osMutexId _set_freq_mutex_id = NULL;
 osMutexDef(_set_freq_mutex);
 
@@ -158,7 +177,7 @@ static void _set_freq_create_lock(void)
 static void _set_freq_destroy_lock(void)
 {
     if (_set_freq_mutex_id != NULL) {
-        osMutexRelease((osMutex(_set_freq_mutex)));
+        osMutexRelease(_set_freq_mutex_id);
         _set_freq_mutex_id = NULL;
     }
 }
@@ -439,7 +458,7 @@ int32_t app_voice_assist_fir_lms_choose_mode(void)
         }
     }
 
-    TRACE(2, "[%s] ff_calib=%ddB feat = %de-2 best_mode = mode %d", __FUNCTION__,(int)ff_calib_gain_db, (int)(feat * 100), best_mode);
+    VOICE_ASSIST_TRACE(2, "[%s] ff_calib=%ddB feat = %de-2 best_mode = mode %d", __FUNCTION__,(int)ff_calib_gain_db, (int)(feat * 100), best_mode);
     if (best_mode != 1){
         fir_lms_anc_set_cfg(best_mode, ANC_TALKTHRU, ANC_GAIN_NO_DELAY);
     }
@@ -450,7 +469,7 @@ int32_t app_voice_assist_fir_lms_choose_mode(void)
 static struct_anc_cfg iir_cfg;
 static void app_voice_assist_init_iir_cfg(const struct_anc_cfg *cfg)
 {
-    TRACE(0,"[%s]...",__func__);
+    VOICE_ASSIST_TRACE(0,"[%s]...",__func__);
     memcpy(&iir_cfg, cfg, sizeof(struct_anc_cfg));
 }
 
@@ -464,13 +483,13 @@ static void app_voice_assist_set_iir_coeffs(enum ANC_TYPE_T anc_type, uint32_t i
         memcpy(&iir_cfg.anc_cfg_tt_l.iir_coef[index], coeffs, len * sizeof(int32_t));
     }
     anc_set_cfg(&iir_cfg, anc_type, 0);
-    // TRACE(0,"coeffs[0]=0x%x coeffs[2]=0x%x coeffs[4]=0x%x len=%d",coeffs[0],coeffs[2],coeffs[4],len);
+    // VOICE_ASSIST_TRACE(0,"coeffs[0]=0x%x coeffs[2]=0x%x coeffs[4]=0x%x len=%d",coeffs[0],coeffs[2],coeffs[4],len);
 }
 
 static POSSIBLY_UNUSED int32_t _assist_anc_dsp_result_callback(void *buf, uint32_t len, void *other, uint32_t sub_cmd)
 {
-    // TRACE(0,"[%s] get data is %d and %d", __func__, ((struct_anc_fir_cfg *)buf)->anc_fir_cfg_ff_l.fir_len, sub_cmd);
-    // TRACE(0, "[%s] sub_cmd = %d", __FUNCTION__, sub_cmd);
+    // VOICE_ASSIST_TRACE(0,"[%s] get data is %d and %d", __func__, ((struct_anc_fir_cfg *)buf)->anc_fir_cfg_ff_l.fir_len, sub_cmd);
+    // VOICE_ASSIST_TRACE(0, "[%s] sub_cmd = %d", __FUNCTION__, sub_cmd);
 
     switch (sub_cmd) {
     case ANC_FF_FIR_LMS_CMD_SET_CFG:
@@ -479,7 +498,7 @@ static POSSIBLY_UNUSED int32_t _assist_anc_dsp_result_callback(void *buf, uint32
         if (iir_cfg->mode > APP_ANC_MODE_OFF && iir_cfg->mode < APP_ANC_MODE_QTY) {
             anc_set_cfg(anc_coef_list_50p7k[iir_cfg->mode], iir_cfg->type, iir_cfg->gain_delay);
         } else {
-            TRACE(0, "[%s] invalid mode %d", __FUNCTION__, iir_cfg->mode);
+            VOICE_ASSIST_TRACE(0, "[%s] invalid mode %d", __FUNCTION__, iir_cfg->mode);
         }
         break;
     }
@@ -491,8 +510,10 @@ static POSSIBLY_UNUSED int32_t _assist_anc_dsp_result_callback(void *buf, uint32
     }
     case ANC_FF_FIR_LMS_CMD_SWITCH_MODE:
     {
-        app_anc_mode_t *mode = (app_anc_mode_t *)buf;
-        app_anc_switch_locally(*mode);
+        if (!_fir_tool_debug){//if fir tool working, do not switch anc
+            app_anc_mode_t *mode = (app_anc_mode_t *)buf;
+            app_anc_switch_locally(*mode);
+        }
         break;
     }
     case ANC_FF_FIR_LMS_CMD_RETURN_RES:
@@ -514,21 +535,21 @@ static POSSIBLY_UNUSED int32_t _assist_anc_dsp_result_callback(void *buf, uint32
         }
 
         if (res->noise_status[0] == NOISE_STATUS_STRONG_ANC) {
-            TRACE(4, "[noise_status]change to strong");
+            VOICE_ASSIST_TRACE(4, "[noise_status]change to strong");
         } else if (res->noise_status[0] == NOISE_STATUS_MIDDLE_ANC) {
-            TRACE(3, "[noise_status]change to middle");
+            VOICE_ASSIST_TRACE(3, "[noise_status]change to middle");
         } else if (res->noise_status[0] == NOISE_STATUS_LOWER_ANC) {
-            TRACE(2, "[noise_status]change to low");
+            VOICE_ASSIST_TRACE(2, "[noise_status]change to low");
         } else if (res->noise_status[0] == NOISE_STATUS_QUIET_ANC) {
-            TRACE(1, "[noise_status]change to quiet");
+            VOICE_ASSIST_TRACE(1, "[noise_status]change to quiet");
         } else {
-            TRACE(1, "[noise_status]change to quiet extremely");
+            VOICE_ASSIST_TRACE(1, "[noise_status]change to quiet extremely");
         }
 
         break;
     }
     default:
-        TRACE(0, "[%s] cmd  = %d,is invalid", __FUNCTION__, sub_cmd);
+        VOICE_ASSIST_TRACE(0, "[%s] cmd  = %d,is invalid", __FUNCTION__, sub_cmd);
         break;
     }
 
@@ -561,7 +582,7 @@ static POSSIBLY_UNUSED int32_t app_voice_assist_fir_lms_ctrl_async(anc_assist_us
 static void app_voice_assist_fir_lms_receive_data_handler(uint8_t* ptr, short len)
 {
     app_voice_assist_core_interact_data_t *receive_data = (app_voice_assist_core_interact_data_t *)ptr;
-    //TRACE(2, "<receive data>assist_user:%d len:%d", receive_data->user, receive_data->len);
+    //VOICE_ASSIST_TRACE(2, "<receive data>assist_user:%d len:%d", receive_data->user, receive_data->len);
     _assist_anc_dsp_result_callback(receive_data->buf, receive_data->len,
                                                                 NULL, receive_data->sub_cmd);
 }
@@ -569,7 +590,7 @@ static void app_voice_assist_fir_lms_receive_data_handler(uint8_t* ptr, short le
 
 static int32_t _voice_assist_fir_lms_open_mic_callback(void)
 {
-    TRACE(0, "[%s]", __FUNCTION__);
+    VOICE_ASSIST_TRACE(0, "[%s]", __FUNCTION__);
 #if(FIR_CHANNEL_NUM == 1)
 #if defined(CODEC_ECHO_PATH_VER) && (CODEC_ECHO_PATH_VER >= 2)
     //ref_l:music data;ref_r:music+anc
@@ -585,7 +606,7 @@ static int32_t _voice_assist_fir_lms_open_mic_callback(void)
     hal_codec_set_echo_path(HAL_CODEC_ECHO_PATH_ALL);
     hal_codec_set_echo1_path(HAL_CODEC_ECHO_PATH_ALL);
 #endif
-    TRACE(0, "[%s]", __FUNCTION__);
+    VOICE_ASSIST_TRACE(0, "[%s]", __FUNCTION__);
     // anc_adc_data_select(ANC_ADC_ADC_ADD_MC); //fb DAM data
 
     return 0;
@@ -725,7 +746,7 @@ int32_t _voice_assist_anc_set_cfg_handler(app_anc_mode_t mode, enum ANC_TYPE_T a
 int32_t fir_lms_anc_set_cfg(app_anc_mode_t mode, enum ANC_TYPE_T anc_type, ANC_GAIN_TIME anc_gain_delay)
 {
     if (mode <= APP_ANC_MODE_OFF || mode >= APP_ANC_MODE_QTY) {
-        TRACE(0, "[%s] invalid mode %d", __FUNCTION__, mode);
+        VOICE_ASSIST_TRACE(0, "[%s] invalid mode %d", __FUNCTION__, mode);
         return -1;
     }
 
@@ -806,14 +827,14 @@ WEAK int32_t app_anc_get_calib_gain(FIR_LMS_CALIB_GAIN *calib_gain)
         calib_gain[i].fb_gain = 512;
         calib_gain[i].mc_gain = 512;
     }
-    TRACE(0, "[%s] Warning: please impl this function", __FUNCTION__);
+    VOICE_ASSIST_TRACE(0, "[%s] Warning: please impl this function", __FUNCTION__);
 
     return 0;
 }
 
 int32_t app_voice_assist_fir_lms_open(app_anc_mode_t mode)
 {
-    TRACE(0, "[%s] fir lms start stream", __func__);
+    VOICE_ASSIST_TRACE(0, "[%s] fir lms start stream", __func__);
 
 #if defined(APP_MCPP_CLI)
     voice_assist_fir_lms_inst *ctx = voice_assist_get_ctx();
@@ -823,10 +844,13 @@ int32_t app_voice_assist_fir_lms_open(app_anc_mode_t mode)
 
     static FIR_LMS_CALIB_GAIN calib_gain[FIR_CHANNEL_NUM];
     app_anc_get_calib_gain(calib_gain);
+    static uint32_t *share_list[2];
+    share_list[0] = ( uint32_t*)(&calib_gain);
+    share_list[1] = ( uint32_t*)(&bth_cfg);
 
 #if !defined(APP_MCPP_CLI) && !defined(FIR_ADAPT_ANC_M55)
     stop_flag = 0;
-    voice_assist_fir_lms_open(calib_gain);
+    voice_assist_fir_lms_open(share_list);
 #else
     app_sysfreq_req(APP_SYSFREQ_USER_FIR_LMS, APP_SYSFREQ_52M);
 #endif
@@ -845,8 +869,15 @@ int32_t app_voice_assist_fir_lms_open(app_anc_mode_t mode)
     dsp_cfg.capture.params[1] = app_mcpp_get_cap_channel_map(false, false, false);
     dsp_cfg.capture.channel_num = MIC_INDEX_QTY;
     dsp_cfg.capture.delay = FIR_BLOCK_SIZE * 3;
+#if defined(VOICE_ASSIST_FF_FIR_LMS_BTH_M55)
+	dsp_cfg.capture.core_server = APP_MCPP_CORE_M55;
+#elif defined(VOICE_ASSIST_FF_FIR_LMS_BTH_SENS)
     dsp_cfg.capture.core_server = APP_MCPP_CORE_SENS;
-    dsp_cfg.capture.params[2] = (int)&calib_gain;
+#else
+	ASSERT(0, "[%s] FIR LMS can only run on M55 or SENS", __FUNCTION__);
+#endif
+    // dsp_cfg.capture.params[2] = (int)&calib_gain;
+    dsp_cfg.capture.params[2] = (int)&share_list;
 
     app_mcpp_open(APP_MCPP_USER_VOICE_ASSIST_FIR_LMS, &dsp_cfg);
     app_mcpp_capture_async_ctl_cb_register(APP_MCPP_USER_VOICE_ASSIST_FIR_LMS, app_voice_assist_fir_lms_receive_data_handler);
@@ -856,6 +887,7 @@ int32_t app_voice_assist_fir_lms_open(app_anc_mode_t mode)
         app_voice_assist_fir_lms_ctrl(ANC_ASSIST_USER_FIR_LMS, ANC_FF_FIR_LMS_CTRL_SET_FF_FIR_OFF, NULL, 0);
     }
     app_voice_assist_fir_lms_set_anc_mode(mode);
+    // app_voice_assist_fir_lms_ctrl(ANC_ASSIST_USER_FIR_LMS, ANC_FF_FIR_LMS_CTRL_SET_CALIB_GAIN, (uint8_t *)&calib_gain, sizeof(calib_gain));
 #endif
 
     anc_fir_lms_eq_init(FIR_SAMPLE_RATE, FIR_BLOCK_SIZE);
@@ -910,7 +942,7 @@ int32_t app_voice_assist_fir_lms_switch(app_anc_mode_t mode)
 extern uint8_t is_a2dp_or_sco_on_starting(void);
 int32_t app_anc_assist_fir_lms_open(app_anc_mode_t mode)
 {
-    TRACE(3, "[%s]  Starting:%d ", __func__, is_a2dp_or_sco_on_starting());
+    VOICE_ASSIST_TRACE(3, "[%s]  Starting:%d ", __func__, is_a2dp_or_sco_on_starting());
     app_voice_assist_fir_lms_open(mode);
 
     return 0;
@@ -924,7 +956,7 @@ int32_t app_anc_assist_fir_lms_close(void)
 
 int32_t app_voice_assist_fir_lms_close(void)
 {
-    TRACE(0, "[%s] fir lms close stream", __func__);
+    VOICE_ASSIST_TRACE(0, "[%s] fir lms close stream", __func__);
     app_anc_assist_open_mic_register(ANC_ASSIST_USER_FIR_LMS, NULL);
 
     app_anc_assist_close(ANC_ASSIST_USER_FIR_LMS);
@@ -968,14 +1000,14 @@ int32_t voice_assist_event_detection_process(process_frame_data_t *buf, EventCon
         voice_assist_fir_lms_inst *ctx = voice_assist_get_ctx();
         if (ctx->stage > ANC_FF_FIR_LMS_STAGE_SKIP) {
             event_detection_process(event_st, buf, FIR_BLOCK_SIZE, &event_res, event_control);
-            // TRACE(0,"------------event_st--------%d us",FAST_TICKS_TO_US(hal_fast_sys_timer_get() - start_time));
+            // VOICE_ASSIST_TRACE(0,"------------event_st--------%d us",FAST_TICKS_TO_US(hal_fast_sys_timer_get() - start_time));
         // static uint32_t cnt2 = 0;
-        // TRACE(0,"[event_detection_done] cnt = %d", cnt2++);
+        // VOICE_ASSIST_TRACE(0,"[event_detection_done] cnt = %d", cnt2++);
             if (any_of_u32(event_res.ff_gain_changed, MAX_FF_CHANNEL_NUM, ANC_ASSIST_ALGO_STATUS_CHANGED) ||
                 any_of_u32(event_res.fb_gain_changed, MAX_FB_CHANNEL_NUM, ANC_ASSIST_ALGO_STATUS_CHANGED) ||
                 any_of_u32(event_res.curve_changed, MAX_FB_CHANNEL_NUM, ANC_ASSIST_ALGO_STATUS_CHANGED) ||
                 event_res.fir_flag_changed) {
-                // TRACE(1, "fir res is change and send to bth");
+                // VOICE_ASSIST_TRACE(1, "fir res is change and send to bth");
                 fir_lms_return_res_handler(&event_res);
 
             }
@@ -998,7 +1030,7 @@ int32_t voice_assist_anc_mc_fir_lms_process(process_frame_data_t *buf, EventCont
             float *ref_data_before = buf->ref[2*i];
             // uint32_t start_time1 = hal_fast_sys_timer_get();
             mc_res = anc_mc_fir_lms_process(mc_fir_st[i],ref_data_before, fb_data, FIR_BLOCK_SIZE, event_control, update_mc_fir, AUD_CHANNEL_MAP_CH0 << i);
-            // TRACE(0,"------------mc_fir_st--------%d us",FAST_TICKS_TO_US(hal_fast_sys_timer_get() - start_time1));
+            // VOICE_ASSIST_TRACE(0,"------------mc_fir_st--------%d us",FAST_TICKS_TO_US(hal_fast_sys_timer_get() - start_time1));
             if (ANC_MC_FIR_LMS_STATE_CHANGED_TO_CONVERGENT == mc_res) {
                 anc_ff_fir_lms_update_mc_fir(fir_st[i], update_mc_fir);
             }
@@ -1025,7 +1057,7 @@ int32_t voice_assist_anc_ff_fir_lms_process(process_frame_data_t *buf, EventCont
         float* mic_data[3] = {buf->ff_mic[i], buf->fb_mic[i], buf->ref[i]};
         res[i] = anc_ff_fir_lms_process(fir_st[i], mic_data, FIR_BLOCK_SIZE, ctx->stage, event_control, AUD_CHANNEL_MAP_CH0 << i);
     }
-// TRACE(0,"------------ff_fir--------%d us",FAST_TICKS_TO_US(hal_fast_sys_timer_get() - start_time2));
+// VOICE_ASSIST_TRACE(0,"------------ff_fir--------%d us",FAST_TICKS_TO_US(hal_fast_sys_timer_get() - start_time2));
 #if defined(APP_MCPP_CLI)
     // mcpp_srv_ff_fir_process_done();
 #endif
@@ -1033,7 +1065,9 @@ int32_t voice_assist_anc_ff_fir_lms_process(process_frame_data_t *buf, EventCont
     ctx->frame_count += 1;
 
     if (ctx->stage == ANC_FF_FIR_LMS_STAGE_IDLE) {
-        fir_lms_app_anc_switch(ctx->mode);
+        if (!_fir_tool_debug){
+            fir_lms_app_anc_switch(ctx->mode);
+        }
         ctx->stage = ANC_FF_FIR_LMS_STAGE_SKIP;
         ctx->frame_count = 0;
     } else if (ctx->stage == ANC_FF_FIR_LMS_STAGE_SKIP){
@@ -1086,7 +1120,7 @@ int32_t voice_assist_anc_ff_fir_lms_process(process_frame_data_t *buf, EventCont
     }
 
     if (ctx->last_stage != ctx->stage) {
-        TRACE(2, "[%s] switch stage %s to stage %s", __FUNCTION__, stage_desc[ctx->last_stage], stage_desc[ctx->stage]);
+        VOICE_ASSIST_TRACE(2, "[%s] switch stage %s to stage %s", __FUNCTION__, stage_desc[ctx->last_stage], stage_desc[ctx->stage]);
         ctx->last_stage = ctx->stage;
     }
 
@@ -1105,7 +1139,7 @@ int32_t voice_assist_anc_ff_fir_lms_process(process_frame_data_t *buf, EventCont
         afc_process(afc_st, ff, ref_before, ff, FIR_BLOCK_SIZE, _voice_assist_afc_handler);
         // end_time = hal_fast_sys_timer_get();
         // int_unlock(lock);
-        // TRACE(0,"-----afc process---------------%d us, cpu freq: %d",FAST_TICKS_TO_US(end_time - start_time), hal_sysfreq_get());
+        // VOICE_ASSIST_TRACE(0,"-----afc process---------------%d us, cpu freq: %d",FAST_TICKS_TO_US(end_time - start_time), hal_sysfreq_get());
 #endif
 
 #ifdef TT_NOISE_REDUCTION
@@ -1114,7 +1148,7 @@ int32_t voice_assist_anc_ff_fir_lms_process(process_frame_data_t *buf, EventCont
         tt_ns_process(ns_st, ff, FIR_BLOCK_SIZE, _voice_assist_tt_noise_reduction_handler);
         // end_time = hal_fast_sys_timer_get();
         // int_unlock(lock);
-        // TRACE(0,"-----ns process---------------%d us, cpu freq: %d",FAST_TICKS_TO_US(end_time - start_time), hal_sysfreq_get());
+        // VOICE_ASSIST_TRACE(0,"-----ns process---------------%d us, cpu freq: %d",FAST_TICKS_TO_US(end_time - start_time), hal_sysfreq_get());
 #endif
     }
     return 0;
@@ -1199,8 +1233,8 @@ static int32_t _voice_assist_fir_lms_callback(void * buf, uint32_t len, void *ot
     float *ref_before = input_data[3];
     // uint32_t start_time = hal_fast_sys_timer_get();
     anc_fir_lms_aec_process_f32(aec_st, fb_mic, ref_before, fb_mic);
-    // TRACE(0,"--------------------%d us",FAST_TICKS_TO_US(hal_fast_sys_timer_get() - start_time));
-    // TRACE(0, "[%s] Sys freq: %d", __func__, hal_sys_timer_calc_cpu_freq(5, 0));
+    // VOICE_ASSIST_TRACE(0,"--------------------%d us",FAST_TICKS_TO_US(hal_fast_sys_timer_get() - start_time));
+    // VOICE_ASSIST_TRACE(0, "[%s] Sys freq: %d", __func__, hal_sys_timer_calc_cpu_freq(5, 0));
 #endif
     static float _temp_buf[MIC_INDEX_QTY * FIR_BLOCK_SIZE];
     for (uint32_t j = 0; j < MIC_INDEX_QTY; j++) {
@@ -1251,7 +1285,7 @@ static int32_t _voice_assist_fir_lms_callback(void * buf, uint32_t len, void *ot
         #endif
 
 
-            // TRACE(0, "[%s] fir lms process...", __func__);
+            // VOICE_ASSIST_TRACE(0, "[%s] fir lms process...", __func__);
             process_frame_data_t process_frame_data;
 
             process_frame_data.ff_mic = ff_data;
@@ -1325,7 +1359,7 @@ int32_t _voice_assist_anc_set_cfg_handler(app_anc_mode_t mode, enum ANC_TYPE_T a
     iir_cfg.type = anc_type;
     iir_cfg.gain_delay = anc_gain_delay;
 
-    // TRACE(0, "[%s] sub_cmd = %d", __FUNCTION__, cmd);
+    // VOICE_ASSIST_TRACE(0, "[%s] sub_cmd = %d", __FUNCTION__, cmd);
 #if defined(APP_MCPP_CLI)
     interact_data.user = user;
     interact_data.sub_cmd = cmd;
@@ -1353,7 +1387,7 @@ int32_t _voice_assist_app_anc_switch_handler(app_anc_mode_t mode)
     memcpy(interact_data.buf, &mode, sizeof(app_anc_mode_t));
     interact_data.len = sizeof(app_anc_mode_t);
 
-    // TRACE(0, "[%s] sub_cmd = %d, mode = %d", __FUNCTION__, interact_data.sub_cmd, mode);
+    // VOICE_ASSIST_TRACE(0, "[%s] sub_cmd = %d, mode = %d", __FUNCTION__, interact_data.sub_cmd, mode);
     mcpp_capture_ctl_cmd_send_handler_done(APP_MCPP_USER_VOICE_ASSIST_FIR_LMS, &interact_data, sizeof(interact_data));
 #elif defined(FIR_ADAPT_ANC_M55)
     anc_assist_dsp_send_result_to_bth(user, (uint8_t *)&mode, sizeof(app_anc_mode_t), (uint8_t)cmd);
@@ -1420,10 +1454,14 @@ static int32_t _voice_assist_afc_handler(float *coeffs, uint32_t num)
 
 static void _voice_assist_set_freq(int freq, int line);
 
-int voice_assist_fir_lms_open(void *calib_gain_buf)
+int voice_assist_fir_lms_open(void *share_list_buf)
 {
+    uint32_t **share_list = (uint32_t **)(share_list_buf);
+
     static FIR_LMS_CALIB_GAIN calib_gain[FIR_CHANNEL_NUM];
-    memcpy(&calib_gain, calib_gain_buf, sizeof(FIR_LMS_CALIB_GAIN)*FIR_CHANNEL_NUM);
+    memcpy(&calib_gain, share_list[0], sizeof(FIR_LMS_CALIB_GAIN)*FIR_CHANNEL_NUM);
+
+    memcpy(&cfg, share_list[1], sizeof(ANC_FF_FIR_LMS_CFG_T));
     voice_assist_fir_lms_inst *ctx = voice_assist_get_ctx();
 
     POSSIBLY_UNUSED uint16_t frame_size = FIR_BLOCK_SIZE;
@@ -1433,7 +1471,7 @@ int voice_assist_fir_lms_open(void *calib_gain_buf)
     ext_heap_init_event(fir_ext_heap_event);
 
     anc_ff_fir_lms_register_set_fir_freq_handler(_voice_assist_set_freq);
-#ifdef __NuttX__
+#if defined(RTOS)
     _set_freq_state = SET_FREQ_NONE;
     _set_freq_destroy_lock();
     _set_freq_create_lock();
@@ -1443,7 +1481,7 @@ int voice_assist_fir_lms_open(void *calib_gain_buf)
     aec_st = anc_fir_lms_aec_init(FIR_SAMPLE_RATE, FIR_BLOCK_SIZE);
 #endif
 
-    TRACE(1,"0000 %d",ext_heap_get_used_buff_size());
+    VOICE_ASSIST_TRACE(1,"0000 %d",ext_heap_get_used_buff_size());
 
 #ifdef TT_NOISE_REDUCTION
     TtNsConfig ns_cfg;
@@ -1453,7 +1491,7 @@ int voice_assist_fir_lms_open(void *calib_gain_buf)
         ns_cfg.noise_psd_dB[i] = -107 + 48;
     }
     ns_st = tt_ns_create(FIR_SAMPLE_RATE, TT_NS_TAPS, &ns_cfg, &ext_allocator);
-    TRACE(1,"3333 %d",ext_heap_get_used_buff_size());// 5884 = 6K
+    VOICE_ASSIST_TRACE(1,"3333 %d",ext_heap_get_used_buff_size());// 5884 = 6K
 #endif
 
 #ifdef TT_AFC
@@ -1462,11 +1500,11 @@ int voice_assist_fir_lms_open(void *calib_gain_buf)
         .taps = 32,
     };
     afc_st = afc_create(FIR_SAMPLE_RATE, FIR_BLOCK_SIZE, &afc_cfg, &ext_allocator);
-    TRACE(1,"4444 %d",ext_heap_get_used_buff_size());// 6164 - 5884 = 280
+    VOICE_ASSIST_TRACE(1,"4444 %d",ext_heap_get_used_buff_size());// 6164 - 5884 = 280
 #endif
 
-    event_st = event_detection_create(EVENT_DETECTION_SAMPLE_RATE, EVENT_DETECTION_FRAME_SIZE, &event_cfg, &ext_allocator_event,&event_res);
-    TRACE(1,"1111 %d",ext_heap_event_get_used_buff_size());//33644 = 33K
+    event_st = event_detection_create(EVENT_DETECTION_SAMPLE_RATE, EVENT_DETECTION_FRAME_SIZE, &cfg.event_cfg, &ext_allocator_event,&event_res);
+    VOICE_ASSIST_TRACE(1,"1111 %d",ext_heap_event_get_used_buff_size());//33644 = 33K
 
 #if defined(APP_MCPP_CLI) && defined(VOICE_ASSIST_FF_FIR_LMS_MULTI_THREAD)
     event_detection_thread_init();
@@ -1476,12 +1514,12 @@ int voice_assist_fir_lms_open(void *calib_gain_buf)
     for (uint32_t i = 0; i < FIR_CHANNEL_NUM; i++) {
 #ifdef MC_FIR_LMS_ENABLED
         mc_fir_st[i] = anc_mc_fir_lms_create(FIR_SAMPLE_RATE, FIR_BLOCK_SIZE, &mc_cfg, &ext_allocator, &calib_gain[i]);
-        TRACE(1,"2222 %d",ext_heap_get_used_buff_size());//52548 - 35232 = 17k
+        VOICE_ASSIST_TRACE(1,"2222 %d",ext_heap_get_used_buff_size());//52548 - 35232 = 17k
 #endif
         fir_st[i] = anc_ff_fir_lms_create(FIR_SAMPLE_RATE, FIR_BLOCK_SIZE, &cfg ,&ext_allocator, &calib_gain[i]);//144604
         anc_ff_fir_lms_set_ff_fir_status(fir_st[i], event_st, true);
     // fir_coeff_cache = fir_lms_coeff_cache(fir_st);
-        TRACE(1,"5555 %d",ext_heap_get_used_buff_size());// 158400 - 6164 = 152236(149k)
+        VOICE_ASSIST_TRACE(1,"5555 %d",ext_heap_get_used_buff_size());// 158400 - 6164 = 152236(149k)
     }
 
     for (uint32_t i = 0; i < FIR_CHANNEL_NUM; i++) {
@@ -1507,7 +1545,7 @@ int voice_assist_fir_lms_open(void *calib_gain_buf)
 void voice_assist_ff_fir_lms_close(void)
 {
     voice_assist_fir_lms_inst *ctx = voice_assist_get_ctx();
-    TRACE(0,"[%s]...",__func__);
+    VOICE_ASSIST_TRACE(0,"[%s]...",__func__);
     for (uint32_t i = 0; i < FIR_CHANNEL_NUM; i++) {
         anc_ff_fir_lms_destroy(fir_st[i]);
         fir_st[i] = NULL;
@@ -1518,7 +1556,7 @@ void voice_assist_ff_fir_lms_close(void)
 #ifdef MC_FIR_LMS_ENABLED
 void voice_assist_mc_fir_lms_close(void)
 {
-    TRACE(0,"[%s]...",__func__);
+    VOICE_ASSIST_TRACE(0,"[%s]...",__func__);
     for (uint32_t i = 0; i < FIR_CHANNEL_NUM; i++) {
         anc_mc_fir_lms_destroy(mc_fir_st[i]);
         mc_fir_st[i] = NULL;
@@ -1528,14 +1566,14 @@ void voice_assist_mc_fir_lms_close(void)
 
 void voice_assist_event_detection_close(void)
 {
-    TRACE(0,"[%s]...",__func__);
+    VOICE_ASSIST_TRACE(0,"[%s]...",__func__);
     event_detection_destroy(event_st);
     event_st = NULL;
 }
 
 int voice_assist_fir_lms_close(void)
 {
-    TRACE(0, "[%s] fir lms deinit...", __func__);
+    VOICE_ASSIST_TRACE(0, "[%s] fir lms deinit...", __func__);
 #ifdef FIR_LMS_AEC_ENABLED
     anc_fir_lms_aec_destroy(aec_st);
 #endif
@@ -1571,7 +1609,7 @@ int voice_assist_fir_lms_close(void)
 
 int voice_assist_fir_lms_reset(void)
 {
-    TRACE(0, "[%s] fir lms reset...", __func__);
+    VOICE_ASSIST_TRACE(0, "[%s] fir lms reset...", __func__);
     for (uint32_t i = 0; i < FIR_CHANNEL_NUM; i++) {
         anc_ff_fir_lms_reset(fir_st[i], 0, AUD_CHANNEL_MAP_CH0 << i);
     }
@@ -1591,8 +1629,7 @@ int voice_assist_fir_lms_get_freq(void)
 
 static void _voice_assist_set_freq(int freq, int line)
 {
-    #if defined(APP_MCPP_CLI)
-#if defined(__NuttX__)
+#if defined(APP_MCPP_CLI)
 #if defined(VOICE_ASSIST_FF_FIR_LMS_MULTI_THREAD)
     osThreadId aec_thread_id = mcpp_srv_get_thread_id();
     // fir lms or tt ns
@@ -1671,23 +1708,13 @@ static void _voice_assist_set_freq(int freq, int line)
         }
     }
     _set_freq_unlock();
-    TRACE(4, "[%s]:mode:%d,%d,%d", __func__, mode, freq, line);
-#endif
-#else
-    voice_assist_fir_lms_inst *ctx = voice_assist_get_ctx();
-
-    if (ctx->mips_needed != freq) {
-        ctx->mips_needed = freq;
-#if defined(FIR_ADAPT_ANC_M55)
-        anc_assist_frequency_update();
-#endif
-    }
+    VOICE_ASSIST_TRACE(4, "[%s]:mode:%d,%d,%d", __func__, mode, freq, line);
 #endif
 }
 
 int voice_assist_fir_lms_set_cfg(uint32_t ctrl, uint8_t *tgt_cfg, uint32_t ptr_len)
 {
-    TRACE(0, "[%s] ctrl %d", __func__, ctrl);
+    VOICE_ASSIST_TRACE(0, "[%s] ctrl %d", __func__, ctrl);
 
     switch (ctrl) {
         case ANC_FF_FIR_LMS_CTRL_SET_ANC_MODE:
@@ -1695,7 +1722,7 @@ int voice_assist_fir_lms_set_cfg(uint32_t ctrl, uint8_t *tgt_cfg, uint32_t ptr_l
             voice_assist_fir_lms_inst *ctx = voice_assist_get_ctx();
             app_anc_mode_t *mode = (app_anc_mode_t *)tgt_cfg;
             ctx->mode = *mode;
-            TRACE(0, "[%s] mode = %d", __FUNCTION__, ctx->mode);
+            VOICE_ASSIST_TRACE(0, "[%s] mode = %d", __FUNCTION__, ctx->mode);
             if (ctx->stage != ANC_FF_FIR_LMS_STAGE_IDLE) {
                 if (ANC_FF_FIR_LMS_STAGE_NORMAL_ANC > ctx->stage
                     && ANC_FF_FIR_LMS_STAGE_SKIP < ctx->stage) {
@@ -1750,7 +1777,7 @@ int voice_assist_fir_lms_set_cfg(uint32_t ctrl, uint8_t *tgt_cfg, uint32_t ptr_l
         {
             voice_assist_fir_lms_inst *ctx = voice_assist_get_ctx();
             ctx->ctrl |= (0x1 << ctrl);
-            TRACE(0, "[%s] receive ctrl %d", __FUNCTION__, ctrl);
+            VOICE_ASSIST_TRACE(0, "[%s] receive ctrl %d", __FUNCTION__, ctrl);
             break;
         }
     }
@@ -1763,7 +1790,7 @@ int voice_assist_fir_lms_update_cfg(voice_assist_fir_lms_inst *ctx)
 {
     for (uint32_t i = 0; i < ANC_FF_FIR_LMS_CTRL_NUM; i++) {
         if (ctx->ctrl & (0x1 << i)) {
-            TRACE(0, "[%s] process ctrl %d", __FUNCTION__, i);
+            VOICE_ASSIST_TRACE(0, "[%s] process ctrl %d", __FUNCTION__, i);
 
             switch (i) {
                 case ANC_FF_FIR_LMS_CTRL_SET_FF_FIR_ON:
@@ -1824,7 +1851,7 @@ int voice_assist_fir_lms_update_cfg(voice_assist_fir_lms_inst *ctx)
                     break;
                 }
                 default:
-                    TRACE(0, "[%s] invalid ctrl %d", __FUNCTION__, i);
+                    VOICE_ASSIST_TRACE(0, "[%s] invalid ctrl %d", __FUNCTION__, i);
                     break;
             }
             ctx->ctrl &= ~(0x1 << i);
@@ -1856,13 +1883,13 @@ int voice_assist_fir_lms_process(process_frame_data_t *process_frame_data)
 #endif
 
         // float *mic_data[6] = {ff_mic_buf[0], fb_mic_buf[0], talk_mic_buf[0],ref_mic_buf[0], ref_mic_buf[1], process_frame_data->vpu_mic + offset,};
-        // TRACE(0, "[%s] fir lms process...", __func__);
+        // VOICE_ASSIST_TRACE(0, "[%s] fir lms process...", __func__);
 #ifdef FIR_LMS_AEC_ENABLED
     voice_assist_fir_lms_inst *ctx = voice_assist_get_ctx();
     if (app_anc_table_get_custom_mode(ctx->mode) == ANC_CUSTOM_MODE_FIR_ANC) {
         // uint32_t start_time = hal_fast_sys_timer_get();
         anc_fir_lms_aec_process_f32(aec_st, process_frame_data->fb_mic[0], process_frame_data->ref[0], process_frame_data->fb_mic[0]);
-        // TRACE(0,"-----aec process---------------%d us",FAST_TICKS_TO_US(hal_fast_sys_timer_get() - start_time));
+        // VOICE_ASSIST_TRACE(0,"-----aec process---------------%d us",FAST_TICKS_TO_US(hal_fast_sys_timer_get() - start_time));
     }
 #endif
 
@@ -1908,9 +1935,24 @@ app_voice_assist_dsp_t voice_assist_fir_lms_m55 = {
 
 int32_t assist_fir_lms_dsp_init(void)
 {
-    TRACE(1, "[%s]fir lms m55 init", __func__);
+    VOICE_ASSIST_TRACE(1, "[%s]fir lms m55 init", __func__);
     anc_assist_dsp_register(ANC_ASSIST_USER_FIR_LMS, &voice_assist_fir_lms_m55, ANC_ASSIST_USER_FS_32K);
     return 0;
 }
 #endif
+
+//for fir tool
+void fir_tool_fir_anc_open(int32_t current_mode)
+{
+    _fir_tool_debug = 1;
+    app_voice_assist_fir_lms_open(current_mode);
+}
+
+void fir_tool_fir_anc_close(void)
+{
+    app_voice_assist_fir_lms_switch(APP_ANC_MODE_OFF);
+    osDelay(500);
+    //open anc
+    // _fir_tool_debug = 0;
+}
 #endif

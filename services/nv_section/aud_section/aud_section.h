@@ -25,12 +25,6 @@ extern "C" {
 
 #include "plat_addr_map.h"
 
-#define aud_section_debug
-#ifdef aud_section_debug
-#define aud_trace     TRACE
-#else
-#define aud_trace(...)
-#endif
 #include "hal_aud.h"
 #define audsec_tag  "audsec_tag"
 

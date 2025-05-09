@@ -305,7 +305,7 @@ static int mpu_set_rbar_rlar(uint32_t addr, uint32_t len, enum MPU_ATTR_T attr, 
     mpu_get_region_addr_range(r_rbar, r_rlar, &r_start, &r_end);
 
 #ifdef MPU_DEBUG
-    TRACE(0, "%s: check=%d addr=0x%08X end=0x%08X r_id=%u r_addr=0x%08X r_end=0x%08X",
+    CMSIS_TRACE(0, "%s: check=%d addr=0x%08X end=0x%08X r_id=%u r_addr=0x%08X r_end=0x%08X",
         __func__, check, addr, end, r_id, r_start, r_end);
 #endif
 
@@ -375,7 +375,7 @@ static int mpu_set_rbar_rlar(uint32_t addr, uint32_t len, enum MPU_ATTR_T attr, 
     for (i = 0; i < id_cnt; i++) {
         id_new[i + 1] = mpu_alloc_region();
         if (id_new[i + 1] == MPU_INVALID_ID) {
-            TRACE(0, "%s: Failed to alloc id: needed=%u alloc=%u", __func__, id_cnt, i);
+            CMSIS_TRACE(0, "%s: Failed to alloc id: needed=%u alloc=%u", __func__, id_cnt, i);
             for (int k = 0; k < i; k++) {
                 mpu_free_region(id_new[k + 1]);
             }
@@ -610,14 +610,14 @@ mpu_enable_func:
     // Trace after enabling MPU (to avoid trace buffer attribute error)
     for (i = 0; i < region_num; i++) {
         region = &mpu_table[i];
-        TRACE(0, "mpu[%s]: addr=0x%08X len=0x%08X ap_attr=%d mem_attr=%d",
+        CMSIS_TRACE(0, "mpu[%s]: addr=0x%08X len=0x%08X ap_attr=%d mem_attr=%d",
             (failed_map & (1 << i)) ? "KO" : "OK",
             region->addr, region->len, region->ap_attr, region->mem_attr);
     }
 
 #if defined(SCO_OPTIMIZE_FOR_RAM)
     if((!update_map)&&(id != HAL_OVERLAY_ID_QTY)){
-        TRACE(0, "mpu[%s]: addr=0x%08X len=0x%08X ap_attr=%d mem_attr=%d",
+        CMSIS_TRACE(0, "mpu[%s]: addr=0x%08X len=0x%08X ap_attr=%d mem_attr=%d",
             (failed_map & (1 << i)) ? "KO" : "OK",
             cp_region.addr, cp_region.len, cp_region.ap_attr, cp_region.mem_attr);
     }
@@ -648,7 +648,7 @@ int mpu_ram_region_protect(uint32_t start, uint32_t len, enum MPU_ATTR_T ap_attr
 {
     int ret;
     mpu_disable();
-    TRACE(0, "sram_text start %x size %x ap_attr %x", start, len, ap_attr);
+    CMSIS_TRACE(0, "sram_text start %x size %x ap_attr %x", start, len, ap_attr);
     if (!len)
         return 0;
 
@@ -675,7 +675,7 @@ int mpu_ram_region_protect(uint32_t start, uint32_t len, enum MPU_ATTR_T ap_attr
 #endif
 
     if (ret) {
-        TRACE(0, "%s: failed ret=%d", __func__, ret);
+        CMSIS_TRACE(0, "%s: failed ret=%d", __func__, ret);
     }
     mpu_enable();
     return ret;
@@ -692,7 +692,7 @@ static int mpu_itcm_text_protect(void)
 
     ret = mpu_set(start, len, MPU_ATTR_READ_EXEC, MEM_ATTR_INT_SRAM);
     if (ret) {
-        TRACE(0, "%s: failed ret=%d", __func__, ret);
+        CMSIS_TRACE(0, "%s: failed ret=%d", __func__, ret);
     }
 
 #ifdef MPU_DEBUG
@@ -757,10 +757,10 @@ void mpu_region_dump(void)
     int i;
     uint32_t rbar, rlar;
     uint32_t r_start, r_end;
-    uint8_t sh, ap, xn;
-    enum MEM_ATTR_T mem_attr;
+    POSSIBLY_UNUSED uint8_t sh, ap, xn;
+    POSSIBLY_UNUSED enum MEM_ATTR_T mem_attr;
 
-    TRACE(0, "MPU-CTRL: 0x%08X", MPU->CTRL);
+    CMSIS_TRACE(0, "MPU-CTRL: 0x%08X", MPU->CTRL);
     for (i = 0; i < MPU_ID_QTY; i++) {
         mpu_get_region(i, &rbar, &rlar);
         if (rlar & MPU_RLAR_EN_Msk) {
@@ -769,7 +769,7 @@ void mpu_region_dump(void)
             ap = (rbar & MPU_RBAR_AP_Msk) >> MPU_RBAR_AP_Pos;
             xn = (rbar & MPU_RBAR_XN_Msk) >> MPU_RBAR_XN_Pos;
             mem_attr = (rlar & MPU_RLAR_AttrIndx_Msk) >> MPU_RLAR_AttrIndx_Pos;
-            TRACE(0, "MPU-%u: 0x%08X-0x%08X SH=%X AP=%X XN=%u MEM_ATTR=%u",
+            CMSIS_TRACE(0, "MPU-%u: 0x%08X-0x%08X SH=%X AP=%X XN=%u MEM_ATTR=%u",
                 i, r_start, r_end, sh, ap, xn, mem_attr);
         }
     }

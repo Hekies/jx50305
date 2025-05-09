@@ -83,25 +83,6 @@ bool app_bap_uc_cli_is_already_bonded(uint8_t con_lid)
     return false;
 }
 
-static app_bap_ascc_ase_t *app_bap_uc_cli_find_valid_ase_by_con_lid(uint8_t con_lid)
-{
-    for (uint8_t ase_lid = 0; ase_lid < p_app_ascc_env->nb_ases_cfg; ase_lid++)
-    {
-        app_bap_ascc_ase_t *p_ase_info = &p_app_ascc_env->ase_info[ase_lid];
-
-        LOG_I("con_lid:%d, incoming con_lid:%d", p_ase_info->con_lid, con_lid);
-
-        if (((p_ase_info->con_lid == con_lid) ||
-                (APP_GAF_INVALID_CON_LID == p_ase_info->con_lid)) &&
-                (ASCS_INVALID_ASE_INDEX == p_ase_info->ase_instance_idx))
-        {
-            return p_ase_info;
-        }
-    }
-
-    return NULL;
-}
-
 uint8_t app_bap_uc_get_ase_state_by_ase_id(uint8_t ase_id)
 {
     app_bap_ascc_ase_t *p_ase_info = &p_app_ascc_env->ase_info[ase_id];
@@ -361,8 +342,15 @@ static void app_bap_uc_cli_rx_stream_stop(app_bap_ascc_ase_t *p_ase_info)
     }
 }
 
-static uint8_t app_bap_uc_cli_qos_phy_judge(uint8_t phy_bf_in, uint8_t phy_bf_capa)
+static uint8_t app_bap_uc_cli_qos_phy_judge(uint8_t phy_bf_in, uint8_t phy_pref_local)
 {
+    uint8_t phy_bf_capa = CO_BIT(phy_pref_local - 1);
+
+    if (phy_bf_in == 0)
+    {
+        return phy_pref_local;
+    }
+
     if ((phy_bf_in & phy_bf_capa) & APP_PHY_2MBPS_BIT)
     {
         return APP_PHY_2MBPS_VALUE;
@@ -379,6 +367,12 @@ static uint8_t app_bap_uc_cli_qos_phy_judge(uint8_t phy_bf_in, uint8_t phy_bf_ca
     else if ((phy_bf_in & phy_bf_capa) & APP_PHY_4MBPS_BIT)
     {
         return APP_PHY_4MBPS_VALUE;
+    }
+#endif
+#if (HDT_LE_SUPPORT)
+    else if ((phy_bf_in & phy_bf_capa) & APP_PHY_HDT_BIT)
+    {
+        return APP_PHY_HDT_VALUE;
     }
 #endif
 
@@ -398,7 +392,7 @@ static void app_bap_uc_cli_qos_req_parse(app_bap_ascc_ase_t *p_ase_info,
     p_app_ascc_env->grp_info.grp_params.ft_s2m_ms = app_bap_get_cis_timing_config()->s2m_ft;
     p_app_ascc_env->grp_info.grp_params.iso_intv_ms = app_bap_get_cis_timing_config()->iso_interval;
 #endif
-    p_ase_info->qos_cfg.phy = app_bap_uc_cli_qos_phy_judge(qos_req->pref_phy, p_app_ascc_env->phy_bf);
+    p_ase_info->qos_cfg.phy = app_bap_uc_cli_qos_phy_judge(qos_req->pref_phy, p_app_ascc_env->phy);
     p_ase_info->qos_cfg.retx_nb = qos_req->pref_rtn;
     p_ase_info->qos_cfg.pres_delay_us = qos_req->pres_delay_min_us;
     /// get codec cfg set location bf
@@ -792,10 +786,11 @@ int app_bap_uc_cli_configure_qos(uint8_t ase_lid, uint8_t grp_lid, uint16_t max_
     p_param->con_lid = p_ase_info->con_lid;
     p_param->ase_id = p_ase_info->ase_instance_idx;
     p_param->u_param.cfg_qos.grp_lid = grp_lid;
-    p_param->u_param.cfg_qos.cis_id = p_ase_info->cis_id;
+    p_param->u_param.cfg_qos.cis_id = (p_ase_info->cis_id == APP_GAF_INVALID_ANY_LID) ? p_ase_info->con_lid : p_ase_info->cis_id;
     p_param->u_param.cfg_qos.qos_cfg_param.framing = p_app_ascc_env->grp_info.grp_params.framing;
     p_param->u_param.cfg_qos.qos_cfg_param.max_sdu_size = p_ase_info->qos_cfg.max_sdu_size;
     p_param->u_param.cfg_qos.qos_cfg_param.phy = p_ase_info->qos_cfg.phy;
+    p_param->u_param.cfg_qos.qos_cfg_param.rates_bf = p_app_ascc_env->rates_bf;
     p_param->u_param.cfg_qos.qos_cfg_param.pres_delay = p_ase_info->qos_cfg.pres_delay_us;
     p_param->u_param.cfg_qos.qos_cfg_param.rtn = p_ase_info->qos_cfg.retx_nb;
 
@@ -1048,13 +1043,6 @@ int app_bap_uc_cli_configure_codec_with_cfg(uint8_t ase_lid, uint8_t cis_id,
     return BT_STS_INVALID_PARM;
 }
 
-int app_bap_uc_cli_set_test_mode(bool enable)
-{
-    p_app_ascc_env->tm_enable = enable;
-
-    return BT_STS_SUCCESS;
-}
-
 int app_bap_uc_cli_set_sdu_intv(uint32_t sdu_intv_m2s_us, uint32_t sdu_intv_s2m_us)
 {
     LOG_I("app_bap uc_cli use sdu_intv m2s = %d, s2m = %d", sdu_intv_m2s_us, sdu_intv_s2m_us);
@@ -1068,6 +1056,15 @@ int app_bap_uc_cli_set_cis_num_in_cig(uint8_t cis_num)
 {
     LOG_I("app_bap uc_cli use cis num in cig = %d", cis_num);
     p_app_ascc_env->grp_info.grp_params.cis_num = cis_num;
+
+    return BT_STS_SUCCESS;
+}
+
+int app_bap_uc_cli_set_preferred_phy_rates(uint8_t phy, uint8_t rates_bf)
+{
+    LOG_I("app_bap uc_cli use phy and rates bf in cig = %d 0x%x", phy, rates_bf);
+    p_app_ascc_env->phy = phy;
+    p_app_ascc_env->rates_bf = rates_bf;
 
     return BT_STS_SUCCESS;
 }
@@ -1167,8 +1164,7 @@ static void app_bap_ascc_cb_ase_idle_state_ind(uint8_t con_lid, uint8_t ase_id, 
 
     if (ASCS_INVALID_ASE_INDEX == ase_lid)
     {
-        p_ase_info = app_bap_uc_cli_find_valid_ase_by_con_lid(con_lid);
-        ase_lid = p_ase_info != NULL ? p_ase_info->ase_lid : ASCS_INVALID_ASE_INDEX;
+        ase_lid = ase_id - ASCS_ASE_ID_MIN + con_lid * APP_BAP_DFT_ASCC_NB_ASE_CFG;
     }
 
     if (ASCS_INVALID_ASE_INDEX != ase_lid)
@@ -1220,11 +1216,18 @@ static void app_bap_ascc_cb_ase_idle_state_ind(uint8_t con_lid, uint8_t ase_id, 
     }
 }
 
-static void app_bap_ascc_cb_ase_codec_cfg_state_ind(uint8_t con_lid, uint8_t ase_id,
+static void app_bap_ascc_cb_ase_codec_cfg_state_ind(uint8_t con_lid, uint8_t ase_id, uint8_t direction,
                                                     const uint8_t *codec_id,
                                                     const gen_aud_cc_ptr_t *p_codec_cfg, const bap_uc_cli_ase_qos_req_t *p_qos_req)
 {
     uint8_t ase_lid = app_bap_uc_cli_get_exist_ase_lid_by_ase_instance_idx(con_lid, ase_id);
+
+    if (ase_lid == ASCS_INVALID_ASE_INDEX)
+    {
+        app_bap_ascc_cb_ase_idle_state_ind(con_lid, ase_id, direction);
+    }
+
+    ase_lid = app_bap_uc_cli_get_exist_ase_lid_by_ase_instance_idx(con_lid, ase_id);
 
     if (ase_lid == ASCS_INVALID_ASE_INDEX)
     {
@@ -1258,6 +1261,8 @@ static void app_bap_ascc_cb_ase_codec_cfg_state_ind(uint8_t con_lid, uint8_t ase
             p_ase_info->p_cfg->add_cfg.len = add_cc_len;
             memcpy(p_ase_info->p_cfg->add_cfg.data, p_codec_cfg->add_cc_param_ptr.data, add_cc_len);
         }
+
+        memcpy(&p_ase_info->codec_id, codec_id, sizeof(app_gaf_codec_id_t));
     }
 
     app_bap_uc_cli_qos_req_parse(p_ase_info, p_qos_req);
@@ -1357,7 +1362,7 @@ static void app_bap_ascc_cb_cig_status_evt(uint8_t cig_evt, uint8_t grp_lid, uin
 {
     if (cig_evt == BAP_UC_CLI_CIG_EVENT_REMOVED)
     {
-        app_bap_uc_cli_set_cis_num_in_cig(0);
+        //app_bap_uc_cli_set_cis_num_in_cig(0);
     }
 
     LOG_D("app_bap uc_cli cig %s OK, grp_lid = %d, cig_id = %d",
@@ -1417,6 +1422,8 @@ static void app_bap_ascc_cb_cis_status_evt(enum bap_uc_cli_cis_event cis_evt, ui
                 .cig_config.sync_delay_us = p_cis_timing->cig_sync_delay_us,
                 .cig_config.tlatency_m2s_us = p_cis_timing->transport_latency_c2p_us,
                 .cig_config.tlatency_s2m_us = p_cis_timing->transport_latency_p2c_us,
+                .cis_config.max_pdu_m2s = p_cis_timing->max_pdu_c2p,
+                .cis_config.max_pdu_s2m = p_cis_timing->max_pdu_p2c,
                 .cis_config.bn_m2s = p_cis_timing->bn_c2p,
                 .cis_config.bn_s2m = p_cis_timing->bn_p2c,
                 .cis_config.ft_m2s = p_cis_timing->ft_c2p,
@@ -1437,6 +1444,7 @@ static void app_bap_ascc_cb_cis_status_evt(enum bap_uc_cli_cis_event cis_evt, ui
                 .cis_id = cis_id,
                 .grp_lid = cig_id,
                 .conhdl = cis_hdl,
+                .reason = (uint8_t)err_code,
             };
 
             app_gaf_mobile_evt_report(APP_GAF_ASCC_CIS_DISCONNETED_IND, (void *)&cis_status,
@@ -1547,6 +1555,7 @@ int app_bap_uc_cli_info_init(void)
     p_app_ascc_env->nb_ases_cfg = APP_BAP_DFT_ASCC_TOTAL_NB_ASE_CFG;
     p_app_ascc_env->phy_bf = APP_BAP_DFT_ASCC_SUPP_PHY_BF;
     p_app_ascc_env->phy = APP_BAP_DFT_ASCC_PRFE_PHY;
+    p_app_ascc_env->rates_bf = APP_BAP_DFT_ASCC_PRFE_RATES_BF;
     p_app_ascc_env->grp_info.cig_grp_lid = APP_GAF_INVALID_CON_LID;
     p_app_ascc_env->grp_info.grp_params.sdu_intv_m2s_us = APP_BAP_DFT_ASCC_SDU_INTERVAL_US;
     p_app_ascc_env->grp_info.grp_params.sdu_intv_s2m_us = APP_BAP_DFT_ASCC_SDU_INTERVAL_US;

@@ -54,13 +54,14 @@
 #define LHDCV5_OUT_SIZE         1753 //todo
 #define LDAC_OUT_SIZE           660 //todo
 
-/*
-960: 240 * 2 * 2
-duration: 240 sample within 5ms (sample freq: 48K)
-sample bit:  2 BYTE
-channel num: 2
-*/
-#define A2DP_LHDCV5_TRANS_SIZE    (960)
+
+#define SAMPLE_NUM_PER_5MS_WHEN_48K     (240)
+#define SAMPLE_NUM_PER_5MS_WHEN_44D1K   (221)
+
+#define SAMPLE_NUM_PER_5M               SAMPLE_NUM_PER_5MS_WHEN_48K
+#define BTYE_NUM_PER_SAMPLE             (2) // 2 when sample_bit is 16; 4 when sample_bit is 24 or 32
+#define CHANNEL_NUMBER                  (2)
+#define A2DP_LHDCV5_TRANS_SIZE          (SAMPLE_NUM_PER_5M * BTYE_NUM_PER_SAMPLE * CHANNEL_NUMBER)
 #define BT_A2DP_SOURCE_LHDCV5_LINEIN_BUFF_SIZE (A2DP_LHDCV5_TRANS_SIZE*2)
 
 #if (A2DP_LINEIN_SIZE % A2DP_SBC_TRANS_SIZE) != 0
@@ -72,19 +73,18 @@ channel num: 2
 #endif
 
 #define A2DP_CODEC_HEADER_SIZE 20
-#if defined(BT_SOURCE) && defined(A2DP_SOURCE_LHDCV5_ON)
-// lossless on, BR fix to 1400, duration: 5ms interval: 10ms
-// the encoder out: 876(frame len) * 2(frame num)=1752,
-// but the encoder will encode per 5ms while the MTU equal to A2DP_CODEC_DATA_SIZE) set to 1752
-// so increase 1, the encoder encoder will encode per 10 ms
-#define A2DP_CODEC_DATA_SIZE 1753
+#if defined(BT_SOURCE) && defined(A2DP_SOURCE_LHDCV5_ON) && defined(mHDT_SUPPORT)
+#define MAX_MHDT_ACL_BUFFER_SIZE (2820) // 8-DH5
+#define BASIC_L2CAP_HEADER_LEN  (4)
+#define MEDIA_PACKET_FORMATE    (12)    // csrcCount = 0
+#define A2DP_CODEC_DATA_SIZE (MAX_MHDT_ACL_BUFFER_SIZE - BASIC_L2CAP_HEADER_LEN - MEDIA_PACKET_FORMATE)
 #else
-#define A2DP_CODEC_DATA_SIZE 1024
+#define A2DP_CODEC_DATA_SIZE (1024)
 #endif
 
 typedef struct {
     struct list_node node;
-    bool already_sent[BT_SOURCE_DEVICE_NUM];
+    bool already_sent[BT_DEVICE_NUM];
     bool inuse;
     uint8_t codec_type;
     btif_a2dp_sbc_packet_t packet;
@@ -127,9 +127,9 @@ bool a2dp_source_encode_ldac_packet(a2dp_source_packet_t *source_packet);
 
 uint8_t *a2dp_source_lhdcv5_frame_buffer(void);
 
-void a2dp_source_lhdcv5_enc_set_config(uint32_t sample_rate, uint32_t bits_per_sample, uint32_t br, uint32_t is_lossless_on);
+void a2dp_source_lhdcv5_enc_set_config(uint32_t sample_rate, uint32_t bits_per_sample, uint32_t frame_duration, uint32_t br, uint32_t is_lossless_on, uint8_t channel_num, uint32_t mtu, uint32_t interval);
 
-bool a2dp_source_encode_lhdcv5_packet(a2dp_source_packet_t *source_packet);
+bool a2dp_source_encode_lhdcv5_packet(a2dp_source_packet_t *source_packet, uint16_t in_data_len);
 
 int32_t a2dp_source_wait_sent(uint32_t timeout);
 
@@ -166,6 +166,22 @@ void a2dp_source_lhdcv5_encoder_deinit(void);
 void a2dp_source_ldac_encoder_init(void);
 
 void a2dp_source_ldac_encoder_deinit(void);
+
+#ifdef A2DP_SOURCE_MIHC_ON
+void a2dp_source_mihc_encoder_init(uint32_t sample_rate, uint8_t bits_per_sample, uint8_t frame_duration, uint8_t num_channels);
+
+void a2dp_source_mihc_encoder_deinit(void);
+
+bool a2dp_source_encode_mihc_packet(a2dp_source_packet_t *source_packet);
+
+uint8_t *a2dp_source_mihc_frame_buffer(void);
+
+uint32_t a2dp_source_mihc_trans_size(void);
+
+uint32_t a2dp_source_mihc_linein_buf_size(void);
+
+void a2dp_source_register_mihc_codec(btif_a2dp_stream_t *btif_a2dp, btif_avdtp_content_prot_t *sep_cp, uint8_t sep_priority, btif_a2dp_callback callback);
+#endif /* A2DP_SOURCE_MIHC_ON */
 
 #ifdef __cplusplus
 }

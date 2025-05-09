@@ -95,32 +95,32 @@ static void _parse_custom_image(void *addr, CUSTOM_IMAGE_HEADER_T *info)
     const uint8_t *pRead = (const uint8_t *)addr;
 
     info->mainInfo = _read_uint32_little_endian_and_increment(&pRead);
-    LOG_D("main-info:0x%x", info->mainInfo);
+    OTA_TRACE(0,"main-info:0x%x", info->mainInfo);
 
     info->version = _read_uint32_little_endian_and_increment(&pRead);
-    LOG_D("version:0x%x", info->version);
+    OTA_TRACE(0,"version:0x%x", info->version);
 
     info->contentNum = _read_uint32_little_endian_and_increment(&pRead);
-    LOG_D("content number:0x%x", info->contentNum);
+    OTA_TRACE(0,"content number:0x%x", info->contentNum);
     ASSERT(COMBO_INFO_NUM_MAX >= info->contentNum, "content number exceed %d", COMBO_INFO_NUM_MAX);
 
     for (uint8_t i = 0; i < info->contentNum; i++)
     {
         info->info[i].id = _read_uint32_little_endian_and_increment(&pRead);
-        LOG_D("content %d id:0x%x", i, info->info[i].id);
+        OTA_TRACE(0,"content %d id:0x%x", i, info->info[i].id);
 
         info->info[i].offset = _read_uint32_little_endian_and_increment(&pRead);
-        LOG_D("content %d offset:0x%x", i, info->info[i].offset);
+        OTA_TRACE(0,"content %d offset:0x%x", i, info->info[i].offset);
 
         info->info[i].length = _read_uint32_little_endian_and_increment(&pRead);
-        LOG_D("content %d len:0x%x", i, info->info[i].length);
+        OTA_TRACE(0,"content %d len:0x%x", i, info->info[i].length);
 
         info->info[i].crc32 = _read_uint32_little_endian_and_increment(&pRead);
-        LOG_D("content %d crc32:0x%x", i, info->info[i].crc32);
+        OTA_TRACE(0,"content %d crc32:0x%x", i, info->info[i].crc32);
     }
 
     info->crc32 =  _read_uint32_little_endian_and_increment(&pRead);
-    LOG_D("crc32:0x%x", info->crc32);
+    OTA_TRACE(0,"crc32:0x%x", info->crc32);
 }
 #endif
 
@@ -128,7 +128,7 @@ static void _parse_custom_image(void *addr, CUSTOM_IMAGE_HEADER_T *info)
 
 // static void _language_package_start(void)
 // {
-//     LOG_D("%s", __func__);
+//     OTA_TRACE(0,"%s", __func__);
 
 //     // TODO: update flash offset
 //     uint32_t addr = nv_record_prompt_get_package_addr(LANGUAGE_ID_MAX, true, LANGUAGE_PACKAGE_SIZE);
@@ -137,14 +137,14 @@ static void _parse_custom_image(void *addr, CUSTOM_IMAGE_HEADER_T *info)
 
 static void _language_package_reception_done(void)
 {
-    LOG_D("%s", __func__);
+    OTA_TRACE(0,"%s", __func__);
     ota_data_reception_languange_check();
 }
 
 #if 0
 static void _language_package_apply(uint32_t startAddr, uint32_t imageLen)
 {
-    LOG_D("%s", __func__);
+    OTA_TRACE(0,"%s", __func__);
 
     // parse the image header
     PACKAGE_NODE_T info;
@@ -165,7 +165,7 @@ static void _language_package_apply(uint32_t startAddr, uint32_t imageLen)
 
 extern "C" bool app_prompt_apply(void)
 {
-    LOG_D("%s", __func__);
+    OTA_TRACE(0,"%s", __func__);
     bool ret = true;
     PACKAGE_NODE_T info;
     PROMPT_IMAGE_HEADER_T header;
@@ -179,15 +179,15 @@ extern "C" bool app_prompt_apply(void)
     }
     else
     {
-        TRACE(1, "%s check new language bin error", __func__);
+        OTA_TRACE(1, "%s check new language bin error", __func__);
         return false;
     }
 
-    LOG_I("%s get new language bin, id %d size %d", __func__, header.mainInfo, patcketSize);
+    OTA_TRACE(0,"%s get new language bin, id %d size %d", __func__, header.mainInfo, patcketSize);
     uint32_t destAddr = nv_record_prompt_get_package_addr(LANGUAGE_ID_MAX, true, LANGUAGE_PACKAGE_SIZE);
     if(!destAddr)
     {
-        TRACE(1, "%s get dest Addr error", __func__);
+        OTA_TRACE(1, "%s get dest Addr error", __func__);
         return false;
     }
     ota_language_copy_prompt((uint32_t)__prompt_start, (uint32_t)__prompt_end, destAddr - (uint32_t)__prompt_start, patcketSize);
@@ -202,7 +202,7 @@ extern "C" bool app_prompt_apply(void)
 
 static void _language_package_apply(uint32_t startAddr, uint32_t imageLen)
 {
-    LOG_D("%s", __func__);
+    OTA_TRACE(0,"%s", __func__);
 
     nv_record_prompt_set_new_language_flag();
     //reboot for copy new image
@@ -211,7 +211,7 @@ static void _language_package_apply(uint32_t startAddr, uint32_t imageLen)
 
 static void _register_language_package_user(void)
 {
-    LOG_D("%s", __func__);
+    OTA_TRACE(0,"%s", __func__);
 
     BES_OTA_USER_INFO_T info;
     info.user = BES_OTA_USER_LANGUAGE_PACKAGE;
@@ -229,7 +229,7 @@ static void _register_language_package_user(void)
 #ifndef COMBO_CUSBIN_IN_FLASH
 static void _firmware_apply(uint32_t startAddr, uint32_t imageLen)
 {
-    LOG_D("%s", __func__);
+    OTA_TRACE(0,"%s", __func__);
 
     ota_update_info();
     ota_check_and_reboot_to_use_new_image();
@@ -237,7 +237,7 @@ static void _firmware_apply(uint32_t startAddr, uint32_t imageLen)
 
 static void _register_firmware_user(void)
 {
-    LOG_D("%s", __func__);
+    OTA_TRACE(0,"%s", __func__);
 
     BES_OTA_USER_INFO_T info;
     info.user = BES_OTA_USER_FIRMWARE;
@@ -252,10 +252,10 @@ static void _register_firmware_user(void)
 }
 #endif
 
-#ifndef ARM_CMNS    // boot info in cmse if tz is enabled
+#ifndef OTA_TZ_ENABLE    // boot info in cmse if tz is enabled
 static void _register_bootinfo_user(void)
 {
-    LOG_D("%s", __func__);
+    OTA_TRACE(0,"%s", __func__);
 
     BES_OTA_USER_INFO_T info;
     info.user = BES_OTA_USER_BOOTUP_INFO;
@@ -274,7 +274,7 @@ static void _register_bootinfo_user(void)
 
 static void _register_upgradelog_user(void)
 {
-    LOG_D("%s", __func__);
+    OTA_TRACE(0,"%s", __func__);
 
     BES_OTA_USER_INFO_T info;
     info.user = BES_OTA_USER_UPGRADE_LOG;
@@ -293,7 +293,7 @@ uint32_t _combo_bin_get_addr_by_id(uint32_t id)
 {
     uint8_t index = 0;
 
-    //LOG_D("%s:fw id %x", __func__,id);
+    //OTA_TRACE(0,"%s:fw id %x", __func__,id);
 
     for(index = 0; index < COMBO_INFO_NUM_MAX ; index++)
     {
@@ -309,7 +309,7 @@ uint32_t _combo_bin_get_max_size(uint32_t id)
 {
     uint8_t index = 0;
 
-    //LOG_D("%s:fw id %x", __func__,id);
+    //OTA_TRACE(0,"%s:fw id %x", __func__,id);
 
     for(index = 0; index < COMBO_INFO_NUM_MAX ; index++)
     {
@@ -328,7 +328,7 @@ static uint8_t _combo_bin_package_process(uint8_t evt_type,uint8_t* parm0,uint32
     OTA_COMBO_STATUS status = OTA_COMBO_PROCESS_FAILED;
     enum combin_process_evt evt = (enum combin_process_evt)(evt_type);
 
-    //LOG_D("%s:evt %x", __func__,evt);
+    //OTA_TRACE(0,"%s:evt %x", __func__,evt);
 
     switch (evt)
     {
@@ -374,7 +374,7 @@ static uint8_t _combo_bin_package_process(uint8_t evt_type,uint8_t* parm0,uint32
 
 static void _combobin_package_apply(uint32_t startAddr, uint32_t imageLen)
 {
-    LOG_D("%s", __func__);
+    OTA_TRACE(0,"%s", __func__);
     ota_update_info();
     nv_record_combo_bin_clear_info();
     ota_check_and_reboot_to_use_new_image();
@@ -382,7 +382,7 @@ static void _combobin_package_apply(uint32_t startAddr, uint32_t imageLen)
 
 void _register_cusfirmware_user(void)
 {
-    LOG_D("%s", __func__);
+    OTA_TRACE(0,"%s", __func__);
     BES_OTA_USER_INFO_T info;
     info.user = BES_OTA_USER_COMBOFIRMWARE;
     info.norflashId = NORFLASH_API_MODULE_ID_OTA;
@@ -399,14 +399,14 @@ void _register_cusfirmware_user(void)
 
 void bes_ota_init_handler(void)
 {
-    LOG_I("bes ota %s", BESLIB_INFO_STR);
+    OTA_TRACE(0,"bes ota %s", BESLIB_INFO_STR);
 
 #ifndef COMBO_CUSBIN_IN_FLASH   //combo ota flash range is larger than firmare
     /// register main OTA user
     _register_firmware_user();
 #endif
 
-#ifndef ARM_CMNS    // boot info in cmse if tz is enabled
+#ifndef OTA_TZ_ENABLE    // boot info in cmse if tz is enabled
     /// register bootup info user
     _register_bootinfo_user();
 #endif

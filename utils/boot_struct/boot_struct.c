@@ -37,7 +37,7 @@ extern const unsigned int system_info;
 #undef PROGRAMMER
 #endif
 
-#define BOOT_STRUCT_LOC                 __attribute((section(".boot_struct")))
+#define BOOT_STRUCT_LOC                 __attribute((section(".boot_struct"))) USED
 
 #ifdef USER_SECURE_BOOT
 #define DEFAULT_BUILD_INFO              ((uint32_t)&system_info)
@@ -356,9 +356,9 @@ const struct boot_hdr_t BOOT_STRUCT_LOC boot_struct = {
 // -----------------------------------------------------------
 
 #ifdef __ARMCC_VERSION
-#define REBOOT_PARAM_LOC __attribute((section(".bss.reboot_param")))
+#define REBOOT_PARAM_LOC __attribute((section(".bss.reboot_param"))) USED
 #else
-#define REBOOT_PARAM_LOC __attribute((section(".reboot_param")))
+#define REBOOT_PARAM_LOC __attribute((section(".reboot_param"))) USED
 #endif
 
 struct REBOOT_PARAM_T {

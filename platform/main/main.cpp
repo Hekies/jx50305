@@ -92,7 +92,7 @@ typedef struct
     uint8_t softwareRevByte3;
 } FIRMWARE_REV_INFO_T;
 
-static FIRMWARE_REV_INFO_T fwRevInfoInFlash __attribute((section(".fw_rev"))) = {1, 0, 1, 7};
+static FIRMWARE_REV_INFO_T fwRevInfoInFlash __attribute((section(".fw_rev"))) = {0, 0, 1, 0};
 FIRMWARE_REV_INFO_T fwRevInfoInRam;
 
 extern "C" void system_get_info(uint8_t *fw_rev_0, uint8_t *fw_rev_1,
@@ -241,9 +241,9 @@ WEAK void hw_revision_checker(void)
 
 void app_secure_nse_init(void)
 {
-    TRACE(1,"%s line:%d",__func__,__LINE__);
-    uint32_t s_time;
-    uint32_t e_time;
+    MAIN_TRACE(1,"%s line:%d",__func__,__LINE__);
+    POSSIBLY_UNUSED uint32_t s_time;
+    POSSIBLY_UNUSED uint32_t e_time;
 
     s_time = hal_fast_sys_timer_get();
 
@@ -254,7 +254,7 @@ void app_secure_nse_init(void)
 
     e_time = hal_fast_sys_timer_get();
 
-    TRACE(1,"time cost %d",FAST_TICKS_TO_US(e_time - s_time));
+    MAIN_TRACE(1,"time cost %d",FAST_TICKS_TO_US(e_time - s_time));
 }
 
 #if defined(ARM_CMNS)
@@ -264,11 +264,11 @@ static int tz_flash_read(void)
     uint32_t magic_num;
     ret = hal_norflash_read(HAL_FLASH_ID_0, FLASH_BASE, (uint8_t *)(&magic_num), sizeof(magic_num));
     if (ret != HAL_NORFLASH_OK) {
-        TRACE(0, "FLASH read error:%d", ret);
+        MAIN_TRACE(0, "FLASH read error:%d", ret);
         return -1;
     }
 
-    TRACE(0, "FLASH read success. magic_num:0x%x", magic_num);
+    MAIN_TRACE(0, "FLASH read success. magic_num:0x%x", magic_num);
     return 0;
 }
 
@@ -280,7 +280,7 @@ void boot_secure_nse_boot_init(void)
 
     cmns_trace_init();
 
-    TRACE(0, "%s, cmns_trace_init done", __func__);
+    MAIN_TRACE(0, "%s, cmns_trace_init done", __func__);
 
     // Let idle task run
     osDelay(10);
@@ -288,13 +288,13 @@ void boot_secure_nse_boot_init(void)
     memset(str, 0, sizeof(str));
 
     ret = get_demo_string(str, sizeof(str));
-    TRACE(0, "cmse demo string(ret:%d):%s", ret, str);
+    MAIN_TRACE(0, "cmse demo string(ret:%d):%s", ret, str);
 
     tz_flash_read();
 
 }
 #endif
-extern uint32_t inc_enc_bin_sec_start[];
+
 #if RTT_APP_SUPPORT || defined(CHIP_SUBSYS_SENS)
 int main_enter(void)
 #else
@@ -401,9 +401,9 @@ int main(void)
     uint32_t actualFlashSize = hal_norflash_get_flash_total_size(HAL_FLASH_ID_0);
     if (FLASH_SIZE > actualFlashSize)
     {
-        TRACE_IMM(0,"Wrong FLASH_SIZE defined in target.mk!");
-        TRACE_IMM(2,"FLASH_SIZE is defined as 0x%x while the actual chip flash size is 0x%x!", FLASH_SIZE, actualFlashSize);
-        TRACE_IMM(1,"Please change the FLASH_SIZE in common.mk to 0x%x to enable the OTA feature.", actualFlashSize);
+        MAIN_TRACE_IMM(0,"Wrong FLASH_SIZE defined in target.mk!");
+        MAIN_TRACE_IMM(2,"FLASH_SIZE is defined as 0x%x while the actual chip flash size is 0x%x!", FLASH_SIZE, actualFlashSize);
+        MAIN_TRACE_IMM(1,"Please change the FLASH_SIZE in common.mk to 0x%x to enable the OTA feature.", actualFlashSize);
         ASSERT(false, " ");
     }
 #endif
@@ -412,6 +412,11 @@ int main(void)
 #if !defined(__SUBSYS_ONLY__)
     pmu_open();
     analog_open();
+#endif
+
+#ifdef SBC_RAM_OPT_1306
+    extern void init_1306_sbc_rom_api();
+    init_1306_sbc_rom_api();
 #endif
 
 #ifdef BTH_IN_ROM
@@ -483,7 +488,7 @@ int main(void)
 #ifdef SPA_AUDIO_SEC
     tz_customer_load_ram_ramx_section_info_t info = {0};
 #if defined(ARM_CMNS)
-    TRACE(0,"start to jump to trust zone");
+    MAIN_TRACE(0,"start to jump to trust zone");
 
     info.flash_addr = (unsigned int )inc_enc_bin_sec_start;
     info.dst_text_sramx_addr_start = (unsigned int )__customer_load_sram_text_start__;
@@ -498,7 +503,7 @@ int main(void)
 
 #ifdef FIRMWARE_REV
         fwRevInfoInRam = fwRevInfoInFlash;
-        TR_INFO(TR_MOD(MAIN), "The Firmware rev is %d.%d.%d%d",
+        TR_INFO(TR_MOD(MAIN), "The Firmware rev is %d.%d.%d.%d",
         fwRevInfoInRam.softwareRevByte0,
         fwRevInfoInRam.softwareRevByte1,
         fwRevInfoInRam.softwareRevByte2,

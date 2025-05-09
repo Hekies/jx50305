@@ -56,7 +56,7 @@ extern uint8_t aob_media_mobile_get_cur_streaming_ase_lid(uint8_t con_lid, \
 
 static void gaf_media_usb_prepare_playback_trigger(uint8_t trigger_channel)
 {
-    LOG_D("%s start trigger_channel %d", __func__, trigger_channel);
+    LEA_PLAYER_TRACE(0,"%s start trigger_channel %d", __func__, trigger_channel);
 
     uint8_t adma_ch = HAL_DMA_CHAN_NONE;
     uint32_t dma_base;
@@ -69,18 +69,18 @@ static void gaf_media_usb_prepare_playback_trigger(uint8_t trigger_channel)
     }
     else
     {
-        LOG_I("error adma_ch HAL_DMA_CHAN_NONE %d", adma_ch);
+        LEA_PLAYER_TRACE(0,"error adma_ch HAL_DMA_CHAN_NONE %d", adma_ch);
     }
     btdrv_syn_clr_trigger(trigger_channel);
     af_codec_sync_config(AUD_STREAM_PLAYBACK, AF_CODEC_SYNC_TYPE_BT, false);
     af_codec_sync_config(AUD_STREAM_PLAYBACK, AF_CODEC_SYNC_TYPE_BT, true);
 
-    LOG_D("%s end", __func__);
+    LEA_PLAYER_TRACE(0,"%s end", __func__);
 }
 
 static void gaf_media_usb_prepare_capture_trigger(uint8_t trigger_channel)
 {
-    LOG_D("%s start", __func__);
+    LEA_PLAYER_TRACE(0,"%s start", __func__);
     uint8_t adma_ch = 0;
     uint32_t dma_base;
     btdrv_syn_clr_trigger(trigger_channel);
@@ -94,7 +94,7 @@ static void gaf_media_usb_prepare_capture_trigger(uint8_t trigger_channel)
     }
     af_codec_sync_config(AUD_STREAM_CAPTURE, AF_CODEC_SYNC_TYPE_BT, false);
     af_codec_sync_config(AUD_STREAM_CAPTURE, AF_CODEC_SYNC_TYPE_BT, true);
-    LOG_D("%s end", __func__);
+    LEA_PLAYER_TRACE(0,"%s end", __func__);
 }
 
 static uint32_t gaf_mobile_calculate_trigger_time()
@@ -123,11 +123,11 @@ void gap_mobile_start_usb_audio_receiving_dma(void)
 
     if (pStreamEnv == NULL)
     {
-         LOG_E("%s, pStreamEnv is NULL", __func__);
+         LEA_PLAYER_TRACE(0,"%s, pStreamEnv is NULL", __func__);
          return;
     }
 
-    LOG_I("%s", __func__);
+    LEA_PLAYER_TRACE(0,"%s", __func__);
     uint32_t trigger_bt_time = gaf_mobile_calculate_trigger_time();
     gaf_stream_common_set_capture_trigger_time_generic(pStreamEnv, AUD_STREAM_PLAYBACK,trigger_bt_time);
 }
@@ -141,7 +141,7 @@ void gap_mobile_start_usb_audio_receiving_dma(void)
  */
 void gap_mobile_start_usb_audio_transmission_dma(void)
 {
-    LOG_I("%s", __func__);
+    LEA_PLAYER_TRACE(0,"%s", __func__);
     app_bap_dp_itf_data_come_callback_register((void *)gaf_mobile_audio_receive_data);
 }
 
@@ -191,7 +191,7 @@ static void gaf_usb_mobile_audio_process_pcm_data(GAF_AUDIO_STREAM_ENV_T *_pStre
     if ((GAF_CAPTURE_STREAM_STREAMING_TRIGGERED ==stream_context.capture_stream_state)
         && (dmaIrqHappeningTimeUs ==stream_context.lastCaptureDmaIrqTimeUs))
     {
-        LOG_W("accumulated irq messages happen!");
+        LEA_PLAYER_TRACE(0,"accumulated irq messages happen!");
         return;
     }
 
@@ -206,7 +206,7 @@ static void gaf_usb_mobile_audio_process_pcm_data(GAF_AUDIO_STREAM_ENV_T *_pStre
         int32_t gapUs_abs = GAF_AUDIO_ABS(gapUs);
 
         if ((gapUs > 0) && (gapUs_abs > (int32_t)_pStreamEnv->stream_info.captureInfo.dmaChunkIntervalUs/2)) {
-            LOG_I("%s, gapUs = %d, dmaChunkIntervalUs = %d", __func__, gapUs, _pStreamEnv->stream_info.captureInfo.dmaChunkIntervalUs);
+            LEA_PLAYER_TRACE(0,"%s, gapUs = %d, dmaChunkIntervalUs = %d", __func__, gapUs, _pStreamEnv->stream_info.captureInfo.dmaChunkIntervalUs);
             return;
         }
         gaf_stream_common_update_capture_stream_state(_pStreamEnv,
@@ -221,7 +221,7 @@ static void gaf_usb_mobile_audio_process_pcm_data(GAF_AUDIO_STREAM_ENV_T *_pStre
     gaf_stream_common_playback_timestamp_checker(_pStreamEnv, dmaIrqHappeningTimeUs);
 
     dmaIrqHappeningTimeUs += (uint32_t)stream_info.captureInfo.dmaChunkIntervalUs;
-    LOG_D("length %d encoded_len %d filled timestamp %u", length,
+    LEA_PLAYER_TRACE(0,"length %d encoded_len %d filled timestamp %u", length,
         _pStreamEnv->stream_info.captureInfo.encoded_frame_size,
         dmaIrqHappeningTimeUs);
 
@@ -243,7 +243,7 @@ uint32_t gaf_mobile_usb_processing_received_data(uint8_t* ptrBuf, uint32_t lengt
 
 static void gaf_usb_mobile_audio_process_encoded_data(GAF_AUDIO_STREAM_ENV_T *pStreamEnv, uint8_t *ptrBuf, uint32_t length)
 {
-    LOG_D("%s start, len = %d", __func__,length);
+    LEA_PLAYER_TRACE(0,"%s start, len = %d", __func__,length);
     uint32_t btclk; //hal slot -- 312.5us
     uint16_t btcnt; //hal  microsecond -- 0.5 us
     uint32_t dmaIrqHappeningTimeUs = 0;
@@ -292,7 +292,7 @@ static void gaf_usb_mobile_audio_process_encoded_data(GAF_AUDIO_STREAM_ENV_T *pS
             pStreamEnv->stream_context.lastestPlaybackSeqNum[GAF_AUDIO_DFT_PLAYBACK_LIST_IDX]--;
 #endif
 
-        LOG_I("Update playback seq to 0x%x", pStreamEnv->stream_context.lastestPlaybackSeqNum[GAF_AUDIO_DFT_PLAYBACK_LIST_IDX]);
+        LEA_PLAYER_TRACE(0,"Update playback seq to 0x%x", pStreamEnv->stream_context.lastestPlaybackSeqNum[GAF_AUDIO_DFT_PLAYBACK_LIST_IDX]);
     }
 
     bool isOneChannelNoData = false;
@@ -341,7 +341,7 @@ static void gaf_usb_mobile_audio_process_encoded_data(GAF_AUDIO_STREAM_ENV_T *pS
 #endif
     memset(pcm_buf, 0, sizeof(pcm_buf));
 
-    LOG_I("%s contextType %d ase_count %d,sample_cnt %d,num_channel %d",
+    LEA_PLAYER_TRACE(0,"%s contextType %d ase_count %d,sample_cnt %d,num_channel %d",
         __func__ ,pStreamEnv->stream_info.contextType, ase_count,sample_cnt,num_channels);
 
     uint8_t ase_cnt_per_conn = GAF_AUDIO_ASE_TOTAL_COUNT / BLE_AUDIO_CONNECTION_CNT;
@@ -364,14 +364,14 @@ static void gaf_usb_mobile_audio_process_encoded_data(GAF_AUDIO_STREAM_ENV_T *pS
         decoder_frame_p = gaf_mobile_audio_get_packet(pStreamEnv, dmaIrqHappeningTimeUs,
                 playback_Info.aseChInfo[i].iso_channel_hdl);
 
-        LOG_I("%s %d %d %d length %d", __func__, i, decoder_frame_p->data_len,
+        LEA_PLAYER_TRACE(0,"%s %d %d %d length %d", __func__, i, decoder_frame_p->data_len,
                 playback_Info.aseChInfo[i].iso_channel_hdl, length);
 
         ret = pStreamEnv->func_list->decoder_func_list->decoder_decode_frame_func
                     (decoder_frame_p->isPLC, decoder_frame_p->data_len, decoder_frame_p->sdu_data,
                         &pStreamEnv->stream_context.codec_alg_context[algo_ctx_idx], pcm_buf[algo_ctx_idx]);
 
-        LOG_D("dec ret %d ", ret);
+        LEA_PLAYER_TRACE(0,"dec ret %d ", ret);
 
         if (ret)
         {
@@ -385,7 +385,7 @@ static void gaf_usb_mobile_audio_process_encoded_data(GAF_AUDIO_STREAM_ENV_T *pS
                                                     dmaIrqHappeningTimeUs);
             gaf_media_pid_adjust(AUD_STREAM_CAPTURE, &(pStreamEnv->stream_context.playback_pid_env),
                                             diff_bt_time);
-            LOG_D("index %d Decoded seq 0x%02x expected play time %u local time %u diff %d", i, decoder_frame_p->pkt_seq_nb,
+            LEA_PLAYER_TRACE(0,"index %d Decoded seq 0x%02x expected play time %u local time %u diff %d", i, decoder_frame_p->pkt_seq_nb,
                     decoder_frame_p->time_stamp, dmaIrqHappeningTimeUs, diff_bt_time);
         }
         gaf_stream_data_free(decoder_frame_p);
@@ -437,8 +437,8 @@ static void gaf_usb_mobile_audio_process_encoded_data(GAF_AUDIO_STREAM_ENV_T *pS
                     (int16_t)(((int16_t)pcm_buf[0][samples] + (int16_t)pcm_buf[1][samples])/2);
             }
         }
-        //LOG_I("dump source record pcm data:");
-        //DUMP8("%02x ",ptrBuf, 16);
+        //LEA_PLAYER_TRACE(0,"dump source record pcm data:");
+        //LEA_PLAYER_DUMP8("%02x ",ptrBuf, 16);
 #endif
 #endif
     } else {
@@ -507,7 +507,7 @@ void gaf_mobile_usb_dma_capture_stop(void)
 
 int gaf_mobile_usb_audio_media_stream_start_handler(void* _pStreamEnv)
 {
-    LOG_I("%s", __func__);
+    LEA_PLAYER_TRACE(0,"%s", __func__);
 
     GAF_AUDIO_STREAM_ENV_T* pStreamEnv = (GAF_AUDIO_STREAM_ENV_T *)_pStreamEnv;
     if (GAF_CAPTURE_STREAM_IDLE == pStreamEnv->stream_context.capture_stream_state)
@@ -519,7 +519,7 @@ int gaf_mobile_usb_audio_media_stream_start_handler(void* _pStreamEnv)
         pStreamEnv->func_list->encoder_func_list->encoder_init_func(pStreamEnv);
         pStreamEnv->stream_context.captureTriggerChannel = 1;
 
-        LOG_D("%s captureTriggerChannel %d", __func__,pStreamEnv->stream_context.captureTriggerChannel);
+        LEA_PLAYER_TRACE(0,"%s captureTriggerChannel %d", __func__,pStreamEnv->stream_context.captureTriggerChannel);
 
         gaf_media_pid_init(&(pStreamEnv->stream_context.playback_pid_env));
         gaf_media_usb_prepare_playback_trigger(pStreamEnv->stream_context.playbackTriggerChannel);
@@ -529,7 +529,7 @@ int gaf_mobile_usb_audio_media_stream_start_handler(void* _pStreamEnv)
 
         //gap_mobile_start_usb_audio_receiving_dma();
         ble_usb_stream_send_message(ble_usb_get_stream_sm(), EVT_PLAYBACK_STREAM_STARTED, 0, 0);
-        LOG_I("%s end", __func__);
+        LEA_PLAYER_TRACE(0,"%s end", __func__);
 
         return 0;
     }
@@ -558,7 +558,7 @@ int gaf_mobile_usb_audio_media_stream_stop_handler(void* _pStreamEnv)
 
 int gaf_mobile_usb_audio_capture_start_handler(void* _pStreamEnv)
 {
-    LOG_I("%s", __func__);
+    LEA_PLAYER_TRACE(0,"%s", __func__);
     GAF_AUDIO_STREAM_ENV_T* pStreamEnv = (GAF_AUDIO_STREAM_ENV_T *)_pStreamEnv;
     uint8_t ase_count = gaf_cis_mobile_stream_type_op_rule.playback_ase_count;
 
@@ -584,7 +584,7 @@ int gaf_mobile_usb_audio_capture_start_handler(void* _pStreamEnv)
 
 int gaf_mobile_usb_audio_capture_stop_handler(void* _pStreamEnv)
 {
-    LOG_I("%s", __func__);
+    LEA_PLAYER_TRACE(0,"%s", __func__);
     GAF_AUDIO_STREAM_ENV_T* pStreamEnv = (GAF_AUDIO_STREAM_ENV_T *)_pStreamEnv;
 
     pStreamEnv->func_list->decoder_func_list->decoder_deinit_func();

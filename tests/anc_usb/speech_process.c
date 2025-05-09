@@ -64,7 +64,7 @@ static void speech_extend(int16_t *in, int16_t *out, int len, int ch_num)
 // output channel number shoule be CHAN_NUM_CAPTURE as buf is capture buffer.
 void speech_process_capture_run(uint8_t *buf, uint32_t *len)
 {
-    //TRACE(2,"[%s], pcm_len: %d", __FUNCTION__, *len / 2);
+    //ANC_USB_TRACE(2,"[%s], pcm_len: %d", __FUNCTION__, *len / 2);
 
     if (is_speech_init == false)
         return;
@@ -109,7 +109,7 @@ void speech_process_capture_run(uint8_t *buf, uint32_t *len)
 
 void speech_process_playback_run(uint8_t *buf, uint32_t *len)
 {
-    //TRACE(2,"[%s] pcm_len: %d", __FUNCTION__, *len / 2);
+    //ANC_USB_TRACE(2,"[%s] pcm_len: %d", __FUNCTION__, *len / 2);
 
     if (is_speech_init == false)
         return;
@@ -157,7 +157,7 @@ void speech_process_init(int tx_sample_rate, int tx_channel_num, int tx_sample_b
 
     resample_needed_flag = (capture_sample_rate != FFSE_SAMPLE_RATE);
 
-    TRACE(5,"[%s] sample_rate: %d, frame_ms: %d, channel_num: %d, resample_needed_flag: %d", __FUNCTION__,
+    ANC_USB_TRACE(5,"[%s] sample_rate: %d, frame_ms: %d, channel_num: %d, resample_needed_flag: %d", __FUNCTION__,
         tx_sample_rate, tx_frame_ms, tx_channel_num, resample_needed_flag);
 
     speech_init(FFSE_SAMPLE_RATE, FFSE_SAMPLE_RATE, tx_frame_ms, tx_frame_ms, tx_frame_ms, &g_medMemPool[0], MED_MEM_POOL_SIZE);

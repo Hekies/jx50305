@@ -323,7 +323,7 @@ static int ble_app_gfps_l2cap_callback(uintptr_t connhdl, bt_l2cap_event_t event
     ble_gfps_t *gfps = NULL;
     ble_app_gfps_event_param_t entry;
     ble_gfps_global_t *g = ble_get_gfps_global();
-    TRACE(2,"%s conidx %d", __func__, l2cap ? l2cap->device_id : 0xFF);
+    DEBUG_INFO(2,"%s conidx %d", __func__, l2cap ? l2cap->device_id : 0xFF);
     ble_bdaddr_t GetPeerAddr = {{0}};
     app_ble_get_peer_solved_addr(l2cap->device_id, &GetPeerAddr);
 
@@ -378,7 +378,7 @@ static int ble_app_gfps_l2cap_callback(uintptr_t connhdl, bt_l2cap_event_t event
             if (g->callback)
             {
                 struct pp_buff *ppb = l2cap->tx_priv_rx_ppb;
-                TRACE(2, "%s len %d", __func__, ppb->len);
+                DEBUG_INFO(2, "%s len %d", __func__, ppb->len);
                 entry.event = GFPS_BLE_EVT_L2CAP_RX_REC;
                 entry.conidx = gap_zero_based_conidx(l2cap->device_id);
                 entry.p.packet.pBuf = (uint8_t *)ppb_get_data(ppb);
@@ -450,10 +450,10 @@ static void ble_app_gfps_disconnected_evt_handler(uint8_t conidx)
     }
 }
 
-static int ble_gfps_server_callback(gatt_svc_t *svc, gatt_server_event_t event, gatt_server_callback_param_t param)
+static bool ble_gfps_server_callback(gatt_svc_t *svc, gatt_server_event_t event, gatt_server_callback_param_t param)
 {
     ble_gfps_t *gfps = (ble_gfps_t *)svc;
-    int ret = 1;
+    bool ret = true;
 
     if (!gfps)
     {
@@ -480,7 +480,7 @@ static int ble_gfps_server_callback(gatt_svc_t *svc, gatt_server_event_t event, 
             {
                 uint8_t modelId[4] = {0};
                 ble_app_gfps_get_data(gfps->head.con_idx, GFPSP_GET_MODEL_ID, modelId, NULL);
-                gatts_write_read_rsp_data(p->ctx, modelId, sizeof(uint32_t));
+                gatts_send_read_rsp(p->conn->connhdl, p->token, 0, modelId, sizeof(uint32_t));
             }
 #ifdef SPOT_ENABLED
             else if (p->character == g_ble_gfps_beacon_actions_character)
@@ -488,20 +488,20 @@ static int ble_gfps_server_callback(gatt_svc_t *svc, gatt_server_event_t event, 
                 uint8_t nounce[9] = {0};
                 ble_app_gfps_get_data(gfps->head.con_idx, GFPSP_GET_SPOT_VERSION, nounce, NULL);
                 ble_app_gfps_get_data(gfps->head.con_idx, GFPSP_GET_SPOT_NOUNCE, nounce+1, NULL);
-                gatts_write_read_rsp_data(p->ctx, nounce, sizeof(nounce));
+                gatts_send_read_rsp(p->conn->connhdl, p->token, 0, nounce, sizeof(nounce));
             }
 #endif
             else if(p->character == g_ble_gfps_additional_passkey_character)
             {
                  uint8_t encrypted_rsp_data[16]={0};
                  ble_app_gfps_get_data(gfps->head.con_idx, GFPSP_GET_ADDITIONAL_PASSKEY, encrypted_rsp_data, NULL);
-                 gatts_write_read_rsp_data(p->ctx, encrypted_rsp_data, sizeof(encrypted_rsp_data));
+                 gatts_send_read_rsp(p->conn->connhdl, p->token, 0, encrypted_rsp_data, sizeof(encrypted_rsp_data));
             }
             else if(p->character == g_ble_gfps_msg_stream)
             {
                 uint8_t data[3]= {0};
                 ble_app_gfps_get_data(gfps->head.con_idx, GFPSP_GET_EVENT_STREAM, data, NULL);
-                gatts_write_read_rsp_data(p->ctx, data, sizeof(data));
+                gatts_send_read_rsp(p->conn->connhdl, p->token, 0, data, sizeof(data));
             }
             break;
         }
@@ -550,7 +550,7 @@ static int ble_gfps_server_callback(gatt_svc_t *svc, gatt_server_event_t event, 
             {
                 p->rsp_error_code = ble_app_gfps_write_data(gfps, gfps_event, p);
                 ret = (p->rsp_error_code == ATT_ERROR_NO_ERROR);
-                gatts_send_write_rsp(p->ctx, p->rsp_error_code);
+                gatts_send_write_rsp(p->conn->connhdl, p->token, p->rsp_error_code);
             }
             break;
         }
@@ -558,7 +558,7 @@ static int ble_gfps_server_callback(gatt_svc_t *svc, gatt_server_event_t event, 
         {
             gatt_server_desc_read_t *p = param.desc_read;
             uint16_t cccd_config = co_host_to_uint16_le(0x0001);
-            gatts_write_read_rsp_data(p->ctx, (uint8_t *)&cccd_config, sizeof(uint16_t));
+            gatts_send_read_rsp(p->conn->connhdl, p->token, 0, (uint8_t *)&cccd_config, sizeof(uint16_t));
             ret = true;
             break;
         }
@@ -623,7 +623,13 @@ static void ble_gfps_send_notification(uint16_t connhdl, const uint8_t* characte
         return;
     }
 
-    gatts_send_notification(gap_conn_bf(gfps->head.con_idx), character, value, len);
+    gatt_char_notify_t val_ntf=
+    {
+        .character = character,
+        .service = g_ble_gfps_service,
+    };
+
+    gatts_send_value_notification(gap_conn_bf(gfps->head.con_idx), &val_ntf, value, len);
 }
 
 void ble_app_gfps_init(app_ble_adv_activity_func func)
@@ -654,8 +660,8 @@ void spot_rtc_init(void)
     if(nvrecord_fp_p != NULL)
     {
         uint32_t has_poweredoff_time = current_time - nvrecord_fp_p->poweroff_time;
-        TRACE(1,"nvrecord_ble_p->poweroff_time is %u", nvrecord_fp_p->poweroff_time);
-        TRACE(2,"current is %u, poweroff_time is %u", current_time, has_poweredoff_time);
+        DEBUG_INFO(1,"nvrecord_ble_p->poweroff_time is %u", nvrecord_fp_p->poweroff_time);
+        DEBUG_INFO(2,"current is %u, poweroff_time is %u", current_time, has_poweredoff_time);
         if(nvrecord_fp_p->poweroff_time != 0 && nv_record_fp_get_spot_adv_enable_value())
         {
             nv_record_fp_update_has_poweredoff_time(has_poweredoff_time);
@@ -669,7 +675,7 @@ void spot_rtc_init(void)
      }
      else
      {
-         TRACE(0,"error it is null");
+         DEBUG_INFO(0,"error it is null");
      }
 }
 #endif
@@ -695,15 +701,15 @@ void spot_rtc_init(void)
 
     uint32_t current_time;
     current_time = rtc_calendar_to_unix(&alarm_cal);
-    TRACE(1, "current_time is %u", current_time);
+    DEBUG_INFO(1, "current_time is %u", current_time);
 
     if(nvrecord_fp_p != NULL)
     {
         if(nvrecord_fp_p->poweroff_time != 0 && nv_record_fp_get_spot_adv_enable_value())
         {
             uint32_t has_poweredoff_time = current_time - nvrecord_fp_p->poweroff_time;
-            TRACE(1,"nvrecord_ble_p->poweroff_time is %u", nvrecord_fp_p->poweroff_time);
-            TRACE(2,"current is %u, poweroff_time is %u", current_time, has_poweredoff_time);
+            DEBUG_INFO(1,"nvrecord_ble_p->poweroff_time is %u", nvrecord_fp_p->poweroff_time);
+            DEBUG_INFO(2,"current is %u, poweroff_time is %u", current_time, has_poweredoff_time);
             nv_record_fp_update_has_poweredoff_time(has_poweredoff_time);
 
             gfps_ble_spot_generate_EID_handler(nv_record_fp_get_eph_identity_key());
@@ -715,7 +721,7 @@ void spot_rtc_init(void)
     }
     else
     {
-        TRACE(0,"error it is null");
+        DEBUG_INFO(0,"error it is null");
     }
 }
 #endif

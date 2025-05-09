@@ -23,7 +23,6 @@
 #include "bluetooth_bt_api.h"
 #include "btapp.h"
 #include "app_tws_ibrt.h"
-#include "app_tws_ibrt_conn.h"
 #include "app_ibrt_middleware.h"
 #include "app_user.h"
 #include "app_ui_api.h"
@@ -1075,11 +1074,11 @@ ux_app_parse_payload_func_handle_t ux_app_parse_payload_func_handle[] = {
     // EQ设置
     {ux_app_parse_payload_get_eq_mode, GET_EQ_MODE_EVENT}, // 获取当前EQ模式
     {ux_app_parse_payload_set_eq_mode, SET_EQ_MODE_EVENT}, // 设置EQ模式
-
+#ifdef A2DP_LDAC_ON
     // 音频编码
     {ux_app_parse_payload_get_ldac_switch, GET_LDAC_SWITCH_EVENT}, // 获取LDAC开关状态
     {ux_app_parse_payload_set_ldac_switch, SET_LDAC_SWITCH_EVENT}, // 设置LDAC开关状态
-
+#endif
     // 音效增强
     {ux_app_parse_payload_get_bass_boost_switch, GET_BASS_BOOST_SWITCH_EVENT}, // 获取低音增强开关状态
     {ux_app_parse_payload_set_bass_boost_switch, SET_BASS_BOOST_SWITCH_EVENT}, // 设置低音增强开关状态
@@ -1119,10 +1118,10 @@ ux_app_parse_payload_func_handle_t ux_app_parse_payload_func_handle[] = {
     {ux_app_parse_payload_firmware_transfer_finish, FIRMWARE_TRANSFER_FINISH_EVENT},     // 固件传输完成
 
     //------------------- 基础设备信息 -------------------
-    {ux_app_parse_payload_get_device_mac, GET_DEVICE_MAC_EVENT},           // 获取耳机地址
-    {ux_app_parse_payload_get_device_version, GET_DEVICE_VERSION_EVENT},   // 获取设备版本号
-    {ux_app_parse_payload_get_bt_state, GET_BT_STATE_EVENT},               // 获取经典蓝牙状态
-    {ux_app_parse_payload_get_all_features, GET_ALL_FEATURES_EVENT},       // 查询耳机支持的所有功能
+    {ux_app_parse_payload_get_device_mac, GET_DEVICE_MAC_EVENT},         // 获取耳机地址
+    {ux_app_parse_payload_get_device_version, GET_DEVICE_VERSION_EVENT}, // 获取设备版本号
+    {ux_app_parse_payload_get_bt_state, GET_BT_STATE_EVENT},             // 获取经典蓝牙状态
+    {ux_app_parse_payload_get_all_features, GET_ALL_FEATURES_EVENT},     // 查询耳机支持的所有功能
     {ux_app_parse_payload_get_device_color_id, GET_DEVICE_COLOR_ID_EVENT}, // 获取耳机颜色
 };
 

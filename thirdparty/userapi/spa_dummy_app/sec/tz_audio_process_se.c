@@ -19,7 +19,7 @@
 #include "hal_codec.h"
 #include "hal_trace.h"
 #include "hal_timer.h"
-#include "crc32_c.h"
+#include "crc_c.h"
 #include "cmsis.h"
 #include "pmu.h"
 #include "hal_location.h"

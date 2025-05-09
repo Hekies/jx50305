@@ -92,7 +92,7 @@ static int ble_walkie_gap_adv_callback(uintptr_t adv, gap_adv_event_t event, gap
 {
     if(event != GAP_ADV_EVENT_SET_DATA)
     {
-        TRACE(0, "W-T-ST: adv cb %d %d", event, adv);
+        DEBUG_INFO(0, "W-T-ST: adv cb %d %d", event, adv);
     }
     switch (event)
     {
@@ -122,7 +122,7 @@ static int ble_walkie_gap_adv_callback(uintptr_t adv, gap_adv_event_t event, gap
             gap_disable_advertising(param.pa_enabled->adv_handle, false, 0);
             break;
         default:
-            TRACE(0, "W-T-ST: adv cb not cur case: %d %d", event, adv);
+            DEBUG_INFO(0, "W-T-ST: adv cb not cur case: %d %d", event, adv);
             break;
     }
     return 0;
@@ -132,7 +132,7 @@ static int ble_walkie_gap_scan_callback(uintptr_t scan, gap_scan_event_t event, 
 {
     if(event != GAP_SCAN_EVENT_ADV_REPORT)
     {
-        TRACE(0, "W-T-ST: scan cb %d %d", event, scan);
+        DEBUG_INFO(0, "W-T-ST: scan cb %d %d", event, scan);
     }
     switch (event)
     {
@@ -169,7 +169,7 @@ static int ble_walkie_gap_scan_callback(uintptr_t scan, gap_scan_event_t event, 
             }
             break;
         default:
-            TRACE(0, "W-T-ST: scan cb not cur case: %d %d", event, scan);
+            DEBUG_INFO(0, "W-T-ST: scan cb not cur case: %d %d", event, scan);
             break;
     }
     return 0;
@@ -179,7 +179,7 @@ static int ble_walkie_gap_pa_sync_callback(uintptr_t scan, gap_scan_event_t even
 {
     if(GAP_SCAN_EVENT_PA_REPORT != event)
     {
-        TRACE(0, "W-T-ST: pa cb %d %d", event, scan);
+        DEBUG_INFO(0, "W-T-ST: pa cb %d %d", event, scan);
     }
     switch (event)
     {
@@ -210,7 +210,7 @@ static int ble_walkie_gap_pa_sync_callback(uintptr_t scan, gap_scan_event_t even
             }
             else
             {
-                TRACE(0, "W-T-ST: pa sync ter %d", param.pa_sync_term->reason);
+                DEBUG_INFO(0, "W-T-ST: pa sync ter %d", param.pa_sync_term->reason);
             }
             break;
         case GAP_SCAN_EVENT_PA_REPORT:
@@ -219,7 +219,7 @@ static int ble_walkie_gap_pa_sync_callback(uintptr_t scan, gap_scan_event_t even
             }
             break;
         default:
-            TRACE(0, "W-T-ST: pa cb not cur case: %d %d", event, scan);
+            DEBUG_INFO(0, "W-T-ST: pa cb not cur case: %d %d", event, scan);
             break;
     }
     return 0;
@@ -227,12 +227,12 @@ static int ble_walkie_gap_pa_sync_callback(uintptr_t scan, gap_scan_event_t even
 
 static void ble_walkie_gap_read_mesh_list_cmd_evt_complete(uint8_t status, uint8_t size)
 {
-    TRACE(0, "[%s] status=%0x size=%d", __FUNCTION__, status, size);
+    DEBUG_INFO(0, "[%s] status=%0x size=%d", __FUNCTION__, status, size);
 }
 
 static void ble_walkie_gap_clear_mesh_list_cmd_evt_complete(uint8_t status)
 {
-    TRACE(0, "[%s] status=%0x", __FUNCTION__, status);
+    DEBUG_INFO(0, "[%s] status=%0x", __FUNCTION__, status);
     if(!status)
     {
         ble_walkie_ble_mesh_pre_list_num = 0;
@@ -244,7 +244,7 @@ static void ble_walkie_gap_clear_mesh_list_cmd_evt_complete(uint8_t status)
 
 static void ble_walkie_gap_add_mesh_list_cmd_evt_complete(uint8_t status)
 {
-    TRACE(0, "[%s] status=%0x", __FUNCTION__, status);
+    DEBUG_INFO(0, "[%s] status=%0x", __FUNCTION__, status);
     if(!status)
     {
         ble_walkie_ble_mesh_list_num++;
@@ -261,7 +261,7 @@ static void ble_walkie_gap_add_mesh_list_cmd_evt_complete(uint8_t status)
 
 static void ble_walkie_gap_remove_mesh_list_cmd_evt_complete(uint8_t status)
 {
-    TRACE(0, "[%s] status=%0x", __FUNCTION__, status);
+    DEBUG_INFO(0, "[%s] status=%0x", __FUNCTION__, status);
 }
 
 static void ble_walkie_gap_mesh_list_cmd_evt_complete(uint16_t opcode, uint8_t status, uint8_t size)
@@ -289,7 +289,7 @@ void ble_walkie_gap_register_callback(ble_walkie_gap_callback * cb)
     walkie_gap_cb = cb;
     if(walkie_gap_cb == NULL)
     {
-        TRACE(0, "W-T-ST: reg cb NULL");
+        DEBUG_INFO(0, "W-T-ST: reg cb NULL");
     }
 }
 
@@ -321,7 +321,7 @@ uint8_t ble_walkie_gap_adv_creat(ble_walkie_gap_adv_param* param)
     if(ble_walkie_gap_inited == false)
     {
         cobuf_free(p_ext_adv_param);
-        TRACE(0, "W-T-ST: adv creat gap not inited");
+        DEBUG_INFO(0, "W-T-ST: adv creat gap not inited");
         return GAP_INVALID_ADV_HANDLE;
     }
 
@@ -357,7 +357,7 @@ uint8_t ble_walkie_gap_adv_creat(ble_walkie_gap_adv_param* param)
         int res = gap_set_pa_parameters(adv_handle, param->pa_interval_1_25ms, false, NULL);//默认成功
         if(res != BT_STS_SUCCESS)
         {
-            TRACE(0, "W-T-ST adv creat: set pa error is %d", res);
+            DEBUG_INFO(0, "W-T-ST adv creat: set pa error is %d", res);
             item->is_used = false;
             cobuf_free(p_ext_adv_param);
             return GAP_INVALID_ADV_HANDLE;
@@ -372,7 +372,7 @@ int ble_walkie_gap_adv_start(uint8_t adv_handle, uint32_t duartion)
 {
     if(ble_walkie_gap_inited == false)
     {
-        TRACE(0, "W-T-ST: adv start gap not inited");
+        DEBUG_INFO(0, "W-T-ST: adv start gap not inited");
         return GAP_INVALID_ADV_HANDLE;
     }
     return gap_enable_advertising(adv_handle, duartion, 0);//打开adv， 且成功打开才上报，有pa则打开pa，pa打开所有结果上报
@@ -382,7 +382,7 @@ int ble_walkie_gap_adv_stop(uint8_t adv_handle)
 {
     if(ble_walkie_gap_inited == false)
     {
-        TRACE(0, "W-T-ST: adv stop gap not inited");
+        DEBUG_INFO(0, "W-T-ST: adv stop gap not inited");
         return GAP_INVALID_ADV_HANDLE;
     }
     ble_walkie_gap_adv_status *actv = ble_walkie_get_info_by_handle(adv_handle);
@@ -411,7 +411,7 @@ int ble_walkie_gap_scan_creat(uint16_t interval_ms, uint16_t windows_ms, bool us
 {
     if(ble_walkie_gap_inited == false)
     {
-        TRACE(0, "W-T-ST: sacn start gap not inited");
+        DEBUG_INFO(0, "W-T-ST: sacn start gap not inited");
         return GAP_INVALID_ADV_HANDLE;
     }
     gap_scan_param_t param;
@@ -474,7 +474,7 @@ int ble_walkie_gap_pa_sync_stop(uint16_t pa_sync_hdl)
         }
         else
         {
-            TRACE(0, "W-T-ST: pa sync stop err %d", res);
+            DEBUG_INFO(0, "W-T-ST: pa sync stop err %d", res);
         }
         return res;
     }
@@ -494,7 +494,7 @@ int ble_walkie_gap_set_white_list(uint8_t *mac_addr, uint8_t count)
     gap_filter_item_t wl_list[10] = {0};
     if(count > 10)
     {
-        TRACE(0, "W-T-ST: add wl count exceed max");
+        DEBUG_INFO(0, "W-T-ST: add wl count exceed max");
         return 0xffff;
     }
     for (uint8_t i = 0; i < count; i++)
@@ -512,7 +512,7 @@ int ble_walkie_gap_clear_white_list()
 
 int ble_walkie_gap_set_mesh_list(uint8_t *mac_addr, uint8_t count)
 {
-    TRACE(0, "%s size=%d bdaddr=%d", __func__, count, mac_addr != NULL ? 1 : 0);
+    DEBUG_INFO(0, "%s size=%d bdaddr=%d", __func__, count, mac_addr != NULL ? 1 : 0);
     if(!count || !mac_addr)
     {
         return btif_me_ble_clear_mesh_list();

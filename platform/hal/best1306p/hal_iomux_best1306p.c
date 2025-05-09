@@ -798,9 +798,9 @@ void hal_iomux_set_uart2(void)
 #if (UART2_IOMUX_INDEX == 10)
         {HAL_IOMUX_PIN_P1_0, HAL_IOMUX_FUNC_MCU_UART2_RX, UART2_VOLTAGE_SEL, HAL_IOMUX_PIN_PULLUP_ENABLE},
         {HAL_IOMUX_PIN_P1_1, HAL_IOMUX_FUNC_MCU_UART2_TX, UART2_VOLTAGE_SEL, HAL_IOMUX_PIN_NOPULL},
-#elif (UART2_IOMUX_INDEX == 56)
-        {HAL_IOMUX_PIN_P5_6, HAL_IOMUX_FUNC_MCU_UART2_RX, UART2_VOLTAGE_SEL, HAL_IOMUX_PIN_PULLUP_ENABLE},
-        {HAL_IOMUX_PIN_P5_7, HAL_IOMUX_FUNC_MCU_UART2_TX, UART2_VOLTAGE_SEL, HAL_IOMUX_PIN_NOPULL},
+#elif (UART2_IOMUX_INDEX == 22)
+        {HAL_IOMUX_PIN_P2_2, HAL_IOMUX_FUNC_MCU_UART2_RX, UART2_VOLTAGE_SEL, HAL_IOMUX_PIN_PULLUP_ENABLE},
+        {HAL_IOMUX_PIN_P2_3, HAL_IOMUX_FUNC_MCU_UART2_TX, UART2_VOLTAGE_SEL, HAL_IOMUX_PIN_NOPULL},
 #else
         {HAL_IOMUX_PIN_P4_6, HAL_IOMUX_FUNC_MCU_UART2_RX, UART2_VOLTAGE_SEL, HAL_IOMUX_PIN_PULLUP_ENABLE},
         {HAL_IOMUX_PIN_P4_7, HAL_IOMUX_FUNC_MCU_UART2_TX, UART2_VOLTAGE_SEL, HAL_IOMUX_PIN_NOPULL},
@@ -813,8 +813,19 @@ void hal_iomux_set_uart2(void)
 void hal_iomux_set_uart3(void)
 {
     static const struct HAL_IOMUX_PIN_FUNCTION_MAP pinmux_uart[] = {
+#if (UART3_IOMUX_INDEX == 46)
         {HAL_IOMUX_PIN_P4_6, HAL_IOMUX_FUNC_MCU_UART3_RX, UART3_VOLTAGE_SEL, HAL_IOMUX_PIN_PULLUP_ENABLE},
         {HAL_IOMUX_PIN_P4_7, HAL_IOMUX_FUNC_MCU_UART3_TX, UART3_VOLTAGE_SEL, HAL_IOMUX_PIN_NOPULL},
+#elif (UART3_IOMUX_INDEX == 24)
+        {HAL_IOMUX_PIN_P2_4, HAL_IOMUX_FUNC_MCU_UART3_RX, UART3_VOLTAGE_SEL, HAL_IOMUX_PIN_PULLUP_ENABLE},
+        {HAL_IOMUX_PIN_P2_5, HAL_IOMUX_FUNC_MCU_UART3_TX, UART3_VOLTAGE_SEL, HAL_IOMUX_PIN_NOPULL},
+#elif (UART3_IOMUX_INDEX == 6)
+        {HAL_IOMUX_PIN_P0_6, HAL_IOMUX_FUNC_MCU_UART3_RX, UART3_VOLTAGE_SEL, HAL_IOMUX_PIN_PULLUP_ENABLE},
+        {HAL_IOMUX_PIN_P0_7, HAL_IOMUX_FUNC_MCU_UART3_TX, UART3_VOLTAGE_SEL, HAL_IOMUX_PIN_NOPULL},
+#else
+        {HAL_IOMUX_PIN_P0_2, HAL_IOMUX_FUNC_MCU_UART3_RX, UART3_VOLTAGE_SEL, HAL_IOMUX_PIN_PULLUP_ENABLE},
+        {HAL_IOMUX_PIN_P0_3, HAL_IOMUX_FUNC_MCU_UART3_TX, UART3_VOLTAGE_SEL, HAL_IOMUX_PIN_NOPULL},
+#endif
     };
 
     hal_iomux_init(pinmux_uart, ARRAY_SIZE(pinmux_uart));
@@ -942,6 +953,10 @@ void hal_iomux_set_i2s0(void)
 #endif
     };
 
+#if (I2S0_IOMUX_INDEX == 40)
+    ASSERT(pmu_get_chip_package_type() != PMU_PACKAGE_TYPE_IHC_V1_NO_I2S, "%s: Not support!", __func__);
+#endif
+
     hal_iomux_init(pinmux_i2s, ARRAY_SIZE(pinmux_i2s));
 }
 
@@ -990,7 +1005,7 @@ void hal_iomux_set_dig_mic(uint32_t map)
     };
     uint32_t clk_map = 0;
 
-    if (digmic_ck_pin == HAL_IOMUX_PIN_P0_0 || digmic_ck_pin == HAL_IOMUX_PIN_P1_2) {
+    if (digmic_ck_pin == HAL_IOMUX_PIN_P0_0 || digmic_ck_pin == HAL_IOMUX_PIN_P0_6 || digmic_ck_pin == HAL_IOMUX_PIN_P1_2) {
         pinmux_digitalmic_clk[0].pin = digmic_ck_pin;
         pinmux_digitalmic_clk[0].function = HAL_IOMUX_FUNC_PDM0_CK;
         clk_map = (1 << 0);
@@ -1003,7 +1018,7 @@ void hal_iomux_set_dig_mic(uint32_t map)
         pinmux_digitalmic_clk[0].function = HAL_IOMUX_FUNC_PDM2_CK;
     }
 
-    if (digmic_d0_pin == HAL_IOMUX_PIN_P0_1 || digmic_d0_pin == HAL_IOMUX_PIN_P1_3) {
+    if (digmic_d0_pin == HAL_IOMUX_PIN_P0_1 || digmic_d0_pin == HAL_IOMUX_PIN_P0_7 || digmic_d0_pin == HAL_IOMUX_PIN_P1_3) {
         pinmux_digitalmic0[0].pin = digmic_d0_pin;
     }
 
@@ -1041,47 +1056,74 @@ void hal_iomux_set_spi(void)
         {HAL_IOMUX_PIN_P2_4, HAL_IOMUX_FUNC_MCU_SPI_CLK, SPI_VOLTAGE_SEL, HAL_IOMUX_PIN_NOPULL},
         {HAL_IOMUX_PIN_P2_5, HAL_IOMUX_FUNC_MCU_SPI_CS0, SPI_VOLTAGE_SEL, HAL_IOMUX_PIN_NOPULL},
         {HAL_IOMUX_PIN_P2_7, HAL_IOMUX_FUNC_MCU_SPI_DIO, SPI_VOLTAGE_SEL, HAL_IOMUX_PIN_NOPULL},
+#elif (SPI_IOMUX_INDEX == 40)
+        {HAL_IOMUX_PIN_P4_0, HAL_IOMUX_FUNC_MCU_SPI_CLK, SPI_VOLTAGE_SEL, HAL_IOMUX_PIN_NOPULL},
+        {HAL_IOMUX_PIN_P4_1, HAL_IOMUX_FUNC_MCU_SPI_CS0, SPI_VOLTAGE_SEL, HAL_IOMUX_PIN_NOPULL},
+        {HAL_IOMUX_PIN_P4_3, HAL_IOMUX_FUNC_MCU_SPI_DIO, SPI_VOLTAGE_SEL, HAL_IOMUX_PIN_NOPULL},
 #else
         {HAL_IOMUX_PIN_P1_4, HAL_IOMUX_FUNC_MCU_SPI_CLK, SPI_VOLTAGE_SEL, HAL_IOMUX_PIN_NOPULL},
         {HAL_IOMUX_PIN_P1_5, HAL_IOMUX_FUNC_MCU_SPI_CS0, SPI_VOLTAGE_SEL, HAL_IOMUX_PIN_NOPULL},
-        {HAL_IOMUX_PIN_P1_6, HAL_IOMUX_FUNC_MCU_SPI_DIO, SPI_VOLTAGE_SEL, HAL_IOMUX_PIN_NOPULL},
-#endif
-#ifdef SPI_IOMUX_CS1_INDEX
-        {HAL_IOMUX_PIN_P3_1, HAL_IOMUX_FUNC_MCU_SPI_CS1,  SPI_VOLTAGE_SEL, HAL_IOMUX_PIN_NOPULL},
-#endif
-#ifdef SPI_IOMUX_CS2_INDEX
-        {HAL_IOMUX_PIN_P6_1, HAL_IOMUX_FUNC_MCU_SPI_CS2,  SPI_VOLTAGE_SEL, HAL_IOMUX_PIN_NOPULL},
-#endif
-#ifdef SPI_IOMUX_CS3_INDEX
-        {HAL_IOMUX_PIN_P5_6, HAL_IOMUX_FUNC_MCU_SPI_CS3,  SPI_VOLTAGE_SEL, HAL_IOMUX_PIN_NOPULL},
+        {HAL_IOMUX_PIN_P1_7, HAL_IOMUX_FUNC_MCU_SPI_DIO, SPI_VOLTAGE_SEL, HAL_IOMUX_PIN_NOPULL},
 #endif
     };
+#ifdef SPI_IOMUX_4WIRE
+    static const struct HAL_IOMUX_PIN_FUNCTION_MAP pinmux_spi_4wire[] = {
+#if (SPI_IOMUX_DI0_INDEX == 26)
+        {HAL_IOMUX_PIN_P2_6, HAL_IOMUX_FUNC_MCU_SPI_DI0, SPI_VOLTAGE_SEL, HAL_IOMUX_PIN_NOPULL},
+#elif (SPI_IOMUX_DI0_INDEX == 42)
+        {HAL_IOMUX_PIN_P4_2, HAL_IOMUX_FUNC_MCU_SPI_DI0, SPI_VOLTAGE_SEL, HAL_IOMUX_PIN_NOPULL},
+#else
+        {HAL_IOMUX_PIN_P1_6, HAL_IOMUX_FUNC_MCU_SPI_DI0, SPI_VOLTAGE_SEL, HAL_IOMUX_PIN_NOPULL},
+#endif
+    };
+#endif
+
     hal_iomux_init(pinmux_spi_3wire, ARRAY_SIZE(pinmux_spi_3wire));
+#ifdef SPI_IOMUX_4WIRE
+    hal_iomux_init(pinmux_spi_4wire, ARRAY_SIZE(pinmux_spi_4wire));
+#endif
 }
 
 void hal_iomux_set_spilcd(void)
 {
     static const struct HAL_IOMUX_PIN_FUNCTION_MAP pinmux_spi_3wire[] = {
-#if (SPI_IOMUX_INDEX == 24)
-        {HAL_IOMUX_PIN_P2_4, HAL_IOMUX_FUNC_MCU_SPI_CLK, SPI_VOLTAGE_SEL, HAL_IOMUX_PIN_NOPULL},
-        {HAL_IOMUX_PIN_P2_5, HAL_IOMUX_FUNC_MCU_SPI_CS0, SPI_VOLTAGE_SEL, HAL_IOMUX_PIN_NOPULL},
-        {HAL_IOMUX_PIN_P2_7, HAL_IOMUX_FUNC_MCU_SPI_DIO, SPI_VOLTAGE_SEL, HAL_IOMUX_PIN_NOPULL},
+#if (SPILCD_IOMUX_INDEX == 14)
+        {HAL_IOMUX_PIN_P1_4, HAL_IOMUX_FUNC_MCU_SPILCD_CLK, SPI_VOLTAGE_SEL, HAL_IOMUX_PIN_NOPULL},
+        {HAL_IOMUX_PIN_P1_5, HAL_IOMUX_FUNC_MCU_SPILCD_CS0, SPI_VOLTAGE_SEL, HAL_IOMUX_PIN_NOPULL},
+        {HAL_IOMUX_PIN_P1_7, HAL_IOMUX_FUNC_MCU_SPILCD_DIO, SPI_VOLTAGE_SEL, HAL_IOMUX_PIN_NOPULL},
+#elif (SPILCD_IOMUX_INDEX == 24)
+        {HAL_IOMUX_PIN_P2_4, HAL_IOMUX_FUNC_MCU_SPILCD_CLK, SPI_VOLTAGE_SEL, HAL_IOMUX_PIN_NOPULL},
+        {HAL_IOMUX_PIN_P2_5, HAL_IOMUX_FUNC_MCU_SPILCD_CS0, SPI_VOLTAGE_SEL, HAL_IOMUX_PIN_NOPULL},
+        {HAL_IOMUX_PIN_P2_7, HAL_IOMUX_FUNC_MCU_SPILCD_DIO, SPI_VOLTAGE_SEL, HAL_IOMUX_PIN_NOPULL},
+#elif (SPILCD_IOMUX_INDEX == 44)
+        {HAL_IOMUX_PIN_P4_4, HAL_IOMUX_FUNC_MCU_SPILCD_CLK, SPI_VOLTAGE_SEL, HAL_IOMUX_PIN_NOPULL},
+        {HAL_IOMUX_PIN_P4_5, HAL_IOMUX_FUNC_MCU_SPILCD_CS0, SPI_VOLTAGE_SEL, HAL_IOMUX_PIN_NOPULL},
+        {HAL_IOMUX_PIN_P4_7, HAL_IOMUX_FUNC_MCU_SPILCD_DIO, SPI_VOLTAGE_SEL, HAL_IOMUX_PIN_NOPULL},
 #else
-        {HAL_IOMUX_PIN_P2_4, HAL_IOMUX_FUNC_MCU_SPI_CLK, SPI_VOLTAGE_SEL, HAL_IOMUX_PIN_NOPULL},
-        {HAL_IOMUX_PIN_P0_6, HAL_IOMUX_FUNC_MCU_SPI_CS0, SPI_VOLTAGE_SEL, HAL_IOMUX_PIN_NOPULL},
-        {HAL_IOMUX_PIN_P2_7, HAL_IOMUX_FUNC_MCU_SPI_DIO, SPI_VOLTAGE_SEL, HAL_IOMUX_PIN_NOPULL},
-#endif
-#ifdef SPI_IOMUX_CS1_INDEX
-        {HAL_IOMUX_PIN_P3_1, HAL_IOMUX_FUNC_MCU_SPI_CS1,  SPI_VOLTAGE_SEL, HAL_IOMUX_PIN_NOPULL},
-#endif
-#ifdef SPI_IOMUX_CS2_INDEX
-        {HAL_IOMUX_PIN_P6_1, HAL_IOMUX_FUNC_MCU_SPI_CS2,  SPI_VOLTAGE_SEL, HAL_IOMUX_PIN_NOPULL},
-#endif
-#ifdef SPI_IOMUX_CS3_INDEX
-        {HAL_IOMUX_PIN_P5_6, HAL_IOMUX_FUNC_MCU_SPI_CS3,  SPI_VOLTAGE_SEL, HAL_IOMUX_PIN_NOPULL},
+        {HAL_IOMUX_PIN_P3_0, HAL_IOMUX_FUNC_MCU_SPILCD_CLK, SPI_VOLTAGE_SEL, HAL_IOMUX_PIN_NOPULL},
+        {HAL_IOMUX_PIN_P3_1, HAL_IOMUX_FUNC_MCU_SPILCD_CS0, SPI_VOLTAGE_SEL, HAL_IOMUX_PIN_NOPULL},
+        {HAL_IOMUX_PIN_P3_3, HAL_IOMUX_FUNC_MCU_SPILCD_DIO, SPI_VOLTAGE_SEL, HAL_IOMUX_PIN_NOPULL},
 #endif
     };
+
+#ifdef SPILCD_IOMUX_4WIRE
+    static const struct HAL_IOMUX_PIN_FUNCTION_MAP pinmux_spi_4wire[] = {
+#if (SPILCD_IOMUX_DI0_INDEX == 16)
+        {HAL_IOMUX_PIN_P1_6, HAL_IOMUX_FUNC_MCU_SPILCD_DI0, SPI_VOLTAGE_SEL, HAL_IOMUX_PIN_NOPULL},
+#elif (SPILCD_IOMUX_DI0_INDEX == 26)
+        {HAL_IOMUX_PIN_P2_6, HAL_IOMUX_FUNC_MCU_SPILCD_DI0, SPI_VOLTAGE_SEL, HAL_IOMUX_PIN_NOPULL},
+#elif (SPILCD_IOMUX_DI0_INDEX == 46)
+        {HAL_IOMUX_PIN_P4_6, HAL_IOMUX_FUNC_MCU_SPILCD_DI0, SPI_VOLTAGE_SEL, HAL_IOMUX_PIN_NOPULL},
+#else
+        {HAL_IOMUX_PIN_P3_2, HAL_IOMUX_FUNC_MCU_SPILCD_DI0, SPI_VOLTAGE_SEL, HAL_IOMUX_PIN_NOPULL},
+#endif
+    };
+#endif
+
     hal_iomux_init(pinmux_spi_3wire, ARRAY_SIZE(pinmux_spi_3wire));
+#ifdef SPILCD_IOMUX_4WIRE
+    hal_iomux_init(pinmux_spi_4wire, ARRAY_SIZE(pinmux_spi_4wire));
+#endif
 }
 
 void hal_iomux_set_i2c0(void)
@@ -1110,8 +1152,13 @@ void hal_iomux_set_i2c0(void)
 void hal_iomux_set_i2c1(void)
 {
     static const struct HAL_IOMUX_PIN_FUNCTION_MAP pinmux_i2c[] = {
+#if (I2C1_IOMUX_INDEX == 20)
+        {HAL_IOMUX_PIN_P2_0, HAL_IOMUX_FUNC_MCU_I2C_M1_SCL, I2C1_VOLTAGE_SEL, HAL_IOMUX_PIN_PULLUP_ENABLE},
+        {HAL_IOMUX_PIN_P2_1, HAL_IOMUX_FUNC_MCU_I2C_M1_SDA, I2C1_VOLTAGE_SEL, HAL_IOMUX_PIN_PULLUP_ENABLE},
+#else
         {HAL_IOMUX_PIN_P0_2, HAL_IOMUX_FUNC_MCU_I2C_M1_SCL, I2C1_VOLTAGE_SEL, HAL_IOMUX_PIN_PULLUP_ENABLE},
         {HAL_IOMUX_PIN_P0_3, HAL_IOMUX_FUNC_MCU_I2C_M1_SDA, I2C1_VOLTAGE_SEL, HAL_IOMUX_PIN_PULLUP_ENABLE},
+#endif
     };
 
     hal_iomux_init(pinmux_i2c, ARRAY_SIZE(pinmux_i2c));
@@ -1322,7 +1369,7 @@ void hal_iomux_set_bt_tport(void)
 
     // P0_0 ~ P0_3,
     iomux->REG_004 = (iomux->REG_004 & ~(IOMUX_GPIO_P04_SEL_MASK | IOMUX_GPIO_P05_SEL_MASK | IOMUX_GPIO_P06_SEL_MASK | IOMUX_GPIO_P07_SEL_MASK)) |
-    IOMUX_GPIO_P04_SEL(8) | IOMUX_GPIO_P06_SEL(8) |IOMUX_GPIO_P07_SEL(8);
+    IOMUX_GPIO_P04_SEL(8) | IOMUX_GPIO_P05_SEL(8) | IOMUX_GPIO_P06_SEL(8) |IOMUX_GPIO_P07_SEL(8);
 
 #ifdef TPORTS_KEY_COEXIST
     //P1_0 ~ P1_1,
@@ -1671,6 +1718,23 @@ void hal_iomux_set_flash_qspi(void)
 
 }
 
+enum HAL_IOMUX_PIN_T hal_iomux_get_uart_rx_pin(void)
+{
+#if (DEBUG_PORT == 1)
+    return HAL_IOMUX_PIN_P2_2;
+#elif (DEBUG_PORT == 2)
+#if (UART1_IOMUX_INDEX == 20)
+    return HAL_IOMUX_PIN_P2_0;
+#else
+    return HAL_IOMUX_PIN_P1_0;
+#endif
+#elif (DEBUG_PORT == 3)
+    return HAL_IOMUX_PIN_P1_0;
+#else
+    return HAL_IOMUX_PIN_P2_2;  //HAL_IOMUX_PIN_LED_NUM;
+#endif
+}
+
 void hal_iomux_set_dsi_te(void)
 {
     uint32_t mask;
@@ -1745,44 +1809,84 @@ void hal_iomux_set_qspilcd0(void)
 
 void hal_iomux_set_analog_io(enum HAL_IOMUX_PIN_T pin)
 {
-    ASSERT(pin <= HAL_IOMUX_PIN_P1_7, "%s: wrong aio pin:%u", __func__, pin);
-
     uint32_t lock;
+
+    if (pin >= HAL_IOMUX_PIN_NUM) {
+        return;
+    }
+
     lock = iomux_lock();
 
-    iomux->REG_034 |= (1 << pin);   //set pin's agpio_en & cap ch switch
-    iomux->REG_02C &= ~(1 << pin);  //clr pin's r_gpio_pin_pu
-    iomux->REG_030 &= ~(1 << pin);  //clr pin's r_gpio_pin_pd
+    if (pin < HAL_IOMUX_PIN_P4_0) {
+        iomux->REG_034 |= (1 << pin);
+        iomux->REG_02C &= ~(1 << pin);
+        iomux->REG_030 &= ~(1 << pin);
+    } else {
+        iomux->REG_0BC |= (1 << (pin - HAL_IOMUX_PIN_P4_0));
+        iomux->REG_094 &= ~(1 << (pin - HAL_IOMUX_PIN_P4_0));
+        iomux->REG_098 &= ~(1 << (pin - HAL_IOMUX_PIN_P4_0));
+    }
 
     iomux_unlock(lock);
 }
 
 void hal_iomux_clear_analog_io(enum HAL_IOMUX_PIN_T pin)
 {
-    ASSERT(pin <= HAL_IOMUX_PIN_P1_7, "%s: wrong aio pin:%u", __func__, pin);
-
     uint32_t lock;
+
+    if (pin >= HAL_IOMUX_PIN_NUM) {
+        return;
+    }
+
     lock = iomux_lock();
 
-    iomux->REG_034 &= ~(1 << pin);   //clr pin's agpio_en & cap ch switch
+    if (pin < HAL_IOMUX_PIN_P4_0) {
+        iomux->REG_034 &= ~(1 << pin);
+    } else {
+        iomux->REG_0BC &= ~(1 << (pin - HAL_IOMUX_PIN_P4_0));
+    }
 
     iomux_unlock(lock);
 }
 
-void hal_iomux_set_pu_osc(void)
+void BOOT_TEXT_FLASH_LOC hal_iomux_set_pu_osc(void)
 {
-    static const struct HAL_IOMUX_PIN_FUNCTION_MAP pinmux[] = {
-        {HAL_IOMUX_PIN_P0_2, HAL_IOMUX_FUNC_PU_OSC, HAL_IOMUX_PIN_VOLTAGE_VIO, HAL_IOMUX_PIN_NOPULL},
-    };
+    uint32_t mask;
+    uint32_t lock;
 
-    hal_iomux_init(pinmux, ARRAY_SIZE(pinmux));
+    lock = iomux_lock();
+
+    // Set func
+    iomux->REG_004 = (iomux->REG_004 & ~(IOMUX_GPIO_P02_SEL_MASK)) | IOMUX_GPIO_P02_SEL(6);
+
+    mask = 1 << (HAL_IOMUX_PIN_P0_2 - HAL_IOMUX_PIN_P0_0);
+
+    // Clear pullup
+    iomux->REG_02C &= ~mask;
+
+    // Clear pulldown
+    iomux->REG_030 &= ~mask;
+
+    iomux_unlock(lock);
 }
 
-void hal_iomux_set_pu_rc(void)
+void BOOT_TEXT_FLASH_LOC hal_iomux_set_pu_rc(void)
 {
-    static const struct HAL_IOMUX_PIN_FUNCTION_MAP pinmux[] = {
-        {HAL_IOMUX_PIN_P0_3, HAL_IOMUX_FUNC_PU_RC, HAL_IOMUX_PIN_VOLTAGE_VIO, HAL_IOMUX_PIN_NOPULL},
-    };
+    uint32_t mask;
+    uint32_t lock;
 
-    hal_iomux_init(pinmux, ARRAY_SIZE(pinmux));
+    lock = iomux_lock();
+
+    // Set func
+    iomux->REG_004 = (iomux->REG_004 & ~(IOMUX_GPIO_P03_SEL_MASK)) | IOMUX_GPIO_P03_SEL(6);
+
+    mask = 1 << (HAL_IOMUX_PIN_P0_3 - HAL_IOMUX_PIN_P0_0);
+
+    // Clear pullup
+    iomux->REG_02C &= ~mask;
+
+    // Clear pulldown
+    iomux->REG_030 &= ~mask;
+
+    iomux_unlock(lock);
 }

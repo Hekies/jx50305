@@ -55,3 +55,8 @@ ifeq ($(AUDIO_DYNAMIC_BOOST),1)
 ccflags-y += -D__AUDIO_DYNAMIC_BOOST__
 endif
 
+ifeq ($(SDK_WITH_USER_PROGRAM),1)
+subdir-ccflags-y += \
+    -Iapps/user/audio\
+    -Iservices/btservice/module/common/if
+endif

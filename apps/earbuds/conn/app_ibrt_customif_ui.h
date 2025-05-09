@@ -34,9 +34,7 @@
 
 int app_ibrt_customif_ui_start(void);
 void app_ibrt_customif_ui_tws_switch(void);
-bool app_ibrt_customif_ui_is_tws_switching(void);
 void app_ibrt_customif_tws_ui_role_updated(uint8_t newRole);
-void app_ibrt_customif_get_tws_side_handler(APP_TWS_SIDE_T* twsSide);
 
 #ifdef CUSTOMER_APP_BOAT
 void app_ibrt_sync_tota_leak_deteck(uint8_t *p_buff, uint16_t length);

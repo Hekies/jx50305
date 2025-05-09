@@ -79,8 +79,6 @@
 #define BT_DBG_EX_NAME(a) #a
 #define BT_DBG_GET_NAME(a) BT_DBG_EX_NAME(a)
 
-#define DEBUG_PRINT TRACE
-
 #define DBG_ASSERT_LEVEL    0
 #define DBG_ERROR_LEVEL     1
 #define DBG_WARNING_LEVEL   2

@@ -11,11 +11,14 @@
 #endif
 #include "earbud_profiles_api.h"
 #include "app_a2dp.h"
+#include "bts_core_if.h"
+#include "bts_tws_if.h"
+#include "bts_bt_conn.h"
 
 // Function to get the IBR-T role of the device
 ibrt_role_e ux_tws_get_ibrt_role(const bt_bdaddr_t *p_bd_addr)
 {
-    ibrt_role_e role = app_tws_get_ibrt_role(p_bd_addr);
+    ibrt_role_e role = bts_bt_sink_conn_get_ibrt_role(p_bd_addr);
     return role;
 }
 
@@ -26,7 +29,7 @@ int ux_app_ibrt_if_keyboard_notify_v2(bt_bdaddr_t *remote, APP_KEY_STATUS *statu
 
 bool ux_app_tws_ibrt_tws_link_connected()
 {
-    return (app_tws_ibrt_tws_link_connected() && bes_bt_tws_besaud_is_connected());
+    return (bts_tws_if_is_tws_link_connected() && bes_bt_tws_besaud_is_connected());
 }
 
 HFCALL_MACHINE_ENUM ux_app_get_hfcall_machine()
@@ -80,7 +83,7 @@ uint8_t ux_app_get_bes_ota_state()
 
 TWS_UI_ROLE_E ux_app_ui_get_current_role()
 {
-    return app_ui_get_current_role();
+    return bts_core_get_ui_role();
 }
 
 bool ux_btapp_hfp_is_call_active()

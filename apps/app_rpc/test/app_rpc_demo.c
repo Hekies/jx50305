@@ -36,7 +36,7 @@ static void rpc_test_timer_handler(void const *param)
 
 void app_rpc_test_demo(void)
 {
-    TRACE(0, "%s", __func__);
+    APP_RPC_TRACE(0, "%s", __func__);
 
     rpc_test_timer_id = osTimerCreate(osTimer(rpc_test_timer), osTimerPeriodic, NULL);
     if (rpc_test_timer_id != NULL) {

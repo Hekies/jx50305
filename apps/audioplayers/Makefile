@@ -82,12 +82,13 @@ ccflags-y := \
 	-Iutils/cqueue \
 	-Iservices/mcpp \
 	-Iservices/audio_dump/include \
-	-Iservices/multimedia/speech/inc \
-	-Iservices/multimedia/rbcodec/inc \
-	-Iservices/multimedia/audio/process/eq/include \
-	-Iservices/multimedia/audio/process/resample/include \
-	-Iservices/multimedia/audio/process/filters/include \
-	-Iservices/multimedia/fm/inc \
+    -Imultimedia/inc \
+	-Imultimedia/inc/speech/inc \
+	-Imultimedia/rbcodec/inc \
+	-Imultimedia/audio/process/eq/include \
+	-Imultimedia/inc/audio/process/resample/include \
+	-Imultimedia/inc/audio/process/filters/include \
+	-Imultimedia/inc/fm/inc \
 	-Iservices/nv_section/aud_section \
 	-Iservices/nv_section/include \
 	-Iservices/overlay \
@@ -114,9 +115,11 @@ ccflags-y := \
 	-Ithirdparty/tflite/tensorflow/lite/micro/src/dtln_denoise/ \
 	-Iservices/audio_manager \
 	-Iservices/audio_manager/audio_policy/bredr_policy/inc \
-	-Isoundplus/SVE2062L1_M_3.2.0 \
+	-Iapps/sensorhub \
+	-Imultimedia/inc/audio/codec/lc3/inc \
+	-Isoundplus/SVE2072L1_M_3.2.0 \
 	-Iservices/nv_section/factory_section\
-	-Iapps/sensorhub
+	-Imultimedia/inc/audio/process/sbcplc/include
 
 ccflags-y += $(BES_MULTIMEDIA_INCLUDES)
 

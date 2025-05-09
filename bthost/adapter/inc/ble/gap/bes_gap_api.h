@@ -422,6 +422,7 @@ typedef struct
 {
     BLE_ADV_ACTIVITY_USER_E actv_user;
     bool is_custom_adv_flags;
+    uint8_t filter_policy;
     BLE_ADV_ADDR_TYPE_E type;
     uint8_t *local_addr;
     bes_ble_bdaddr_t *peer_addr;
@@ -1060,6 +1061,7 @@ void bes_ble_sync_ble_info(void);
  */
 void bes_ble_gap_mode_tws_sync_init(void);
 
+void bes_ble_gap_reg_sync_info(void (*sync_info)(void));
 #endif
 
 /**

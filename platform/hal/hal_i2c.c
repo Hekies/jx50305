@@ -35,14 +35,6 @@
 #endif
 #endif
 
-#ifdef I2C_DEBUG
-#define HAL_I2C_TRACE(attr, str, ...) TRACE(attr, str, ##__VA_ARGS__)
-#define HAL_I2C_ERROR(attr, str, ...) TRACE(attr, str, ##__VA_ARGS__)
-#else
-#define HAL_I2C_TRACE(attr, str, ...) TRACE_DUMMY(attr, str, ##__VA_ARGS__)
-#define HAL_I2C_ERROR(attr, str, ...) TRACE(attr, str, ##__VA_ARGS__)
-#endif
-
 #ifdef I2C0_BASE
 
 #define HAL_I2C_TX_TL I2CIP_TX_TL_QUARTER
@@ -299,7 +291,7 @@ static void POSSIBLY_UNUSED hal_i2c_delay_ms(int ms)
 
 static uint32_t _i2c_adjust_period_cnt(enum HAL_I2C_ID_T id, uint32_t period_cnt, uint16_t trising_ns, uint16_t tfalling_ns, uint16_t pclk_mhz)
 {
-    uint32_t old_period_cnt;
+    POSSIBLY_UNUSED uint32_t old_period_cnt;
     uint16_t rising_falling_cycle;
 
     old_period_cnt = period_cnt;
@@ -314,7 +306,7 @@ static uint32_t _i2c_adjust_period_cnt(enum HAL_I2C_ID_T id, uint32_t period_cnt
         period_cnt = 0;
     }
 
-    HAL_I2C_TRACE(0, "%s:%d: period_cnt=%u->%u trising_ns=%u tfalling_ns=%u",
+    HAL_TRACE(0, "%s:%d: period_cnt=%u->%u trising_ns=%u tfalling_ns=%u",
         __FUNCTION__, id, old_period_cnt, period_cnt, trising_ns, tfalling_ns);
 
     return period_cnt;
@@ -332,7 +324,7 @@ static void _i2c_get_clk_cnt(enum HAL_I2C_ID_T id, uint32_t period_cnt, uint16_t
     uint32_t lcnt, hcnt;
     uint16_t min_lcnt, min_hcnt;
 
-    HAL_I2C_TRACE(0, "%s:%d: period_cnt=%u tlow_ns=%u thigh_ns=%u spklen=%u pclk_mhz=%u",
+    HAL_TRACE(0, "%s:%d: period_cnt=%u tlow_ns=%u thigh_ns=%u spklen=%u pclk_mhz=%u",
         __FUNCTION__, id, period_cnt, tlow_ns, thigh_ns, spklen, pclk_mhz);
 
     min_lcnt = (tlow_ns * pclk_mhz + 1000 - 1) / 1000;
@@ -345,7 +337,7 @@ static void _i2c_get_clk_cnt(enum HAL_I2C_ID_T id, uint32_t period_cnt, uint16_t
     }
 
     if (min_lcnt + min_hcnt > period_cnt) {
-        HAL_I2C_ERROR(0, "%s:%d:WARNING: period_cnt=%u too small: min_lcnt=%u min_hcnt=%u pclk_mhz=%u",
+        HAL_TRACE(0, "%s:%d:WARNING: period_cnt=%u too small: min_lcnt=%u min_hcnt=%u pclk_mhz=%u",
             __FUNCTION__, id, period_cnt, min_lcnt, min_hcnt, pclk_mhz);
 
         lcnt = min_lcnt;
@@ -565,8 +557,8 @@ static void _i2c_set_speed(enum HAL_I2C_ID_T id, uint32_t speed_mode, uint32_t s
     hold_cycle = (thold_ns * pclk_mhz + 1000 - 1) / 1000;
     i2cip_w_sda_hold_time(reg_base, hold_cycle);
 
-    HAL_I2C_TRACE(0, "%d: crystal freq=%d", id, pclk);
-    HAL_I2C_TRACE(0, "%d: mode=%d lcnt=%d hcnt=%d hold=%d", id, speed_mode, lcnt, hcnt, hold_cycle);
+    HAL_TRACE(0, "%d: crystal freq=%d", id, pclk);
+    HAL_TRACE(0, "%d: mode=%d lcnt=%d hcnt=%d hold=%d", id, speed_mode, lcnt, hcnt, hold_cycle);
 }
 
 static uint8_t _i2c_set_bus_speed(enum HAL_I2C_ID_T id, uint32_t speed, uint16_t rising_time_ns)
@@ -701,7 +693,7 @@ static void hal_i2c_sm_done(enum HAL_I2C_ID_T id)
 
     _i2c_task_busy_unlock(id);
 
-    HAL_I2C_TRACE(0, "%s: id=%d", __func__, id);
+    HAL_TRACE(0, "%s: id=%d", __func__, id);
 }
 
 static enum HAL_I2C_SM_TASK_STATE_T _i2c_chk_clr_task_error(uint32_t reg_base, uint32_t ip_int_status, uint32_t tx_abrt_source)
@@ -750,41 +742,41 @@ static void _i2c_show_error_code(uint32_t errcode)
 {
 #ifdef DEBUG
     if (errcode & HAL_I2C_ERRCODE_SLVRD_INTX)
-        HAL_I2C_ERROR(0, "i2c err : HAL_I2C_ERRCODE_SLVRD_INTX");
+        HAL_TRACE(0, "i2c err : HAL_I2C_ERRCODE_SLVRD_INTX");
     if (errcode & HAL_I2C_ERRCODE_SLV_ARBLOST)
-        HAL_I2C_ERROR(0, "i2c err : HAL_I2C_ERRCODE_SLV_ARBLOST");
+        HAL_TRACE(0, "i2c err : HAL_I2C_ERRCODE_SLV_ARBLOST");
     if (errcode & HAL_I2C_ERRCODE_SLVFLUSH_TXFIFO)
-        HAL_I2C_ERROR(0, "i2c err : HAL_I2C_ERRCODE_SLVFLUSH_TXFIFO");
+        HAL_TRACE(0, "i2c err : HAL_I2C_ERRCODE_SLVFLUSH_TXFIFO");
     if (errcode & HAL_I2C_ERRCODE_MASTER_DIS)
-        HAL_I2C_ERROR(0, "i2c err : HAL_I2C_ERRCODE_MASTER_DIS");
+        HAL_TRACE(0, "i2c err : HAL_I2C_ERRCODE_MASTER_DIS");
     if (errcode & HAL_I2C_ERRCODE_10B_RD_NORSTRT)
-        HAL_I2C_ERROR(0, "i2c err : HAL_I2C_ERRCODE_10B_RD_NORSTRT");
+        HAL_TRACE(0, "i2c err : HAL_I2C_ERRCODE_10B_RD_NORSTRT");
     if (errcode & HAL_I2C_ERRCODE_SBYTE_NORSTRT)
-        HAL_I2C_ERROR(0, "i2c err : HAL_I2C_ERRCODE_SBYTE_NORSTRT");
+        HAL_TRACE(0, "i2c err : HAL_I2C_ERRCODE_SBYTE_NORSTRT");
     if (errcode & HAL_I2C_ERRCODE_HS_NORSTRT)
-        HAL_I2C_ERROR(0, "i2c err : HAL_I2C_ERRCODE_HS_NORSTRT");
+        HAL_TRACE(0, "i2c err : HAL_I2C_ERRCODE_HS_NORSTRT");
     if (errcode & HAL_I2C_ERRCODE_SBYTE_ACKDET)
-        HAL_I2C_ERROR(0, "i2c err : HAL_I2C_ERRCODE_SBYTE_ACKDET");
+        HAL_TRACE(0, "i2c err : HAL_I2C_ERRCODE_SBYTE_ACKDET");
     if (errcode & HAL_I2C_ERRCODE_HS_ACKDET)
-        HAL_I2C_ERROR(0, "i2c err : HAL_I2C_ERRCODE_HS_ACKDET");
+        HAL_TRACE(0, "i2c err : HAL_I2C_ERRCODE_HS_ACKDET");
     if (errcode & HAL_I2C_ERRCODE_GCALL_READ)
-        HAL_I2C_ERROR(0, "i2c err : HAL_I2C_ERRCODE_GCALL_READ");
+        HAL_TRACE(0, "i2c err : HAL_I2C_ERRCODE_GCALL_READ");
     if (errcode & HAL_I2C_ERRCODE_GCALL_NOACK)
-        HAL_I2C_ERROR(0, "i2c err : HAL_I2C_ERRCODE_GCALL_NOACK");
+        HAL_TRACE(0, "i2c err : HAL_I2C_ERRCODE_GCALL_NOACK");
     if (errcode & HAL_I2C_ERRCODE_TXDATA_NOACK)
-        HAL_I2C_ERROR(0, "i2c err : HAL_I2C_ERRCODE_TXDATA_NOACK");
+        HAL_TRACE(0, "i2c err : HAL_I2C_ERRCODE_TXDATA_NOACK");
     if (errcode & HAL_I2C_ERRCODE_10ADDR2_NOACK)
-        HAL_I2C_ERROR(0, "i2c err : HAL_I2C_ERRCODE_10ADDR2_NOACK");
+        HAL_TRACE(0, "i2c err : HAL_I2C_ERRCODE_10ADDR2_NOACK");
     if (errcode & HAL_I2C_ERRCODE_10ADDR1_NOACK)
-        HAL_I2C_ERROR(0, "i2c err : HAL_I2C_ERRCODE_10ADDR1_NOACK");
+        HAL_TRACE(0, "i2c err : HAL_I2C_ERRCODE_10ADDR1_NOACK");
     if (errcode & HAL_I2C_ERRCODE_7B_ADDR_NOACK)
-        HAL_I2C_ERROR(0, "i2c err : HAL_I2C_ERRCODE_7B_ADDR_NOACK");
+        HAL_TRACE(0, "i2c err : HAL_I2C_ERRCODE_7B_ADDR_NOACK");
     if (errcode & HAL_I2C_ERRCODE_INV_PARAM)
-        HAL_I2C_ERROR(0, "i2c err : HAL_I2C_ERRCODE_INV_PARAM");
+        HAL_TRACE(0, "i2c err : HAL_I2C_ERRCODE_INV_PARAM");
     if (errcode & HAL_I2C_ERRCODE_IN_USE)
-        HAL_I2C_ERROR(0, "i2c err : HAL_I2C_ERRCODE_IN_USE");
+        HAL_TRACE(0, "i2c err : HAL_I2C_ERRCODE_IN_USE");
     if (errcode & HAL_I2C_ERRCODE_FIFO_ERR)
-        HAL_I2C_ERROR(0, "i2c err : HAL_I2C_ERRCODE_FIFO_ERR");
+        HAL_TRACE(0, "i2c err : HAL_I2C_ERRCODE_FIFO_ERR");
 #endif
 }
 
@@ -827,7 +819,7 @@ static void hal_i2c_dma_release(enum HAL_I2C_ID_T id)
         hal_gpdma_cancel(tx_dma_cfg->ch);
         hal_gpdma_free_chan(tx_dma_cfg->ch);
 
-        HAL_I2C_TRACE(0, "%d: i2c tx free dma ch %d", id, tx_dma_cfg->ch);
+        HAL_TRACE(0, "%d: i2c tx free dma ch %d", id, tx_dma_cfg->ch);
         tx_dma_cfg->ch = HAL_DMA_CHAN_NONE;
     }
 
@@ -836,7 +828,7 @@ static void hal_i2c_dma_release(enum HAL_I2C_ID_T id)
         hal_gpdma_cancel(rx_dma_cfg->ch);
         hal_gpdma_free_chan(rx_dma_cfg->ch);
 
-        HAL_I2C_TRACE(0, "%d: i2c rx free dma ch %d", id, rx_dma_cfg->ch);
+        HAL_TRACE(0, "%d: i2c rx free dma ch %d", id, rx_dma_cfg->ch);
         rx_dma_cfg->ch = HAL_DMA_CHAN_NONE;
     }
 }
@@ -884,10 +876,10 @@ static void hal_i2c_dma_config(enum HAL_I2C_ID_T id, const struct HAL_I2C_SM_TAS
         tx_dma_cfg->type = HAL_DMA_FLOW_M2P_DMA;
         tx_dma_cfg->src = (uint32_t)hal_i2c_sm[id].dma_tx_buf;
         tx_dma_cfg->ch = hal_gpdma_get_chan(tx_dma_cfg->dst_periph, HAL_DMA_HIGH_PRIO);
-        HAL_I2C_TRACE(0, "%d: i2c tx get dma ch %d", id, tx_dma_cfg->ch);
+        HAL_TRACE(0, "%d: i2c tx get dma ch %d", id, tx_dma_cfg->ch);
         ASSERT(tx_dma_cfg->ch != HAL_DMA_CHAN_NONE, "I2C-%d: Failed to get tx dma chan", id);
 
-        HAL_I2C_TRACE(0, "%d: tx size %d cnt %d total tx size %d", id, out_task->tx_txn_len, out_task->txn_cnt, total_tx_len);
+        HAL_TRACE(0, "%d: tx size %d cnt %d total tx size %d", id, out_task->tx_txn_len, out_task->txn_cnt, total_tx_len);
 
         memset(&hal_i2c_sm[id].dma_tx_buf[0], 0, sizeof(hal_i2c_sm[id].dma_tx_buf));
 
@@ -923,7 +915,7 @@ static void hal_i2c_dma_config(enum HAL_I2C_ID_T id, const struct HAL_I2C_SM_TAS
             }
         }
 
-        HAL_I2C_TRACE(0, "%d: rx size %d cnt %d", id, out_task->rx_txn_len, out_task->txn_cnt);
+        HAL_TRACE(0, "%d: rx size %d cnt %d", id, out_task->rx_txn_len, out_task->txn_cnt);
 
         rx_dma_cfg = &hal_i2c_sm[id].rx_dma_cfg;
         memset(rx_dma_cfg, 0, sizeof(*rx_dma_cfg));
@@ -940,7 +932,7 @@ static void hal_i2c_dma_config(enum HAL_I2C_ID_T id, const struct HAL_I2C_SM_TAS
         rx_dma_cfg->src = 0; // useless
         rx_dma_cfg->type = HAL_DMA_FLOW_P2M_DMA;
         rx_dma_cfg->ch = hal_gpdma_get_chan(rx_dma_cfg->src_periph, HAL_DMA_HIGH_PRIO);
-        HAL_I2C_TRACE(0, "%d: i2c rx get dma ch %d", id, rx_dma_cfg->ch);
+        HAL_TRACE(0, "%d: i2c rx get dma ch %d", id, rx_dma_cfg->ch);
         ASSERT(rx_dma_cfg->ch != HAL_DMA_CHAN_NONE, "I2C-%d: Failed to get rx dma chan", id);
     }
 
@@ -962,12 +954,12 @@ static void hal_i2c_sm_done_task(enum HAL_I2C_ID_T id)
     task = &(hal_i2c_sm[id].task[hal_i2c_sm[id].out_task]);
 
     if (task->errcode) {
-        HAL_I2C_ERROR(0, "%s:%d: i2c err: 0x%X", __func__, id, task->errcode);
+        HAL_TRACE(0, "%s:%d: i2c err: 0x%X", __func__, id, task->errcode);
         _i2c_show_error_code(task->errcode);
     }
 
     if (task->stop || task->errcode) {
-        HAL_I2C_TRACE(0, "%s:%d: i2c disable", __func__, id);
+        HAL_TRACE(0, "%s:%d: i2c disable", __func__, id);
         i2cip_init_int_mask(reg_base, I2CIP_INT_MASK_NONE);
         i2cip_r_clr_all_intr(reg_base);
         i2cip_w_enable(reg_base, HAL_I2C_NO);
@@ -1007,7 +999,7 @@ static void hal_i2c_sm_next_task(enum HAL_I2C_ID_T id)
     reg_base = _i2c_get_base(id);
 
     if (hal_i2c_sm[id].task_count == 0) {
-        HAL_I2C_TRACE(0, "%s:%d: no task", __func__, id);
+        HAL_TRACE(0, "%s:%d: no task", __func__, id);
         hal_i2c_sm_done(id);
         return;
     }
@@ -1045,7 +1037,7 @@ static void hal_i2c_sm_next_task(enum HAL_I2C_ID_T id)
     /* not enable : reconfig i2cip with new-task params */
     /* enable : same operation with pre task */
     if (!(reinit & I2CIP_ENABLE_STATUS_ENABLE_MASK)) {
-        HAL_I2C_TRACE(0, "%d: i2c enable", id);
+        HAL_TRACE(0, "%d: i2c enable", id);
         i2cip_w_restart(reg_base, HAL_I2C_YES);
         if (hal_i2c_sm[id].cfg.as_master) {
             i2cip_w_target_address(reg_base, out_task->target_addr);
@@ -1056,11 +1048,11 @@ static void hal_i2c_sm_next_task(enum HAL_I2C_ID_T id)
 #ifdef I2C_USE_DMA
     if (hal_i2c_sm[id].cfg.use_dma) {
         if (action == HAL_I2C_SM_TASK_ACTION_M_RECV) {
-            HAL_I2C_TRACE(0, "%d: enable rx dma", id);
+            HAL_TRACE(0, "%d: enable rx dma", id);
             hal_gpdma_start(&hal_i2c_sm[id].rx_dma_cfg);
         }
         if (out_task->tx_buf) {
-            HAL_I2C_TRACE(0, "%d: enable tx dma", id);
+            HAL_TRACE(0, "%d: enable tx dma", id);
             hal_gpdma_start(&hal_i2c_sm[id].tx_dma_cfg);
         }
     }
@@ -1089,7 +1081,7 @@ static uint32_t hal_i2c_sm_wait_task_if_need(enum HAL_I2C_ID_T id, uint32_t task
         sync_status = task->sync_status;
 
         if (sync_status == HAL_I2C_SM_SYNC_STARTED && tmcnt == 0) {
-            HAL_I2C_TRACE(0, "%d: task=%u wait lock timeout %d ms", id, task_idx, tm_ms);
+            HAL_TRACE(0, "%d: task=%u wait lock timeout %d ms", id, task_idx, tm_ms);
             task->errcode = HAL_I2C_ERRCODE_SYNC_TIMEOUT;
             hal_i2c_sm_done_task(id);
             hal_i2c_sm_next_task(id);
@@ -1142,13 +1134,13 @@ static void hal_i2c_sm_proc(enum HAL_I2C_ID_T id)
     ip_int_status = i2cip_r_int_status(reg_base);
     tx_abrt_source = i2cip_r_tx_abrt_source(reg_base);
 
-    HAL_I2C_TRACE(0, "%d: ip_int_status=0x%X tx_abrt_source=0x%X state=%d",
+    HAL_TRACE(0, "%d: ip_int_status=0x%X tx_abrt_source=0x%X state=%d",
             id, ip_int_status, tx_abrt_source, state);
 
     task_state = _i2c_chk_clr_task_error(reg_base, ip_int_status, tx_abrt_source);
 
     if (state != HAL_I2C_SM_RUNNING) {
-        HAL_I2C_ERROR(0, "*** WARNING:%d: No i2c task running: ip_int_status=0x%X tx_abrt_source=0x%X", id, ip_int_status, tx_abrt_source);
+        HAL_TRACE(0, "*** WARNING:%d: No i2c task running: ip_int_status=0x%X tx_abrt_source=0x%X", id, ip_int_status, tx_abrt_source);
         // Stop I2C
         i2cip_init_int_mask(reg_base, I2CIP_INT_MASK_NONE);
         i2cip_r_clr_all_intr(reg_base);
@@ -1161,12 +1153,12 @@ static void hal_i2c_sm_proc(enum HAL_I2C_ID_T id)
         return;
     }
 
-    HAL_I2C_TRACE(0, "%d: RUNNING action=%d", id, task->action);
+    HAL_TRACE(0, "%d: RUNNING action=%d", id, task->action);
 
     task->state |= task_state;
 
     if (task->state & (HAL_I2C_SM_TASK_STATE_TX_ABRT | HAL_I2C_SM_TASK_STATE_FIFO_ERR)) {
-        HAL_I2C_ERROR(0, "*** ERROR:%s:%d: task_state=0x%X ip_int_status=0x%X tx_abrt_source=0x%X", __func__, id, task->state, ip_int_status, tx_abrt_source);
+        HAL_TRACE(0, "*** ERROR:%s:%d: task_state=0x%X ip_int_status=0x%X tx_abrt_source=0x%X", __func__, id, task->state, ip_int_status, tx_abrt_source);
         task->errcode = tx_abrt_source;
         if (task->state & HAL_I2C_SM_TASK_STATE_FIFO_ERR) {
             task->errcode |= HAL_I2C_ERRCODE_FIFO_ERR;
@@ -1208,7 +1200,7 @@ static void hal_i2c_sm_proc(enum HAL_I2C_ID_T id)
                     } else {
                         tx_limit = 0;
                     }
-                    HAL_I2C_TRACE(0, "m_send:%d: tx_pos=%d tx_txn_len=%d cnt=%d tx_limit=%d",
+                    HAL_TRACE(0, "m_send:%d: tx_pos=%d tx_txn_len=%d cnt=%d tx_limit=%d",
                                 id, task->tx_pos, task->tx_txn_len, task->txn_cnt, tx_limit);
                     for (i = task->tx_pos, tx_cnt = 0;
                             ((i < total_tx_len) && (tx_cnt < tx_limit));
@@ -1234,7 +1226,7 @@ static void hal_i2c_sm_proc(enum HAL_I2C_ID_T id)
                         i2cip_w_cmd_data(reg_base,
                             task->tx_buf[i] | I2CIP_CMD_DATA_CMD_WRITE_MASK | restart | stop);
 
-                        HAL_I2C_TRACE(0, "m_send:%d: data=0x%02X restart=0x%X stop=0x%X",
+                        HAL_TRACE(0, "m_send:%d: data=0x%02X restart=0x%X stop=0x%X",
                                 id, task->tx_buf[i], restart, stop);
                     }
 
@@ -1244,13 +1236,13 @@ static void hal_i2c_sm_proc(enum HAL_I2C_ID_T id)
                     if (task->tx_pos == total_tx_len) {
                         i2cip_clear_int_mask(reg_base, I2CIP_INT_MASK_TX_EMPTY_MASK);
                     }
-                    HAL_I2C_TRACE(0, "m_send:%d: i2c status=0x%X", id, i2cip_r_status(reg_base));
+                    HAL_TRACE(0, "m_send:%d: i2c status=0x%X", id, i2cip_r_status(reg_base));
                 }
             }
 
             /* stop condition : done task */
             if (task->state & HAL_I2C_SM_TASK_STATE_STOP) {
-                HAL_I2C_TRACE(0, "m_send:%d: task->state:0x%X", id, task->state);
+                HAL_TRACE(0, "m_send:%d: task->state:0x%X", id, task->state);
                 hal_i2c_sm_done_task(id);
                 hal_i2c_sm_next_task(id);
             }
@@ -1262,13 +1254,13 @@ static void hal_i2c_sm_proc(enum HAL_I2C_ID_T id)
                 if (ip_int_status & I2CIP_INT_STATUS_RX_FULL_MASK) {
                     total_rx_len = task->rx_txn_len * task->txn_cnt;
                     rx_limit = i2cip_r_rx_fifo_level(reg_base);
-                    HAL_I2C_TRACE(0, "m_recv:full:%d: rx_pos=%d rx_txn_len=%d cnt=%d rx_limit=%d",
+                    HAL_TRACE(0, "m_recv:full:%d: rx_pos=%d rx_txn_len=%d cnt=%d rx_limit=%d",
                         id, task->rx_pos, task->rx_txn_len, task->txn_cnt, rx_limit);
                     for (i = task->rx_pos, rx_cnt = 0;
                             ((i < total_rx_len) && (rx_cnt < rx_limit));
                             ++i, ++rx_cnt) {
                         task->rx_buf[i] = i2cip_r_cmd_data(reg_base);
-                        HAL_I2C_TRACE(0, "m_recv:full:%d: rx_buf[%d] 0x%X", id, i, task->rx_buf[i]);
+                        HAL_TRACE(0, "m_recv:full:%d: rx_buf[%d] 0x%X", id, i, task->rx_buf[i]);
                     }
                     task->rx_pos = i;
                 }
@@ -1289,7 +1281,7 @@ static void hal_i2c_sm_proc(enum HAL_I2C_ID_T id)
                     } else {
                         rx_limit = 0;
                     }
-                    HAL_I2C_TRACE(0, "m_recv:txEmpty:%d: tx_pos=%d tx_txn_len=%d rx_txn_len=%d cnt=%d tx_limit=%d rx_limit=%d",
+                    HAL_TRACE(0, "m_recv:txEmpty:%d: tx_pos=%d tx_txn_len=%d rx_txn_len=%d cnt=%d tx_limit=%d rx_limit=%d",
                                 id, task->tx_pos, task->tx_txn_len, task->rx_txn_len, task->txn_cnt, tx_limit, rx_limit);
                     if (tx_limit > rx_limit) {
                         tx_limit = rx_limit;
@@ -1329,7 +1321,7 @@ static void hal_i2c_sm_proc(enum HAL_I2C_ID_T id)
                         }
 
                         i2cip_w_cmd_data(reg_base, data | restart | stop);
-                        HAL_I2C_TRACE(0, "m_recv:tx:%d: data[%u]=0x%02X restart=0x%X stop=0x%X",
+                        HAL_TRACE(0, "m_recv:tx:%d: data[%u]=0x%02X restart=0x%X stop=0x%X",
                                         id, i, data, restart, stop);
                     }
 
@@ -1347,25 +1339,25 @@ static void hal_i2c_sm_proc(enum HAL_I2C_ID_T id)
                 if (hal_i2c_sm[id].cfg.use_dma) {
 #ifdef I2C_USE_DMA
                     if (hal_i2c_sm[id].rx_dma_cfg.ch == HAL_DMA_CHAN_NONE) {
-                        HAL_I2C_TRACE(0, "m_recv:stop:WARNING:%d: bad rx dma chan!", id);
+                        HAL_TRACE(0, "m_recv:stop:WARNING:%d: bad rx dma chan!", id);
                     } else {
                         if (hal_dma_chan_busy(hal_i2c_sm[id].rx_dma_cfg.ch)) {
-                            HAL_I2C_TRACE(0, "m_recv:stop:WARNING:%d: rx dma not finished yet!", id);
+                            HAL_TRACE(0, "m_recv:stop:WARNING:%d: rx dma not finished yet!", id);
                         }
                     }
 #endif
                 } else {
                     rx_limit = i2cip_r_rx_fifo_level(reg_base);
-                    HAL_I2C_TRACE(0, "m_recv:stop:%d: rx_limit=%d", id, rx_limit);
+                    HAL_TRACE(0, "m_recv:stop:%d: rx_limit=%d", id, rx_limit);
                     for (i = task->rx_pos, rx_cnt = 0;
                             ((rx_cnt < rx_limit) && (i < task->rx_txn_len));
                                 ++i, ++rx_cnt) {
                         task->rx_buf[i] = i2cip_r_cmd_data(reg_base);
-                        HAL_I2C_TRACE(0, "m_recv:stop:%d: rx_buf[%d] 0x%X", id, i, task->rx_buf[i]);
+                        HAL_TRACE(0, "m_recv:stop:%d: rx_buf[%d] 0x%X", id, i, task->rx_buf[i]);
                     }
                     task->rx_pos = i;
                     if (task->rx_pos != task->rx_txn_len * task->txn_cnt) {
-                        HAL_I2C_TRACE(0, "m_recv:stop:WARNING:%d: rx_pos(%u) != rx_txn_len(%u) * txn_cnt(%u)", id, task->rx_pos, task->rx_txn_len, task->txn_cnt);
+                        HAL_TRACE(0, "m_recv:stop:WARNING:%d: rx_pos(%u) != rx_txn_len(%u) * txn_cnt(%u)", id, task->rx_pos, task->rx_txn_len, task->txn_cnt);
                     }
                 }
                 hal_i2c_sm_done_task(id);
@@ -1561,16 +1553,16 @@ uint32_t hal_i2c_open(enum HAL_I2C_ID_T id, const struct HAL_I2C_CONFIG_T *cfg)
     if (0) {
 #ifdef I2C_SIMPLE_MODE
     } else if (cfg->mode == HAL_I2C_API_MODE_SIMPLE) {
-        HAL_I2C_TRACE(0, "%d: simple mode", id);
+        HAL_TRACE(0, "%d: simple mode", id);
         hal_i2c_int_handlers[id] = NULL;
         hal_i2c_nvic_setup_irq(id, (uint32_t)hal_i2c_irq_handler_s);
 #endif
 #ifdef I2C_TASK_MODE
     } else if (cfg->mode == HAL_I2C_API_MODE_TASK) {
-        HAL_I2C_TRACE(0, "%d: task mode", id);
+        HAL_TRACE(0, "%d: task mode", id);
 #ifndef I2C_USE_DMA
         if (cfg->use_dma) {
-            HAL_I2C_TRACE(0, "%d: using DMA when I2C_USE_DMA is NOT enabled", id);
+            HAL_TRACE(0, "%d: using DMA when I2C_USE_DMA is NOT enabled", id);
             return HAL_I2C_ERRCODE_INV_PARAM;
         }
 #endif
@@ -1579,7 +1571,7 @@ uint32_t hal_i2c_open(enum HAL_I2C_ID_T id, const struct HAL_I2C_CONFIG_T *cfg)
 #endif
 #if defined(I2C_SENSOR_ENGINE) || defined(I2C_SENSOR_ENGINE_V1)
     } else if (cfg->mode == HAL_I2C_API_MODE_SENSOR_ENGINE) {
-        HAL_I2C_TRACE(0, "%d: sensor engine mode", id);
+        HAL_TRACE(0, "%d: sensor engine mode", id);
         ASSERT(cfg->as_master, "%s:%d: i2c master should be used with sensor engine", __FUNCTION__, id);
 #ifdef I2C_SENSOR_ENGINE_V1
         ASSERT(cfg->use_dma, "%s:%d: i2c dma should be used with sensor engine", __FUNCTION__, id);
@@ -1715,7 +1707,7 @@ uint32_t hal_i2c_task_msend(enum HAL_I2C_ID_T id, uint16_t device_addr,
     ASSERT(id < HAL_I2C_ID_NUM, invalid_id, id);
 
     if (hal_i2c_sm[id].cfg.mode != HAL_I2C_API_MODE_TASK) {
-        HAL_I2C_TRACE(0, "send:%d: not task mode", id);
+        HAL_TRACE(0, "send:%d: not task mode", id);
         return HAL_I2C_ERRCODE_INV_PARAM;
     }
 
@@ -1723,7 +1715,7 @@ uint32_t hal_i2c_task_msend(enum HAL_I2C_ID_T id, uint16_t device_addr,
                device_addr, HAL_I2C_SM_TASK_ACTION_M_SEND,
                transfer_id, handler);
     if (task_idx >= HAL_I2C_SM_TASK_NUM_MAX) {
-        HAL_I2C_TRACE(0, "send:%d: no task slot", id);
+        HAL_TRACE(0, "send:%d: no task slot", id);
         return HAL_I2C_ERRCODE_IN_USE;
     }
 
@@ -1745,7 +1737,7 @@ uint32_t hal_i2c_task_mrecv(enum HAL_I2C_ID_T id, uint16_t device_addr, const ui
     ASSERT(id < HAL_I2C_ID_NUM, invalid_id, id);
 
     if (hal_i2c_sm[id].cfg.mode != HAL_I2C_API_MODE_TASK) {
-        HAL_I2C_TRACE(0, "recv:%d: not task mode", id);
+        HAL_TRACE(0, "recv:%d: not task mode", id);
         return HAL_I2C_ERRCODE_INV_PARAM;
     }
 
@@ -1753,7 +1745,7 @@ uint32_t hal_i2c_task_mrecv(enum HAL_I2C_ID_T id, uint16_t device_addr, const ui
              device_addr, HAL_I2C_SM_TASK_ACTION_M_RECV,
              transfer_id, handler);
     if (task_idx >= HAL_I2C_SM_TASK_NUM_MAX) {
-        HAL_I2C_TRACE(0, "recv:%d: no task slot", id);
+        HAL_TRACE(0, "recv:%d: no task slot", id);
         return HAL_I2C_ERRCODE_IN_USE;
     }
 
@@ -1786,7 +1778,7 @@ uint32_t hal_i2c_slv_task_send_raw(enum HAL_I2C_ID_T id, const uint8_t *tx_buf, 
     uint32_t reg_base;
     uint32_t start_time, timeout;
 
-    HAL_I2C_TRACE(0, "%s:%d: tx_buf=0x%X tx_len=%d", __func__, id, (int)tx_buf, tx_len);
+    HAL_TRACE(0, "%s:%d: tx_buf=0x%X tx_len=%d", __func__, id, (int)tx_buf, tx_len);
     reg_base = _i2c_get_base(id);
 
     // wait master read request
@@ -1794,7 +1786,7 @@ uint32_t hal_i2c_slv_task_send_raw(enum HAL_I2C_ID_T id, const uint8_t *tx_buf, 
     start_time = hal_sys_timer_get();
     while (!(i2cip_r_raw_int_status(reg_base) & I2CIP_RAW_INT_STATUS_RD_REQ_MASK)) {
         if (hal_sys_timer_get() - start_time >= timeout) {
-            HAL_I2C_TRACE(0, "%s:%d: wait rd req timeout", __func__, id);
+            HAL_TRACE(0, "%s:%d: wait rd req timeout", __func__, id);
             ret = HAL_I2C_ERRCODE_SLVRD_INTX;
             goto exit;
         }
@@ -1809,7 +1801,7 @@ exit:
 
 uint32_t hal_i2c_slv_task_send(enum HAL_I2C_ID_T id, const uint8_t *tx_buf, uint32_t tx_len, uint32_t transfer_id, HAL_I2C_TRANSFER_HANDLER_T handler)
 {
-    uint8_t tmp;
+    POSSIBLY_UNUSED uint8_t tmp;
     uint32_t i, j;
     uint32_t ret;
     uint32_t reg_base;
@@ -1834,7 +1826,7 @@ uint32_t hal_i2c_slv_task_send(enum HAL_I2C_ID_T id, const uint8_t *tx_buf, uint
         if (hal_sys_timer_get() - start_time >= timeout) {
             i2cip_r_clr_all_intr(reg_base);
             i2cip_w_enable(reg_base, HAL_I2C_NO);
-            HAL_I2C_TRACE(0, "%s:%d: wait rfne timeout", __func__, id);
+            HAL_TRACE(0, "%s:%d: wait rfne timeout", __func__, id);
             ret = HAL_I2C_ERRCODE_RFNE_TIMEOUT | HAL_I2C_ERRCODE_SLVRD_INTX;
             goto exit;
         }
@@ -1846,7 +1838,7 @@ uint32_t hal_i2c_slv_task_send(enum HAL_I2C_ID_T id, const uint8_t *tx_buf, uint
     if (j) {
         for (i = 0; i < j; i++) {
             tmp = i2cip_r_cmd_data(reg_base);
-            HAL_I2C_TRACE(0, "%s:%d: discard data 0x%02X", __func__, id, tmp);
+            HAL_TRACE(0, "%s:%d: discard data 0x%02X", __func__, id, tmp);
         }
     }
 
@@ -1885,7 +1877,7 @@ static uint32_t _i2c_check_raw_int_status(enum HAL_I2C_ID_T id, uint32_t reg_bas
 {
     uint32_t regval = i2cip_r_raw_int_status(reg_base);
 
-    HAL_I2C_TRACE(0, "%s:%d: raw status=0x%X mask=0x%X", __func__, id, regval, mask);
+    HAL_TRACE(0, "%s:%d: raw status=0x%X mask=0x%X", __func__, id, regval, mask);
     return regval & mask;
 }
 
@@ -1920,11 +1912,11 @@ static void hal_i2c_simple_proc(enum HAL_I2C_ID_T id)
     ret = _i2c_check_clear_all_error(id, reg_base);
 
     if (h) {
-        HAL_I2C_TRACE(0, "%s:%d: irq=0x%X abt=0x%X", __func__, id, irq_status, ret);
+        HAL_TRACE(0, "%s:%d: irq=0x%X abt=0x%X", __func__, id, irq_status, ret);
         h(id, irq_status, ret);
     }
 
-    HAL_I2C_TRACE(0, "%s:%d: 0x%X", __func__, id, irq_status);
+    HAL_TRACE(0, "%s:%d: 0x%X", __func__, id, irq_status);
 }
 
 uint32_t hal_i2c_set_interrupt_handler(enum HAL_I2C_ID_T id, HAL_I2C_INT_HANDLER_T handler)
@@ -1962,18 +1954,18 @@ uint32_t hal_i2c_slv_simple_send_raw(enum HAL_I2C_ID_T id, const uint8_t *tx_buf
     ASSERT(id < HAL_I2C_ID_NUM, invalid_id, id);
 
     if (hal_i2c_sm[id].cfg.mode != HAL_I2C_API_MODE_SIMPLE) {
-        HAL_I2C_TRACE(0, "slv_write:%d: not simple mode", id);
+        HAL_TRACE(0, "slv_write:%d: not simple mode", id);
         return HAL_I2C_ERRCODE_INV_PARAM;
     }
 
-    HAL_I2C_TRACE(0, "%s:%d: tx_buf=0x%X tx_len=%d", __func__, id, (int)tx_buf, tx_len);
+    HAL_TRACE(0, "%s:%d: tx_buf=0x%X tx_len=%d", __func__, id, (int)tx_buf, tx_len);
 
     reg_base = _i2c_get_base(id);
 
     // check error
     ret = _i2c_check_clear_all_error(id, reg_base);
     if (ret) {
-        HAL_I2C_TRACE(0, "%s:%d: clear error before xfer 0x%X, i2c base:0x%X", __func__, id, ret, reg_base);
+        HAL_TRACE(0, "%s:%d: clear error before xfer 0x%X, i2c base:0x%X", __func__, id, ret, reg_base);
     }
 
     // wait master read request
@@ -1982,17 +1974,17 @@ uint32_t hal_i2c_slv_simple_send_raw(enum HAL_I2C_ID_T id, const uint8_t *tx_buf
     while (!(i2cip_r_raw_int_status(reg_base) & I2CIP_RAW_INT_STATUS_RD_REQ_MASK)) {
         ret = _i2c_check_clear_all_error(id, reg_base);
         if (ret) {
-            HAL_I2C_TRACE(0, "%s:%d: tx error 0x%X", __func__, id, ret);
+            HAL_TRACE(0, "%s:%d: tx error 0x%X", __func__, id, ret);
             goto exit;
         }
         if (i2cip_r_raw_int_status(reg_base) & I2CIP_RAW_INT_STATUS_TX_ABRT_MASK) {
             i2cip_r_clr_tx_abrt(reg_base);
-            HAL_I2C_TRACE(0, "%s:%d: master tx abort", __func__, id);
+            HAL_TRACE(0, "%s:%d: master tx abort", __func__, id);
             ret = HAL_I2C_ERRCODE_MASTER_DIS;
             goto exit;
         }
         if (hal_sys_timer_get() - start_time >= timeout) {
-            HAL_I2C_TRACE(0, "%s:%d: wait rd req timeout", __func__, id);
+            HAL_TRACE(0, "%s:%d: wait rd req timeout", __func__, id);
             ret = HAL_I2C_ERRCODE_SLVRD_INTX;
             goto exit;
         }
@@ -2014,11 +2006,11 @@ uint32_t hal_i2c_slv_simple_send_raw(enum HAL_I2C_ID_T id, const uint8_t *tx_buf
         while (!(i2cip_r_status(reg_base) & I2CIP_STATUS_TFNF_MASK)) {
             ret = _i2c_check_clear_all_error(id, reg_base);
             if (ret) {
-                HAL_I2C_TRACE(0, "%s:%d: tx error 0x%X", __func__, id, ret);
+                HAL_TRACE(0, "%s:%d: tx error 0x%X", __func__, id, ret);
                 goto exit;
             }
             if (hal_sys_timer_get() - start_time >= timeout) {
-                HAL_I2C_TRACE(0, "%s:%d: wait tfnf timeout", __func__, id);
+                HAL_TRACE(0, "%s:%d: wait tfnf timeout", __func__, id);
                 ret = HAL_I2C_ERRCODE_TFNF_TIMEOUT;
                 goto exit;
             }
@@ -2029,15 +2021,15 @@ uint32_t hal_i2c_slv_simple_send_raw(enum HAL_I2C_ID_T id, const uint8_t *tx_buf
 
         //send data
         i2cip_w_cmd_data(reg_base, tx_buf[i] | sto | I2CIP_CMD_DATA_CMD_WRITE_MASK);
-        HAL_I2C_TRACE(0, "%d: send write cmd: data[%d]=0x%02X stop=0x%X", id, i, tx_buf[i], sto);
+        HAL_TRACE(0, "%d: send write cmd: data[%d]=0x%02X stop=0x%X", id, i, tx_buf[i], sto);
     }
 
     ret = _i2c_check_clear_all_error(id, reg_base);
     if (ret) {
-        HAL_I2C_TRACE(0, "%s:%d: done error 0x%X", __func__, id, ret);
+        HAL_TRACE(0, "%s:%d: done error 0x%X", __func__, id, ret);
         goto exit;
     }
-    HAL_I2C_TRACE(0, "%s:%d: done", __func__, id);
+    HAL_TRACE(0, "%s:%d: done", __func__, id);
 
 exit:
     i2cip_r_clr_rd_req(reg_base);
@@ -2046,7 +2038,7 @@ exit:
 
 uint32_t hal_i2c_slv_simple_send(enum HAL_I2C_ID_T id, const uint8_t *tx_buf, uint32_t tx_len, uint32_t yield)
 {
-    uint8_t tmp;
+    POSSIBLY_UNUSED uint8_t tmp;
     uint32_t i, j;
     uint32_t ret;
     uint32_t reg_base;
@@ -2060,11 +2052,11 @@ uint32_t hal_i2c_slv_simple_send(enum HAL_I2C_ID_T id, const uint8_t *tx_buf, ui
     while (!(i2cip_r_status(reg_base) & I2CIP_STATUS_RFNE_MASK)) {
         ret = _i2c_check_clear_all_error(id, reg_base);
         if (ret) {
-            HAL_I2C_TRACE(0, "%s:%d: rx error 0x%X", __func__, id, ret);
+            HAL_TRACE(0, "%s:%d: rx error 0x%X", __func__, id, ret);
             goto exit;
         }
         if (hal_sys_timer_get() - start_time >= timeout) {
-            HAL_I2C_TRACE(0, "%s:%d: wait rfne timeout", __func__, id);
+            HAL_TRACE(0, "%s:%d: wait rfne timeout", __func__, id);
             ret = HAL_I2C_ERRCODE_RFNE_TIMEOUT;
             goto exit;
         }
@@ -2079,7 +2071,7 @@ uint32_t hal_i2c_slv_simple_send(enum HAL_I2C_ID_T id, const uint8_t *tx_buf, ui
     if (j) {
         for (i = 0; i < j; i++) {
             tmp = i2cip_r_cmd_data(reg_base);
-            HAL_I2C_TRACE(0, "%s:%d: discard data 0x%02X", __func__, id, tmp);
+            HAL_TRACE(0, "%s:%d: discard data 0x%02X", __func__, id, tmp);
         }
     }
 
@@ -2102,10 +2094,10 @@ uint32_t hal_i2c_slv_simple_recv(enum HAL_I2C_ID_T id, uint8_t *rx_buf, uint32_t
     ASSERT(id < HAL_I2C_ID_NUM, invalid_id, id);
 
     if (hal_i2c_sm[id].cfg.mode != HAL_I2C_API_MODE_SIMPLE) {
-        HAL_I2C_TRACE(0, "slv_read:%d: not simple mode", id);
+        HAL_TRACE(0, "slv_read:%d: not simple mode", id);
         return HAL_I2C_ERRCODE_INV_PARAM;
     }
-    HAL_I2C_TRACE(0, "%s:%d: rx_buf=0x%X rx_len=%d", __func__, id, (int)rx_buf, rx_len);
+    HAL_TRACE(0, "%s:%d: rx_buf=0x%X rx_len=%d", __func__, id, (int)rx_buf, rx_len);
 
     reg_base = _i2c_get_base(id);
 
@@ -2114,14 +2106,14 @@ uint32_t hal_i2c_slv_simple_recv(enum HAL_I2C_ID_T id, uint8_t *rx_buf, uint32_t
     if (j) {
         for (i = 0; i < j; i++) {
             tmp = i2cip_r_cmd_data(reg_base);
-            HAL_I2C_TRACE(0, "%s:%d: discard data 0x%02X", __func__, id, tmp);
+            HAL_TRACE(0, "%s:%d: discard data 0x%02X", __func__, id, tmp);
         }
     }
 
     // check error
     ret = _i2c_check_clear_all_error(id, reg_base);
     if (ret) {
-        HAL_I2C_TRACE(0, "%s:%d: clear error before xfer 0x%X", __func__, id, ret);
+        HAL_TRACE(0, "%s:%d: clear error before xfer 0x%X", __func__, id, ret);
     }
 
     // read data
@@ -2131,7 +2123,7 @@ uint32_t hal_i2c_slv_simple_recv(enum HAL_I2C_ID_T id, uint8_t *rx_buf, uint32_t
     while (rdcnt < rx_len) {
         if (i2cip_r_status(reg_base) & I2CIP_STATUS_RFNE_MASK) {
             tmp = i2cip_r_cmd_data(reg_base);
-            HAL_I2C_TRACE(0, "%d: i2c recv rx_buf[%d]=0x%02X", id, rdcnt, tmp);
+            HAL_TRACE(0, "%d: i2c recv rx_buf[%d]=0x%02X", id, rdcnt, tmp);
             if (rx_buf) {
                 rx_buf[rdcnt++] = tmp;
             }
@@ -2139,11 +2131,11 @@ uint32_t hal_i2c_slv_simple_recv(enum HAL_I2C_ID_T id, uint8_t *rx_buf, uint32_t
         } else {
             ret = _i2c_check_clear_all_error(id, reg_base);
             if (ret) {
-                HAL_I2C_TRACE(0, "%s:%d: rx error 0x%X", __func__, id, ret);
+                HAL_TRACE(0, "%s:%d: rx error 0x%X", __func__, id, ret);
                 goto exit;
             }
             if (hal_sys_timer_get() - start_time >= timeout) {
-                HAL_I2C_TRACE(0, "%s:%d: wait rfne timeout", __func__, id);
+                HAL_TRACE(0, "%s:%d: wait rfne timeout", __func__, id);
                 ret = HAL_I2C_ERRCODE_RFNE_TIMEOUT;
                 goto exit;
             }
@@ -2155,10 +2147,10 @@ uint32_t hal_i2c_slv_simple_recv(enum HAL_I2C_ID_T id, uint8_t *rx_buf, uint32_t
 
     ret = _i2c_check_clear_all_error(id, reg_base);
     if (ret) {
-        HAL_I2C_TRACE(0, "%s:%d: done error 0x%X", __func__, id, ret);
+        HAL_TRACE(0, "%s:%d: done error 0x%X", __func__, id, ret);
         goto exit;
     }
-    HAL_I2C_TRACE(0, "%s:%d: done", __func__, id);
+    HAL_TRACE(0, "%s:%d: done", __func__, id);
 
 exit:
     return ret;
@@ -2176,11 +2168,11 @@ uint32_t hal_i2c_mst_write(enum HAL_I2C_ID_T id, uint32_t dev_addr,
     ASSERT(id < HAL_I2C_ID_NUM, invalid_id, id);
 
     if (hal_i2c_sm[id].cfg.mode != HAL_I2C_API_MODE_SIMPLE) {
-        HAL_I2C_TRACE(0, "mst_write:%d: not simple mode", id);
+        HAL_TRACE(0, "mst_write:%d: not simple mode", id);
         return HAL_I2C_ERRCODE_INV_PARAM;
     }
 
-    HAL_I2C_TRACE(0, "%s:%d: addr=0x%02X buf=0x%X len=%d res=%d sto=%d",
+    HAL_TRACE(0, "%s:%d: addr=0x%02X buf=0x%X len=%d res=%d sto=%d",
             __func__, id, dev_addr, (int)buf, len, restart, stop);
 
     reg_base = _i2c_get_base(id);
@@ -2192,7 +2184,7 @@ uint32_t hal_i2c_mst_write(enum HAL_I2C_ID_T id, uint32_t dev_addr,
         start_time = hal_sys_timer_get();
         while ((i2cip_r_status(reg_base) & (I2CIP_STATUS_TFE_MASK | I2CIP_STATUS_ACT_MASK)) != I2CIP_STATUS_TFE_MASK) {
             if (hal_sys_timer_get() - start_time >= timeout) {
-                HAL_I2C_TRACE(0, "%s:%d: wait bus idle timeout", __func__, id);
+                HAL_TRACE(0, "%s:%d: wait bus idle timeout", __func__, id);
                 ret = HAL_I2C_ERRCODE_ACT_TIMEOUT;
                 goto exit;
             }
@@ -2204,13 +2196,13 @@ uint32_t hal_i2c_mst_write(enum HAL_I2C_ID_T id, uint32_t dev_addr,
         i2cip_w_enable(reg_base, HAL_I2C_NO);
         i2cip_w_target_address(reg_base, dev_addr);
         i2cip_w_enable(reg_base, HAL_I2C_YES);
-        HAL_I2C_TRACE(0, "%s:%d: update tar to 0x%02X from 0x%02X", __func__, id, dev_addr, tar);
+        HAL_TRACE(0, "%s:%d: update tar to 0x%02X from 0x%02X", __func__, id, dev_addr, tar);
     }
 
     // check error
     ret = _i2c_check_clear_all_error(id, reg_base);
     if (ret) {
-        HAL_I2C_TRACE(0, "%s:%d: clear error before xfer 0x%X", __func__, id, ret);
+        HAL_TRACE(0, "%s:%d: clear error before xfer 0x%X", __func__, id, ret);
     }
 
     // start to transmit
@@ -2231,11 +2223,11 @@ uint32_t hal_i2c_mst_write(enum HAL_I2C_ID_T id, uint32_t dev_addr,
         while (!(i2cip_r_status(reg_base) & I2CIP_STATUS_TFNF_MASK)) {
             ret = _i2c_check_clear_all_error(id, reg_base);
             if (ret) {
-                HAL_I2C_TRACE(0, "%s:%d: tx error 0x%X", __func__, id, ret);
+                HAL_TRACE(0, "%s:%d: tx error 0x%X", __func__, id, ret);
                 goto exit;
             }
             if (hal_sys_timer_get() - start_time >= timeout) {
-                HAL_I2C_TRACE(0, "%s:%d: wait tfnf timeout", __func__, id);
+                HAL_TRACE(0, "%s:%d: wait tfnf timeout", __func__, id);
                 ret = HAL_I2C_ERRCODE_TFNF_TIMEOUT;
                 goto exit;
             }
@@ -2246,7 +2238,7 @@ uint32_t hal_i2c_mst_write(enum HAL_I2C_ID_T id, uint32_t dev_addr,
         i2cip_w_cmd_data(reg_base, buf[i] | res | sto
                                     | I2CIP_CMD_DATA_CMD_WRITE_MASK);
 
-        HAL_I2C_TRACE(0, "%d: send write cmd: data[%d]=0x%02X res=0x%X sto=0x%X", id, i, buf[i], res, sto);
+        HAL_TRACE(0, "%d: send write cmd: data[%d]=0x%02X res=0x%X sto=0x%X", id, i, buf[i], res, sto);
         wrcnt++;
     }
 
@@ -2257,11 +2249,11 @@ uint32_t hal_i2c_mst_write(enum HAL_I2C_ID_T id, uint32_t dev_addr,
         while ((i2cip_r_status(reg_base) & (I2CIP_STATUS_TFE_MASK | I2CIP_STATUS_ACT_MASK)) != I2CIP_STATUS_TFE_MASK) {
             ret = _i2c_check_clear_all_error(id, reg_base);
             if (ret) {
-                HAL_I2C_TRACE(0, "%s:%d: stop error 0x%X", __func__, id, ret);
+                HAL_TRACE(0, "%s:%d: stop error 0x%X", __func__, id, ret);
                 goto exit;
             }
             if (hal_sys_timer_get() - start_time >= timeout) {
-                HAL_I2C_TRACE(0, "%s:%d: wait act timeout", __func__, id);
+                HAL_TRACE(0, "%s:%d: wait act timeout", __func__, id);
                 ret = HAL_I2C_ERRCODE_ACT_TIMEOUT;
                 goto exit;
             }
@@ -2276,11 +2268,11 @@ uint32_t hal_i2c_mst_write(enum HAL_I2C_ID_T id, uint32_t dev_addr,
         while (!(i2cip_r_status(reg_base) & I2CIP_STATUS_TFE_MASK)) {
             ret = _i2c_check_clear_all_error(id, reg_base);
             if (ret) {
-                HAL_I2C_TRACE(0, "%s:%d: wait done error 0x%X", __func__, id, ret);
+                HAL_TRACE(0, "%s:%d: wait done error 0x%X", __func__, id, ret);
                 goto exit;
             }
             if (hal_sys_timer_get() - start_time >= timeout) {
-                HAL_I2C_TRACE(0, "%s:%d: wait tfe timeout", __func__, id);
+                HAL_TRACE(0, "%s:%d: wait tfe timeout", __func__, id);
                 ret = HAL_I2C_ERRCODE_TFE_TIMEOUT;
                 goto exit;
             }
@@ -2292,11 +2284,11 @@ uint32_t hal_i2c_mst_write(enum HAL_I2C_ID_T id, uint32_t dev_addr,
 
     ret = _i2c_check_clear_all_error(id, reg_base);
     if (ret) {
-        HAL_I2C_TRACE(0, "%s:%d: done error 0x%X", __func__, id, ret);
+        HAL_TRACE(0, "%s:%d: done error 0x%X", __func__, id, ret);
         goto exit;
     }
 
-    HAL_I2C_TRACE(0, "%s:%d: done", __func__, id);
+    HAL_TRACE(0, "%s:%d: done", __func__, id);
 
 exit:
     if (act_write)
@@ -2319,11 +2311,11 @@ uint32_t hal_i2c_mst_read(enum HAL_I2C_ID_T id, uint32_t dev_addr,
     ASSERT(id < HAL_I2C_ID_NUM, invalid_id, id);
 
     if (hal_i2c_sm[id].cfg.mode != HAL_I2C_API_MODE_SIMPLE) {
-        HAL_I2C_TRACE(0, "mst_read:%d: not simple mode", id);
+        HAL_TRACE(0, "mst_read:%d: not simple mode", id);
         return HAL_I2C_ERRCODE_INV_PARAM;
     }
 
-    HAL_I2C_TRACE(0, "%s:%d: addr=0x%02X buf=0x%X len=%d res=%d sto=%d",
+    HAL_TRACE(0, "%s:%d: addr=0x%02X buf=0x%X len=%d res=%d sto=%d",
             __func__, id, dev_addr, (int)buf, len, restart, stop);
 
     reg_base = _i2c_get_base(id);
@@ -2335,7 +2327,7 @@ uint32_t hal_i2c_mst_read(enum HAL_I2C_ID_T id, uint32_t dev_addr,
         start_time = hal_sys_timer_get();
         while ((i2cip_r_status(reg_base) & (I2CIP_STATUS_TFE_MASK | I2CIP_STATUS_ACT_MASK)) != I2CIP_STATUS_TFE_MASK) {
             if (hal_sys_timer_get() - start_time >= timeout) {
-                HAL_I2C_TRACE(0, "%s:%d: wait bus idle timeout", __func__, id);
+                HAL_TRACE(0, "%s:%d: wait bus idle timeout", __func__, id);
                 ret = HAL_I2C_ERRCODE_ACT_TIMEOUT;
                 goto exit;
             }
@@ -2347,7 +2339,7 @@ uint32_t hal_i2c_mst_read(enum HAL_I2C_ID_T id, uint32_t dev_addr,
         i2cip_w_enable(reg_base, HAL_I2C_NO);
         i2cip_w_target_address(reg_base, dev_addr);
         i2cip_w_enable(reg_base, HAL_I2C_YES);
-        HAL_I2C_TRACE(0, "%s:%d: update tar to 0x%02X from 0x%02X", __func__, id, dev_addr, tar);
+        HAL_TRACE(0, "%s:%d: update tar to 0x%02X from 0x%02X", __func__, id, dev_addr, tar);
     }
 
     // clear fifo by reading
@@ -2355,14 +2347,14 @@ uint32_t hal_i2c_mst_read(enum HAL_I2C_ID_T id, uint32_t dev_addr,
     if (j) {
         for (i = 0; i < j; i++) {
             tmp = i2cip_r_cmd_data(reg_base);
-            HAL_I2C_TRACE(0, "%s:%d: discard data 0x%02X", __func__, id, tmp);
+            HAL_TRACE(0, "%s:%d: discard data 0x%02X", __func__, id, tmp);
         }
     }
 
     // check error
     ret = _i2c_check_clear_all_error(id, reg_base);
     if (ret) {
-        HAL_I2C_TRACE(0, "%s:%d: clear error before xfer 0x%X", __func__, id, ret);
+        HAL_TRACE(0, "%s:%d: clear error before xfer 0x%X", __func__, id, ret);
     }
 
     // read data
@@ -2394,12 +2386,12 @@ uint32_t hal_i2c_mst_read(enum HAL_I2C_ID_T id, uint32_t dev_addr,
             }
 
             i2cip_w_cmd_data(reg_base, I2CIP_CMD_DATA_CMD_READ_MASK | res | sto);
-            HAL_I2C_TRACE(0, "%d: send read cmd: [%u] res=0x%X, sto=0x%X", id, wrcnt, res, sto);
+            HAL_TRACE(0, "%d: send read cmd: [%u] res=0x%X, sto=0x%X", id, wrcnt, res, sto);
         }
 
         if (i2cip_r_status(reg_base) & I2CIP_STATUS_RFNE_MASK) {
             tmp = i2cip_r_cmd_data(reg_base);
-            HAL_I2C_TRACE(0, "%d: i2c recv [%u] 0x%02X", id, rdcnt, tmp);
+            HAL_TRACE(0, "%d: i2c recv [%u] 0x%02X", id, rdcnt, tmp);
             if (buf) {
                 buf[rdcnt++] = tmp;
             }
@@ -2407,11 +2399,11 @@ uint32_t hal_i2c_mst_read(enum HAL_I2C_ID_T id, uint32_t dev_addr,
         } else {
             ret = _i2c_check_clear_all_error(id, reg_base);
             if (ret) {
-                HAL_I2C_TRACE(0, "%s:%d: rx error 0x%X", __func__, id, ret);
+                HAL_TRACE(0, "%s:%d: rx error 0x%X", __func__, id, ret);
                 goto exit;
             }
             if (hal_sys_timer_get() - start_time >= timeout) {
-                HAL_I2C_TRACE(0, "%s:%d: wait rfne timeout", __func__, id);
+                HAL_TRACE(0, "%s:%d: wait rfne timeout", __func__, id);
                 ret = HAL_I2C_ERRCODE_RFNE_TIMEOUT;
                 goto exit;
             }
@@ -2427,11 +2419,11 @@ uint32_t hal_i2c_mst_read(enum HAL_I2C_ID_T id, uint32_t dev_addr,
         while (i2cip_r_status(reg_base) & I2CIP_STATUS_ACT_MASK) {
             ret = _i2c_check_clear_all_error(id, reg_base);
             if (ret) {
-                HAL_I2C_TRACE(0, "%s:%d: stop error 0x%X", __func__, id, ret);
+                HAL_TRACE(0, "%s:%d: stop error 0x%X", __func__, id, ret);
                 goto exit;
             }
             if (hal_sys_timer_get() - start_time >= timeout) {
-                HAL_I2C_TRACE(0, "%s:%d: wait act timeout", __func__, id);
+                HAL_TRACE(0, "%s:%d: wait act timeout", __func__, id);
                 ret = HAL_I2C_ERRCODE_ACT_TIMEOUT;
                 goto exit;
             }
@@ -2443,11 +2435,11 @@ uint32_t hal_i2c_mst_read(enum HAL_I2C_ID_T id, uint32_t dev_addr,
 
     ret = _i2c_check_clear_all_error(id, reg_base);
     if (ret) {
-        HAL_I2C_TRACE(0, "%s:%d: done error 0x%X", __func__, id, ret);
+        HAL_TRACE(0, "%s:%d: done error 0x%X", __func__, id, ret);
         goto exit;
     }
 
-    HAL_I2C_TRACE(0, "%s:%d: done", __func__, id);
+    HAL_TRACE(0, "%s:%d: done", __func__, id);
 
 exit:
     if (act_read)
@@ -2467,7 +2459,7 @@ uint32_t hal_i2c_simple_recv(enum HAL_I2C_ID_T id, uint16_t device_addr, const u
 
     ret = hal_i2c_mst_write(id, device_addr, tx_buf, tx_len, NULL, true, false, false);
     if (ret) {
-        HAL_I2C_TRACE(0, "%s:%d: mst_write failed: ret=%d", __func__, id, ret);
+        HAL_TRACE(0, "%s:%d: mst_write failed: ret=%d", __func__, id, ret);
         return ret;
     }
 
@@ -2480,7 +2472,7 @@ uint32_t hal_i2c_simple_recv(enum HAL_I2C_ID_T id, uint16_t device_addr, const u
 #ifdef I2C_SENSOR_ENGINE_V1
 static void hal_i2c_sensor_eng_proc(enum HAL_I2C_ID_T id)
 {
-    HAL_I2C_TRACE(0, "%s: id=%d", __func__, id);
+    HAL_TRACE(0, "%s: id=%d", __func__, id);
 
     uint32_t reg_base = _i2c_get_base(id);
     uint32_t irq_status = i2cip_r_int_status(reg_base);
@@ -2490,11 +2482,11 @@ static void hal_i2c_sensor_eng_proc(enum HAL_I2C_ID_T id)
 
     task_state = _i2c_chk_clr_task_error(reg_base, irq_status, abt_source);
 
-    HAL_I2C_TRACE(0, "%s:%d: irq=0x%X/0x%X abt=0x%X", __func__, id, irq_status, irq_raw_status, abt_source);
+    HAL_TRACE(0, "%s:%d: irq=0x%X/0x%X abt=0x%X", __func__, id, irq_status, irq_raw_status, abt_source);
     _i2c_show_error_code(abt_source);
 
     if (task_state & (HAL_I2C_SM_TASK_STATE_TX_ABRT | HAL_I2C_SM_TASK_STATE_FIFO_ERR)) {
-        HAL_I2C_ERROR(0, "*** Error:%s:%d: task_state=0x%X irq=0x%X/0x%X abt=0x%X", __func__, id, task_state, irq_status, irq_raw_status, abt_source);
+        HAL_TRACE(0, "*** Error:%s:%d: task_state=0x%X irq=0x%X/0x%X abt=0x%X", __func__, id, task_state, irq_status, irq_raw_status, abt_source);
         hal_i2c_sensor_engine_stop(i2c_sensor_id_v1[id]);
     }
 }
@@ -2519,15 +2511,15 @@ uint32_t hal_i2c_sensor_engine_start(enum HAL_I2C_ID_T id, const struct HAL_I2C_
     uint32_t reg_base;
     uint32_t task_idx;
 
-    HAL_I2C_ERROR(0, "%s: id=%d", __func__, id);
+    HAL_TRACE(0, "%s: id=%d", __func__, id);
     ASSERT(id < HAL_I2C_ID_NUM, invalid_id, id);
 
     if (hal_i2c_sm[id].cfg.mode != HAL_I2C_API_MODE_SENSOR_ENGINE) {
-        HAL_I2C_TRACE(0, "i2c-se start:%d: not sensor engine mode: %d", id, hal_i2c_sm[id].cfg.mode);
+        HAL_TRACE(0, "i2c-se start:%d: not sensor engine mode: %d", id, hal_i2c_sm[id].cfg.mode);
         return HAL_I2C_ERRCODE_INV_PARAM;
     }
     if (hal_i2c_sm[id].state != HAL_I2C_SM_IDLE) {
-        HAL_I2C_TRACE(0, "i2c-se start:%d: not idle: %d", id, hal_i2c_sm[id].state);
+        HAL_TRACE(0, "i2c-se start:%d: not idle: %d", id, hal_i2c_sm[id].state);
         return HAL_I2C_ERRCODE_INV_PARAM;
     }
 
@@ -2537,7 +2529,7 @@ uint32_t hal_i2c_sensor_engine_start(enum HAL_I2C_ID_T id, const struct HAL_I2C_
         cfg->read_buf, cfg->read_txn_len, cfg->txn_cnt,
         cfg->target_addr, action, 0, NULL);
     if (task_idx >= HAL_I2C_SM_TASK_NUM_MAX) {
-        HAL_I2C_TRACE(0, "i2c-se:%d: no task slot", id);
+        HAL_TRACE(0, "i2c-se:%d: no task slot", id);
         return HAL_I2C_ERRCODE_IN_USE;
     }
 
@@ -2590,15 +2582,15 @@ uint32_t hal_i2c_sensor_engine_stop(enum HAL_I2C_ID_T id)
     uint32_t irq_status;
     uint32_t abt_source;
 
-    HAL_I2C_ERROR(0, "%s: id=%d", __func__, id);
+    HAL_TRACE(0, "%s: id=%d", __func__, id);
     ASSERT(id < HAL_I2C_ID_NUM, invalid_id, id);
 
     if (hal_i2c_sm[id].cfg.mode != HAL_I2C_API_MODE_SENSOR_ENGINE) {
-        HAL_I2C_TRACE(0, "i2c-se stop:%d: not sensor engine mode: %d", id, hal_i2c_sm[id].cfg.mode);
+        HAL_TRACE(0, "i2c-se stop:%d: not sensor engine mode: %d", id, hal_i2c_sm[id].cfg.mode);
         return HAL_I2C_ERRCODE_INV_PARAM;
     }
     if (hal_i2c_sm[id].state != HAL_I2C_SM_RUNNING) {
-        HAL_I2C_TRACE(0, "i2c-se stop:%d: not running: %d", id, hal_i2c_sm[id].state);
+        HAL_TRACE(0, "i2c-se stop:%d: not running: %d", id, hal_i2c_sm[id].state);
         return HAL_I2C_ERRCODE_INV_PARAM;
     }
 
@@ -2608,7 +2600,7 @@ uint32_t hal_i2c_sensor_engine_stop(enum HAL_I2C_ID_T id)
 
     reg_base = _i2c_get_base(id);
 
-    HAL_I2C_TRACE(0, "%d: disable i2c", id);
+    HAL_TRACE(0, "%d: disable i2c", id);
     i2cip_w_enable(reg_base, HAL_I2C_NO);
 
     irq_status = i2cip_r_int_status(reg_base);
@@ -2689,7 +2681,7 @@ static int hal_gpio_i2c_initialize(const struct HAL_GPIO_I2C_CONFIG_T *cfg)
     hal_gpio_i2c_iomux_cfg[1].pin = (enum HAL_IOMUX_PIN_T)cfg->sda;
     hal_iomux_init(hal_gpio_i2c_iomux_cfg, ARRAY_SIZE(hal_gpio_i2c_iomux_cfg));
 
-    HAL_I2C_TRACE(0, "hal_gpio_i2c_initialize scl=%d sda=%d", cfg->scl, cfg->sda);
+    HAL_TRACE(0, "hal_gpio_i2c_initialize scl=%d sda=%d", cfg->scl, cfg->sda);
     //iTemp = cfg->scl | cfg->sda  ;
     // Set the GPIO pin to output status
     GPIO_InitIO(cfg->scl, 1, 1);
@@ -2891,7 +2883,7 @@ int hal_gpio_i2c_recovery(const struct HAL_GPIO_I2C_CONFIG_T *cfg, uint8_t retry
     hal_gpio_i2c_iomux_cfg[0].pin = (enum HAL_IOMUX_PIN_T)cfg->scl;
     hal_gpio_i2c_iomux_cfg[1].pin = (enum HAL_IOMUX_PIN_T)cfg->sda;
     hal_iomux_init(hal_gpio_i2c_iomux_cfg, ARRAY_SIZE(hal_gpio_i2c_iomux_cfg));
-    HAL_I2C_TRACE(0, "%s, pin_scl=%d pin_sda=%d", __func__, cfg->scl, cfg->sda);
+    HAL_TRACE(0, "%s, pin_scl=%d pin_sda=%d", __func__, cfg->scl, cfg->sda);
 
     //Set the GPIO pin to input status
     hal_gpio_pin_set_dir(cfg->scl, HAL_GPIO_DIR_IN, 0);
@@ -2899,7 +2891,7 @@ int hal_gpio_i2c_recovery(const struct HAL_GPIO_I2C_CONFIG_T *cfg, uint8_t retry
 
     val_scl = hal_gpio_pin_get_val(cfg->scl);
     val_sda = hal_gpio_pin_get_val(cfg->sda);
-    HAL_I2C_TRACE(0, "%s, val_scl=%d  val_sda=%d", __func__, val_scl, val_sda);
+    HAL_TRACE(0, "%s, val_scl=%d  val_sda=%d", __func__, val_scl, val_sda);
     if (val_scl && val_sda) {
         return 0;//bus is idle already
     }

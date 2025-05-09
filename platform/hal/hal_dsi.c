@@ -183,13 +183,13 @@ int hal_dsi_read_cmd(uint8_t cmd, uint8_t *recv_buf, uint8_t len)
             buf[buf_len ++] = temp;
         } else if (temp & (DSI_RX_ERR_FLAG | DSI_RX_TIMEOUT_FLAG)) {
             dsi->REG_010 = (dsi->REG_010 & ~DSI_FLAG_MASK_MASK) | DSI_RX_ERR_FLAG | DSI_RX_TIMEOUT_FLAG;
-            TRACE(0, "rx error:0x%x", temp);
+            HAL_TRACE(0, "rx error:0x%x", temp);
             return -1;
         } else if ((temp & DSI_LP_RX_DONE_FLAG) && (temp & DSI_LPRX_SIZE_MASK) == 0) {
-            //TRACE(0, "rx done:0x%x", temp);
+            //HAL_TRACE(0, "rx done:0x%x", temp);
             break;
         } else if (hal_sys_timer_get() - time > MS_TO_TICKS(1000)) {
-            TRACE(0, "rx timerout:0x%x", temp);
+            HAL_TRACE(0, "rx timerout:0x%x", temp);
             return -2;
         }
         hal_sys_timer_delay_us(1);
@@ -197,7 +197,7 @@ int hal_dsi_read_cmd(uint8_t cmd, uint8_t *recv_buf, uint8_t len)
 
     fifo_len = GET_BITFIELD(temp, DSI_LPRX_SIZE);
     if (fifo_len > 1) {
-        TRACE(0, "warning: fifo is not empty");
+        HAL_TRACE(0, "warning: fifo is not empty");
         while (fifo_len > 1) {
             temp = dsi->REG_010;
             fifo_len --;
@@ -205,7 +205,7 @@ int hal_dsi_read_cmd(uint8_t cmd, uint8_t *recv_buf, uint8_t len)
     }
 
     if (buf_len >= 2 && buf[1] == 0x02) {
-        TRACE(0, "Acknowledge error report");
+        HAL_TRACE(0, "Acknowledge error report");
         return -1;
     } else if (len == 1 && buf_len >= 3 && buf[1] == 0x21) { //short packet
         recv_buf[0] = buf[2];
@@ -218,15 +218,15 @@ int hal_dsi_read_cmd(uint8_t cmd, uint8_t *recv_buf, uint8_t len)
         uint16_t word_cnt = (buf[3] >> 8) | buf[2];
         uint16_t i;
         if (word_cnt < len) {
-            TRACE(0, "warning: word_cnt:%d < len:%d", word_cnt, len);
+            HAL_TRACE(0, "warning: word_cnt:%d < len:%d", word_cnt, len);
             len = word_cnt;
         }
         for (i = 0; i < len; ++i)
             recv_buf[i] = buf[5 + i];
         return len;
     } else {
-        TRACE(0, "error, buf_len:%d, len:%d", buf_len, len);
-        DUMP8("%02x ", buf, buf_len);
+        HAL_TRACE(0, "error, buf_len:%d, len:%d", buf_len, len);
+        HAL_DUMP8("%02x ", buf, buf_len);
         return -3;
     }
 
@@ -627,7 +627,7 @@ void hal_dsi_enter_ulps_mode(void)
     uint32_t time = hal_sys_timer_get();
 
     if (!ulps_enter) {
-        //TRACE(0,"hal_dsi_enter_ulps_mode");
+        //HAL_TRACE(0,"hal_dsi_enter_ulps_mode");
         hal_sys_timer_delay_us(200);
         dsi->REG_010 = (dsi->REG_010 & ~DSI_FLAG_MASK_MASK) | DSI_CMD_DONE_FLAG;
         dsi->REG_014 = 0x0005e100;//dsi clk lane lp
@@ -651,7 +651,7 @@ static void ulps_exit_handler(void *param)
 void hal_dsi_exit_ulps_with_cb(HAL_DSI_ULPS_CB_HANDLER hdlr,void *param)
 {
     if (ulps_enter) {
-        //TRACE(0,"hal_dsi_exit_ulps_mode");
+        //HAL_TRACE(0,"hal_dsi_exit_ulps_mode");
         dsi->REG_014 = 0x00001e04;//data lane exit ulps mode
         dsi->REG_014 = 0x00001e03;//clk lane exit ulps mode
         // T_wakeup >= 1ms
@@ -673,7 +673,7 @@ void hal_dsi_exit_ulps_with_cb(HAL_DSI_ULPS_CB_HANDLER hdlr,void *param)
 void hal_dsi_exit_ulps_mode(void)
 {
     if (ulps_enter) {
-        //TRACE(0,"hal_dsi_exit_ulps_mode");
+        //HAL_TRACE(0,"hal_dsi_exit_ulps_mode");
         dsi->REG_014 = 0x00001e04;//data lane exit ulps mode
         dsi->REG_014 = 0x00001e03;//clk lane exit ulps mode
         // T_wakeup >= 1ms

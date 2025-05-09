@@ -61,13 +61,13 @@ osThreadDef(app_uart_dma_thread, osPriorityHigh, 1, 1024*3, "app_uart_dma_thread
 #if TEST_UART_LOOP_BACK
 static void app_process_uart(uint8_t *ptr, uint32_t len)
 {
-    TRACE(0, "app_process_uart: %s", ptr);
+    COMMON_TRACE(0, "app_process_uart: %s", ptr);
 }
 #endif
 
 static void app_uart_break_handler(void)
 {
-    TRACE(0, "uart break.");
+    COMMON_TRACE(0, "uart break.");
     hal_uart_stop_dma_recv(APP_UART_ID);
     hal_uart_stop_dma_send(APP_UART_ID);
 }
@@ -98,7 +98,7 @@ static void uart_dma_rx(uint32_t xfer_size, int dma_error, union HAL_UART_IRQ_T 
         debug_uart_rx_size = xfer_size;
     }
 
-    TRACE(0, "uart rx size %d", debug_uart_rx_size);
+    COMMON_TRACE(0, "uart rx size %d", debug_uart_rx_size);
 
     debug_uart_rx_dma_error = dma_error;
     debug_uart_rx_dma_status = status;
@@ -279,7 +279,7 @@ static void app_uart_configure(void)
 
 void app_uart_init(void)
 {
-    TRACE(0, "app_uart_init");
+    COMMON_TRACE(0, "app_uart_init");
 
     // Wait for Tx queue to flush
     for (int i = 0; i < UART_TX_FLUSH_TIME_US / UART_TX_FLUSH_DELAY ; i++)
@@ -311,7 +311,7 @@ void app_uart_init(void)
 #endif
     else
     {
-        TRACE(0, "Invalid application uart id %d", APP_UART_ID);
+        COMMON_TRACE(0, "Invalid application uart id %d", APP_UART_ID);
     }
 
     app_uart_configure();
@@ -344,7 +344,7 @@ void app_uart_send_data(uint8_t* buf, uint32_t len)
     bool ret = uart_dma_send_data(buf, len);
     if (!ret)
     {
-        TRACE(0, "app uart sending data failed!");
+        COMMON_TRACE(0, "app uart sending data failed!");
         app_uart_configure();
     }
 }
@@ -360,7 +360,7 @@ bool app_uart_start_receiving_data(void)
 
     if (is_app_uart_receiving_started)
     {
-        TRACE(0, "app uart receiving is already started.");
+        COMMON_TRACE(0, "app uart receiving is already started.");
         return false;
     }
 
@@ -393,7 +393,7 @@ bool app_uart_start_receiving_data(void)
 _exit:
     if (!ret)
     {
-        TRACE(0, "app uart start receiving failed!");
+        COMMON_TRACE(0, "app uart start receiving failed!");
         app_uart_configure();
     }
     else

@@ -15,7 +15,7 @@
  ****************************************************************************/
 /*author: zhc*/
 /*date: 2023-2024*/
-/*file: ux_app_gatt_server.cpp*/
+/*file: ux_app_gatt_service.cpp*/
 /*brief: 通信层 初始化GATT服务 用于ios app收发数据 不要在这里直接处理业务层业务*/
 
 #include <string.h>
@@ -23,7 +23,6 @@
 #include "bluetooth_bt_api.h"
 #include "btapp.h"
 #include "app_tws_ibrt.h"
-#include "app_tws_ibrt_conn.h"
 #include "app_ibrt_middleware.h"
 #include "app_user.h"
 #include "app_ui_api.h"
@@ -33,7 +32,6 @@
 #include "gatt_service.h"
 #include "app_ble.h" 
 #include "bes_gap_api.h"
-#include "app_ibrt_customif_cmd.h"
 
 #include "ux_app_protocol_manager.h"
 #include "ux_app_spp_client.h"
@@ -43,6 +41,8 @@
 
 #include "ux_app_common_init.h"
 #include "ux_app_common_public.h"
+#include "bts_tws_if.h"
+#include "app_ibrt_customif_cmd.h"
 
 gatt_channel_info_t gatt_channels[GATT_SERVER_MAX_CONDIXS] = {0};
 static ble_bdaddr_t ble_remote;
@@ -136,7 +136,7 @@ void ux_app_gatt_server_sync_ble_info(gatt_connect_info_t connect_info, gatt_ser
         return;
     }
 
-    if (!app_tws_ibrt_tws_link_connected())
+    if (!bts_tws_if_is_tws_link_connected())
     {
         APP_LOG_DBG(0, "GATT_SERVER sync_ble_info: TWS not connected, skip syncing \n");
         return;
@@ -175,7 +175,7 @@ void ux_app_gatt_server_sync_ble_info(gatt_connect_info_t connect_info, gatt_ser
     app_ibrt_master_ble_info_send((uint8_t *)&sync_ble_info, sizeof(gatt_sync_ble_info_t));
 }
 
-int ux_app_gatt_server_recv_callback(gatt_svc_t *svc, gatt_server_event_t event, gatt_server_callback_param_t param)
+bool ux_app_gatt_server_recv_callback(gatt_svc_t *svc, gatt_server_event_t event, gatt_server_callback_param_t param)
 {
     char device_name[32] = {0};
     uint8_t nameLen = 0;
@@ -237,8 +237,8 @@ int ux_app_gatt_server_recv_callback(gatt_svc_t *svc, gatt_server_event_t event,
             }
 
             // 标准协议规范 需要原数据回复write rsp
-            bt_thread_call_func_3(gatts_send_defer_write_rsp, bt_fixed_param(svc->connhdl),
-                                bt_fixed_param(gatt_server_char_write->ctx->token),
+            bt_thread_call_func_3(gatts_send_write_rsp, bt_fixed_param(svc->connhdl),
+                                bt_fixed_param(gatt_server_char_write->token),
                                 bt_fixed_param(0));
 
             ret = true;
@@ -316,9 +316,9 @@ int ux_app_gatt_server_recv_callback(gatt_svc_t *svc, gatt_server_event_t event,
                 }
             }
 
-            bt_thread_call_func_3(gatts_send_defer_write_rsp, bt_fixed_param(svc->connhdl),
-                                bt_fixed_param(gatt_server_desc_write->ctx->token),
-                                bt_fixed_param(0));
+            bt_thread_call_func_3(gatts_send_write_rsp, bt_fixed_param(svc->connhdl),
+                                  bt_fixed_param(gatt_server_desc_write->token),
+                                  bt_fixed_param(0));
             ret = true;
             break;
         }

@@ -2591,6 +2591,14 @@ void hal_cmu_release_x2_x4(void)
 }
 #endif
 
+void BOOT_TEXT_FLASH_LOC hal_cmu_xreset_set(void)
+{
+    cmu->XRESET_SET = SYS_XRST_PSRAM | SYS_XRST_SDMMC | SYS_XRST_GPU |  SYS_XRST_L2CC |
+        SYS_XRST_VMMU | SYS_XRST_GA2D | SYS_XRST_MISC | SYS_XRST_LCDC |
+        SYS_XRST_CP1 | SYS_XRST_CPUCUMP | SYS_XRST_JPEG | SYS_XRST_CRC | SYS_XRST_CHS | SYS_XRST_CRCCHS;
+}
+void boot_loader_entry_hook(void) __attribute__((alias("hal_cmu_xreset_set")));
+
 void hal_cmu_set_cp_wakeup_vector(uint32_t vector)
 {
     aoncmu->CP_VTOR = (aoncmu->CP_VTOR & ~AON_CMU_VTOR_CORE1_MCU_MASK) | (vector & AON_CMU_VTOR_CORE1_MCU_MASK);
@@ -2673,23 +2681,22 @@ void BOOT_TEXT_FLASH_LOC hal_cmu_module_init_state(void)
 #ifdef FPGA
         CMU_ADMA_CH14_REQ_IDX(CMU_DMA_REQ_UART0_RX);
 #else
-        // i2s1
-        CMU_ADMA_CH14_REQ_IDX(CMU_DMA_REQ_NULL);
+        // uart3
+        CMU_ADMA_CH14_REQ_IDX(CMU_DMA_REQ_UART3_RX);
 #endif
 #ifdef FPGA
     cmu->ADMA_CH15_REQ =
         CMU_ADMA_CH15_REQ_IDX(CMU_DMA_REQ_UART0_TX);
     cmu->GDMA_CH0_4_REQ =
-        // codec
-        CMU_ADMA_CH0_REQ_IDX(CMU_DMA_REQ_PCM_RX) | CMU_ADMA_CH1_REQ_IDX(CMU_DMA_REQ_PCM_TX) |
         // btpcm
-        CMU_ADMA_CH2_REQ_IDX(CMU_DMA_REQ_I2S0_RX) | CMU_ADMA_CH3_REQ_IDX(CMU_DMA_REQ_I2S0_TX) |
+        CMU_ADMA_CH0_REQ_IDX(CMU_DMA_REQ_PCM_RX) | CMU_ADMA_CH1_REQ_IDX(CMU_DMA_REQ_PCM_TX) |
         // i2s0
+        CMU_ADMA_CH2_REQ_IDX(CMU_DMA_REQ_I2S0_RX) | CMU_ADMA_CH3_REQ_IDX(CMU_DMA_REQ_I2S0_TX) |
         CMU_ADMA_CH4_REQ_IDX(CMU_DMA_REQ_NULL);
 #else
     cmu->ADMA_CH15_REQ =
-        // i2s1
-        SET_BITFIELD(cmu->ADMA_CH15_REQ, CMU_ADMA_CH15_REQ_IDX, CMU_DMA_REQ_NULL);
+        // uart3
+        SET_BITFIELD(cmu->ADMA_CH15_REQ, CMU_ADMA_CH15_REQ_IDX, CMU_DMA_REQ_UART3_TX);
     cmu->GDMA_CH0_4_REQ =
         // sdmmc0
         CMU_GDMA_CH0_REQ_IDX(CMU_DMA_REQ_SDMMC0) |
@@ -5024,7 +5031,7 @@ void hal_cmu_btc_start_cpu(uint32_t sp, uint32_t entry)
     core_cfg = (volatile struct CORE_STARTUP_CFG_T *)cfg_addr;
     core_cfg->stack = sp;
     core_cfg->reset_hdlr = entry;
-    TRACE(0,"cfg=%x, corecfg=%p, stack=%x, hdl=%x", cfg_addr, core_cfg, core_cfg->stack, core_cfg->reset_hdlr);
+    HAL_TRACE(0,"cfg=%x, corecfg=%p, stack=%x, hdl=%x", cfg_addr, core_cfg, core_cfg->stack, core_cfg->reset_hdlr);
 
     // Flush previous write operation
     __DSB();
@@ -5084,13 +5091,13 @@ int hal_cmu_osc_wakeup_test_reload_wt24m_us(uint32_t us)
         return 2;
     }
 
-    TRACE(0, "[%s]: old_cfg, us=%u, aon_wt24m_cnt=0x%X, mcu_wt24m_cnt=0x%X",
+    HAL_TRACE(0, "[%s]: old_cfg, us=%u, aon_wt24m_cnt=0x%X, mcu_wt24m_cnt=0x%X",
             __func__, HAL_CMU_OSC_STABLE_TIME, GET_BITFIELD(aoncmu->CLK_SELECT, AON_CMU_TIMER_WT24), GET_BITFIELD(cmu->WAKEUP_CLK_CFG, CMU_TIMER_WT26));
 
     aoncmu->CLK_SELECT = SET_BITFIELD(aoncmu->CLK_SELECT, AON_CMU_TIMER_WT24, timer_26m);
     cmu->WAKEUP_CLK_CFG = SET_BITFIELD(cmu->WAKEUP_CLK_CFG, CMU_TIMER_WT26, timer_26m);
 
-    TRACE(0, "[%s]: new_cfg, us=%u, aon_wt24m_cnt=0x%X, mcu_wt24m_cnt=0x%X",
+    HAL_TRACE(0, "[%s]: new_cfg, us=%u, aon_wt24m_cnt=0x%X, mcu_wt24m_cnt=0x%X",
             __func__, us, GET_BITFIELD(aoncmu->CLK_SELECT, AON_CMU_TIMER_WT24), GET_BITFIELD(cmu->WAKEUP_CLK_CFG, CMU_TIMER_WT26));
 
     return 0;

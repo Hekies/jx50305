@@ -127,7 +127,7 @@ static uint32_t codec_capture_callback(uint8_t *buf, uint32_t len)
 #endif
 
     gaf_stream_split_capture_data(pcm_buf, ref_buf[0], pcm_len);
-    // TRACE(2,"[%s] cnt = %d", __func__, codec_capture_cnt++);
+    // APP_TEST_TRACE(2,"[%s] cnt = %d", __func__, codec_capture_cnt++);
 
 #if defined(APP_MCPP_CLI)
     APP_MCPP_CAP_PCM_T pcm_cfg;
@@ -175,7 +175,7 @@ static uint32_t codec_playback_callback(uint8_t *buf, uint32_t len)
     uint32_t    POSSIBLY_UNUSED frame_len = pcm_len / rx_channel_num;
     VOICE_PCM_T POSSIBLY_UNUSED *pcm_buf = (VOICE_PCM_T *)buf;
 
-    // TRACE(2,"[%s] cnt = %d", __func__, codec_playback_cnt++);
+    // APP_TEST_TRACE(2,"[%s] cnt = %d", __func__, codec_playback_cnt++);
 
     return len;
 }
@@ -194,12 +194,12 @@ static int audio_test_app_mcpp_start(bool on)
     }
 
     if (on) {
-        TRACE(1, "[%s]] ON", __func__);
+        APP_TEST_TRACE(1, "[%s]] ON", __func__);
 
         af_set_priority(AF_USER_TEST, osPriorityHigh);
 
         app_sysfreq_req(APP_SYSFREQ_USER_APP_0, freq);
-        // TRACE(2, "[%s] sys freq calc : %d\n", __func__, hal_sys_timer_calc_cpu_freq(5, 0));
+        // APP_TEST_TRACE(2, "[%s] sys freq calc : %d\n", __func__, hal_sys_timer_calc_cpu_freq(5, 0));
 
         // Initialize Cqueue
         codec_capture_cnt = 0;
@@ -262,7 +262,7 @@ static int audio_test_app_mcpp_start(bool on)
         stream_cfg.handler = codec_capture_callback;
         stream_cfg.data_ptr = codec_capture_buf;
 
-        TRACE(3, "[%s] Capture: sample rate: %d, data size: %d, channel num: %d", __func__, stream_cfg.sample_rate, stream_cfg.data_size, stream_cfg.channel_num);
+        APP_TEST_TRACE(3, "[%s] Capture: sample rate: %d, data size: %d, channel num: %d", __func__, stream_cfg.sample_rate, stream_cfg.data_size, stream_cfg.channel_num);
         af_stream_open(CODEC_STREAM_ID, AUD_STREAM_CAPTURE, &stream_cfg);
         ASSERT(ret == 0, "codec capture failed: %d", ret);
 
@@ -279,7 +279,7 @@ static int audio_test_app_mcpp_start(bool on)
         stream_cfg.handler = codec_playback_callback;
         stream_cfg.data_ptr = codec_playback_buf;
 
-        TRACE(3, "[%s] Playback: sample rate: %d, data_size: %d, channel num: %d", __func__, stream_cfg.sample_rate, stream_cfg.data_size, stream_cfg.channel_num);
+        APP_TEST_TRACE(3, "[%s] Playback: sample rate: %d, data_size: %d, channel num: %d", __func__, stream_cfg.sample_rate, stream_cfg.data_size, stream_cfg.channel_num);
         af_stream_open(CODEC_STREAM_ID, AUD_STREAM_PLAYBACK, &stream_cfg);
         ASSERT(ret == 0, "codec playback failed: %d", ret);
 
@@ -311,7 +311,7 @@ static int audio_test_app_mcpp_start(bool on)
 
         af_set_priority(AF_USER_TEST, osPriorityAboveNormal);
 
-        TRACE(1, "[%s] OFF", __func__);
+        APP_TEST_TRACE(1, "[%s] OFF", __func__);
     }
 
     isRun=on;
@@ -340,7 +340,7 @@ int32_t audio_test_app_mcpp(const char *cmd)
         audio_test_app_mcpp_status = false;
     }
 
-    TRACE(0, "[%s] status = %d", __func__, audio_test_app_mcpp_status);
+    APP_TEST_TRACE(0, "[%s] status = %d", __func__, audio_test_app_mcpp_status);
     audio_test_app_mcpp_start(audio_test_app_mcpp_status);
 
     return 0;

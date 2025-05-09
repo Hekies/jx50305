@@ -30,7 +30,7 @@
 
 int32_t app_voice_assist_noise_adapt_anc_open(void)
 {
-    TRACE(0, "[%s] noise adapt anc start stream", __func__);
+    VOICE_ASSIST_TRACE(0, "[%s] noise adapt anc start stream", __func__);
     app_anc_assist_open(ANC_ASSIST_USER_NOISE_ADAPT_ANC);
     app_anc_set_gain_f32(ANC_GAIN_USER_APP_ANC, ANC_FEEDBACK, 1, 1);
     app_anc_set_gain_f32(ANC_GAIN_USER_ANC_ASSIST_SYNC, ANC_FEEDBACK, 1, 1);
@@ -40,7 +40,7 @@ int32_t app_voice_assist_noise_adapt_anc_open(void)
 
 int32_t app_voice_assist_noise_adapt_anc_close(void)
 {
-    TRACE(0, "[%s] noise adapt anc close stream", __func__);
+    VOICE_ASSIST_TRACE(0, "[%s] noise adapt anc close stream", __func__);
     app_anc_assist_close(ANC_ASSIST_USER_NOISE_ADAPT_ANC);
     app_anc_set_gain_f32(ANC_GAIN_USER_ANC_ASSIST_SYNC, ANC_FEEDBACK, 1, 1);
     return 0;
@@ -57,7 +57,7 @@ static int32_t _voice_assist_noise_adapt_anc_callback(void * buf, uint32_t len, 
         ambient_cnt++;
         if (ambient_cnt >= 10) {
             ambient_cnt = 0;
-            TRACE(0, "The ambient noise is greater than 50dB!");
+            VOICE_ASSIST_TRACE(0, "The ambient noise is greater than 50dB!");
         }
     } else {
         ambient_cnt = 0;
@@ -67,15 +67,15 @@ static int32_t _voice_assist_noise_adapt_anc_callback(void * buf, uint32_t len, 
     // app_anc_set_gain_f32 0.5 == total gain -6dB, app_anc_set_gain_f32 0.25 == total gain -12dB
     if (res[0]) {
         if (noise_status == NOISE_STATUS_STRONG_ANC) {
-        TRACE(4, "4444444444444444444444444444");
+        VOICE_ASSIST_TRACE(4, "4444444444444444444444444444");
         } else if (noise_status == NOISE_STATUS_MIDDLE_ANC) {
-            TRACE(3, "3333333333333333333333333333");
+            VOICE_ASSIST_TRACE(3, "3333333333333333333333333333");
         } else if (noise_status == NOISE_STATUS_LOWER_ANC) {
-            TRACE(2, "2222222222222222222222222222");
+            VOICE_ASSIST_TRACE(2, "2222222222222222222222222222");
         } else if (noise_status == NOISE_STATUS_QUIET_ANC)  {
-            TRACE(1, "1111111111111111111111111111");
+            VOICE_ASSIST_TRACE(1, "1111111111111111111111111111");
         } else {
-            TRACE(1, "0000000000000000000000000000");
+            VOICE_ASSIST_TRACE(1, "0000000000000000000000000000");
         }
     }
     

@@ -84,15 +84,16 @@ static void gsensor_status_get_start(bool enable)
     gsensor_get_status.data_num = 0;
 }
 
-static void gsensor_irq_handler(void)
-{
-    device_msg_send(GSR_INTERRUPT, NULL, 0);
-}
+//lwy 0509 testing
+// static void gsensor_irq_handler(void)
+// {
+//     device_msg_send(GSR_INTERRUPT, NULL, 0);
+// }
 
-static int32_t gsensor_init(void)
+int32_t gsensor_init(void)
 {
     gsensor_irq_init();
-    gsensor_irq_set(gsensor_irq_handler, USER_GPIO_IRQ_POLARITY_HIGH_RISING);
+    // gsensor_irq_set(gsensor_irq_handler, USER_GPIO_IRQ_POLARITY_HIGH_RISING);//lwy 0509 testing
 
     if (gsensor_opt.init == NULL) {
         return 0;
@@ -112,7 +113,8 @@ uint32_t gsensor_msg_handle(uint8_t type, uint8_t *value, uint8_t len)
     GSENSOR_TRACE(0, "gsensor_msg_handle: %d", type);
     switch(type) {
         case GSR_INIT:
-            gsensor_init();
+            //0509 lwy testing
+            // gsensor_init();
             break;
         case GSR_INTERRUPT:
             gsensor_interrupt_handle();

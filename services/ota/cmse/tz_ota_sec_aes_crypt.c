@@ -66,7 +66,7 @@
 
 #else
 #define bin_aes_crypt_dbg(str, ...)     TR_DEBUG(TR_MOD(SPA), str, ##__VA_ARGS__)
-#define bin_aes_crypy_dump8(str,len)    DUMP8("0x%02x ",str,len)
+#define bin_aes_crypy_dump8(str,len)    OTA_DUMP8("0x%02x ",str,len)
 #define BIN_AES_CRYPT_ASSERT(cond,str,...)  { if (!(cond)) { hal_trace_dummy(str, ##__VA_ARGS__); hal_trace_assert_dump(NULL); } }
 #endif
 

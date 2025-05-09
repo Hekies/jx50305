@@ -54,6 +54,8 @@ const gattc_nv_cache_t *nv_record_ble_gatt_cache_get(const BLE_ADDR_INFO_T *p_ad
 int nv_record_ble_server_cache_add(const BLE_ADDR_INFO_T *p_addr, const void *server_cache);
 int nv_record_ble_server_cache_del(const BLE_ADDR_INFO_T *p_addr);
 const gattc_server_cache_t *nv_record_ble_server_cache_get(const BLE_ADDR_INFO_T *p_addr);
+bool nv_record_update_ltk_through_addr(uint8_t *pBdAddr, uint8_t *ltk);
+int nv_record_blerec_add(const BleDevicePairingInfo *param_rec);
 
 #if BLE_AUDIO_ENABLED
 void nv_record_bleaudio_init(void);

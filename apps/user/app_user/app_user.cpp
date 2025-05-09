@@ -501,7 +501,7 @@ uint8_t app_user_nv_get_audio_cfg(APP_AUDIO_CFG_E cfg, uint8_t *data, uint16_t l
 #endif
         case APP_AUDIO_HIRSE:               return user_data.hires_codec_mode;
 #ifdef A2DP_LDAC_ON
-        case APP_AUDIO_LDAC_SWITCH:         return user_data.ldac_switch;
+        case APP_AUDIO_LDAC_SWITCH:               return user_data.ldac_switch;
 #endif
 #ifndef DELETE_NOUSE_FUNCDATA
         case APP_AUDIO_ANC_MODE_SINGLE:     return user_data.anc_mode_single;
@@ -596,15 +596,10 @@ void app_user_audio_default_cfg(void)
 #endif
 }
 
-static void app_user_best_ibrt_struct_default_cfg(void)
-{
-    user_best_ibrt_struct.dolby_dec = 0;
-}
-
 void app_user_connect_default_cfg(void)
 {
-    if (user_data.connect_type == 0xff)
-    {
+	if(user_data.connect_type == 0xff)
+	{
 #ifdef PRODUCT_LAVA
         user_data.connect_type = 1; // 默认开启双连接
 #elif defined(PRODUCT_PM136)
@@ -612,7 +607,7 @@ void app_user_connect_default_cfg(void)
 #else
         user_data.connect_type = 0; // 默认单连接
 #endif
-    }
+	}
 }
 
 #ifdef DUMP_NORMAL_LOG
@@ -665,7 +660,6 @@ void app_user_data_default_cfg(void)
 #endif
     audio_sound_algorithms_init();
 	app_user_connect_default_cfg();
-    app_user_best_ibrt_struct_default_cfg();
 }
 
 //10s

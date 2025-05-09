@@ -45,11 +45,20 @@ obj-y += \
     service/ \
     porting/
 
+ifneq ($(BTHOST_MIDDLEWARE), DISABLE)
+obj-y += middleware/
+endif
+
 ifeq ($(BTH_IN_ROM),1)
 obj-y += rom/
 else
 obj-y += stack/
 endif
+endif
+
+export BTHOST_DEBUG ?= 1
+ifeq ($(BTHOST_DEBUG),1)
+KBUILD_CPPFLAGS += -DBTHOST_DEBUG
 endif
 
 ifeq ($(BTH_SUBSYS_ONLY),1)
@@ -102,7 +111,7 @@ ccflags-y += \
 	-Iplatform/drivers/bt \
 	-Iutils/cqueue \
 	-Iutils/heap \
-	-Iutils/crc16 \
+	-Iutils/crc \
 	-Iservices/audioflinger \
 	-Iutils/lockcqueue \
 	-Iutils/intersyshci \
@@ -136,3 +145,6 @@ ccflags-y += \
 	-Iservices/ai_voice/protocol/bixbyvoice \
 	-Iservices/ai_voice/protocol/bixbyvoice/bixbyvoice_manager \
 	-Iservices/bt_watch_service/inc
+
+# Git revision
+BESLIB_INFO := $(shell cd $(cur_dir) && (which git >/dev/null 2>&1) && (git rev-parse --short HEAD 2>/dev/null))

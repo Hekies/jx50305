@@ -10,7 +10,7 @@ obj-y := $(obj-y:.c=.o)
 obj-y := $(obj-y:.S=.o)
 
 ccflags-y +=-Iutils/mbedtls/ \
-			-Iutils/crc32/ \
+			-Iutils/crc/ \
 			-Iutils/heap \
 			-Iutils/mbedtls/include \
 			-Iutils/user_secure_boot \

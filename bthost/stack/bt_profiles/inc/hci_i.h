@@ -306,6 +306,10 @@ struct hci_ev_hardware_error {
     uint8    current_role;
 }__attribute__ ((packed));
 
+ struct hci_ev_cmd_complete_connection_cancel{
+    uint8     status;
+    struct bdaddr_t bdaddr;
+}__attribute__ ((packed));
 
 struct hci_ev_cmd_complete_read_local_version{
     uint8 status;
@@ -1612,6 +1616,7 @@ struct hci_le_read_chnl_map
 #define HCI_LE_READ_ALL_REMOTE_FEATURES 0x2088 // Core Spec 6.0
 #define HCI_LE_SET_HOST_FEATURE_V1 0x2074
 #define HCI_LE_SET_HOST_FEATURE_V2 0x2097 // Core Spec 6.0
+#define HCI_LE_READ_HDT_LOCAL_SUPP_CAPA 0xFBFF
 #define HCI_LE_EV_READ_REMOTE_FEATS_CMPL 0x04
 #define HCI_LE_EV_READ_ALL_REMOTE_FEATS_CMPL 0x2B
 #define HCI_LE_FEATURE_PAGES_MAX_NUM 0x0A
@@ -1630,6 +1635,10 @@ struct hci_le_read_all_local_supp_features_cmpl {
     uint8_t max_pages;
     // Bit Mask List of the supported LE features, 248 octets.
     uint8_t le_features[248];
+} __attribute__ ((packed));
+struct hci_le_read_hdt_local_supp_capa_cmpl {
+    uint8_t status;
+    uint8_t max_rx_pld_per_pkt; // Range 0x01 to 0x04, Maximum number of payloads that can be received per packet
 } __attribute__ ((packed));
 struct hci_le_read_remote_features {
     uint16_t conn_handle;
@@ -2039,7 +2048,7 @@ struct hci_le_ext_adv_enable_item {
     uint8_t adv_handle;
     uint16_t duration; // 0x0000 continue adv until host disable, 0xXXXX 0x0001 to 0xFFFF * 10ms, 10ms to 655350ms
     uint8_t max_ext_adv_events; // 0x00 no max num, 0xXX max events shall send prior to terminating the ext advertising
-} __attribute__ ((packed));;
+} __attribute__ ((packed));
 struct hci_le_set_ext_adv_enable {
     uint8_t adv_enable;
     uint8_t num_sets;
@@ -2732,10 +2741,13 @@ struct hci_ev_le_ext_conn_cmpl_v1 {
 #define HCI_LE_WRITE_DEFAULT_DATA_LENGTH 0x2024
 #define HCI_LE_LL_DATA_PDU_TX_MAX_OCTETS_MIN 0x001B
 #define HCI_LE_LL_DATA_PDU_TX_MAX_OCTETS_MAX 0x00FB
+#define HCI_LE_LL_HDT_DATA_PDU_TX_MAX_OCTETS_MAX 0x1FEF
 #define HCI_LE_LL_DATA_PDU_TX_MAX_TIME_US_MIN 0x0148
 #define HCI_LE_LL_DATA_PDU_TX_MAX_TIME_US_MAX 0x4290
 #define HCI_LE_READ_PHY 0x2030
 #define HCI_LE_SET_DEFAULT_PHY 0x2031
+#define HCI_LE_SET_DEFAULT_PHY_V2 0xFBFD
+#define HCI_LE_SET_HDT_PARAMETERS 0xFBFE
 #define HCI_LE_SET_PHY 0x2032
 #define HCI_LE_READ_TX_POWER 0x204B
 #define HCI_LE_READ_ADV_TX_POWER 0x2007
@@ -2836,7 +2848,7 @@ struct hci_ev_le_subrate_change {
 } __attribute__ ((packed));
 struct hci_le_set_data_length {
     uint16_t conn_handle;
-    uint16_t tx_octets; // 0x1B to 0xFB 27 to 251
+    uint16_t tx_octets; // 0x1B to 0xFB 27 to 251, HDT:0x1B to 0x1FEF
     uint16_t tx_time; // 0x0148 to 0x4290 preferred max packet transmission time for LL data PDUs on this connection
 } __attribute__ ((packed));
 struct hci_le_set_data_length_cmpl {
@@ -2852,7 +2864,7 @@ struct hci_ev_le_data_length_change {
     uint16_t max_rx_time;
 } __attribute__ ((packed));
 struct hci_le_write_default_data_length {
-    uint16_t suggested_max_tx_octets; // 0x1B to 0xFB 27 to 251
+    uint16_t suggested_max_tx_octets; // 0x1B to 0xFB 27 to 251, HDT:0x1B to 0x1FEF
     uint16_t suggested_max_tx_time; // 0x0148 to 0x4290 suggested max packet transmission time for LL data PDUs for new connections
 } __attribute__ ((packed));
 struct hci_le_write_default_data_length_cmpl {
@@ -2860,7 +2872,7 @@ struct hci_le_write_default_data_length_cmpl {
 } __attribute__ ((packed));
 struct hci_le_read_default_data_length_cmpl {
     uint8_t status;
-    uint16_t suggested_max_tx_octets; // 0x1B to 0xFB 27 to 251
+    uint16_t suggested_max_tx_octets; // 0x1B to 0xFB 27 to 251, HDT:0x1B to 0x1FEF
     uint16_t suggested_max_tx_time; // 0x0148 to 0x4290 suggested max packet transmission time for LL data PDUs for new connections
 } __attribute__ ((packed));
 struct hci_le_read_phy {
@@ -2876,6 +2888,26 @@ struct hci_le_set_default_phy {
     uint8_t all_phys; // bit-0 host has no tx phy prefer, bit-1 host has no rx phy prefer
     uint8_t tx_phys; // bit-0 LE 1M, bit-1 LE 2M, bit-2 LE Coded
     uint8_t rx_phys; // bit-0 LE 1M, bit-1 LE 2M, bit-2 LE Coded
+} __attribute__ ((packed));
+struct hci_le_set_default_phy_v2 {
+    uint8_t all_phys; // bit-0 host has no tx phy prefer, bit-1 host has no rx phy prefer
+    uint8_t tx_phys; // bit-0 LE 1M, bit-1 LE 2M, bit-2 LE Coded
+    uint8_t rx_phys; // bit-0 LE 1M, bit-1 LE 2M, bit-2 LE Coded
+    uint8_t phy_opt_reserved_head : 2;
+    // bit-2 0: MIC length 64bits, 1: 128bits,
+    uint8_t phy_opt_mic_len : 1;
+    // bit[3:4]:
+    // 0 = Host prefers to use HDT packets with any supported PFI
+    // 1 = Host prefers to use HDT packet format 0 only for data
+    // 2 = Host prefers to use HDT packet format 1 only for data
+    // 3 = Reserved for future use
+    uint8_t phy_opt_pkt_fmt: 2;
+    uint8_t phy_opt_reserved_tal: 3;
+} __attribute__ ((packed));
+struct hci_le_set_hdt_parameters
+{
+    uint16_t conn_handle;
+    uint8_t pref_mic_length; // 0x01 Preferred MIC length is 64 bits, 0x02 Preferred MIC length is 128 bits
 } __attribute__ ((packed));
 struct hci_le_set_default_phy_cmpl {
     uint8_t status;
@@ -3013,6 +3045,7 @@ struct hci_ev_le_ltk_request {
 #define HCI_EV_LINK_KEY_NOTIFY  0x18
 #define HCI_EV_ENCRYPTION_CHANGE_V1 0x08
 #define HCI_EV_ENCRYPTION_CHANGE_V2 0x59
+#define HCI_EV_ENCRYPTION_CHANGE_V3 0xAB
 #define HCI_EV_ENCRYPT_KEY_REFRESH_COMPLETE 0x30
 #define HCI_ENCRYPTION_OFF 0x00
 #define HCI_BT_E0_LE_AES_CCM_ENC_ON 0x01
@@ -3040,9 +3073,21 @@ struct hci_ev_encryption_change_v2 {
     uint8_t encryption_enable; // 0x00 LL ENC OFF, 0x01 LL ENC ON with E0 for BR, AES-CCM for LE, 0x02 LL ENC ON with AES-CCM for BR
     uint8_t encryption_key_size; // 0x01 to 0x10, this parameter shall be ignored for LE connections
 }__attribute__ ((packed));
+struct hci_ev_encryption_change_v3 {
+    uint8_t status;
+    uint16_t conn_handle;
+    uint8_t encryption_enable; // 0x00 LL ENC OFF, 0x01 LL ENC ON with E0 for BR, AES-CCM for LE, 0x02 LL ENC ON with AES-CCM for BR
+    uint8_t encryption_key_size; // 0x01 to 0x10, this parameter shall be ignored for LE connections
+    uint8_t mic_length; // 0x00 32bits, 0x01 64 bits, 0x02 128 bits, 0xFF mic is not used, only valid when encryption is enabled
+}__attribute__ ((packed));
 struct hci_ev_encryption_refresh {
     uint8_t status;
     uint16_t conn_handle;
+}__attribute__ ((packed));
+struct hci_ev_encryption_refresh_v2 {
+    uint8_t status;
+    uint16_t conn_handle;
+    uint8_t mic_length; // 0x00 32bits, 0x01 64 bits, 0x02 128 bits, 0xFF mic is not used, only valid when encryption is enabled
 }__attribute__ ((packed));
 struct hci_read_enc_key_size {
     uint16_t conn_handle;
@@ -3172,6 +3217,9 @@ struct hci_ev_le_gen_dhkey_cmpl {
  */
 #define HCI_LE_SET_CIG_PARAMETERS 0x2062
 #define HCI_LE_SET_CIG_PARAMETERS_TEST 0x2063
+#define HCI_LE_SET_CIG_PARAMETERS_V2 0xFBF9
+#define HCI_LE_SET_CIG_PARAMETERS_TEST_V2 0xFBFA
+
 struct hci_le_cis_configure {
     uint8_t cis_id; // 0x00 to 0xEF, used to identify a CIS
     uint16_t max_sdu_c2p; // 0x0000 to 0x0FFFF, max octets of the sdu payload from C host
@@ -3180,6 +3228,17 @@ struct hci_le_cis_configure {
     uint8_t phy_p2c; // bit 0 - P TX PHY is LE 1M, bit 1 - LE 2M, bit 2 - LE Coded, host shall set at least one bit
     uint8_t rtn_c2p; // retransmission number of every CIS Data PDU from C to P before ack or flushed, just recommendation
     uint8_t rtn_p2c; // retransmission number of every CIS Data PDU from P to C before ack or flushed, just recommendation
+} __attribute__ ((packed));
+struct hci_le_cis_configure_v2 {
+    uint8_t cis_id; // 0x00 to 0xEF, used to identify a CIS
+    uint16_t max_sdu_c2p; // 0x0000 to 0x0FFFF, max octets of the sdu payload from C host
+    uint16_t max_sdu_p2c; // 0x0000 to 0x0FFFF, max octets of the sdu payload from P Host
+    uint8_t phy_c2p; // bit 0 - C TX PHY is LE 1M, bit 1 - LE 2M, bit 2 - LE Coded, host shall set at least one bit
+    uint8_t phy_p2c; // bit 0 - P TX PHY is LE 1M, bit 1 - LE 2M, bit 2 - LE Coded, host shall set at least one bit
+    uint8_t rtn_c2p; // retransmission number of every CIS Data PDU from C to P before ack or flushed, just recommendation
+    uint8_t rtn_p2c; // retransmission number of every CIS Data PDU from P to C before ack or flushed, just recommendation
+    uint8_t rates_bf_c2p; // bit 0 - HDT2/Coded S=2, 1 - HDT3/Coded S=8, 2 - HDT4, 3 - HDT6, 4 - HDT7.5
+    uint8_t rates_bf_p2c; // bit 0 - HDT2/Coded S=2, 1 - HDT3/Coded S=8, 2 - HDT4, 3 - HDT6, 4 - HDT7.5
 } __attribute__ ((packed));
 struct hci_le_set_cig_parameters {
     uint8_t cig_id; // 0x00 to 0xEF, used to identify the CIG
@@ -3193,6 +3252,18 @@ struct hci_le_set_cig_parameters {
     uint8_t cis_count; // 0x00 to 0x1F, total number of CIS configurations in the CIG being added or modified
     struct hci_le_cis_configure cis_cfg[1];
 } __attribute__ ((packed));
+struct hci_le_set_cig_parameters_v2 {
+    uint8_t cig_id; // 0x00 to 0xEF, used to identify the CIG
+    uint8_t sdu_interval_c2p[3]; // us, 0xFF to 0x0F_FFFF, SDU interval from the C Host for all CISes in CIG
+    uint8_t sdu_interval_p2c[3]; // us, 0xFF to 0x0F_FFFF, SDU interval from the P host for all CISes in CIG
+    uint8_t worst_case_sca; // worst case sleep clock accuracy of all the Peripherals that will participate in the CIG
+    uint8_t packing; // 0x00 sequential, 0x01 interleaved, this is a recommendation the controller may ignore
+    uint8_t framing; // 0x00 unframed, 0x01 framed (Segmentable mode), Core Spec 6.0: 0x02 framed (Unsegmented mode)
+    uint16_t max_transport_latency_c2p; // ms, 0x05 to 0x0FA0, max transport latency from C btc to P btc
+    uint16_t max_transport_latency_p2c; // ms
+    uint8_t cis_count; // 0x00 to 0x1F, total number of CIS configurations in the CIG being added or modified
+    struct hci_le_cis_configure_v2 cis_cfg[1];
+} __attribute__ ((packed));
 struct hci_le_cis_configure_test {
     uint8_t cis_id; // 0x00 to 0xEF, used to identify a CIS
     uint8_t nse; // 0x01 to 0x1F, max number of subevents in each CIS event
@@ -3204,6 +3275,20 @@ struct hci_le_cis_configure_test {
     uint8_t phy_p2c; // bit 0 - P TX PHY is LE 1M, bit 1 - LE 2M, bit 2 - LE Coded, host shall set at least one bit
     uint8_t bn_c2p; // 0x00 no ISO data from C to P, 0x01 to 0x0F BN for C to P transmission
     uint8_t bn_p2c; // 0x00 no ISO data from P to C, 0x01 to 0x0F BN for P to C transmission
+} __attribute__ ((packed));
+struct hci_le_cis_configure_test_v2 {
+    uint8_t cis_id; // 0x00 to 0xEF, used to identify a CIS
+    uint8_t nse; // 0x01 to 0x1F, max number of subevents in each CIS event
+    uint16_t max_sdu_c2p; // 0x0000 to 0x0FFFF, max octets of the sdu payload from C host
+    uint16_t max_sdu_p2c; // 0x0000 to 0x0FFFF, max octets of the sdu payload from P Host
+    uint16_t max_pdu_c2p; // 0x00 to 0xFB, max octets of the pdu payload from C LL to P LL, HDT:0x0000 to 0x1FEF
+    uint16_t max_pdu_p2c; // 0x00 to 0xFB, max octets of the pdu payload from P LL to C LL, HDT:0x0000 to 0x1FEF
+    uint8_t phy_c2p; // bit 0 - C TX PHY is LE 1M, bit 1 - LE 2M, bit 2 - LE Coded, bit 4 - LE HDT, host shall set at least one bit
+    uint8_t phy_p2c; // bit 0 - P TX PHY is LE 1M, bit 1 - LE 2M, bit 2 - LE Coded, bit 4 - LE HDT, host shall set at least one bit
+    uint8_t bn_c2p; // 0x00 no ISO data from C to P, 0x01 to 0x0F BN for C to P transmission
+    uint8_t bn_p2c; // 0x00 no ISO data from P to C, 0x01 to 0x0F BN for P to C transmission
+    uint8_t rates_bf_c2p; // bit 0 - HDT2/Coded S=2, 1 - HDT3/Coded S=8, 2 - HDT4, 3 - HDT6, 4 - HDT7.5
+    uint8_t rates_bf_p2c; // bit 0 - HDT2/Coded S=2, 1 - HDT3/Coded S=8, 2 - HDT4, 3 - HDT6, 4 - HDT7.5
 } __attribute__ ((packed));
 struct hci_le_set_cig_parameters_test {
     uint8_t cig_id; // 0x00 to 0xEF, used to identify the CIG
@@ -3217,6 +3302,19 @@ struct hci_le_set_cig_parameters_test {
     uint8_t framing; // 0x00 unframed, 0x01 framed (Segmentable mode), Core Spec 6.0: 0x02 framed (Unsegmented mode)
     uint8_t cis_count; // 0x00 to 0x1F, total number of CIS configurations in the CIG being added or modified
     struct hci_le_cis_configure_test cis_cfg[1];
+} __attribute__ ((packed));
+struct hci_le_set_cig_parameters_test_v2 {
+    uint8_t cig_id; // 0x00 to 0xEF, used to identify the CIG
+    uint8_t sdu_interval_c2p[3]; // us, 0xFF to 0x0F_FFFF, SDU interval from the C Host for all CISes in CIG
+    uint8_t sdu_interval_p2c[3]; // us, 0xFF to 0x0F_FFFF, SDU interval from the P host for all CISes in CIG
+    uint8_t ft_c2p; // 0x01 to 0xFF, flush timeout in multiples of ISO_Interval for each payload sent from C to P
+    uint8_t ft_p2c; // 0x01 to 0xFF, flush timeout in multiples of ISO_Interval for each payload sent from P to C
+    uint16_t iso_interval; // 0x04 to 0x0C80, per 1.25ms, 5ms to 4s, CIS anchor points interval
+    uint8_t worst_case_sca; // worst case sleep clock accuracy of all the Peripherals that will participate in the CIG
+    uint8_t packing; // 0x00 sequential, 0x01 interleaved, this is a recommendation the controller may ignore
+    uint8_t framing; // 0x00 unframed, 0x01 framed (Segmentable mode), Core Spec 6.0: 0x02 framed (Unsegmented mode)
+    uint8_t cis_count; // 0x00 to 0x1F, total number of CIS configurations in the CIG being added or modified
+    struct hci_le_cis_configure_test_v2 cis_cfg[1];
 } __attribute__ ((packed));
 struct hci_le_set_cig_params_cmpl {
     uint8_t status;
@@ -3295,6 +3393,8 @@ struct hci_le_reject_cis_request_cmpl {
 
 #define HCI_LE_EV_CIS_ESTABLISH_V1 0x19
 #define HCI_LE_EV_CIS_ESTABLISH_V2 0x2A
+#define HCI_LE_EV_CIS_ESTABLISH_V3 0xFA
+
 struct hci_ev_le_cis_establish {
     uint8_t subcode;
     uint8_t status;
@@ -3339,6 +3439,36 @@ struct hci_ev_le_cis_establish_v2 {
     uint8_t sdu_interval_c2p[3]; // 0x0000FF to 0x0FFFFF in us
     uint8_t sdu_interval_p2c[3]; // 0x0000FF to 0x0FFFFF in us
     uint8_t framing; // 0x00 Unframed, 0x01 Framed
+} __attribute__ ((packed));
+
+struct hci_ev_le_cis_establish_v3 {
+    uint8_t subcode;
+    uint8_t status;
+    uint16_t cis_handle;
+    uint8_t cig_sync_delay[3]; // 0xEA to 0x7F_FFFF, max us for transmission of PDUs of all CISes in a CIG event
+    uint8_t cis_sync_delay[3]; // 0xEA to 0x7F_FFFF, max us for transmission of PDUs of the specified CIS in a CIG event
+    uint8_t transport_latency_c2p[3]; // us, 0xEA to 0x7F_FFFF, the actual transport latency us from C btc to P btc
+    uint8_t transport_latency_p2c[3]; // us
+    uint8_t phy_c2p;
+    uint8_t phy_p2c;
+    uint8_t nse; // 0x01 to 0x1F, max number of subevents in each ISO event (CIS event)
+    uint8_t bn_c2p; // 0x00 no ISO data from C to P, 0x01 to 0x0F BN for C to P transmission
+    uint8_t bn_p2c; // 0x00 no ISO data from P to C, 0x01 to 0x0F BN for P to C transmission
+    uint8_t ft_c2p; // 0x01 to 0xFF, flush timeout in multiples of ISO_Interval for each payload sent from C to P
+    uint8_t ft_p2c; // 0x01 to 0xFF
+    uint16_t max_pdu_c2p; // 0x00 to 0xFB, (phy_c2p is set to LE HDT PHY, 0x0000 to 0x1FEF) max octets of the pdu payload from C LL to P LL
+    uint16_t max_pdu_p2c; // 0x00 to 0xFB, (phy_p2c is set to LE HDT PHY, 0x0000 to 0x1FEF)
+    uint16_t iso_interval; // 0x04 to 0x0C80, per 1.25ms, 5ms to 4s, CIS anchor points interval
+    uint8_t sub_interval[3]; // 0x000000, NSE = 1, 0x000190 to ISO_Interval×1250 – 1 in us
+    uint16_t max_sdu_c2p; // 0 to 0x0FFF
+    uint16_t max_sdu_p2c; // 0 to 0x0FFF
+    uint8_t sdu_interval_c2p[3]; // 0x0000FF to 0x0FFFFF in us
+    uint8_t sdu_interval_p2c[3]; // 0x0000FF to 0x0FFFFF in us
+    uint8_t framing; // 0x00 Unframed, 0x01 Framed
+    uint8_t rates_bf_c2p; // Multiple rates, specifies the set of contiguous rates, bit 0 - S=2/HDT2, 1 - S=8/HDT3, 2 - HDT4, 3 - HDT 6, 4 - HDT 7.5
+    uint8_t rates_bf_p2c; // Multiple rates, specifies the set of contiguous rates, bit 0 - S=2/HDT2, 1 - S=8/HDT3, 2 - HDT4, 3 - HDT 6, 4 - HDT 7.5
+    uint8_t encryption_enabled; // Encryption is enabled or disabled on the CIS
+    uint8_t mic_length; // MIC length, 0x00 - 32bits, 0x01 - 64bits, 0x02 - 128bits
 } __attribute__ ((packed));
 
 /**
@@ -3611,6 +3741,8 @@ struct hci_ev_le_iso_quality_report {
  */
 #define HCI_LE_CREATE_BIG               0x2068
 #define HCI_LE_CREATE_BIG_TEST          0x2069
+#define HCI_LE_CREATE_BIG_V2            0xFBFB
+#define HCI_LE_CREATE_BIG_TEST_V2       0xFBFC
 struct hci_le_create_big {
     uint8_t big_handle; // 0x00 to 0xEF, used to identify the BIG
     uint8_t adv_handle; // 0x00 to 0xEF, used to identify the pa train
@@ -3625,6 +3757,22 @@ struct hci_le_create_big {
     uint8_t encryption; // 0x00 unencrypted, 0x01 encrypted
     uint8_t broadcast_code[16]; // used to derive the session key that is used to encrypt and decrpt BIS payloads
 } __attribute__ ((packed));
+struct hci_le_create_big_v2 {
+    uint8_t big_handle; // 0x00 to 0xEF, used to identify the BIG
+    uint8_t adv_handle; // 0x00 to 0xEF, used to identify the pa train
+    uint8_t num_bis; // 0x01 to 0x1F, total number of BISes in the BIG
+    uint8_t sdu_interval[3]; // 0xFF to 0x0F_FFFF, the interval in us of periodic SDUs
+    uint16_t max_sdu; // 0x01 to 0x0FFFF, max octets of an SDU
+    uint16_t max_transport_latency; // 0x05 to 0x0FA0, max transport latency in us, this includes pre-transmissions
+    uint8_t rtn; // 0x00 to 0x1E, retransmition number of every BIS data PDU, just recommendation Controller may ignore
+    uint8_t phy; // bit 0: transmitter phy is LE 1M, bit 1: LE 2M, bit 2: LE Coded, bit 4: LE HDT, Host shall set at least one bit
+    uint8_t packing; // 0x00 sequential, 0x01 interleaved, just recommendation
+    uint8_t framing; // 0x00 unframed, 0x01 framed
+    uint8_t encryption; // 0x00 unencrypted, 0x01 encrypted
+    uint8_t broadcast_code[16]; // used to derive the session key that is used to encrypt and decrpt BIS payloads
+    uint8_t rates_bf; // Multiple rates, specifies the set of contiguous rates, bit 0 - S=2/HDT2, 1 - S=8/HDT3, 2 - HDT4, 3 - HDT 6, 4 - HDT 7.5
+    uint8_t mic_length; // MIC length, 0x00 - 32bits, 0x01 - 64bits, 0x02 - 128bits
+} __attribute__ ((packed));
 struct hci_le_create_big_test {
     uint8_t big_handle; // 0x00 to 0xEF, used to identify the BIG
     uint8_t adv_handle; // 0x00 to 0xEF, used to identify the pa train
@@ -3634,7 +3782,7 @@ struct hci_le_create_big_test {
     uint8_t nse; // 0x01 to 0x1F, total number of subevents in each interval of each BIS in the BIG
     uint16_t max_sdu; // 0x01 to 0x0FFFF, max octets of an SDU
     uint16_t max_pdu; // 0x01 to 0xFB, max octets of PDU payload
-    uint8_t phy; // bit 0: transmitter phy is LE 1M, bit 1: LE 2M, bit 2: LE Coded
+    uint8_t phy; // bit 0: transmitter phy is LE 1M, bit 1: LE 2M, bit 2: LE Coded, bit 4: LE HDT
     uint8_t packing; // 0x00 sequential, 0x01 interleaved
     uint8_t framing; // 0x00 unframed, 0x01 framed
     uint8_t bn; // 0x01 to 0x07, number of new payloads in each interval for each BIS
@@ -3642,6 +3790,26 @@ struct hci_le_create_big_test {
     uint8_t pto; // 0x00 to 0x0F, offset used for pre-transmissions
     uint8_t encryption; // 0x00 unencrypted, 0x01 encrypted
     uint8_t broadcast_code[16]; // used to derive the session key that is used to encrypt and decrpt BIS payloads
+} __attribute__ ((packed));
+struct hci_le_create_big_test_v2 {
+    uint8_t big_handle; // 0x00 to 0xEF, used to identify the BIG
+    uint8_t adv_handle; // 0x00 to 0xEF, used to identify the pa train
+    uint8_t num_bis; // 0x01 to 0x1F, total number of BISes in the BIG
+    uint8_t sdu_interval[3]; // 0xFF to 0x0F_FFFF, the interval in us of periodic SDUs
+    uint16_t iso_interval; // 0x04 to 0x0C80, per 1.25ms, 5ms to 4s, interval between BIG anchor points
+    uint8_t nse; // 0x01 to 0x1F, total number of subevents in each interval of each BIS in the BIG
+    uint16_t max_sdu; // 0x01 to 0x0FFFF, max octets of an SDU
+    uint16_t max_pdu; // 0x01 to 0x1FEF, max octets of PDU payload
+    uint8_t phy; // bit 0: transmitter phy is LE 1M, bit 1: LE 2M, bit 2: LE Coded, bit 4: LE HDT
+    uint8_t packing; // 0x00 sequential, 0x01 interleaved
+    uint8_t framing; // 0x00 unframed, 0x01 framed
+    uint8_t bn; // 0x01 to 0x07, number of new payloads in each interval for each BIS
+    uint8_t irc; // 0x01 to 0x0F, number of times the scheduled payloads are transmitted in a given event
+    uint8_t pto; // 0x00 to 0x0F, offset used for pre-transmissions
+    uint8_t encryption; // 0x00 unencrypted, 0x01 encrypted
+    uint8_t broadcast_code[16]; // used to derive the session key that is used to encrypt and decrpt BIS payloads
+    uint8_t rates_bf; // Multiple rates, specifies the set of contiguous rates, bit 0 - S=2/HDT2, 1 - S=8/HDT3, 2 - HDT4, 3 - HDT 6, 4 - HDT 7.5
+    uint8_t mic_length; // MIC length, 0x00 - 32bits, 0x01 - 64bits, 0x02 - 128bits
 } __attribute__ ((packed));
 
 #define HCI_LE_EV_CREATE_BIG_COMPLETE 0x1B
@@ -3651,12 +3819,12 @@ struct hci_ev_le_create_big_complete {
     uint8_t big_handle; // 0x00 to 0xEF, the identifier of the BIG
     uint8_t big_sync_delay[3]; // 0xEA to 0x7F_FFFF, max time in us for transmission of PDUs of all BISes in a BIG event
     uint8_t transport_latency_big[3]; // 0xEA to 0x7F_FFFF, actual transport latency, in us
-    uint8_t phy; // 0x01 the phy used to create the BIG is LE 1M, 0x02 LE 2M, 0x03 LE Coded
+    uint8_t phy; // 0x01 the phy used to create the BIG is LE 1M, 0x02 LE 2M, 0x03 LE Coded, 0x05 LE HDT
     uint8_t nse; // 0x01 to 0x1F, num of subevents in each BIS event in the BIG
     uint8_t bn; // 0x01 to 0x07, the number of new payloads in each BIS event
     uint8_t pto; // 0x00 to 0x0F, offset used for pre-transmissions
     uint8_t irc; // 0x01 to 0x0F, num of times a payload is transmitted in a BIS event
-    uint16_t max_pdu; // 0x01 to 0xFB, max octets of the PDU payload
+    uint16_t max_pdu; // 0x01 to 0xFB, max octets of the PDU payload, HDT:0x0000 to 0x1FEF
     uint16_t iso_interval; // 0x04 to 0x0C80, per 1.25ms, 5ms to 4s, BIG anchor points interval
     uint8_t num_bis; // 0x01 to 0x1F, total number of BISes in the BIG
     uint16_t bis_handle[1];
@@ -3749,10 +3917,10 @@ struct hci_ev_le_big_info_adv_report { // shall be generated even if the Control
     uint8_t bn; // 0x01 to 0x07, BN subfield of the BIGInfo field
     uint8_t pto; // 0x00 to 0x0F, pre-transmission offset, PTO subfield of the BIGInfo field
     uint8_t irc; // 0x01 to 0x0F, IRC subfield of the BIGInfo field
-    uint16_t max_pdu; // 0x01 to 0xFB, max_pdu subfiled of the BIGInfo
+    uint16_t max_pdu; // 0x01 to 0xFB, max_pdu subfiled of the BIGInfo, HDT:0x0000 to 0x1FEF
     uint8_t sdu_interval[3]; // 0xFF to 0x0F_FFFF, sdu_interval subfield of the BIGInfo field
     uint16_t max_sdu; // 0x01 to 0x0FFF, max_sdu subfield of the BIGInfo
-    uint8_t phy; // 0x01 the BIG is transmitted on the LE 1M PHY, 0x02 LE 2M, 0x03 LE Coded
+    uint8_t phy; // 0x01 the BIG is transmitted on the LE 1M PHY, 0x02 LE 2M, 0x03 LE Coded, 0x05 LE HDT
     uint8_t framing; // 0x00 unframed 0x01 framed
     uint8_t encrypt; // 0x00 BIG carries unencrypted data, 0x01 BIG carries encrypted data
 } __attribute__ ((packed));
@@ -3779,7 +3947,7 @@ struct hci_ev_le_big_sync_established {
     uint8_t bn; // 0x01 to 0x07, the number of new payloads in each BIS event
     uint8_t pto; // 0x00 to 0x0F, offset used for pre-transmissions
     uint8_t irc; // 0x01 to 0x0F, num of times a payload is transmitted in a BIS event
-    uint16_t max_pdu; // 0x01 to 0xFB, max octets of the PDU payload
+    uint16_t max_pdu; // 0x01 to 0xFB, max octets of the PDU payload, HDT:0x0000 to 0x1FEF
     uint16_t iso_interval; // 0x0004 to 0x0C80, per 1.25ms, 5ms to 4s, time between two BIG anchor points
     uint8_t num_bis; // 0x01 to 0x1F, total number of established BISes, shall be same in LE_BIG_Create_Sync command
     uint16_t bis_handle[1];
@@ -4704,6 +4872,112 @@ struct hci_le_rd_remote_proprietary_feat_cmd
     uint8_t subcode;
 }__attribute__ ((packed));
 #endif
+
+/*
+ * Use this to enable/disable/setup the Advertising Packet Content Filter (APCF) in the controller. 
+ * APCF filters advertising reports in the controller but doesn't filter periodic advertising.
+ *
+*/
+
+#define HCI_LE_APCF_CMD 0xFD57
+
+/// Records the filtering parameters for the specified filter_index.
+/// The associated advertising filters are added to their respective tables.
+struct filter_parameters {
+    uint8_t filter_index;
+    /// Bit masks for the selected features:
+    /// Bit 0: Set to enable Broadcast Address filter
+    /// Bit 1: Set to enable Service Data Change filter
+    /// Bit 2: Set to enable Service UUID check
+    /// Bit 3: Set to enable Service Solicitation UUID check
+    /// Bit 4: Set to enable Local Name check
+    /// Bit 5: Set to enable Manufacturer Data Check
+    /// Bit 6: Set to enable Service Data Check
+    /// Bit 7: Set to enable Transport Discovery Service Check
+    /// Bit 8: Set to enable AD Type Check
+    uint16_t feature_selection;
+    /// Logic operation for each feature selection (per-bit position) specified in APCF_Feature_Selection.
+    /// Valid only when a feature is enabled.
+    /// Bit position value:
+    /// 0: OR 1: AND
+    /// If "AND" logic is selected, an ADV packet will pass the filter only if it contains ALL of the entries in the list.
+    /// If "OR" logic is selected, an ADV packet will pass the filter if it contains any of the entries in the list.
+    uint16_t list_logic_type;
+    /// 0x00: OR 0x01: AND
+    /// Note: The logic type is N/A for the first three fields of APCF_Feature_Selection,
+    /// which is always "AND" logic. They are only applicable for (Bit 3 - ­Bit 6) four fields of APCF_Feature_Selection.
+    uint8_t filter_logic_type;
+    /// [in dBm] The advertiser is considered seen only if the signal is higher than the RSSI high threshold.
+    /// Otherwise, the firmware must behave as if it never saw it.
+    uint8_t rssi_high_thresh;
+    /// 0x00 - immediate 0x01 - on_found 0x02 - batched
+    uint8_t delivery_mode;
+    /// Valid only if delivery_mode is on_found.
+    /// [in milliseconds] Time for firmware to linger and collect additional advertisements before reporting.
+    uint16_t onfound_timeout;
+    /// Valid only if delivery_mode is on_found.
+    /// [count] If an advertisement in onFound lingers in firmware for the onfound_timeout duration,
+    /// it will collect a few advertisements and the count is checked.
+    /// If the count exceeds onfound_timeout_cnt, it's reported OnFound immediately thereafter.
+    uint8_t onfound_timeout_cnt;
+    /// Valid only if delivery_mode is on_found.
+    /// [in dBm] The advertiser packet is considered as not seen if the RSSI of the received packet is not above the RSSI low threshold.
+    uint8_t rssi_low_thresh;
+    /// Valid only if delivery_mode is on_found.
+    /// [in milliseconds] If an advertisement, after being found, is not seen contiguously for the lost_timeout period,
+    /// it will immediately be reported lost.
+    uint16_t onlost_timeout;
+    /// Valid only if delivery_mode is on_found.
+    /// [count] Total number of advertisers to track per filter.
+    uint16_t num_of_tracking_entries;
+} __attribute__ ((packed));
+
+/// Filter for matching the advertiser address.
+struct broadcaster_address_filter {
+    uint8_t filter_index;
+    uint8_t broadcaster_address[6];
+    uint8_t broadcaster_address_type;
+} __attribute__ ((packed));
+
+/// Generic filter for GAP data information.
+/// Used for matching Service UUID, Service Solicitation UUID,
+/// Local Name, Manufacturer Data, Service Data.
+struct gap_data_filter {
+    uint8_t filter_index;
+    /// Data and Data mask, same length * 2, variable length
+    uint8_t data[0];
+} __attribute__ ((packed));
+
+/// Filter for matching the AD type.
+struct ad_type_filter {
+    uint8_t filter_index;
+    uint8_t ad_type;
+    uint8_t ad_data_len;
+    /// AD Data and AD Data mask, same length * 2, variable length
+    uint8_t ad_data[0];
+} __attribute__ ((packed));
+
+struct hci_le_apcf_cmd {
+    uint8_t apcf_opcode;
+    union {
+        uint8_t action;
+        uint8_t enable;
+    };
+    uint8_t params[0];
+} __attribute__ ((packed));
+
+struct hci_le_apcf_cmd_cmpl {
+    uint8_t status;
+    uint8_t apcf_opcode;
+    union {
+        uint8_t enable;
+        struct {
+            uint8_t action;
+            uint8_t ava_space;
+        };
+        uint16_t ext_features;
+    };
+} __attribute__ ((packed));
 
 #ifdef IBRT
 typedef void (*hci_tx_buf_tss_process_cb_type)(void);

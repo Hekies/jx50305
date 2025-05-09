@@ -22,6 +22,23 @@
 extern "C" {
 #endif
 
+
+/// SDU Buffer structure
+typedef struct
+{
+    /// Time_Stamp
+    uint32_t        time_stamp;
+    /// Packet Sequence Number
+    uint16_t        pkt_seq_nb;
+    /// length of the ISO SDU (in bytes)
+    uint16_t        sdu_length;
+    /// Reception status (@see enum hci_iso_pkt_stat_flag)
+    uint8_t         status;
+    /// SDU
+    uint8_t         *sdu;
+} bes_ble_dp_itf_iso_buffer_t;
+
+
 #if BLE_AUDIO_ENABLED
 
 typedef enum
@@ -231,21 +248,6 @@ typedef enum bes_ble_gaf_codec_type
     /// Vendor Specific Codec
     BES_BLE_GAF_CODEC_TYPE_VENDOR = 0xFF,
 } BES_BLE_GAF_CODEC_TYPE_T;
-
-/// SDU Buffer structure
-typedef struct
-{
-    /// Time_Stamp
-    uint32_t        time_stamp;
-    /// Packet Sequence Number
-    uint16_t        pkt_seq_nb;
-    /// length of the ISO SDU (in bytes)
-    uint16_t        sdu_length;
-    /// Reception status (@see enum hci_iso_pkt_stat_flag)
-    uint8_t         status;
-    /// SDU
-    uint8_t         *sdu;
-} bes_ble_dp_itf_iso_buffer_t;
 
 /// ASCS ASE Structure @ see bes_ble_bap_ascs_ase_t
 typedef struct bes_ble_bap_ascs_ase
@@ -1435,6 +1437,84 @@ void bes_ble_mcp_mcs_track_changed(uint8_t media_lid, uint32_t duration_10ms, ui
 #endif /// AOB_MOBILE_ENABLED
 
 #endif /* BLE_AUDIO_ENABLED */
+
+#ifdef BLE_ISO_ENABLED
+/**
+ * @brief malloc iso data
+ * 
+ * @param[in] size      size of iso data
+ */
+void *bes_ble_iso_malloc_buff(uint32_t size);
+/**
+ * @brief free iso data
+ * 
+ * @param[in] mem_ptr      address for iso data
+ */
+void bes_ble_iso_free_buff(void *mem_ptr);
+
+/**
+ * @brief free iso data rx datapath
+ * 
+ * @param[in] mem_ptr  address for iso data rx by molloc by stack
+ */
+void bes_ble_iso_rx_free_buff(void *mem_ptr);
+/**
+ * @brief Send iso data
+ * 
+ * @param[in] conhdl      Conn handle can be convert from conn lid
+ * @param[in] seq_num     Seq num when send data
+ * @param[in] payload     Send data payload
+ * @param[in] payload_len Payload len
+ * @param[in] ref_time    ISO data timestamp
+ */
+void bes_ble_iso_dp_send_data(uint16_t conhdl, uint16_t seq_num, uint8_t *payload, uint16_t payload_len, uint32_t ref_time);
+
+/**
+ * @brief Get rx data from iso datapath callback
+ * 
+ * @param[in] iso_hdl       ISO handle
+ * @param[out] p_iso_buffer ISO data buf
+ * @return void*  SDU buf @gaf_media_data_t
+ */
+void *bes_ble_iso_dp_itf_get_rx_data(uint16_t iso_hdl, bes_ble_dp_itf_iso_buffer_t *p_iso_buffer);
+
+/**
+ * @brief Get controller free iso tx num
+ * 
+ * @return int  free iso tx num
+ */
+int bes_ble_iso_get_free_iso_packet_num(void);
+
+/**
+ * @brief Stop tx iso datapath
+ * 
+ * @param[in] iso_hdl  ISO handle
+ */
+void bes_ble_iso_dp_tx_iso_stop(uint16_t iso_hdl);
+
+/**
+ * @brief Stop rx iso datapath
+ * 
+ * @param[in] iso_hdl  ISO handle
+ */
+void bes_ble_iso_dp_rx_iso_stop(uint16_t iso_hdl);
+
+void bes_ble_iso_dp_set_rx_dp_itf(void);
+
+/**
+ * @brief Register datapath callback
+ * 
+ * @param[in] callback 
+ */
+void bes_ble_iso_dp_itf_data_come_callback_register(void *callback);
+
+/**
+ * @brief Deregister datapath callbakc
+ * 
+ */
+void bes_ble_iso_dp_itf_data_come_callback_deregister(void);
+
+#endif
 
 #ifdef __cplusplus
 }

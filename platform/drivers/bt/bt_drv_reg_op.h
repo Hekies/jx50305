@@ -351,6 +351,7 @@ void bt_drv_reg_op_set_page_device_support_le_audio(bool support);
 void bt_drv_reg_op_sec_con_base_on_le_aud(bool en);
 int8_t btdrv_ultra_lowpwr_rssidbm(int8_t adv_tx_pwr, uint8_t den_step);
 void bt_drv_reg_op_set_sleep_duration(uint32_t tws_slp_dura_dec, uint32_t normal_slp_dura_inc);
+void btdrv_regop_set_btc_srand_seed_initial(void);
 #ifdef __cplusplus
 }
 #endif

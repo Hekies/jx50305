@@ -67,7 +67,7 @@ static const char* usb_stream_sm_event_to_string(int event)
 
 POSSIBLY_UNUSED static void ble_audio_capture_start_handler(uint8_t con_lid)
 {
-    LOG_I("%s", __func__);
+    BTAPP_TRACE(0,"%s", __func__);
 
     // Default cis count in cig
     bes_ble_bap_ascc_set_cis_count_in_cig(bes_ble_gap_connection_count());
@@ -89,7 +89,7 @@ POSSIBLY_UNUSED static void ble_audio_capture_start_handler(uint8_t con_lid)
 
 static void ble_audio_playback_start_handler(uint8_t con_lid)
 {
-    LOG_I("%s", __func__);
+    BTAPP_TRACE(0,"%s", __func__);
 
     // Default cis count in cig
     bes_ble_bap_ascc_set_cis_count_in_cig(bes_ble_gap_connection_count());
@@ -112,14 +112,14 @@ static void ble_audio_playback_start_handler(uint8_t con_lid)
 void ble_usb_stream_resume_ble_audio(uint8_t con_lid)
 {
     BLE_USB_STREAM_STATE_E stream_state = ble_usb_stream_stm_get_cur_state();
-    LOG_I("%s stream_state=%d", __func__,stream_state);
+    BTAPP_TRACE(0,"%s stream_state=%d", __func__,stream_state);
     ble_audio_capture_start_handler(con_lid);
     ble_audio_playback_start_handler(con_lid);
 }
 
 Msg const* ble_usb_stream_sm_super_state(usb_stream_stm_t *me, Msg *msg)
 {
-    LOG_I("USB-STREAM: SUPER state on event: %s", usb_stream_sm_event_to_string(msg->evt));
+    BTAPP_TRACE(0,"USB-STREAM: SUPER state on event: %s", usb_stream_sm_event_to_string(msg->evt));
     switch (msg->evt)
     {
         case START_EVT:
@@ -136,7 +136,7 @@ Msg const* ble_usb_stream_sm_super_state(usb_stream_stm_t *me, Msg *msg)
 
 Msg const* ble_usb_stream_sm_idle_state(usb_stream_stm_t *me, Msg *msg)
 {
-    LOG_I("USB-STREAM: IDLE State on event: %s", usb_stream_sm_event_to_string(msg->evt));
+    BTAPP_TRACE(0,"USB-STREAM: IDLE State on event: %s", usb_stream_sm_event_to_string(msg->evt));
     uint32_t i = 0;
     uint8_t ase_lid = INVALID_LID;
 
@@ -160,7 +160,7 @@ Msg const* ble_usb_stream_sm_idle_state(usb_stream_stm_t *me, Msg *msg)
                 }
                 else
                 {
-                    LOG_I("USB-STREAM link(%d) ase is not ready", i);
+                    BTAPP_TRACE(0,"USB-STREAM link(%d) ase is not ready", i);
                 }
             }
             STATE_TRAN(me, &me->playback_start);
@@ -189,7 +189,7 @@ Msg const* ble_usb_stream_sm_idle_state(usb_stream_stm_t *me, Msg *msg)
 
 Msg const* ble_usb_stream_sm_playback_start_state(usb_stream_stm_t *me, Msg *msg)
 {
-    LOG_I("USB-STREAM: playback state on event: %s", usb_stream_sm_event_to_string(msg->evt));
+    BTAPP_TRACE(0,"USB-STREAM: playback state on event: %s", usb_stream_sm_event_to_string(msg->evt));
     uint8_t ase_lid = INVALID_LID;
 
     switch (msg->evt)
@@ -235,7 +235,7 @@ Msg const* ble_usb_stream_sm_playback_start_state(usb_stream_stm_t *me, Msg *msg
 
 Msg const* ble_usb_stream_sm_capture_start_state(usb_stream_stm_t *me, Msg *msg)
 {
-    LOG_I("USB-STREAM: CAPTURE state on event: %s", usb_stream_sm_event_to_string(msg->evt));
+    BTAPP_TRACE(0,"USB-STREAM: CAPTURE state on event: %s", usb_stream_sm_event_to_string(msg->evt));
     uint8_t ase_lid = INVALID_LID;
 
     switch (msg->evt)
@@ -285,7 +285,7 @@ Msg const* ble_usb_stream_sm_capture_start_state(usb_stream_stm_t *me, Msg *msg)
 
 Msg const* ble_usb_stream_sm_both_start_state(usb_stream_stm_t *me, Msg *msg)
 {
-    LOG_I("USB-STREAM: BOTH stream state on event: %s", usb_stream_sm_event_to_string(msg->evt));
+    BTAPP_TRACE(0,"USB-STREAM: BOTH stream state on event: %s", usb_stream_sm_event_to_string(msg->evt));
     uint8_t ase_lid = INVALID_LID;
 
     switch (msg->evt)
@@ -389,7 +389,7 @@ BLE_USB_STREAM_STATE_E ble_usb_stream_stm_get_cur_state(void)
 
 void ble_usb_stream_stm_startup(usb_stream_stm_t *ble_usb_stream_sm)
 {
-    LOG_I("LE-USB-STREAM: %s", __func__);
+    BTAPP_TRACE(0,"LE-USB-STREAM: %s", __func__);
     ble_usb_stream_stm.used = true;
 
     HsmCtor((Hsm *)ble_usb_stream_sm, "stream_super", (EvtHndlr)ble_usb_stream_sm_super_state);

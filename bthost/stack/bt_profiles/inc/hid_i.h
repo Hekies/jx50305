@@ -15,10 +15,13 @@
  ****************************************************************************/
 #ifndef __HID_I_H__
 #define __HID_I_H__
+
 #include "hid_service.h"
 #include "btm_i.h"
 #include "sdp_i.h"
-#ifdef BT_HID_DEVICE
+
+#if defined(BT_HID_HOST) || defined(BT_HID_DEVICE)
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -124,7 +127,6 @@ struct hid_stack_interface_t {
     struct hid_control_t *(*hid_search_from_control_handle)(uint32_t l2cap_handle);
     struct hid_control_t *(*hid_search_from_interrupt_handle)(uint32_t l2cap_handle);
     struct hid_control_t *(*hid_search_from_remote_bdaddr)(void *remote);
-    const bt_hid_custom_descriptor_t *(*hid_get_custom_descriptor)(void);
 };
 
 struct hid_ctx_input {
@@ -136,6 +138,8 @@ struct hid_ctx_input {
 };
 
 void hid_stack_if_init(struct hid_stack_interface_t *stack_if);
+
+void hid_stack_init_device_get_custom_descriptor_cb(bt_hid_custom_descriptor_t *(*cb)(void));
 
 int hid_stack_init_port(void);
 
@@ -170,8 +174,11 @@ int hid_send_control(struct hid_control_t *hid_ctl, uint8_t ctrl_op);
 void hid_sensor_send_input_report(struct hid_control_t *hid_ctl, const struct bt_hid_sensor_report_t *data);
 
 void hid_consumer_send_ctrl_key(struct hid_control_t *hid_ctl, uint8_t ctrl_key);
+
 #ifdef __cplusplus
 }
 #endif
-#endif /* BT_HID_DEVICE */
+
+#endif /* BT_HID_HOST BT_HID_DEVICE */
+
 #endif /* __HID_I_H__ */

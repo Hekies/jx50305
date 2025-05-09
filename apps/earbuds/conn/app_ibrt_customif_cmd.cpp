@@ -15,9 +15,9 @@
  ****************************************************************************/
 /*****************************header include********************************/
 #include "string.h"
-#include "app_tws_ctrl_thread.h"
 #include "app_tws_ibrt_cmd_handler.h"
 #include "app_ibrt_customif_cmd.h"
+#include "bts_core_if.h"
 
 #ifdef SDK_WITH_USER_PROGRAM
 #include "bt.h"
@@ -103,39 +103,39 @@ void app_ibrt_customif_cmd_test(ibrt_custom_cmd_test_t *cmd_test)
 static void app_ibrt_customif_test1_cmd_send(uint8_t *p_buff, uint16_t length)
 {
     app_ibrt_send_cmd_without_rsp(APP_IBRT_CUSTOM_CMD_TEST1, p_buff, length);
-    TRACE(1, "%s", __func__);
+    EARBUDS_TRACE(1, "%s", __func__);
 }
 
 static void app_ibrt_customif_test1_cmd_send_handler(uint16_t rsp_seq, uint8_t *p_buff, uint16_t length)
 {
-    TRACE(1, "%s", __func__);
+    EARBUDS_TRACE(1, "%s", __func__);
 }
 
 static void app_ibrt_customif_test2_cmd_send(uint8_t *p_buff, uint16_t length)
 {
-    TRACE(1, "%s", __func__);
+    EARBUDS_TRACE(1, "%s", __func__);
     app_ibrt_send_cmd_with_rsp(APP_IBRT_CUSTOM_CMD_TEST2, p_buff, length);
 }
 
 static void app_ibrt_customif_test2_cmd_send_handler(uint16_t rsp_seq, uint8_t *p_buff, uint16_t length)
 {
-    TRACE(1, "%s", __func__);
+    EARBUDS_TRACE(1, "%s", __func__);
     tws_ctrl_send_rsp(APP_IBRT_CUSTOM_CMD_TEST2, rsp_seq, p_buff, length);
 }
 
 static void app_ibrt_customif_test2_cmd_send_rsp_timeout_handler(uint16_t rsp_seq, uint8_t *p_buff, uint16_t length)
 {
-    TRACE(1, "%s", __func__);
+    EARBUDS_TRACE(1, "%s", __func__);
 }
 
 static void app_ibrt_customif_test2_cmd_send_rsp_handler(uint16_t rsp_seq, uint8_t *p_buff, uint16_t length)
 {
-    TRACE(1, "%s", __func__);
+    EARBUDS_TRACE(1, "%s", __func__);
 }
 
 static void app_ibrt_customif_test2_cmd_send_tx_done_handler(uint16_t cmdcode, uint16_t rsp_seq, uint8_t *ptrParam, uint16_t paramLen)
 {
-    TRACE(1, "%s", __func__);
+    EARBUDS_TRACE(1, "%s", __func__);
 }
 
 void app_ibrt_ota_data_send(uint8_t *ptrData, uint16_t length)

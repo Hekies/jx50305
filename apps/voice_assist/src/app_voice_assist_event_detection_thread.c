@@ -47,7 +47,7 @@ extern void voice_assist_mc_event_detection_close(void);
 
 //fifo cache data
 static fir_lms_fifo_t event_detection_fifo;
-static float event_detection_mic_cache_buf[MIC_INDEX_QTY][FIR_LMS_QUEUE_BUF_LEN];
+static SENSOR_HUB_BUFFER_LOCATION float event_detection_mic_cache_buf[MIC_INDEX_QTY][FIR_LMS_QUEUE_BUF_LEN];
 static uint8_t event_detection_evc_cache_buf[FIR_LMS_EVC_QUEUE_BUF_LEN];
 
 //algo process data
@@ -59,7 +59,7 @@ static int event_detection_mailbox_init(void)
 {
     event_detection_mailbox = osMailCreate(osMailQ(event_detection_mailbox), NULL);
     if (event_detection_mailbox == NULL)  {
-        TRACE(0,"Failed to Create event_detection_mailbox\n");
+        VOICE_ASSIST_TRACE(0,"Failed to Create event_detection_mailbox\n");
         return -1;
     }
     return 0;
@@ -75,20 +75,20 @@ int event_detection_mailbox_put(EVENT_DETECTION_MESSAGE_T* msg_src)
 
     if (!msg_p){
         osEvent evt;
-        TRACE_IMM(1,"%s osMailAlloc error dump", __func__);
+        VOICE_ASSIST_TRACE_IMM(1,"%s osMailAlloc error dump", __func__);
         for (uint8_t i=0; i<EVENT_DETECTION_MAILBOX_MAX; i++){
             evt = osMailGet(event_detection_mailbox, 0);
             if (evt.status == osEventMail) {
-                TRACE_IMM(4, "cnt:%d param:%d/%p",
+                VOICE_ASSIST_TRACE_IMM(4, "cnt:%d param:%d/%p",
                       i,
                       ((EVENT_DETECTION_MESSAGE_T *)(evt.value.p))->cmd,
                       ((EVENT_DETECTION_MESSAGE_T *)(evt.value.p))->ctrl_buf);
             }else{
-                TRACE_IMM(2,"cnt:%d %d", i, evt.status);
+                VOICE_ASSIST_TRACE_IMM(2,"cnt:%d %d", i, evt.status);
                 break;
             }
         }
-        TRACE_IMM(1,"%s osMailAlloc error dump end", __func__);
+        VOICE_ASSIST_TRACE_IMM(1,"%s osMailAlloc error dump end", __func__);
     }
 
     ASSERT(msg_p, "osMailAlloc error");
@@ -107,7 +107,7 @@ int event_detection_mailbox_free(EVENT_DETECTION_MESSAGE_T* msg_p)
 
     status = osMailFree(event_detection_mailbox, msg_p);
     if (osOK != status) {
-        TRACE(2, "[%s] WARNING: failed: %d", __func__, status);
+        VOICE_ASSIST_TRACE(2, "[%s] WARNING: failed: %d", __func__, status);
     }
 
     return (int)status;
@@ -134,7 +134,7 @@ void event_detection_mailbox_clear(void)
     uint32_t count = event_detection_mailbox_cnt();
     EVENT_DETECTION_MESSAGE_T *msg_p = NULL;
 
-    TRACE(0,"[%s]mailbox_cnt = %d",__func__, count);
+    VOICE_ASSIST_TRACE(0,"[%s]mailbox_cnt = %d",__func__, count);
 
     for(uint32_t i = 0; i < count; i++){
         if (!event_detection_mailbox_get(&msg_p)) {
@@ -169,19 +169,19 @@ int event_detection_thread_init(void)
 {
 
     if(event_detection_thread_tid != NULL){
-        TRACE(0,"[%s] is inited",__func__);
+        VOICE_ASSIST_TRACE(0,"[%s] is inited",__func__);
         return 0;
     }//only init once
 
     if (event_detection_mailbox_init()){
-        TRACE(0,"[%s] mailbox init failed",__func__);
+        VOICE_ASSIST_TRACE(0,"[%s] mailbox init failed",__func__);
         return -1;
     }
 
     event_detection_thread_tid = osThreadCreate(osThread(event_detection_thread), NULL);
     // osThreadSetPriority(event_detection_thread_tid, osPriorityLow);
     if (event_detection_thread_tid == NULL)  {
-        TRACE(0,"Failed to Create event_detection_thread\n");
+        VOICE_ASSIST_TRACE(0,"Failed to Create event_detection_thread\n");
         return 0;
     }
 
@@ -191,7 +191,7 @@ int event_detection_thread_init(void)
         mic_buf[i] = event_detection_mic_cache_buf[i];
     }
     fir_lms_fifo_init(&event_detection_fifo, mic_buf, event_detection_evc_cache_buf);
-    TRACE(0,"[%s] event_detection_fifo %p",__func__, &event_detection_fifo);
+    VOICE_ASSIST_TRACE(0,"[%s] event_detection_fifo %p",__func__, &event_detection_fifo);
 
     // process_data init
     static float *ff_mic_buf[MAX_FF_CHANNEL_NUM] = {NULL,};
@@ -237,7 +237,7 @@ void app_voice_assist_event_detection_thread_process(process_frame_data_t *data_
     }
     fifo_total_cnt++;
     if(fifo_total_cnt % 1000 == 0){
-        TRACE(0,"[event detection fifo] total_cnt = %d, overflow_cnt = %d", fifo_total_cnt, fifo_overflow_cnt);
+        VOICE_ASSIST_TRACE(0,"[event detection fifo] total_cnt = %d, overflow_cnt = %d", fifo_total_cnt, fifo_overflow_cnt);
     }
 
     if (fifo_res == 0){

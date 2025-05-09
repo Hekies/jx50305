@@ -48,7 +48,7 @@ int spa_sens_create(data_info_t * info, ext_alloc_func_t  alloc, const spa_algo_
         g_spa_sens_st_ptr->inited = true;
     }
 
-    SPA_LOG_I("%s end",__func__);
+    USERAPI_TRACE(0,"%s end",__func__);
     return 0;
 }
 
@@ -73,7 +73,7 @@ int spa_sens_proc(void)
     /* trace for case of normal processing*/
     if((_debug_info->call_cnt_proc % SPA_LOG_STATISTIC_TRACE_CNT_INTERVAL_) == 0){
         _debug_info->call_tm_proc = hal_fast_sys_timer_get();
-        SPA_LOG_I("[Update:] %s cnt %d tm %d",__func__,_debug_info->call_cnt_proc,_debug_info->call_tm_proc);
+        USERAPI_TRACE(0,"[Update:] %s cnt %d tm %d",__func__,_debug_info->call_cnt_proc,_debug_info->call_tm_proc);
     }
 
     if(_op_handler->func_algo_run != NULL){
@@ -90,7 +90,7 @@ int spa_sens_proc(void)
 
         if((_debug_info->call_cnt_snd_sens % SPA_LOG_STATISTIC_TRACE_CNT_INTERVAL_) == 0){
             _debug_info->call_tm_snd_sens = hal_fast_sys_timer_get();
-            SPA_LOG_I("[Update:] %s cnt %d tm %d",__func__,_debug_info->call_cnt_snd_sens,_debug_info->call_tm_snd_sens);
+            USERAPI_TRACE(0,"[Update:] %s cnt %d tm %d",__func__,_debug_info->call_cnt_snd_sens,_debug_info->call_tm_snd_sens);
         }
 
         _data_sens->payload.data_opt = _debug_info->call_cnt_snd_sens;

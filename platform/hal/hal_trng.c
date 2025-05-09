@@ -188,7 +188,7 @@ int hal_get_trngdata(uint8_t *buf, uint32_t buf_len)
         }
 #ifdef TRNG_STATS
         fast_time = hal_fast_sys_timer_get() - fast_time;
-        TRACE(0, "TRNG fast_time consumed: %u ticks / %u us", fast_time, FAST_TICKS_TO_US(fast_time));
+        HAL_TRACE(0, "TRNG fast_time consumed: %u ticks / %u us", fast_time, FAST_TICKS_TO_US(fast_time));
         total_err += err_cnt;
 #endif
         err_cnt = 0;
@@ -225,7 +225,7 @@ _exit:
     ehr_data = trng->EHR_DATA[5];
     hal_trng_unlock();
 #ifdef TRNG_STATS
-    TRACE(0, "TRNG total_err=%u", total_err);
+    HAL_TRACE(0, "TRNG total_err=%u", total_err);
 #endif
     return ret;
 }

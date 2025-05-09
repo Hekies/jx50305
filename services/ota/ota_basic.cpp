@@ -17,8 +17,8 @@
 #ifdef IBRT
 #include "app_ibrt_internal.h"
 #include "earbud_ux_api.h"
-#include "app_tws_ibrt_conn_api.h"
-#include "app_tws_ctrl_thread.h"
+#include "app_tws_ibrt_cmd_handler.h"
+#include "bts_core_if.h"
 #endif
 
 #define APP_OTA_MAX_PACKET_SIZE     (RFCOMM_DEFAULT_MTU)
@@ -69,7 +69,7 @@ static int32_t app_ota_event_mailbox_init(void)
 {
     app_ota_event_mailbox_id = osMailCreate(osMailQ(app_ota_event_mailbox), NULL);
     if (app_ota_event_mailbox_id == NULL) {
-        TRACE(0, "Failed to Create app_ota_event_mailbox");
+        OTA_TRACE(0, "Failed to Create app_ota_event_mailbox");
         return -1;
     }
     return 0;
@@ -89,7 +89,7 @@ static int32_t app_ota_event_mailbox_get(APP_OTA_EVENT_T** rx_event)
     evt = osMailGet(app_ota_event_mailbox_id, osWaitForever);
     if (evt.status == osEventMail) {
         *rx_event = (APP_OTA_EVENT_T *)evt.value.p;
-        // TRACE(0, "flag %d len %d", (*rx_event)->flag,(*rx_event)->len);
+        // OTA_TRACE(0, "flag %d len %d", (*rx_event)->flag,(*rx_event)->len);
         return 0;
     }
     return -1;
@@ -104,7 +104,7 @@ static void app_ota_event_handler_thread(void const *argument)
             return;
 
         bes_ota_event_param_t otaParam;
-        TRACE(2, "%s ", __func__);
+        OTA_TRACE(2, "%s ", __func__);
         osMutexWait(app_ota_buf_lock, osWaitForever);
 
         memcpy(&otaParam, &rx_event->param, sizeof(bes_ota_event_param_t));
@@ -113,8 +113,8 @@ static void app_ota_event_handler_thread(void const *argument)
             otaParam.param.receive_data.data = dataBuf;
             memset(otaParam.param.receive_data.data, 0, otaParam.param.receive_data.dataLen);
             DeCQueue(&ota_rx_cqueue, otaParam.param.receive_data.data, (int)otaParam.param.receive_data.dataLen);
-            // TRACE(0, "[%s]datalen = %d data:", __func__, otaParam.param.receive_data.dataLen);
-            // DUMP8("%x ",otaParam.param.receive_data.data, otaParam.param.receive_data.dataLen);
+            // OTA_TRACE(0, "[%s]datalen = %d data:", __func__, otaParam.param.receive_data.dataLen);
+            // OTA_DUMP8("%x ",otaParam.param.receive_data.data, otaParam.param.receive_data.dataLen);
         }
 
         app_ota_data_handle(&otaParam, rx_event->flag);
@@ -148,7 +148,7 @@ static OTA_BASIC_TWS_ROLE_E ota_basic_convert_uirole_to_ota_twsrole(uint8_t ui_r
 
 OTA_BASIC_TWS_ROLE_E ota_basic_get_tws_role(void)
 {
-    TWS_UI_ROLE_E uiRole = app_ibrt_if_get_ui_role();
+    TWS_UI_ROLE_E uiRole = bts_core_get_ui_role();
     return ota_basic_convert_uirole_to_ota_twsrole(uiRole);
 }
 #endif
@@ -185,7 +185,7 @@ void app_ota_push_rx_data(BES_OTA_RX_FLAG_E flag, bes_ota_event_param_t* ptr)
 
     APP_OTA_EVENT_T* event = (APP_OTA_EVENT_T*)osMailAlloc(app_ota_event_mailbox_id, 0);
     if(!event){
-        TRACE(0,"[%s] event is null!", __func__);
+        OTA_TRACE(0,"[%s] event is null!", __func__);
         return;
     }
 
@@ -200,7 +200,7 @@ void app_ota_push_rx_data(BES_OTA_RX_FLAG_E flag, bes_ota_event_param_t* ptr)
         osMutexRelease(app_ota_buf_lock);
 
         if(CQ_OK != ret){
-            TRACE(0,"[%s] rx buffer overflow! %d,%d", __func__,
+            OTA_TRACE(0,"[%s] rx buffer overflow! %d,%d", __func__,
                 AvailableOfCQueue(&ota_rx_cqueue), event->len);
             event->len = 0;
         }
@@ -212,7 +212,7 @@ void app_ota_push_rx_data(BES_OTA_RX_FLAG_E flag, bes_ota_event_param_t* ptr)
 
 void app_ota_connected(BES_OTA_PATH_TYPE_E connType, uint8_t conidx)
 {
-    TRACE(0,"ota is connected.");
+    OTA_TRACE(0,"ota is connected.");
     app_ota_env.connectedType = connType;
     app_ota_env.conidx = conidx;
     app_ota_env.otaFinished = false;
@@ -220,7 +220,7 @@ void app_ota_connected(BES_OTA_PATH_TYPE_E connType, uint8_t conidx)
 
 void app_ota_disconnected(BES_OTA_PATH_TYPE_E connType)
 {
-    TRACE(0,"Ota is disconnected connType %d", connType);
+    OTA_TRACE(0,"Ota is disconnected connType %d", connType);
     app_ota_env_init();
 
     Bes_exit_ota_state();
@@ -238,7 +238,7 @@ BES_OTA_PATH_TYPE_E app_ota_get_connected_type(void)
 
 uint8_t app_ota_get_conidx(void)
 {
-    TRACE(2, "%s %d", __func__, app_ota_env.conidx);
+    OTA_TRACE(2, "%s %d", __func__, app_ota_env.conidx);
     return app_ota_env.conidx;
 }
 
@@ -282,7 +282,7 @@ void app_ota_data_handle(bes_ota_event_param_t *param, BES_OTA_RX_FLAG_E flag)
     switch(param->event)
     {
     case BES_OTA_CONN:{
-        TRACE(0,"[%s] event BES_OTA_CONN path type:%d",__func__, param->pathType);
+        OTA_TRACE(0,"[%s] event BES_OTA_CONN path type:%d",__func__, param->pathType);
         if (NO_OTA_CONNECTION != app_ota_get_connected_type()) {
             break;
         }
@@ -315,7 +315,7 @@ void app_ota_data_handle(bes_ota_event_param_t *param, BES_OTA_RX_FLAG_E flag)
         break;
     }
     case BES_OTA_DISCONN:{
-        TRACE(0,"[%s] event BES_OTA_CONN path type:%d",__func__, param->pathType);
+        OTA_TRACE(0,"[%s] event BES_OTA_CONN path type:%d",__func__, param->pathType);
         app_ota_disconnected(param->pathType);
         break;        
     }
@@ -333,14 +333,14 @@ void app_ota_data_handle(bes_ota_event_param_t *param, BES_OTA_RX_FLAG_E flag)
     case BES_OTA_SEND_DONE:
         break;
     default:
-        TRACE(0,"[%s]unknown event %02x", __func__, param->event);
+        OTA_TRACE(0,"[%s]unknown event %02x", __func__, param->event);
         break;
     }
 }
 
 void app_ota_rx_thread_init(void)
 {
-    TRACE(0,"[%s]",__func__);
+    OTA_TRACE(0,"[%s]",__func__);
 
     InitCQueue(&ota_rx_cqueue, APP_OTA_EVENT_BUF_SIZE, ( CQItemType * )app_ota_event_buf);
     app_ota_event_mailbox_init();
@@ -349,7 +349,7 @@ void app_ota_rx_thread_init(void)
 
     app_ota_buf_lock = osMutexCreate(osMutex(app_ota_buf_lock));
     if (app_ota_buf_lock == NULL) {
-        TRACE(1, "Failed to Create ota buf lock\n");
+        OTA_TRACE(1, "Failed to Create ota buf lock\n");
         return;
     }
 

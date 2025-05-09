@@ -141,7 +141,7 @@ static int ble_anc_server_callback(gatt_svc_t *svc, gatt_server_event_t event, g
             if (p->character == g_ble_anc_ready_character)
             {
                 uint8_t ready_value[2] = {CO_SPLIT_UINT16_LE(anc->ready)};
-                gatts_write_read_rsp_data(p->ctx, ready_value, sizeof(ready_value));
+                gatts_send_read_rsp(p->conn->connhdl, p->token, ready_value, sizeof(ready_value));
                 return true;
             }
             break;
@@ -203,7 +203,7 @@ static int ble_anc_server_callback(gatt_svc_t *svc, gatt_server_event_t event, g
             }
 
             cccd_config = co_host_to_uint16_le(cccd_config);
-            gatts_write_read_rsp_data(p->ctx, (uint8_t *)&cccd_config, sizeof(uint16_t));
+            gatts_send_read_rsp(p->conn->connhdl, p->token, 0, (uint8_t *)&cccd_config, sizeof(uint16_t));
             return true;
         }
         default:
@@ -225,12 +225,23 @@ void ble_ancs_init(void)
     gatts_register_service(g_ble_anc_attr_list, ARRAY_SIZE(g_ble_anc_attr_list), ble_anc_server_callback, &cfg);
 }
 
+static void ancs_send_char_notify(uint8_t conidx, const uint8_t *character, uint8_t *val, uint16_t len)
+{
+    gatt_char_notify_t val_ntf =
+    {
+        .character = character,
+        .service = g_ble_anc_service,
+    };
+
+    gatts_send_value_indication(gap_conn_bf(conidx), &val_ntf, val, len);
+}
+
 static void ancs_send_ready_notification(ble_anc_t *svc)
 {
     if (svc->ready_notify_enabled)
     {
         uint8_t ready_value[2] = {CO_SPLIT_UINT16_LE(svc->ready)};
-        gatts_send_notification(gap_conn_bf(svc->head.con_idx), g_ble_anc_ready_character, ready_value, sizeof(ready_value));
+        ancs_send_char_notify(svc->head.con_idx, g_ble_anc_ready_character, ready_value, sizeof(ready_value));
     }
 }
 
@@ -260,11 +271,11 @@ void ancs_proxy_send_notification(uint16_t connhdl, anc_char_enum_t char_enum, c
 
     if (char_enum == ANC_CHAR_DATA_SOURCE)
     {
-        gatts_send_notification(gap_conn_bf(anc->head.con_idx), g_ble_anc_data_source_character, value, len);
+        ancs_send_char_notify(anc->head.con_idx, g_ble_anc_data_source_character, value, len);
     }
     else if (char_enum == ANC_CHAR_NTFY_SOURCE)
     {
-        gatts_send_notification(gap_conn_bf(anc->head.con_idx), g_ble_anc_notify_source_character, value, len);
+        ancs_send_char_notify(anc->head.con_idx, g_ble_anc_notify_source_character, value, len);
     }
 }
 

@@ -114,7 +114,7 @@ static void aob_ase_ntf_value_cb(uint8_t opcode, uint8_t nb_ases, uint8_t ase_li
 
 static void aob_cis_disconnected_cb(app_gaf_uc_srv_cis_state_ind_t *ascs_cis_disconnected)
 {
-    if (ascs_cis_disconnected->con_lid == GAP_INVALID_CONIDX)
+    if (ascs_cis_disconnected->con_lid == APP_GAF_INVALID_CON_LID)
     {
         LOG_W("%s ASE [QOS -> CODEC/IDLE] cause CIS state change will not report", __func__);
         return;
@@ -136,8 +136,9 @@ static void aob_cis_disconnected_cb(app_gaf_uc_srv_cis_state_ind_t *ascs_cis_dis
     {
         if (p_cis_cb && NULL != p_cis_cb->ble_cis_disconnected)
         {
-            p_cis_cb->ble_cis_disconnected(ascs_cis_disconnected->cig_id, ascs_cis_disconnected->cis_id,
-                                           ascs_cis_disconnected->status, ascs_cis_disconnected->reason);
+            p_cis_cb->ble_cis_disconnected(ascs_cis_disconnected->con_lid,
+                                           ascs_cis_disconnected->cig_id, ascs_cis_disconnected->cis_id,
+                                           ascs_cis_disconnected->reason);
         }
     }
 }

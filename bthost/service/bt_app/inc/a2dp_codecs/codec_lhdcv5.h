@@ -58,11 +58,14 @@
 
 #define A2DP_LHDCV5_FRAME_5MS                        0x10
 
+#define A2DP_LHDCV5_LOSSLESS_24BIT                   0x10
+#define A2DP_LHDCV5_LOSSLESS_96K                     0x20
 #define A2DP_LHDCV5_LL_MODE                          0x40
-
 #define A2DP_LHDCV5_LOSSLESS_MODE                    0x80
 
 #define A2DP_LHDCV5_AR_ON                            0x01
+
+#define A2DP_LHDCV5_LOSSLESS_RAW                     0x80
 
 typedef struct {
     uint32_t vendor_id;

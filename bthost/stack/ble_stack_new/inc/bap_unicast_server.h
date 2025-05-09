@@ -60,6 +60,14 @@ typedef struct
 
 typedef struct
 {
+    /// ASE ID
+    uint8_t  ase_id;
+    /// Metadata pointer
+    gen_aud_metadata_ptr_t metadata;
+} bap_uc_srv_metadata_req_t;
+
+typedef struct
+{
     /// Framing Type
     uint8_t  framing_type;
     /// PHY
@@ -109,7 +117,7 @@ typedef struct
     /// CIS handle
     uint16_t cis_hdl;
     /// CIS timing
-    const void *cis_timing;
+    const bap_cis_timing_t *cis_timing;
 } bap_uc_srv_cis_info_t;
 
 /// Callback for ascs bond data
@@ -117,9 +125,9 @@ typedef void (*bap_uc_srv_cb_bond_data)(uint8_t con_lid, uint8_t char_type, uint
 
 typedef void (*bap_uc_srv_cb_ase_codec_cfg_req)(uint8_t con_lid, uint8_t ase_num, const bap_uc_srv_codec_cfg_req_t *p_codec_cfg_req);
 
-typedef void (*bap_uc_srv_cb_ase_enable_req)(uint8_t con_lid, uint8_t ase_num, const ascs_metadata_p_t *param);
+typedef void (*bap_uc_srv_cb_ase_enable_req)(uint8_t con_lid, uint8_t ase_num, const bap_uc_srv_metadata_req_t *param);
 
-typedef void (*bap_uc_srv_cb_ase_update_metadata_req)(uint8_t con_lid, uint8_t ase_num, const ascs_metadata_p_t *param);
+typedef void (*bap_uc_srv_cb_ase_update_metadata_req)(uint8_t con_lid, uint8_t ase_num, const bap_uc_srv_metadata_req_t *param);
 
 typedef void (*bap_uc_srv_cb_ase_state_ind)(uint8_t con_lid, uint8_t ase_id, uint8_t ase_state, const bap_uc_srv_qos_cfg_ind_t *p_qos_cfg_ind);
 

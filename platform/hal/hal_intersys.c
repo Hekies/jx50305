@@ -422,7 +422,7 @@ static int hal_intersys_local_irq_mask_set(enum HAL_INTERSYS_ID_T id, enum HAL_I
     }
     else
     {
-       TRACE(1,"INTERSY OPEN1 value=%x",value);
+       HAL_TRACE(1,"INTERSY OPEN1 value=%x",value);
 
         cmu->ISIRQ_SET1 = value;
     }
@@ -637,8 +637,8 @@ static void hal_intersys_rx_irq_handler(void)
                     }
                 } else {
                     // Error
-                    TRACE(1,"INTERSYS-RX current id=%x",id);
-                    TRACE(1,"INTERSYS-RX current type=%x",type);
+                    HAL_TRACE(1,"INTERSYS-RX current id=%x",id);
+                    HAL_TRACE(1,"INTERSYS-RX current type=%x",type);
                     ASSERT(false, "INTERSYS-RX: Handler missing");
                     break;
                 }
@@ -972,7 +972,7 @@ void hal_intersys_mic_rx_irq()
     if(NVIC_GetActive(rx_irq_id[id]))
     {
         hal_intersys_local_irq_clear(id, HAL_INTERSYS_IRQ_SEND_IND);
-        //TRACE(0,"HAL_INTERSYS_ID_1 CLEAR");
+        //HAL_TRACE(0,"HAL_INTERSYS_ID_1 CLEAR");
         //output data to buff
         DecQ();
     }
@@ -1045,12 +1045,12 @@ bool hal_intersys_get_wakeup_flag(void)
 
 void hal_intersys_dump_register(void)
 {
-    uint32_t cmu_irq_set = cmu->ISIRQ_SET;
-    uint32_t cmu_irq_clr = cmu->ISIRQ_CLR;
-    uint32_t bt_cmu_irq_set = btcmu->ISIRQ_SET;
-    uint32_t bt_cmu_irq_clr = btcmu->ISIRQ_CLR;
+    POSSIBLY_UNUSED uint32_t cmu_irq_set = cmu->ISIRQ_SET;
+    POSSIBLY_UNUSED uint32_t cmu_irq_clr = cmu->ISIRQ_CLR;
+    POSSIBLY_UNUSED uint32_t bt_cmu_irq_set = btcmu->ISIRQ_SET;
+    POSSIBLY_UNUSED uint32_t bt_cmu_irq_clr = btcmu->ISIRQ_CLR;
 
-    TRACE(2,"CMU addr=%p [set]:0x%x,[clr]:0x%x", cmu, cmu_irq_set, cmu_irq_clr);
-    TRACE(2,"BT CMU addr=%p [set]:0x%x,[clr]:0x%x", btcmu, bt_cmu_irq_set, bt_cmu_irq_clr);
+    HAL_TRACE(2,"CMU addr=%p [set]:0x%x,[clr]:0x%x", cmu, cmu_irq_set, cmu_irq_clr);
+    HAL_TRACE(2,"BT CMU addr=%p [set]:0x%x,[clr]:0x%x", btcmu, bt_cmu_irq_set, bt_cmu_irq_clr);
 }
 #endif // BT_CMU_BASE

@@ -40,55 +40,55 @@
 */
 static void app_walkie_talkie_ready_to_send_data_cb()
 {
-    LOG_D("W-T-APP:ready_to_send_data_cb");
+    BTAPP_TRACE(0,"W-T-APP:ready_to_send_data_cb");
 }
 
 static void app_walkie_talkie_find_device_cb(uint8_t device_id, uint8_t* device_addrss)
 {
-    LOG_D("W-T-APP:find_device(%d),address:",device_id);
+    BTAPP_TRACE(0,"W-T-APP:find_device(%d),address:",device_id);
     if(device_addrss != NULL)
     {
-        DUMP8("%02x ",device_addrss, 6);
+        BTAPP_DUMP8("%02x ",device_addrss, 6);
         //media_PlayAudio(AUD_ID_BT_CONNECTED, 0);
     }
 }
 
 static void app_walkie_talkie_device_loss_cb(uint8_t device_id,uint8_t* device_addrss)
 {
-    LOG_D("W-T-APP:device(%d),address loss",device_id);
+    BTAPP_TRACE(0,"W-T-APP:device(%d),address loss",device_id);
     if(device_addrss != NULL)
     {
-        DUMP8("%02x ",device_addrss, 6);
+        BTAPP_DUMP8("%02x ",device_addrss, 6);
         //media_PlayAudio(AUD_ID_BT_DIS_CONNECT, 0);
     }
 }
 
 static void app_walkie_talkie_device_is_talking(uint8_t device_id,uint8_t* device_addrss)
 {
-    LOG_D("W-T-APP:device(%d) is talking",device_id);
+    BTAPP_TRACE(0,"W-T-APP:device(%d) is talking",device_id);
     if(device_addrss != NULL)
     {
-        DUMP8("%02x ",device_addrss, 6);
+        BTAPP_DUMP8("%02x ",device_addrss, 6);
     }
 }
 
 static void app_wakie_talkie_device_end_talking(uint8_t device_id,uint8_t* device_addrss)
 {
-    LOG_D("W-T-APP:device(%d) talking end",device_id);
+    BTAPP_TRACE(0,"W-T-APP:device(%d) talking end",device_id);
     if(device_addrss != NULL)
     {
-        DUMP8("%02x ",device_addrss, 6);
+        BTAPP_DUMP8("%02x ",device_addrss, 6);
     }
 }
 
 static void app_wt_allow_speaking()
 {
-    LOG_D("W-T-APP:%s",__func__);
+    BTAPP_TRACE(0,"W-T-APP:%s",__func__);
 }
 
 static void app_wt_not_allow_speaking()
 {
-    LOG_D("W-T-APP:%s",__func__);
+    BTAPP_TRACE(0,"W-T-APP:%s",__func__);
 }
 
 static const walkie_full_dup_event_cb walkie_talkie_full_dup_event_cbs = {
@@ -104,9 +104,9 @@ static const walkie_full_dup_event_cb walkie_talkie_full_dup_event_cbs = {
 void app_walkie_talkie_init()
 {
     uint8_t* local_ble_addr = factory_section_get_ble_address();
-    LOG_D("W-T:Local Address:");
+    BTAPP_TRACE(0,"W-T:Local Address:");
     ASSERT(local_ble_addr,"Local Address Err!");
-    DUMP8("%02x ",local_ble_addr, 6);
+    BTAPP_DUMP8("%02x ",local_ble_addr, 6);
 
 #ifdef BLE_WALKIE_TALKIE_HALF_DUPLEX
     app_walkie_talkie_half_dup_init(wt_auto_build_net_addr,

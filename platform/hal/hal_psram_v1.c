@@ -327,14 +327,14 @@ FLASH_TEXT_LOC void hal_psram_init(void)
     mr |= (0x1 << 0); //driver strength '01 -> half
     hal_psramip_write_reg(0x0, mr);
     mr = hal_psramip_read_reg(0x0);
-    //TRACE(2,"PSRAM MODE REG 0 = 0x%x, status = 0x%x", mr, psramip_r_status(0x40150000));
+    //HAL_TRACE(2,"PSRAM MODE REG 0 = 0x%x, status = 0x%x", mr, psramip_r_status(0x40150000));
 
     mr = hal_psramip_read_reg(0x4);
     mr &= ~(0x01 << 7);
     mr |= (0x01 << 7); // MR[7] '1 -> write latency 1 for clk > 166MHz
     //hal_psramip_write_reg(0x4, mr);
     mr = hal_psramip_read_reg(0x4);
-    //TRACE(2,"PSRAM MODE REG 4 = 0x%x, status = 0x%x", mr, psramip_r_status(0x40150000));
+    //HAL_TRACE(2,"PSRAM MODE REG 4 = 0x%x, status = 0x%x", mr, psramip_r_status(0x40150000));
 
 #endif
     hal_sys_timer_delay(US_TO_TICKS(10));
@@ -363,17 +363,17 @@ FLASH_TEXT_LOC void hal_psram_wakeup_init(void)
     DIGITAL_REG(0x40150044) = 0x200040b1;
     DIGITAL_REG(0x40150044) |= (1<<1)|(1<<30);
 
-    //TRACE(1,"0x40150044 = 0x%x \n",DIGITAL_REG(0x40150044));
+    //HAL_TRACE(1,"0x40150044 = 0x%x \n",DIGITAL_REG(0x40150044));
     while (((DIGITAL_REG(0x40150044)) & (0x1<<30)));
     //hal_sys_timer_delay(MS_TO_TICKS(10));
     DIGITAL_REG(0x40150044) &= ~(1<<0);
 
-    //TRACE(1,"0x40150044 = 0x%x \n", DIGITAL_REG(0x40150044));
+    //HAL_TRACE(1,"0x40150044 = 0x%x \n", DIGITAL_REG(0x40150044));
     while (!((DIGITAL_REG(0x40150044)) & (0x1<<0)));
     //hal_sys_timer_delay(MS_TO_TICKS(10));
 
     DIGITAL_REG(0x40000090) = 0x0001ffff;
-    //TRACE(1,"0x40000090 = 0x%x \n", DIGITAL_REG(0x40000090));
+    //HAL_TRACE(1,"0x40000090 = 0x%x \n", DIGITAL_REG(0x40000090));
     while (!((DIGITAL_REG(0x40000090)) & (0x1<<20)));
     //hal_sys_timer_delay(MS_TO_TICKS(10));
 #endif

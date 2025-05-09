@@ -60,7 +60,7 @@ static const spa_algo_op_handler_t algo_op_handler_instant =
 
 static void app_sensor_hub_spa_sens_proc_timer_init(void)
 {
-    SPA_LOG_I("%s",__func__);
+    USERAPI_TRACE(0,"%s",__func__);
     if(sensor_hub_spa_sens_proc_timer_id == NULL){
         sensor_hub_spa_sens_proc_timer_id = osTimerCreate(osTimer(sensor_hub_spa_sens_proc_timer), osTimerOnce, NULL);
     }

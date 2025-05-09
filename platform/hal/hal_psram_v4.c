@@ -68,22 +68,6 @@
 #endif
 #endif
 
-#ifdef PSRAM_DEBUG
-    #define PSRAM_TRACE TRACE_IMM
-#else
-    #define PSRAM_TRACE(...)
-#endif
-
-#ifdef PSRAM_DEBUG
-    #define PSRAM_TRACENOCRLF_NOTS          TRACE_NOCRLF_NOTS
-    #define PSRAM_TRACE_NOTS                TRACE_NOTS
-    #define PSRAM_TRACE_LINEFEED            TRACE_OUTPUT_LINEFEED
-#else
-    #define PSRAM_TRACENOCRLF_NOTS(...)
-    #define PSRAM_TRACE_NOTS(...)
-    #define PSRAM_TRACE_LINEFEED()
-#endif
-
 #define PSRAM_CALIB_TEST_CTRL               RAM_BASE
 
 #define TX_FIFO_DEPTH                       8
@@ -374,7 +358,7 @@ static void psram_write_reg(uint32_t reg, uint32_t val)
 
     psram_send_cmd_reg(MEMIF_MRS, reg, val);
     //psram_read_reg(reg, &read_val);
-    //TRACE(0, "MRS reg 0x%X: w=0x%08X r=0x%08X", reg, val, read_val);
+    //HAL_TRACE(0, "MRS reg 0x%X: w=0x%08X r=0x%08X", reg, val, read_val);
 }
 
 static void psram_single_cmd(enum MEMIF_CMD_T cmd)
@@ -1107,15 +1091,15 @@ int hal_psram_change_clk(uint32_t clk)
         val = psram_phy->REG_060;
         delay = GET_BITFIELD(psram_phy->REG_060, PSRAM_ULP_PHY_PSRAM_DLL_DLY_IN);
         if (val & PSRAM_ULP_PHY_PSRAM_DLL_ALL_ONE) {
-            PSRAM_TRACE(2, "%s: range=%d all one", __func__, range);
+            HAL_TRACE(2, "%s: range=%d all one", __func__, range);
             if (range < (PSRAM_ULP_PHY_REG0_PSRAM_DLL_RANGE_MASK >> PSRAM_ULP_PHY_REG0_PSRAM_DLL_RANGE_SHIFT)) {
                 range++;
                 continue;
             }
         }
-        PSRAM_TRACE(4, "%s, range=%d T/4=0x%x (REG60=0x%x)", __func__, range, delay / 2, val);
+        HAL_TRACE(4, "%s, range=%d T/4=0x%x (REG60=0x%x)", __func__, range, delay / 2, val);
         if (delay > (PSRAM_ULP_PHY_REG0_PSRAM_TX_DQS_DLY_MASK >> PSRAM_ULP_PHY_REG0_PSRAM_TX_DQS_DLY_SHIFT)) {
-            PSRAM_TRACE(2, "%s: range=%d bad delay (T/2 > max_tx_dqs_dly) T/2 = 0x%x", __func__, range , delay);
+            HAL_TRACE(2, "%s: range=%d bad delay (T/2 > max_tx_dqs_dly) T/2 = 0x%x", __func__, range , delay);
             if (range < (PSRAM_ULP_PHY_REG0_PSRAM_DLL_RANGE_MASK >> PSRAM_ULP_PHY_REG0_PSRAM_DLL_RANGE_SHIFT)) {
                 range++;
                 continue;
@@ -1171,7 +1155,7 @@ static int psram_read_pattern_and_check(bool clear_after_read)
     volatile uint32_t *psram_base = (volatile uint32_t *)PSRAM_NC_BASE;
 
     for(int i = 0; i < ARRAY_SIZE(pattern); i++) {
-        //TRACE(5,"%x:: 0x%08x, 0x%08x",i,psram_base[i] ,pattern[i]);
+        //HAL_TRACE(5,"%x:: 0x%08x, 0x%08x",i,psram_base[i] ,pattern[i]);
         if (psram_base[i] !=  pattern[i])  {
             ret = 1;
         }
@@ -1353,15 +1337,15 @@ uint32_t static hal_psram_get_dll_delay(uint32_t range)
         val = psram_phy->REG_060;
         delay = GET_BITFIELD(psram_phy->REG_060, PSRAM_ULP_PHY_PSRAM_DLL_DLY_IN);
         if (val & PSRAM_ULP_PHY_PSRAM_DLL_ALL_ONE) {
-            PSRAM_TRACE(2, "%s: range=%d all one", __func__, range);
+            HAL_TRACE(2, "%s: range=%d all one", __func__, range);
             if (range < (PSRAM_ULP_PHY_REG0_PSRAM_DLL_RANGE_MASK >> PSRAM_ULP_PHY_REG0_PSRAM_DLL_RANGE_SHIFT)) {
                 range++;
                 continue;
             }
         }
-        PSRAM_TRACE(4, "%s, range=%d T/4=0x%x (REG60=0x%x)", __func__, range, delay / 2, val);
+        HAL_TRACE(4, "%s, range=%d T/4=0x%x (REG60=0x%x)", __func__, range, delay / 2, val);
         if (delay > (PSRAM_ULP_PHY_REG0_PSRAM_TX_DQS_DLY_MASK >> PSRAM_ULP_PHY_REG0_PSRAM_TX_DQS_DLY_SHIFT)) {
-            PSRAM_TRACE(2, "%s: range=%d bad delay (T/2 > max_tx_dqs_dly) T/2 = 0x%x", __func__, range , delay);
+            HAL_TRACE(2, "%s: range=%d bad delay (T/2 > max_tx_dqs_dly) T/2 = 0x%x", __func__, range , delay);
             if (range < (PSRAM_ULP_PHY_REG0_PSRAM_DLL_RANGE_MASK >> PSRAM_ULP_PHY_REG0_PSRAM_DLL_RANGE_SHIFT)) {
                 range++;
                 continue;
@@ -1390,7 +1374,7 @@ static void hal_psram_calib_on_1d(uint32_t range)
     //tx_clk = psram_tx_clk_calib();
     //tx_ceb = psram_tx_ceb_calib();
     __DSB();
-    //TRACE(0,"%d, %d",rx_dqs, tx_dqs);
+    //HAL_TRACE(0,"%d, %d",rx_dqs, tx_dqs);
 }
 
 #else
@@ -1487,7 +1471,7 @@ POSSIBLY_UNUSED static bool psramphy_check_tx_ceb_valid(uint32_t range)
         hal_psramip_set_cmd(MEMIF_READ);
         while (hal_psramip_rx_fifo_empty()) {
             if (count++ > 10) {
-                //PSRAM_TRACE(1, "%s, rx fifo empty, return false", __FUNCTION__);
+                //HAL_TRACE(1, "%s, rx fifo empty, return false", __FUNCTION__);
                 psram_mc_reset(range);
                 return false;
             }
@@ -1552,36 +1536,36 @@ POSSIBLY_UNUSED static uint8_t psramphy_check_write_valid(void)
         if (val2 != val0) {
 #if defined(PSRAM_DUAL_8BIT) || defined(PSRAM_X16_MODE)
             if (valid_l && ((val2 & mask_l) != (val0 & mask_l))) {
-                PSRAM_TRACE(3, "%s:0: i=%d 0x%08x 0x%08x m=0x%08x", __FUNCTION__, i, val2, val0, mask_l);
+                HAL_TRACE(3, "%s:0: i=%d 0x%08x 0x%08x m=0x%08x", __FUNCTION__, i, val2, val0, mask_l);
                 valid_l = false;
             }
             if (valid_h && ((val2 & mask_h) != (val0 & mask_h))) {
-                PSRAM_TRACE(3, "%s:0: i=%d 0x%08x 0x%08x m=0x%08x", __FUNCTION__, i, val2, val0, mask_h);
+                HAL_TRACE(3, "%s:0: i=%d 0x%08x 0x%08x m=0x%08x", __FUNCTION__, i, val2, val0, mask_h);
                 valid_h = false;
             }
             if (!valid_l && !valid_h) {
                 return 0;
             }
 #else
-            PSRAM_TRACE(3, "%s:0: i=%d 0x%08x 0x%08x", __FUNCTION__, i, val2, val0);
+            HAL_TRACE(3, "%s:0: i=%d 0x%08x 0x%08x", __FUNCTION__, i, val2, val0);
             return 0;
 #endif
         }
         if (val3 != val1) {
 #if defined(PSRAM_DUAL_8BIT) || defined(PSRAM_X16_MODE)
             if (valid_l && ((val3 & mask_l) != (val0 & mask_l))) {
-                PSRAM_TRACE(3, "%s:0: i=%d 0x%08x 0x%08x m=0x%08x", __FUNCTION__, i, val3, val0, mask_l);
+                HAL_TRACE(3, "%s:0: i=%d 0x%08x 0x%08x m=0x%08x", __FUNCTION__, i, val3, val0, mask_l);
                 valid_l = false;
             }
             if (valid_h && ((val3 & mask_h) != (val0 & mask_h))) {
-                PSRAM_TRACE(3, "%s:0: i=%d 0x%08x 0x%08x m=0x%08x", __FUNCTION__, i, val3, val0, mask_h);
+                HAL_TRACE(3, "%s:0: i=%d 0x%08x 0x%08x m=0x%08x", __FUNCTION__, i, val3, val0, mask_h);
                 valid_h = false;
             }
             if (!valid_l && !valid_h) {
                 return 0;
             }
 #else
-            PSRAM_TRACE(3, "%s:0: i=%d 0x%08x 0x%08x", __FUNCTION__, i, val3, val0);
+            HAL_TRACE(3, "%s:0: i=%d 0x%08x 0x%08x", __FUNCTION__, i, val3, val0);
             return 0;
 #endif
         }
@@ -1621,7 +1605,7 @@ POSSIBLY_UNUSED static void hal_psram_calib_on_2d(uint32_t range)
         val = psram_phy->REG_060;
         delay = GET_BITFIELD(val, PSRAM_ULP_PHY_PSRAM_DLL_DLY_IN);
         if (val & PSRAM_ULP_PHY_PSRAM_DLL_ALL_ONE) {
-            PSRAM_TRACE(2, "%s: range=%d all one", __func__, range);
+            HAL_TRACE(2, "%s: range=%d all one", __func__, range);
 #ifndef PSRAM_CALIB_TEST
             if (range < (PSRAM_ULP_PHY_REG0_PSRAM_DLL_RANGE_MASK >> PSRAM_ULP_PHY_REG0_PSRAM_DLL_RANGE_SHIFT)) {
                 range++;
@@ -1629,12 +1613,12 @@ POSSIBLY_UNUSED static void hal_psram_calib_on_2d(uint32_t range)
             }
 #endif
         }
-        PSRAM_TRACE(4, "%s, range=%d T/4=0x%x (REG=0x%x)", __func__, range, delay / 2, val);
+        HAL_TRACE(4, "%s, range=%d T/4=0x%x (REG=0x%x)", __func__, range, delay / 2, val);
 #ifdef PSRAM_WINDOW_TEST
-        TRACE_IMM(TR_ATTR_NO_LF | TR_ATTR_NO_TS | TR_ATTR_NO_ID, ", T/4=0x%02x", delay / 2);
+        HAL_TRACE_IMM(TR_ATTR_NO_LF | TR_ATTR_NO_TS | TR_ATTR_NO_ID, ", T/4=0x%02x", delay / 2);
 #endif
         if (delay > (PSRAM_ULP_PHY_REG0_PSRAM_TX_DQS_DLY_MASK >> PSRAM_ULP_PHY_REG0_PSRAM_TX_DQS_DLY_SHIFT)) {
-            PSRAM_TRACE(2, "%s: range=%d bad delay (T/2 > max_tx_dqs_dly)", __func__, range);
+            HAL_TRACE(2, "%s: range=%d bad delay (T/2 > max_tx_dqs_dly)", __func__, range);
 #ifndef PSRAM_CALIB_TEST
             if (range < (PSRAM_ULP_PHY_REG0_PSRAM_DLL_RANGE_MASK >> PSRAM_ULP_PHY_REG0_PSRAM_DLL_RANGE_SHIFT)) {
                 range++;
@@ -1649,9 +1633,9 @@ POSSIBLY_UNUSED static void hal_psram_calib_on_2d(uint32_t range)
         inc_delay = 1;
     tx_ceb = delay / 2;
     tx_clk = delay / 2;
-    PSRAM_TRACE(2, "tx_ceb:0x%x, tx_clk:0x%x", tx_ceb, tx_clk);
+    HAL_TRACE(2, "tx_ceb:0x%x, tx_clk:0x%x", tx_ceb, tx_clk);
     volume = MIN(delay, (PSRAM_ULP_PHY_REG0_PSRAM_TX_DQS_DLY_MASK >> PSRAM_ULP_PHY_REG0_PSRAM_TX_DQS_DLY_SHIFT)) / inc_delay;
-    PSRAM_TRACE(2, "volume:%d, inc_delay:%d", volume, inc_delay);
+    HAL_TRACE(2, "volume:%d, inc_delay:%d", volume, inc_delay);
     //calibrate tx_dqs and rx_dqs
     memset(cali_valid, 0, sizeof(cali_valid));
     for (tx_dqs = 0; tx_dqs <= volume; tx_dqs++) {
@@ -1671,7 +1655,7 @@ POSSIBLY_UNUSED static void hal_psram_calib_on_2d(uint32_t range)
             psram_phy->REG_05C = psram_phy->REG_058;
             __DSB();
             cali_valid[tx_dqs][rx_dqs] = psramphy_check_write_valid();
-            //PSRAM_TRACE(0, "tx_dqs:0x%x, rx_dqs:0x%x, valid:%d", tx_dqs * inc_delay, rx_dqs * inc_delay, cali_valid[tx_dqs][rx_dqs]);
+            //HAL_TRACE(0, "tx_dqs:0x%x, rx_dqs:0x%x, valid:%d", tx_dqs * inc_delay, rx_dqs * inc_delay, cali_valid[tx_dqs][rx_dqs]);
         }
     }
 
@@ -1688,24 +1672,24 @@ POSSIBLY_UNUSED static void hal_psram_calib_on_2d(uint32_t range)
         } else {
             phy_delay_reg = &psram_phy->REG_05C;
         }
-        PSRAM_TRACE_LINEFEED();
-        PSRAM_TRACE_LINEFEED();
-        PSRAM_TRACENOCRLF_NOTS(TR_ATTR_IMM, " ----------------------------------------------------------------------");
-        PSRAM_TRACE_LINEFEED();
-        PSRAM_TRACENOCRLF_NOTS(TR_ATTR_IMM, "  rx_dqs        ");
+        
+        
+        HAL_TRACE(TR_ATTR_IMM, " ----------------------------------------------------------------------");
+        
+        HAL_TRACE(TR_ATTR_IMM, "  rx_dqs        ");
         for (tx_dqs = 0; tx_dqs <= volume; tx_dqs++) {
-            PSRAM_TRACENOCRLF_NOTS(TR_ATTR_IMM, "  %02d ", tx_dqs * inc_delay);
+            HAL_TRACE(TR_ATTR_IMM, "  %02d ", tx_dqs * inc_delay);
         }
-        PSRAM_TRACE_LINEFEED();
+        
         for (tx_dqs = 0; tx_dqs <= volume; tx_dqs++) {
-            PSRAM_TRACENOCRLF_NOTS(1, "%d-tx_dqs (%2d) ", byte_pos, tx_dqs * inc_delay);
+            HAL_TRACE(1, "%d-tx_dqs (%2d) ", byte_pos, tx_dqs * inc_delay);
             for (rx_dqs = 0; rx_dqs <= volume; rx_dqs++) {
-                PSRAM_TRACENOCRLF_NOTS(TR_ATTR_IMM, "    %d", !!(cali_valid[tx_dqs][rx_dqs] & (1 << byte_pos)));
+                HAL_TRACE(TR_ATTR_IMM, "    %d", !!(cali_valid[tx_dqs][rx_dqs] & (1 << byte_pos)));
             }
-            PSRAM_TRACE_LINEFEED();
+            
         }
-        PSRAM_TRACENOCRLF_NOTS(TR_ATTR_IMM, " -------------------------------------------------------------------------- ");
-        PSRAM_TRACE_LINEFEED();
+        HAL_TRACE(TR_ATTR_IMM, " -------------------------------------------------------------------------- ");
+        
 
         find_the_largest_window_of_array(cali_valid, volume + 1, byte_pos, &new_rectangle);
 
@@ -1713,7 +1697,7 @@ POSSIBLY_UNUSED static void hal_psram_calib_on_2d(uint32_t range)
         ASSERT((volume + 1) <= PSRAM_WINDOW_SIZE ,"%s : volume+1 is larger than PSRAM_WINDOW_SIZE ,you may increase macro PSRAM_WINDOW_SIZE", __func__);
         if (hal_psram_window_2d_cb_func != NULL)
             hal_psram_window_2d_cb_func(cali_valid, volume + 1, inc_delay, byte_pos, &new_rectangle);
-        PSRAM_TRACE_LINEFEED();
+        
 #else
         ASSERT((MIN(new_rectangle.y_end - new_rectangle.y_start, new_rectangle.x_end - new_rectangle.x_start)) > 1,
                 "%s : dqs window is too small to ensure data access accurately ", __func__);
@@ -1721,7 +1705,7 @@ POSSIBLY_UNUSED static void hal_psram_calib_on_2d(uint32_t range)
 
         rx_dqs = ((new_rectangle.x_end + new_rectangle.x_start) * inc_delay) >> 1;
         tx_dqs = ((new_rectangle.y_end + new_rectangle.y_start) * inc_delay) >> 1;
-        PSRAM_TRACE_NOTS(2,"rx_dqs: %d , tx_dqs: %d ",rx_dqs, tx_dqs);
+        HAL_TRACE(2,"rx_dqs: %d , tx_dqs: %d ",rx_dqs, tx_dqs);
 
 #ifdef PSRAM_XCCELA_MODE
         *phy_delay_reg = PSRAM_ULP_PHY_REG0_PSRAM_TX_CEB_DLY(tx_dqs > PSRAM_TX_CEB_DLY_OFFSET ? tx_dqs - PSRAM_TX_CEB_DLY_OFFSET : 0) |
@@ -1742,7 +1726,7 @@ void hal_psram_calib(uint32_t clk)
 {
     uint32_t range;
 
-    PSRAM_TRACE(2, "%s: speed = %d", __func__, clk);
+    HAL_TRACE(2, "%s: speed = %d", __func__, clk);
     range = hal_psram_phy_get_init_range(clk);
 #ifdef PSRAM_CALIB_TEST
     hal_psram_phy_set_range(range);
@@ -1762,7 +1746,7 @@ _retry:
 
 #ifdef PSRAM_CALIB_TEST
     while (*(volatile uint32_t *)(PSRAM_CALIB_TEST_CTRL));
-    PSRAM_TRACE(0, "retry calib");
+    HAL_TRACE(0, "retry calib");
     goto _retry;
 #endif
     hal_cmu_psram_dll_reset_set();

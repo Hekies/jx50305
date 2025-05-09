@@ -22,7 +22,6 @@ extern "C"{
 
 typedef void (*app_ble_tws_sync_volume_callback)(void);
 typedef void (*app_ble_tws_sync_volume_rec_callback)(uint8_t *buf, uint8_t buf_len);
-typedef bool (*app_ble_tws_is_connected_t)(void);
 typedef void (*app_ble_tws_cmd_send_via_ble_t)(uint8_t*, uint16_t);
 typedef void (*app_ble_tws_switch_focus_recv_callback)(uint8_t *buf, uint8_t buf_len);
 typedef void (*app_ble_tws_switch_focus_trigger_cb)(void);

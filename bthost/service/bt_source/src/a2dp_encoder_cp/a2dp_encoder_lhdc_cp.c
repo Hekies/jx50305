@@ -95,7 +95,7 @@ int a2dp_cp_lhdc_encode(void)
 
         packet_data->sn = enc_sn++;
     
-        //TRACE(2, "Encode: packet info sn:%d, length:%d", packet_data->sn, packet_data->length);
+        //DEBUG_INFO(2, "Encode: packet info sn:%d, length:%d", packet_data->sn, packet_data->length);
 
         ret = a2dp_encode_cp_consume_emtpy_out_frame();
         ASSERT(ret == 0, "%s: a2dp_cp_consume_emtpy_out_frame() failed: ret=%d", __func__, ret);
@@ -124,7 +124,7 @@ int a2dp_encode_lhdc_cp_init(void)
             if (cnt == 10 * 200) {     // 200ms
                 ASSERT(0, "[%s] ERROR: Can not init cp!!!", __func__);
             } else {
-                TRACE(1, "[%s] Wait CP init done...%d(ms)", __func__, cnt/10);
+                DEBUG_INFO(1, "[%s] Wait CP init done...%d(ms)", __func__, cnt/10);
             }
         }
     }
@@ -132,7 +132,7 @@ int a2dp_encode_lhdc_cp_init(void)
     ret = a2dp_encode_cp_frame_init(600 + sizeof(lhdc_packet_t), 10);//sbc encode len 575
 
     if (ret){
-        TRACE(1,"[MCU]cp_decoder_init failed: ret=%d", ret);
+        DEBUG_INFO(1,"[MCU]cp_decoder_init failed: ret=%d", ret);
         a2dp_encode_set_cp_reset_flag(true);
         return -1;
     }
@@ -141,22 +141,22 @@ int a2dp_encode_lhdc_cp_init(void)
     {
         uint8_t device_id = app_bt_source_get_streaming_a2dp();
 
-        if (device_id == BT_SOURCE_DEVICE_INVALID_ID)
+        if (device_id == BT_DEVICE_INVALID_ID)
         {
             return false;
         }
 
         curr_device = app_bt_source_get_device(device_id);
 
-        TRACE(1, "%s: lhdc_enc_init In", __func__);
+        DEBUG_INFO(1, "%s: lhdc_enc_init In", __func__);
 #if defined(BT_MULTI_SOURCE)
         lhdc_enc_init(curr_device->aud_sample_rate, curr_device->base_device->sample_bit, 350, 600, 10, one_frame_per_chennal);
 #else
         lhdc_enc_init(curr_device->aud_sample_rate, curr_device->base_device->sample_bit, 400, 600, 10, one_frame_per_chennal);
 #endif
-        TRACE(1, "%s: lhdc_enc_init Out", __func__);
+        DEBUG_INFO(1, "%s: lhdc_enc_init Out", __func__);
         lhdc_enc_verify_license();
-        TRACE(1, "%s: lhdc_enc_verify_license Out", __func__);
+        DEBUG_INFO(1, "%s: lhdc_enc_verify_license Out", __func__);
 
         //need_init_encoder = false;
     }
@@ -174,7 +174,7 @@ void a2dp_encode_lhdc_cp_deinit(void)
 
     need_init_encoder = true;
 
-    TRACE(1, "%s", __func__);
+    DEBUG_INFO(1, "%s", __func__);
 }
 
 
@@ -201,20 +201,20 @@ bool a2dp_source_cp_encode_lhdc_packet(a2dp_source_packet_t *source_packet)//sav
     ret = a2dp_encode_cp_put_in_frame((void *)in_data, in_data_len); //save line data to CP IN CACHE
     if(ret!=0)
     {
-        TRACE(1,"[MCU][LHDC] piff !!!!!!ret: %d ", ret);
+        DEBUG_INFO(1,"[MCU][LHDC] piff !!!!!!ret: %d ", ret);
     }
 
     ret = a2dp_encode_cp_get_full_out_frame((void **)&out_buffer, &out_data_len);
 
     if(ret)
     {
-        //TRACE(0,"[MCU][LHDC ENC] cp cache underflow");
+        //DEBUG_INFO(0,"[MCU][LHDC ENC] cp cache underflow");
         int_unlock(lock);
         return 0;
     }
     
     if (out_data_len == 0) {
-        TRACE(0,"[MCU][LHDC ENC]  olz!!!");
+        DEBUG_INFO(0,"[MCU][LHDC ENC]  olz!!!");
         packet->dataLen = 0;
         packet->frameSize = 0;
         a2dp_encode_cp_consume_full_out_frame();
@@ -224,7 +224,7 @@ bool a2dp_source_cp_encode_lhdc_packet(a2dp_source_packet_t *source_packet)//sav
 
     packet_data = (lhdc_packet_t *)out_buffer;
 
-    //TRACE(2, "Send: packet info sn:%d, length:%d", packet_data->sn, packet_data->length);
+    //DEBUG_INFO(2, "Send: packet info sn:%d, length:%d", packet_data->sn, packet_data->length);
 
     memcpy(packet->data, packet_data->data, packet_data->length);
 
@@ -234,7 +234,7 @@ bool a2dp_source_cp_encode_lhdc_packet(a2dp_source_packet_t *source_packet)//sav
     ret=a2dp_encode_cp_consume_full_out_frame();
     
     if(ret){
-        TRACE(0,"[MCU][LHDC ENC] cp_consume_full_out_frame failed");
+        DEBUG_INFO(0,"[MCU][LHDC ENC] cp_consume_full_out_frame failed");
         a2dp_encode_set_cp_reset_flag(true);
         int_unlock(lock);
         return 0;

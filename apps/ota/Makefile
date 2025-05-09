@@ -21,9 +21,7 @@ subdir-ccflags-y += \
     -Iapps/key \
     -Iapps/common \
     -Iapps/earbuds/conn \
-    -Iapps/app_ibrt/inc \
     -Iservices/bt_app/ \
-    -Iapps/app_ibrt/inc \
     -Iservices/osif/ \
     -Iservices/ota/ \
     -Iservices/norflash_api \
@@ -40,3 +38,7 @@ subdir-ccflags-y += \
     -Iservices/ota/bes_ota/inc
 endif
 
+ifeq ($(AI_OTA),1)
+subdir-ccflags-y += \
+    -Iservices/ota/ai_ota
+endif

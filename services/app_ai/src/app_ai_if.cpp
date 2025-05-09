@@ -15,21 +15,16 @@
 #include "app_ai_if_thirdparty.h"
 #include "app_ai_if_custom_ui.h"
 #include "app_bt.h"
-
-#ifdef __IAG_BLE_INCLUDE__
-#include "bluetooth_ble_api.h"
-#endif
-
-#ifdef __AI_VOICE__
-#ifdef __IAG_BLE_INCLUDE__
-#include "app_ai_ble.h"
-#endif
 #include "spp_api.h"
 #include "ai_manager.h"
 #include "ai_control.h"
 #include "ai_thread.h"
 #include "app_ai_voice.h"
 #include "ai_spp.h"
+
+#ifdef __IAG_BLE_INCLUDE__
+#include "bluetooth_ble_api.h"
+#include "app_ai_ble.h"
 #endif
 
 #ifdef BISTO_ENABLED
@@ -63,20 +58,14 @@ const char *ai_spec_type2str(AI_SPEC_TYPE_E ai_spec)
 
 bool ai_if_is_ai_stream_mic_open(void)
 {
-    bool mic_open = false;
-
-#ifdef __AI_VOICE__
-    mic_open = app_ai_voice_is_mic_open();
-#endif
-
-    return mic_open;
+    return app_ai_voice_is_mic_open();
 }
 
 uint8_t app_ai_if_get_ble_connection_index(void)
 {
     uint8_t ble_connection_index = 0xFF;
 
-#if defined(__AI_VOICE__) && defined(__IAG_BLE_INCLUDE__)
+#if defined(__IAG_BLE_INCLUDE__)
     ble_connection_index = app_ai_ble_get_connection_index(ai_manager_get_foreground_ai_conidx());
 #endif
 
@@ -92,7 +81,7 @@ static void app_ai_if_set_ai_spec(uint32_t *ai_spec, uint32_t set_spec)
     else
     {
         *ai_spec = (*ai_spec << 8) | set_spec;
-        TRACE(2, "%s, AI SPEC = %04x", __func__, *ai_spec);
+        APP_AI_TRACE(2, "%s, AI SPEC = %04x", __func__, *ai_spec);
     }
 }
 
@@ -126,7 +115,7 @@ uint32_t app_ai_if_get_ai_spec(void)
 #ifdef __MMA_VOICE__
     app_ai_if_set_ai_spec(&ai_spec, AI_SPEC_MMA);
 #endif
-    //TRACE(2, "%s, AI SPEC = %04x", __func__, ai_spec);
+    //APP_AI_TRACE(2, "%s, AI SPEC = %04x", __func__, ai_spec);
     return ai_spec;
 }
 
@@ -162,12 +151,12 @@ static POSSIBLY_UNUSED void app_ai_if_mempool_init(void)
     app_ai_if_capture_buf.buff_size_free = APP_CAPTURE_AUDIO_BUFFER_SIZE;
 
     memset(ai_capture_mempool_user_addr, AI_CAPTURE_MEMPOOL_ADDR_INVALID_VALUE, sizeof(ai_capture_mempool_user_addr));
-    TRACE(3, "%s buf %p size %d", __func__, buf, APP_CAPTURE_AUDIO_BUFFER_SIZE);
+    APP_AI_TRACE(3, "%s buf %p size %d", __func__, buf, APP_CAPTURE_AUDIO_BUFFER_SIZE);
 }
 
 void app_ai_if_mempool_deinit(void)
 {
-    TRACE(2, "%s size %d", __func__, app_ai_if_capture_buf.buff_size_total);
+    APP_AI_TRACE(2, "%s size %d", __func__, app_ai_if_capture_buf.buff_size_total);
 
     memset((uint8_t *)app_ai_if_capture_buf.buff, 0, app_ai_if_capture_buf.buff_size_total);
 
@@ -189,14 +178,14 @@ void app_ai_if_mempool_get_buff(uint8_t **buff, uint32_t size, uint8_t user_inde
     if (ai_capture_mempool_user_addr[user_index] != AI_CAPTURE_MEMPOOL_ADDR_INVALID_VALUE)
     {
         *buff = (uint8_t *)ai_capture_mempool_user_addr[user_index];
-        TRACE(2, "user(%d) has allocated mem:%p", user_index, *buff);
+        APP_AI_TRACE(2, "user(%d) has allocated mem:%p", user_index, *buff);
         return;
     }
     if (size % 4){
         size = size + (4 - size % 4);
     }
 
-    TRACE(3,"%s free %d to allocate %d", __func__, buff_size_free, size);
+    APP_AI_TRACE(3,"%s free %d to allocate %d", __func__, buff_size_free, size);
 
     ASSERT(size <= buff_size_free, "[%s] size = %d > free size = %d", __func__, size, buff_size_free);
 
@@ -207,7 +196,7 @@ void app_ai_if_mempool_get_buff(uint8_t **buff, uint32_t size, uint8_t user_inde
 
     ai_capture_mempool_user_addr[user_index] = (uint32_t)(*buff);
 
-    TRACE(5, "AI allocate %d, now used %d left %d user(%d) addr:0x%08x", size,
+    APP_AI_TRACE(5, "AI allocate %d, now used %d left %d user(%d) addr:0x%08x", size,
           app_ai_if_capture_buf.buff_size_used,
           app_ai_if_capture_buf.buff_size_free, user_index, ai_capture_mempool_user_addr[user_index]);
 }
@@ -222,12 +211,7 @@ void app_ai_if_mobile_connect_handle(void *addr)
 #endif
 
     type = app_bt_check_is_ios_device(_addr) ? MOBILE_CONNECT_IOS : MOBILE_CONNECT_ANDROID;
-#ifdef __AI_VOICE__
     app_ai_mobile_connect_handle(type, _addr->address);
-#endif
-#ifdef BISTO_ENABLED
-    gsound_mobile_type_get_callback(type);
-#endif
 
 #ifdef __IAG_BLE_INCLUDE__
     bes_ble_gap_refresh_adv_state(BLE_ADVERTISING_INTERVAL);
@@ -236,7 +220,6 @@ void app_ai_if_mobile_connect_handle(void *addr)
 
 void app_ai_if_hfp_connected_handler(uint8_t device_id)
 {
-#ifdef __AI_VOICE__
     uint8_t ai_index = 0;
 
     for (uint8_t ai_connect_index = 0; ai_connect_index < AI_CONNECT_NUM_MAX; ai_connect_index++)
@@ -253,38 +236,27 @@ void app_ai_if_hfp_connected_handler(uint8_t device_id)
             }
         }
     }
-#endif
 }
 
 void app_ai_voice_stay_active(uint8_t aiIndex)
 {
-#ifdef __AI_VOICE__
 #ifdef IBRT
-        ibrt_ctrl_t *p_ibrt_ctrl = app_tws_ibrt_get_bt_ctrl_ctx();
-        if (app_tws_ibrt_tws_link_connected() && \
-            (p_ibrt_ctrl->nv_role == IBRT_MASTER) && \
-            p_ibrt_ctrl->p_tws_remote_dev)
-        {
-            btif_me_stop_sniff(p_ibrt_ctrl->p_tws_remote_dev);
-        }
-
-        uint8_t* mobileAddr;
-        struct BT_DEVICE_T* pBtdev = app_bt_get_device(app_ai_get_device_id_from_index(aiIndex));
-        if (pBtdev && (pBtdev->acl_is_connected))
-        {
-            mobileAddr = pBtdev->remote.address;
-            app_ibrt_if_prevent_sniff_set(mobileAddr, AI_VOICE_RECORD);
-        }
-
+    uint8_t devId = app_ai_get_device_id_from_index(aiIndex);
+    struct BT_DEVICE_T* pBtdev = app_bt_get_device(devId);
+    APP_AI_TRACE(0, "%s device %d addr is:", __func__, devId);
+    DUMP8("%2x ", pBtdev->remote.address, 6);
+    if (pBtdev && (pBtdev->acl_is_connected))
+    {
+        uint8_t* mobileAddr = pBtdev->remote.address;
+        app_ibrt_if_prevent_sniff_set(mobileAddr, AI_VOICE_RECORD);
+    }
 #else
         app_bt_active_mode_set(BT_ACTIVE_MODE_KEEP_USER_AI_VOICE_STREAM, UPDATE_ACTIVE_MODE_FOR_ALL_LINKS);
-#endif
 #endif
 }
 
 void app_ai_voice_resume_sleep(uint8_t aiIndex)
 {
-#ifdef __AI_VOICE__
 #ifdef IBRT
     uint8_t* mobileAddr;
     struct BT_DEVICE_T* pBtdev = app_bt_get_device(app_ai_get_device_id_from_index(aiIndex));
@@ -296,7 +268,6 @@ void app_ai_voice_resume_sleep(uint8_t aiIndex)
 
 #else
     app_bt_active_mode_clear(BT_ACTIVE_MODE_KEEP_USER_AI_VOICE_STREAM, UPDATE_ACTIVE_MODE_FOR_ALL_LINKS);
-#endif
 #endif
 }
 
@@ -360,7 +331,7 @@ uint32_t share_mem_pool_heap_total_prealloc_overlay_get_buff(uint8_t **buff, uin
     size = (size + 3) & ~3;
     buff_size_free = share_mem_pool_heap_total_prealloc_overlay_free_size();
 
-    TRACE(4,"[SHARE_MEM] prealloc_overlay_get_buff get %d used %d free 0x%x %d",
+    APP_AI_TRACE(4,"[SHARE_MEM] prealloc_overlay_get_buff get %d used %d free 0x%x %d",
             size,share_mem_overlay_pool_used,buff_size_free,buff_size_free);
 
     if (size <= buff_size_free) {
@@ -389,7 +360,7 @@ static void app_ai_share_mem_pool_monolized_info_update(AI_SPEC_TYPE_E user,uint
     AI_SPEC_TYPE_E cur_user = monlized_info.monolized_user;
 
     if(user >= AI_SPEC_COUNT){
-        TRACE(4,"%s info %d %s %s",__func__,size,ai_spec_type2str(user),ai_spec_type2str(cur_user));
+        APP_AI_TRACE(4,"%s info %d %s %s",__func__,size,ai_spec_type2str(user),ai_spec_type2str(cur_user));
         return;
     }
 
@@ -426,11 +397,11 @@ static void app_ai_share_mem_pool_monolized_info_update(AI_SPEC_TYPE_E user,uint
 
 POSSIBLY_UNUSED static void app_ai_share_mem_pool_monolized_info_print(void)
 {
-    TRACE(2,"%s cur monolized user = %s",__func__,ai_spec_type2str(monlized_info.monolized_user));
+    APP_AI_TRACE(2,"%s cur monolized user = %s",__func__,ai_spec_type2str(monlized_info.monolized_user));
     for(uint8_t i = AI_SPEC_INIT;i<AI_SPEC_COUNT;i++){
         if(monlized_info.user[i].used == true){
-            TRACE(4,"%s %p",ai_spec_type2str(monlized_info.user[i].spec),monlized_info.user[i].callback);
-            DUMP32("%d ",&monlized_info.user[i].size_cost_info,sizeof(ai_spec_size_cost_t)/sizeof(uint32_t));
+            APP_AI_TRACE(4,"%s %p",ai_spec_type2str(monlized_info.user[i].spec),monlized_info.user[i].callback);
+            APP_AI_DUMP32("%d ",&monlized_info.user[i].size_cost_info,sizeof(ai_spec_size_cost_t)/sizeof(uint32_t));
         }
     }
 }
@@ -505,14 +476,13 @@ bool app_ai_share_mem_pool_monolize_force(AI_SPEC_TYPE_E user,uint8_t**buf,uint3
 
 void app_ai_share_mem_pool_info_print(void)
 {
-    TRACE(0,"%s info :",__func__);
-    TRACE(3,"%s ai share mem:%d %d ",__func__,app_ai_share_mem_pool_total_size(),app_ai_share_mem_pool_free_size());
+    APP_AI_TRACE(0,"%s info :",__func__);
+    APP_AI_TRACE(3,"%s ai share mem:%d %d ",__func__,app_ai_share_mem_pool_total_size(),app_ai_share_mem_pool_free_size());
 }
 #endif
 
 void app_ai_init(void)
 {
-#ifdef __AI_VOICE__
     app_ai_manager_init();
 #if defined(AI_KWS_ENGINE_OVERLAY)
     app_ai_share_mem_pool_init();
@@ -527,7 +497,7 @@ void app_ai_init(void)
     {
         if ((app_ai_manager_get_current_spec() == AI_SPEC_AMA))
         {
-            TRACE(1,"%s set gsound false", __func__);
+            APP_AI_TRACE(1,"%s set gsound false", __func__);
             gsound_enable = false;
         }
     }
@@ -578,7 +548,6 @@ void app_ai_init(void)
 #endif
 
     app_ai_if_mempool_init();
-#endif
 }
 
 uint8_t app_ai_get_codec_type(uint8_t spec)
@@ -649,16 +618,14 @@ uint8_t app_ai_get_codec_type(uint8_t spec)
     return codec;
 }
 
-#ifdef IS_MULTI_AI_ENABLED
-static AI_OPEN_MIC_USER_E g_ai_open_mic_user = AI_OPEN_MIC_USER_NONE;
+static uint8_t g_ai_open_mic_user = AI_SPEC_INIT;
 
-void app_ai_open_mic_user_set(AI_OPEN_MIC_USER_E user)
+void app_ai_open_mic_user_set(uint8_t user)
 {
     g_ai_open_mic_user = user;
 }
 
-AI_OPEN_MIC_USER_E app_ai_open_mic_user_get()
+uint8_t app_ai_open_mic_user_get()
 {
     return g_ai_open_mic_user;
 }
-#endif

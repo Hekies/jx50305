@@ -48,13 +48,13 @@ ifeq ($(MINIMA_TEST),1)
 ccflags-y += -DMINIMA_TEST -Itests/minima_test
 endif
 
-ifeq ($(CAPSENSOR_ENABLE),1)
+#ifeq ($(CAPSENSOR_ENABLE),1)
 obj-y += \
     ../../../services/capsensor/
 
 ccflags-y += \
     -Iservices/capsensor/
-endif
+#endif
 
 ifeq ($(SENSOR_TEST),1)
 ccflags-y += -DSENSOR_TEST -Itests/sensor_test

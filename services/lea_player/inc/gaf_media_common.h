@@ -359,6 +359,7 @@ typedef struct
     osTimerId                   playback_trigger_supervisor_timer_id;
     osTimerId                   capture_trigger_supervisor_timer_id;
     bool                        playback_retrigger_onprocess;
+    bool                        playback_paused;
 
     // capture stream context
     GAF_CAPTURE_STREAM_STATE_E  capture_stream_state;

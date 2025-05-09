@@ -104,7 +104,14 @@ static void app_dult_non_owner_actions_ind_handler(uint8_t conidx, uint16_t conn
 void app_dult_send_non_owner_data_via_indication(uint8_t* data, uint32_t len)
 {
     uint8_t conidx = dult_ble_env.connectionIndex;
-    gatts_send_indication(gap_conn_bf(conidx), g_ble_dult_non_owner_character, data, (uint16_t)len);
+
+    gatt_char_notify_t val_ind=
+    {
+        .character = g_ble_dult_non_owner_character,
+        .service = g_ble_dult_service,
+    };
+
+    gatts_send_value_indication(gap_conn_bf(conidx), &val_ind, data, (uint16_t)len);
 }
 
 uint8_t app_dult_get_network_id(void)
@@ -164,7 +171,7 @@ static void app_dult_identifier_handler(void const *param)
 static uint8_t app_dult_non_owner_actions_write_ind_hander(uint8_t conidx, uint16_t connhdl, const uint8_t *data, uint16_t len)
 {
     uint16_t data_id = data[0]|(data[1]<<8);
-    TRACE(1,"app_dult_non_onwer_actions_write_ind_hander, data_id is %x",data_id);
+    DEBUG_INFO(1,"app_dult_non_onwer_actions_write_ind_hander, data_id is %x",data_id);
     uint8_t status = GFPS_SUCCESS;
 
     if(dult_ble_env.cb->get_spot_get_mode && dult_ble_env.cb->get_spot_get_mode())
@@ -334,10 +341,10 @@ static uint8_t app_dult_non_owner_actions_write_ind_hander(uint8_t conidx, uint1
     return status;
 }
 
-static int ble_dult_server_callback(gatt_svc_t *svc, gatt_server_event_t event, gatt_server_callback_param_t param)
+static bool ble_dult_server_callback(gatt_svc_t *svc, gatt_server_event_t event, gatt_server_callback_param_t param)
 {
-    TRACE(3,"%s, event is %d, con_idx is %d", __func__, event, svc->con_idx);
-    int ret = 1;
+    DEBUG_INFO(3,"%s, event is %d, con_idx is %d", __func__, event, svc->con_idx);
+    bool ret = true;
     switch (event)
     {
         case GATT_SERV_EVENT_CONN_OPENED:
@@ -372,7 +379,7 @@ static int ble_dult_server_callback(gatt_svc_t *svc, gatt_server_event_t event, 
             }
             p->rsp_error_code = app_dult_non_owner_actions_write_ind_hander(svc->con_idx, svc->connhdl, p->value, p->value_len);
             ret = (p->rsp_error_code == ATT_ERROR_NO_ERROR);
-            gatts_send_write_rsp(p->ctx, p->rsp_error_code);
+            gatts_send_write_rsp(p->conn->connhdl, p->token, p->rsp_error_code);
             break;
         }
 

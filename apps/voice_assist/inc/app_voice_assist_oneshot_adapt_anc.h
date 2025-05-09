@@ -34,6 +34,7 @@ enum ONESHOT_ADAPTIVE_ANC_STATE
 int32_t app_voice_assist_oneshot_adapt_anc_init(void);
 int32_t app_voice_assist_oneshot_adapt_anc_open(int mode);
 int32_t app_voice_assist_oneshot_adapt_anc_close(void);
+bool app_voice_assist_oneshot_adapt_anc_work_status(void);
 
 #ifdef __cplusplus
 }

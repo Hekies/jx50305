@@ -114,10 +114,10 @@ int app_bap_capa_srv_init(void)
         .location_bf_src = p_app_capa_srv_env->dir_info[BAP_DIRECTION_SRC].location_bf,
         .supp_context_bf_sink = p_app_capa_srv_env->dir_info[BAP_DIRECTION_SINK].context_bf_supp,
         .supp_context_bf_src = p_app_capa_srv_env->dir_info[BAP_DIRECTION_SRC].context_bf_supp,
-#if (BLE_AHP_SERVER_SUPPORT)
+#if (BLE_SHP_SERVER_SUPPORT)
         .num_sink_pac_v2_supp = 1,
         .num_src_pac_v2_supp = 1,
-#endif /* BLE_AHP_CLIENT_SUPPORT */
+#endif /* BLE_SHP_CLIENT_SUPPORT */
     };
 
     return bap_uc_srv_pacs_init(&pacs_init_cfg, &pacs_evt_cb);
@@ -818,7 +818,7 @@ int app_bap_capa_srv_add_pref_aud_cfg_record(uint16_t use_case_id, uint16_t data
         return BT_STS_INVALID_PARM;
     }
 
-    pacs_pref_aud_cfg_t *pref_aud_cfg = app_gaf_malloc_buff(sizeof(pacs_pref_aud_cfg_t));
+    pacs_pref_aud_cfg_data_set_t *pref_aud_cfg = app_gaf_malloc_buff(sizeof(pacs_pref_aud_cfg_data_set_t));
 
     if (pref_aud_cfg == NULL)
     {

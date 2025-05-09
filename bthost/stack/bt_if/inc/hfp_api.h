@@ -25,7 +25,7 @@
 extern "C" {
 #endif
 
-#define HF_CHANNEL_NUM (BT_DEVICE_NUM+BT_SOURCE_DEVICE_NUM)
+#define AG_AT_CMD_UPPER_HANDLE AT_CMD_UPPER_HANDLE
 
 typedef uint16_t hf_gateway_version;
 
@@ -84,15 +84,16 @@ struct btif_hf_cind_value btif_hf_get_cind_signal_value(btif_hf_channel_t* chan_
 struct btif_hf_cind_value btif_hf_get_cind_roam_value(btif_hf_channel_t* chan_h);
 struct btif_hf_cind_value btif_hf_get_cind_battchg_value(btif_hf_channel_t* chan_h);
 uint32_t btif_hf_get_ag_features(btif_hf_channel_t *chan_h);
+uint32_t btif_hf_get_chld_features(btif_hf_channel_t *chan_h);
 void app_ibrt_register_sco_link(uint8_t device_id, bt_bdaddr_t *remote);
 
 void btif_register_tws_current_ibrt_slave_role_callback(bool (*cb)(void* addr));
-struct _hshf_channel *btif_hfp_get_channel(int *count);
 void btif_hf_set_sco_path_status(hfp_set_sco_state_param_t *param);
 
 int btif_hfp_initialize(void);
 int btif_hf_register_callback(hf_event_cb_t callback);
 int btif_ag_register_callback(hf_event_cb_t callback);
+enum HFP_ROLE btif_hfp_get_role(uint8_t device_id);
 hf_gateway_version btif_hf_get_version(btif_hf_channel_t* chan_h);
 bt_status_t btif_hf_update_indicators_batt_level(btif_hf_channel_t* chan_h, uint32_t level);
 bt_status_t btif_hf_batt_report(btif_hf_channel_t* chan_h, uint8_t level);
@@ -128,8 +129,7 @@ btif_hf_channel_t* btif_get_hf_chan_by_address(bt_bdaddr_t *bdaddr);
 uint8_t btif_get_hf_chan_audio_up_flag(btif_hf_channel_t* chan_h);
 bt_hfp_chan_state_t btif_get_hf_chan_state(btif_hf_channel_t* chan_h);
 bool btif_hf_check_AudioConnect_status(btif_hf_channel_t* chan_h);
-btif_hf_channel_t* btif_hf_alloc_channel(void);
-btif_hf_channel_t* btif_ag_alloc_channel(void);
+btif_hf_channel_t* btif_hfp_get_channel(uint8_t device_id);
 int btif_hf_init_channel(btif_hf_channel_t* chan_h);
 bt_status_t btif_hf_disconnect_service_link(btif_hf_channel_t* chan_h);
 bt_status_t btif_hf_create_service_link(bt_bdaddr_t * bt_addr);
@@ -206,15 +206,18 @@ struct btif_ag_module_handler
     btif_ag_handler_str handle_at_command;
     btif_ag_query_operator_handler query_current_operator;
     btif_ag_iterate_call_handler iterate_current_call;
+    btif_ag_handler cind_req;
+    btif_ag_handler clcc_req;
+    btif_ag_handler cops_req;
+    btif_ag_handler_int hf_enhance_safety_change;
 };
 
 uint32_t btif_ag_get_hf_features(btif_hf_channel_t *chan_h);
-bool btif_get_hf_is_ag_role(btif_hf_channel_t* chan_h);
 bool btif_ag_cmee_enabled(btif_hf_channel_t *chan_h);
 bt_ag_ind_status_t btif_ag_get_ind_status(btif_hf_channel_t *chan_h);
 void btif_ag_set_ind_status(btif_hf_channel_t *chan_h, const bt_ag_ind_status_t *status);
 bt_status_t btif_ag_set_curr_at_upper_handle(btif_hf_channel_t* chan_h);
-bt_status_t btif_ag_create_service_link(btif_hf_channel_t* chan_h, bt_bdaddr_t * bt_addr);
+bt_status_t btif_ag_create_service_link(bt_bdaddr_t * bt_addr);
 bt_status_t btif_ag_disconnect_service_link(btif_hf_channel_t* chan_h);
 bt_status_t btif_ag_create_audio_link(btif_hf_channel_t* chan_h);
 bt_status_t btif_ag_disc_audio_link(btif_hf_channel_t* chan_h);

@@ -204,6 +204,26 @@ void aob_media_search(uint8_t device_id, uint8_t param_len, uint8_t *param)
     app_acc_mcc_search(con_lid, 0, param_len, param);
 }
 
+uint8_t aob_media_get_ascs_ase_number_per_conn(app_gaf_direction_t direction)
+{
+    if (direction == APP_GAF_DIRECTION_MAX)
+    {
+        return APP_BAP_DFT_ASCS_NB_ASE_CHAR;
+    }
+    else if (direction == APP_GAF_DIRECTION_SINK)
+    {
+        return APP_BAP_DFT_ASCS_NB_ASE_CHAR_SINK;
+    }
+    else if (direction == APP_GAF_DIRECTION_SRC)
+    {
+        return APP_BAP_DFT_ASCS_NB_ASE_CHAR_SRC;
+    }
+    else
+    {
+        return 0;
+    }
+}
+
 AOB_MGR_STREAM_STATE_E aob_media_get_cur_ase_state(uint8_t ase_lid)
 {
     app_bap_ascs_ase_t *p_ascs_ase = app_bap_uc_srv_get_ase_info(ase_lid);
@@ -456,7 +476,7 @@ APP_GAF_CODEC_TYPE_T aob_media_get_codec_type(uint8_t ase_lid)
 
     if (!p_ascs_info)
     {
-        TRACE(2, "%s ASCS null, ase_lid %d", __func__, ase_lid);
+        DEBUG_INFO(2, "%s ASCS null, ase_lid %d", __func__, ase_lid);
         return APP_GAF_CODEC_TYPE_SIG_MAX;
     }
 
@@ -471,7 +491,7 @@ GAF_BAP_SAMLLING_REQ_T aob_media_get_sample_rate(uint8_t ase_lid)
 
     if (!p_ascs_info)
     {
-        TRACE(2, "%s ASCS null, ase_lid %d", __func__, ase_lid);
+        DEBUG_INFO(2, "%s ASCS null, ase_lid %d", __func__, ase_lid);
         goto exit;
     }
 
@@ -597,6 +617,16 @@ static void aob_media_playback_status_cb(uint8_t con_lid, AOB_MGR_PLAYBACK_STATE
     if (NULL != p_media_cb && NULL != p_media_cb->ble_media_playback_status_change_cb)
     {
         p_media_cb->ble_media_playback_status_change_cb(con_lid, state);
+    }
+}
+
+static void aob_media_mcc_set_cfg_cmp_cb(uint8_t con_lid, uint8_t media_lid, uint8_t char_type, uint8_t err_code)
+{
+    const BLE_AUD_CORE_EVT_CB_T *p_media_cb = ble_audio_get_evt_cb();
+
+    if (NULL != p_media_cb && NULL != p_media_cb->ble_mcp_set_cccd_cmp_cb)
+    {
+        p_media_cb->ble_mcp_set_cccd_cmp_cb(con_lid, media_lid, char_type, err_code);
     }
 }
 
@@ -736,6 +766,7 @@ static media_event_handler_t media_event_cb =
     .media_track_change_cb                  = aob_media_track_changed_cb,
     .media_stream_status_change_cb          = aob_media_stream_status_cb,
     .media_playback_status_change_cb        = aob_media_playback_status_cb,
+    .media_mcc_set_cfg_cmp_cb               = aob_media_mcc_set_cfg_cmp_cb,
     .media_mic_state_cb                     = aob_media_mics_state_cb,
     .media_iso_link_quality_cb              = aob_media_iso_link_quality_cb,
     .media_pacs_cccd_written_cb             = aob_media_pacs_cccd_written_cb,
@@ -743,6 +774,21 @@ static media_event_handler_t media_event_cb =
     .ase_enable_req_handler_cb              = aob_ascs_ase_enable_req_handler_cb,
     .ase_release_req_handler_cb             = aob_ascs_ase_release_req_handler_cb,
     .ase_update_metadata_req_handler_cb     = aob_ascs_ase_update_metadata_req_handler_cb,
+};
+
+static void aob_tmap_role_value_read_cmp_cb(uint8_t con_lid, uint16_t status, uint16_t role_bf)
+{
+    const BLE_AUD_CORE_EVT_CB_T *p_tmap_cb = ble_audio_get_evt_cb();
+
+    if (NULL != p_tmap_cb && NULL != p_tmap_cb->ble_tmap_role_read_cmp_cb)
+    {
+        p_tmap_cb->ble_tmap_role_read_cmp_cb(con_lid, status, role_bf);
+    }
+}
+
+static tmap_event_handler_t tmap_event_cb =
+{
+    .tmap_role_value_read_cmp_cb            = aob_tmap_role_value_read_cmp_cb,
 };
 
 void aob_media_ascs_register_codec_req_handler_cb(get_qos_req_cfg_info_cb cb_func)
@@ -754,6 +800,7 @@ void aob_media_ascs_register_codec_req_handler_cb(get_qos_req_cfg_info_cb cb_fun
 void aob_media_api_init(void)
 {
     aob_mgr_media_evt_handler_register(&media_event_cb);
+    aob_mgr_tmap_evt_handler_register(&tmap_event_cb);
 }
 
 #ifdef AOB_MOBILE_ENABLED
@@ -858,6 +905,11 @@ void aob_media_mobile_set_sdu_interval(uint32_t sdu_intv_m2s_us, uint32_t sdu_in
 void aob_media_mobile_set_cis_count_in_cig(uint8_t cis_num)
 {
     app_bap_uc_cli_set_cis_num_in_cig(cis_num);
+}
+
+void aob_media_mobile_set_pref_phy_rate(uint8_t phy, uint8_t rates_bf)
+{
+    app_bap_uc_cli_set_preferred_phy_rates(phy, rates_bf);
 }
 
 void aob_media_mobile_prepare_cig_param(const AOB_BAP_CIG_PARAM_T *cig_param)
@@ -1156,6 +1208,11 @@ void aob_media_mobile_micc_read_mute(uint8_t con_lid)
     app_arc_micc_read_mute(con_lid);
 }
 
+uint8_t aob_media_mobile_get_ascc_ase_supp_max_per_conn(void)
+{
+    return APP_BAP_DFT_ASCC_NB_ASE_CFG;
+}
+
 AOB_MGR_STREAM_STATE_E aob_media_mobile_get_cur_ase_state(uint8_t ase_lid)
 {
     app_bap_ascc_ase_t *p_ascc_ase = app_bap_uc_cli_get_ase_info_by_ase_lid(ase_lid);
@@ -1177,7 +1234,7 @@ void aob_media_mobile_position_ctrl(uint8_t media_lid, uint8_t action, int32_t t
 
 static void aob_media_mobile_capa_changed_cb(uint8_t con_lid, uint8_t type)
 {
-    TRACE(3, "%s con_lid %d added codec %d", __func__, con_lid, type);
+    DEBUG_INFO(3, "%s con_lid %d added codec %d", __func__, con_lid, type);
 }
 
 static void aob_media_mobile_stream_status_cb(uint8_t con_lid, uint8_t ase_lid, AOB_MGR_STREAM_STATE_E state)
@@ -1572,7 +1629,7 @@ static void aob_media_mobile_pac_found_cb(uint8_t con_lid)
 
 static void aob_media_mobile_ase_found_cb(uint8_t con_lid, uint8_t nb_ases)
 {
-    TRACE(3, "%s con_lid %d %d ASEs found", __func__, con_lid, nb_ases);
+    DEBUG_INFO(3, "%s con_lid %d %d ASEs found", __func__, con_lid, nb_ases);
 
 #if (!defined(HID_ULL_ENABLE)) && defined(BLE_AUDIO_CENTRAL_APP_ENABLED)
     uint8_t sink_ase_lid = app_bap_uc_cli_get_ase_lid(con_lid,
@@ -1613,7 +1670,7 @@ static void aob_media_mobile_grp_state_change_cb(bool isCreate, uint8_t ase_lid,
 
 static void aob_media_mobile_micc_state_cb(uint8_t mute)
 {
-    TRACE(3, "%s micc %d", __func__, mute);
+    DEBUG_INFO(3, "%s micc %d", __func__, mute);
 }
 
 static void aob_media_mobile_ava_ctx_changed_cb(uint8_t con_lid,

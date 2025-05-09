@@ -16,14 +16,11 @@ else
 export OSC_26M_X4_AUD2BB ?= 1
 endif
 
-KBUILD_CPPFLAGS += -DDOLBY_PRIVATE_KEY_ADDR=0x049c
-#KBUILD_CPPFLAGS += -DDOLBY_PRIVATE_KEY_ADDR=0x031C
-
 export ULTRA_LOW_POWER ?= 1
 
 export POWER_MODE ?= DIG_DCDC
 
-ifneq ($(filter best1306 best1306p best1501 best1501p best1502x best1503,$(CHIP)),)
+ifneq ($(filter best1306 best1306p best1501 best1501p best1502p best1502x best1503,$(CHIP)),)
 export INTSRAM_RUN := 1
 endif
 
@@ -71,14 +68,9 @@ ifneq ($(OTA_SEC_BOOT_INFO_OFFSET), 0)
 KBUILD_CPPFLAGS += -DOTA_SEC_BOOT_INFO_OFFSET=$(OTA_SEC_BOOT_INFO_OFFSET)
 endif
 
-
-export CUSTOMER_LOAD_SRAM_TEXT_RAMX_SECTION_SIZE ?= 0x0500
-export CUSTOMER_LOAD_RAM_DATA_SECTION_SIZE ?= 0x0200
-
-#export CUSTOMER_LOAD_SRAM_TEXT_RAMX_SECTION_SIZE 	?= 1216
-#export CUSTOMER_LOAD_RAM_DATA_SECTION_SIZE 			?= 384
+export CUSTOMER_LOAD_SRAM_TEXT_RAMX_SECTION_SIZE 	?= 1216
+export CUSTOMER_LOAD_RAM_DATA_SECTION_SIZE 			?= 384
 export CUSTOMER_LOAD_ENC_DEC_RECORD_SECTION_SIZE 	?= 0x4000
-
 
 export SPA_AUDIO_SEC ?= 0
 export CMSE_CRYPT_TEST_DEMO ?= 0
@@ -99,9 +91,7 @@ endif
 
 ifneq ($(SPA_AUDIO_SEC)-$(OTA_TZ_ENABLE),0-0)
 core-y += utils/heap/
-core-y += utils/crc32/
-KBUILD_CPPFLAGS += -DTHIRD_ALGO_PRIVATE_KEY_ADDR=0x049c
-#KBUILD_CPPFLAGS += -DTHIRD_ALGO_PRIVATE_KEY_ADDR=0x031C
+core-y += utils/crc/
 ifeq ($(SPA_AUDIO_SEC),1)
 core-y += thirdparty/userapi/spa_dummy_app/sec/
 endif
@@ -120,7 +110,7 @@ ifeq ($(USER_SECURE_BOOT),1)
 export USER_SECURE_BOOT_JUMP_ENTRY_ADDR ?= $(NS_APP_START_OFFSET)
 endif
 
-ifneq ($(filter best1306 best1306p,$(CHIP)),)
+ifneq ($(filter best1306 best1306p best1502p,$(CHIP)),)
 export CMSE_RAM_RAMX_LEND_NSE ?= 1
 endif
 
@@ -129,15 +119,18 @@ KBUILD_CPPFLAGS += -DCMSE_RAM_RAMX_LEND_NSE
 endif
 
 #########################################################################################
-export DLB_SEC_BOOT_LIB := 1
-ifeq ($(DLB_SEC_BOOT_LIB),1)
-KBUILD_CPPFLAGS += -DDLB_SEC_BOOT_LIB
-endif
 
-export SE_OTP_DEMO_TEST := 1
+export SE_OTP_DEMO_TEST := 0
 ifeq ($(SE_OTP_DEMO_TEST),1)
 KBUILD_CPPFLAGS += -DSE_OTP_DEMO_TEST
 endif
+
+export DLB_SEC_LOAD_DEMO := 1
+ifeq ($(DLB_SEC_LOAD_DEMO),1)
+KBUILD_CPPFLAGS += -DDLB_SEC_LOAD_DEMO
+endif
+
+KBUILD_CPPFLAGS += -DTHIRD_ALGO_PRIVATE_KEY_ADDR=0x049C
 
 export FLASH_SUSPEND ?= 1
 ifeq ($(FLASH_SUSPEND), 1)
@@ -148,43 +141,6 @@ export FLASH_PROTECTION ?= 0
 ifeq ($(FLASH_PROTECTION),1)
 KBUILD_CPPFLAGS += -DFLASH_PROTECTION
 endif
-
-
-
-ifeq ($(RC_CLK_ENABLE),1)
-KBUILD_CPPFLAGS += -DRC_CLK_ENABLE
-endif
-
-
-
-ifeq ($(FLASH_SECURITY_REGISTER),1)
-KBUILD_CPPFLAGS += -DFLASH_SECURITY_REGISTER
-endif
-
-ifeq ($(CRC32_ROM),1)
-KBUILD_CPPFLAGS += -DCRC32_ROM
-endif
-
-
-
-ifeq ($(SECURE_BOOT_WORKAROUND_SOLUTION),1)
-KBUILD_CPPFLAGS += -DSECURE_BOOT_WORKAROUND_SOLUTION
-endif
-
-ifeq ($(OSC_26M_X4_AUD2BB),1)
-KBUILD_CPPFLAGS += -DOSC_26M_X4_AUD2BB
-endif
-
-
-
-ifeq ($(GEN_LIB),1)
-KBUILD_CPPFLAGS += -DGEN_LIB
-endif
-
-	
-
-
-
 
 export FLASH_PROTECTION_BOOT_SECTION_FIRST ?= 0
 ifeq ($(FLASH_PROTECTION_BOOT_SECTION_FIRST),1)

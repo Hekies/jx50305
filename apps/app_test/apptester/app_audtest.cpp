@@ -76,10 +76,10 @@ uint32_t pcm_1ksin_more_data(uint8_t *buf, uint32_t len)
 
 
     stime = hal_sys_timer_get();
-    TRACE(3,"pcm_1ksin_more_data irqDur:%d readbuff:0x%08x %d\n ", TICKS_TO_MS(stime - pcm_preIrqTime), buf, len);
+    APP_TEST_TRACE(3,"pcm_1ksin_more_data irqDur:%d readbuff:0x%08x %d\n ", TICKS_TO_MS(stime - pcm_preIrqTime), buf, len);
     pcm_preIrqTime = stime;
 
-    //  TRACE(2,"[pcm_1ksin_more_data] len=%d nextBuf:%d\n", len, nextPbufIdx);
+    //  APP_TEST_TRACE(2,"[pcm_1ksin_more_data] len=%d nextBuf:%d\n", len, nextPbufIdx);
     if (remain_size > sizeof(sinwave))
     {
         do{
@@ -139,7 +139,7 @@ void da_output_sin1k(bool  on)
         return;
     else
         isRun=on;
-    TRACE(2,"%s %d\n", __func__, on);
+    APP_TEST_TRACE(2,"%s %d\n", __func__, on);
 
     if (on){
         stream_cfg.bits = AUD_BITS_16;
@@ -182,7 +182,7 @@ static uint32_t pcm_data_capture(uint8_t *buf, uint32_t len)
 //  audio_buffer_set_stereo2mono_16bits(buf, len, 1);
     audio_buffer_set(buf, len);
     etime = hal_sys_timer_get();
-    TRACE(4,"%s irqDur:%d fsSpend:%d, Len:%d", __func__, TICKS_TO_MS(stime - preIrqTime), TICKS_TO_MS(etime - stime), len);
+    APP_TEST_TRACE(4,"%s irqDur:%d fsSpend:%d, Len:%d", __func__, TICKS_TO_MS(stime - preIrqTime), TICKS_TO_MS(etime - stime), len);
     preIrqTime = stime;
     return 0;
 }
@@ -195,7 +195,7 @@ static uint32_t pcm_data_playback(uint8_t *buf, uint32_t len)
 //  audio_buffer_get_mono2stereo_16bits(buf, len);
     audio_buffer_get(buf, len);
     etime = hal_sys_timer_get();
-    TRACE(4,"%s irqDur:%d fsSpend:%d, Len:%d", __func__, TICKS_TO_MS(stime - preIrqTime), TICKS_TO_MS(etime - stime), len);
+    APP_TEST_TRACE(4,"%s irqDur:%d fsSpend:%d, Len:%d", __func__, TICKS_TO_MS(stime - preIrqTime), TICKS_TO_MS(etime - stime), len);
     preIrqTime = stime;
     return 0;
 }
@@ -205,13 +205,13 @@ uint32_t pcm_cvsd_data_capture(uint8_t *buf, uint32_t len)
     uint32_t stime, etime;
     static uint32_t preIrqTime = 0;
 
-    //TRACE(1,"%s enter", __func__);
+    //APP_TEST_TRACE(1,"%s enter", __func__);
     stime = hal_sys_timer_get();
     len >>= 1;
     audio_stereo2mono_16bits(0, (uint16_t *)buf, (uint16_t *)buf, len);
     store_voice_pcm2cvsd(buf, len);
     etime = hal_sys_timer_get();
-    TRACE(4,"%s exit irqDur:%d fsSpend:%d, add:%d", __func__, TICKS_TO_MS(stime - preIrqTime), TICKS_TO_MS(etime - stime), len);
+    APP_TEST_TRACE(4,"%s exit irqDur:%d fsSpend:%d, add:%d", __func__, TICKS_TO_MS(stime - preIrqTime), TICKS_TO_MS(etime - stime), len);
     preIrqTime = stime;
     return 0;
 }
@@ -222,13 +222,13 @@ uint32_t pcm_cvsd_data_playback(uint8_t *buf, uint32_t len)
     uint32_t stime, etime;
     static uint32_t preIrqTime = 0;
 
-    //TRACE(1,"%s enter", __func__);
+    //APP_TEST_TRACE(1,"%s enter", __func__);
     stime = hal_sys_timer_get();
     pcm_1ksin_more_data(buf, len);
     voicecvsd_audio_more_data(buf, len);
     n = get_voicecvsd_buffer_size();
     etime = hal_sys_timer_get();
-    TRACE(5,"%s exit irqDur:%d fsSpend:%d, get:%d remain:%d", __func__, TICKS_TO_MS(stime - preIrqTime), TICKS_TO_MS(etime - stime), len, n);
+    APP_TEST_TRACE(5,"%s exit irqDur:%d fsSpend:%d, get:%d remain:%d", __func__, TICKS_TO_MS(stime - preIrqTime), TICKS_TO_MS(etime - stime), len, n);
     preIrqTime = stime;
     return 0;
 }

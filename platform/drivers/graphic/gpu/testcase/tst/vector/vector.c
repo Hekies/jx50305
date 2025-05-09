@@ -385,7 +385,7 @@ int vector_test_main_entry(int argc, const char * argv[])
     vg_lite_error_t error = VG_LITE_SUCCESS;
     vg_lite_matrix_t matrix;
     TC_INIT
-    GPU_REP("%s", __func__);
+    DRIVERS_TRACE(0,"%s", __func__);
 
     #ifdef strb_test
     test_strb();
@@ -448,6 +448,6 @@ ErrorHandler:
 #ifdef GPU_LOOP_TEST
     goto __again;
 #endif
-    GPU_REP("%s test pass", __func__);
+    DRIVERS_TRACE(0,"%s test pass", __func__);
     return 0;
 }

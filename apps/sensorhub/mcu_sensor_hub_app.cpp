@@ -88,9 +88,9 @@ void app_mcu_sensor_hub_watch_dog_polling_handler(void)
 
     if (isSensorHubWdTimeout)
     {
-        TRACE(0, "currentMs %d latest ping %d passedTimerMs %d",
+        SENSORHUB_TRACE(0, "currentMs %d latest ping %d passedTimerMs %d",
                         currentMs, app_mcu_sensor_hub_last_ping_ms, passedTimerMs);
-        TRACE(0, "sensor hub watch dog time-out!");
+        SENSORHUB_TRACE(0, "sensor hub watch dog time-out!");
         if (sensor_hub_reset_cb &&
             (NULL != sensor_hub_reset_cb->sensor_hub_reset_cb))
         {
@@ -113,13 +113,13 @@ void app_mcu_sensor_hub_watch_dog_polling_handler(void)
 
 static void app_sensor_hub_at_cmd_send_handler(uint8_t *ptr, uint16_t len)
 {
-    TRACE(0, "master cpu has sended AT command to sensor hub");
+    SENSORHUB_TRACE(0, "master cpu has sended AT command to sensor hub");
     app_core_bridge_send_data_without_waiting_rsp(MCU_SENSOR_HUB_TASK_CMD_AT_CMD, ptr, len);
 }
 
 void app_sensor_hub_at_cmd_send(uint8_t *buf, uint16_t len)
 {
-    TRACE(0, "[AT command sent]: \"%s\"", buf);
+    SENSORHUB_TRACE(0, "[AT command sent]: \"%s\"", buf);
     app_core_bridge_send_cmd(MCU_SENSOR_HUB_TASK_CMD_AT_CMD, buf, len);
 }
 
@@ -136,7 +136,7 @@ CORE_BRIDGE_TASK_COMMAND_TO_ADD(MCU_SENSOR_HUB_TASK_CMD_AT_CMD,
 
 static void app_mcu_sensor_hub_ping_received_handler(uint8_t* ptr, uint16_t len)
 {
-    TRACE(0, "mcu gets ping from sensorhub core.");
+    SENSORHUB_TRACE(0, "mcu gets ping from sensorhub core.");
     app_mcu_sensor_hub_last_ping_ms = GET_CURRENT_MS();
     app_sensor_hub_ping_received = true;
 #ifdef VAD_IF_TEST
@@ -178,14 +178,14 @@ static void app_mcu_sensor_hub_transmit_demo_no_rsp_cmd_handler(uint8_t* ptr, ui
 
 static void app_mcu_sensor_hub_demo_no_rsp_cmd_received_handler(uint8_t* ptr, uint16_t len)
 {
-    TRACE(0, "Get demo no rsp command from sensor hub core:");
-    DUMP8("%02x ", ptr, len);
+    SENSORHUB_TRACE(0, "Get demo no rsp command from sensor hub core:");
+    SENSORHUB_DUMP8("%02x ", ptr, len);
 }
 
 static void app_mcu_sensor_hub_demo_no_rsp_cmd_tx_done_handler(uint16_t cmdCode,
     uint8_t* ptr, uint16_t len)
 {
-    TRACE(0, "cmdCode 0x%x tx done", cmdCode);
+    SENSORHUB_TRACE(0, "cmdCode 0x%x tx done", cmdCode);
 }
 
 void app_mcu_sensor_hub_send_demo_req_no_rsp(void)
@@ -212,8 +212,8 @@ static void app_mcu_sensor_hub_transmit_demo_wait_rsp_cmd_handler(uint8_t* ptr, 
 
 static void app_mcu_sensor_hub_demo_wait_rsp_cmd_received_handler(uint8_t* ptr, uint16_t len)
 {
-    TRACE(0, "Get demo with rsp command from sensor hub:");
-    DUMP8("%02x ", ptr, len);
+    SENSORHUB_TRACE(0, "Get demo with rsp command from sensor hub:");
+    SENSORHUB_DUMP8("%02x ", ptr, len);
     APP_MCU_SENSOR_HUB_DEMO_RSP_T rsp;
     rsp.rspData = CORE_BRIDGE_DEMO_MCU_REQ_RSP_DATA;
     app_core_bridge_send_rsp(MCU_SENSOR_HUB_TASK_CMD_DEMO_REQ_WITH_RSP, (uint8_t *)&rsp, sizeof(rsp));
@@ -221,19 +221,19 @@ static void app_mcu_sensor_hub_demo_wait_rsp_cmd_received_handler(uint8_t* ptr, 
 
 static void app_mcu_sensor_hub_demo_wait_rsp_cmd_wait_rsp_timeout(uint8_t* ptr, uint16_t len)
 {
-    TRACE(0, "mcu waiting for rsp to demo cmd timeout.");
+    SENSORHUB_TRACE(0, "mcu waiting for rsp to demo cmd timeout.");
 }
 
 static void app_mcu_sensor_hub_demo_wait_rsp_cmd_rsp_received_handler(uint8_t* ptr, uint16_t len)
 {
     APP_MCU_SENSOR_HUB_DEMO_RSP_T* ptrRsp = (APP_MCU_SENSOR_HUB_DEMO_RSP_T *)ptr;
-    TRACE(0, "mcu gets rsp 0x%x from sensor hub core:", ptrRsp->rspData);
+    SENSORHUB_TRACE(0, "mcu gets rsp 0x%x from sensor hub core:", ptrRsp->rspData);
 }
 
 static void app_mcu_sensor_hub_demo_with_rsp_cmd_tx_done_handler(uint16_t cmdCode,
     uint8_t* ptr, uint16_t len)
 {
-    TRACE(0, "cmdCode 0x%x tx done", cmdCode);
+    SENSORHUB_TRACE(0, "cmdCode 0x%x tx done", cmdCode);
 }
 
 void app_mcu_sensor_hub_send_demo_req_with_rsp(void)
@@ -264,8 +264,8 @@ static void app_mcu_sensor_hub_demo_instant_req_handler(uint8_t* ptr, uint16_t l
     // for test purpose, we add log print here.
     // but as instant cmd handler will be directly called in intersys irq context,
     // for realistic use, should never do log print
-    TRACE(0, "Get demo instant req command from sensor core:");
-    DUMP8("%02x ", ptr, len);
+    SENSORHUB_TRACE(0, "Get demo instant req command from sensor core:");
+    SENSORHUB_DUMP8("%02x ", ptr, len);
 }
 
 void app_mcu_sensor_hub_send_demo_instant_req(void)
@@ -290,19 +290,19 @@ static void app_mcu_sensor_hub_transmit_vpu_wait_rsp_cmd_handler(uint8_t* ptr, u
 
 static void app_mcu_sensor_hub_vpu_wait_rsp_cmd_wait_rsp_timeout(uint8_t* ptr, uint16_t len)
 {
-    TRACE(1, "[VPU] MCU waiting for rsp to demo cmd timeout.");
+    SENSORHUB_TRACE(1, "[VPU] MCU waiting for rsp to demo cmd timeout.");
 }
 
 static void app_mcu_sensor_hub_vpu_wait_rsp_cmd_rsp_received_handler(uint8_t* ptr, uint16_t len)
 {
     int32_t *ret = (int32_t *)ptr;
-    TRACE(1, "[VPU] MCU gets rsp from sensor hub core: %d", *ret);
+    SENSORHUB_TRACE(1, "[VPU] MCU gets rsp from sensor hub core: %d", *ret);
 }
 
 static void app_mcu_sensor_hub_vpu_with_rsp_cmd_tx_done_handler(uint16_t cmdCode,
     uint8_t* ptr, uint16_t len)
 {
-    TRACE(1, "[VPU] cmdCode 0x%x tx done", cmdCode);
+    SENSORHUB_TRACE(1, "[VPU] cmdCode 0x%x tx done", cmdCode);
 }
 
 extern "C" void app_mcu_sensor_hub_ctrl_vpu(bool enable)

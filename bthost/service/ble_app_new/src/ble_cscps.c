@@ -316,7 +316,7 @@ __STATIC void cscps_pack_meas(uint8_t *p_buf, const cscp_csc_meas_t *p_meas)
     // check
     if (p_buf > p_buf_end)
     {
-        TRACE(0, "%s error!", __func__);
+        DEBUG_INFO(0, "%s error!", __func__);
     }
 }
 
@@ -477,7 +477,7 @@ __STATIC void cscps_pack_ctnl_point_rsp(uint8_t conidx, uint8_t *p_buf, uint8_t 
 
     if (p_buf > p_buf_end)
     {
-        TRACE(0, "%s error!", __func__);
+        DEBUG_INFO(0, "%s error!", __func__);
     }
 }
 
@@ -625,7 +625,7 @@ __STATIC int app_ble_cscp_server_callback(gatt_svc_t *svc, gatt_server_event_t e
     uint8_t conidx = GAP_INVALID_CONIDX;
     const cscps_cb_t* p_cb  = (const cscps_cb_t*)p_cscps_env->p_upper_cb;
 
-    TRACE(0, "%s event=%d", __func__, event);
+    DEBUG_INFO(0, "%s event=%d", __func__, event);
 
     if (p_cscps_env == NULL)
     {
@@ -640,11 +640,11 @@ __STATIC int app_ble_cscp_server_callback(gatt_svc_t *svc, gatt_server_event_t e
             p->rsp_error_code = ATT_ERROR_NO_ERROR;
             if (p->character == g_ble_csc_feature)
             {
-                gatts_write_read_rsp_data(p->ctx, (uint8_t *)&(p_cscps_env->features), sizeof(uint16_t));
+                gatts_send_read_rsp(p->conn->connhdl, p->token, 0, (uint8_t *)&(p_cscps_env->features), sizeof(uint16_t));
             }
             else if (p->character == g_ble_csc_sensor_location)
             {
-                gatts_write_read_rsp_data(p->ctx, &p_cscps_env->sensor_loc, sizeof(uint8_t));
+                gatts_send_read_rsp(p->conn->connhdl, p->token, 0, &p_cscps_env->sensor_loc, sizeof(uint8_t));
             }
             else
             {
@@ -661,13 +661,13 @@ __STATIC int app_ble_cscp_server_callback(gatt_svc_t *svc, gatt_server_event_t e
             {
                 uint16_t ntf_cfg = GETB(p_cscps_env->prfl_ntf_ind_cfg[conidx], CSCP_PRF_CFG_FLAG_CSC_MEAS_NTF) ?
                                         PRF_CLI_START_NTF : PRF_CLI_STOP_NTFIND;
-                gatts_write_read_rsp_data(p->ctx, (uint8_t *)&ntf_cfg, sizeof(uint16_t));
+                gatts_send_read_rsp(p->conn->connhdl, p->token, 0, (uint8_t *)&ntf_cfg, sizeof(uint16_t));
             }
             else if ((uint8_t *)p->desc_attr->attr_data == g_ble_csc_control_point_cccd)
             {
                 uint16_t ind_cfg = GETB(p_cscps_env->prfl_ntf_ind_cfg[conidx], CSCP_PRF_CFG_FLAG_SC_CTNL_PT_IND) ?
                                         PRF_CLI_START_IND : PRF_CLI_STOP_NTFIND;
-                gatts_write_read_rsp_data(p->ctx, (uint8_t *)&ind_cfg, sizeof(uint16_t));
+                gatts_send_read_rsp(p->conn->connhdl, p->token, 0, (uint8_t *)&ind_cfg, sizeof(uint16_t));
             }
             else
             {
@@ -706,7 +706,7 @@ __STATIC int app_ble_cscp_server_callback(gatt_svc_t *svc, gatt_server_event_t e
             {
                 p->rsp_error_code = ATT_ERROR_REQ_NOT_SUPPORT;
             }
-            gatts_send_write_rsp(p->ctx, p->rsp_error_code);
+            gatts_send_write_rsp(p->conn->connhdl, p->token, p->rsp_error_code);
             return (p->rsp_error_code == ATT_ERROR_NO_ERROR ? true : false);
         }
         case GATT_SERV_EVENT_DESC_WRITE:
@@ -756,7 +756,7 @@ __STATIC int app_ble_cscp_server_callback(gatt_svc_t *svc, gatt_server_event_t e
                     p->rsp_error_code = ATT_ERROR_CCCD_IMPROPER_CONFIGED;
                 }
             }
-            gatts_send_write_rsp(p->ctx, p->rsp_error_code);
+            gatts_send_write_rsp(p->conn->connhdl, p->token, p->rsp_error_code);
             return (p->rsp_error_code == ATT_ERROR_NO_ERROR ? true : false);
         }
         case GATT_SERV_EVENT_NTF_TX_DONE:

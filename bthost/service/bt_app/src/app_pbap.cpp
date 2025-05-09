@@ -14,6 +14,8 @@
  *
  ****************************************************************************/
 #ifdef BT_PBAP_SUPPORT
+#undef MOUDLE
+#define MOUDLE PBAP_API
 
 #include <stdio.h>
 #include "cmsis_os.h"
@@ -27,11 +29,11 @@
 #include "btapp.h"
 #include "app_bt.h"
 #include "apps.h"
-#include "besbt_cfg.h"
 #include "app_bt_func.h"
 #include "app_bt_cmd.h"
 #include "app_pbap.h"
 #include "pbap_api.h"
+#include "bluetooth_bt_api.h"
 
 static void (*g_app_bt_pbap_obex_connected_handler)(uint8_t device_t, struct btif_pbap_channel_t *pbap_ctl);
 static void (*g_app_bt_pbap_vcard_listing_item_handler)(uint8_t device_t, struct btif_pbap_channel_t *pbap_ctl, const struct pbap_vcard_listing_item_t *item);
@@ -42,7 +44,7 @@ static void app_bt_pbap_callback(uint8_t device_id, struct btif_pbap_channel_t *
     if (device_id == BT_DEVICE_INVALID_ID && parm->event == PBAP_CHANNEL_CLOSED)
     {
         // pbap profile is closed due to acl created fail
-        TRACE(2,"%s CHANNEL_CLOSED acl created error %02x", __func__, parm->error_code);
+        DEBUG_INFO(2,"%s CHANNEL_CLOSED acl created error %02x", __func__, parm->error_code);
         return;
     }
 
@@ -51,28 +53,28 @@ static void app_bt_pbap_callback(uint8_t device_id, struct btif_pbap_channel_t *
     switch (parm->event)
     {
         case PBAP_OBEX_CONNECTED:
-            TRACE(2,"(d%x) %s OBEX_CONNECTED", device_id, __func__);
+            DEBUG_INFO(2,"(d%x) %s OBEX_CONNECTED", device_id, __func__);
             if (g_app_bt_pbap_obex_connected_handler)
             {
                 g_app_bt_pbap_obex_connected_handler(device_id, pbap_ctl);
             }
             break;
         case PBAP_CHANNEL_OPENED:
-            TRACE(2,"(d%x) %s CHANNEL_OPENED", device_id, __func__);
+            DEBUG_INFO(2,"(d%x) %s CHANNEL_OPENED", device_id, __func__);
             break;
         case PBAP_CHANNEL_CLOSED:
-            TRACE(3,"(d%x) %s CHANNEL_CLOSED %02x", device_id, __func__, parm->error_code);
+            DEBUG_INFO(3,"(d%x) %s CHANNEL_CLOSED %02x", device_id, __func__, parm->error_code);
             break;
         case PBAP_PHONEBOOK_SIZE_RSP:
-            TRACE(4, "(d%x) %s PHONEBOOK_SIZE_RSP %d error %02x", device_id, __func__, parm->phonebook_size, parm->error_code);
+            DEBUG_INFO(4, "(d%x) %s PHONEBOOK_SIZE_RSP %d error %02x", device_id, __func__, parm->phonebook_size, parm->error_code);
             break;
         case PBAP_NEW_MISSED_CALLS_RSP:
-            TRACE(4, "(d%x) %s NEW_MISSED_CALLS_RSP %d error %02x", device_id, __func__, parm->new_missed_calls, parm->error_code);
+            DEBUG_INFO(4, "(d%x) %s NEW_MISSED_CALLS_RSP %d error %02x", device_id, __func__, parm->new_missed_calls, parm->error_code);
             break;
         case PBAP_VCARD_LISTING_ITEM_RSP:
-            TRACE(3, "(d%x) %s VCARD_LISTING_ITEM_RSP %02x", device_id, __func__, parm->error_code);
-            TRACE(4, "(d%x) %s vCard handle %d %s", device_id, __func__, parm->listing_item->entry_nane_len, parm->listing_item->vcard_entry_name);
-            TRACE(4, "(d%x) %s vCard name %d %s", device_id, __func__, parm->listing_item->contact_name_len, parm->listing_item->vcard_contact_name);
+            DEBUG_INFO(3, "(d%x) %s VCARD_LISTING_ITEM_RSP %02x", device_id, __func__, parm->error_code);
+            DEBUG_INFO(4, "(d%x) %s vCard handle %d %s", device_id, __func__, parm->listing_item->entry_nane_len, parm->listing_item->vcard_entry_name);
+            DEBUG_INFO(4, "(d%x) %s vCard name %d %s", device_id, __func__, parm->listing_item->contact_name_len, parm->listing_item->vcard_contact_name);
             if (g_app_bt_pbap_vcard_listing_item_handler)
             {
                 g_app_bt_pbap_vcard_listing_item_handler(device_id, pbap_ctl, parm->listing_item);
@@ -83,30 +85,30 @@ static void app_bt_pbap_callback(uint8_t device_id, struct btif_pbap_channel_t *
             }
             break;
         case PBAP_VCARD_ENTRY_ITEM_RSP:
-            TRACE(3,"(d%x) %s VCARD_ENTRY_ITEM_RSP %02x", device_id, __func__, parm->error_code);
+            DEBUG_INFO(3,"(d%x) %s VCARD_ENTRY_ITEM_RSP %02x", device_id, __func__, parm->error_code);
             if (parm->entry_item->formatted_name_len)
             {
-                TRACE(4, "(d%x) %s FN: %d %s", device_id, __func__, parm->entry_item->formatted_name_len, parm->entry_item->formatted_name);
+                DEBUG_INFO(4, "(d%x) %s FN: %d %s", device_id, __func__, parm->entry_item->formatted_name_len, parm->entry_item->formatted_name);
             }
             if (parm->entry_item->contact_name_len)
             {
-                TRACE(4, "(d%x) %s N: %d %s", device_id, __func__, parm->entry_item->contact_name_len, parm->entry_item->contact_name);
+                DEBUG_INFO(4, "(d%x) %s N: %d %s", device_id, __func__, parm->entry_item->contact_name_len, parm->entry_item->contact_name);
             }
             if (parm->entry_item->contact_address_len)
             {
-                TRACE(4, "(d%x) %s ADR: %d %s", device_id, __func__, parm->entry_item->contact_address_len, parm->entry_item->contact_addr);
+                DEBUG_INFO(4, "(d%x) %s ADR: %d %s", device_id, __func__, parm->entry_item->contact_address_len, parm->entry_item->contact_addr);
             }
             if (parm->entry_item->contact_tel_len)
             {
-                TRACE(4, "(d%x) %s TEL: %d %s", device_id, __func__, parm->entry_item->contact_tel_len, parm->entry_item->contact_tel);
+                DEBUG_INFO(4, "(d%x) %s TEL: %d %s", device_id, __func__, parm->entry_item->contact_tel_len, parm->entry_item->contact_tel);
             }
             if (parm->entry_item->contact_email_len)
             {
-                TRACE(4, "(d%x) %s EMAIL: %d %s", device_id, __func__, parm->entry_item->contact_email_len, parm->entry_item->contact_email);
+                DEBUG_INFO(4, "(d%x) %s EMAIL: %d %s", device_id, __func__, parm->entry_item->contact_email_len, parm->entry_item->contact_email);
             }
             if (parm->entry_item->contact_x_bt_uid)
             {
-                TRACE(4, "(d%x) %s X-BT-UID: %d %s", device_id, __func__, parm->entry_item->contact_x_bt_uid_len, parm->entry_item->contact_x_bt_uid);
+                DEBUG_INFO(4, "(d%x) %s X-BT-UID: %d %s", device_id, __func__, parm->entry_item->contact_x_bt_uid_len, parm->entry_item->contact_x_bt_uid);
             }
             if (g_app_bt_pbap_vcard_entry_item_handler)
             {
@@ -114,22 +116,22 @@ static void app_bt_pbap_callback(uint8_t device_id, struct btif_pbap_channel_t *
             }
             break;
         case PBAP_SET_PHONEBOOK_DONE:
-            TRACE(3, "(d%x) %s SET_PHONEBOOK_DONE %02x", device_id, __func__, parm->error_code);
+            DEBUG_INFO(3, "(d%x) %s SET_PHONEBOOK_DONE %02x", device_id, __func__, parm->error_code);
             break;
         case PBAP_ABORT_CURR_OP_DONE:
-            TRACE(3,"(d%x) %s ABORT_CURR_OP_DONE %02x", device_id, __func__, parm->error_code);
+            DEBUG_INFO(3,"(d%x) %s ABORT_CURR_OP_DONE %02x", device_id, __func__, parm->error_code);
             break;
         case PBAP_PULL_PHONEBOOK_DONE:
-            TRACE(2,"(d%x) %s PBAP_PULL_PHONEBOOK_DONE", device_id, __func__);
+            DEBUG_INFO(2,"(d%x) %s PBAP_PULL_PHONEBOOK_DONE", device_id, __func__);
             break;
         case PBAP_PULL_VCARD_LISTING_DONE:
-            TRACE(2,"(d%x) %s PBAP_PULL_VCARD_LISTING_DONE", device_id, __func__);
+            DEBUG_INFO(2,"(d%x) %s PBAP_PULL_VCARD_LISTING_DONE", device_id, __func__);
             break;
         case PBAP_PULL_VCARD_ENTRY_DONE:
-            TRACE(2,"(d%x) %s PBAP_PULL_VCARD_ENTRY_DONE", device_id, __func__);
+            DEBUG_INFO(2,"(d%x) %s PBAP_PULL_VCARD_ENTRY_DONE", device_id, __func__);
             break;
         default:
-            TRACE(3,"(d%x) %s invalid event %d", device_id, __func__, parm->event);
+            DEBUG_INFO(3,"(d%x) %s invalid event %d", device_id, __func__, parm->event);
             break;
     }
 }
@@ -145,7 +147,7 @@ void app_bt_connect_pbap_profile(bt_bdaddr_t *bdaddr)
 
     remote = *bdaddr;
 
-    TRACE(7, "%s address %02x:%02x:%02x:%02x:%02x:%02x", __func__,
+    DEBUG_INFO(7, "%s address %02x:%02x:%02x:%02x:%02x:%02x", __func__,
         remote.address[0], remote.address[1], remote.address[2],
         remote.address[3], remote.address[4], remote.address[5]);
 
@@ -154,33 +156,32 @@ void app_bt_connect_pbap_profile(bt_bdaddr_t *bdaddr)
 
 void app_bt_disconnect_pbap_profile(struct btif_pbap_channel_t *pbap_chan)
 {
-    TRACE(1, "%s channel %p", __func__, pbap_chan);
+    DEBUG_INFO(1, "%s channel %p", __func__, pbap_chan);
 
     app_bt_start_custom_function_in_bt_thread((uint32_t)pbap_chan, (uint32_t)NULL, (uint32_t)btif_pbap_disconnect);
 }
 
 void app_bt_pbap_send_obex_disconnect_req(struct btif_pbap_channel_t *pbap_chan)
 {
-    TRACE(1, "%s channel %p", __func__, pbap_chan);
+    DEBUG_INFO(1, "%s channel %p", __func__, pbap_chan);
 
     app_bt_start_custom_function_in_bt_thread((uint32_t)pbap_chan, (uint32_t)NULL, (uint32_t)btif_pbap_send_obex_disconnect_req);
 }
 
 void app_bt_pbap_send_abort_req(struct btif_pbap_channel_t *pbap_chan)
 {
-    TRACE(1, "%s channel %p", __func__, pbap_chan);
+    DEBUG_INFO(1, "%s channel %p", __func__, pbap_chan);
 
     app_bt_start_custom_function_in_bt_thread((uint32_t)pbap_chan, (uint32_t)NULL, (uint32_t)btif_pbap_send_abort_req);
 }
 
-static struct btif_pbap_channel_t *app_bt_pbap_get_channel(void)
+static struct btif_pbap_channel_t *app_bt_pbap_get_channel(uint8_t device_id)
 {
-    struct BT_DEVICE_T *curr_device = NULL;
     g_app_bt_pbap_obex_connected_handler = NULL;
     g_app_bt_pbap_vcard_listing_item_handler = NULL;
     g_app_bt_pbap_vcard_entry_item_handler = NULL;
-    curr_device = app_bt_get_device(BT_DEVICE_ID_1);
-    return curr_device->pbap_channel;
+    struct btif_pbap_channel_t *pbap_channel = btif_get_pbap_channel(device_id);
+    return pbap_channel;
 }
 
 void app_bt_pbap_get_phonebook_size(struct btif_pbap_channel_t *pbap_chan, const char* phonebook_object_path_name)
@@ -188,7 +189,7 @@ void app_bt_pbap_get_phonebook_size(struct btif_pbap_channel_t *pbap_chan, const
     struct pbap_pull_phonebook_parameters param = {0};
     param.dont_use_default_max_list_count = true;
     param.max_list_count = 0;
-    TRACE(2, "%s %s", __func__, phonebook_object_path_name);
+    DEBUG_INFO(2, "%s %s", __func__, phonebook_object_path_name);
     btif_pbap_pull_phonebook(pbap_chan, phonebook_object_path_name, &param);
 }
 
@@ -198,7 +199,7 @@ void app_bt_pbap_pull_single_phonebook(struct btif_pbap_channel_t *pbap_chan, co
     param.dont_use_default_max_list_count = true;
     param.max_list_count = 1;
     param.list_start_offset = pb_index;
-    TRACE(3, "%s %s pb_index %d", __func__, phonebook_object_path_name, pb_index);
+    DEBUG_INFO(3, "%s %s pb_index %d", __func__, phonebook_object_path_name, pb_index);
     btif_pbap_pull_phonebook(pbap_chan, phonebook_object_path_name, &param);
 }
 
@@ -209,15 +210,15 @@ void app_bt_pbap_client_test(void)
         return;
     }
 
-    struct btif_pbap_channel_t *pbap_channel = app_bt_pbap_get_channel();
+    struct btif_pbap_channel_t *pbap_channel = app_bt_pbap_get_channel(BT_DEVICE_ID_1);
 
     if (!btif_pbap_is_connected(pbap_channel))
     {
-        TRACE(1, "%s pbap is not connected", __func__);
+        DEBUG_INFO(1, "%s pbap is not connected", __func__);
         return;
     }
 
-    TRACE(1, "%s", __func__);
+    DEBUG_INFO(1, "%s", __func__);
 
     btif_pbap_set_phonebook_to_root(pbap_channel);
 
@@ -251,13 +252,13 @@ static void app_bt_pts_pbap_send_auth_conn_req(const char* param, uint32_t len)
 
 static void app_bt_pts_pbap_disconnect_channel(const char* param, uint32_t len)
 {
-    struct btif_pbap_channel_t *pbap_channel = app_bt_pbap_get_channel();
+    struct btif_pbap_channel_t *pbap_channel = app_bt_pbap_get_channel(BT_DEVICE_ID_1);
     app_bt_disconnect_pbap_profile(pbap_channel);
 }
 
 static void app_bt_pts_pbap_send_obex_disc_req(const char* param, uint32_t len)
 {
-    struct btif_pbap_channel_t *pbap_channel = app_bt_pbap_get_channel();
+    struct btif_pbap_channel_t *pbap_channel = app_bt_pbap_get_channel(BT_DEVICE_ID_1);
     app_bt_pbap_send_obex_disconnect_req(pbap_channel);
 }
 
@@ -267,17 +268,16 @@ static void app_bt_pts_pbap_send_obex_get_req(const char* param, uint32_t len)
     {
         return;
     }
-
-    struct btif_pbap_channel_t *pbap_channel = app_bt_pbap_get_channel();
-    struct pbap_pull_phonebook_parameters param = {0};
-    param.dont_use_default_max_list_count = true;
-    param.max_list_count = 1;
-    btif_pbap_pull_phonebook(pbap_channel, PBAP_MAIN_PHONEBOOK_OBJECT_PATH_NAME, &param);
+    struct btif_pbap_channel_t *pbap_channel = app_bt_pbap_get_channel(BT_DEVICE_ID_1);
+    struct pbap_pull_phonebook_parameters parameters= {0};
+    parameters.dont_use_default_max_list_count = true;
+    parameters.max_list_count = 1;
+    btif_pbap_pull_phonebook(pbap_channel, PBAP_MAIN_PHONEBOOK_OBJECT_PATH_NAME, &parameters);
 }
 
 static void app_bt_pts_pbap_send_abort(const char* param, uint32_t len)
 {
-    struct btif_pbap_channel_t *pbap_channel = app_bt_pbap_get_channel();
+    struct btif_pbap_channel_t *pbap_channel = app_bt_pbap_get_channel(BT_DEVICE_ID_1);
     app_bt_pbap_send_abort_req(pbap_channel);
 }
 
@@ -293,7 +293,7 @@ static void app_bt_pts_pbap_pull_phonebook_pb(const char* param, uint32_t len)
         return;
     }
 
-    struct btif_pbap_channel_t *pbap_channel = app_bt_pbap_get_channel();
+    struct btif_pbap_channel_t *pbap_channel = app_bt_pbap_get_channel(BT_DEVICE_ID_1);
     btif_pbap_pull_phonebook(pbap_channel, PBAP_MAIN_PHONEBOOK_OBJECT_PATH_NAME, NULL);
 }
 
@@ -304,11 +304,11 @@ static void app_bt_pts_pbap_get_phonebook_size(const char* param, uint32_t len)
         return;
     }
 
-    struct btif_pbap_channel_t *pbap_channel = app_bt_pbap_get_channel();
-    struct pbap_pull_phonebook_parameters param = {0};
-    param.dont_use_default_max_list_count = true;
-    param.max_list_count = 0;
-    btif_pbap_pull_phonebook(pbap_channel, PBAP_MAIN_PHONEBOOK_OBJECT_PATH_NAME, &param);
+    struct btif_pbap_channel_t *pbap_channel = app_bt_pbap_get_channel(BT_DEVICE_ID_1);
+    struct pbap_pull_phonebook_parameters parameters = {0};
+    parameters.dont_use_default_max_list_count = true;
+    parameters.max_list_count = 0;
+    btif_pbap_pull_phonebook(pbap_channel, PBAP_MAIN_PHONEBOOK_OBJECT_PATH_NAME, &parameters);
 }
 
 static void app_bt_pts_pbap_set_path_to_root(const char* param, uint32_t len)
@@ -318,7 +318,7 @@ static void app_bt_pts_pbap_set_path_to_root(const char* param, uint32_t len)
         return;
     }
 
-    struct btif_pbap_channel_t *pbap_channel = app_bt_pbap_get_channel();
+    struct btif_pbap_channel_t *pbap_channel = app_bt_pbap_get_channel(BT_DEVICE_ID_1);
     btif_pbap_set_phonebook_to_root(pbap_channel);
 }
 
@@ -329,7 +329,7 @@ static void app_bt_pts_pbap_set_path_to_parent(const char* param, uint32_t len)
         return;
     }
 
-    struct btif_pbap_channel_t *pbap_channel = app_bt_pbap_get_channel();
+    struct btif_pbap_channel_t *pbap_channel = app_bt_pbap_get_channel(BT_DEVICE_ID_1);
     btif_pbap_set_phonebook_to_parent(pbap_channel);
 }
 
@@ -340,7 +340,7 @@ static void app_bt_pts_pbap_enter_path_to_telecom(const char* param, uint32_t le
         return;
     }
 
-    struct btif_pbap_channel_t *pbap_channel = app_bt_pbap_get_channel();
+    struct btif_pbap_channel_t *pbap_channel = app_bt_pbap_get_channel(BT_DEVICE_ID_1);
     btif_pbap_set_phonebook_to_child(pbap_channel, PBAP_TELECOM_FOLDER_NAME);
 }
 
@@ -351,7 +351,7 @@ static void app_bt_pts_pbap_list_phonebook_pb(const char* param, uint32_t len)
         return;
     }
 
-    struct btif_pbap_channel_t *pbap_channel = app_bt_pbap_get_channel();
+    struct btif_pbap_channel_t *pbap_channel = app_bt_pbap_get_channel(BT_DEVICE_ID_1);
     btif_pbap_set_phonebook_to_root(pbap_channel);
     btif_pbap_set_phonebook_to_child(pbap_channel, PBAP_TELECOM_FOLDER_NAME);
     btif_pbap_pull_vcard_listing(pbap_channel, PBAP_MAIN_PHONEBOOK_FOLDER_NAME, NULL);
@@ -365,13 +365,13 @@ static void app_bt_pts_pbap_list_phonebook_pb_size(const char* param, uint32_t l
         return;
     }
 
-    struct btif_pbap_channel_t *pbap_channel = app_bt_pbap_get_channel();
-    struct pbap_pull_vcard_listing_parameters param = {0};
-    param.dont_use_default_max_list_count = true;
-    param.max_list_count = 0;
+    struct btif_pbap_channel_t *pbap_channel = app_bt_pbap_get_channel(BT_DEVICE_ID_1);
+    struct pbap_pull_vcard_listing_parameters parameters = {0};
+    parameters.dont_use_default_max_list_count = true;
+    parameters.max_list_count = 0;
     btif_pbap_set_phonebook_to_root(pbap_channel);
     btif_pbap_set_phonebook_to_child(pbap_channel, PBAP_TELECOM_FOLDER_NAME);
-    btif_pbap_pull_vcard_listing(pbap_channel, PBAP_MAIN_PHONEBOOK_FOLDER_NAME, &param);
+    btif_pbap_pull_vcard_listing(pbap_channel, PBAP_MAIN_PHONEBOOK_FOLDER_NAME, &parameters);
     btif_pbap_set_phonebook_to_child(pbap_channel, PBAP_MAIN_PHONEBOOK_FOLDER_NAME);
 }
 
@@ -391,14 +391,14 @@ static void app_bt_pts_pbap_pull_pb_entry_n_tel(const char* param, uint32_t len)
         return;
     }
 
-    struct btif_pbap_channel_t *pbap_channel = app_bt_pbap_get_channel();
-    struct pbap_pull_vcard_listing_parameters param = {0};
-    param.dont_use_default_max_list_count = true;
-    param.max_list_count = 1;
+    struct btif_pbap_channel_t *pbap_channel = app_bt_pbap_get_channel(BT_DEVICE_ID_1);
+    struct pbap_pull_vcard_listing_parameters parameters = {0};
+    parameters.dont_use_default_max_list_count = true;
+    parameters.max_list_count = 1;
     g_app_bt_pbap_vcard_listing_item_handler = app_bt_pts_pbap_list_phonebook_pb_callback_get_n_tel;
     btif_pbap_set_phonebook_to_root(pbap_channel);
     btif_pbap_set_phonebook_to_child(pbap_channel, PBAP_TELECOM_FOLDER_NAME);
-    btif_pbap_pull_vcard_listing(pbap_channel, PBAP_MAIN_PHONEBOOK_FOLDER_NAME, &param);
+    btif_pbap_pull_vcard_listing(pbap_channel, PBAP_MAIN_PHONEBOOK_FOLDER_NAME, &parameters);
     btif_pbap_set_phonebook_to_child(pbap_channel, PBAP_MAIN_PHONEBOOK_FOLDER_NAME);
 }
 
@@ -425,48 +425,48 @@ static void app_bt_pts_pbap_pull_uid_entry(const char* param, uint32_t len)
         return;
     }
 
-    struct btif_pbap_channel_t *pbap_channel = app_bt_pbap_get_channel();
-    struct pbap_pull_vcard_listing_parameters param = {0};
-    param.dont_use_default_max_list_count = true;
-    param.max_list_count = 1;
-    param.has_vcard_selector_parameter = true;
-    param.vcard_selector_parameter_byte3 = PBAP_PROPERTY_BYTE3_X_BT_UID;
+    struct btif_pbap_channel_t *pbap_channel = app_bt_pbap_get_channel(BT_DEVICE_ID_1);
+    struct pbap_pull_vcard_listing_parameters parameters = {0};
+    parameters.dont_use_default_max_list_count = true;
+    parameters.max_list_count = 1;
+    parameters.has_vcard_selector_parameter = true;
+    parameters.vcard_selector_parameter_byte3 = PBAP_PROPERTY_BYTE3_X_BT_UID;
     g_app_bt_pbap_vcard_listing_item_handler = app_bt_pts_pbap_list_phonebook_pb_callback_uid;
     btif_pbap_set_phonebook_to_root(pbap_channel);
     btif_pbap_set_phonebook_to_child(pbap_channel, PBAP_TELECOM_FOLDER_NAME);
-    btif_pbap_pull_vcard_listing(pbap_channel, PBAP_MAIN_PHONEBOOK_FOLDER_NAME, &param);
+    btif_pbap_pull_vcard_listing(pbap_channel, PBAP_MAIN_PHONEBOOK_FOLDER_NAME, &parameters);
     btif_pbap_set_phonebook_to_child(pbap_channel, PBAP_MAIN_PHONEBOOK_FOLDER_NAME);
 }
 
 static void app_bt_pts_pbap_set_path_to(const char* name, uint32_t len)
 {
-    struct btif_pbap_channel_t *pbap_channel = app_bt_pbap_get_channel();
+    struct btif_pbap_channel_t *pbap_channel = app_bt_pbap_get_channel(BT_DEVICE_ID_1);
 
     if (name == NULL || len == 0 || len > 7)
     {
-        TRACE(3, "%s invalid param %p %d", __func__, name, len);
+        DEBUG_INFO(3, "%s invalid param %p %d", __func__, name, len);
         return;
     }
 
-    TRACE(2, "%s %s", __func__, name);
+    DEBUG_INFO(2, "%s %s", __func__, name);
     btif_pbap_set_phonebook_to_child(pbap_channel, name);
 }
 
 static void app_bt_pts_pbap_list_phonebook(const char* name, uint32_t len)
 {
-    struct btif_pbap_channel_t *pbap_channel = app_bt_pbap_get_channel();
+    struct btif_pbap_channel_t *pbap_channel = app_bt_pbap_get_channel(BT_DEVICE_ID_1);
     struct pbap_pull_vcard_listing_parameters param = {0};
 
     if (name == NULL || len == 0 || len > 5)
     {
-        TRACE(3, "%s invalid param %p %d", __func__, name, len);
+        DEBUG_INFO(3, "%s invalid param %p %d", __func__, name, len);
         return;
     }
 
     param.dont_use_default_max_list_count = true;
     param.max_list_count = 1;
 
-    TRACE(2, "%s %s", __func__, name);
+    DEBUG_INFO(2, "%s %s", __func__, name);
     btif_pbap_set_phonebook_to_root(pbap_channel);
     btif_pbap_set_phonebook_to_child(pbap_channel, PBAP_TELECOM_FOLDER_NAME);
     btif_pbap_pull_vcard_listing(pbap_channel, name, &param);
@@ -475,7 +475,7 @@ static void app_bt_pts_pbap_list_phonebook(const char* name, uint32_t len)
 
 static void app_bt_pts_pbap_list_reset_missed_call(const char* name, uint32_t len)
 {
-    struct btif_pbap_channel_t *pbap_channel = app_bt_pbap_get_channel();
+    struct btif_pbap_channel_t *pbap_channel = app_bt_pbap_get_channel(BT_DEVICE_ID_1);
     struct pbap_pull_vcard_listing_parameters param = {0};
 
     param.dont_use_default_max_list_count = true;
@@ -484,11 +484,11 @@ static void app_bt_pts_pbap_list_reset_missed_call(const char* name, uint32_t le
 
     if (name == NULL || len == 0 || len > 5)
     {
-        TRACE(3, "%s invalid param %p %d", __func__, name, len);
+        DEBUG_INFO(3, "%s invalid param %p %d", __func__, name, len);
         return;
     }
 
-    TRACE(2, "%s %s", __func__, name);
+    DEBUG_INFO(2, "%s %s", __func__, name);
     btif_pbap_set_phonebook_to_root(pbap_channel);
     btif_pbap_set_phonebook_to_child(pbap_channel, PBAP_TELECOM_FOLDER_NAME);
     btif_pbap_pull_vcard_listing(pbap_channel, name, &param);
@@ -497,7 +497,7 @@ static void app_bt_pts_pbap_list_reset_missed_call(const char* name, uint32_t le
 
 static void app_bt_pts_pbap_list_vcard_select(const char* name, uint32_t len)
 {
-    struct btif_pbap_channel_t *pbap_channel = app_bt_pbap_get_channel();
+    struct btif_pbap_channel_t *pbap_channel = app_bt_pbap_get_channel(BT_DEVICE_ID_1);
     struct pbap_pull_vcard_listing_parameters param = {0};
 
     param.dont_use_default_max_list_count = true;
@@ -508,11 +508,11 @@ static void app_bt_pts_pbap_list_vcard_select(const char* name, uint32_t len)
 
     if (name == NULL || len == 0 || len > 5)
     {
-        TRACE(3, "%s invalid param %p %d", __func__, name, len);
+        DEBUG_INFO(3, "%s invalid param %p %d", __func__, name, len);
         return;
     }
 
-    TRACE(2, "%s %s", __func__, name);
+    DEBUG_INFO(2, "%s %s", __func__, name);
     btif_pbap_set_phonebook_to_root(pbap_channel);
     btif_pbap_set_phonebook_to_child(pbap_channel, PBAP_TELECOM_FOLDER_NAME);
     btif_pbap_pull_vcard_listing(pbap_channel, name, &param);
@@ -521,7 +521,7 @@ static void app_bt_pts_pbap_list_vcard_select(const char* name, uint32_t len)
 
 static void app_bt_pts_pbap_list_vcard_search(const char* name, uint32_t len)
 {
-    struct btif_pbap_channel_t *pbap_channel = app_bt_pbap_get_channel();
+    struct btif_pbap_channel_t *pbap_channel = app_bt_pbap_get_channel(BT_DEVICE_ID_1);
     struct pbap_pull_vcard_listing_parameters param = {0};
 
     param.dont_use_default_max_list_count = true;
@@ -532,11 +532,11 @@ static void app_bt_pts_pbap_list_vcard_search(const char* name, uint32_t len)
 
     if (name == NULL || len == 0 || len > 5)
     {
-        TRACE(3, "%s invalid param %p %d", __func__, name, len);
+        DEBUG_INFO(3, "%s invalid param %p %d", __func__, name, len);
         return;
     }
 
-    TRACE(2, "%s %s", __func__, name);
+    DEBUG_INFO(2, "%s %s", __func__, name);
     btif_pbap_set_phonebook_to_root(pbap_channel);
     btif_pbap_set_phonebook_to_child(pbap_channel, PBAP_TELECOM_FOLDER_NAME);
     btif_pbap_pull_vcard_listing(pbap_channel, name, &param);
@@ -545,17 +545,17 @@ static void app_bt_pts_pbap_list_vcard_search(const char* name, uint32_t len)
 
 static void app_bt_pts_pbap_pull_phonebook(const char* name, uint32_t len)
 {
-    struct btif_pbap_channel_t *pbap_channel = app_bt_pbap_get_channel();
+    struct btif_pbap_channel_t *pbap_channel = app_bt_pbap_get_channel(BT_DEVICE_ID_1);
     struct pbap_pull_phonebook_parameters param = {0};
     char phonebook_object_path[64] = {0};
     param.dont_use_default_max_list_count = true;
     param.max_list_count = 1;
     if (name == NULL || len == 0 || len > 8)
     {
-        TRACE(3, "%s invalid param %p %d", __func__, name, len);
+        DEBUG_INFO(3, "%s invalid param %p %d", __func__, name, len);
         return;
     }
-    TRACE(2, "%s %s", __func__, name);
+    DEBUG_INFO(2, "%s %s", __func__, name);
     if (strncmp(name, "sim_", 4) == 0)
     {
         snprintf(phonebook_object_path, 60, "SIM1/telecom/%s.vcf", name+4);
@@ -569,7 +569,7 @@ static void app_bt_pts_pbap_pull_phonebook(const char* name, uint32_t len)
 
 static void app_bt_pts_pbap_pull_reset_missed_call(const char* name, uint32_t len)
 {
-    struct btif_pbap_channel_t *pbap_channel = app_bt_pbap_get_channel();
+    struct btif_pbap_channel_t *pbap_channel = app_bt_pbap_get_channel(BT_DEVICE_ID_1);
     struct pbap_pull_phonebook_parameters param = {0};
     char phonebook_object_path[64] = {0};
     param.dont_use_default_max_list_count = true;
@@ -577,10 +577,10 @@ static void app_bt_pts_pbap_pull_reset_missed_call(const char* name, uint32_t le
     param.reset_new_missed_calls = true;
     if (name == NULL || len == 0 || len > 8)
     {
-        TRACE(3, "%s invalid param %p %d", __func__, name, len);
+        DEBUG_INFO(3, "%s invalid param %p %d", __func__, name, len);
         return;
     }
-    TRACE(2, "%s %s", __func__, name);
+    DEBUG_INFO(2, "%s %s", __func__, name);
     if (strncmp(name, "sim_", 4) == 0)
     {
         snprintf(phonebook_object_path, 60, "SIM1/telecom/%s.vcf", name+4);
@@ -594,7 +594,7 @@ static void app_bt_pts_pbap_pull_reset_missed_call(const char* name, uint32_t le
 
 static void app_bt_pts_pbap_pull_vcard_select(const char* name, uint32_t len)
 {
-    struct btif_pbap_channel_t *pbap_channel = app_bt_pbap_get_channel();
+    struct btif_pbap_channel_t *pbap_channel = app_bt_pbap_get_channel(BT_DEVICE_ID_1);
     struct pbap_pull_phonebook_parameters param = {0};
     char phonebook_object_path[64] = {0};
     param.dont_use_default_max_list_count = true;
@@ -604,10 +604,10 @@ static void app_bt_pts_pbap_pull_vcard_select(const char* name, uint32_t len)
     param.vcard_selector_operator = PBAP_VCARD_SELECTOR_OPERATOR_AND;
     if (name == NULL || len == 0 || len > 8)
     {
-        TRACE(3, "%s invalid param %p %d", __func__, name, len);
+        DEBUG_INFO(3, "%s invalid param %p %d", __func__, name, len);
         return;
     }
-    TRACE(2, "%s %s", __func__, name);
+    DEBUG_INFO(2, "%s %s", __func__, name);
     if (strncmp(name, "sim_", 4) == 0)
     {
         snprintf(phonebook_object_path, 60, "SIM1/telecom/%s.vcf", name+4);
@@ -652,15 +652,16 @@ static app_bt_host_cmd_table_t app_pbap_test_cmd_table[] =
 void app_bt_pbap_init(void)
 {
     struct BT_DEVICE_T *curr_device = NULL;
+    bthost_cfg_t* bt_host_cfg = bt_host_get_cfg();
 
-    if (besbt_cfg.bt_sink_enable)
+    if (bt_host_cfg->bt_sink_enable)
     {
         btif_pbap_init(app_bt_pbap_callback);
 
         for (int i = 0; i < BT_DEVICE_NUM; i += 1)
         {
             curr_device = app_bt_get_device(i);
-            curr_device->pbap_channel = btif_alloc_pbap_channel();
+            curr_device->pbap_channel = btif_get_pbap_channel(i);
         }
     }
 

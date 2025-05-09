@@ -83,19 +83,36 @@
 #define A2DP_PLAYER_PLAYBACK_DELAY_SBC_BASE (2800)
 #define A2DP_PLAYER_PLAYBACK_DELAY_SBC_US (A2DP_PLAYER_PLAYBACK_DELAY_SBC_BASE*A2DP_PLAYER_PLAYBACK_DELAY_SBC_MTU)
 
-#if defined(A2DP_LHDC_ON)
+#if defined(A2DP_LHDC_ON) || defined(A2DP_LHDCV5_ON)
 /********************************
     AUD_BITS_16
     dma_buffer_delay_us = stream_cfg->data_size/stream_cfg->channel_num/2*1000000LL/stream_cfg->sample_rate;
     AUD_BITS_24
     dma_buffer_delay_us = stream_cfg->data_size/stream_cfg->channel_num/4*1000000LL/stream_cfg->sample_rate;
 
+    lhdc delay = 512/sample*1000*n ms
+    lhdc delay =    *28 = 149ms
+    audio_delay = lhdc delay
+
+    lhdc_v2 delay = 512/96000*1000*38 =  202ms
     lhdc_v3 delay = 256/96000*1000*58 = 154ms
     audio_delay = lhdc_v3 delay
 *********************************/
-
+#if defined(IBRT)
+#if defined(A2DP_LHDC_V3) || defined(A2DP_LHDCV5_ON)
 #define A2DP_PLAYER_PLAYBACK_DELAY_LHDC_HIRES_MTU (58)
+#else
+#define A2DP_PLAYER_PLAYBACK_DELAY_LHDC_HIRES_MTU (38)
+#endif
+#else
+#define A2DP_PLAYER_PLAYBACK_DELAY_LHDC_HIRES_MTU (28)
+#endif
+
+#if defined(A2DP_LHDC_V3) || defined(A2DP_LHDCV5_ON)
 #define A2DP_PLAYER_PLAYBACK_DELAY_LHDC_HIRES_BASE (2666)
+#else
+#define A2DP_PLAYER_PLAYBACK_DELAY_LHDC_HIRES_BASE (5333)
+#endif
 #define A2DP_PLAYER_PLAYBACK_DELAY_LHDC_HIRES_US (A2DP_PLAYER_PLAYBACK_DELAY_LHDC_HIRES_MTU*A2DP_PLAYER_PLAYBACK_DELAY_LHDC_HIRES_BASE)
 
 /********************************
@@ -104,12 +121,22 @@
     AUD_BITS_24
     dma_buffer_delay_us = stream_cfg->data_size/stream_cfg->channel_num/4*1000000LL/stream_cfg->sample_rate;
 
+    lhdc delay = 512/sample*1000*n ms
+    lhdc_v2 delay = 512/48000*1000*14 = 149ms
     lhdc_v3 delay = 256/48000*1000*28 = 149ms
-    llac delay = 240/48000*1000*28 = 140ms
     audio_delay = lhdc delay
 *********************************/
+#if defined(A2DP_LHDC_V3) || defined(A2DP_LHDCV5_ON)
 #define A2DP_PLAYER_PLAYBACK_DELAY_LHDC_BASERES_MTU (28)
-#define A2DP_PLAYER_PLAYBACK_DELAY_LHDC_BASERES_BASE (5000)
+#else
+#define A2DP_PLAYER_PLAYBACK_DELAY_LHDC_BASERES_MTU (14)
+#endif
+
+#if defined(A2DP_LHDC_V3) || defined(A2DP_LHDCV5_ON)
+#define A2DP_PLAYER_PLAYBACK_DELAY_LHDC_BASERES_BASE (5333)
+#else
+#define A2DP_PLAYER_PLAYBACK_DELAY_LHDC_BASERES_BASE (10666)
+#endif
 #define A2DP_PLAYER_PLAYBACK_DELAY_LHDC_BASERES_US (A2DP_PLAYER_PLAYBACK_DELAY_LHDC_BASERES_MTU*A2DP_PLAYER_PLAYBACK_DELAY_LHDC_BASERES_BASE)
 
 /********************************
@@ -118,14 +145,29 @@
     AUD_BITS_24
     dma_buffer_delay_us = stream_cfg->data_size/stream_cfg->channel_num/4*1000000LL/stream_cfg->sample_rate;
 
-    lhdc_v3 delay = 256/48000*1000*12 = 63.6ms
-    llac delay = 240/48000*1000*12 = 60ms
+    lhdc delay = 512/sample*1000*n ms
+    lhdc_v2 delay = 512/48000*1000*9 = 96ms
+    lhdc_v3 delay = 256/48000*1000*19 = 101ms
     audio_delay = lhdc delay
 *********************************/
-#define A2DP_PLAYER_PLAYBACK_DELAY_LHDC_LLC_MTU (12)
-#define A2DP_PLAYER_PLAYBACK_DELAY_LHDC_LLC_BASE (5000)
+#if defined(IBRT)
+#if defined(A2DP_LHDC_V3) || defined(A2DP_LHDCV5_ON)
+#define A2DP_PLAYER_PLAYBACK_DELAY_LHDC_LLC_MTU (25)
+#else
+#define A2DP_PLAYER_PLAYBACK_DELAY_LHDC_LLC_MTU (9)
+#endif
+#else
+#define A2DP_PLAYER_PLAYBACK_DELAY_LHDC_LLC_MTU (6)
+#endif
+
+#if defined(A2DP_LHDC_V3) || defined(A2DP_LHDCV5_ON)
+#define A2DP_PLAYER_PLAYBACK_DELAY_LHDC_LLC_BASE (5333)
+#else
+#define A2DP_PLAYER_PLAYBACK_DELAY_LHDC_LLC_BASE (10666)
+#endif
 #define A2DP_PLAYER_PLAYBACK_DELAY_LHDC_LLC_US (A2DP_PLAYER_PLAYBACK_DELAY_LHDC_LLC_MTU*A2DP_PLAYER_PLAYBACK_DELAY_LHDC_LLC_BASE)
 #endif
+
 
 #if defined(A2DP_LHDCV5_ON)
 /********************************

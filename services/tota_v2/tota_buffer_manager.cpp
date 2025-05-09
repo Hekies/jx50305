@@ -64,8 +64,8 @@ bool tota_stream_buffer_write(uint8_t * buf, uint32_t bufLen)
         stream_buf.dataSize       += bufLen;
         stream_buf.availableSpace -= bufLen;
 
-        TOTA_LOG_DBG(1, "buffer> after write: %5u bytes", bufLen);
-        TOTA_LOG_DBG(4, "buffer> size:%5u available:%5u writepos:%5u readpos:%5u:", stream_buf.dataSize, stream_buf.availableSpace, stream_buf.writePos, stream_buf.readPos);
+        TOTA_V2_TRACE(1, "buffer> after write: %5u bytes", bufLen);
+        TOTA_V2_TRACE(4, "buffer> size:%5u available:%5u writepos:%5u readpos:%5u:", stream_buf.dataSize, stream_buf.availableSpace, stream_buf.writePos, stream_buf.readPos);
 
         osMutexRelease(stream_buf_mutex_id);
         /* set signal to father thread, has data */
@@ -103,8 +103,8 @@ bool tota_stream_buffer_read(uint8_t * rbuf, uint32_t readSize, uint32_t * flush
         stream_buf.dataSize       -= readSize;
         stream_buf.availableSpace += readSize;
         /* debug */
-        TOTA_LOG_DBG(1, "buffer> after read: %5u bytes", readSize);
-        TOTA_LOG_DBG(4, "buffer> size:%5u available:%5u writepos:%5u readpos:%5u:", stream_buf.dataSize, stream_buf.availableSpace, stream_buf.writePos, stream_buf.readPos);
+        TOTA_V2_TRACE(1, "buffer> after read: %5u bytes", readSize);
+        TOTA_V2_TRACE(4, "buffer> size:%5u available:%5u writepos:%5u readpos:%5u:", stream_buf.dataSize, stream_buf.availableSpace, stream_buf.writePos, stream_buf.readPos);
         if ( flushbytes != NULL )
         {
             *flushbytes = stream_buf.flushBytes;

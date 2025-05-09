@@ -16,8 +16,6 @@
 #ifndef __APP_FACTORY_H__
 #define __APP_FACTORY_H__
 
-#define APP_FACTORY_TRACE(s,...) TRACE(s, ##__VA_ARGS__)
-
 void app_factorymode_result_set(bool result);
 
 void app_factorymode_result_clean(void);
@@ -45,8 +43,9 @@ int app_factorymode_cdc_comm(void);
 bool app_factorymode_get(void);
 
 void app_factorymode_set(bool set);
+#ifdef SDK_WITH_USER_PROGRAM
 void factory_audioloopswitch(bool loopswitch);
-
+#endif
 #ifdef __cplusplus
 }
 #endif

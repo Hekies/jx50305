@@ -51,7 +51,7 @@ void app_overlay_select(enum APP_OVERLAY_ID_T id)
 #if !defined(FPGA) || defined(FPGA_BUILD_IN_FLASH)
     int32_t retry_cnt = APP_OVERLAY_RETRY_CNT;
 
-    TRACE(3,"%s id:%d->%d", __func__, app_overlay_id, id);
+    OVERLAY_TRACE(3,"%s id:%d->%d", __func__, app_overlay_id, id);
     // sanity check
     if (id >= APP_OVERLAY_ID_QTY) {
         // invalid overlay ID
@@ -94,7 +94,7 @@ void app_overlay_unloadall(void)
 {
     osMutexWait(app_overlay_mutex_id, osWaitForever);
     if (app_overlay_id != APP_OVERLAY_ID_QTY){
-        TRACE(3,"%s id:%d->%d", __func__, app_overlay_id, APP_OVERLAY_ID_QTY);
+        OVERLAY_TRACE(3,"%s id:%d->%d", __func__, app_overlay_id, APP_OVERLAY_ID_QTY);
         app_overlay_unload(app_overlay_id);
         app_overlay_id = APP_OVERLAY_ID_QTY;
     }
@@ -131,7 +131,7 @@ void app_overlay_subsys_select(enum APP_OVERLAY_SUBSYS_T subsys, enum APP_OVERLA
     int32_t retry_cnt = APP_OVERLAY_RETRY_CNT;
     APP_OVERLAY_SUBSYS_ID_T idOld = app_overlay_subsys_id[subsys];
 
-    TRACE(3," %s subsys:%d id:%d->%d", __func__, subsys, idOld, id);
+    OVERLAY_TRACE(3," %s subsys:%d id:%d->%d", __func__, subsys, idOld, id);
     // sanity check
     if ((subsys >= APP_OVERLAY_SUBSYS_QTY) || (id >= APP_OVERLAY_SUBSYS_ID_QTY)) {
         // invalid overlay ID or subsys

@@ -70,7 +70,7 @@ static const char* app_walkie_talkie_event_to_str(Event event)
 
 Msg const* app_walkie_talkie_super_state(app_walkie_talkie_sm_t *me, Msg *msg)
 {
-    LOG_I("W-T-HD-SM:init state on event %s",app_walkie_talkie_event_to_str(msg->evt));
+    BTAPP_TRACE(0,"W-T-HD-SM:init state on event %s",app_walkie_talkie_event_to_str(msg->evt));
     switch (msg->evt)
     {
         case START_EVT:
@@ -89,7 +89,7 @@ Msg const* app_walkie_talkie_super_state(app_walkie_talkie_sm_t *me, Msg *msg)
 
 Msg const* app_walkie_talkie_talking_state(app_walkie_talkie_sm_t *me, Msg *msg)
 {
-    LOG_I("W-T-HD-SM:talking state on event %s",app_walkie_talkie_event_to_str(msg->evt));
+    BTAPP_TRACE(0,"W-T-HD-SM:talking state on event %s",app_walkie_talkie_event_to_str(msg->evt));
     switch (msg->evt)
     {
         case START_EVT:
@@ -122,7 +122,7 @@ static bool app_walkie_talkie_allow_to_speak(app_walkie_talkie_sm_t *me)
 
 Msg const* app_walkie_talkie_receive_state(app_walkie_talkie_sm_t *me, Msg *msg)
 {
-    LOG_I("W-T-HD-SM:receive state on event %s",app_walkie_talkie_event_to_str(msg->evt));
+    BTAPP_TRACE(0,"W-T-HD-SM:receive state on event %s",app_walkie_talkie_event_to_str(msg->evt));
 
     switch (msg->evt)
     {
@@ -188,7 +188,7 @@ static void app_walkie_talkie_event_callback(WALKIE_TAKIE_SRV_EVENT_T event)
 
 POSSIBLY_UNUSED static void app_walkie_talkie_sm_ctor(app_walkie_talkie_sm_t *me)
 {
-    LOG_I("W-T-HD-SM: sm ctor = %p",me);
+    BTAPP_TRACE(0,"W-T-HD-SM: sm ctor = %p",me);
     HsmCtor((Hsm *)me, "super", (EvtHndlr)app_walkie_talkie_super_state);
       AddState(&me->talking, "talking", &((Hsm *)me)->top,(EvtHndlr)app_walkie_talkie_talking_state);
       AddState(&me->receive, "receive", &((Hsm *)me)->top, (EvtHndlr)app_walkie_talkie_receive_state);

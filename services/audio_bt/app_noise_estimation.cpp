@@ -57,7 +57,7 @@ static uint32_t noise_est_callback_handler(uint8_t *buf_ptr[], uint32_t frame_le
     float *noise_est_bands_res = (float *)buf_ptr[VOICE_DEV_BUF_INDEX_NOISE_EST];
 
     if (skip_frame_cnt < 0) {
-        // TRACE(2, "[%s] noise_est_bands_res: %d/10000", __func__, (uint32_t)(noise_est_bands_res[0] * 10000));
+        // AUDIO_BT_TRACE(2, "[%s] noise_est_bands_res: %d/10000", __func__, (uint32_t)(noise_est_bands_res[0] * 10000));
 
         aggregate_noise_est_dB += (10 * log10f(noise_est_bands_res[0]));
 
@@ -79,7 +79,7 @@ static uint32_t noise_est_callback_handler(uint8_t *buf_ptr[], uint32_t frame_le
 
 int app_noise_estimation_open(void)
 {
-    TRACE(2, "[%s] SKIP_FRAME_CNT_THRESHOLD = %d", __func__, SKIP_FRAME_CNT_THRESHOLD);
+    AUDIO_BT_TRACE(2, "[%s] SKIP_FRAME_CNT_THRESHOLD = %d", __func__, SKIP_FRAME_CNT_THRESHOLD);
 
     g_start_status = 0;
     skip_frame_cnt = 0;
@@ -91,7 +91,7 @@ int app_noise_estimation_open(void)
 
 int app_noise_estimation_close(void)
 {
-    TRACE(1, "[%s]  ......", __func__);
+    AUDIO_BT_TRACE(1, "[%s]  ......", __func__);
 
     voice_dev_close(VOICE_DEV_USER_NOISE_EST);
 
@@ -102,7 +102,7 @@ int app_noise_estimation_close(void)
 
 int app_noise_estimation_start(void)
 {
-    TRACE(2, "[%s] g_start_status = %d", __func__, g_start_status);
+    AUDIO_BT_TRACE(2, "[%s] g_start_status = %d", __func__, g_start_status);
 
     if (!g_start_status) {
         voice_dev_start(VOICE_DEV_USER_NOISE_EST);
@@ -118,7 +118,7 @@ int app_noise_estimation_start(void)
 
 int app_noise_estimation_stop(void)
 {
-    TRACE(2, "[%s] g_start_status = %d", __func__, g_start_status);
+    AUDIO_BT_TRACE(2, "[%s] g_start_status = %d", __func__, g_start_status);
 
     if (g_start_status) {
         voice_dev_stop(VOICE_DEV_USER_NOISE_EST);

@@ -34,9 +34,10 @@ typedef struct {
     bt_sco_codec_decoder_t  decoder;
 } bt_sco_codec_t;
 
-extern bt_sco_codec_t bt_sco_codec_cvsd;
-extern bt_sco_codec_t bt_sco_codec_msbc;
-extern bt_sco_codec_t bt_sco_codec_xxxx;
+extern const bt_sco_codec_t bt_sco_codec_cvsd;
+extern const bt_sco_codec_t bt_sco_codec_msbc;
+extern const bt_sco_codec_t bt_sco_codec_xxxx;
+extern const bt_sco_codec_t bt_sco_codec_lc3_swb;
 
 #ifdef __cplusplus
 }

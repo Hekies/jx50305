@@ -25,6 +25,7 @@ ccflags-y +=  \
 	-Iapps/user/ux \
 	-Iapps/user/adapter/system \
 	-Iapps/audioplayers/audio_trigger/version1 \
+	-Iutils/hsm\
 	-Iapps/user/ux/ux_app
 
 ifeq ($(PRODUCT_PM136), 1)

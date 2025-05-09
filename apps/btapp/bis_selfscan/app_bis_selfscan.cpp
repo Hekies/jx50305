@@ -30,8 +30,7 @@
 #if (IBRT)
 #include "app_bt_sync.h"
 #include "app_tws_ibrt_cmd_handler.h"
-#include "app_tws_ctrl_thread.h"
-#include "app_tws_ibrt_conn_api.h"
+#include "bts_core_if.h"
 #endif
 
 #ifdef BIS_SELFSCAN_ENABLED
@@ -492,7 +491,7 @@ POSSIBLY_UNUSED static int app_bis_selfscan_tws_sync_estb_state(bool success)
 
 static bool app_bis_selfscan_dp_rx_validation(const uint8_t *rx_data, uint16_t data_len)
 {
-    TRACE(1, "%p %d", rx_data, data_len);
+    BTAPP_TRACE(1, "%p %d", rx_data, data_len);
     if (rx_data == NULL || data_len == 0)
     {
         return false;
@@ -602,7 +601,7 @@ static void app_bis_selfscan_dp_event_cb(DP_EVENT_TYPE_E event_type, ble_if_app_
         {
             if (app_bis_selfscan_dp_rx_validation(para_p->dp_recv_data.data, para_p->dp_recv_data.data_len) == false)
             {
-                TRACE(1, "Invalid RX data");
+                BTAPP_TRACE(1, "Invalid RX data");
                 break;
             }
 
@@ -677,7 +676,7 @@ static bool app_bis_selfscan_source_report_callback(ble_bdaddr_t *addr, uint8_t 
 
     if (memcmp(bcast_id, empty_bcast_id, sizeof(empty_bcast_id)) == 0)
     {
-        TRACE(1, "no bcast id, view as no pa related");
+        BTAPP_TRACE(1, "no bcast id, view as no pa related");
         return false;
     }
 
@@ -688,7 +687,7 @@ static bool app_bis_selfscan_source_report_callback(ble_bdaddr_t *addr, uint8_t 
     }
     else
     {
-        TRACE(1, "no broadcast name");
+        BTAPP_TRACE(1, "no broadcast name");
     }
 
     while (app_bis_selfscan_get_ad_ltv(p_pba_info, adv_data_len - (p_pba_info - adv_data),
@@ -700,7 +699,7 @@ static bool app_bis_selfscan_source_report_callback(ble_bdaddr_t *addr, uint8_t 
             continue;
         }
 
-        TRACE(1, "pba feature: 0x%x", *(p_pba_info + 4));
+        BTAPP_TRACE(1, "pba feature: 0x%x", *(p_pba_info + 4));
         encrypted = (*(p_pba_info + 4) & 0x01) != 0;
         break;
     }
@@ -735,7 +734,7 @@ static bool app_bis_selfscan_source_report_callback(ble_bdaddr_t *addr, uint8_t 
 
         bes_bt_buf_free((uint8_t *)p_result);
 
-        TRACE(1, "store result: %d", status);
+        BTAPP_TRACE(1, "store result: %d", status);
     }
 
     return false;
@@ -743,7 +742,7 @@ static bool app_bis_selfscan_source_report_callback(ble_bdaddr_t *addr, uint8_t 
 
 static void app_bis_selfscan_sink_receive_md_callback(uint8_t subgrp_lid, uint8_t *buf, uint8_t buf_len)
 {
-    TRACE(1, "subgrp_lid %d", subgrp_lid);
+    BTAPP_TRACE(1, "subgrp_lid %d", subgrp_lid);
 }
 
 #if (IBRT)
@@ -762,14 +761,14 @@ static void app_bis_selfscan_sink_started_defer_handler(TWS_UI_ROLE_E tws_ui_rol
 
 static void app_bis_selfscan_sink_started_handler(uint8_t grp_lid)
 {
-    TRACE(1, "grp_lid %d sink started", grp_lid);
+    BTAPP_TRACE(1, "grp_lid %d sink started", grp_lid);
     APP_BIS_SELFSCAN_SET_SYNC_STATE(APP_BIS_SELFSCAN_STATE_SYNCED);
 
     app_bis_selfscan_send_src_select_state(true);
     app_bis_selfscan_inform_upper_sync_state(APP_BIS_SELFSCAN_SYNC_SUCCESS, 0);
 
 #if (IBRT)
-    TWS_UI_ROLE_E tws_ui_role = app_ibrt_conn_get_ui_role();
+    TWS_UI_ROLE_E tws_ui_role = bts_core_get_ui_role();
 
     if (tws_ui_role == TWS_UI_UNKNOWN)
     {
@@ -790,7 +789,7 @@ static void app_bis_selfscan_sink_stopped_handler(uint8_t grp_lid, uint16_t err_
 {
     struct app_bis_selfscan_src *p_scan_result = NULL;
 
-    TRACE(1, "grp_lid %d sink stopped %d", grp_lid, err_code);
+    BTAPP_TRACE(1, "grp_lid %d sink stopped %d", grp_lid, err_code);
     p_app_bis_selfscan_env->select_src.err_code = err_code;
 
     if (err_code == BT_LL_ERR_TERMINATED_MIC_FAILURE)
@@ -819,7 +818,7 @@ static void app_bis_selfscan_sink_stopped_handler(uint8_t grp_lid, uint16_t err_
     app_bis_selfscan_inform_upper_sync_state(APP_BIS_SELFSCAN_SYNC_FAILED, err_code);
 
 #if (IBRT)
-    TWS_UI_ROLE_E tws_ui_role = app_ibrt_conn_get_ui_role();
+    TWS_UI_ROLE_E tws_ui_role = bts_core_get_ui_role();
 
     if (tws_ui_role == TWS_UI_SLAVE)
     {
@@ -901,7 +900,7 @@ static int app_bis_selfscan_stop_scan(uint8_t user_bf)
 
     if (p_app_bis_selfscan_env->scan_user_bf != 0)
     {
-        TRACE(1, "scan user bf %x", p_app_bis_selfscan_env->scan_user_bf);
+        BTAPP_TRACE(1, "scan user bf %x", p_app_bis_selfscan_env->scan_user_bf);
         return BT_STS_BUSY;
     }
 
@@ -962,11 +961,11 @@ static int app_bis_selfscan_start_sync(uint8_t select_src_lid, const uint8_t *p_
 
     if (APP_BIS_SELFSCAN_GET_SYNC_STATE() != 0)
     {
-        TRACE(1, "sync state %x", APP_BIS_SELFSCAN_GET_SYNC_STATE());
+        BTAPP_TRACE(1, "sync state %x", APP_BIS_SELFSCAN_GET_SYNC_STATE());
         return BT_STS_BUSY;
     }
 
-    TRACE(1, "select src_lid %d", select_src_lid);
+    BTAPP_TRACE(1, "select src_lid %d", select_src_lid);
 
     p_src_to_sync = app_bis_selfscan_get_scan_result_by_src_lid(select_src_lid);
 
@@ -975,9 +974,9 @@ static int app_bis_selfscan_start_sync(uint8_t select_src_lid, const uint8_t *p_
         return BT_STS_NOT_FOUND;
     }
 
-    TRACE(1, "adv sid %d enc %d", p_src_to_sync->scan_result.adv_sid,
+    BTAPP_TRACE(1, "adv sid %d enc %d", p_src_to_sync->scan_result.adv_sid,
           p_src_to_sync->scan_result.encrypted);
-    TRACE(1, "bcastid %d %d %d", p_src_to_sync->scan_result.broadcast_id[0],
+    BTAPP_TRACE(1, "bcastid %d %d %d", p_src_to_sync->scan_result.broadcast_id[0],
           p_src_to_sync->scan_result.broadcast_id[1],
           p_src_to_sync->scan_result.broadcast_id[2]);
 
@@ -1057,7 +1056,7 @@ static int app_bis_selfscan_set_bcast_code(const uint8_t *bcast_code)
     }
     else
     {
-        TRACE(1, "Invalid sync state to set bcast code");
+        BTAPP_TRACE(1, "Invalid sync state to set bcast code");
         return BT_STS_NOT_ALLOW;
     }
 
@@ -1084,7 +1083,7 @@ static int app_bis_selfscan_set_bcast_code(const uint8_t *bcast_code)
 #if (IBRT)
 static int app_bis_slefscan_tws_set_sync_time_to_play(void)
 {
-    TWS_UI_ROLE_E tws_ui_role = app_ibrt_conn_get_ui_role();
+    TWS_UI_ROLE_E tws_ui_role = bts_core_get_ui_role();
 
     if (p_app_bis_selfscan_env->tws_peer_sync_estb == false)
     {
@@ -1105,21 +1104,21 @@ static int app_bis_slefscan_tws_set_sync_time_to_play(void)
 
 static void app_bis_selfscan_tws_sync_estb_state_recv(bool success)
 {
-    TRACE(0, "%s sync estb = %d", __func__, success);
+    BTAPP_TRACE(0, "%s sync estb = %d", __func__, success);
 
     p_app_bis_selfscan_env->tws_peer_sync_estb = success;
 
 #if (IBRT)
-    TWS_UI_ROLE_E tws_ui_role = app_ibrt_conn_get_ui_role();
+    TWS_UI_ROLE_E tws_ui_role = bts_core_get_ui_role();
 
     if (tws_ui_role != TWS_UI_MASTER)
     {
-        TRACE(0, "%s curr role is not master", __func__);
+        BTAPP_TRACE(0, "%s curr role is not master", __func__);
     }
 
     if (APP_BIS_SELFSCAN_GET_SYNC_STATE() != APP_BIS_SELFSCAN_STATE_SYNCED)
     {
-        TRACE(0, "%s local sync is not estb = %d", __func__, APP_BIS_SELFSCAN_GET_SYNC_STATE());
+        BTAPP_TRACE(0, "%s local sync is not estb = %d", __func__, APP_BIS_SELFSCAN_GET_SYNC_STATE());
         return;
     }
 
@@ -1134,7 +1133,7 @@ void app_bis_selfscan_tws_sync_info_recv_handler(uint8_t *p_info, uint16_t len)
         return;
     }
 
-    TRACE(1, "op %x", p_info[0]);
+    BTAPP_TRACE(1, "op %x", p_info[0]);
 
     switch (p_info[0])
     {
@@ -1182,14 +1181,14 @@ void app_bis_selfscan_tws_sync_info_recv_handler(uint8_t *p_info, uint16_t len)
 
 static void app_bis_selfscan_resume_latest_sync(uint8_t device_id, uint32_t param)
 {
-    TRACE(1, "Resume BIS selfscan:%d %d %d %d", device_id, param,
+    BTAPP_TRACE(1, "Resume BIS selfscan:%d %d %d %d", device_id, param,
           APP_BIS_SELFSCAN_GET_SYNC_STATE(),
           p_app_bis_selfscan_env->select_src.err_code);
 
     if (APP_BIS_SELFSCAN_GET_SYNC_STATE() != APP_BIS_SELFSCAN_STATE_SYNC_IDLE ||
             p_app_bis_selfscan_env->select_src.err_code != BT_LL_ERR_CON_TERM_BY_LOCAL_HOST)
     {
-        TRACE(1, "Invalid state to resume sync");
+        BTAPP_TRACE(1, "Invalid state to resume sync");
         return;
     }
 
@@ -1214,7 +1213,7 @@ static void app_bis_selfscan_scan_timer_handler(void const *param)
         return;
     }
 
-    TRACE(1, "%s", __func__);
+    BTAPP_TRACE(1, "%s", __func__);
 
     app_bis_selfscan_stop_scan(APP_BIS_SELFSCAN_SCAN_USER_APP | APP_BIS_SELFSCAN_SCAN_USER_SYNC);
 }
@@ -1226,7 +1225,7 @@ static void app_bis_selfscan_play_timer_handler(void const *param)
         return;
     }
 
-    TRACE(1, "%s", __func__);
+    BTAPP_TRACE(1, "%s", __func__);
 
     gaf_bis_audio_stream_set_stream_volume(TGT_VOLUME_LEVEL_7);
 }
@@ -1282,7 +1281,7 @@ static uint16_t app_bis_selfscan_store_scan_result_into_list(const struct app_bi
 
     p_app_bis_selfscan_env->scan_result_size++;
 
-    TRACE(1, "now list size:%d max:%d", p_app_bis_selfscan_env->scan_result_size, p_app_bis_selfscan_env->max_result_present);
+    BTAPP_TRACE(1, "now list size:%d max:%d", p_app_bis_selfscan_env->scan_result_size, p_app_bis_selfscan_env->max_result_present);
 
     return BT_STS_SUCCESS;
 }

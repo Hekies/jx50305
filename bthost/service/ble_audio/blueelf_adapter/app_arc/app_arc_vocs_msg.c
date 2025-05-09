@@ -25,6 +25,7 @@
  ****************************************************************************************
  */
 #if BLE_AUDIO_ENABLED
+#if (APP_GAF_VOCS_ENABLE)
 #include "app_gaf.h"
 #include "ble_app_dbg.h"
 #include "app_gaf_custom_api.h"
@@ -163,6 +164,7 @@ int app_arc_vocs_set_desc(uint8_t output_lid, uint8_t *desc, uint8_t desc_len)
                           (const uint8_t *)desc, desc_len);
 }
 
+#endif
 #endif
 
 /// @} APP

@@ -28,16 +28,16 @@
 
 //static int DDB_Print_Node(BtDeviceRecord* record)
 //{
-//    nvrec_trace(0,"record_bdAddr = ");
-//    OS_DUMP8("%x ",record->bdAddr.addr,sizeof(record->bdAddr.addr));
-//    nvrec_trace(0,"record_trusted = ");
-//    OS_DUMP8("%d ",&record->trusted,sizeof((uint8_t)record->trusted));
-//    nvrec_trace(0,"record_linkKey = ");
-//    OS_DUMP8("%x ",record->linkKey,sizeof(record->linkKey));
-//    nvrec_trace(0,"record_keyType = ");
-//    OS_DUMP8("%x ",&record->keyType,sizeof(record->keyType));
-//    nvrec_trace(0,"record_pinLen = ");
-//    OS_DUMP8("%x ",&record->pinLen,sizeof(record->pinLen));
+//    OSIF_TRACE(0,"record_bdAddr = ");
+//    OSIF_DUMP8("%x ",record->bdAddr.addr,sizeof(record->bdAddr.addr));
+//    OSIF_TRACE(0,"record_trusted = ");
+//    OSIF_DUMP8("%d ",&record->trusted,sizeof((uint8_t)record->trusted));
+//    OSIF_TRACE(0,"record_linkKey = ");
+//    OSIF_DUMP8("%x ",record->linkKey,sizeof(record->linkKey));
+//    OSIF_TRACE(0,"record_keyType = ");
+//    OSIF_DUMP8("%x ",&record->keyType,sizeof(record->keyType));
+//    OSIF_TRACE(0,"record_pinLen = ");
+//    OSIF_DUMP8("%x ",&record->pinLen,sizeof(record->pinLen));
 //    return 1;
 //}
 
@@ -161,7 +161,7 @@ bt_status_t ddbif_close(void)
 
         Close_tmp = Close_tmp->next;
         if(Close_tmp == NULL) {
-            TRACE(0,"DDB_Close.\n");
+            OSIF_TRACE(0,"DDB_Close.\n");
             break;
         }
     }
@@ -178,14 +178,14 @@ bt_status_t ddbif_add_record(btif_device_record_t *record)
 
     tmp = (DDB_List *)DDB_Malloc(sizeof(DDB_List));
     if(tmp == NULL) {
-        TRACE(0,"DDB_AddRecord head == NULL:There is no enough space for DDB_List.\n");
+        OSIF_TRACE(0,"DDB_AddRecord head == NULL:There is no enough space for DDB_List.\n");
         return BT_STS_FAILED;
     }
     tmp->next = NULL;
 
     tmp->record = (btif_device_record_t *)DDB_Malloc(sizeof(btif_device_record_t));
     if(NULL == tmp->record) {
-        TRACE(0,"DDB_AddRecord head == NULL:There is no enough space for DDB_List.record.\n");
+        OSIF_TRACE(0,"DDB_AddRecord head == NULL:There is no enough space for DDB_List.record.\n");
         return BT_STS_FAILED;
     }
 
@@ -199,7 +199,7 @@ bt_status_t ddbif_add_record(btif_device_record_t *record)
 
         head = tmp;
         memcpy(remDev_addr.address,tmp->record->bdAddr.address,sizeof(tmp->record->bdAddr.address));
-        TRACE(0,"DDB_AddRecord head:\n");
+        OSIF_TRACE(0,"DDB_AddRecord head:\n");
         DDB_Print_Node(tmp->record);
         DDB_Print();
 
@@ -219,7 +219,7 @@ bt_status_t ddbif_add_record(btif_device_record_t *record)
         ptr->record->pinLen = record->pinLen;
         ptr->record->trusted = record->trusted;
         ptr->record->for_bt_source = record->for_bt_source;
-        TRACE(0,"DDB_AddRecord head::\n");
+        OSIF_TRACE(0,"DDB_AddRecord head::\n");
         DDB_Print_Node(ptr->record);
         DDB_Print();
         free(tmp->record);
@@ -239,7 +239,7 @@ bt_status_t ddbif_add_record(btif_device_record_t *record)
         memcpy(remDev_addr.address,tmp->record->bdAddr.address,sizeof(tmp->record->bdAddr.address));
 
         ptr->next = tmp;
-        TRACE(0,"DDB_AddRecord head:::\n");
+        OSIF_TRACE(0,"DDB_AddRecord head:::\n");
         DDB_Print_Node(tmp->record);
         DDB_Print();
 
@@ -261,17 +261,17 @@ static int DDB_Print_Node(btif_device_record_t *record)
     int i;
 
     for(i = 0; i < 6; i++) {
-        TRACE(1,"%x ",record->bdAddr.address[i]);
+        OSIF_TRACE(1,"%x ",record->bdAddr.address[i]);
     }
-    TRACE(0,"\n");
+    OSIF_TRACE(0,"\n");
 /*
     for(i=0; i<16; i++)
     {
-        TRACE(1,"%x ",record->linkKey[i]);
+        OSIF_TRACE(1,"%x ",record->linkKey[i]);
     }
-    TRACE(0,"\n");
+    OSIF_TRACE(0,"\n");
 
-    TRACE(3,"%d,%d,%d\n",record->keyType,record->pinLen,record->trusted);
+    OSIF_TRACE(3,"%d,%d,%d\n",record->keyType,record->pinLen,record->trusted);
     */
     return 1;
 
@@ -283,16 +283,16 @@ static int DDB_Print()
     Print_tmp = head;
 
     if(Print_tmp == NULL) {
-        TRACE(0,"DDB list is null!\n");
+        OSIF_TRACE(0,"DDB list is null!\n");
         return 0;
     }
 
-    TRACE(0,"-----------------DDB list-------------------\n");
+    OSIF_TRACE(0,"-----------------DDB list-------------------\n");
     while(Print_tmp != NULL) {
         DDB_Print_Node(Print_tmp->record);
         Print_tmp = Print_tmp->next;
     }
-    TRACE(0,"--------------------end---------------------\n");
+    OSIF_TRACE(0,"--------------------end---------------------\n");
     return 0;
 }
 
@@ -302,7 +302,7 @@ bt_status_t ddbif_find_record(const bt_bdaddr_t *bdAddr, btif_device_record_t *r
     FindRecord_tmp = head;
 
     if(head == NULL) {
-        TRACE(0,"DDB_FindRecord:DDB is null!\n");
+        OSIF_TRACE(0,"DDB_FindRecord:DDB is null!\n");
         return BT_STS_FAILED;
     }
 
@@ -321,13 +321,13 @@ bt_status_t ddbif_find_record(const bt_bdaddr_t *bdAddr, btif_device_record_t *r
         record->pinLen = FindRecord_tmp->record->pinLen;
         record->trusted = FindRecord_tmp->record->trusted;
         record->for_bt_source = FindRecord_tmp->record->for_bt_source;
-        TRACE(0,"DDB_FindRecord:\n");
+        OSIF_TRACE(0,"DDB_FindRecord:\n");
         DDB_Print_Node(record);
         return BT_STS_SUCCESS;
     }
 
     if(FindRecord_tmp->next == NULL) {
-        TRACE(0,"DDB_FindRecord ends.\n");
+        OSIF_TRACE(0,"DDB_FindRecord ends.\n");
         return BT_STS_FAILED;
     }
 
@@ -341,7 +341,7 @@ bt_status_t ddbif_delete_record(const bt_bdaddr_t *bdAddr)
     checkingAddr = head;
 
     if(head == NULL) {
-        TRACE(0,"DDB_DeleteRecord:list is null!\n");
+        OSIF_TRACE(0,"DDB_DeleteRecord:list is null!\n");
         return BT_STS_FAILED;
     }
 
@@ -383,11 +383,11 @@ bt_status_t ddbif_enum_device_records(I16 index, btif_device_record_t *record)
     databaselist = head;
 
     if(head == NULL) {
-        TRACE(0,"DDB_EnumDeviceRecords:No records!\n");
+        OSIF_TRACE(0,"DDB_EnumDeviceRecords:No records!\n");
         return BT_STS_FAILED;
     }
 
-    TRACE(1,"index=%d\n",(uint32_t)index);
+    OSIF_TRACE(1,"index=%d\n",(uint32_t)index);
     while(databaselist != NULL) {
         if(!index) {
             break;
@@ -397,14 +397,14 @@ bt_status_t ddbif_enum_device_records(I16 index, btif_device_record_t *record)
     }
 
     if((index == 0) && (databaselist != NULL)) {
-        TRACE(0,"Enum record:\n");
+        OSIF_TRACE(0,"Enum record:\n");
         DDB_Print_Node(databaselist->record);
-        TRACE(0,"Enumeration ends!\n\n");
+        OSIF_TRACE(0,"Enumeration ends!\n\n");
         return BT_STS_SUCCESS;
     }
 
     if(databaselist == NULL) {
-        TRACE(0,"Enumeration failed.\n");
+        OSIF_TRACE(0,"Enumeration failed.\n");
         return BT_STS_FAILED;
     }
 

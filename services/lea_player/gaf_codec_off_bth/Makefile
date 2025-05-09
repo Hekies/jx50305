@@ -26,8 +26,9 @@ subdir-ccflags-y += \
     -Iservices/overlay \
     -Iservices/resources \
     -Iservices/speech_algo_dsp \
-    -Iservices/multimedia/speech/inc \
-    -Iservices/multimedia/audio/process/resample/include \
+	-Imultimedia/inc \
+    -Imultimedia/inc/speech/inc \
+    -Imultimedia/inc/audio/process/resample/include \
     -Iservices/nv_section/factory_section \
     -Iservices/nv_section/fpga_section \
     -Iplatform/drivers/uarthci \
@@ -56,12 +57,10 @@ subdir-ccflags-y += \
     -Iservices/ai_voice/manager \
     -Iservices/app_ai/inc \
     -Iapps/battery/ \
-    -Iutils/crc16 \
-    -Iutils/crc32 \
+    -Iutils/crc \
     -Iutils/rom_utils \
     $(BES_MULTIMEDIA_INCLUDES) \
     -Iservices/bt_app/a2dp_codecs/include \
-    -Iservices/voicepath/gsound/gsound_target \
     -Iservices/ota \
     -Iservices/audioflinger \
     -Iservices/norflash_api \
@@ -70,6 +69,6 @@ subdir-ccflags-y += \
     -Iservices/audio_manager \
     -Iservices/lea_player/inc \
     -Iservices/lea_player/gaf_codec_off_bth \
-    -Iservices/multimedia/audio/process/sbcplc/include
+    -Imultimedia/inc/audio/process/sbcplc/include
 
 ccflags-y += -Iapps/dsp_m55

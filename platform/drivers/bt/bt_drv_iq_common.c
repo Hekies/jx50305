@@ -48,7 +48,7 @@ void bt_drv_rx_iq_datasort(int *arry,int len)
         }
 
         arry[i] = reversebit(arry[i], 15); //3>reverse bit15
-        TRACE(2, "arry[%d]=0x%x", i, arry[i]);
+        DRIVERS_TRACE(2, "arry[%d]=0x%x", i, arry[i]);
     }
 
     //sort after convert
@@ -68,7 +68,7 @@ void bt_drv_rx_iq_datasort(int *arry,int len)
     for(int i=0; i<len; i++)
     {
         arry[i] &= 0x0FFF;
-        TRACE(2, "after sort : arry[%d]=0x%x", i, arry[i]);
+        DRIVERS_TRACE(2, "after sort : arry[%d]=0x%x", i, arry[i]);
     }
 }
 
@@ -76,7 +76,7 @@ void bt_drv_rx_iq_datawrite(int * gain_arr, int * phy_arr, int len)
 {
     for (int i=0; i<len; i++)
     {
-        TRACE(2, "fina: gain:0x%x phy: 0x%x", gain_arr[i], phy_arr[i]);
+        DRIVERS_TRACE(2, "fina: gain:0x%x phy: 0x%x", gain_arr[i], phy_arr[i]);
         uint32_t addr = 0xd0360000;
         int chs = 27;
         uint32_t iq_rx_val = 0;
@@ -101,7 +101,7 @@ void bt_drv_rx_iq_datawrite(int * gain_arr, int * phy_arr, int len)
             iq_rx_val = val_gain;
 
             WRITE_REG(iq_rx_val, addr, 0);
-            //TRACE(2, "addr:0x%x, val=0x%x", addr, iq_rx_val);
+            //DRIVERS_TRACE(2, "addr:0x%x, val=0x%x", addr, iq_rx_val);
             addr += 4;
         }
     }
@@ -393,7 +393,7 @@ void lib_bt_cal_dpd_coef_core(float *din_i, float *din_q, int din_length, int *a
     int step_len;
     int index_left;
 
-    TRACE(2, "%s DPD_PEAK_MIN*100=%d",__func__,(int)(DPD_PEAK_MIN*100));
+    DRIVERS_TRACE(2, "%s DPD_PEAK_MIN*100=%d",__func__,(int)(DPD_PEAK_MIN*100));
 
     // noise filtering
     if (DPD_LPF_EN==1) {

@@ -33,30 +33,21 @@ ccflags-y += \
 	-Iservices/resources \
 	-Iutils/kfifo \
 	-Iservices/mcpp \
+	-Imultimedia/inc \
 	-Imultimedia/inc/speech/inc \
 	-Imultimedia/inc/rbcodec \
 	-Imultimedia/inc/audio/process/resample/include \
 	-Imultimedia/inc/audio/process/filters/include \
 	-Imultimedia/inc/audio/process/drc/include \
-	-Imultimedia/inc/audio/process/anc/include\
+	-Imultimedia/inc/inc/audio/process/anc/include\
 	-Imultimedia/inc/audio/process/sidetone/include\
 	-Imultimedia/inc/audio/process/adj_mc/inc\
-	-Iservices/multimedia/speech/inc \
-	-Iservices/multimedia/rbcodec \
-	-Iservices/multimedia/audio/process/resample/include \
-	-Iservices/multimedia/audio/process/filters/include \
-	-Iservices/multimedia/audio/process/drc/include \
-	-Iservices/multimedia/audio/process/anc/include\
-	-Iservices/multimedia/audio/process/sidetone/include\
-	-Iservices/multimedia/audio/process/adj_mc/inc\
-	-Iservices/multimedia/audio/process/integer_resampling/include \
+	-Imultimedia/rbcodec \
+	-Imultimedia/inc/audio/process/anc/include\
+	-Imultimedia/inc/audio/process/integer_resampling/include \
 	-Iservices/nv_section/aud_section \
 	-Iservices/nv_section/userdata_section \
 	-Iservices/nv_section/include \
-	-Iservices/voicepath/$(VOICE_DATAPATH_TYPE) \
-	-Iservices/voicepath/gsound/gsound_target \
-	-Iservices/voicepath/gsound/gsound_custom/inc \
-	-Iservices/voicepath/gsound/gsound_target_api_read_only \
 	-Iservices/gfps/inc \
 	-Iplatform/drivers/uarthci \
 	-Iplatform/drivers/ana \
@@ -64,7 +55,8 @@ ccflags-y += \
 	-Iplatform/drivers/bt \
 	-Iutils/cqueue \
 	-Iutils/heap \
-	-Iutils/crc16 \
+	-Iutils/hsm \
+	-Iutils/crc \
 	-Iservices/audioflinger \
 	-Iutils/lockcqueue \
 	-Iutils/intersyshci \
@@ -73,7 +65,6 @@ ccflags-y += \
 	-Iapps/key \
 	-Iapps/karaoke \
 	-Iapps/main \
-	-Iapps/user/audio \
 	-Iapps/common \
 	-Iapps/audioplayers \
 	-Iapps/audioplayers/a2dp_decoder \
@@ -83,7 +74,6 @@ ccflags-y += \
 	-Iapps/voice_assist/inc \
 	-Iapps/btusbaudio \
 	-Iutils/hwtimer_list \
-	-Iservices/voicepath \
 	-Ithirdparty/userapi \
 	-Ithirdparty/audio_codec_lib/liblhdc-dec/inc \
 	-Iservices/ai_voice/manager \
@@ -104,18 +94,19 @@ ccflags-y += \
 	-Iservices/bt_watch_service/inc \
     -Iservices/audio_manager\
 	-Iservices/audio_manager/audio_policy/bredr_policy/inc \
-	-Ibthost/service/ble_app_new/inc \
-	-Ithirdparty/userapi/spa_dummy_app/inc
+	-Ibthost/service/ble_app_new/inc
 
-
-ccflags-y += -Ithirdparty/userapi/spa_dummy_app/
-
-ccflags-y += -Ithirdparty/userapi/spa_dummy_app/sec
-ccflags-y += -Ithirdparty/userapi/spa_dummy_app/sec
 ifeq ($(GFPS_ENABLE),1)
 ccflags-y += \
    -Iservices/ble_app/app_gfps \
    -Iservices/gfps/inc
+endif
+
+ifeq ($(BISTO_ENABLE_ENABLE),1)
+ccflags-y += \
+    -Iservices/ai_voice/protocol/gva/gsound_target \
+    -Iservices/ai_voice/protocol/gva/gsound_custom/inc \
+    -Iservices/ai_voice/protocol/gva/gsound_target_api_read_only
 endif
 
 ifeq ($(ANC_NOISE_TRACKER),1)
@@ -402,7 +393,7 @@ ccflags-y += -Ithirdparty/userapi/spa_dummy_app/sec
 endif
 endif
 
-ifeq ($(DOLBY_AUDIO_DAW_ENABLE),1)
+ifeq ($(DOLBY_AUDIO_ENABLE),1)
 ccflags-y += \
         -Iplatform/main/cmse \
         -Ithirdparty/userapi/spa_dummy_app/inc \
@@ -411,6 +402,7 @@ endif
 
 ifeq ($(SDK_WITH_USER_PROGRAM),1)
 ccflags-y += \
+	-Iapps/user/audio\
 	-Iapps/user/app_user\
 	-Iapps/user/at
 endif

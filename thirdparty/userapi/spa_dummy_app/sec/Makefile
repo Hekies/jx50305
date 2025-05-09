@@ -11,7 +11,7 @@ ccflags-y := \
 	-Iplatform/hal \
 	-Iplatform/drivers/ana \
 	-Iutils/heap \
-	-Iutils/crc32 \
+	-Iutils/crc \
 	-Iservices/norflash_api
 
 ifeq ($(SPA_AUDIO_SEC),1)

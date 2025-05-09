@@ -24,7 +24,11 @@
 #endif
 #include "a2dp_decoder_trace.h"
 
+#ifdef A2DP_CP_ACCEL
+#define TEXT_A2DP_LOC_A(n, l)
+#else
 #define TEXT_A2DP_LOC_A(n, l)               __attribute__((section(#n "." #l)))
+#endif
 #define TEXT_A2DP_LOC(n, l)                 TEXT_A2DP_LOC_A(n, l)
 
 #define TEXT_SBC_LOC                        TEXT_A2DP_LOC(.overlay_a2dp_sbc, __LINE__)

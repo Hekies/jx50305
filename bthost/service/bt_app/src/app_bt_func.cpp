@@ -51,7 +51,6 @@ static const char * const app_bt_func_table_str[] =
     "BT_Custom_Func_req",
     "BT_Thread_Defer_Func_req",
     "ME_StartSniff_req",
-    "DIP_QuryService_req",
     "A2DP_Force_OpenStream_req",
     "HF_Force_CreateServiceLink_req",
     "BT_Red_Ccmp_Client_Open",
@@ -71,11 +70,11 @@ static uint8_t pending_set_linkpolicy_out_cursor = 0;
 
 static void app_bt_print_pending_set_linkpolicy_req(void)
 {
-    TRACE(0,"Pending set link policy requests:");
+    DEBUG_INFO(0,"Pending set link policy requests:");
     uint8_t index = pending_set_linkpolicy_out_cursor;
     while (index != pending_set_linkpolicy_in_cursor)
     {
-        TRACE(3,"index %d conn_handle %04x LinkPolicy %d", index,
+        DEBUG_INFO(3,"index %d conn_handle %04x LinkPolicy %d", index,
             pending_set_linkpolicy_req[index].conn_handle,
             pending_set_linkpolicy_req[index].policy);
         index++;
@@ -139,7 +138,7 @@ void app_bt_set_linkpolicy(uint16_t conn_handle, btif_link_policy_t policy)
     if (rem_dev)
     {
         bt_status_t ret = btif_me_set_link_policy(rem_dev, policy);
-        TRACE(3,"%s policy %d returns %d", __FUNCTION__, policy, ret);
+        DEBUG_INFO(3,"%s policy %d returns %d", __FUNCTION__, policy, ret);
 
         if (BT_STS_IN_PROGRESS == ret)
         {
@@ -163,9 +162,9 @@ void app_check_pending_stop_sniff_op(void)
                 btif_remote_device_t* remdev = app_bt_get_remote_dev_by_handle(conn_handle);
                 if (remdev) {
                     if (btif_me_get_current_mode(remdev) == BTIF_BLM_SNIFF_MODE){
-                        TRACE(1,"!!! stop sniff currmode:%d\n",  btif_me_get_current_mode(remdev));
+                        DEBUG_INFO(1,"!!! stop sniff currmode:%d\n",  btif_me_get_current_mode(remdev));
                         bt_status_t ret = btif_me_stop_sniff(conn_handle);
-                        TRACE(1,"Return status %d", ret);
+                        DEBUG_INFO(1,"Return status %d", ret);
                         if (BT_STS_IN_PROGRESS != ret)
                         {
                             maskOfRemoteDevPendingForExitingSniffMode &= (~(1<<index));
@@ -217,7 +216,7 @@ int app_bt_mail_process(APP_BT_MAIL* mail_p)
         mail_p->request_id != BT_Custom_Func_req &&
         mail_p->request_id != BT_Thread_Defer_Func_req)
     {
-        TRACE(3,"[BT_FUNC] src_thread:0x%08x call request_id=%x->:%s", mail_p->src_thread,
+        DEBUG_INFO(3,"[BT_FUNC] src_thread:0x%08x call request_id=%x->:%s", mail_p->src_thread,
             mail_p->request_id, app_bt_func_table_str[mail_p->request_id]);
     }
     switch (mail_p->request_id) {
@@ -295,7 +294,7 @@ int app_bt_mail_process(APP_BT_MAIL* mail_p)
 #ifdef BT_A2DP_SUPPORT
         case A2DP_OpenStream_req:
             status = btif_a2dp_open_stream((btif_avdtp_codec_t*)mail_p->param.A2DP_OpenStream_param.Stream,
-                                        &mail_p->param.A2DP_OpenStream_param.Addr);
+                                        &mail_p->param.A2DP_OpenStream_param.Addr, mail_p->param.A2DP_OpenStream_param.role_expected);
 #if !defined(IBRT)
             if (!app_bt_is_acl_connected_byaddr(&mail_p->param.A2DP_OpenStream_param.Addr))
             {
@@ -316,7 +315,17 @@ int app_bt_mail_process(APP_BT_MAIL* mail_p)
 #endif /* BT_A2DP_SUPPORT */
 #ifdef BT_HFP_SUPPORT
         case HF_CreateServiceLink_req:
-            status = btif_hf_create_service_link(&mail_p->param.HF_CreateServiceLink_param.Addr);
+            ASSERT(mail_p->param.HF_CreateServiceLink_param.role_expected != HFP_ROLE_UNKNOWN, "%s: A2DP_ROLE shall be set! ", __func__);
+            if (mail_p->param.HF_CreateServiceLink_param.role_expected == HFP_ROLE_HF)
+            {
+                status = btif_hf_create_service_link(&mail_p->param.HF_CreateServiceLink_param.Addr);
+            }
+#ifdef BT_HFP_AG_ROLE
+            else
+            {
+                status = btif_ag_create_service_link(&mail_p->param.HF_CreateServiceLink_param.Addr);
+            }
+#endif
 #if !defined(IBRT)
             if (!app_bt_is_acl_connected_byaddr(&mail_p->param.HF_CreateServiceLink_param.Addr))
             {
@@ -341,12 +350,6 @@ int app_bt_mail_process(APP_BT_MAIL* mail_p)
             status = btif_hf_disc_audio_link(mail_p->param.HF_DisconnectAudioLink_param.Chan);
             break;
 #endif /* BT_HFP_SUPPORT */
-#ifdef BT_DIP_SUPPORT
-        case DIP_QuryService_req:
-            status = btif_dip_query_for_service(mail_p->param.DIP_QuryService_param.conn_handle,
-                mail_p->param.DIP_QuryService_param.dip_client);
-            break;
-#endif
 #ifdef __GATT_OVER_BR_EDR__
         case GATT_Connect_Req:
         {
@@ -369,7 +372,7 @@ int app_bt_mail_process(APP_BT_MAIL* mail_p)
         mail_p->request_id != BT_Custom_Func_req &&
         mail_p->request_id != BT_Thread_Defer_Func_req)
     {
-        TRACE(2,"[BT_FUNC] exit request_id:%d :status:%d", mail_p->request_id, status);
+        DEBUG_INFO(2,"[BT_FUNC] exit request_id:%d :status:%d", mail_p->request_id, status);
     }
     return 0;
 }
@@ -503,7 +506,7 @@ int app_bt_CMGR_SetSniffInfoToAllHandlerByRemDev(uint16_t conn_handle, btif_snif
     return 0;
 }
 
-int app_bt_A2DP_OpenStream(a2dp_stream_t *Stream, bt_bdaddr_t *Addr)
+int app_bt_A2DP_OpenStream(a2dp_stream_t *Stream, bt_bdaddr_t *Addr, enum A2DP_ROLE role_expected)
 {
     APP_BT_MAIL* mail;
     app_bt_mail_alloc(&mail);
@@ -511,6 +514,7 @@ int app_bt_A2DP_OpenStream(a2dp_stream_t *Stream, bt_bdaddr_t *Addr)
     mail->request_id = A2DP_OpenStream_req;
     mail->param.A2DP_OpenStream_param.Stream = Stream;
     mail->param.A2DP_OpenStream_param.Addr = *Addr;
+    mail->param.A2DP_OpenStream_param.role_expected = role_expected;
     app_bt_mail_send(mail);
     return 0;
 }
@@ -526,7 +530,7 @@ int app_bt_A2DP_CloseStream(a2dp_stream_t *Stream)
     return 0;
 }
 
-int app_bt_HF_CreateServiceLink(btif_hf_channel_t* Chan, bt_bdaddr_t *Addr)
+int app_bt_HFP_CreateServiceLink_impl(btif_hf_channel_t* Chan, bt_bdaddr_t *Addr, enum HFP_ROLE role_expected)
 {
     APP_BT_MAIL* mail;
     app_bt_mail_alloc(&mail);
@@ -534,8 +538,19 @@ int app_bt_HF_CreateServiceLink(btif_hf_channel_t* Chan, bt_bdaddr_t *Addr)
     mail->request_id = HF_CreateServiceLink_req;
     mail->param.HF_CreateServiceLink_param.Chan = Chan;
     mail->param.HF_CreateServiceLink_param.Addr = *Addr;
+    mail->param.HF_CreateServiceLink_param.role_expected = role_expected;
     app_bt_mail_send(mail);
     return 0;
+}
+
+int app_bt_HF_CreateServiceLink(btif_hf_channel_t* Chan, bt_bdaddr_t *Addr)
+{
+    return app_bt_HFP_CreateServiceLink_impl(Chan, Addr, HFP_ROLE_HF);
+}
+
+int app_bt_AG_CreateServiceLink(btif_hf_channel_t* Chan, bt_bdaddr_t *Addr)
+{
+    return app_bt_HFP_CreateServiceLink_impl(Chan, Addr, HFP_ROLE_AG);
 }
 
 int app_bt_HF_DisconnectServiceLink(btif_hf_channel_t* Chan)
@@ -574,7 +589,7 @@ int app_bt_HF_DisconnectAudioLink(btif_hf_channel_t* Chan)
 int app_bt_GATT_Connect(const bt_bdaddr_t *Addr)
 {
 #ifdef __GATT_OVER_BR_EDR__
-    TRACE(1,"%s send gatt connect req",__func__);
+    DEBUG_INFO(1,"%s send gatt connect req",__func__);
 
     APP_BT_MAIL* mail;
     app_bt_mail_alloc(&mail);
@@ -586,16 +601,3 @@ int app_bt_GATT_Connect(const bt_bdaddr_t *Addr)
     return 0;
 }
 
-#ifdef BT_DIP_SUPPORT
-int app_bt_dip_QuryService(uint16_t conn_handle, btif_dip_client_t *client)
-{
-    APP_BT_MAIL* mail;
-    app_bt_mail_alloc(&mail);
-    mail->src_thread = (uint32_t)osThreadGetId();
-    mail->request_id = DIP_QuryService_req;
-    mail->param.DIP_QuryService_param.conn_handle = conn_handle;
-    mail->param.DIP_QuryService_param.dip_client = client;
-    app_bt_mail_send(mail);
-    return 0;
-}
-#endif

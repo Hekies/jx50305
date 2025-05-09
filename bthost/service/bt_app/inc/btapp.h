@@ -19,7 +19,6 @@
 #include "cmsis_os.h"
 #endif
 #include "bluetooth.h"
-#include "app_key.h"
 #include "hfp_api.h"
 #include "a2dp_api.h"
 #include "app_a2dp_codecs.h"
@@ -27,8 +26,16 @@
 #include "app_audio_focus_control.h"
 #include "app_audio_control.h"
 
-#ifdef BT_HID_DEVICE
-#include "app_bt_hid.h"
+#ifdef APP_KEY_ENABLE
+#include "app_key.h"
+#endif
+
+#if defined(BT_HID_DEVICE)
+#include "app_hid_device.h"
+#endif
+
+#if defined(BT_HID_HOST)
+#include "app_hid_host.h"
 #endif
 
 #if defined(BT_MAP_SUPPORT)
@@ -178,9 +185,6 @@ struct app_bt_profile_manager
     void (*connect_timer_cb)(void const *);
     APP_BT_CONNECTING_STATE_E connectingState;
 };
-
-bool app_bt_source_is_enabled(void);
-bool app_bt_sink_is_enabled(void);
 
 #define BT_AVDTP_CP_VALUE_SIZE 10
 
@@ -341,7 +345,7 @@ struct BT_DEVICE_T {
     osTimerId a2dp_delay_disc_timer;
     osTimerId avrcp_delay_disc_timer;
 
-#ifdef BT_HID_DEVICE
+#if defined(BT_HID_HOST) || defined(BT_HID_DEVICE)
     hid_channel_t hid_channel;
     osTimerId capture_wait_timer_id;
     osTimerId hid_wait_disc_timer_id;
@@ -378,9 +382,7 @@ struct BT_DEVICE_T {
     bool waiting_pause_suspend;
     int8_t tx_power_idx;
     hfp_sync_status_recheck hfp_status_recheck;
-    osTimerId check_hf_pause_a2dp_timer;
     osTimerId clcc_timer;
-    bool is_hf_pause_its_a2dp;
     osTimerId check_a2dp_restreaming_timer;
 
     void *pcustom_param;
@@ -457,7 +459,7 @@ typedef struct {
 struct BT_DEVICE_MANAGER_T {
     struct BT_DEVICE_T bt_devices[BT_DEVICE_NUM];
 #if defined(BT_SOURCE)
-    struct BT_DEVICE_T source_base_devices[BT_SOURCE_DEVICE_NUM];
+    struct BT_DEVICE_T source_base_devices[BT_DEVICE_NUM];
 #endif
     uint8_t curr_hf_channel_id;
     uint8_t curr_a2dp_stream_id;
@@ -528,6 +530,8 @@ void hsp_handle_key(uint8_t hsp_key);
 #define   BTAPP_RELEASE_KEY			APP_KEY_CODE_NONE
 #endif
 #endif
+
+#ifdef APP_KEY_ENABLE
 void bt_key_init(void);
 void bt_key_send(APP_KEY_STATUS *status);
 void bt_key_handle(void);
@@ -539,6 +543,7 @@ void bt_key_handle_source_func_key(enum APP_KEY_EVENT_T event);
 void bt_key_handle_bt_func_click(void);
 void bt_drv_accessmode_switch_test(void);
 void bt_key_handle_siri_key(enum APP_KEY_EVENT_T event);
+#endif
 
 #ifdef BT_A2DP_SUPPORT
 void a2dp_callback(uint8_t device_id, a2dp_stream_t *Stream, const a2dp_callback_parms_t *Info);
@@ -561,17 +566,16 @@ uint8_t a2dp_convert_local_vol_to_bt_vol(uint8_t localVol);
 uint8_t a2dp_convert_bt_vol_to_local_vol(uint8_t btVol);
 #ifdef SDK_WITH_USER_PROGRAM
 void btapp_a2dp_report_speak_gain(void);
-#endif
+#endif/*SDK_WITH_USER_PROGRAM*/
 #endif
 
 #ifdef BT_HFP_SUPPORT
 #ifdef SDK_WITH_USER_PROGRAM
 HFCALL_MACHINE_ENUM app_get_hfcall_machine(void);
-#endif
+#endif/*SDK_WITH_USER_PROGRAM*/
 void hfp_volume_set(int id, uint8_t btVol);
 uint8_t hfp_volume_get(int id);
 void hfp_update_local_volume(int id, uint8_t localVol);
-uint8_t hfp_volume_local_get(int id);
 
 uint8_t hfp_convert_local_vol_to_bt_vol(uint8_t localVol);
 uint8_t hfp_convert_bt_vol_to_local_vol(uint8_t btVol);
@@ -593,9 +597,9 @@ void bt_key_handle_customer_doubleclick();
 
 void app_bt_print_buff_status(void);
 
-void bt_sbc_player_set_codec_type(uint8_t type);
-uint8_t bt_sbc_player_get_sample_bit(void);
-uint8_t bt_sbc_player_get_duration(void);
+void bt_a2dp_player_set_codec_type(uint8_t type);
+uint8_t bt_a2dp_player_get_sample_bit(void);
+uint8_t bt_a2dp_player_get_duration(void);
 
 uint8_t app_bt_avrcp_get_volume_change_trans_id(uint8_t device_id);
 void app_bt_avrcp_set_volume_change_trans_id(uint8_t device_id, uint8_t trans_id);

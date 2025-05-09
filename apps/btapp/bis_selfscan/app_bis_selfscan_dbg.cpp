@@ -146,7 +146,7 @@ int app_bis_selfscan_cmd_handler(unsigned char *buf, unsigned int length)
         if (i == ARRAY_SIZE(pp_bis_selfscan_test_handle))
         {
             ret = -1;
-            TRACE(0, "ERROR:can not find handle function");
+            BTAPP_TRACE(0, "ERROR:can not find handle function");
         }
     }
 
@@ -156,7 +156,7 @@ int app_bis_selfscan_cmd_handler(unsigned char *buf, unsigned int length)
 unsigned int app_bis_selfscan_cmd_callback(unsigned char *buf, unsigned int len)
 {
     // Check len
-    TRACE(1, "cmd: %s", buf);
+    BTAPP_TRACE(1, "cmd: %s", buf);
     app_bis_selfscan_cmd_handler((unsigned char *)buf, strlen((char *)buf));
     return 0;
 }

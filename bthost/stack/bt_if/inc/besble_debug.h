@@ -45,8 +45,8 @@ const char *DebugMask2Prefix(uint8_t mask);
     {                                                        \
         const char *prefix = NULL;                           \
         prefix             = DebugMask2Prefix(mask);         \
-        TRACE(1, DEBUG_PREFIX_FORMAT, prefix, __FUNCTION__); \
-        TRACE(1, str, ##__VA_ARGS__);                        \
+        DEBUG_INFO(1, DEBUG_PREFIX_FORMAT, prefix, __FUNCTION__); \
+        DEBUG_INFO(1, str, ##__VA_ARGS__);                        \
     } while (0)
 
 #if 0
@@ -76,8 +76,8 @@ const char *DebugMask2Prefix(uint8_t mask);
 #if DEBUG_HCI_DBG
 #define BLE_HCI_DBG(str,...)     DebugOut(HCI_OUT, str, ##__VA_ARGS__)
 #define BLE_HCI_ERR(str,...)     DebugOut(HCI_ERROR, str, ##__VA_ARGS__)
-#define BLE_HCI_FUNC_ENTER()     TRACE(2, LOG_BLE_TAG"%s line: %d +++\n", __FUNCTION__, __LINE__)
-#define BLE_HCI_FUNC_LEAVE()     TRACE(2, LOG_BLE_TAG"%s line: %d ---\n", __FUNCTION__, __LINE__)
+#define BLE_HCI_FUNC_ENTER()     DEBUG_INFO(2, LOG_BLE_TAG"%s line: %d +++\n", __FUNCTION__, __LINE__)
+#define BLE_HCI_FUNC_LEAVE()     DEBUG_INFO(2, LOG_BLE_TAG"%s line: %d ---\n", __FUNCTION__, __LINE__)
 #else
 #define BLE_HCI_DBG(str,...)
 #define BLE_HCI_ERR(str,...)     DebugOut(HCI_ERROR, str, ##__VA_ARGS__)
@@ -88,8 +88,8 @@ const char *DebugMask2Prefix(uint8_t mask);
 #if DEBUG_GAP_DBG
 #define BLE_GAP_DBG(str,...)     DebugOut(GAP_OUT, str, ##__VA_ARGS__)
 #define BLE_GAP_ERR(str,...)     DebugOut(GAP_ERROR, str, ##__VA_ARGS__)
-#define BLE_GAP_FUNC_ENTER()     TRACE(2, LOG_GAP_TAG"%s line: %d +++\n", __FUNCTION__, __LINE__)
-#define BLE_GAP_FUNC_LEAVE()     TRACE(2, LOG_GAP_TAG"%s line: %d ---\n", __FUNCTION__, __LINE__)
+#define BLE_GAP_FUNC_ENTER()     DEBUG_INFO(2, LOG_GAP_TAG"%s line: %d +++\n", __FUNCTION__, __LINE__)
+#define BLE_GAP_FUNC_LEAVE()     DEBUG_INFO(2, LOG_GAP_TAG"%s line: %d ---\n", __FUNCTION__, __LINE__)
 #else
 #define BLE_GAP_DBG(str,...)
 #define BLE_GAP_ERR(str,...)     DebugOut(GAP_ERROR, str, ##__VA_ARGS__)
@@ -100,8 +100,8 @@ const char *DebugMask2Prefix(uint8_t mask);
 #if DEBUG_GATT_DBG
 #define BLE_GATT_DBG(str,...)    DebugOut(GATT_OUT, str, ##__VA_ARGS__)
 #define BLE_GATT_ERR(str,...)    DebugOut(GATT_ERROR, str, ##__VA_ARGS__)
-#define BLE_GATT_FUNC_ENTER()    TRACE(2, LOG_GATT_TAG"%s line: %d +++\n", __FUNCTION__, __LINE__)
-#define BLE_GATT_FUNC_LEAVE()    TRACE(2, LOG_GATT_TAG"%s line: %d ---\n", __FUNCTION__, __LINE__)
+#define BLE_GATT_FUNC_ENTER()    DEBUG_INFO(2, LOG_GATT_TAG"%s line: %d +++\n", __FUNCTION__, __LINE__)
+#define BLE_GATT_FUNC_LEAVE()    DEBUG_INFO(2, LOG_GATT_TAG"%s line: %d ---\n", __FUNCTION__, __LINE__)
 #else
 #define BLE_GATT_DBG(str,...)
 #define BLE_GATT_ERR(str,...)    DebugOut(GATT_ERROR, str, ##__VA_ARGS__)
@@ -112,8 +112,8 @@ const char *DebugMask2Prefix(uint8_t mask);
 #if DEBUG_ATT_DBG
 #define BLE_ATT_DBG(str,...)     DebugOut(ATT_OUT, str, ##__VA_ARGS__)
 #define BLE_ATT_ERR(str,...)     DebugOut(ATT_ERROR, str, ##__VA_ARGS__)
-#define BLE_ATT_FUNC_ENTER()     TRACE(2, LOG_ATT_TAG"%s line: %d +++\n", __FUNCTION__, __LINE__)
-#define BLE_ATT_FUNC_LEAVE()     TRACE(2, LOG_ATT_TAG"%s line: %d ---\n", __FUNCTION__, __LINE__)
+#define BLE_ATT_FUNC_ENTER()     DEBUG_INFO(2, LOG_ATT_TAG"%s line: %d +++\n", __FUNCTION__, __LINE__)
+#define BLE_ATT_FUNC_LEAVE()     DEBUG_INFO(2, LOG_ATT_TAG"%s line: %d ---\n", __FUNCTION__, __LINE__)
 #else
 #define BLE_ATT_DBG(str,...)
 #define BLE_ATT_ERR(str,...)     DebugOut(ATT_ERROR, str, ##__VA_ARGS__)
@@ -124,8 +124,8 @@ const char *DebugMask2Prefix(uint8_t mask);
 #if DEBUG_L2C_DBG
 #define BLE_L2C_DBG(str,...)     DebugOut(L2C_OUT, str, ##__VA_ARGS__)
 #define BLE_L2C_ERR(str,...)     DebugOut(L2C_ERROR, str, ##__VA_ARGS__)
-#define BLE_L2C_FUNC_ENTER()     TRACE(2, LOG_L2C_TAG"%s line: %d +++\n", __FUNCTION__, __LINE__)
-#define BLE_L2C_FUNC_LEAVE()     TRACE(2, LOG_L2C_TAG"%s line: %d ---\n", __FUNCTION__, __LINE__)
+#define BLE_L2C_FUNC_ENTER()     DEBUG_INFO(2, LOG_L2C_TAG"%s line: %d +++\n", __FUNCTION__, __LINE__)
+#define BLE_L2C_FUNC_LEAVE()     DEBUG_INFO(2, LOG_L2C_TAG"%s line: %d ---\n", __FUNCTION__, __LINE__)
 #else
 #define BLE_L2C_DBG(str,...)
 #define BLE_L2C_ERR(str,...)     DebugOut(L2C_ERROR, str, ##__VA_ARGS__)
@@ -136,8 +136,8 @@ const char *DebugMask2Prefix(uint8_t mask);
 #if DEBUG_L2C_DBG
 #define BLE_SMP_DBG(str,...)     DebugOut(SMP_OUT, str, ##__VA_ARGS__)
 #define BLE_SMP_ERR(str,...)     DebugOut(SMP_ERROR, str, ##__VA_ARGS__)
-#define BLE_SMP_FUNC_ENTER()     TRACE(2, LOG_SMP_TAG"%s line: %d +++\n", __FUNCTION__, __LINE__)
-#define BLE_SMP_FUNC_LEAVE()     TRACE(2, LOG_SMP_TAG"%s line: %d ---\n", __FUNCTION__, __LINE__)
+#define BLE_SMP_FUNC_ENTER()     DEBUG_INFO(2, LOG_SMP_TAG"%s line: %d +++\n", __FUNCTION__, __LINE__)
+#define BLE_SMP_FUNC_LEAVE()     DEBUG_INFO(2, LOG_SMP_TAG"%s line: %d ---\n", __FUNCTION__, __LINE__)
 #else
 #define BLE_SMP_DBG(str,...)
 #define BLE_SMP_ERR(str,...)     DebugOut(SMP_ERROR, str, ##__VA_ARGS__)
@@ -148,8 +148,8 @@ const char *DebugMask2Prefix(uint8_t mask);
 #if DEBUG_APP_DBG
 #define BLE_APP_DBG(str,...)     DebugOut(APP_OUT, str, ##__VA_ARGS__)
 #define BLE_APP_ERR(str,...)     DebugOut(APP_ERROR, str, ##__VA_ARGS__)
-#define BLE_APP_FUNC_ENTER()     TRACE(2, LOG_APP_TAG"%s line: %d +++\n", __FUNCTION__, __LINE__)
-#define BLE_APP_FUNC_LEAVE()     TRACE(2, LOG_APP_TAG"%s line: %d ---\n", __FUNCTION__, __LINE__)
+#define BLE_APP_FUNC_ENTER()     DEBUG_INFO(2, LOG_APP_TAG"%s line: %d +++\n", __FUNCTION__, __LINE__)
+#define BLE_APP_FUNC_LEAVE()     DEBUG_INFO(2, LOG_APP_TAG"%s line: %d ---\n", __FUNCTION__, __LINE__)
 #else
 #define BLE_APP_DBG(str,...)
 #define BLE_APP_ERR(str,...)     DebugOut(APP_ERROR, str, ##__VA_ARGS__)
@@ -160,8 +160,8 @@ const char *DebugMask2Prefix(uint8_t mask);
 #if DEBUG_PRF_DBG
 #define BLE_PRF_HP_DBG(str,...)  DebugOut(PRF_HT_OUT, str, ##__VA_ARGS__)
 #define BLE_PRF_HP_ERR(str,...)  DebugOut(PRF_HT_ERROR, str, ##__VA_ARGS__)
-#define BLE_PRF_HP_FUNC_ENTER()  TRACE(2, LOG_HTP_TAG"%s line: %d +++\n", __FUNCTION__, __LINE__)
-#define BLE_PRF_HP_FUNC_LEAVE()  TRACE(2, LOG_HTP_TAG"%s line: %d ---\n", __FUNCTION__, __LINE__)
+#define BLE_PRF_HP_FUNC_ENTER()  DEBUG_INFO(2, LOG_HTP_TAG"%s line: %d +++\n", __FUNCTION__, __LINE__)
+#define BLE_PRF_HP_FUNC_LEAVE()  DEBUG_INFO(2, LOG_HTP_TAG"%s line: %d ---\n", __FUNCTION__, __LINE__)
 #else
 #define BLE_PRF_HP_DBG(str,...)
 #define BLE_PRF_HP_ERR(str,...)  DebugOut(PRF_HT_ERROR, str, ##__VA_ARGS__)
@@ -172,8 +172,8 @@ const char *DebugMask2Prefix(uint8_t mask);
 #if DEBUG_BLE_DBG
 #define BLE_DBG(str,...)         DebugOut(BLE_OUT, str, ##__VA_ARGS__)
 #define BLE_ERR(str,...)         DebugOut(BLE_ERROR, str, ##__VA_ARGS__)
-#define BLE_FUNC_ENTER()         TRACE(2, LOG_BLE_TAG"%s line: %d +++\n", __FUNCTION__, __LINE__)
-#define BLE_FUNC_LEAVE()         TRACE(2, LOG_BLE_TAG"%s line: %d ---\n", __FUNCTION__, __LINE__)
+#define BLE_FUNC_ENTER()         DEBUG_INFO(2, LOG_BLE_TAG"%s line: %d +++\n", __FUNCTION__, __LINE__)
+#define BLE_FUNC_LEAVE()         DEBUG_INFO(2, LOG_BLE_TAG"%s line: %d ---\n", __FUNCTION__, __LINE__)
 #define BLE_DUMP8(x,y,z)         DUMP8(x,y,z)
 
 #else

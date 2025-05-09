@@ -210,7 +210,7 @@ const SpeechFirCalibConfig WEAK speech_tx_mic_fir_calib_cfg =
     .delay = 2,
     .calib = {
         {
-            .filter = mic_calib_filter,
+            .filter = (float*)mic_calib_filter,
             .filter_length = ARRAY_SIZE(mic_calib_filter),
         },
     },
@@ -359,6 +359,9 @@ const SpeechConfig WEAK speech_cfg_default = {
         .cng_level      = -60,
         .clip_threshold = -20.f,
         .banks          = 64,
+		.filter_len     = 32,
+        .ref_thd        = 1000,
+        .reset_ec_thd   = 1.03,
     },
 #endif
 
@@ -744,6 +747,12 @@ const SpeechConfig WEAK speech_cfg_default = {
         .post_supp_enable   = 1,
         .denoise_dB         = -5,
         .dnn_denoise_dB     = -35,
+        .reset_ec_thd       = 1.0,
+        .target_supp        = -20,
+        .vad_min_frequency  = 160,
+        .vad_max_frequency  = 8000,
+        .corr_threshold1    = 0.6,
+        .wind_gamma         = 0.5,
     },
 #endif
 
@@ -799,7 +808,7 @@ const SpeechConfig WEAK speech_cfg_default = {
 
         .post_supp_enable=  1,
         .pf_denoise_db =    -15,         //ns7_pf for outer
-        .fb_treat_enable =  1,          //use fb
+        .complete_3mic_enable =  1,          //use fb
         .inner_denoise_db = -10,       //ns3 for inner
         .fb_filter =        normal_calib_filter,
 
@@ -855,7 +864,7 @@ const SpeechConfig WEAK speech_cfg_default = {
 
             .post_supp_enable=  1,
             .pf_denoise_db =    -15,         //ns7_pf for outer
-            .fb_treat_enable =  1,          //use fb
+            .complete_3mic_enable =  1,          //use fb
             .inner_denoise_db = -10,       //ns3 for inner
             .fb_filter =        NULL,
 
@@ -911,7 +920,7 @@ const SpeechConfig WEAK speech_cfg_default = {
 
                 .post_supp_enable=  1,
                 .pf_denoise_db =    -15,         //ns7_pf for outer
-                .fb_treat_enable =  1,          //use fb
+                .complete_3mic_enable =  1,          //use fb
                 .inner_denoise_db = -10,       //ns3 for inner
                 .fb_filter =        tt_calib_filter,
 

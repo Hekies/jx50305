@@ -625,6 +625,9 @@ static bool hal_codec_set_ana_dc_calib_value(void);
 #endif
 #ifdef AUDIO_ADC_DC_AUTO_CALIB
 void hal_codec_adc_dc_offset_enable(void);
+#ifdef ADC_DC_CALIB_USE_FIXED_DC
+static uint16_t hal_codec_adc_dc_calib_set_fixed_bias(uint16_t calib_step, int32_t adc_dc_original);
+#endif
 #endif
 
 static void hal_codec_reg_update_delay(void)
@@ -1649,11 +1652,18 @@ struct HAL_CODEC_ADC_DC_CALIB_CFG_T *hal_codec_adc_get_calib_cfg(uint32_t *nr)
 void hal_codec_adc_dc_offset_enable(void)
 {
     struct HAL_CODEC_ADC_DC_CALIB_CFG_T *cfg = adc_calib_cfg;
+    uint16_t adc_dc_calib_offset = 0;
 
     for (uint32_t i = 0; i < ARRAY_SIZE(adc_calib_cfg); i++, cfg++) {
         if((AUD_CHANNEL_MAP_CH0 << i) & CFG_ADC_DC_CALIB_MIC_DEV) {
+#ifdef ADC_DC_CALIB_USE_FIXED_DC
+                adc_dc_calib_offset = hal_codec_adc_dc_calib_set_fixed_bias(
+                        cfg->adc_dc_calib_step, cfg->adc_dc_original);
+#else
+                adc_dc_calib_offset = cfg->adc_dc_calib_offset;
+#endif
             hal_codec_adc_dc_offset_update(cfg->adc_channel_map,
-                    cfg->adc_dc_calib_step, cfg->adc_dc_calib_offset);
+                    cfg->adc_dc_calib_step, adc_dc_calib_offset);
         }
     }
 }
@@ -1679,7 +1689,7 @@ void hal_codec_dac_dre_init_calib_cfg(void)
     uint8_t gain_step = 15;
 
     max_gain = analog_aud_get_max_dre_gain();
-    TRACE(1, "%s: max_gain=0x%x", __func__, max_gain);
+    HAL_TRACE(1, "%s: max_gain=0x%x", __func__, max_gain);
     if (cfg[0].ana_gain != max_gain) {
         if (max_gain > 0xF) {
             ini_gain = 0;
@@ -1696,7 +1706,7 @@ void hal_codec_dac_dre_init_calib_cfg(void)
         cfg[1].gain_offset = cfg[0].gain_offset;
         top_gain = cfg[0].ana_gain - cfg[1].ana_gain;
         cfg[1].top_gain = cfg[0].top_gain = top_gain;
-        TRACE(1, "update max_gain:%d, ini=%d,offs=%d,top=%d", max_gain, ini_gain, gain_offset, top_gain);
+        HAL_TRACE(1, "update max_gain:%d, ini=%d,offs=%d,top=%d", max_gain, ini_gain, gain_offset, top_gain);
     }
 }
 
@@ -1810,7 +1820,7 @@ int hal_codec_check_dac_dc_offset(bool major, int range_idx, int32_t dc_l, int32
         r |= 0x08;
     }
     if (r) {
-        TRACE(0, "[%s]: Invalid DAC DC, major=%d, dc_l=%d, dc_r=%d, min=%d, max=%d",
+        HAL_TRACE(0, "[%s]: Invalid DAC DC, major=%d, dc_l=%d, dc_r=%d, min=%d, max=%d",
             __func__, major, dc_l, dc_r, min_dc, max_dc);
     }
     return r;
@@ -1838,7 +1848,7 @@ static bool hal_codec_get_dig_dc_calib_value(int32_t *dc_l, int32_t *dc_r)
         *dc_r = dc_val_r;
     }
 
-    TRACE(1, "CALIB_DIG_DC: L=0x%x, R=0x%x",dc_l?(*dc_l):0, dc_r?(*dc_r):0);
+    HAL_TRACE(1, "CALIB_DIG_DC: L=0x%x, R=0x%x",dc_l?(*dc_l):0, dc_r?(*dc_r):0);
     return true;
 }
 
@@ -1867,7 +1877,7 @@ static bool hal_codec_set_ana_dc_calib_value(void)
     }
     analog_aud_dc_calib_set_value(ana_dc_l, ana_dc_r);
     analog_aud_dc_calib_enable(true);
-    TRACE(1, "CALIB_ANA_DC: L=0x%x, R=0x%x, gain=0x%x",ana_dc_l, ana_dc_r, ana_gain);
+    HAL_TRACE(1, "CALIB_ANA_DC: L=0x%x, R=0x%x, gain=0x%x",ana_dc_l, ana_dc_r, ana_gain);
     return success;
 }
 #endif
@@ -1908,9 +1918,9 @@ static bool hal_codec_dac_dre_setup_calib_param(struct CODEC_DAC_DRE_CFG_T *cfg)
                 *(volatile uint32_t *)gain_reg_addr = CODEC_CODEC_DAC_DRE_GAIN_STEP0_CH0(gain_l);
             }
 #if 0
-            TRACE(1,"%s:dc [%x]=%x, gain [%x]=%x",
+            HAL_TRACE(1,"%s:dc [%x]=%x, gain [%x]=%x",
                 __func__, dc_reg_addr, dc_l, gain_reg_addr, gain_l);
-            TRACE(1, "dc_step=%d, ana_gain=%d, ini_gain=%d, gain_offset=%d", dc_step, cal->ana_gain, cal->ini_ana_gain, cal->gain_offset);
+            HAL_TRACE(1, "dc_step=%d, ana_gain=%d, ini_gain=%d, gain_offset=%d", dc_step, cal->ana_gain, cal->ini_ana_gain, cal->gain_offset);
 #endif
         }
         if (cal->valid & 0x2) {
@@ -1936,9 +1946,9 @@ static bool hal_codec_dac_dre_setup_calib_param(struct CODEC_DAC_DRE_CFG_T *cfg)
                 *(volatile uint32_t *)gain_reg_addr = CODEC_CODEC_DAC_DRE_GAIN_STEP0_CH1(gain_r);
             }
 #if 0
-            TRACE(1,"%s:dc [%x]=%x, gain [%x]=%x",
+            HAL_TRACE(1,"%s:dc [%x]=%x, gain [%x]=%x",
                 __func__, dc_reg_addr, dc_r, gain_reg_addr, gain_r);
-            TRACE(1, "dc_step=%d, ana_gain=%d, ini_gain=%d, gain_offset=%d", dc_step, cal->ana_gain, cal->ini_ana_gain, cal->gain_offset);
+            HAL_TRACE(1, "dc_step=%d, ana_gain=%d, ini_gain=%d, gain_offset=%d", dc_step, cal->ana_gain, cal->ini_ana_gain, cal->gain_offset);
 #endif
         }
     }
@@ -2764,7 +2774,7 @@ int hal_codec_dac2_start_interface(enum HAL_CODEC_ID_T id, int dma)
 {
     uint32_t fifo_flush = 0;
 
-    TRACE(1,"%s: id=%d, dma=%d", __func__, id, dma);
+    HAL_TRACE(1,"%s: id=%d, dma=%d", __func__, id, dma);
 #ifdef __AUDIO_RESAMPLE__
     if (codec->REG_0E4 & CODEC_CODEC_RESAMPLE_DAC_PHASE_UPDATE_SND) {
         hal_codec_dac2_resample_clock_enable(AUD_STREAM_PLAYBACK);
@@ -3048,7 +3058,7 @@ int hal_codec_dac2_stop_interface(enum HAL_CODEC_ID_T id)
 {
     uint32_t fifo_flush = 0;
 
-    TRACE(1,"%s: id=%d", __func__, id);
+    HAL_TRACE(1,"%s: id=%d", __func__, id);
 
     codec->REG_000 &= ~CODEC_DAC_ENABLE_SND;
     codec->REG_000 &= ~CODEC_DMACTRL_TX_SND;
@@ -4072,7 +4082,7 @@ int hal_codec_setup_stream(enum HAL_CODEC_ID_T id, enum AUD_STREAM_T stream, con
         if ((HAL_CODEC_CONFIG_CHANNEL_MAP | HAL_CODEC_CONFIG_CHANNEL_NUM) & cfg->set_flag) {
             if (cfg->channel_num == AUD_CHANNEL_NUM_2) {
                 if (cfg->channel_map != (AUD_CHANNEL_MAP_CH0 | AUD_CHANNEL_MAP_CH1)) {
-                    TRACE(2,"\n!!! WARNING:%s: Bad play stereo ch map: 0x%X\n", __func__, cfg->channel_map);
+                    HAL_TRACE(2,"\n!!! WARNING:%s: Bad play stereo ch map: 0x%X\n", __func__, cfg->channel_map);
                 }
                 codec->REG_044 |= CODEC_DUAL_CHANNEL_DAC;
             } else {
@@ -4132,7 +4142,7 @@ int hal_codec_setup_stream(enum HAL_CODEC_ID_T id, enum AUD_STREAM_T stream, con
                 "%s: Invalid playback div for rate %u: codec_div=%u cmu_div=%u", __func__, sample_rate,
                 codec_dac_sample_rate[rate_idx].codec_div, codec_dac_sample_rate[rate_idx].cmu_div);
 
-            TRACE(2,"[%s] playback sample_rate=%d", __func__, sample_rate);
+            HAL_TRACE(2,"[%s] playback sample_rate=%d", __func__, sample_rate);
 
 #ifdef CODEC_TIMER
             cur_codec_freq = codec_dac_sample_rate[rate_idx].codec_freq;
@@ -4416,7 +4426,7 @@ int hal_codec_setup_stream(enum HAL_CODEC_ID_T id, enum AUD_STREAM_T stream, con
                 "%s: Invalid catpure div for rate %u: codec_div=%u cmu_div=%u", __func__, sample_rate,
                 codec_adc_sample_rate[rate_idx].codec_div, codec_adc_sample_rate[rate_idx].cmu_div);
 
-            TRACE(2,"[%s] capture sample_rate=%d", __func__, sample_rate);
+            HAL_TRACE(2,"[%s] capture sample_rate=%d", __func__, sample_rate);
 
 #ifdef CODEC_TIMER
             cur_codec_freq = codec_adc_sample_rate[rate_idx].codec_freq;
@@ -4598,13 +4608,13 @@ int hal_codec_dac2_setup_stream(enum HAL_CODEC_ID_T id, const struct HAL_CODEC_C
     enum AUD_SAMPRATE_T sample_rate;
     POSSIBLY_UNUSED uint32_t mask, val;
 
-    TRACE(1, "%s:id=%d,cfg->set_flag=%x", __func__, id, cfg->set_flag);
+    HAL_TRACE(1, "%s:id=%d,cfg->set_flag=%x", __func__, id, cfg->set_flag);
 
     if ((HAL_CODEC_CONFIG_CHANNEL_MAP | HAL_CODEC_CONFIG_CHANNEL_NUM) & cfg->set_flag) {
         // Allow to DMA one channel but output 2 channels
         if (cfg->channel_num == AUD_CHANNEL_NUM_2) {
             if (cfg->channel_map != (AUD_CHANNEL_MAP_CH0 | AUD_CHANNEL_MAP_CH1)) {
-                TRACE(2,"\n!!! WARNING:%s: Bad play stereo ch map: 0x%X\n", __func__, cfg->channel_map);
+                HAL_TRACE(2,"\n!!! WARNING:%s: Bad play stereo ch map: 0x%X\n", __func__, cfg->channel_map);
             }
             codec->REG_044 |= CODEC_DUAL_CHANNEL_DAC_SND;
         } else {
@@ -4633,12 +4643,12 @@ int hal_codec_dac2_setup_stream(enum HAL_CODEC_ID_T id, const struct HAL_CODEC_C
         } else {
             ASSERT(false, "%s: Bad play bits: %u", __func__, cfg->bits);
         }
-        TRACE(1, "update sampbits: %d", cfg->bits);
+        HAL_TRACE(1, "update sampbits: %d", cfg->bits);
     }
 
     if (HAL_CODEC_CONFIG_SAMPLE_RATE & cfg->set_flag) {
         sample_rate = cfg->sample_rate;
-        TRACE(1, "update samprate: %d", cfg->sample_rate);
+        HAL_TRACE(1, "update samprate: %d", cfg->sample_rate);
         for (i = 0; i < ARRAY_SIZE(codec_dac_sample_rate); i++) {
             if (codec_dac_sample_rate[i].sample_rate == sample_rate) {
                 break;
@@ -4651,7 +4661,7 @@ int hal_codec_dac2_setup_stream(enum HAL_CODEC_ID_T id, const struct HAL_CODEC_C
             "%s: Invalid playback div for rate %u: codec_div=%u cmu_div=%u", __func__, sample_rate,
             codec_dac_sample_rate[rate_idx].codec_div, codec_dac_sample_rate[rate_idx].cmu_div);
 
-        TRACE(2,"[%s] playback sample_rate=%d", __func__, sample_rate);
+        HAL_TRACE(2,"[%s] playback sample_rate=%d", __func__, sample_rate);
 
         codec_dac2_rate_idx = rate_idx;
 
@@ -4712,7 +4722,7 @@ int hal_codec_dac2_setup_stream(enum HAL_CODEC_ID_T id, const struct HAL_CODEC_C
         hal_codec_set_dac2_sw_gain(dac_gain_db->sdac_volume);
 #else
         hal_codec_set_dig_dac2_gain(VALID_DAC_MAP, dac_gain_db->sdac_volume);
-        TRACE(1, "update vol: %d, dac_gain_db: %d", cfg->vol, (int)dac_gain_db->sdac_volume);
+        HAL_TRACE(1, "update vol: %d, dac_gain_db: %d", cfg->vol, (int)dac_gain_db->sdac_volume);
 #endif
     }
     return 0;
@@ -6053,6 +6063,31 @@ int hal_codec_adc_dc_auto_calib_disable(enum AUD_CHANNEL_MAP_T ch_map)
     return 0;
 }
 
+#ifdef ADC_DC_CALIB_USE_FIXED_DC
+#define SET_ADC_DC_CALIB_OFFSET     (1280)
+static uint16_t hal_codec_adc_dc_calib_set_fixed_bias(uint16_t calib_step, int32_t adc_dc_original)
+{
+    int32_t adc_dc_val = 0;
+    int32_t adc_dc_wight = 0;
+    if (adc_dc_original >= 0) {
+        adc_dc_val = SET_ADC_DC_CALIB_OFFSET - adc_dc_original;
+    } else {
+        adc_dc_val = -SET_ADC_DC_CALIB_OFFSET - adc_dc_original;
+    }
+
+    if (calib_step == 0x4) {
+        adc_dc_wight = adc_dc_val / 5;
+    } else if (calib_step == 0x8) {
+        adc_dc_wight = adc_dc_val / 10;
+    } else if (calib_step == 0xf) {
+        adc_dc_wight = adc_dc_val / 20;
+    }
+
+    HAL_TRACE(0,"[%s] adc_dc_original = %d, adc_dc_wight = %d", __func__, adc_dc_original,  adc_dc_wight);
+    return analog_aud_dac_dc_diff_to_val(adc_dc_wight);
+}
+#endif
+
 void hal_codec_adc_dc_offset_update(enum AUD_CHANNEL_MAP_T ch_map, uint16_t calib_step, uint16_t calib_value)
 {
     enum AUD_CHANNEL_MAP_T ch_map_save = ch_map;
@@ -6069,10 +6104,10 @@ static void hal_codec_bt_trigger_isr(uint32_t irq_status1, uint32_t irq_status2)
     for (index = 0; index < BT_TRIGGER_NUM; index++) {
         if (irq_status2 & (CODEC_BT_TRIGGER << index)) {
             if (bt_trigger_callback[index]) {
-                TRACE(1,"[%s] bt_trigger_callback[%u] start", __func__, index);
+                HAL_TRACE(1,"[%s] bt_trigger_callback[%u] start", __func__, index);
                 bt_trigger_callback[index]();
             } else {
-                TRACE(1,"[%s] bt_trigger_callback[%u] = NULL", __func__, index);
+                HAL_TRACE(1,"[%s] bt_trigger_callback[%u] = NULL", __func__, index);
             }
         }
     }
@@ -6101,7 +6136,7 @@ int hal_codec_bt_trigger_ex_start(uint32_t index)
 {
     uint32_t lock;
 
-    TRACE(1,"[%s] Start: index=%d", __func__, index);
+    HAL_TRACE(1,"[%s] Start: index=%d", __func__, index);
 
     if (index >= BT_TRIGGER_NUM) {
         return 1;
@@ -6121,7 +6156,7 @@ int hal_codec_bt_trigger_ex_stop(uint32_t index)
 {
     uint32_t lock;
 
-    TRACE(1,"[%s] Stop", __func__);
+    HAL_TRACE(1,"[%s] Stop", __func__);
 
     if (index >= BT_TRIGGER_NUM) {
         return 1;

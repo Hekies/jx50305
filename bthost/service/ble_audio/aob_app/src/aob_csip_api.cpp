@@ -88,6 +88,17 @@ void aob_csip_if_update_sirk(uint8_t *sirk, uint8_t sirk_len)
     }
 }
 
+void aob_csip_if_set_sirk_encrypted(bool encrypted)
+{
+    if (!aob_csip_earphone_env.gaf_csism_scb)
+    {
+        return;
+    }
+    uint8_t set_lid = aob_csip_earphone_env.gaf_csism_scb->active_set_lid;
+    LOG_I("aob_csip_if_set_sirk_encrypted:%d", encrypted);
+    app_atc_csism_set_sirk_encrypted(set_lid, encrypted);
+}
+
 bool aob_csip_if_get_sirk(uint8_t *sirk)
 {
     NV_RECORD_BLE_AUDIO_DEV_INFO_T *p_bleaudio_info = nv_record_bleaudio_get_ptr();
@@ -297,6 +308,7 @@ static bool aob_csip_sets_info_user_config_cb(CSISM_SET_INFO_CONFIG_T *pinfo)
 {
     pinfo->lock_timeout = AOB_CSIP_LOCK_TIMEOUT;
     pinfo->group_include_dev_nb = aob_csip_earphone_env.size;
+    pinfo->enc_sirk_present = true;
     if (BLE_AUDIO_TWS_MASTER == ble_audio_get_tws_nv_role())
     {
         pinfo->rank_index = 0x01;
