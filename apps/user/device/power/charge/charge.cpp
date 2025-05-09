@@ -195,7 +195,8 @@ void charger_interrupt_handle(void)
 
 void charger_uart_send_msg_to_box(uint8_t *data, uint16_t len)
 {
-    device_msg_send(CHG_SEND_UART_DATA, data, len);
+    charger_uart_data_send_process(data, len);
+    //device_msg_send(CHG_SEND_UART_DATA, data, len);
 }
 
 void charger_uart_data_send_process(uint8_t *data, uint16_t len)

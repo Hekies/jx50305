@@ -292,6 +292,13 @@ void power_heart_handle()
 
 static void power_in_out_debunce_timer(void)
 {
+    static uint8_t cnt = 0;
+    if (cnt < 1) {
+        cnt++;
+        return;
+    } else {
+        cnt = 0;
+    }
     device_msg_send(CHG_GET_POWER_STATUS, NULL, 0);
 }
 
