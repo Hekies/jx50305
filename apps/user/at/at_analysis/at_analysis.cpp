@@ -19,6 +19,7 @@
 #include "app_at.h"
 #include "ux_main.h"
 
+#ifndef PRODUCT_BO1165
 bool app_at_head_check(uint8_t *buff)
 {
     if(strncmp((const char*)buff, L_AND_R_AT_CMD_HEAD, strlen(L_AND_R_AT_CMD_HEAD)) == 0 || 
@@ -199,3 +200,54 @@ AT_ERROE_CODE_T app_at_cmd_analysis(uint8_t *buff, uint8_t len, uint8_t *cmd_val
     *cmd_data_len = data_len;
     return AT_CMD_OK;
 }
+#else
+
+AT_ERROE_CODE_T app_at_cmd_analysis (u8 *buff, u8 len, u8 *cmd_value, u8 *cmd_data_len, u8 *head_len)
+{
+    if (buff == NULL){
+        AT_TRACE(1, "%s null", __func__);
+        return AT_CMD_DATA_NULL;
+    }
+    *head_len = strlen("AT+");
+    if (len < 5 || buff[len-2] != '\r' || buff[len-1] !='\n' || strncmp((char*)buff, "AT+", *head_len)){
+        AT_TRACE(1, "%s[%d] data is error", __func__,__LINE__);
+        return AT_CMD_INVALID_DATA;
+    }
+
+    if(len == 2 + *head_len){
+        AT_TRACE(1, "%s[%d] data is error", __func__,__LINE__);
+        return AT_CMD_INVALID_DATA;
+    }
+    buff[len-2] = 0;
+
+    //type
+    char *p = strstr((char *)buff, "=");
+    if(p){
+        if(!p[1]){
+            AT_TRACE(1, "%s[%d] data is error", __func__,__LINE__);
+            return AT_CMD_INVALID_DATA;
+        }
+        app_at_cmd_set_write_read(AT_CMD_WRITE);
+        *p = 0;
+        sprintf((char *)at_rx_receive_data, "%s", (char *)p+1);
+        *cmd_data_len = strlen((char *)at_rx_receive_data);
+    }
+    else{
+        p = strstr((char *)buff, "?");
+        if(p){
+            if(p[1]){
+                AT_TRACE(1, "%s data is error, head or len error", __func__);
+                return AT_CMD_INVALID_DATA;
+            }
+            app_at_cmd_set_write_read(AT_CMD_READ);
+            *p = 0;
+        }
+        else{
+            app_at_cmd_set_write_read(AT_CMD_EXE);
+        }
+    }
+    sprintf((char *)cmd_value, "%s", (char *)buff);
+    return AT_CMD_OK;
+}
+
+#endif

@@ -24,6 +24,12 @@
 extern "C" {
 #endif
 
+
+extern uint8_t at_tx_reply_data[];
+#ifdef PRODUCT_BO1165
+#define APP_AT_CMD_RSP(fmt,...) sprintf((char *)at_tx_reply_data, (const char *)fmt, ##__VA_ARGS__)
+#endif
+
 #define AT_DEBUG_OPEN
 
 #ifdef AT_DEBUG_OPEN
@@ -68,6 +74,9 @@ typedef enum
     AT_CMD_NULL = 0,
     AT_CMD_READ,
     AT_CMD_WRITE,
+#ifdef PRODUCT_BO1165
+    AT_CMD_EXE,
+#endif
 } AT_OPERATE_T;
 
 typedef enum
@@ -86,6 +95,9 @@ typedef enum
     AT_CMD_PATH_ERROR,
     AT_CMD_EAR_ERROR,
     AT_CMD_DATA_NULL,
+#ifdef PRODUCT_BO1165
+    AT_CMD_LEN_LIMIT,
+#endif
 } AT_ERROE_CODE_T;
 
 typedef void (*factory_at_function_handle_with_param)(uint8_t *, unsigned char);

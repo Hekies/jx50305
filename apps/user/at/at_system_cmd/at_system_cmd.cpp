@@ -23,7 +23,7 @@
 #include "device_adapter.h"
 #include "app_at_flash.h"
 #include "app_user.h"
-
+#ifndef PRODUCT_BO1165
 static void app_at_cmd_sn(uint8_t *buf, uint8_t len);
 static void app_at_cmd_tmode(uint8_t *buf, uint8_t len);
 static void app_at_cmd_version(uint8_t *buf, uint8_t len);
@@ -32,9 +32,18 @@ static void app_at_cmd_earcolor(uint8_t *buf, uint8_t len);
 static void app_at_cmd_earside(uint8_t *buf, uint8_t len);
 static void app_at_cmd_btpowerontime(uint8_t *buf, uint8_t len);
 static void app_at_cmd_faclog(uint8_t *buf, uint8_t len);
+#else
+static void app_at_cmd_sn(uint8_t *buf, uint8_t len);
+static void app_at_cmd_softrst(uint8_t *buf, uint8_t len);
+static void app_at_cmd_poweroff(uint8_t *buf, uint8_t len);
+static void app_at_cmd_ship(uint8_t *buf, uint8_t len);
+static void app_at_cmd_dut(uint8_t *buf, uint8_t len);
+static void app_at_cmd_version(uint8_t *buf, uint8_t len);
+#endif
 
 const factory_at_handle_t_p factory_at_system_cmd_handle_p[]=
 {
+#ifndef PRODUCT_BO1165
     //产测指令
     {"SN",                          app_at_cmd_sn},
     {"TMODE",                       app_at_cmd_tmode},
@@ -44,6 +53,14 @@ const factory_at_handle_t_p factory_at_system_cmd_handle_p[]=
     {"EARSIDE",                     app_at_cmd_earside},
     {"BTPOWERONTIME",               app_at_cmd_btpowerontime},
     {"FACTORYLOG",                  app_at_cmd_faclog},
+#else
+    {"B_SN",                        app_at_cmd_sn},
+    {"B_TSRST",                     app_at_cmd_softrst},
+    {"B_SHUTDN",                    app_at_cmd_poweroff},
+    {"B_SHIP",                      app_at_cmd_ship},
+    {"B_DUT",                       app_at_cmd_dut},
+    {"B_VER",                       app_at_cmd_version},
+#endif
 };
 
 factory_at_function_handle_with_param at_system_cmd_handle_check(const uint8_t *buf)
@@ -59,6 +76,121 @@ factory_at_function_handle_with_param at_system_cmd_handle_check(const uint8_t *
     return NULL;
 }
 
+
+#ifdef PRODUCT_BO1165
+static void app_at_cmd_softrst(uint8_t *buf, uint8_t len)
+{
+    AT_TRACE(1, "%s enter", __func__);
+    AT_TRACE(1, "rx buff:%s", buf);
+    switch(app_at_cmd_get_write_read()){
+        default:
+                APP_AT_CMD_RSP("\r\nOp no support\r\n");
+            break;
+        case AT_CMD_EXE:{
+            ux_power_reset(AT_CMD_RESET);
+            APP_AT_CMD_RSP("\r\n%cbud ok\r\n",(ux_get_ear_side() == UX_EAR_SIDE_LEFT)?'L':'R');
+        }
+        break;
+    }
+}
+
+static void app_at_cmd_poweroff(uint8_t *buf, uint8_t len)
+{
+    AT_TRACE(1, "%s enter", __func__);
+    AT_TRACE(1, "rx buff:%s", buf);
+    switch(app_at_cmd_get_write_read()){
+        default:
+                APP_AT_CMD_RSP("\r\nOp no support\r\n");
+            break;
+        case AT_CMD_EXE:{
+            ux_power_off(AT_CMD_POWER_OFF);
+            APP_AT_CMD_RSP("\r\n%cbud ok\r\n",(ux_get_ear_side() == UX_EAR_SIDE_LEFT)?'L':'R');
+        }
+        break;
+    }
+}
+
+static void app_at_cmd_ship(uint8_t *buf, uint8_t len)
+{
+    AT_TRACE(1, "%s enter", __func__);
+    AT_TRACE(1, "rx buff:%s", buf);
+    switch(app_at_cmd_get_write_read()){
+        default:
+                APP_AT_CMD_RSP("\r\nOp no support\r\n");
+            break;
+        case AT_CMD_EXE:{
+            system_event_send(UX_POWER_SHIP_MODE);
+            APP_AT_CMD_RSP("\r\n%cbud ok\r\n",(ux_get_ear_side() == UX_EAR_SIDE_LEFT)?'L':'R');
+        }
+        break;
+    }
+}
+
+static void app_at_cmd_dut(uint8_t *buf, uint8_t len)
+{
+    AT_TRACE(1, "%s enter", __func__);
+    AT_TRACE(1, "rx buff:%s", buf);
+    switch(app_at_cmd_get_write_read()){
+        default:
+                APP_AT_CMD_RSP("\r\nOp no support\r\n");
+            break;
+        case AT_CMD_EXE:{
+            system_event_send(UX_DUT_EVENT);
+            APP_AT_CMD_RSP("\r\n%cbud ok\r\n",(ux_get_ear_side() == UX_EAR_SIDE_LEFT)?'L':'R');
+        }
+        break;
+    }
+}
+
+static void app_at_cmd_version(uint8_t *buf, uint8_t len)
+{
+    u8 sw_version[4]={0};
+    char hw_version[10]={0};
+    AT_TRACE(1, "%s enter", __func__);
+    AT_TRACE(1, "rx buff:%s", buf);
+
+    switch(app_at_cmd_get_write_read()){
+        default:
+                APP_AT_CMD_RSP("\r\nOp no support\r\n");
+            break;
+        case AT_CMD_READ:{
+            system_sw_version_get(sw_version);
+            system_hw_version_get(hw_version);
+            APP_AT_CMD_RSP("\r\n%cbud:<soft>%d.%d.%d%d<pcb>%s\r\n",(ux_get_ear_side() == UX_EAR_SIDE_LEFT)?'L':'R',
+            sw_version[0], sw_version[1], sw_version[2], sw_version[3],hw_version);
+        }
+        break;
+    }
+}
+
+static void app_at_cmd_sn(uint8_t *buf, uint8_t len)
+{
+    char bsn_buff[SN_LENTH+1] = {0};
+    AT_TRACE(1, "%s enter", __func__);
+    AT_TRACE(1, "rx buff:%s", buf);
+    switch(app_at_cmd_get_write_read()){
+        default:
+                APP_AT_CMD_RSP("\r\nOp no support\r\n");
+            break;
+        case AT_CMD_READ:{            
+            at_sn_read_to_flash((uint8_t *)bsn_buff);
+            AT_TRACE(1, "bsn_buff:%s", bsn_buff);
+            APP_AT_CMD_RSP("\r\n%cbud:%s\r\n",(ux_get_ear_side() == UX_EAR_SIDE_LEFT)?'L':'R',bsn_buff);
+        }
+        break;
+        case AT_CMD_WRITE:{
+            at_sn_write_to_flash(buf);
+            at_sn_read_to_flash((uint8_t *)bsn_buff);
+            AT_TRACE(1, "bsn_buff:%s", bsn_buff);
+            if(strcmp((char*)bsn_buff, (char*)buf))
+                APP_AT_CMD_RSP("\r\n%cbud fail\r\n",(ux_get_ear_side() == UX_EAR_SIDE_LEFT)?'L':'R');
+            else
+                APP_AT_CMD_RSP("\r\n%cbud ok\r\n",(ux_get_ear_side() == UX_EAR_SIDE_LEFT)?'L':'R');
+        }
+        break;
+    }
+}
+#else
 /*
 AT指令：NT^SN
 */
@@ -316,3 +448,4 @@ static void app_at_cmd_faclog(uint8_t *buf, uint8_t len)
         AT_TRACE(0, "%s error", __func__);
     }
 }
+#endif
