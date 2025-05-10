@@ -402,3 +402,7 @@ ifeq ($(FINDMY_ENABLE),1)
 ccflags-y += -Ithirdparty/ios-find-my/inc \
              -Iutils/kfifo
 endif
+
+ifeq ($(SDK_WITH_USER_PROGRAM),1)
+ccflags-y += -Iapps/user/ux/ux_app
+endif
