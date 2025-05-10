@@ -2782,7 +2782,6 @@ exit:
     bt_init_state_set();
 #endif
 #ifdef DOLBY_AUDIO_ENABLE
-    lwh_static_init();
     dolby_dec = dlb_setup_succeeded();
     MAIN_TRACE(2,"[DOLBY]%s, dlb_setup_succeeded = %d", __func__, dolby_dec);
 #endif

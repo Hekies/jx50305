@@ -1410,7 +1410,7 @@ int SRAM_TEXT_LOC audio_process_run(uint8_t *buf, uint32_t len)
 
 
 #ifdef DOLBY_AUDIO_ENABLE
-    // dolby_audio_alog_process(buf, pcm_len);
+    dolby_audio_alog_process(buf, pcm_len);
 #endif
 
 #ifdef SDK_WITH_USER_PROGRAM
@@ -1668,7 +1668,7 @@ int audio_process_open(enum AUD_SAMPRATE_T sample_rate, enum AUD_BITS_T sample_b
 #endif
 
 #ifdef DOLBY_AUDIO_ENABLE
-    // dolby_audio_init(sample_rate);
+    dolby_audio_init(sample_rate);
 #endif
 
 #ifdef __AUDIO_DRC__

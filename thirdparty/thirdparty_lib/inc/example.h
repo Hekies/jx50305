@@ -32,7 +32,7 @@ void dolby_audio_deinit(void);
 
 void app_set_dolby_lwh_state(DOLBY_STATE_t state);
 DOLBY_STATE_t app_get_dolby_lwh_state(void);
-
+void example_set_dolby_mode(uint8_t mode);
 
 
 #ifdef __cplusplus
