@@ -205,7 +205,6 @@ static bool box_cmd_handle(BOX_ANALYSIS_TYPE_T receive_cmd, uint8_t *data, uint8
                 DUMP8("%02x ", data, 15);
             }
             break;
-#if 0//lwy 0509 testing 
         case BOX_UART_VHOUSE_CMD_GET_VBAT:
             BOX_TRACE(0, "BOX_UART_VHOUSE_CMD_GET_VBAT");
             *(data + BOX_ACK_DATA_POS) = receive_cmd.side;
@@ -228,7 +227,7 @@ static bool box_cmd_handle(BOX_ANALYSIS_TYPE_T receive_cmd, uint8_t *data, uint8
 #endif
             *len = 5;
             break;
-#endif
+
         case BOX_UART_VHOUSE_CMD_CLOSE_WIN_GET_VBAT:
             BOX_TRACE(0, "BOX_UART_VHOUSE_CMD_CLOSE_WIN_GET_VBAT");
             *(data + BOX_ACK_DATA_POS) = receive_cmd.side;
