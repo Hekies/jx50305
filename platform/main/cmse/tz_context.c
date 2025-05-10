@@ -31,7 +31,11 @@
 
 /// Number of process slots (threads may call secure library code)
 #ifndef TZ_PROCESS_STACK_SLOTS
+#ifdef SDK_WITH_USER_PROGRAM
+#define TZ_PROCESS_STACK_SLOTS     15U
+#else
 #define TZ_PROCESS_STACK_SLOTS     23U
+#endif
 #endif
 
 #ifndef TZ_PROCESS_STACK_SLOTS2
