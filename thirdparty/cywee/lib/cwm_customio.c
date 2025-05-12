@@ -24,7 +24,7 @@ extern uint32_t __cywee_license_end[];
 #define CYWEE_LICENSE_SECTION_SIZE 0x1000
 
 /*****************************以下参数需要结合客户选用的方案进行配置***************************************************/
-#define CWM_DEFAUL_ODR     52
+#define CWM_DEFAUL_ODR     63
 const uint16_t defautl_odr = CWM_DEFAUL_ODR;
 const int dml_vendor_config[16] = {1,2};                                                     /*CID(17)*/
 const int dml_hw_config[16] = {1,2,0,0,0,0,6003202,1+8};                                     /*CID(402)*/
@@ -32,8 +32,8 @@ const int dml_ag_config[16] = {1,1,1,2,1,0,25,0,CWM_DEFAUL_ODR,16,1000,0,0};    
 const int dml_mag_config[16] = {1,1,1,1,1,0,0,4,CWM_DEFAUL_ODR};                             /*CID(404)*/
 const int dml_ag_pref_config_default[16] = {1,0,0,110,110,100};                              /*CID(410)*/
 const int dml_ag_pref_config_standby[16] = {1,0,0,100};                                      /*CID(410)*/
-const int dml_log_config[16] = {1,0,0,1+2+4,64+5,1,-1-1-2-4-8-16-8192,-1};                 /*CID(0)*/
-const int dml_log_debug_config[16] = {1,1+2+4+8+16};                                         /*CID(405)*/
+const int dml_log_config[16] = {1,0,0,1+2+4+8,64+5,1,-1-1-2-4-8-16-8192,-1};                 /*CID(0)*/
+const int dml_log_debug_config[16] = {1,4+8};                                                /*CID(405)*/
 const int dml_hs_orien_config[16] = {1,-1,0,15,0,2,1,0,0,0,0,0,0,2};                         /*CID(300)*/
 const int dml_ear_fall_config[16] = {1,4,2};                                                 /*CID(304)*/
 const int dml_hs_intf_config[16] = {1,0,0,0,0};                                              /*CID(307)*/
@@ -42,13 +42,13 @@ const int dml_hs_intf_config_left[16] = {1,0,180,180,0};                        
 const int dml_hs_run_init_angle_config[16] = {1,2,0,0,0};                                    /*CID(306)*/
 const int dml_spv_config[16] = {1,5,5,CWM_DEFAUL_ODR,28400000,3000,120000,50000,7000000};    /*CID(113)*/
 const int dml_hs_tap_config[16] = {1,2+4+16,3};                                              /*CID(312)*/
-const int dml_hs_earside_config[16] = {1,0,0,0,0,30};                                        /*CID(317)*/
+const int dml_hs_earside_config[16] = {1,CWM_DEFAUL_ODR,0,0,0,30};                           /*CID(317)*/
 const uint8_t standby_sensor_off = 1;
 const uint8_t data_collection_on = 0;
 const float algo_quiet_lev = 0.15f;
 const uint32_t algo_quiet_timeout_min = 60*10;
 const int dml_left_side_axis = 0;
-const int dml_right_side_axis = 0;
+const int dml_right_side_axis = 19;
 const cwm_headset_mode_t headset_mode = CWM_PAIRS_MODE;             /*单耳配置为 CWM_SINGLE_MODE，双耳配置为 CWM_PAIRS_MODE*/
 
 static void utoa_simple(unsigned int val, char *buf);
