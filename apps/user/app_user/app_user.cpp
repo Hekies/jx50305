@@ -165,7 +165,7 @@ void app_user_data_offset_save(int offset0, int offset1)
 void app_user_odm_factory_get_offset(int* offset0, int* offset1)
 {
     *offset0 = odm_factory_data.factory_wear_offset0;
-    *offset0 = odm_factory_data.factory_wear_offset1;
+    *offset1 = odm_factory_data.factory_wear_offset1;
 
     USER_TRACE(0, "app_user_odm_factory_get_offset offset0: %d offset1 %d", odm_factory_data.factory_wear_offset0, odm_factory_data.factory_wear_offset1);
 }

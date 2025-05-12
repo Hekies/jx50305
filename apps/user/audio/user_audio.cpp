@@ -740,7 +740,12 @@ void audio_sound_algorithms_init(void)
 
     //因为杜比不需要记忆，所以每次初始化都设置为0
     if (dolby_state) {
-        if (audio_ldac_switch_get()) {
+		#if defined(A2DP_LDAC_ON)
+        if (audio_ldac_switch_get())
+		#else
+		if (1)
+		#endif
+		{
             dolby_state = 1;
             audio_mode_running_set(AUDIO_CODE_MODE_DOLBY);
             USER_TRACE(TR_LEVEL_DEBUG, "[%s] dolby is open ,drc bypass!", __func__);

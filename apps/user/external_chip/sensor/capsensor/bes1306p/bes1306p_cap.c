@@ -19,21 +19,27 @@ uint32_t bes1306p_cap_init(void)
     uint8_t event = 0;
 
     int offset0, offset1;
+	int factory_offset0, factory_offset1;
     uint32_t baseline_value_p[8];
     uint32_t baseline_value_n[4];
-
+    app_user_odm_factory_get_offset(&factory_offset0, &factory_offset1);
     app_user_get_init_data(&offset0, &offset1, baseline_value_p, baseline_value_n);
-    USER_TRACE(0, "bes1306p_cap_init offset0: %d offset0: %d", offset0, offset1);
+    USER_TRACE(0, "bes1306p_cap_init offset0: %d offset1: %d", offset0, offset1);
 
 #ifdef PRODUCT_PM136
     if (offset0 != 0 && offset0 != 0xFFFFFFFF) {
 #else
     if (offset0 != 0 && offset0 != 0xFFFFFFFF && offset1 != 0 && offset1 != 0xFFFFFFFF) {
 #endif
+        USER_TRACE(0, "bes1306p_cap_init set offset");
         capsensor_set_offset(offset0, offset1);
+        capsensor_set_learn_offset(offset0, offset1);
         capsensor_set_calculate_flag(false);
     }
-
+	if (factory_offset0 != 0 && factory_offset0 != 0xFFFFFFFF) {
+		USER_TRACE(0, "bes1306p_cap_init factory offset:%d", factory_offset0);
+        capsensor_set_factory_offset(factory_offset0, factory_offset1);
+	}
     cap_status.wear = false;
     event = app_capsensor_event_get(bes1306p_cap_event_handle);
     if (event == CAP_KEY_EVENT_ON_EAR) {
@@ -41,6 +47,7 @@ uint32_t bes1306p_cap_init(void)
     } else if (event == CAP_KEY_EVENT_OFF_EAR) {
         cap_status.wear = false;
     }
+	USER_TRACE(0, "bes1306p_cap_init end");
     return 0;
 }
 
@@ -69,7 +76,7 @@ uint32_t bes1306p_cap_get_params(CAPSENSOR_PARAMS_T *param)
 {
     int offset0_cur, offset1_cur, ear_state;
     capsensor_get_app_para((int *)(&param->offset0), (int *)(&param->offset1), &offset0_cur, &offset1_cur, &ear_state);
-
+    capsensor_get_learn_offset((int *)(&param->offset0), (int *)(&param->offset1));
     return 0;
 }
 

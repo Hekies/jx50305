@@ -378,6 +378,7 @@ uint32_t cap_msg_handle(uint8_t type, uint8_t *value, uint8_t len)
 				for (i = 0; i < 4; i++) {
 				    USER_TRACE(0, "CAP_WEAR_CLEARANCE_RSP: baseline_value_n[%d] %d", i, baseline_value_n[i]);
 				}
+				USER_TRACE(0, "CAP_WEAR_CLEARANCE_RSP: offset0: %d", cap_wear_cal_data.wear_offset0);
                 app_odm_factory_set_offset(cap_wear_cal_data.wear_offset0, cap_wear_cal_data.wear_offset1);
                 app_user_data_offset_save(cap_wear_cal_data.wear_offset0, cap_wear_cal_data.wear_offset1);
                 app_odm_factory_baseline_value_write_to_flash(baseline_value_p, baseline_value_n);

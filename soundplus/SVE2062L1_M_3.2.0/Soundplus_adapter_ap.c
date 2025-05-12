@@ -323,6 +323,7 @@ int soundplus_sndp_license_get(uint8_t *key, int Key_len)
 	ret = sndp_license_auth(key, Key_len);
 	return ret;
 }
+#ifdef SPEECH_TX_THIRDPARTY_SNDP
 
 void nv_license_init(void)
 {
@@ -409,3 +410,6 @@ bool nv_license_calib(void)
 		return false;
 	}
 }
+#endif
+
+
