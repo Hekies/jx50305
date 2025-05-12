@@ -1126,7 +1126,7 @@ void app_switch_player_key(APP_KEY_STATUS *status, void *param)
     app_rbplay_audio_reset_pause_status();
 
     if(app_rbplay_mode_switch()) {
-#ifdef PRODUCT_PM136
+#if defined(PRODUCT_PM136) || defined(PRODUCT_BO1165)
         media_PlayAudio(AUD_ID_POWER_ON_DU, 0);
 #else
         media_PlayAudio(AUD_ID_POWER_ON, 0);
@@ -1134,7 +1134,7 @@ void app_switch_player_key(APP_KEY_STATUS *status, void *param)
         app_rbcodec_ctr_play_onoff(true);
     } else {
         app_rbcodec_ctr_play_onoff(false);
-#ifdef PRODUCT_PM136
+#if defined(PRODUCT_PM136) || defined(PRODUCT_BO1165)
         media_PlayAudio(AUD_ID_POWER_OFF_DU, 0);
 #else
         media_PlayAudio(AUD_ID_POWER_OFF, 0);

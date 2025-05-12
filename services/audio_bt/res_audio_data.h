@@ -154,7 +154,7 @@ const uint8_t EN_BT_GSOUND_NC[] = {
 #include "res/en/SOUND_GSOUND_NC.txt"
 };
 
-#ifdef PRODUCT_PM136
+#if defined(PRODUCT_PM136) || defined(PRODUCT_BO1165)
 const uint8_t EN_POWER_ON_DU[] = {
 #include "res/en/SOUND_DUDUDUDU_UP.txt"
 };

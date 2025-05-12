@@ -53,10 +53,10 @@ subdir-ccflags-y += -Iapps/user/ux \
 					-Iutils/hsm\
 					-Iapps/audioplayers/a2dp_decoder
 
-ifeq ($(PRODUCT_PM136), 1)
+
 subdir-ccflags-y += \
 	-Iservices/audio_manager/audio_policy/bredr_policy/inc
-endif
+
 
 ccflags-y += -Ithirdparty/cywee/inc
 ccflags-y += -Ithirdparty/cywee/lib

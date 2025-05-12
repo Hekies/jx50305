@@ -28,8 +28,5 @@ ccflags-y +=  \
 	-Iutils/hsm\
 	-Iapps/user/ux/ux_app
 
-ifeq ($(PRODUCT_PM136), 1)
 subdir-ccflags-y += \
 	-Iservices/audio_manager/audio_policy/bredr_policy/inc \
-	
-endif

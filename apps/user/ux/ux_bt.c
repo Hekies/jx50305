@@ -51,7 +51,7 @@
 #ifdef PRODUCT_LAVA
 #include "nvrecord_bt.h"
 #endif
-#ifdef PRODUCT_PM136
+#if defined(PRODUCT_PM136) || defined(PRODUCT_BO1165)
 #include "system.h"
 #include "nvrecord_bt.h"
 #include "app_tws_ibrt_core_type.h"
@@ -137,7 +137,7 @@ UX_EVENT_TYPE_T ux_external_get_g_ear_event(void)
     return g_ear_event;
 }
 
-#ifdef PRODUCT_PM136
+#if defined(PRODUCT_PM136) || defined(PRODUCT_BO1165)
 static uint32_t total_run_time = 0;      
 #define MAX_RUN_TIME 10 
 
@@ -299,7 +299,7 @@ uint8_t ux_get_tws_role_switch_condition(void)
     uint8_t cur_in_box_local, cur_in_box_peer;
     uint8_t cur_battery_local, cur_battery_peer;
     uint8_t cur_on_ear_local, cur_on_ear_peer;
-#ifndef PRODUCT_PM136
+#if !defined(PRODUCT_PM136) && !defined(PRODUCT_BO1165)
     HFCALL_MACHINE_ENUM hfcall_machine = ux_app_get_hfcall_machine();
 #endif
     cur_in_box_local = ux_get_ear_inbox_local_state();
@@ -330,7 +330,7 @@ uint8_t ux_get_tws_role_switch_condition(void)
     }
 
     if (cur_in_box_local == true && cur_in_box_peer == false) {
-#ifdef PRODUCT_PM136
+#if defined(PRODUCT_PM136) || defined(PRODUCT_BO1165)
         return IN_OUT_BOX;
 #else
         return DONOT_NEED_SWITCH; // Not handled by the user, handled by the bes
@@ -338,13 +338,13 @@ uint8_t ux_get_tws_role_switch_condition(void)
     } else if (cur_in_box_local == true && cur_in_box_peer == true) {
         return DONOT_NEED_SWITCH;
     } else if (cur_in_box_local == false && cur_in_box_peer == false) {
-#ifndef PRODUCT_PM136
+#if !defined(PRODUCT_PM136) && !defined(PRODUCT_BO1165)
         if(((hfcall_machine != HFCALL_MACHINE_CURRENT_IDLE && hfcall_machine != HFCALL_MACHINE_CURRENT_IDLE_ANOTHER_IDLE) \
             || ux_btapp_hfp_is_call_active()))
 #endif
         {
             if (cur_on_ear_local == false && cur_on_ear_peer == true) {
-#ifdef PRODUCT_PM136
+#if defined(PRODUCT_PM136) || defined(PRODUCT_BO1165)
                 return EAR_ON_SWITCH;
 #else
     			return DONOT_NEED_SWITCH; // Not handled by the user, handled by the bes
@@ -378,7 +378,7 @@ void ux_app_tws_role_switch(void)
     if (role_switch_state == DONOT_NEED_SWITCH) {
         return;
     }
-#ifdef PRODUCT_PM136
+#if defined(PRODUCT_PM136) || defined(PRODUCT_BO1165)
     if (role_switch_state == BAT_LEVEL_DIFF)
 #else
     if ((role_switch_state == BAT_LEVEL_DIFF) && bt_get_sync_audio_mismatch_onprocess_flag())
@@ -529,7 +529,7 @@ static uint8_t ux_bt_is_enable_opt(void)
     return bt_enable_opt;
 }
 
-#ifdef PRODUCT_PM136
+#if defined(PRODUCT_PM136) || defined(PRODUCT_BO1165)
 #if 1//def PRODUCT_LAVA
 static osTimerId user_open_box_timer = NULL;
 static void user_open_box_reconnect_timeout_handler(void const *param);
@@ -583,7 +583,7 @@ void ux_ear_bt_status_process(uint32_t event)
             ux_bt_clear_reset_event();
             return;
         case UX_OPEN_BOX_EVENT:
-#ifdef PRODUCT_PM136
+#if defined(PRODUCT_PM136) || defined(PRODUCT_BO1165)
 #if 1//def PRODUCT_LAVA
             if(g_ear_event == UX_CLOSE_BOX_EVENT)
             {

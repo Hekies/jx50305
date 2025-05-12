@@ -79,7 +79,7 @@ static void app_capsensor_event_set(uint8_t event)
 
 uint8_t app_capsensor_ear_shield(uint8_t event)
 {
-#ifndef PRODUCT_PM136
+#if !defined(PRODUCT_PM136) && !defined(PRODUCT_BO1165)
 	if(event == CAP_KEY_EVENT_CLICK || event == CAP_KEY_EVENT_DOUBLECLICK ||
 		event == CAP_KEY_EVENT_TRIPLECLICK || event == CAP_KEY_EVENT_LONGPRESS || event == CAP_KEY_EVENT_CLICK_AND_LONGPRESS)
 	{

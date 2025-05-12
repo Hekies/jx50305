@@ -303,7 +303,7 @@ enum sound_id {
     BT_WARNING,
     BT_ALEXA_START,
     BT_ALEXA_STOP,
-#ifdef PRODUCT_PM136
+#if defined(PRODUCT_PM136) || defined(PRODUCT_BO1165)
     POWER_ON_DU,
     CONNECTED_DU,
     DIS_CONNECT_DI,
@@ -432,7 +432,7 @@ static const media_sound_map_t media_sound_map_en[] =
     SOUND_ITEM_DEF(EN_, BT_ALEXA_START),
     SOUND_ITEM_DEF(EN_, BT_ALEXA_STOP),
 
-#ifdef PRODUCT_PM136
+#if defined(PRODUCT_PM136) || defined(PRODUCT_BO1165)
     SOUND_ITEM_DEF(EN_, POWER_ON_DU),
     SOUND_ITEM_DEF(EN_, CONNECTED_DU),
     SOUND_ITEM_DEF(EN_, DIS_CONNECT_DI),
@@ -1631,7 +1631,7 @@ void media_runtime_audio_prompt_update(uint16_t id, uint8_t** ptr, uint32_t* len
         get_sound_id_info(BT_FINDME, &sound_data, &length);
         break;
 #endif
-#ifdef PRODUCT_PM136
+#if defined(PRODUCT_PM136) || defined(PRODUCT_BO1165)
     case AUD_ID_POWER_ON_DU:
         get_sound_id_info(POWER_ON_DU, &sound_data, &length);
         break;

@@ -16,11 +16,10 @@ ccflags-y +=  \
 	-Iservices/ux/common/ibrt/ibrt_core/inc \
 	-Iservices/ota/bes_ota/inc
 
-ifeq ($(PRODUCT_PM136), 1)
 subdir-ccflags-y += \
 	-Ibthost/service/ble_app_new/inc \
 	-Iservices/btservice/module/common/inc\
 	-Iservices/btservice/module/tws/if\
 	-Iservices/btservice/module/bt/inc\
 	-Iutils/hsm
-endif
+

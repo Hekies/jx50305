@@ -128,7 +128,7 @@ const APP_KEY_HANDLE user_app_ibrt_key_handle_cfg[] = {
     {{APP_KEY_CODE_FN1,APP_KEY_EVENT_LONGPRESS},"user_app_ibrt_ui_test_key",user_key_ibrt_normal_ui_handle, NULL},
     {{APP_KEY_CODE_FN1,APP_KEY_EVENT_LONGLONGPRESS},"user_app_ibrt_ui_test_key",user_key_ibrt_normal_ui_handle, NULL},
     {{APP_KEY_CODE_FN1,APP_KEY_EVENT_INITLONGLONGPRESS},"user_app_ibrt_ui_test_key",user_key_ibrt_normal_ui_handle, NULL},
-#ifndef PRODUCT_PM136
+#if !defined(PRODUCT_PM136) && !defined(PRODUCT_BO1165)
     {{APP_KEY_CODE_FN1,APP_KEY_EVENT_REPEAT},"user_app_ibrt_ui_test_key",user_key_ibrt_normal_ui_handle, NULL},
 #endif
 };
@@ -581,7 +581,7 @@ static int user_key_func_play_proc(bool is_right_side,key_event key_reg_event, u
             user_key_play_call_common_func(is_right_side,play_func, HFCALL_MACHINE_CURRENT_IDLE);
             break;
         case KEY_NEWS_WIDGET:
-#ifndef PRODUCT_PM136
+#if (!defined(PRODUCT_PM136) && !defined(PRODUCT_BO1165))
             ux_app_notify_news_widget_button_event();
 #endif
             break;
@@ -607,7 +607,7 @@ static void  user_key_func_call_proc(bool is_right_side, HFCALL_MACHINE_ENUM hfc
     switch(hfcall_machine)
     {
         case HFCALL_MACHINE_CURRENT_INCOMMING:
-#ifndef PRODUCT_PM136
+#if (!defined(PRODUCT_PM136) && !defined(PRODUCT_BO1165))
             if (key_func_info & KEY_RESIST_ANSWER) {
                 ux_hfp_handle_key(HFP_KEY_HANGUP_CALL);
             } else 
@@ -703,7 +703,7 @@ static void  user_key_func_call_proc(bool is_right_side, HFCALL_MACHINE_ENUM hfc
             if (key_func_info & KEY_RESIST_ANSWER) {
                 ux_hfp_handle_key(HFP_KEY_HANGUP_CALL);
             } else if (key_func_info & KEY_ANSWER) {
-#ifdef PRODUCT_PM136
+#if defined(PRODUCT_PM136) || defined(PRODUCT_BO1165)
                 ux_hfp_handle_key(HFP_KEY_DUAL_HF_HANGUP_ANOTHER);
 #else
 				ux_hfp_handle_key(HFP_KEY_ANSWER_CALL);
@@ -1066,7 +1066,7 @@ void user_key_ibrt_normal_ui_handle(APP_KEY_STATUS *status, void *param)
     }
 #endif
 
-#ifndef PRODUCT_PM136
+#if (!defined(PRODUCT_PM136) && !defined(PRODUCT_BO1165))
     if (!(status->event == APP_KEY_EVENT_INITLONGLONGPRESS
         || status->event == APP_KEY_EVENT_LONGLONGPRESS)) {
         if(ux_get_ear_inbox_local_state()) {
@@ -1088,7 +1088,7 @@ void user_key_ibrt_normal_ui_handle(APP_KEY_STATUS *status, void *param)
     
     TRACE(0, "user_key_ibrt_normal_ui_handle");
 
-#ifdef PRODUCT_PM136
+#if defined(PRODUCT_PM136) || defined(PRODUCT_BO1165)
 	// if (app_bt_count_connected_device() == 0) {
 	// 	ux_bt_proactively_reconnect_send_state(2);
 	// }
@@ -1241,7 +1241,7 @@ void user_key_set_special_mode(user_key_ear_type role, key_event key, uint8_t ap
 	g_user_key_cfg.ear_role[role].key_attr[key].key_val |= user_key_userdata_val_to_key_val(app_key_val);
     nv_userdata_set_key_val(role, key, app_key_val);
 }
-#ifndef PRODUCT_PM136
+#if (!defined(PRODUCT_PM136) && !defined(PRODUCT_BO1165))
 static void user_key_honor_params_load(void)
 {
 	key_fun_value key_val = KEY_FUNC_INVALID;
@@ -1421,7 +1421,7 @@ static void user_key_function_load_init(void)
     user_key_default_func_load();
     APP_LOG_DBG(0, "user_key_function_load_init");
     // ux_app_protocol_manager_printf_user_key_info();
-#ifdef PRODUCT_PM136
+#if defined(PRODUCT_PM136) || defined(PRODUCT_BO1165)
     user_key_baseus_params_load();
     APP_LOG_DBG(0, "user_key_baseus_params_load");
     // ux_app_protocol_manager_printf_user_key_info();

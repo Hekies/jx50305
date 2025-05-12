@@ -75,10 +75,8 @@ ccflags-y +=  \
     -Imultimedia/inc/speech/inc \
     -Iapps/earbuds/conn
 
-ifeq ($(PRODUCT_PM136),1)
 ccflags-y +=  \
     -Iservices/audio_manager/audio_policy/bredr_policy/inc
-endif
 
 ifeq ($(SDK_WITH_USER_PROGRAM),1)
 ccflags-y += -Iapps/user/app_user

@@ -458,7 +458,7 @@ void audio_set_nt_game_mode(bool enable, uint8_t device_id)
         nt_game_mode_device_id = 0xff;
         bt_set_support_steal_connection_flag(true);
         if (ux_bt_refresh_adv_is_allowed()) {
-#ifndef PRODUCT_PM136
+#if !defined(PRODUCT_PM136) && !defined(PRODUCT_BO1165)
             app_ble_refresh_adv_state(BLE_ADVERTISING_INTERVAL);
 #endif
         }
@@ -618,7 +618,7 @@ void audio_control_a2dp_status(uint8_t type)
                 user_timer_ctrl_start(AUTO_PLAY_DELAY_TIME, (uint32_t)audio_control_a2dp_process, type, 0, 0);
             }
         }
-#ifdef PRODUCT_PM136
+#if defined(PRODUCT_PM136) || defined(PRODUCT_BO1165)
         if (TWS_SLAVE_ROLE == bt_get_tws_role()) {
             if (bt_get_ibrt_tws_link_connected() && !ux_tone_wear_status_is_played()) {
                 user_timer_ctrl_start(AUTO_PLAY_DELAY_TIME_TWS, (uint32_t)audio_control_a2dp_process, type, 0, 0);   
@@ -729,7 +729,7 @@ void audio_sound_algorithms_init(void)
 {
     uint8_t virtual_onoff = app_user_nv_get_audio_cfg(APP_AUDIO_VIRTUAL, NULL, 0);
     uint8_t dynamic_onoff = app_user_nv_get_audio_cfg(APP_AUDIO_DYNAMIC_ONOFF, NULL, 0);
-#ifdef PRODUCT_PM136
+#if defined(PRODUCT_PM136) || defined(PRODUCT_BO1165)
     uint8_t ldac_codec_mode = audio_a2dp_get_is_ldac_mode();
     uint8_t dynamic_audio_mode = audio_a2dp_get_dynamic_audio_mode();
     USER_TRACE(TR_LEVEL_DEBUG, "[%s] ldac %d, dynamic_audio %d", __func__, ldac_codec_mode, dynamic_audio_mode);
@@ -840,7 +840,7 @@ void audio_mute_process(uint8_t *buf, uint32_t len, uint8_t type)
         is_mute = false;   
     }
 #endif
-#ifndef PRODUCT_PM136
+#if !defined(PRODUCT_PM136) && !defined(PRODUCT_BO1165)
     if (iot_ctrl_app_get_ear_reboot_flag()) {
         adapter_audio_ldac_mute();
     }
@@ -957,7 +957,7 @@ uint8_t audio_get_open_siri_flag(void)
 static uint8_t support_spatial_audio = 0;
 static uint8_t spatial_audio_device = 0;
 
-#ifndef PRODUCT_PM136
+#if !defined(PRODUCT_PM136) && !defined(PRODUCT_BO1165)
 void audio_set_spatial_audio_onoff(uint8_t status)
 {
     USER_TRACE(1, "%s:%d", __func__, status);

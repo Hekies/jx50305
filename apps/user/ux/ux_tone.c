@@ -79,7 +79,7 @@ typedef enum {
     USER_AUD_ID_BT_DIRAC = 0x39,
     USER_AUD_ID_BT_DOUBLEKEY = 0x3A,
     USER_AUD_ID_BT_TRIPLEKEY = 0x3B,
-#ifdef PRODUCT_PM136
+#if defined(PRODUCT_PM136) || defined(PRODUCT_BO1165)
     USER_AUD_ID_POWER_ON_DU = 0x3C,
     USER_AUD_ID_BT_CONNECTED_DU = 0x3D,
     USER_AUD_ID_BT_DIS_CONNECT_DI = 0x3E,
@@ -503,7 +503,7 @@ void ux_tone_disconnect_process(uint8_t id, uint8_t discReason)
 #endif
 
     if (ux_tone_disconnect_play_is_allowed()) {
-#ifdef PRODUCT_PM136
+#if defined(PRODUCT_PM136) || defined(PRODUCT_BO1165)
         if ((false == ux_tone_power_off_flag()) && !ux_tone_get_bt_status_max_incoming_conn_flag()) {
 #else
         if ((false == ux_tone_power_off_flag()) && (false == iot_ctrl_app_get_ear_reboot_flag()) && !ux_tone_get_bt_status_max_incoming_conn_flag() && !bt_device_record_linkKey_is_null(id)) {
@@ -632,7 +632,7 @@ void ux_tone_incoming_call_delay_click_tone(void)
     }
 }
 
-#ifdef PRODUCT_PM136
+#if defined(PRODUCT_PM136) || defined(PRODUCT_BO1165)
 //播放连接提示音
 void ux_tone_connect_play(void)
 {

@@ -4,7 +4,7 @@
 #include "btapp.h"
 #include "app_bt.h"
 #include "ota_control.h"
-#ifdef PRODUCT_PM136
+#if defined(PRODUCT_PM136) || defined(PRODUCT_BO1165)
 #include "ble_datapath_server.h"
 #else
 #include "ble_datapath.h"

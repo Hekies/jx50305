@@ -12,7 +12,7 @@
 #include "capsensor_driver_best1306p.h"
 #include "cmsis_os.h"
 
-#ifndef PRODUCT_PM136
+#if !defined(PRODUCT_PM136) && !defined(PRODUCT_BO1165)
 #define CAPSENSOR_DEBUG_OPEN
 #endif
 

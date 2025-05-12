@@ -57,7 +57,7 @@ static tws_msg_receive_callback_t tws_msg_receive_callback = NULL;
 #include "system.h"
 #endif
 
-#ifdef PRODUCT_PM136
+#if 1
 #include "audio_policy.h"
 #endif
 
@@ -72,7 +72,7 @@ bool bt_init_state_get(void)
     return bt_init_state;
 }
 
-#ifndef PRODUCT_PM136
+#if !defined(PRODUCT_PM136) && !defined(PRODUCT_BO1165)
 bool bt_get_ble_gatt_connect(void)
 {
 	if(bes_ble_gap_is_connection_on(0) == false && bes_ble_gap_is_connection_on(1) == false 
@@ -403,7 +403,7 @@ void bt_set_tws_mac_address(uint8_t role, uint8_t *address)
     }
 }
 
-#ifdef PRODUCT_PM136
+#if 1
 void app_ibrt_nvrecord_delete_all_bt_pairing_record(void)
 {
     btif_device_record_t record = {0};
@@ -430,8 +430,8 @@ void bt_clear_all_device_record(uint8_t mode)
 #ifdef GFPS_ENABLED
     nv_record_fp_account_key_delete();
 #endif
-#ifdef PRODUCT_PM136
-	app_ibrt_nvrecord_delete_all_bt_pairing_record();
+#if 1
+    app_ibrt_nvrecord_delete_all_bt_pairing_record();
 #endif
     if (mode == FREE_MAN_MODE_CLEAR_RECORD) {
         nv_record_ddbrec_clear_all_bt_paired_list(true);
@@ -652,7 +652,7 @@ void bt_set_support_steal_connection_flag(bool flag)
     config->support_steal_connection = flag;
 }
 
-#ifndef PRODUCT_PM136
+#if !defined(PRODUCT_PM136) && !defined(PRODUCT_BO1165)
 void bt_exit_pairing_mode(void)
 {
     app_ui_exit_pairing_mode_ext_interface();
@@ -690,7 +690,7 @@ void bt_hfp_send_at_cmd(const char *cmd)
     app_hfp_send_at_command(cmd);
 }
 
-#ifndef PRODUCT_PM136
+#if !defined(PRODUCT_PM136) && !defined(PRODUCT_BO1165)
 bool bt_get_sync_audio_mismatch_onprocess_flag(void)
 {
     return app_bt_tws_ibrt_sync_audio_mismatch_onprocess_flag();

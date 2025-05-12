@@ -1,0 +1,2 @@
+start powershell.exe powershell .\lining_user_test.exe 1 0x20000 .\arm_cmse.bin 0x03d728 0x000600 0x03d728 0x03dbc8 0x03dbc8 0x03dd28 0x03de80 cmse_check.bin 1F8199004CB7FBAF070C4864495399A0 3FA8DC149F54D369F71E7386BD37EE50
+start powershell.exe powershell .\lining_user_test.exe 1 0x80000 .\best1306p.bin 0x0b6640 0x00b490 0x0b6640 0x0bc050 0x0bc050 0x0c1ad0 0x231040 app_plain.bin 1F8199004CB7FBAF070C4864495399A0 3FA8DC149F54D369F71E7386BD37EE50

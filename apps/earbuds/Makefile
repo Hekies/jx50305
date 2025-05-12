@@ -99,11 +99,9 @@ subdir-ccflags-y += \
     -Iapps/user/adapter/system 
 endif
 
-ifeq ($(PRODUCT_PM136), 1)
 subdir-ccflags-y += \
 	-Iapps/user/adapter/bt \
     -Iapps/user/adapter/debug
-endif
 
 ifeq ($(SDK_WITH_USER_PROGRAM),1)
 ccflags-y += -Iapps/user/ux/ux_app

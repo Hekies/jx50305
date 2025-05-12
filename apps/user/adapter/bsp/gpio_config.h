@@ -7,7 +7,7 @@
 extern "C" {
 #endif
 
-#ifdef PRODUCT_PM136
+#if 1
 enum USER_GPIO_IRQ_POLARITY_T{
     USER_GPIO_IRQ_POLARITY_LOW_FALLING = HAL_GPIO_IRQ_POLARITY_LOW_FALLING,
     USER_GPIO_IRQ_POLARITY_HIGH_RISING = HAL_GPIO_IRQ_POLARITY_HIGH_RISING,
@@ -22,7 +22,7 @@ uint8_t get_vbus_status(void);
 uint8_t get_side_with_gpio(void);
 void gpio_ntc_pwr_set(uint8_t put_out);
 
-#ifdef PRODUCT_PM136
+#if 1
 void gsensor_i2c_init(void);
 void gsensor_irq_init(void);
 void gsensor_irq_set(gpio_irq_callback_t gpio_irq_handler, enum USER_GPIO_IRQ_POLARITY_T polarity);

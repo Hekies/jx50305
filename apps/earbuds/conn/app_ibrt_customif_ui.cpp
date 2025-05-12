@@ -631,10 +631,11 @@ void app_ibrt_customif_on_mobile_acl_state_changed(const bt_bdaddr_t *addr, ibrt
         if (reason_code == BTIF_BEC_USER_TERMINATED && !bts_bt_if_is_dev_link_connected(NULL)) {
             ux_bt_enter_bt_pair_event();
         }
+#if defined(PRODUCT_PM136) || defined(PRODUCT_BO1165)
+        ux_tone_disconnect_play();
 #endif
-#ifdef PRODUCT_PM136
-            ux_tone_disconnect_play();
 #endif
+
             break;
         case IBRT_CONN_ACL_CONNECTING:
             break;
@@ -664,7 +665,7 @@ void app_ibrt_customif_on_mobile_acl_state_changed(const bt_bdaddr_t *addr, ibrt
 #ifdef GFPS_ENABLED
             gfps_link_connect_handler(SET_BT_ID(state->device_id), addr);
 #endif
-#ifdef PRODUCT_PM136
+#if defined(PRODUCT_PM136) || defined(PRODUCT_BO1165)
             ux_tone_connect_play();
 #endif
 #ifdef FINDMY_ENABLED

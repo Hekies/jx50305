@@ -24,10 +24,8 @@ ifeq ($(AUDIO_DYNAMIC_BOOST),1)
 ccflags-y += -D__AUDIO_DYNAMIC_BOOST__
 endif
 
-ifeq ($(PRODUCT_PM136), 1)
 subdir-ccflags-y += \
 	-Iservices/audio_manager/audio_policy/bredr_policy/inc
-endif
 
 ifeq ($(DOLBY_AUDIO_ENABLE), 1)
 subdir-ccflags-y += \

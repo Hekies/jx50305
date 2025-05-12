@@ -93,7 +93,7 @@ void bt_change_mode(bool connect_type);
 void bt_choice_mobile_connect(const bt_bdaddr_t* bt_addr, uint8_t try_count);
 void bt_disconnet_moblie_device(const bt_bdaddr_t* remote_addr);
 void bt_update_battery_level(uint8_t level);
-#ifndef PRODUCT_PM136
+#if !defined(PRODUCT_PM136) && !defined(PRODUCT_BO1165)
 bool bt_get_ble_gatt_connect(void);
 #endif
 bool bt_is_a2dp_connected_already(void);
@@ -101,7 +101,7 @@ bool bt_is_hfp_connected_already(void);
 uint8_t bt_a2dp_volume_get(void);
 uint8_t bt_hfp_volume_get(void);
 void bt_set_support_steal_connection_flag(bool flag);
-#ifndef PRODUCT_PM136
+#if !defined(PRODUCT_PM136) && !defined(PRODUCT_BO1165)
 void bt_exit_pairing_mode(void);
 #endif
 bool bt_device_record_linkKey_is_null(uint8_t id);
@@ -110,7 +110,7 @@ int bt_ibrt_nvrecord_get_mobile_record(void);
 uint8_t ux_bt_at_get_mobile_record(void);
 void ux_bt_at_get_mobile_address(uint8_t num, bt_bdaddr_t *address);
 void bt_hfp_send_at_cmd(const char *cmd);
-#ifndef PRODUCT_PM136
+#if !defined(PRODUCT_PM136) && !defined(PRODUCT_BO1165)
 bool bt_get_ble_condix_connect(uint8_t condix);
 bool bt_get_sync_audio_mismatch_onprocess_flag(void);
 #endif

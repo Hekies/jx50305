@@ -32,7 +32,7 @@ static struct HAL_IOMUX_PIN_FUNCTION_MAP gpio_charge_status = {
     HAL_IOMUX_PIN_P2_1, HAL_IOMUX_FUNC_AS_GPIO, HAL_IOMUX_PIN_VOLTAGE_VIO, HAL_IOMUX_PIN_PULLUP_ENABLE
 };
 
-#ifndef PRODUCT_PM136
+#if !defined(PRODUCT_PM136) && !defined(PRODUCT_BO1165)
 struct HAL_IOMUX_PIN_FUNCTION_MAP gpio_charge_cfg0 = {
     HAL_IOMUX_PIN_P0_5, HAL_IOMUX_FUNC_AS_GPIO, HAL_IOMUX_PIN_VOLTAGE_VIO, HAL_IOMUX_PIN_NOPULL
 };
@@ -52,7 +52,7 @@ static uint32_t bes1306p_chg_init(void)
         hal_iomux_init((struct HAL_IOMUX_PIN_FUNCTION_MAP *)&gpio_charge_enable_cfg, 1);
         hal_gpio_pin_set_dir((enum HAL_GPIO_PIN_T)gpio_charge_enable_cfg.pin, HAL_GPIO_DIR_OUT, 0);
     }
-#ifndef PRODUCT_PM136
+#if !defined(PRODUCT_PM136) && !defined(PRODUCT_BO1165)
     if (gpio_charge_cfg0.pin != HAL_IOMUX_PIN_NUM) {
         hal_iomux_init((struct HAL_IOMUX_PIN_FUNCTION_MAP *)&gpio_charge_cfg0, 1);
         hal_gpio_pin_set_dir((enum HAL_GPIO_PIN_T)gpio_charge_cfg0.pin, HAL_GPIO_DIR_OUT, 0);
@@ -87,7 +87,7 @@ static uint32_t bes1306p_chg_set_params(CHARGE_PARAMS_T *charge_params)
     
     if (charge_params->current < 30) {
         TRACE(0,"bes1306 chg 0.5c.\n");
-#ifndef PRODUCT_PM136
+#if !defined(PRODUCT_PM136) && !defined(PRODUCT_BO1165)
         hal_iomux_init((struct HAL_IOMUX_PIN_FUNCTION_MAP *)&gpio_charge_cfg0, 1);
         hal_gpio_pin_set_dir((enum HAL_GPIO_PIN_T)gpio_charge_cfg0.pin, HAL_GPIO_DIR_IN, 0);
 #endif
@@ -95,7 +95,7 @@ static uint32_t bes1306p_chg_set_params(CHARGE_PARAMS_T *charge_params)
         hal_gpio_pin_set_dir((enum HAL_GPIO_PIN_T)gpio_charge_cfg1.pin, HAL_GPIO_DIR_IN, 0);
     } else if (charge_params->current < 65) {
         TRACE(0,"bes1306 chg 1.1c.\n");
-#ifndef PRODUCT_PM136
+#if !defined(PRODUCT_PM136) && !defined(PRODUCT_BO1165)
         hal_iomux_init((struct HAL_IOMUX_PIN_FUNCTION_MAP *)&gpio_charge_cfg0, 1);
         hal_gpio_pin_set_dir((enum HAL_GPIO_PIN_T)gpio_charge_cfg0.pin, HAL_GPIO_DIR_IN, 0);
 #endif
@@ -105,7 +105,7 @@ static uint32_t bes1306p_chg_set_params(CHARGE_PARAMS_T *charge_params)
         TRACE(0,"bes1306 chg 2c.\n");
         hal_iomux_init((struct HAL_IOMUX_PIN_FUNCTION_MAP *)&gpio_charge_cfg1, 1);
         hal_gpio_pin_set_dir((enum HAL_GPIO_PIN_T)gpio_charge_cfg1.pin, HAL_GPIO_DIR_OUT, 0);
-#ifndef PRODUCT_PM136
+#if !defined(PRODUCT_PM136) && !defined(PRODUCT_BO1165)
         hal_iomux_init((struct HAL_IOMUX_PIN_FUNCTION_MAP *)&gpio_charge_cfg0, 1);
         hal_gpio_pin_set_dir((enum HAL_GPIO_PIN_T)gpio_charge_cfg0.pin, HAL_GPIO_DIR_OUT, 0);
 #endif

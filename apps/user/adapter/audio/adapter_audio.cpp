@@ -148,7 +148,7 @@ void adapter_audio_set_surround_onoff(int32_t onoff)
 
 void adapter_audio_freq_change_process(uint32_t freq)
 {
-#ifndef PRODUCT_PM136
+#if !defined(PRODUCT_PM136) && !defined(PRODUCT_BO1165)
     a2dp_audio_sysfreq_boost_init(freq);
 #endif
 }
@@ -345,7 +345,7 @@ int32_t adapter_audio_leak_detect_close(void)
 
 int32_t adapter_audio_leak_detect_get_energy(void)
 {
-#ifndef PRODUCT_PM136
+#if !defined(PRODUCT_PM136) && !defined(PRODUCT_BO1165)
 #if defined (VOICE_ASSIST_CUSTOM_LEAK_DETECT)
 	return app_voice_assist_custom_get_energy();
 #endif
@@ -355,7 +355,7 @@ int32_t adapter_audio_leak_detect_get_energy(void)
 
 uint8_t adapter_audio_app_get_detect_flag(void)
 {
-#ifndef PRODUCT_PM136
+#if !defined(PRODUCT_PM136) && !defined(PRODUCT_BO1165)
 #if defined (VOICE_ASSIST_CUSTOM_LEAK_DETECT)
 	return app_get_detect_flag();
 #endif
@@ -365,7 +365,7 @@ uint8_t adapter_audio_app_get_detect_flag(void)
 
 void adapter_audio_app_set_detect_flag(uint8_t num)
 {
-#ifndef PRODUCT_PM136
+#if !defined(PRODUCT_PM136) && !defined(PRODUCT_BO1165)
 #if defined (VOICE_ASSIST_CUSTOM_LEAK_DETECT)
 	app_set_detect_flag(num);
 #endif
@@ -400,7 +400,7 @@ void adapter_audio_update_eq_cfg(void)
 #endif
 }
 
-#ifndef PRODUCT_PM136
+#if !defined(PRODUCT_PM136) && !defined(PRODUCT_BO1165)
 void adapter_audio_anc_voice_open_close_wind(bool is_open)
 {
     app_anc_voice_open_close_wind(is_open);

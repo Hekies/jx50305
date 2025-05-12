@@ -49,7 +49,7 @@ uint8_t ux_tone_get_volume(uint8_t aud_id);
 bool ux_tone_is_ear_or_connect(uint8_t aud_id);
 void ux_tone_volume_play(int8_t volume);
 void ux_tone_touch_delay_play(uint8_t key_event);
-#ifdef PRODUCT_PM136
+#if defined(PRODUCT_PM136) || defined(PRODUCT_BO1165)
 void ux_tone_connect_play(void);
 void ux_tone_disconnect_play(void);
 void ux_tone_low_latency_on_play(void);

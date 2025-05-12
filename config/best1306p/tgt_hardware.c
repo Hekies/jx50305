@@ -82,7 +82,7 @@ const struct HAL_KEY_GPIOKEY_CFG_T cfg_hw_gpio_key_cfg[CFG_HW_GPIOKEY_NUM] = {
     {HAL_KEY_CODE_FN5, {HAL_IOMUX_PIN_P2_0, HAL_IOMUX_FUNC_AS_GPIO, HAL_IOMUX_PIN_VOLTAGE_VIO, HAL_IOMUX_PIN_PULLUP_ENABLE}},
     {HAL_KEY_CODE_FN6, {HAL_IOMUX_PIN_P2_1, HAL_IOMUX_FUNC_AS_GPIO, HAL_IOMUX_PIN_VOLTAGE_VIO, HAL_IOMUX_PIN_PULLUP_ENABLE}},
 #else
-#ifdef PRODUCT_PM136
+#if defined(PRODUCT_PM136) || defined(PRODUCT_BO1165)
     {HAL_KEY_CODE_FN1, {HAL_IOMUX_PIN_P2_2, HAL_IOMUX_FUNC_AS_GPIO, HAL_IOMUX_PIN_VOLTAGE_VIO, HAL_IOMUX_PIN_PULLUP_ENABLE}}, // left
 #else
     {HAL_KEY_CODE_FN1, {HAL_IOMUX_PIN_P0_3, HAL_IOMUX_FUNC_AS_GPIO, HAL_IOMUX_PIN_VOLTAGE_VIO, HAL_IOMUX_PIN_PULLUP_ENABLE}}, // left
@@ -106,18 +106,12 @@ const struct HAL_KEY_GPIOKEY_CFG_T cfg_hw_gpio_key_cfg[CFG_HW_GPIOKEY_NUM] = {
 const char *BT_LOCAL_NAME = TO_STRING(BT_DEV_NAME) "\0";
 const char *BLE_DEFAULT_NAME = "BES_BLE";
 #ifdef SDK_WITH_USER_PROGRAM
-#ifdef PRODUCT_NT24232
-const char *BT_USER_NAME = "CMF Buds 2"; 
-const char *BLE_USER_NAME = "CMF Buds 2";
-#elif PRODUCT_NT24241
-const char *BT_USER_NAME = "24241";
-const char *BLE_USER_NAME = "24241";
-#elif PRODUCT_LAVA
-const char *BT_USER_NAME = "ProbudsT51";
-const char *BLE_USER_NAME = "ProbudsT51";
-#elif PRODUCT_PM136
+#if defined(PRODUCT_PM136)
 const char *BT_USER_NAME = "Baseus Inspire XC1";
 const char *BLE_USER_NAME = "Inspire XC1";
+#elif defined(PRODUCT_BO1165)
+const char *BT_USER_NAME = "SOUNDPEATS Clip1";
+const char *BLE_USER_NAME = "SOUNDPEATS Clip1";
 #endif
 #endif
 uint8_t ble_global_addr[6] = {

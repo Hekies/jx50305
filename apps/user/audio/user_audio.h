@@ -24,7 +24,9 @@
 #define EQ_CUSTOM_MODE_DEFAULT     (3)
 #elif PRODUCT_LAVA
 #define EQ_CUSTOM_MODE_DEFAULT     (3)
-#elif PRODUCT_PM136
+#elif defined(PRODUCT_PM136)
+#define EQ_CUSTOM_MODE_DEFAULT     (7)
+#elif defined(PRODUCT_BO1165)
 #define EQ_CUSTOM_MODE_DEFAULT     (7)
 #else
 #define EQ_CUSTOM_MODE_DEFAULT     (3)
@@ -242,7 +244,7 @@ uint8_t audio_get_open_siri_flag(void);
 void at_audio_status_ctrl(bool enable);
 #endif
 
-#ifndef PRODUCT_PM136
+#if (!defined(PRODUCT_PM136) && !defined(PRODUCT_BO1165))
 void audio_set_spatial_audio_onoff(uint8_t status);
 #endif
 uint8_t audio_get_spatial_audio_onoff(void);

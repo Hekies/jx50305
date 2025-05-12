@@ -484,7 +484,7 @@ void ux_power_process(uint32_t event)
             ux_battery_level_update();
             break;
         case UX_POWER_BAT_LEVEL_LOW:
-#ifdef PRODUCT_PM136
+#if defined(PRODUCT_PM136) || defined(PRODUCT_BO1165)
             ux_tone_lowbat_play();
 #else
             ux_tone_lowbat_process();
@@ -634,13 +634,13 @@ void ux_inout_handle(bool type, uint8_t inout_state)
             return;
         }
     }
-#ifdef PRODUCT_PM136
+#if defined(PRODUCT_PM136) || defined(PRODUCT_BO1165)
     ux_tws_role_switch_check_handle();
 #endif
     if (true == ux_get_ear_inbox_local_state() && true == ux_get_ear_inbox_peer_state()) {
         audio_control_a2dp_status(type);
     }
-#ifdef PRODUCT_PM136
+#if defined(PRODUCT_PM136) || defined(PRODUCT_BO1165)
     if (ux_get_ear_inbox_local_state() == true && ux_get_ear_inbox_peer_state() == false \
         && bt_get_ibrt_tws_link_connected() == true && TWS_SLAVE_ROLE == bt_get_tws_role()) {
             audio_control_a2dp_status(type);
@@ -797,7 +797,7 @@ void ux_main_init()
 #ifdef MASS_DATA_DOT_ENABLED
     mass_data_dot_init();
 #endif
-#ifdef PRODUCT_PM136
+#if (defined PRODUCT_PM136) || (defined PRODUCT_BO1165)
 	// ux_bt_proactively_reconnect_init();
 #endif
 }

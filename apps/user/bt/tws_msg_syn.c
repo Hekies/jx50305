@@ -250,7 +250,7 @@ void ux_userdata_sync_rev_version(uint8_t* Buff, uint16_t length)
 		USER_TRACE(0,"*sync recv data is NULL\n");
 		return;
 	}
-#ifndef PRODUCT_PM136
+#if !defined(PRODUCT_PM136) && !defined(PRODUCT_BO1165)
 	handle_send_fw_version_handle(Buff, length);
 #endif
 }
@@ -350,11 +350,11 @@ const tws_receive_msg_type_t tws_receive_msg_process[] = {
     {TWS_MSG_ANC, audio_anc_tws_sync_process, audio_anc_tws_connect_sync_mode, NULL},
 #endif
     {TWS_MSG_TONE, ux_tone_wear_connect_sync_process, ux_tone_wear_connect_tws_connect_sync, NULL},
-#ifndef PRODUCT_PM136
+#if !defined(PRODUCT_PM136) && !defined(PRODUCT_BO1165)
     {TWS_MSG_APP, ux_app_ble_sync_process, NULL, NULL},
 #endif
     {TWS_MSG_AUTO_PLAY, audio_auto_play_sync_process, audio_auto_play_sync_status_send, NULL},
-#ifndef PRODUCT_PM136
+#if !defined(PRODUCT_PM136) && !defined(PRODUCT_BO1165)
     {TWS_MSG_EAR_LEAK, ux_app_check_ear_rev_handler, NULL, NULL},
 #endif
 #ifdef SDK_WITH_USER_PROGRAM

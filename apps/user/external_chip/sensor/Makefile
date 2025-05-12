@@ -9,7 +9,6 @@ ifeq ($(USER_CAPSENSOR_CFG), 1)
 obj-y += capsensor/
 endif
 
-ifeq ($(PRODUCT_PM136), 1)
 obj-y += gsensor/
-endif
+
 

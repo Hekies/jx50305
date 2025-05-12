@@ -9,7 +9,7 @@
 #include "hal_timer.h"
 #include "ux_main.h"
 #include "cmsis.h"
-#ifdef PRODUCT_PM136
+#if defined(PRODUCT_PM136) || defined(PRODUCT_BO1165)
 #include "ux_bt.h"
 #include "bt.h"
 #include "app_bt.h"
@@ -48,7 +48,7 @@ void system_init(sys_msg_callback_t cb)
     user_timer_ctrl_init();
 }
 
-#ifdef PRODUCT_PM136
+#if defined(PRODUCT_PM136) || defined(PRODUCT_BO1165)
 int ux_bt_proactively_reconnect_handle_process(APP_MESSAGE_BODY *msg_body)
 {
 	TRACE(4,"%s tws_conn:%d conn_num:%d access_mode:%d",__func__,ux_bt_get_ibrt_tws_link_connected(),app_bt_count_connected_device(),app_bt_get_curr_access_mode());

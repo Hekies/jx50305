@@ -1213,7 +1213,7 @@ static const char * const aud_id_str[] =
     "[BT_GSOUND_NC]",
     "[BT_MUTE]",
     "[RING_WARNING]",
-#ifdef PRODUCT_PM136
+#if defined(PRODUCT_PM136) || defined(PRODUCT_BO1165)
     "[POWER_ON_DU]",
     "[CONNECTED_DU}",
     "[DIS_CONNECT_DU]",

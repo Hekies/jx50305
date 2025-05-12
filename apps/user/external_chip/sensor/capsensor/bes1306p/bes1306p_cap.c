@@ -26,7 +26,7 @@ uint32_t bes1306p_cap_init(void)
     app_user_get_init_data(&offset0, &offset1, baseline_value_p, baseline_value_n);
     USER_TRACE(0, "bes1306p_cap_init offset0: %d offset1: %d", offset0, offset1);
 
-#ifdef PRODUCT_PM136
+#if defined(PRODUCT_PM136) || defined(PRODUCT_BO1165)
     if (offset0 != 0 && offset0 != 0xFFFFFFFF) {
 #else
     if (offset0 != 0 && offset0 != 0xFFFFFFFF && offset1 != 0 && offset1 != 0xFFFFFFFF) {

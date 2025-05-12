@@ -21,6 +21,8 @@
 #define EQ_MODE_DEFAULT     (3)
 #elif PRODUCT_PM136
 #define EQ_MODE_DEFAULT     (7)
+#elif PRODUCT_BO1165
+#define EQ_MODE_DEFAULT     (7)
 #else
 #define EQ_MODE_DEFAULT     (3)
 #endif
@@ -395,7 +397,7 @@ void app_user_key_default_cfg(void)
         user_data.left_triple = WEARSDK_FORWARD_SONG;
         user_data.left_longpress = WEARSDK_PASSTHROUGH_NOISE_REDUCTION;
         user_data.left_click_and_press = WEARSDK_SIRI;
-#elif defined(PRODUCT_PM136)
+#elif defined(PRODUCT_PM136) || defined(PRODUCT_BO1165)
         user_data.left_click = WEARSDK_PLAY_PAUSE;
         user_data.left_double = WEARSDK_FORWARD_SONG;
         user_data.left_triple = WEARSDK_BACK_SONG;
@@ -618,7 +620,7 @@ void app_user_connect_default_cfg(void)
 {
 	if(user_data.connect_type == 0xff)
 	{
-#ifdef PRODUCT_LAVA
+#ifdef PRODUCT_BO1165
         user_data.connect_type = 1; // 默认开启双连接
 #elif defined(PRODUCT_PM136)
         user_data.connect_type = 1; // 默认开启双连接
