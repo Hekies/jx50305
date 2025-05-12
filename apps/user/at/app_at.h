@@ -115,7 +115,9 @@ void app_at_get_tx_reply_data_temp(uint8_t count, uint8_t value);
 void app_at_tx_reply_dump(void);
 void app_at_tx_reply_dump_hex(int len);
 void at_string_to_number(const char *str, uint8_t *out_buf);
-
+#ifdef BOX_V3_BASEUS
+void app_at_cmd_set_source(uint8_t type);
+#endif
 #ifdef __cplusplus
 }
 #endif

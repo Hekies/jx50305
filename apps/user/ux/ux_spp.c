@@ -28,6 +28,7 @@
 #include "system_chip.h"
 #include "user_audio.h"
 #include "app_at.h"
+#include "ux_box.h"
 
 #define SPP_DEBUG_OPEN 1
 
@@ -65,6 +66,9 @@ static bool spp_cmd_handle(SPP_ANALYSIS_TYPE_T receive_cmd, uint8_t *data, uint8
 void ux_receive_from_spp(uint8_t *data, uint8_t lenth)
 {
     AT_ERROE_CODE_T ret = app_at_cmd_receive(AT_SOURCE_PATH_SPP, data, lenth);
+#ifdef BOX_V3_BASEUS  
+    ux_receive_from_box(data,lenth);
+#endif
     if(ret != AT_CMD_OK)
     {
         SPP_ANALYSIS_TYPE_T receive_spp;

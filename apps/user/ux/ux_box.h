@@ -42,6 +42,7 @@ bool ux_get_record_peeraddr(void);
 #endif
 #ifdef BOX_V3_BASEUS
 void factory_touch_test(uint8_t key_event);
+void ux_receive_from_box(uint8_t *data, uint8_t lenth);
 #endif
 #ifdef __cplusplus
 }

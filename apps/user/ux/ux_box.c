@@ -47,6 +47,7 @@
 #include "tws_msg_sync.h"
 #include "app_at_flash.h"
 #include "app_user.h"
+#include "spp.h"
 #endif
 #define BOX_DEBUG_OPEN
 
@@ -871,8 +872,22 @@ void ux_receive_from_box(uint8_t *data, uint8_t lenth)
             return;
         }
         ux_box_data_code_handle(buf, &len, send_box);
+#ifdef BOX_V3_BASEUS  
+        if(app_at_cmd_get_source() == AT_SOURCE_PATH_SPP)
+        {
+            send_msg_to_spp(buf, len);
+            app_at_cmd_set_source(AT_SOURCE_PATH_UART);
+            return;
+        }
+#endif
         ux_send_to_box(buf, len);
     } else {
+#ifdef BOX_V3_BASEUS  
+        if(app_at_cmd_get_source() == AT_SOURCE_PATH_SPP)
+        {
+            return;
+        }
+#endif
         app_at_cmd_receive(AT_SOURCE_PATH_UART, data, lenth);
     }
 }
