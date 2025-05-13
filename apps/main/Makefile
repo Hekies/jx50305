@@ -287,5 +287,6 @@ endif
 
 ifeq ($(SDK_WITH_USER_PROGRAM), 1)
 ccflags-y += \
-    -Iapps/user/adapter/ux
+    -Iapps/user/adapter/ux\
+    -Iapps/user/external_chip/sensor/gsensor/stk8327
 endif

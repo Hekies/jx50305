@@ -51,7 +51,7 @@ void device_msg_init(void)
 
 int device_init(void)
 {
-    device_msg_send(GSR_INIT, NULL, 0);
+    // device_msg_send(GSR_INIT, NULL, 0);
     device_msg_send(POWER_INIT, NULL, 0);
 #ifdef CYWEE_ALGO
     ux_cywee_init();

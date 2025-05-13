@@ -366,6 +366,7 @@ extern "C" int32_t voice_dev_init(void);
 #include "ux_sdk_adapt.h"
 #include "user_audio.h"
 #include "system.h"
+#include "stk8327.h"
 #endif
 
 #define APP_SIGNAL_POWERON        0x2
@@ -2083,6 +2084,10 @@ osPriority formerPriority = osThreadGetPriority(app_thread_id);
     MAIN_TRACE(0,"app_init 0x%02x \n",pmu_ntc_temperature_reference_get());
 #else
     MAIN_TRACE(0,"app_init\n");
+#endif
+
+#if defined(SDK_WITH_USER_PROGRAM)
+    stk8327_init();
 #endif
 
 #ifdef USE_TRACE_ID
