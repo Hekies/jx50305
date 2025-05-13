@@ -213,6 +213,7 @@ void ux_bt_close_box_event(void)
     }
     UX_BT_TRACE(0,"ux_bt_close_box_event--->g_ear_event:[%d]",g_ear_event);
     audio_control_a2dp_resume_init();
+    ux_bt_proactively_reconnect_timer_stop();
     g_ear_event = UX_CLOSE_BOX_EVENT;
     user_timer_ctrl_start(CLOSE_BOX_DELAY_1s, (uint32_t)ux_bt_close_delay_1s, 0, 0, 0);
     user_timer_ctrl_start(CLOSE_BOX_DELAY_15s, (uint32_t)ux_bt_close_delay_15s, 0, 0, 0);
