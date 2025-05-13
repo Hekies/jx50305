@@ -2280,6 +2280,7 @@ uint8_t bt_audio_get_eq_index(AUDIO_EQ_TYPE_T audio_eq_type,uint8_t anc_status)
 }
 
 #ifdef SDK_WITH_USER_PROGRAM
+#ifdef SW_IIR_EQ_PROCESS
 IIR_CFG_T user_eq_all_cfg = {0};
 
 void bt_audio_update_eq_config(void)
@@ -2352,6 +2353,7 @@ void bt_audio_update_eq_config(void)
         (uint32_t)(user_eq_all_cfg.param[i].Q * 1000));
     }
 }
+#endif
 #endif
 
 uint32_t bt_audio_set_eq(AUDIO_EQ_TYPE_T audio_eq_type, uint8_t index)
