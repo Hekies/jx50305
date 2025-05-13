@@ -51,7 +51,8 @@ void chip_reset(uint8_t type)
     } else {
 
     }
-    app_reset();
+    //app_reset();
+    pmu_reboot();
 }
 
 void app_single_dld_mode_enter(void)
