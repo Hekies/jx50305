@@ -500,6 +500,11 @@ bt_status_t app_ble_clr_gatt_cli_cache_by_connhdl(uint16_t connhdl);
 bt_status_t app_ble_gap_set_local_ecdh_key_pair(const uint8_t *p_sec_key_256, const uint8_t *p_pub_key_256);
 bt_status_t app_ble_set_public_address(const bt_bdaddr_t *public_addr);
 bt_status_t app_ble_set_le_tx_pwr(uint16_t connhdl, int8_t tx_pwr);
+
+#ifdef SDK_WITH_USER_PROGRAM
+bool app_ble_is_ios_app_connected(void);
+#endif
+
 #if defined(IBRT)
 bool app_ble_check_ibrt_allow_adv(BLE_ADV_USER_E user);
 #endif

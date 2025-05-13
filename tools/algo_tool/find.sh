@@ -155,27 +155,16 @@ bin2_exist=$tool_path/best1306p.bin_new.bin
 
 echo "Start run ota_bin.sh"
 echo "......"
-delay_cnt=0
-while true
-do
-if [ -f "$bin1_exist" ] && [ -f "$bin2_exist" ]
-then
-    echo "bin_new have already exist"
-    sleep 1s
+
+# 检查必要的文件是否存在
+if [ -f "$bin1_exist" ] && [ -f "$bin2_exist" ]; then
+    echo "bin_new files already exist, executing bin_ota.sh"
     ./$tool_path/bin_ota.sh
-    exit 0
 else
-    sleep 1s
-    delay_cnt=$(($delay_cnt+1))
-    echo "Waiting for you to execute the [ota_bin.sh] script ...$delay_cnt S"
-    if [ $delay_cnt -gt 119 ]; then
-    echo "Wait for timeout exit, bye bye!"
-    exit 0
-    fi
+    echo "Required files not found. If you need to generate them, please execute the ota_bin.sh script."
+    echo "When the files are ready, you can run: ./$tool_path/bin_ota.sh"
 fi
-done
 
 #-------------------------------------------------------------------------------------
-
 
 exit 0

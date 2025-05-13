@@ -88,7 +88,8 @@ static const uint8_t tx_characteristic[] = {
 
 // Tx cccd 描述符 允许客户端(手机)设备决定是否启用来自服务器的通知 手机后台杀掉app就会通知0x0,打开app连接上就会通知0x1
 static const uint8_t tx_cccd[] = {
-    ATT_16BIT_UUID(GATT_DESC_UUID_CHAR_CLIENT_CONFIG, ATT_RD_PERM | ATT_WR_PERM | (ATT_WR_ENC)), // ATT_WR_ENC 加密连接
+    //ATT_16BIT_UUID(GATT_DESC_UUID_CHAR_CLIENT_CONFIG, ATT_RD_PERM | ATT_WR_PERM | (ATT_WR_ENC)), // ATT_WR_ENC 加密连接
+    ATT_16BIT_UUID(GATT_DESC_UUID_CHAR_CLIENT_CONFIG, ATT_RD_PERM | ATT_WR_PERM), // 移除了加密要求
 };
 
 // Tx cudd 描述符

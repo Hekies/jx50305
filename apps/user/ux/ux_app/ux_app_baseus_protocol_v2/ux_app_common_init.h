@@ -43,6 +43,7 @@
 bool ux_app_common_spp_init(void);
 bool ux_app_common_gatt_init(void);
 bool ux_app_common_adv_init(void);
+void ux_app_common_adv_data_update(ble_adv_config_t *ble_adv_config);
 void ux_app_common_spp_recv_data(bt_bdaddr_t remote, const uint8_t *ptrData, uint16_t length);
 void ux_app_common_gatt_recv_data(bt_bdaddr_t remote, const uint8_t *ptrData, uint16_t length);
 

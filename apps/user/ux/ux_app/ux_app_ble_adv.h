@@ -36,8 +36,11 @@ typedef struct
     gap_adv_param_t *adv_param;
 } ble_adv_config_t;
 
+typedef void (*ux_app_adv_data_update_cb)(ble_adv_config_t *config);
+
 bool ux_app_ble_adv_init(ble_adv_config_t *ble_adv_config);
 void ux_app_ble_adv_start(void);
 void ux_app_ble_adv_stop(void);
+void ux_app_ble_adv_register_update_callback(ux_app_adv_data_update_cb callback);
 
 #endif //__UX_APP_BLE_ADV_H__

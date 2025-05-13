@@ -377,30 +377,20 @@ void ux_app_protocol_manager_printf_user_key_info(void)
     APP_LOG_DBG(0, "======KEY_DBG INFO======");
 }
 
+// 用于主从切换测试 仅主耳调用
 void ux_app_protocol_manager_role_switch_cycle(void)
 {
     APP_LOG_DBG(0, "APP_MNG role switch cycle \n");
     uint8_t role = bts_core_get_ui_role();
     if (role == TWS_UI_MASTER)
     {
-        if(app_ui_user_role_switch(false))
+        if (app_ui_user_role_switch(false))
         {
             APP_LOG_DBG(0, "APP_MNG role switch to slave success \n");
         }
         else
         {
             APP_LOG_DBG(0, "APP_MNG role switch to slave failed \n");
-        }
-    }
-    else if (role == TWS_UI_SLAVE)
-    {
-        if (app_ui_user_role_switch(true))
-        {
-            APP_LOG_DBG(0, "APP_MNG role switch to master success\n");
-        }
-        else
-        {
-            APP_LOG_DBG(0, "APP_MNG role switch to master failed \n");
         }
     }
 }
@@ -428,6 +418,20 @@ void ux_app_protocol_manager_reverse_addr(uint8_t *addr)
     for (uint8_t i = 0; i < BD_ADDR_LEN; i++)
     {
         *(addr + i) = addr_reverse[BD_ADDR_LEN - i - 1];
+    }
+}
+
+// 更安全的反转地址函数，避免传入NULL指针
+void ux_app_protocol_manager_reverse_addr_safe(const uint8_t *src, uint8_t *dst)
+{
+    if (src == NULL || dst == NULL)
+    {
+        return;
+    }
+
+    for (uint8_t i = 0; i < BD_ADDR_LEN; i++)
+    {
+        dst[i] = src[BD_ADDR_LEN - i - 1];
     }
 }
 

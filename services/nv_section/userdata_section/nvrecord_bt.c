@@ -35,6 +35,7 @@
 
 #ifdef SDK_WITH_USER_PROGRAM
 #include "ux_bt.h"
+#include "ux_app_protocol_manager.h"
 #endif
 // #define nv_record_verbose_log
 
@@ -1111,7 +1112,38 @@ bool nvrec_dev_localname_addr_init(dev_addr_name *dev)
         bt_set_local_address(dev->btd_addr);
 
         bt_set_ble_local_name(dev->ble_name);
-        bt_set_ble_local_address(dev->ble_addr);
+#ifdef SDK_WITH_USER_PROGRAM
+        uint8_t ear_side = ux_get_ear_side();
+        uint8_t reversed_addr[BT_ADDR_OUTPUT_PRINT_NUM];
+
+        if (ear_side == UX_EAR_SIDE_LEFT)
+        {
+            uint8_t *nv_peer_bt_addr = nv_record_get_ibrt_peer_addr();
+            if (nv_peer_bt_addr != NULL)
+            {
+                APP_LOG_DBG(0, "BLE_ADV nvrec_dev_localname_addr_init nv_peer %02x %02x %02x %02x %02x %02x",
+                            nv_peer_bt_addr[0], nv_peer_bt_addr[1], nv_peer_bt_addr[2],
+                            nv_peer_bt_addr[3], nv_peer_bt_addr[4], nv_peer_bt_addr[5]);
+
+                ux_app_protocol_manager_reverse_addr_safe(nv_peer_bt_addr, reversed_addr);
+                bt_set_ble_local_address(reversed_addr);
+                APP_LOG_DBG(0, "BLE_ADV set left ble addr \n");
+                APP_LOG_DUMP(reversed_addr, BT_ADDR_OUTPUT_PRINT_NUM);
+            }
+            else
+            {
+                APP_LOG_DBG(0, "BLE_ADV Error: Failed to get peer address from NV record");
+            }
+        }
+        else if (ear_side == UX_EAR_SIDE_RIGHT)
+        {
+            uint8_t *local_bt_addr = bt_get_local_address();
+            ux_app_protocol_manager_reverse_addr_safe(local_bt_addr, reversed_addr);
+            bt_set_ble_local_address(reversed_addr);
+            APP_LOG_DBG(0, "BLE_ADV set right ble addr \n");
+            APP_LOG_DUMP(reversed_addr, BT_ADDR_OUTPUT_PRINT_NUM);
+        }
+#endif
     }
     else
     {

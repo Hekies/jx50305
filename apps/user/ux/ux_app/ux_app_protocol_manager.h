@@ -66,6 +66,7 @@ void ux_app_protocol_manager_gatt_sync_set_enabled(bool enabled);
 bool ux_app_protocol_manager_is_in_call(void);
 void ux_app_protocol_manager_printf_user_key_info(void);
 void ux_app_protocol_manager_reverse_addr(uint8_t *addr);
+void ux_app_protocol_manager_reverse_addr_safe(const uint8_t *src, uint8_t *dst);
 void ux_app_protocol_manager_queue_clear(void);
 
 bool ux_app_protocol_manager_notify_battery_level(void);
@@ -85,6 +86,7 @@ void ux_app_protocol_manager_ota_timeout_handler(void);
 
 void ux_app_protocol_manager_refresh_adv_state(void);
 void ux_app_protocol_manager_stop_adv(void);
+void ux_app_protocol_manager_role_switch_cycle(void);
 #ifdef __cplusplus
 }
 #endif

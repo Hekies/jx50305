@@ -23,6 +23,7 @@
 #include "bluetooth_bt_api.h"
 #include "btapp.h"
 #include "app_tws_ibrt.h"
+#include "bts_core_if.h"
 #include "app_ibrt_middleware.h"
 #include "app_user.h"
 #include "app_ui_api.h"
@@ -117,6 +118,7 @@ bool ux_app_common_spp_init(void)
 
 void ux_app_common_gatt_recv_data(bt_bdaddr_t remote, const uint8_t *ptrData, uint16_t length)
 {
+    ux_app_protocol_manager_stop_adv(); // 单右耳开机master->unkown 会强制刷新广播
     ux_app_common_parse_packet(remote, ptrData, length);
 }
 
@@ -155,6 +157,54 @@ bool ux_app_common_gatt_init(void)
 /****************************************************************************/
 // ADV init 用于IOS APP搜索到设备发起连接
 
+void ux_app_common_adv_data_update(ble_adv_config_t *ble_adv_config)
+{
+    APP_LOG_DBG(0, "ux_app_common_adv_data_update updating manufacturer data");
+
+    uint8_t index = 0;
+    uint8_t local_ble_mac[6] = {0};
+    bt_get_local_ble_address(local_ble_mac); // 统一对外地ble地址
+    ux_app_protocol_manager_reverse_addr(local_ble_mac);
+    ibrt_ctrl_t *p_ibrt_ctrl = app_tws_ibrt_get_bt_ctrl_ctx();
+
+    // 复制bt地址 TWS组队后的对外地址
+    ble_adv_config->manufacturer_data[index++] = p_ibrt_ctrl->local_addr.address[5];
+    ble_adv_config->manufacturer_data[index++] = p_ibrt_ctrl->local_addr.address[4];
+    ble_adv_config->manufacturer_data[index++] = p_ibrt_ctrl->local_addr.address[3];
+    ble_adv_config->manufacturer_data[index++] = p_ibrt_ctrl->local_addr.address[2];
+    ble_adv_config->manufacturer_data[index++] = p_ibrt_ctrl->local_addr.address[1];
+    ble_adv_config->manufacturer_data[index++] = p_ibrt_ctrl->local_addr.address[0];
+
+    // 复制BLE地址
+    for (int i = 0; i < 6; i++)
+    {
+        ble_adv_config->manufacturer_data[index++] = local_ble_mac[i];
+    }
+
+    ble_adv_config->manufacturer_data[index++] = 0x00; // 左耳标识
+
+    // 读取颜色ID
+    uint8_t color_id = EAR_COLOR_BLACK; // 默认黑色
+    uint8_t nv_color_id = at_ear_color_read_to_flash();
+
+    if (nv_color_id != ERA_COLOR_INVALID && nv_color_id != 0xFF)
+    {
+        color_id = nv_color_id;
+    }
+    else
+    {
+        APP_LOG_DBG(0, "ux_app_common_adv_data_update new flash has not write");
+    }
+
+    ble_adv_config->manufacturer_data[index++] = color_id;
+    ble_adv_config->manufacturer_data_len = index;
+
+    if (index > ADV_DATA_LEN_MAX)
+    {
+        APP_LOG_DBG(0, "ux_app_common_adv_data_update manufacturer_data_len error %d", index);
+    }
+}
+
 static ble_adv_config_t ble_adv_config = {
     .user = USER_BLE_CUSTOMER_0,
     .adv_handle = BLE_CUSTOMER0_ADV_HANDLE,
@@ -172,12 +222,6 @@ bool ux_app_common_adv_init(void)
         0x68, 0x25, 0x78, 0x34, 0x73, 0x99, 0x74, 0x4E,
         0x11, 0xAE, 0xF7, 0x29, 0xA4, 0x7A, 0x52, 0x53};
 
-    uint8_t local_bt_mac[6] = {0};
-    uint8_t local_ble_mac[6] = {0};
-    ux_bt_get_bt_mac_addr(local_bt_mac);
-    bt_get_local_ble_address(local_ble_mac);
-
-    //1.根据协议需要构建service_uuid
     for (int i = 0; i < 16; i++)
     {
         ble_adv_config.service_uuid[index++] = service_uuid[i];
@@ -191,42 +235,9 @@ bool ux_app_common_adv_init(void)
         return false;
     }
 
-    //2.根据协议需要构建manufacturer_data
-    index = 0;
-    for (int i = 0; i < 6; i++)
-    {
-        ble_adv_config.manufacturer_data[index++] = local_bt_mac[i];
-    }
+    ux_app_common_adv_data_update(&ble_adv_config);
+    ux_app_ble_adv_register_update_callback(ux_app_common_adv_data_update);
 
-    // ux_app_protocol_manager_reverse_addr(local_ble_mac);
-    for (int i = 0; i < 6; i++)
-    {
-        ble_adv_config.manufacturer_data[index++] = local_ble_mac[i];
-    }
-
-    ble_adv_config.manufacturer_data[index++] = 0x00; // 标识位0x00:左耳 0x01:右耳 //广播协议有更新
-
-    // 读取颜色ID
-    uint8_t color_id = EAR_COLOR_BLACK; // 默认黑色
-    uint8_t nv_color_id = at_ear_color_read_to_flash();
-
-    if (nv_color_id != ERA_COLOR_INVALID && nv_color_id != 0xFF)
-    {
-        color_id = nv_color_id;
-    }
-    else
-    {
-        APP_LOG_DBG(0, "ux_app_common_adv_init new falsh has not write \n");
-    }
-
-    ble_adv_config.manufacturer_data[index++] = color_id;
-    ble_adv_config.manufacturer_data_len = index;
-
-    if (index > ADV_DATA_LEN_MAX)
-    {
-        APP_LOG_DBG(0, "ux_app_common_adv_init manufacturer_data_len error %d", index);
-        return false;
-    }
-
+    APP_LOG_DBG(0, "ux_app_common_adv_init \n");
     return ux_app_ble_adv_init(&ble_adv_config);
 }

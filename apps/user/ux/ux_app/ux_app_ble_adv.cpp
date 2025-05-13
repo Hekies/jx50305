@@ -23,6 +23,7 @@
 #include "bluetooth_bt_api.h"
 #include "btapp.h"
 #include "app_tws_ibrt.h"
+#include "bts_core_if.h"
 #include "app_ibrt_middleware.h"
 #include "app_user.h"
 #include "app_ui_api.h"
@@ -45,9 +46,40 @@
 #include "ux_app_common_public.h"
 
 static ble_adv_config_t g_ble_adv_config;
+static ux_app_adv_data_update_cb g_adv_data_update_cb = NULL;
 
 bool ux_app_ble_adv_data_prepare(ble_adv_activity_t *ble_adv_activity)
 {
+    APP_LOG_DBG(0, "ux_app_ble_adv_data_prepare \n");
+
+    if (!ble_adv_is_allowed())
+    {
+        APP_LOG_DBG(0, "ux_app_ble_adv_data_prepare ble_adv_is_allowed false \n");
+        return false;
+    }
+
+#if defined(IBRT)
+    if (!app_ble_check_ibrt_allow_adv(USER_BLE_CUSTOMER_0))
+    {
+        APP_LOG_DBG(0, "ux_app_ble_adv_data_prepare app_ble_check_ibrt_allow_adv false \n");
+        return false;
+    }
+#endif
+
+#if 0 // for test
+    ibrt_ctrl_t *p_ibrt_ctrl = app_tws_ibrt_get_bt_ctrl_ctx();
+    APP_LOG_DBG(0, "ux_app_ble_adv_data_prepare local_addr:%02x:%02x:%02x:%02x:%02x:%02x \n",
+                p_ibrt_ctrl->local_addr.address[0], p_ibrt_ctrl->local_addr.address[1],
+                p_ibrt_ctrl->local_addr.address[2], p_ibrt_ctrl->local_addr.address[3],
+                p_ibrt_ctrl->local_addr.address[4], p_ibrt_ctrl->local_addr.address[5]);
+#endif
+
+    if (g_adv_data_update_cb != NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_ble_adv_data_prepare calling update callback");
+        g_adv_data_update_cb(&g_ble_adv_config);
+    }
+
     bool ret = false;
     uint16_t adv_data_len = 0;
     uint16_t scan_rsp_data_len = 0;
@@ -65,11 +97,21 @@ bool ux_app_ble_adv_data_prepare(ble_adv_activity_t *ble_adv_activity)
     g_ble_adv_config.adv_param->include_tx_power_data = true; // 可选 广播包中是否包含tx power level 如果为了节省广播包长度可以设置为false
     g_ble_adv_config.adv_param->fast_advertising = false;     // 广播间隔 功耗考虑设置为false
 
-    g_ble_adv_config.adv_param->use_custom_local_addr = true;               // 必须true 使用自定义的固定地址 用于ios app稳定连接
-    g_ble_adv_config.adv_param->use_fake_btc_rpa_when_no_irk_exist = false; // 基于使用固定地址时 必须为false
-    g_ble_adv_config.adv_param->own_addr_use_rpa = false;                   // 基于使用固定地址时 必须为false
+    g_ble_adv_config.adv_param->use_custom_local_addr = false;
+    g_ble_adv_config.adv_param->use_fake_btc_rpa_when_no_irk_exist = true;
+
+    // 使用public地址
+    g_ble_adv_config.adv_param->own_addr_use_rpa = false;
+    g_ble_adv_config.adv_param->own_addr_type = BT_ADDR_TYPE_PUBLIC;
+
+    // 设置ble广播地址 要求双耳同一个地址(适用于主从切换)
     memcpy(g_ble_adv_config.adv_param->custom_local_addr.address, bt_get_ble_local_address(), GAP_BD_ADDR_LEN);
     btif_me_set_ble_bd_address(g_ble_adv_config.adv_param->custom_local_addr.address);
+
+    APP_LOG_DBG(0, "ux_app_ble_adv_data_prepare ble_addr:%02x:%02x:%02x:%02x:%02x:%02x \n",
+                g_ble_adv_config.adv_param->custom_local_addr.address[0], g_ble_adv_config.adv_param->custom_local_addr.address[1],
+                g_ble_adv_config.adv_param->custom_local_addr.address[2], g_ble_adv_config.adv_param->custom_local_addr.address[3],
+                g_ble_adv_config.adv_param->custom_local_addr.address[4], g_ble_adv_config.adv_param->custom_local_addr.address[5]);
 
     // 2.设置广播发射功率
     uint8_t txPwr[3];
@@ -103,6 +145,9 @@ bool ux_app_ble_adv_data_prepare(ble_adv_activity_t *ble_adv_activity)
     {
         adv_data_len += 2 + g_ble_adv_config.service_uuid_len; // AD type (1) + length (1) + value (16)
     }
+
+    // APP_LOG_DBG(0, "ux_app_ble_adv_data_prepare adv_data_len: %d", adv_data_len);
+    // APP_LOG_DUMP(g_ble_adv_config.adv_param->adv_data.ppb, adv_data_len);
 
     // 检查adv_data 长度是否超过限制
     if (adv_data_len > ADV_DATA_LEN_MAX)
@@ -141,7 +186,10 @@ bool ux_app_ble_adv_data_prepare(ble_adv_activity_t *ble_adv_activity)
     else
     {
         scan_rsp_data_len += 2 + name_len; // AD type (1) + length (1) + value
-    }
+    } 
+
+    // APP_LOG_DBG(0, "ux_app_ble_adv_data_prepare scan_rsp_data_len: %d", scan_rsp_data_len);
+    // APP_LOG_DUMP(g_ble_adv_config.adv_param->scan_rsp_data.ppb, scan_rsp_data_len);
 
     // 检查scan_rsp_data 长度是否超过限制
     if (scan_rsp_data_len > ADV_DATA_LEN_MAX)
@@ -167,6 +215,12 @@ bool ux_app_ble_adv_init(ble_adv_config_t *ble_adv_config)
         APP_LOG_DBG(0, "BLE_ADV ux_app_ble_adv_init failed \n");
         return false;
     }
+}
+
+void ux_app_ble_adv_register_update_callback(ux_app_adv_data_update_cb callback)
+{
+    APP_LOG_DBG(0, "ux_app_ble_adv_register_update_callback \n");
+    g_adv_data_update_cb = callback;
 }
 
 void ux_app_ble_adv_start(void)
