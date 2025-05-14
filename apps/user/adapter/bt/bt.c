@@ -285,7 +285,7 @@ void bt_enter_wear_on_event(void)
 	if (bt_is_in_factory_mode()) {
 		return;
 	}
-	app_ibrt_if_event_entry(APP_UI_EV_WEAR_UP);
+	//app_ibrt_if_event_entry(APP_UI_EV_WEAR_UP);
 }
 
 void bt_enter_wear_off_event(void)
@@ -293,7 +293,7 @@ void bt_enter_wear_off_event(void)
 	if (bt_is_in_factory_mode()) {
 		return;
 	}
-	app_ibrt_if_event_entry(APP_UI_EV_WEAR_DOWN);
+	//app_ibrt_if_event_entry(APP_UI_EV_WEAR_DOWN);
 }
 
 TWS_ROLE_TYPE_T bt_get_tws_role(void)
