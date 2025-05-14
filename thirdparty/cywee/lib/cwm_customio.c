@@ -193,7 +193,7 @@ regLength 和 busIndex 可以不用
 */
 int OS_algo_i2c_read(uint16_t slaveAddr, uint16_t reg, int regLength, uint8_t *readData, int readDataSize, int busIndex)
 {
-    return skt8327_i2c_read((uint8_t)reg, readData, (uint8_t)regLength);
+    return skt8327_i2c_read((uint8_t)reg, readData, (uint8_t)readDataSize);
 }
 
 /* I2C 写接口
@@ -213,7 +213,9 @@ lib 为了可以实现整个架构，所以需要这个 API 来让 lib 获得现
 */
 uint64_t OS_algo_get_time_ns(void)
 {
-    return hal_sys_timer_get();
+    uint32_t time_ticks = hal_sys_timer_get();
+    uint64_t time_us = TICKS_TO_US(time_ticks);
+    return time_us*1000;
 }
 
 /*延时接口
