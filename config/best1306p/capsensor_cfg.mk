@@ -10,7 +10,7 @@ export RC_CLK_ENABLE ?= 1
 #customer config
 export CAP_CHNL_BONDING_WITH_GPIO ?=1
 
-export CAPSENSOR_TOUCH ?= 1
+export CAPSENSOR_TOUCH ?= 0
 
 export CAPSENSOR_WEAR ?= 1
 
@@ -18,7 +18,7 @@ export CAPSENSOR_SLIDE ?= 0
 
 export CAPSENSOR_TRACE_DEBUG ?= 0
 
-export CAPSENSOR_SPP_SERVER ?= 1
+export CAPSENSOR_SPP_SERVER ?= 0
 
-export CAPSENSOR_WEAR_USE_ONE_PAD ?= 0
+export CAPSENSOR_WEAR_USE_ONE_PAD ?= 1
 #end
