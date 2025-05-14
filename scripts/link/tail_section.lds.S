@@ -100,7 +100,7 @@
 							SECTION_SIZE_LOC(0, COMBO) -
 							SECTION_SIZE_LOC(0, AUD) -
 							SECTION_SIZE_LOC(0, OTA_APP_BOOT_INFO) -
-#if defined(CYWEE_ALGO)
+#if defined(CYWEE_ALGO_LICENSE_IN_FALSH)
 							SECTION_SIZE_LOC(0, CYWEE_LICENSE) -
 #endif
 #if defined(SPEECH_TX_THIRDPARTY_SNDP)
@@ -146,7 +146,7 @@
 							SECTION_SIZE_LOC(1, COMBO) -
 							SECTION_SIZE_LOC(1, AUD) -
 							SECTION_SIZE_LOC(1, OTA_APP_BOOT_INFO) -
-#if defined(CYWEE_ALGO)
+#if defined(CYWEE_ALGO_LICENSE_IN_FALSH)
 							SECTION_SIZE_LOC(1, CYWEE_LICENSE) -
 #endif
 #if defined(SPEECH_TX_THIRDPARTY_SNDP)
@@ -218,7 +218,7 @@
 	} > FLASH_LOC(LICENSE)
 #endif
 
-#if defined(CYWEE_ALGO)
+#if defined(CYWEE_ALGO_LICENSE_IN_FALSH)
 	.cywee_license (NOLOAD) :
 	{
 		__cywee_license_start = .;

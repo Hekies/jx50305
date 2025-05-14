@@ -1969,7 +1969,7 @@ extern uint32_t __prompt_start[];
 #if defined(SPEECH_TX_THIRDPARTY_SNDP)
 extern uint32_t __license_start[];
 #endif
-#if defined(CYWEE_ALGO)
+#if defined(CYWEE_ALGO_LICENSE_IN_FALSH)
 extern uint32_t __cywee_license_start[];
 #endif
 
@@ -2076,7 +2076,7 @@ osPriority formerPriority = osThreadGetPriority(app_thread_id);
 #if defined(SPEECH_TX_THIRDPARTY_SNDP)
     MAIN_TRACE(2,"__license_start: %p length: 0x%x", __license_start, LICENSE_SECTION_SIZE);
 #endif/*SPEECH_TX_THIRDPARTY_SNDP*/
-#if defined(CYWEE_ALGO)
+#if defined(CYWEE_ALGO_LICENSE_IN_FALSH)
     MAIN_TRACE(2,"__cywee_license_start: %p length: 0x%x", __cywee_license_start, CYWEE_LICENSE_SECTION_SIZE);
 #endif
 #endif

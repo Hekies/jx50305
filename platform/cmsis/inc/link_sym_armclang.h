@@ -247,7 +247,7 @@ extern "C" {
 
 #endif
 
-#if defined(CYWEE_ALGO)
+#if defined(CYWEE_ALGO_LICENSE_IN_FALSH)
 #define __cywee_license_start               Image$$license$$Base
 #define __cywee_license_end                 Image$$license$$ZI$$Limit
 #endif
