@@ -46,11 +46,11 @@ extern "C" {
 #else
 
 /* 定义通道顺序 */
-#define TALK_MIC_IDX (0)
+#define TALK_MIC_IDX (1)
 #define FF_MIC_IDX   (1)
 #define FB_MIC_IDX   (2)
 #define VPU_MIC_IDX  (3)
-#define BACKFF_MIC_IDX (1)
+#define BACKFF_MIC_IDX (0)
 
 
 /* 麦克风前置增益 */
