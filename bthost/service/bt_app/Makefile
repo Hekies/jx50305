@@ -122,7 +122,11 @@ ccflags-y += \
 	-Iutils/encrypt
 ifeq ($(SDK_WITH_USER_PROGRAM), 1)
 ccflags-y += \
-	-Iapps/user/audio
+	-Iapps/user/audio \
+	-Iapps/user/adapter/bt \
+	-Iapps/user/adapter/debug \
+	-Iapps/user/ux \
+	-Iapps/user/at
 endif
 
 ifeq ($(GATT_OVER_BR_EDR),1)

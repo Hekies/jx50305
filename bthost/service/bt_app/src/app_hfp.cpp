@@ -108,7 +108,18 @@
 #include "system_utils.h"
 
 #define ATCMD_SZ 42
-
+#ifdef SDK_WITH_USER_PROGRAM
+#include "ux_main.h"
+#include "ux_tone.h"
+#include "user_audio.h"
+#include "bt.h"
+#include "app_at.h"
+#endif
+#ifdef SDK_WITH_USER_PROGRAM
+#define APP_HFP_CONTROL_CMD_1 1
+#define APP_HFP_CONTROL_CMD_2 2
+#define APP_HFP_CONTROL_CMD_5 5
+#endif
 #define APP_HFP_SCO_ERROR_REJ_PERSONAL_DEV         0x0F //sync HCI_ERR_HOST_REJ_PERSONAL_DEV
 #define APP_HFP_SCO_ERROR_INVALID_LMP_PARM         0x1E //SYNC HCI_ERR_INVALID_LMP_PARM
 
@@ -214,6 +225,9 @@ void app_bt_audio_hfp_recon_timeout_handler(void const *param)
 
 void app_hfp_set_battery_level(uint8_t level)
 {
+#ifdef SDK_WITH_USER_PROGRAM
+    TRACE(0, "app_hfp_set_battery_level %x level:%x", report_battery_level,level);
+#endif
     if (report_battery_level == 0xff) {
         report_battery_level = level;
         btif_osapi_notify_evm();
@@ -351,10 +365,14 @@ int app_hfp_battery_report(uint8_t level)
 
     uint8_t i;
     int nRet = 0;
-
+#ifdef SDK_WITH_USER_PROGRAM
+    if (level > 100) {
+        return -1;
+    }
+#else
     if (level>9)
         return -1;
-
+#endif
     bthost_cfg_t* bt_host_cfg = bt_host_get_cfg();
     for(i=0; i<BT_DEVICE_NUM; i++)
     {
@@ -365,7 +383,11 @@ int app_hfp_battery_report(uint8_t level)
             {
                 if (app_bt_get_device(i)->battery_level != level)
                 {
+#ifdef SDK_WITH_USER_PROGRAM
+                    status = btif_hf_update_indicators_batt_level(chan, level);
+#else
                     status = btif_hf_update_indicators_batt_level(chan, level*10); //battery range 0~100
+#endif
                 }
             }
             else if (btif_hf_is_batt_report_support(chan))
@@ -375,10 +397,18 @@ int app_hfp_battery_report(uint8_t level)
                 #ifdef GFPS_ENABLED
                     gfps_send_battery_levels(SET_BT_ID(i));
                 #endif
+#ifdef SDK_WITH_USER_PROGRAM
+#ifdef __INTERACTION_CUSTOMER_AT_COMMAND__
+                    status = Send_customer_battery_report_AT_command(chan, ux_get_battery_level_bt());
+#endif
+                    status = btif_hf_batt_report(chan, ux_get_battery_level_bt()); //iphoneaccev battery range 0~9  
+
+#else
 #ifdef __INTERACTION_CUSTOMER_AT_COMMAND__
                     status = Send_customer_battery_report_AT_command(chan, level);
 #endif
                     status = btif_hf_batt_report(chan, level); //iphoneaccev battery range 0~9
+#endif
                 }
             }
             if (BT_STS_PENDING == status){
@@ -396,7 +426,11 @@ int app_hfp_battery_report(uint8_t level)
         }
     }
 #if defined(BT_HFP_AG_ROLE)
+#ifdef SDK_WITH_USER_PROGRAM
+    app_hfp_ag_battery_report(ux_get_battery_level_bt());
+#else
     app_hfp_ag_battery_report(level);
+#endif
 #endif
     return nRet;
 }
@@ -461,7 +495,11 @@ void app_hfp_battery_report_proc(void)
 {
     if(report_battery_level != 0xff)
     {
+#ifdef SDK_WITH_USER_PROGRAM
+        app_hfp_battery_report(ux_get_battery_level_both());
+#else
         app_hfp_battery_report(report_battery_level);
+#endif
         report_battery_level = 0xff;
     }
 }
@@ -807,10 +845,15 @@ static void hfp_connected_ind_handler(uint8_t device_id, btif_hf_channel_t* chan
     curr_device->hf_conn_flag = 1;
 
 #if defined(SUPPORT_BATTERY_REPORT) || defined(SUPPORT_HF_INDICATORS)
+#ifdef SDK_WITH_USER_PROGRAM
+    app_hfp_battery_report_reset(device_id);
+    app_hfp_set_battery_level(ux_get_battery_level_bt());
+#else
     uint8_t battery_level;
     app_hfp_battery_report_reset(device_id);
     app_battery_get_info(NULL, &battery_level, NULL);
     app_hfp_set_battery_level(battery_level);
+#endif
 #endif
 
     //app_bt_stream_hfpvolume_reset();
@@ -1397,6 +1440,9 @@ void app_hfp_event_callback(uint8_t device_id, btif_hf_channel_t* chan, struct h
     case BTIF_HF_EVENT_BATTERY_IND:
         break;
     case BTIF_HF_EVENT_SPEAKER_VOLUME:
+#ifdef SDK_WITH_USER_PROGRAM
+        ux_tone_set_volume_from_mobile(true);
+#endif
         hfp_speak_volume_handler(device_id, chan, ctx);
         break;
     case BTIF_HF_EVENT_MIC_VOLUME:
