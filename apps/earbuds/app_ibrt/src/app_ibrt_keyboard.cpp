@@ -37,6 +37,10 @@
 #include "app_hid_device.h"
 #endif
 
+#ifdef SDK_WITH_USER_PROGRAM
+#include "ux_key.h"
+#endif
+
 #if defined(IBRT)
 
 #ifdef TILE_DATAPATH
@@ -399,7 +403,11 @@ void app_ibrt_keyboard_request_handler_v2(uint16_t rsp_seq, uint8_t *p_buff, uin
 #ifdef IBRT_SEARCH_UI
         app_ibrt_search_ui_handle_key_v2(&req->remote, &req->key_status, NULL);
 #else
+#if defined(SDK_WITH_USER_PROGRAM)
+        user_key_connected_Master_handle(&req->key_status, NULL);
+#else
         app_ibrt_normal_ui_handle_key_v2(&req->remote, &req->key_status, NULL);
+#endif
 #endif
     }
 #endif
