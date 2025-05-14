@@ -1970,6 +1970,11 @@ void hal_trace_print_stack(uint32_t addr)
 
 void hal_trace_print_backtrace(uint32_t addr, uint32_t search_cnt, uint32_t print_cnt)
 {
+#if defined(SDK_WITH_USER_PROGRAM) && defined(USER_CRASH_REBOOT)
+    hal_sw_bootmode_set(HAL_SW_BOOTMODE_REBOOT);
+    pmu_reboot();
+#endif
+
     static const char bt_title[] = "Possible Backtrace:" NEW_LINE_STR;
     int i, j;
     int len;
@@ -2373,8 +2378,13 @@ static void NORETURN hal_trace_crash_end(void)
 
 #ifndef IN_SUBSYS
 #ifdef CRASH_REBOOT
+#if defined(SDK_WITH_USER_PROGRAM) && defined (USER_CRASH_REBOOT)
+    hal_sw_bootmode_set(HAL_SW_BOOTMODE_REBOOT);
+    pmu_reboot();
+#else
     hal_sw_bootmode_set(HAL_SW_BOOTMODE_REBOOT|HAL_SW_BOOTMODE_REBOOT_FROM_CRASH);
     pmu_reboot();
+#endif
 #else
     // TODO: Skip debug interfaces in secure state?
     hal_iomux_set_jtag();
