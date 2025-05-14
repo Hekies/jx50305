@@ -8016,7 +8016,11 @@ static uint8_t app_bt_stream_volumeup_generic(bool isToUpdateLocalVolumeLevel)
         if (!app_ibrt_if_is_ui_slave())
     #endif
         {
-            if (prompt_id != AUD_ID_INVALID) {
+#if defined(SDK_WITH_USER_PROGRAM) && defined(PRODUCT_PM136)
+        if (prompt_id != AUD_ID_INVALID && prompt_id != AUD_ID_BT_WARNING) {
+#else
+        if (prompt_id != AUD_ID_INVALID) {
+#endif
                 AUDIO_BT_TRACE(1, "AUD_ID=%d", prompt_id);
 #ifdef MEDIA_PLAYER_SUPPORT
                 media_PlayAudio(prompt_id, 0);
@@ -8086,7 +8090,11 @@ static uint8_t app_bt_stream_volumeup_generic(bool isToUpdateLocalVolumeLevel)
         if (!app_ibrt_if_is_ui_slave())
     #endif
         {
-            if (prompt_id != AUD_ID_INVALID) {
+#if defined(SDK_WITH_USER_PROGRAM) && defined(PRODUCT_PM136)
+        if (prompt_id != AUD_ID_INVALID && prompt_id != AUD_ID_BT_WARNING) {
+#else
+        if (prompt_id != AUD_ID_INVALID) {
+#endif
                 AUDIO_BT_TRACE(1, "AUD_ID=%d", prompt_id);
 #ifdef MEDIA_PLAYER_SUPPORT
                 media_PlayAudio(prompt_id, 0);
@@ -8169,7 +8177,9 @@ void app_bt_set_volume(uint16_t type,uint8_t level)
             if (!app_ibrt_if_is_ui_slave())
         #endif
             {
+#if !defined(SDK_WITH_USER_PROGRAM) && !defined(PRODUCT_PM136)
                 media_PlayAudio(AUD_ID_BT_WARNING,0);
+#endif
             }
 #endif
         }
@@ -8191,7 +8201,9 @@ void app_bt_set_volume(uint16_t type,uint8_t level)
             if (!app_ibrt_if_is_ui_slave())
         #endif
             {
+#if !defined(SDK_WITH_USER_PROGRAM) && !defined(PRODUCT_PM136)
                 media_PlayAudio(AUD_ID_BT_WARNING,0);
+#endif
             }
 #endif
         }
@@ -8282,7 +8294,11 @@ static uint8_t app_bt_stream_volumedown_generic(bool isToUpdateLocalVolumeLevel)
         if (!app_ibrt_if_is_ui_slave())
     #endif
         {
-            if (prompt_id != AUD_ID_INVALID) {
+#if defined(SDK_WITH_USER_PROGRAM) && defined(PRODUCT_PM136)
+        if (prompt_id != AUD_ID_INVALID && prompt_id != AUD_ID_BT_WARNING) {
+#else
+        if (prompt_id != AUD_ID_INVALID) {
+#endif
                 AUDIO_BT_TRACE(1, "AUD_ID=%d", prompt_id);
 #ifdef MEDIA_PLAYER_SUPPORT
                 media_PlayAudio(prompt_id, 0);
@@ -8353,7 +8369,11 @@ static uint8_t app_bt_stream_volumedown_generic(bool isToUpdateLocalVolumeLevel)
         if (!app_ibrt_if_is_ui_slave())
     #endif
         {
-            if (prompt_id != AUD_ID_INVALID) {
+#if defined(SDK_WITH_USER_PROGRAM) && defined(PRODUCT_PM136)
+        if (prompt_id != AUD_ID_INVALID && prompt_id != AUD_ID_BT_WARNING) {
+#else
+        if (prompt_id != AUD_ID_INVALID) {
+#endif
                 AUDIO_BT_TRACE(1, "AUD_ID=%d", prompt_id);
 #ifdef MEDIA_PLAYER_SUPPORT
                 media_PlayAudio(prompt_id, 0);
@@ -8431,11 +8451,15 @@ void app_bt_stream_volume_edge_check(void)
     {
         if (TGT_VOLUME_LEVEL_MUTE == stream_local_volume)
         {
+#if !defined(SDK_WITH_USER_PROGRAM) && !defined(PRODUCT_PM136)
             media_PlayAudio(AUD_ID_BT_WARNING, 0);
+#endif
         }
         else if (TGT_VOLUME_LEVEL_MAX == stream_local_volume)
         {
+#if !defined(SDK_WITH_USER_PROGRAM) && !defined(PRODUCT_PM136)
             media_PlayAudio(AUD_ID_BT_WARNING, 0);
+#endif
         }
     }
 #endif

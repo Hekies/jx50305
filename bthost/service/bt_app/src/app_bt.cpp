@@ -747,7 +747,11 @@ uint8_t app_bt_a2dp_adjust_volume(uint8_t device_id, bool up, bool adjust_local_
     if (!app_ibrt_if_is_ui_slave())
 #endif
     {
+#if defined(SDK_WITH_USER_PROGRAM) && defined(PRODUCT_PM136)
+        if (prompt_id != AUD_ID_INVALID && prompt_id != AUD_ID_BT_WARNING)
+#else
         if (prompt_id != AUD_ID_INVALID)
+#endif
         {
             DEBUG_INFO(1, "AUD_ID=%d", prompt_id);
 #ifdef MEDIA_PLAYER_SUPPORT
@@ -845,7 +849,11 @@ uint8_t app_bt_hfp_adjust_volume(uint8_t device_id, bool up, bool adjust_local_v
     if (!app_ibrt_if_is_ui_slave())
 #endif
     {
+#if defined(SDK_WITH_USER_PROGRAM) && defined(PRODUCT_PM136)
+        if (prompt_id != AUD_ID_INVALID && prompt_id != AUD_ID_BT_WARNING)
+#else
         if (prompt_id != AUD_ID_INVALID)
+#endif
         {
             DEBUG_INFO(1, "AUD_ID=%d", prompt_id);
 #ifdef MEDIA_PLAYER_SUPPORT
@@ -893,7 +901,11 @@ uint8_t app_bt_a2dp_hfp_adjust_volume(uint8_t device_id, uint8_t stream_player, 
     if (!app_ibrt_if_is_ui_slave())
 #endif
     {
+#if defined(SDK_WITH_USER_PROGRAM) && defined(PRODUCT_PM136)
+        if (prompt_id != AUD_ID_INVALID && prompt_id != AUD_ID_BT_WARNING)
+#else
         if (prompt_id != AUD_ID_INVALID)
+#endif
         {
             DEBUG_INFO(1, "AUD_ID=%d", prompt_id);
 #ifdef MEDIA_PLAYER_SUPPORT
