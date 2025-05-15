@@ -1206,13 +1206,13 @@ void audio_set_dolby_mode(AUDIO_DOLBY_MODE_T mode)
         if (audio_a2dp_get_is_ldac_mode()) {
             app_user_nv_set_audio_cfg(APP_AUDIO_HIRSE, &off, 1);//把LDAC关闭
             app_user_nv_set_audio_cfg(APP_AUDIO_DOLBY, (uint8_t *)&mode, 1);
-            audio_ldac_set_process();
+            // audio_ldac_set_process();
             return;
         }
 #endif
     }
-    audio_dolby_mode_sync_send(mode);
-    audio_set_dolby_mode_process(mode);
+    // audio_dolby_mode_sync_send(mode);
+    // audio_set_dolby_mode_process(mode);
 }
 #endif
 
