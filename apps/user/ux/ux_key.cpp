@@ -83,6 +83,7 @@ const user_key_cfg g_user_key_default_cfg = {
 #else
 const user_key_cfg g_user_key_default_cfg = {
     //left val, rsp
+#ifdef PRODUCT_PM136
     KEY_PLAY_PAUSE | KEY_ANSWER | KEY_HUNG_UP | KEY_DIAL_HUNG_UP, 1, // click
     KEY_NEXT_MUSIC, 1, // double click
     KEY_LAST_MUSIC, 1, // triple click
@@ -101,6 +102,26 @@ const user_key_cfg g_user_key_default_cfg = {
     KEY_RESIST_ANSWER, 1, // long press
     0, 1, // long long press
     0, 0, // repeat press
+#else
+    0, 0, // click
+    KEY_PLAY_PAUSE | KEY_ANSWER | KEY_HUNG_UP | KEY_DIAL_HUNG_UP, 1, // double click
+    KEY_MUSIC_GAME | KEY_ANSWER | KEY_HUNG_UP | KEY_DIAL_HUNG_UP, 1, // triple click
+    0, 0, // ultra click
+    0, 0, // five click
+    0, 0, // long press
+    0, 0, // long long press
+    0, 0, // repeat press
+
+    //right val, rsp
+    KEY_PLAY_PAUSE | KEY_ANSWER | KEY_HUNG_UP | KEY_DIAL_HUNG_UP, 1, // click
+    KEY_NEXT_MUSIC | KEY_ANSWER | KEY_HUNG_UP | KEY_DIAL_HUNG_UP, 1, // double click
+    0, 0, // triple click
+    0, 0, // ultra click
+    0, 0, // five click
+    0, 0, // long press
+    0, 0, // long long press
+    0, 0, // repeat press
+#endif
 };
 #endif
 
@@ -1365,7 +1386,7 @@ static void user_key_honor_params_load(void)
 static void user_key_baseus_params_load(void)
 {
     key_fun_value key_val = KEY_FUNC_INVALID;
-
+#ifdef PRODUCT_PM136
     // 左单击
     key_val = user_key_userdata_val_to_key_val(nv_userdata_get_key_val(LEFT_KEY, KEY_CLICK_EVENT));
     g_user_key_cfg.ear_role[LEFT_KEY].key_attr[KEY_CLICK_EVENT].key_val &= KEY_ANSWER | KEY_HUNG_UP | KEY_DIAL_HUNG_UP;
@@ -1405,6 +1426,43 @@ static void user_key_baseus_params_load(void)
     key_val = user_key_userdata_val_to_key_val(nv_userdata_get_key_val(RIGHT_KEY, KEY_LONGPRESS_EVENT));
     g_user_key_cfg.ear_role[RIGHT_KEY].key_attr[KEY_LONGPRESS_EVENT].key_val &= KEY_RESIST_ANSWER;
     g_user_key_cfg.ear_role[RIGHT_KEY].key_attr[KEY_LONGPRESS_EVENT].key_val |= key_val;
+#else
+    // 左单击
+    key_val = user_key_userdata_val_to_key_val(nv_userdata_get_key_val(LEFT_KEY, KEY_CLICK_EVENT));
+    g_user_key_cfg.ear_role[LEFT_KEY].key_attr[KEY_CLICK_EVENT].key_val &= 0;
+
+    // 右单击
+    key_val = user_key_userdata_val_to_key_val(nv_userdata_get_key_val(RIGHT_KEY, KEY_CLICK_EVENT));
+    g_user_key_cfg.ear_role[RIGHT_KEY].key_attr[KEY_CLICK_EVENT].key_val &= 0;
+
+    // 左双击
+    key_val = user_key_userdata_val_to_key_val(nv_userdata_get_key_val(LEFT_KEY, KEY_DOUBLECLICK_EVENT));
+    g_user_key_cfg.ear_role[LEFT_KEY].key_attr[KEY_DOUBLECLICK_EVENT].key_val &= KEY_ANSWER|KEY_HUNG_UP|KEY_DIAL_HUNG_UP;
+    g_user_key_cfg.ear_role[LEFT_KEY].key_attr[KEY_DOUBLECLICK_EVENT].key_val |= key_val;
+
+    // 右双击
+    key_val = user_key_userdata_val_to_key_val(nv_userdata_get_key_val(RIGHT_KEY, KEY_DOUBLECLICK_EVENT));
+    g_user_key_cfg.ear_role[RIGHT_KEY].key_attr[KEY_DOUBLECLICK_EVENT].key_val &= KEY_ANSWER|KEY_HUNG_UP|KEY_DIAL_HUNG_UP;;
+    g_user_key_cfg.ear_role[RIGHT_KEY].key_attr[KEY_DOUBLECLICK_EVENT].key_val |= key_val;
+
+    // 左三击
+    key_val = user_key_userdata_val_to_key_val(nv_userdata_get_key_val(LEFT_KEY, KEY_TRIPLECLICK_EVENT));
+    g_user_key_cfg.ear_role[LEFT_KEY].key_attr[KEY_TRIPLECLICK_EVENT].key_val &= KEY_ANSWER|KEY_HUNG_UP|KEY_DIAL_HUNG_UP;;
+    g_user_key_cfg.ear_role[LEFT_KEY].key_attr[KEY_TRIPLECLICK_EVENT].key_val |= key_val;
+
+    // 右三击
+    key_val = user_key_userdata_val_to_key_val(nv_userdata_get_key_val(RIGHT_KEY, KEY_TRIPLECLICK_EVENT));
+    g_user_key_cfg.ear_role[RIGHT_KEY].key_attr[KEY_TRIPLECLICK_EVENT].key_val &= KEY_ANSWER|KEY_HUNG_UP|KEY_DIAL_HUNG_UP;;
+    g_user_key_cfg.ear_role[RIGHT_KEY].key_attr[KEY_TRIPLECLICK_EVENT].key_val |= key_val;
+
+    // 左长按
+    key_val = user_key_userdata_val_to_key_val(nv_userdata_get_key_val(LEFT_KEY, KEY_LONGPRESS_EVENT));
+    g_user_key_cfg.ear_role[LEFT_KEY].key_attr[KEY_LONGPRESS_EVENT].key_val &= 0;
+
+    // 右长按
+    key_val = user_key_userdata_val_to_key_val(nv_userdata_get_key_val(RIGHT_KEY, KEY_LONGPRESS_EVENT));
+    g_user_key_cfg.ear_role[RIGHT_KEY].key_attr[KEY_LONGPRESS_EVENT].key_val &= 0;
+#endif
 }
 
 static void user_key_default_func_load(void)

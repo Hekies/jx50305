@@ -397,7 +397,7 @@ void app_user_key_default_cfg(void)
         user_data.left_triple = WEARSDK_FORWARD_SONG;
         user_data.left_longpress = WEARSDK_PASSTHROUGH_NOISE_REDUCTION;
         user_data.left_click_and_press = WEARSDK_SIRI;
-#elif defined(PRODUCT_PM136) || defined(PRODUCT_BO1165)
+#elif defined(PRODUCT_PM136)
         user_data.left_click = WEARSDK_PLAY_PAUSE;
         user_data.left_double = WEARSDK_FORWARD_SONG;
         user_data.left_triple = WEARSDK_BACK_SONG;
@@ -406,6 +406,16 @@ void app_user_key_default_cfg(void)
         user_data.right_click = WEARSDK_PLAY_PAUSE;
         user_data.right_double = WEARSDK_FORWARD_SONG;
         user_data.right_triple = WEARSDK_BACK_SONG;
+        user_data.right_longpress = WEARSDK_NONE;
+#elif defined(PRODUCT_BO1165)
+        user_data.left_click = WEARSDK_NONE;
+        user_data.left_double = WEARSDK_PLAY_PAUSE;
+        user_data.left_triple = WEARSDK_GAME_MODE;
+        user_data.left_longpress = WEARSDK_NONE;
+
+        user_data.right_click = WEARSDK_NONE;
+        user_data.right_double = WEARSDK_PLAY_PAUSE;
+        user_data.right_triple = WEARSDK_FORWARD_SONG;
         user_data.right_longpress = WEARSDK_NONE;
 #endif
     }

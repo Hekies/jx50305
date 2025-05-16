@@ -313,6 +313,10 @@ enum sound_id {
     BAT_LOW_DI,
     POWER_OFF_DU,
     BT_WHERE_AM_I,
+#ifdef PRODUCT_BO1165
+    BT_WEAR_ON,
+    BT_SM_TONE,
+#endif
 #endif
 
 #if defined(BISTO_ENABLED) || defined(__AI_VOICE__)
@@ -442,6 +446,10 @@ static const media_sound_map_t media_sound_map_en[] =
     SOUND_ITEM_DEF(EN_, BAT_LOW_DI),
     SOUND_ITEM_DEF(EN_, POWER_OFF_DU),
     SOUND_ITEM_DEF(EN_, BT_WHERE_AM_I),
+#ifdef PRODUCT_BO1165
+    SOUND_ITEM_DEF(EN_, BT_WEAR_ON),
+    SOUND_ITEM_DEF(EN_, BT_SM_TONE),
+#endif
 #endif
 #if defined(BISTO_ENABLED) || defined(__AI_VOICE__)
     SOUND_ITEM_DEF(EN_, BT_GSOUND_MIC_OPEN),
@@ -1659,7 +1667,15 @@ void media_runtime_audio_prompt_update(uint16_t id, uint8_t** ptr, uint32_t* len
     case AUD_ID_BT_WHERE_AM_I:
         get_sound_id_info(BT_WHERE_AM_I, &sound_data, &length);
         break;
+#ifdef PRODUCT_BO1165
+    case AUD_ID_BT_VOL_MAX:
+        get_sound_id_info(BT_SM_TONE, &sound_data, &length);
+        break;
+    case AUD_ID_BT_ON_EAR:
+        get_sound_id_info(BT_WEAR_ON, &sound_data, &length);
+        break;
 #endif
+#endif /*PRODUCT_PM136*/
     default:
         g_app_audio_length = 0;
         break;
@@ -1667,7 +1683,7 @@ void media_runtime_audio_prompt_update(uint16_t id, uint8_t** ptr, uint32_t* len
 
     *ptr = g_app_audio_data = sound_data;
     *len = g_app_audio_length = length;
-#endif
+#endif /*PROMPT_IN_FLASH*/
 }
 
 static const media_sound_map_t * get_sound_media_map(int language)
