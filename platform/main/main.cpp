@@ -92,7 +92,7 @@ typedef struct
     uint8_t softwareRevByte3;
 } FIRMWARE_REV_INFO_T;
 
-static FIRMWARE_REV_INFO_T fwRevInfoInFlash __attribute((section(".fw_rev"))) = {1, 0, 1, 9};
+static FIRMWARE_REV_INFO_T fwRevInfoInFlash __attribute((section(".fw_rev"))) = {1, 0, 2, 0};
 FIRMWARE_REV_INFO_T fwRevInfoInRam;
 
 extern "C" void system_get_info(uint8_t *fw_rev_0, uint8_t *fw_rev_1,
@@ -503,7 +503,7 @@ int main(void)
 
 #ifdef FIRMWARE_REV
         fwRevInfoInRam = fwRevInfoInFlash;
-        TR_INFO(TR_MOD(MAIN), "The Firmware rev is %d.%d.%d.%d",
+        TR_INFO(TR_MOD(MAIN), "The Firmware rev is %d.%d.%d%d",
         fwRevInfoInRam.softwareRevByte0,
         fwRevInfoInRam.softwareRevByte1,
         fwRevInfoInRam.softwareRevByte2,
