@@ -84,10 +84,28 @@ void ux_app_common_build_get_battery_level(bt_bdaddr_t remote, common_packet_for
             is_in_blocks = true;
             int index = 0;
 
-            pkt->blocks[i].value[index++] = battery_level->left_ear_battery;
-            pkt->blocks[i].value[index++] = 0x00;
-            pkt->blocks[i].value[index++] = battery_level->right_ear_battery;
-            pkt->blocks[i].value[index++] = 0x01;
+            // 设置左耳电量
+            if (battery_level->left_ear_battery == 0xFF)
+            {
+                pkt->blocks[i].value[index++] = 0x00;
+            }
+            else
+            {
+                pkt->blocks[i].value[index++] = battery_level->left_ear_battery;
+            }
+            pkt->blocks[i].value[index++] = 0x00; // 左耳标识
+
+            // 设置右耳电量
+            if (battery_level->right_ear_battery == 0xFF)
+            {
+                pkt->blocks[i].value[index++] = 0x00;
+            }
+            else
+            {
+                pkt->blocks[i].value[index++] = battery_level->right_ear_battery;
+            }
+            pkt->blocks[i].value[index++] = 0x01; // 右耳标识
+
             pkt->blocks[i].value_len = index;
             pkt->blocks[i].block_len = index + 1;
 
@@ -102,10 +120,27 @@ void ux_app_common_build_get_battery_level(bt_bdaddr_t remote, common_packet_for
     {
         int index = 0;
         pkt->blocks[0].target = GET_BATTERY_LEVEL_EVENT;
-        pkt->blocks[0].value[index++] = battery_level->left_ear_battery;
-        pkt->blocks[0].value[index++] = 0x00;
-        pkt->blocks[0].value[index++] = battery_level->right_ear_battery;
-        pkt->blocks[0].value[index++] = 0x01;
+
+        if (battery_level->left_ear_battery == 0xFF)
+        {
+            pkt->blocks[0].value[index++] = 0x00;
+        }
+        else
+        {
+            pkt->blocks[0].value[index++] = battery_level->left_ear_battery;
+        }
+        pkt->blocks[0].value[index++] = 0x00; // 左耳标识
+
+        if (battery_level->right_ear_battery == 0xFF)
+        {
+            pkt->blocks[0].value[index++] = 0x00;
+        }
+        else
+        {
+            pkt->blocks[0].value[index++] = battery_level->right_ear_battery;
+        }
+        pkt->blocks[0].value[index++] = 0x01; // 右耳标识
+
         pkt->blocks[0].value_len = index;
         pkt->blocks[0].block_len = index + 1;
 
@@ -1524,10 +1559,26 @@ void ux_app_common_build_get_all_features(bt_bdaddr_t remote, common_packet_form
         pkt->blocks[block_index].target = GET_BATTERY_LEVEL_EVENT;
 
         int index = 0;
-        pkt->blocks[block_index].value[index++] = all_features->battery_level.left_ear_battery;
+        if (all_features->battery_level.left_ear_battery == 0xFF)
+        {
+            pkt->blocks[block_index].value[index++] = 0x00;
+        }
+        else
+        {
+            pkt->blocks[block_index].value[index++] = all_features->battery_level.left_ear_battery;
+        }
         pkt->blocks[block_index].value[index++] = 0x00;
-        pkt->blocks[block_index].value[index++] = all_features->battery_level.right_ear_battery;
+
+        if (all_features->battery_level.right_ear_battery == 0xFF)
+        {
+            pkt->blocks[block_index].value[index++] = 0x00;
+        }
+        else
+        {
+            pkt->blocks[block_index].value[index++] = all_features->battery_level.right_ear_battery;
+        }
         pkt->blocks[block_index].value[index++] = 0x01;
+
         pkt->blocks[block_index].value_len = index;
         pkt->blocks[block_index].block_len = index + 1;
     }
