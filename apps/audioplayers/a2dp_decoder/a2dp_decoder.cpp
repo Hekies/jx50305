@@ -53,6 +53,9 @@
 #endif
 
 #include "hal_overlay.h"
+#if defined(SDK_WITH_USER_PROGRAM) && defined(A2DP_LDAC_ON)
+#include "user_audio.h"
+#endif
 #ifdef A2DP_CP_ACCEL
 #define A2DP_HEAP_API_LOC                               SRAM_TEXT_LOC
 #else
@@ -3404,6 +3407,12 @@ void app_audio_set_a2dp_freq(uint32_t freq)
         }
     #endif
     }
+
+#if defined(SDK_WITH_USER_PROGRAM) && defined(A2DP_LDAC_ON)
+    if (audio_a2dp_get_is_ldac_mode()) {
+        configuredFreq = APP_SYSFREQ_208M;
+    }
+#endif
 
     app_sysfreq_req(APP_SYSFREQ_USER_BT_A2DP, configuredFreq);
 }

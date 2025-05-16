@@ -189,3 +189,7 @@ ifeq ($(AUDIO_BASS_ENHANCER),1)
 ccflags-y += -D__AUDIO_BASS_ENHANCER__
 endif
 
+ifeq ($(SDK_WITH_USER_PROGRAM),1)
+ccflags-y += \
+	-Iapps/user/audio
+endif

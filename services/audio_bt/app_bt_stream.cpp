@@ -3113,6 +3113,11 @@ static int bt_a2dp_player(enum PLAYER_OPER_T on, enum APP_SYSFREQ_FREQ_T freq)
         stream_local_volume = btdevice_volume_p->a2dp_vol;
 
         freq = sbc_player_reselect_freq(freq, codec_type);
+#if defined(SDK_WITH_USER_PROGRAM) && defined(A2DP_LDAC_ON)
+        if (audio_a2dp_get_is_ldac_mode()) {
+            freq = APP_SYSFREQ_208M;
+        }
+#endif
         app_audio_set_a2dp_freq(freq);
 
         AUDIO_BT_TRACE(0,"[A2DP_PLAYER] sysfreq %d", freq);
