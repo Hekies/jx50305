@@ -974,14 +974,11 @@ int user_key_common_handle(APP_KEY_STATUS *status, void *param)
 #ifdef CYWEE_KEY_TEST
     if (status->event == APP_KEY_EVENT_CLICK) {
         TRACE(0, "[user_key_common_handle]DEVICE_TIMER_GSENSOR STOP");
-        device_timer_stop(DEVICE_TIMER_GSENSOR);
+        ux_cywee_algo_detect_stop();
     }
     if (status->event == APP_KEY_EVENT_DOUBLECLICK) {
         TRACE(0, "[user_key_common_handle]DEVICE_TIMER_GSENSOR START");
-        cwm_send_wear_state(1);
-        cwm_algo_open(E_ALGO_IDX_EARSIDE_SYNC);
-        cwm_dml_disable(IDX_ACCEL);
-        device_timer_start(DEVICE_TIMER_GSENSOR, 30, cwm_algo_runing);
+        ux_cywee_algo_detect_start();
     }
 #endif
 #ifdef PRODUCT_LAVA

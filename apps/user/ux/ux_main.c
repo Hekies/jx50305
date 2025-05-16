@@ -62,12 +62,7 @@
 #define UX_TRACE(...)
 #endif
 
-#ifdef CYWEE_ALGO
-static void cywee_algo_timer_handle(void const *param);
-osTimerDef(CYWEE_ALGO_TIMER_ID, cywee_algo_timer_handle);
-static osTimerId cywee_algo_timer = NULL;
-#define CYWEE_ALGO_TIMER_DELAY  20 //20ms
-#endif
+
 
 #define UX_BATTERY_LEVEL_BT_LIMIT(x, min, max)    ((x < min) ? min : (x > max ? max : x))
 
@@ -549,56 +544,29 @@ void ux_fac_process(uint32_t event)
     }
 }
 
-#ifdef CYWEE_ALGO
-static void cywee_algo_timer_handle(void const *param)
-{
-    cwm_algo_runing();
-}
-#endif
 
-#ifdef CYWEE_ALGO
-void ux_cywee_process(uint32_t event)
-{
-    switch (event) {
-        case UX_CYWEE_EVENT_INIT:
-            cwm_algo_init();
-            if (cywee_algo_timer == NULL) {
-                cywee_algo_timer = osTimerCreate(osTimer(CYWEE_ALGO_TIMER_ID), osTimerPeriodic, NULL);
-            }
-            break;
-        case UX_CYWEE_EVENT_DETECTED:
-            cwm_send_wear_state(1);
-            cwm_algo_open(E_ALGO_IDX_EARSIDE_SYNC);
-            cwm_dml_disable(IDX_ACCEL);
-            osTimerStop(cywee_algo_timer);
-            osTimerStart(cywee_algo_timer, CYWEE_ALGO_TIMER_DELAY);
-            break;
-        case UX_CYWEE_EVENT_DETECTED_STOP:
-            cwm_algo_close(E_ALGO_IDX_EARSIDE_SYNC);
-            osTimerStop(cywee_algo_timer);
-            break;
-        default:
-            break;
-    }
-}
-#endif
+
+
 
 void ux_cywee_init(void)
 {
     TRACE(0, "ux_cywee_init");
-    system_event_send(UX_CYWEE_EVENT_INIT);
+    //system_event_send(UX_CYWEE_EVENT_INIT);
+    device_msg_send(UX_CYWEE_EVENT_INIT, NULL, 0);
 }
 
 void ux_cywee_algo_detect_start(void)
 {
     TRACE(0, "ux_cywee_algo_detect_start");
-    system_event_send(UX_CYWEE_EVENT_DETECTED);
+    //system_event_send(UX_CYWEE_EVENT_DETECTED);
+    device_msg_send(UX_CYWEE_EVENT_DETECTED, NULL, 0);
 }
 
 void ux_cywee_algo_detect_stop(void)
 {
     TRACE(0, "ux_cywee_algo_detect_stop");
-    system_event_send(UX_CYWEE_EVENT_DETECTED_STOP);
+    //system_event_send(UX_CYWEE_EVENT_DETECTED_STOP);
+    device_msg_send(UX_CYWEE_EVENT_DETECTED_STOP, NULL, 0);
 }
 
 void ux_msg_handle(uint32_t event)
@@ -616,10 +584,6 @@ void ux_msg_handle(uint32_t event)
         ux_bt_role_switch_process(event);
     } else if (event >= UX_FAC_EVENT_START && event <= UX_FAC_EVENT_END) {
         ux_fac_process(event);
-    } else if (event >= UX_CYWEE_EVENT_START && event <= UX_CYWEE_EVENT_END) {
-#ifdef CYWEE_ALGO
-        ux_cywee_process(event);
-#endif
     }
 }
 
