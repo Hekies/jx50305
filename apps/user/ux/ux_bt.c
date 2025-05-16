@@ -939,10 +939,25 @@ uint8_t* ux_bt_get_ble_name(void)
     return factory_section_get_ble_name();
 }
 
+// #ifdef SANUO
+// u8 ux_bt_set_bt_name (const char *name, int len)
+// #else
 void ux_bt_set_bt_name(const char *name, int len)
+// #endif
 {
+// #ifdef SANUO
+//     return factory_section_set_bt_name(name, len, 't');
+// #else
     factory_section_set_bt_name(name, len);
+// #endif
 }
+
+// #ifdef SANUO
+// u8 ux_bt_set_ble_name (const char *name, int len)
+// {
+//     return factory_section_set_bt_name(name, len, 'e');
+// }
+// #endif
 
 bool ux_bt_get_at_set_bt_name_flag(void)
 {

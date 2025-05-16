@@ -33,7 +33,7 @@
 
 extern userdata_record_type_t user_data;
 extern bool trace_output;
-#ifndef PRODUCT_BO1165
+
 static void app_at_cmd_atetestmode(uint8_t *buf, uint8_t len);
 static void app_at_cmd_tbtenable(uint8_t *buf, uint8_t len);
 static void app_at_cmd_freoffsetcalib(uint8_t *buf, uint8_t len);
@@ -57,22 +57,25 @@ static void app_at_cmd_btstatus(uint8_t *buf, uint8_t len);
 static void app_at_cmd_pair(uint8_t *buf, uint8_t len);
 static void app_at_cmd_twsinfo(uint8_t *buf, uint8_t len);
 static void app_at_cmd_mobileinfo(uint8_t *buf, uint8_t len);
-#else
+#ifdef PRODUCT_BO1165
 static void app_at_cmd_single(uint8_t *buf, uint8_t len);
-static void app_at_cmd_twspairing(uint8_t *buf, uint8_t len);
 static void app_at_cmd_wlbtaddr(uint8_t *buf, uint8_t len);
 static void app_at_cmd_wrbtaddr(uint8_t *buf, uint8_t len);
 static void app_at_cmd_rbtaddr(uint8_t *buf, uint8_t len);
-static void app_at_cmd_wlbtname(uint8_t *buf, uint8_t len);
-static void app_at_cmd_wrbtname(uint8_t *buf, uint8_t len);
+//static void app_at_cmd_wlbtname(uint8_t *buf, uint8_t len);
+//static void app_at_cmd_wrbtname(uint8_t *buf, uint8_t len);
 static void app_at_cmd_rbtname(uint8_t *buf, uint8_t len);
+//static void app_at_cmd_wlblename(uint8_t *buf, uint8_t len);
+//static void app_at_cmd_wrblename(uint8_t *buf, uint8_t len);
 static void app_at_cmd_rblename(uint8_t *buf, uint8_t len);
 static void app_at_cmd_pairing(uint8_t *buf, uint8_t len);
+static void app_at_cmd_dut(uint8_t *buf, uint8_t len);
+static void app_at_cmd_freoff(uint8_t *buf, uint8_t len);
 #endif
 
 const factory_at_handle_t_p factory_at_bt_cmd_handle_p[]=
 {
-#ifndef PRODUCT_BO1165
+#ifdef PRODUCT_PM136
     {"ATETESTMODE",                 app_at_cmd_atetestmode},
     {"TBTENABLE",                   app_at_cmd_tbtenable},
     {"FREOFFSETCALIB",              app_at_cmd_freoffsetcalib},
@@ -96,19 +99,43 @@ const factory_at_handle_t_p factory_at_bt_cmd_handle_p[]=
     {"PAIR",                        app_at_cmd_pair}, 
     {"TWSINFO",                     app_at_cmd_twsinfo}, 
     {"MOBILEINFO",                  app_at_cmd_mobileinfo}, 
-#else
-    {"B_SINGLE",                    app_at_cmd_single},
-    {"B_PAIRING",                   app_at_cmd_twspairing},//tws
-    {"BL_MAC",                      app_at_cmd_wlbtaddr},
-    {"BR_MAC",                      app_at_cmd_wrbtaddr},
-    {"B_MAC",                       app_at_cmd_rbtaddr},
-    {"BL_NAME",                      app_at_cmd_wlbtname},
-    {"BR_NAME",                      app_at_cmd_wrbtname},
-    {"BTNAME",                       app_at_cmd_rbtname},
-    //{"BL_NAME",                      app_at_cmd_wlblename},
-    //{"BR_NAME",                      app_at_cmd_wrblename},
-    {"BLENAME",                       app_at_cmd_rblename},
-    {"B_PAIR",                       app_at_cmd_pairing},
+#else /*SANUO*/
+    {"^ATETESTMODE",                 app_at_cmd_atetestmode},
+    {"^TBTENABLE",                   app_at_cmd_tbtenable},
+    {"^FREOFFSETCALIB",              app_at_cmd_freoffsetcalib},
+    {"^PHYNUM",                      app_at_cmd_phynum},
+    {"^BTADDR",                      app_at_cmd_btaddr},
+    {"^BLEADDR",                     app_at_cmd_bleaddr},
+    {"^BTBLENAME",                   app_at_cmd_btblename},
+    {"^BTNAME",                      app_at_cmd_btname},
+    {"^BTCONNECTACTIVE",             app_at_cmd_btconnectactive},    
+    {"^RFPOWER",                     app_at_cmd_rfpower},  
+    {"^PAIRADDR",                    app_at_cmd_pairaddr},  
+    {"^BTROLE",                      app_at_cmd_btrole},  
+    {"^BTA2DP",                      app_at_cmd_bta2dp},  
+    {"^BTHFP",                       app_at_cmd_bthfp},  
+    {"^BTHSTATUS",                   app_at_cmd_bthstatus},  
+    {"^BTCONNECTTWSSTATE",           app_at_cmd_btconnecttwsstate},
+    {"^VOLUMEUP",                    app_at_cmd_volume_up},
+    {"^VOLUMEDOWN",                  app_at_cmd_volume_down},  
+    {"^BTAUDIO",                     app_at_cmd_btaudio}, 
+    {"^BTSTATUS",                    app_at_cmd_btstatus}, 
+    {"^PAIR",                        app_at_cmd_pair}, 
+    {"^TWSINFO",                     app_at_cmd_twsinfo}, 
+    {"^MOBILEINFO",                  app_at_cmd_mobileinfo}, 
+    {"+B_SINGLE",                    app_at_cmd_single},
+    {"+BL_MAC",                      app_at_cmd_wlbtaddr},
+    {"+BR_MAC",                      app_at_cmd_wrbtaddr},
+    {"+B_MAC",                       app_at_cmd_rbtaddr},
+//    {"+BL_NAME",                      app_at_cmd_wlbtname},
+//    {"+BR_NAME",                      app_at_cmd_wrbtname},
+    {"+BTNAME",                       app_at_cmd_rbtname},
+//    {"+BL_BLENAME",                      app_at_cmd_wlblename},
+//    {"+BR_BLENAME",                      app_at_cmd_wrblename},
+    {"+BLENAME",                       app_at_cmd_rblename},
+    {"+B_PAIR",                       app_at_cmd_pairing},
+    {"+B_DUT",                       app_at_cmd_dut},
+    {"+B_FREOFF",                       app_at_cmd_freoff},
 #endif
 };
 
@@ -124,234 +151,7 @@ factory_at_function_handle_with_param at_bt_cmd_handle_check(const uint8_t *buf)
     }
     return NULL;
 }
-#ifdef PRODUCT_BO1165
 
-static void app_at_cmd_single(uint8_t *buf, uint8_t len)
-{
-    AT_TRACE(1, "%s enter", __func__);
-    AT_TRACE(1, "rx buff:%s", buf);
-    switch(app_at_cmd_get_write_read()){
-        default:
-            APP_AT_CMD_RSP("\r\nOp no support\r\n");
-        break;
-        case AT_CMD_EXE:{
-#ifdef USER_STEREO_CFG
-            APP_AT_CMD_RSP("\r\nOp no support\r\n");
-#else
-            user_timer_ctrl_start(1000, (uint32_t)app_freeman_mode_enter, 0, 0, 0);
-            APP_AT_CMD_RSP("\r\n%cbud ok\r\n",(ux_get_ear_side() == UX_EAR_SIDE_LEFT)?'L':'R');
-#endif
-        }
-        break;
-    }
-}
-
-static void app_at_cmd_twspairing(uint8_t *buf, uint8_t len)
-{
-    AT_TRACE(1, "%s enter", __func__);
-    AT_TRACE(1, "rx buff:%s", buf);
-    switch(app_at_cmd_get_write_read()){
-        default:
-            APP_AT_CMD_RSP("\r\nOp no support\r\n");
-        break;
-        case AT_CMD_EXE:{
-            system_event_send(UX_TWS_PAIRING_EVENT);
-            APP_AT_CMD_RSP("\r\n%cbud ok\r\n",(ux_get_ear_side() == UX_EAR_SIDE_LEFT)?'L':'R');
-        }
-        break;
-    }
-}
-
-static void app_at_cmd_pairing(uint8_t *buf, uint8_t len)
-{
-    AT_TRACE(1, "%s enter", __func__);
-    AT_TRACE(1, "rx buff:%s", buf);
-    switch(app_at_cmd_get_write_read()){
-        default:
-            APP_AT_CMD_RSP("\r\nOp no support\r\n");
-        break;
-        case AT_CMD_EXE:{
-            system_event_send(UX_BT_PAIRING_EVENT);
-            APP_AT_CMD_RSP("\r\n%cbud ok\r\n",(ux_get_ear_side() == UX_EAR_SIDE_LEFT)?'L':'R');
-        }
-        break;
-    }
-}
-
-static void app_at_cmd_wlbtaddr(uint8_t *buf, uint8_t len)
-{
-    AT_TRACE(1, "%s enter", __func__);
-    AT_TRACE(1, "rx buff:%s", buf);
-    uint8_t phynum_buff_bt[6] = {0x00};
-    uint8_t rev_phynum_buff_bt[6] = {0x00};
-
-    switch(app_at_cmd_get_write_read()){
-        default:
-            APP_AT_CMD_RSP("\r\nOp no support\r\n");
-        break;
-        case AT_CMD_WRITE:{
-            u8 side = ux_get_ear_side();
-            if(side != UX_EAR_SIDE_LEFT || 12 != len)
-            {
-                APP_AT_CMD_RSP("\r\nOp no support\r\n");
-                break;
-            }
-            at_string_to_number((const char *)buf, phynum_buff_bt);
-            ux_bt_set_bt_mac_addr(phynum_buff_bt);
-            ux_bt_get_bt_mac_addr(rev_phynum_buff_bt);
-            APP_AT_CMD_RSP("\r\nLbud %s\r\n", memcmp(phynum_buff_bt, rev_phynum_buff_bt, 6)?"fail":"ok");
-        }
-        break;
-    }
-}
-
-static void app_at_cmd_wrbtaddr(uint8_t *buf, uint8_t len)
-{
-    AT_TRACE(1, "%s enter", __func__);
-    AT_TRACE(1, "rx buff:%s", buf);
-    uint8_t phynum_buff_bt[6] = {0x00};
-    uint8_t rev_phynum_buff_bt[6] = {0x00};
-
-    switch(app_at_cmd_get_write_read()){
-        default:
-            APP_AT_CMD_RSP("\r\nOp no support\r\n");
-        break;
-        case AT_CMD_WRITE:{
-            u8 side = ux_get_ear_side();
-            if(side != UX_EAR_SIDE_RIGHT || 12 != len)
-            {
-                APP_AT_CMD_RSP("\r\nOp no support\r\n");
-                break;
-            }
-            at_string_to_number((const char *)buf, phynum_buff_bt);
-            ux_bt_set_bt_mac_addr(phynum_buff_bt);
-            ux_bt_get_bt_mac_addr(rev_phynum_buff_bt);
-            APP_AT_CMD_RSP("\r\nRbud %s\r\n", memcmp(phynum_buff_bt, rev_phynum_buff_bt, 6)?"fail":"ok");
-        }
-        break;
-    }
-}
-
-static void app_at_cmd_rbtaddr(uint8_t *buf, uint8_t len)
-{
-    AT_TRACE(1, "%s enter", __func__);
-    AT_TRACE(1, "rx buff:%s", buf);
-    uint8_t rev_phynum_buff_bt[6] = {0x00};
-
-    switch(app_at_cmd_get_write_read()){
-        default:
-            APP_AT_CMD_RSP("\r\nOp no support\r\n");
-        break;
-        case AT_CMD_READ:{
-            ux_bt_get_bt_mac_addr(rev_phynum_buff_bt);
-            APP_AT_CMD_RSP("\r\n%cbud:%02x%02x%02x%02x%02x%02x\r\n", (ux_get_ear_side() == UX_EAR_SIDE_LEFT)?'L':'R',
-                rev_phynum_buff_bt[0], rev_phynum_buff_bt[1], rev_phynum_buff_bt[2],
-                rev_phynum_buff_bt[3], rev_phynum_buff_bt[4], rev_phynum_buff_bt[5]);
-        }
-        break;
-    }
-}
-
-static void app_at_cmd_rbtname(uint8_t *buf, uint8_t len)
-{
-    AT_TRACE(1, "%s enter", __func__);
-    AT_TRACE(1, "rx buff:%s", buf);
-
-    switch(app_at_cmd_get_write_read()){
-        default:
-            APP_AT_CMD_RSP("\r\nOp no support\r\n");
-        break;
-        case AT_CMD_READ:{
-            APP_AT_CMD_RSP("\r\n%cbud:%s\r\n", (ux_get_ear_side() == UX_EAR_SIDE_LEFT)?'L':'R',
-                ux_bt_get_bt_name());
-        }
-        break;
-    }
-}
-
-static void app_at_cmd_wlbtname(uint8_t *buf, uint8_t len)
-{
-    char *at_bt_name;
-    
-    AT_TRACE(1, "%s enter", __func__);
-    AT_TRACE(1, "rx buff:%s", buf);
-
-    switch(app_at_cmd_get_write_read()){
-        default:
-            APP_AT_CMD_RSP("\r\nOp no support\r\n");
-        break;
-        case AT_CMD_WRITE:{
-            u8 side = ux_get_ear_side();
-            if(side != UX_EAR_SIDE_LEFT){
-                APP_AT_CMD_RSP("\r\nOp no support\r\n");
-                break;
-            }
-            at_bt_name = (char *)buf;
-            if(app_at_cmp(at_bt_name, "null", strlen(at_bt_name)) || app_at_cmp(at_bt_name, "NULL", strlen(at_bt_name)))
-            {
-                at_bt_name_write_to_flash(0);
-            }
-            else
-            {
-                ux_bt_set_bt_name(at_bt_name, strlen(at_bt_name));
-                at_bt_name_write_to_flash(0x5A);
-            }
-            APP_AT_CMD_RSP("\r\nLbud:%s\r\n", ux_bt_get_bt_name());
-        }
-        break;
-    }
-}
-
-static void app_at_cmd_wrbtname(uint8_t *buf, uint8_t len)
-{
-    char *at_bt_name;
-    
-    AT_TRACE(1, "%s enter", __func__);
-    AT_TRACE(1, "rx buff:%s", buf);
-
-    switch(app_at_cmd_get_write_read()){
-        default:
-            APP_AT_CMD_RSP("\r\nOp no support\r\n");
-        break;
-        case AT_CMD_WRITE:{
-            u8 side = ux_get_ear_side();
-            if(side != UX_EAR_SIDE_RIGHT){
-                APP_AT_CMD_RSP("\r\nOp no support\r\n");
-                break;
-            }
-            at_bt_name = (char *)buf;
-            if(app_at_cmp(at_bt_name, "null", strlen(at_bt_name)) || app_at_cmp(at_bt_name, "NULL", strlen(at_bt_name)))
-            {
-                at_bt_name_write_to_flash(0);
-            }
-            else
-            {
-                ux_bt_set_bt_name(at_bt_name, strlen(at_bt_name));
-                at_bt_name_write_to_flash(0x5A);
-            }
-            APP_AT_CMD_RSP("\r\nRbud:%s\r\n", ux_bt_get_bt_name());
-        }
-        break;
-    }
-}
-
-static void app_at_cmd_rblename(uint8_t *buf, uint8_t len)
-{
-    AT_TRACE(1, "%s enter", __func__);
-    AT_TRACE(1, "rx buff:%s", buf);
-
-    switch(app_at_cmd_get_write_read()){
-        default:
-            APP_AT_CMD_RSP("\r\nOp no support\r\n");
-        break;
-        case AT_CMD_READ:{
-            APP_AT_CMD_RSP("\r\n%cbud:%s\r\n", (ux_get_ear_side() == UX_EAR_SIDE_LEFT)?'L':'R',
-                ux_bt_get_ble_name());
-        }
-        break;
-    }
-}
-#else
 /*
 AT指令：NT^ATETESTMODE
 */
@@ -1379,4 +1179,207 @@ mob_info.mobbuff[7].btaddr.address[2], mob_info.mobbuff[7].btaddr.address[1], mo
         AT_TRACE(0, "%s error", __func__);
     }
 }
+
+#ifdef PRODUCT_BO1165
+
+static void app_at_cmd_single(uint8_t *buf, uint8_t len)
+{
+    AT_TRACE(1, "%s enter", __func__);
+    AT_TRACE(1, "rx buff:%s", buf);
+    switch(app_at_cmd_get_write_read()){
+        default:
+            APP_AT_CMD_RSP(AT_REPLY_ERROR);
+        break;
+        case AT_CMD_EXE:{
+#ifdef USER_STEREO_CFG
+            APP_AT_CMD_RSP(AT_REPLY_ERROR);
+#else
+            user_timer_ctrl_start(1000, (uint32_t)app_freeman_mode_enter, 0, 0, 0);
+            APP_AT_CMD_RSP("\r\n%cbud ok\r\n",(ux_get_ear_side() == UX_EAR_SIDE_LEFT)?'L':'R');
 #endif
+        }
+        break;
+    }
+}
+
+static void app_at_cmd_wlbtaddr(uint8_t *buf, uint8_t len)
+{
+    AT_TRACE(1, "%s enter", __func__);
+    AT_TRACE(1, "rx buff:%s", buf);
+    uint8_t phynum_buff_bt[6] = {0x00};
+    uint8_t rev_phynum_buff_bt[6] = {0x00};
+
+    switch(app_at_cmd_get_write_read()){
+        default:
+            APP_AT_CMD_RSP(AT_REPLY_ERROR);
+        break;
+        case AT_CMD_WRITE:{
+            u8 side = ux_get_ear_side();
+            if(side != UX_EAR_SIDE_LEFT || 12 != len)
+            {
+                APP_AT_CMD_RSP(AT_REPLY_ERROR);
+                break;
+            }
+            at_string_to_number((const char *)buf, phynum_buff_bt);
+            ux_bt_set_bt_mac_addr(phynum_buff_bt);
+            ux_bt_get_bt_mac_addr(rev_phynum_buff_bt);
+            if(memcmp(phynum_buff_bt, rev_phynum_buff_bt, 6)){
+                APP_AT_CMD_RSP(AT_REPLY_ERROR);
+                break;
+            }
+            APP_AT_CMD_RSP("\r\nLbud ok\r\n");
+        }
+        break;
+    }
+}
+
+static void app_at_cmd_wrbtaddr(uint8_t *buf, uint8_t len)
+{
+    AT_TRACE(1, "%s enter", __func__);
+    AT_TRACE(1, "rx buff:%s", buf);
+    uint8_t phynum_buff_bt[6] = {0x00};
+    uint8_t rev_phynum_buff_bt[6] = {0x00};
+
+    switch(app_at_cmd_get_write_read()){
+        default:
+            APP_AT_CMD_RSP(AT_REPLY_ERROR);
+        break;
+        case AT_CMD_WRITE:{
+            u8 side = ux_get_ear_side();
+            if(side != UX_EAR_SIDE_RIGHT || 12 != len)
+            {
+                APP_AT_CMD_RSP(AT_REPLY_ERROR);
+                break;
+            }
+            at_string_to_number((const char *)buf, phynum_buff_bt);
+            ux_bt_set_bt_mac_addr(phynum_buff_bt);
+            ux_bt_get_bt_mac_addr(rev_phynum_buff_bt);
+            if(memcmp(phynum_buff_bt, rev_phynum_buff_bt, 6)){
+                APP_AT_CMD_RSP(AT_REPLY_ERROR);
+                break;
+            }
+            APP_AT_CMD_RSP("\r\nRbud ok\r\n");
+        }
+        break;
+    }
+}
+
+static void app_at_cmd_rbtaddr(uint8_t *buf, uint8_t len)
+{
+    AT_TRACE(1, "%s enter", __func__);
+    AT_TRACE(1, "rx buff:%s", buf);
+    uint8_t rev_phynum_buff_bt[6] = {0x00};
+
+    switch(app_at_cmd_get_write_read()){
+        default:
+            APP_AT_CMD_RSP(AT_REPLY_ERROR);
+        break;
+        case AT_CMD_READ:{
+            ux_bt_get_bt_mac_addr(rev_phynum_buff_bt);
+            APP_AT_CMD_RSP("\r\n%cbud:%02x%02x%02x%02x%02x%02x\r\n", (ux_get_ear_side() == UX_EAR_SIDE_LEFT)?'L':'R',
+                rev_phynum_buff_bt[0], rev_phynum_buff_bt[1], rev_phynum_buff_bt[2],
+                rev_phynum_buff_bt[3], rev_phynum_buff_bt[4], rev_phynum_buff_bt[5]);
+        }
+        break;
+    }
+}
+
+static void app_at_cmd_rbtname(uint8_t *buf, uint8_t len)
+{
+    AT_TRACE(1, "%s enter", __func__);
+    AT_TRACE(1, "rx buff:%s", buf);
+
+    switch(app_at_cmd_get_write_read()){
+        default:
+            APP_AT_CMD_RSP(AT_REPLY_ERROR);
+        break;
+        case AT_CMD_READ:{
+            APP_AT_CMD_RSP("\r\n%cbud:%s\r\n", (ux_get_ear_side() == UX_EAR_SIDE_LEFT)?'L':'R',
+                ux_bt_get_bt_name());
+        }
+        break;
+    }
+}
+
+static void app_at_cmd_rblename(uint8_t *buf, uint8_t len)
+{
+    AT_TRACE(1, "%s enter", __func__);
+    AT_TRACE(1, "rx buff:%s", buf);
+
+    switch(app_at_cmd_get_write_read()){
+        default:
+            APP_AT_CMD_RSP(AT_REPLY_ERROR);
+        break;
+        case AT_CMD_READ:{
+            APP_AT_CMD_RSP("\r\n%cbud:%s\r\n", (ux_get_ear_side() == UX_EAR_SIDE_LEFT)?'L':'R',
+                ux_bt_get_ble_name());
+        }
+        break;
+    }
+}
+
+static void app_at_cmd_pairing(uint8_t *buf, uint8_t len)
+{
+    AT_TRACE(1, "%s enter", __func__);
+    AT_TRACE(1, "rx buff:%s", buf);
+    switch(app_at_cmd_get_write_read()){
+        default:
+            APP_AT_CMD_RSP(AT_REPLY_ERROR);
+        break;
+        case AT_CMD_EXE:{
+            system_event_send(UX_BT_PAIRING_EVENT);
+            APP_AT_CMD_RSP("\r\n%cbud ok\r\n",(ux_get_ear_side() == UX_EAR_SIDE_LEFT)?'L':'R');
+        }
+        break;
+    }
+}
+
+static void app_at_cmd_dut(uint8_t *buf, uint8_t len)
+{
+    AT_TRACE(1, "%s enter", __func__);
+    AT_TRACE(1, "rx buff:%s", buf);
+    switch(app_at_cmd_get_write_read()){
+        default:
+                APP_AT_CMD_RSP(AT_REPLY_ERROR);
+            break;
+        case AT_CMD_EXE:{
+            system_event_send(UX_DUT_EVENT);
+            APP_AT_CMD_RSP("\r\n%cbud ok\r\n",(ux_get_ear_side() == UX_EAR_SIDE_LEFT)?'L':'R');
+        }
+        break;
+    }
+}
+
+static void app_at_cmd_freoff(uint8_t *buf, uint8_t len)
+{
+    AT_TRACE(1, "%s enter", __func__);
+    AT_TRACE(1, "rx buff:%s", buf);
+    switch(app_at_cmd_get_write_read()){
+        default:
+            APP_AT_CMD_RSP(AT_REPLY_ERROR);
+            break;
+        case AT_CMD_READ:{
+            u32 freoff;
+            int err;
+            err = nvrec_dev_get_xtal_fcap(&freoff);
+            if(err){
+                APP_AT_CMD_RSP(AT_REPLY_ERROR);
+                break;
+            }
+            APP_AT_CMD_RSP("\r\n%cbud:%d\r\n",(ux_get_ear_side() == UX_EAR_SIDE_LEFT)?'L':'R',freoff);
+        }
+        break;
+        case AT_CMD_WRITE:{
+            if(!buf){
+                APP_AT_CMD_RSP(AT_REPLY_ERROR);
+                break;
+            }
+            u32 freoff = app_at_atoi((char *)buf);
+            nvrec_dev_set_xtal_fcap(freoff);
+            APP_AT_CMD_RSP("\r\n%cbud ok\r\n",(ux_get_ear_side() == UX_EAR_SIDE_LEFT)?'L':'R');
+        }
+        break;
+    }
+}
+
+#endif /*SANUO*/

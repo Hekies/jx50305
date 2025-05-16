@@ -35,6 +35,7 @@ static void app_at_cmd_uxtest(uint8_t *buf, uint8_t len);
 
 const factory_at_handle_t_p factory_at_ux_cmd_handle_p[]=
 {
+#ifdef PRODUCT_PM136
     //产测指令
     {"KEYSTATUS",                   app_at_cmd_keystatus},
     {"FTYRESET",                    app_at_cmd_fiyreset},
@@ -44,6 +45,20 @@ const factory_at_handle_t_p factory_at_ux_cmd_handle_p[]=
     {"TOUCHTEST",                   app_at_cmd_touchtest},
 #endif
     {"UXTEST",                      app_at_cmd_uxtest},
+#else /*SANUO*/
+    //产测指令
+    {"^KEYSTATUS",                   app_at_cmd_keystatus},
+    {"^FTYRESET",                    app_at_cmd_fiyreset},
+#ifdef USER_CAPSENSOR_CFG
+    {"^CLEARANCE",                   app_at_cmd_clearance},
+    {"^DIFF",                        app_at_cmd_diff},
+    {"^TOUCHTEST",                   app_at_cmd_touchtest},
+    {"+CLEARANCE",                   app_at_cmd_clearance},
+    {"+DIFF",                        app_at_cmd_diff},
+    {"+TOUCHTEST",                   app_at_cmd_touchtest},
+#endif
+    {"^UXTEST",                      app_at_cmd_uxtest},
+#endif
 };
 
 factory_at_function_handle_with_param at_ux_cmd_handle_check(const uint8_t *buf)
@@ -144,7 +159,9 @@ static void app_at_cmd_clearance(uint8_t *buf, uint8_t len)
     int mode = -1;
     CAPSENSOR_WEAR_CLEARANCE_DATA_T wear_data_buf = {0};
     AT_TRACE(1, "%s enter", __func__);
-
+#ifdef PRODUCT_BO1165    
+    u8 user = app_at_cmd_get_user();
+#endif
     if(app_at_cmd_get_write_read() == AT_CMD_READ)
     {
         if(user_cal_id_product_mode_get_val() == CAL_ID_PRODUCT_TEST_MODE_FINISH)
@@ -154,6 +171,15 @@ static void app_at_cmd_clearance(uint8_t *buf, uint8_t len)
                 cap_get_wear_clearance_data(&wear_data_buf);
                 AT_TRACE(4, "cap_get_wear_clearance_data: %d  %d  %d  %d", wear_data_buf.wear_clearance_data[0], wear_data_buf.wear_clearance_data[1],
                             wear_data_buf.wear_clearance_data[2], wear_data_buf.wear_clearance_data[3]);
+#ifdef PRODUCT_BO1165
+                if(user)
+                    APP_AT_CMD_RSP("\r\n%cbud:\r\n^CLEARANCE:DETECT0:%d\r\n \
+                    \r\n^CLEARANCE:REFERENCE0:%d\r\n\r\n^CLEARANCE:DETECT1:%d\r\n \
+                    \r\n^CLEARANCE:REFERENCE1:%d\r\n", (ux_get_ear_side() == UX_EAR_SIDE_LEFT)?'L':'R',
+                    wear_data_buf.wear_clearance_data[1], wear_data_buf.wear_clearance_data[0],
+                    wear_data_buf.wear_clearance_data[3], wear_data_buf.wear_clearance_data[2]);
+                else
+#endif
                 sprintf(app_at_get_tx_reply_data(), "\r\n^CLEARANCE:DETECT0:%d\r\n \
                 \r\n^CLEARANCE:REFERENCE0:%d\r\n\r\n^CLEARANCE:DETECT1:%d\r\n \
                 \r\n^CLEARANCE:REFERENCE1:%d\r\n%s", wear_data_buf.wear_clearance_data[1], wear_data_buf.wear_clearance_data[0],
@@ -162,6 +188,11 @@ static void app_at_cmd_clearance(uint8_t *buf, uint8_t len)
 #ifdef CAPSENSOR_TOUCH
             else if(app_at_clearance_mode_get() == AT_CLEARANCE_MODE_TOUCH)
             {
+#ifdef PRODUCT_BO1165
+                if(user)
+                    APP_AT_CMD_RSP("\r\n%cbud:\r\n^CLEARANCE:SLIDE:%d\r\n",(ux_get_ear_side() == UX_EAR_SIDE_LEFT)?'L':'R',cap_get_touch_clearance_data());
+                else
+#endif
                 app_at_read_cmd_int_reply("^CLEARANCE:SLIDE", cap_get_touch_clearance_data(), AT_CMD_REPLY_OK); 
             }
 #endif
@@ -191,6 +222,11 @@ static void app_at_cmd_clearance(uint8_t *buf, uint8_t len)
                 return;
                 break;
         }
+#ifdef PRODUCT_BO1165
+        if(user)
+            APP_AT_CMD_RSP("\r\n%cbud ok\r\n",(ux_get_ear_side() == UX_EAR_SIDE_LEFT)?'L':'R');
+        else
+#endif
         app_at_write_cmd_reply(AT_CMD_REPLY_OK);
     }
     else
@@ -208,12 +244,34 @@ static void app_at_cmd_diff(uint8_t *buf, uint8_t len)
     int mode = -1;
     CAPSENSOR_WEAR_DIFF_DATA_T diff_buff = {0};
     AT_TRACE(1, "%s enter", __func__);
+#ifdef PRODUCT_BO1165    
+    u8 user = app_at_cmd_get_user();
+#endif
 
     if(app_at_cmd_get_write_read() == AT_CMD_READ)
     {
         if(user_cal_id_product_mode_get_val() == CAL_ID_PRODUCT_TEST_MODE_FINISH)
         {
             cap_get_wear_diff_data(&diff_buff);
+#ifdef PRODUCT_BO1165
+            if(user)
+                APP_AT_CMD_RSP("\r\n%cbud:\r\n^DIFF:OFFSET0:%d\r\n \
+                    \r\n^DIFF:OFFSET1:%d\r\n\r\n^DIFF:NOISE0:%d\r\n\r\n^DIFF:NOISE1:%d\r\n \
+                    \r\n^DIFF:DIFF0:%d\r\n\r\n^DIFF:DIFF1:%d\r\n\r\n^DIFF:SNR0:%d\r\n   \
+                    \r\n^DIFF:SNR1:%d\r\n\r\n^DIFF:DETECT0:%d\r\n\r\n^DIFF:DETECT1:%d\r\n   \
+                    \r\n^DIFF:REFERENCE0:%d\r\n\r\n^DIFF:REFERENCE1:%d\r\n\r\n^DIFF:SNR_RESULT:%d\r\n   \
+                    \r\n^DIFF:DIFF_RESULT:%d\r\n\r\n^DIFF:BASELINE_P:%d,%d,%d,%d,%d,%d,%d,%d\r\n   \
+                    \r\n^DIFF:BASELINE_N:%d,%d,%d,%d\r\n", (ux_get_ear_side() == UX_EAR_SIDE_LEFT)?'L':'R',
+                    diff_buff.wear_diff_data.wear_offset0, diff_buff.wear_diff_data.wear_offset1,
+                    diff_buff.wear_diff_data.wear_noise0, diff_buff.wear_diff_data.wear_noise1, diff_buff.wear_diff_data.wear_diff0,
+                    diff_buff.wear_diff_data.wear_diff1, diff_buff.wear_diff_data.wear_snr0, diff_buff.wear_diff_data.wear_snr1,
+                    diff_buff.cap_wear_fac_data[1], diff_buff.cap_wear_fac_data[3], diff_buff.cap_wear_fac_data[0], diff_buff.cap_wear_fac_data[2],
+                    diff_buff.wear_diff_data.wear_snr_result, diff_buff.wear_diff_data.wear_diff_result, diff_buff.baseline_value_p[0],
+                    diff_buff.baseline_value_p[1], diff_buff.baseline_value_p[2], diff_buff.baseline_value_p[3], diff_buff.baseline_value_p[4],
+                    diff_buff.baseline_value_p[5], diff_buff.baseline_value_p[6], diff_buff.baseline_value_p[7], diff_buff.baseline_value_n[0],
+                    diff_buff.baseline_value_n[1], diff_buff.baseline_value_n[2], diff_buff.baseline_value_n[3]);
+                else
+#endif
             sprintf(app_at_get_tx_reply_data(), "\r\n^DIFF:OFFSET0:%d\r\n \
             \r\n^DIFF:OFFSET1:%d\r\n\r\n^DIFF:NOISE0:%d\r\n\r\n^DIFF:NOISE1:%d\r\n \
             \r\n^DIFF:DIFF0:%d\r\n\r\n^DIFF:DIFF1:%d\r\n\r\n^DIFF:SNR0:%d\r\n   \
@@ -241,6 +299,11 @@ static void app_at_cmd_diff(uint8_t *buf, uint8_t len)
         if(mode)
         {
             cap_wear_diff_test();
+#ifdef PRODUCT_BO1165
+            if(user)
+                APP_AT_CMD_RSP("\r\n%cbud ok\r\n",(ux_get_ear_side() == UX_EAR_SIDE_LEFT)?'L':'R');
+            else
+#endif
             app_at_write_cmd_reply(AT_CMD_REPLY_OK);
         }
         else
@@ -265,6 +328,9 @@ static void app_at_cmd_touchtest(uint8_t *buf, uint8_t len)
     CAPSENSOR_TOUCH_DIFF_DATA_T touch_buff = {0};
 #endif
     AT_TRACE(1, "%s enter", __func__);
+#ifdef PRODUCT_BO1165    
+    u8 user = app_at_cmd_get_user();
+#endif
 
     if(app_at_cmd_get_write_read() == AT_CMD_READ)
     {
@@ -272,6 +338,16 @@ static void app_at_cmd_touchtest(uint8_t *buf, uint8_t len)
         {
 #ifdef CAPSENSOR_TOUCH
             cap_get_touch_diff_data(&touch_buff);
+#ifdef PRODUCT_BO1165
+            if(user)
+                APP_AT_CMD_RSP("\r\n%cbud ok\r\n^TOUCHTEST:DIFF:%d\r\n \
+                \r\n^TOUCHTEST:NOISE:%d\r\n\r\n^TOUCHTEST:SNR:%d\r\n\r\n^TOUCHTEST:SILDE:%d\r\n \
+                \r\n^TOUCHTEST:SNR_RESULT:%d\r\n\r\n^TOUCHTEST:DIFF_RESULT:%d\r\n", (ux_get_ear_side() == UX_EAR_SIDE_LEFT)?'L':'R',
+                touch_buff.touch_diff_data.touch_diff0,
+                touch_buff.touch_diff_data.touch_noise0, touch_buff.touch_diff_data.touch_snr0, touch_buff.slide_channel_data,
+                touch_buff.touch_diff_data.touch_snr_result, touch_buff.touch_diff_data.touch_diff_result);
+            else
+#endif
             sprintf(app_at_get_tx_reply_data(), "\r\n^TOUCHTEST:DIFF:%d\r\n \
             \r\n^TOUCHTEST:NOISE:%d\r\n\r\n^TOUCHTEST:SNR:%d\r\n\r\n^TOUCHTEST:SILDE:%d\r\n \
             \r\n^TOUCHTEST:SNR_RESULT:%d\r\n\r\n^TOUCHTEST:DIFF_RESULT:%d\r\n%s", touch_buff.touch_diff_data.touch_diff0,
@@ -292,6 +368,11 @@ static void app_at_cmd_touchtest(uint8_t *buf, uint8_t len)
         if(mode)
         {
             cap_touch_diff_test();
+#ifdef PRODUCT_BO1165
+            if(user)
+                APP_AT_CMD_RSP("\r\n%cbud ok\r\n",(ux_get_ear_side() == UX_EAR_SIDE_LEFT)?'L':'R');
+            else
+#endif
             app_at_write_cmd_reply(AT_CMD_REPLY_OK);
         }
         else

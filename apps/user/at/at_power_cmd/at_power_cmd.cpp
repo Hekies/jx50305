@@ -19,6 +19,9 @@
 #include "at_power_cmd.h"
 #include "device_adapter.h"
 #include "ntc.h"
+#ifdef PRODUCT_BO1165
+#include "ux_main.h"
+#endif
 
 static void app_at_cmd_ntcvalue(uint8_t *buf, uint8_t len);
 static void app_at_cmd_chargecurrent(uint8_t *buf, uint8_t len);
@@ -27,9 +30,13 @@ static void app_at_cmd_power(uint8_t *buf, uint8_t len);
 static void app_at_cmd_tchrenable(uint8_t *buf, uint8_t len);
 static void app_at_cmd_powersimulate(uint8_t *buf, uint8_t len);
 static void app_at_cmd_tbatlvl(uint8_t *buf, uint8_t len);
+#ifdef PRODUCT_BO1165
+static void app_at_cmd_ntctmpr(uint8_t *buf, uint8_t len);
+#endif
 
 const factory_at_handle_t_p factory_at_power_cmd_handle_p[]=
 {
+#ifdef PRODUCT_PM136
     {"NTCVALUE",                    app_at_cmd_ntcvalue},
     {"CHARGECURRENT",               app_at_cmd_chargecurrent},
     {"POWERINFO",                   app_at_cmd_powerinfo}, 
@@ -37,6 +44,17 @@ const factory_at_handle_t_p factory_at_power_cmd_handle_p[]=
     {"TCHRENABLE",                  app_at_cmd_tchrenable},
     {"POWERSIMULATE",               app_at_cmd_powersimulate},
     {"TBATLVL",                     app_at_cmd_tbatlvl},
+#else
+    {"^NTCVALUE",                    app_at_cmd_ntcvalue},
+    {"^CHARGECURRENT",               app_at_cmd_chargecurrent},
+    {"^POWERINFO",                   app_at_cmd_powerinfo}, 
+    {"^POWER",                       app_at_cmd_power},
+    {"^TCHRENABLE",                  app_at_cmd_tchrenable},
+    {"^POWERSIMULATE",               app_at_cmd_powersimulate},
+    {"^TBATLVL",                     app_at_cmd_tbatlvl},
+    {"+B_NTC",                    app_at_cmd_ntctmpr},
+    {"+B_BAT",                    app_at_cmd_tbatlvl},
+#endif
 };
 
 factory_at_function_handle_with_param at_power_cmd_handle_check(const uint8_t *buf)
@@ -266,9 +284,18 @@ static void app_at_cmd_tbatlvl(uint8_t *buf, uint8_t len)
 {
     int charge_state = 0;
     AT_TRACE(1, "%s enter", __func__);
+#ifdef PRODUCT_BO1165
+    u8 user = app_at_cmd_get_user();
+#endif
 
     if(app_at_cmd_get_write_read() == AT_CMD_READ)
     {
+#ifdef PRODUCT_BO1165
+        if(user){
+            APP_AT_CMD_RSP("\r\n%cbud_bat:%d\r\n",(ux_get_ear_side() == UX_EAR_SIDE_LEFT)?'L':'R',power_get_data(POWER_DSOC));
+            return;
+        }
+#endif
         switch(power_get_data(POWER_CHARGE_STATUS)) {  // 0:no charging; 1:pre charging; 2:charging 3:charge done
             case 0:   
                 charge_state = 1;
@@ -296,3 +323,24 @@ static void app_at_cmd_tbatlvl(uint8_t *buf, uint8_t len)
         AT_TRACE(0, "%s error", __func__);
     }
 }
+
+#ifdef PRODUCT_BO1165
+
+static void app_at_cmd_ntctmpr(uint8_t *buf, uint8_t len)
+{
+    AT_TRACE(1, "%s enter", __func__);
+    AT_TRACE(1, "rx buff:%s", buf);
+    switch(app_at_cmd_get_write_read()){
+        default:{
+            APP_AT_CMD_RSP(AT_REPLY_ERROR);
+            AT_TRACE(0, "%s error", __func__);
+        }
+            break;
+        case AT_CMD_READ:{
+            APP_AT_CMD_RSP("\r\n%cbud:%dT\r\n",(ux_get_ear_side() == UX_EAR_SIDE_LEFT)?'L':'R',power_get_data(POWER_BATTERY_TEMPERATURE));
+        }
+        break;
+    }
+}
+
+#endif

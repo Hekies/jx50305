@@ -91,12 +91,12 @@ typedef enum
 {
     AT_CMD_OK = 0,
     AT_CMD_INVALID_DATA,
-    AT_CMD_NO_SUPPORT,
     AT_CMD_PATH_ERROR,
     AT_CMD_EAR_ERROR,
     AT_CMD_DATA_NULL,
 #ifdef PRODUCT_BO1165
     AT_CMD_LEN_LIMIT,
+    AT_CMD_OLD,
 #endif
 } AT_ERROE_CODE_T;
 
@@ -130,6 +130,11 @@ void at_string_to_number(const char *str, uint8_t *out_buf);
 #ifdef BOX_V3_BASEUS
 void app_at_cmd_set_source(uint8_t type);
 #endif
+#ifdef PRODUCT_BO1165
+u8 app_at_cmd_get_user (void);
+void app_at_cmd_set_user (u8 user);
+#endif
+
 #ifdef __cplusplus
 }
 #endif

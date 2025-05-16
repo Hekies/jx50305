@@ -24,10 +24,16 @@ static void app_at_cmd_direction(uint8_t *buf, uint8_t len);
 static void app_at_cmd_inbox(uint8_t *buf, uint8_t len);
 
 const factory_at_handle_t_p factory_at_box_cmd_handle_p[]=
-{  
+{
+#ifndef PRODUCT_BO1165  
     {"BOXBLE",                      app_at_cmd_boxble},
     {"DIRECTION",                   app_at_cmd_direction},
     {"INBOX",                       app_at_cmd_inbox},
+#else /*SANUO*/
+    {"^BOXBLE",                      app_at_cmd_boxble},
+    {"^DIRECTION",                   app_at_cmd_direction},
+    {"^INBOX",                       app_at_cmd_inbox},
+#endif
 };
 
 factory_at_function_handle_with_param at_box_cmd_handle_check(const uint8_t *buf)

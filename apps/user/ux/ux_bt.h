@@ -95,7 +95,12 @@ void ux_bt_get_bt_mac_addr(uint8_t *btAddr);
 void ux_bt_set_bt_mac_addr(uint8_t* btAddr);
 void ux_bt_get_ble_mac_addr(uint8_t *bleAddr);
 void ux_bt_set_ble_mac_addr(uint8_t* bleAddr);
+// #ifndef SANUO
 void ux_bt_set_bt_name(const char *name, int len);
+// #else
+// u8 ux_bt_set_bt_name(const char *name, int len);
+// u8 ux_bt_set_ble_name (const char *name, int len);
+// #endif
 bool ux_bt_get_at_set_bt_name_flag(void);
 uint8_t* ux_bt_get_bt_name(void);
 uint8_t* ux_bt_get_ble_name(void);

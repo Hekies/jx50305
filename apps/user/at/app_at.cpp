@@ -263,6 +263,19 @@ void app_at_cmd_set_write_read(uint8_t type)
     at_type = type;
 }
 
+#ifdef PRODUCT_BO1165
+static u8 at_user = 0;
+u8 app_at_cmd_get_user (void)
+{
+    return at_user;
+}
+
+void app_at_cmd_set_user (u8 user)
+{
+    at_user = user;
+}
+#endif
+
 AT_SOURCE_PATH_T at_source_type = AT_SOURCE_PATH_NULL;
 AT_SOURCE_PATH_T app_at_cmd_get_source(void)
 {
@@ -288,6 +301,8 @@ void app_at_cmd_set_reply_status(bool flag)
 factory_at_function_handle_with_param app_factory_at_find_uart_handle_with_param(const uint8_t *buf)
 {
     factory_at_function_handle_with_param p = NULL;
+
+#ifndef PRODUCT_BO1165
     if(at_audio_cmd_handle_check(buf))
     {
         p = at_audio_cmd_handle_check(buf);
@@ -326,6 +341,46 @@ factory_at_function_handle_with_param app_factory_at_find_uart_handle_with_param
     }
 #endif
     return p;
+#else
+    p = at_audio_cmd_handle_check(buf);
+    if(p){
+        AT_TRACE(1, "Audio AT CMD");
+        return p;
+    }
+    p = at_box_cmd_handle_check(buf);
+    if(p){
+        AT_TRACE(1, "Box AT CMD");
+        return p;
+    }
+    p = at_bt_cmd_handle_check(buf);
+    if(p){
+        AT_TRACE(1, "Bt AT CMD");
+        return p;
+    }
+    p = at_power_cmd_handle_check(buf);
+    if(p){
+        AT_TRACE(1, "Power AT CMD");
+        return p;
+    }
+    p = at_system_cmd_handle_check(buf);
+    if(p){
+        AT_TRACE(1, "System AT CMD");
+        return p;
+    }
+    p = at_ux_cmd_handle_check(buf);
+    if(p){
+        AT_TRACE(1, "Ux AT CMD");
+        return p;
+    }
+#ifdef AGING_TEST
+    p = at_aging_cmd_handle_check(buf);
+    if(p){
+        AT_TRACE(1, "Aging AT CMD");
+        return p;
+    }
+#endif
+    return p;
+#endif
 }
 
 void app_factory_at_cmd_handler_with_param(const uint8_t *buf, uint8_t len)
@@ -381,7 +436,11 @@ AT_ERROE_CODE_T app_at_cmd_receive(AT_SOURCE_PATH_T source, const uint8_t *data,
     if(ret == AT_CMD_OK)
     {
         memset(at_tx_reply_data, 0, AT_MAX_RX_LEN);
+#ifdef PRODUCT_BO1165
+        app_factory_at_cmd_handler_with_param(cmd_value + head_len-1, data_len);
+#else
         app_factory_at_cmd_handler_with_param(cmd_value + head_len, data_len);
+#endif
     }
 
     return ret;

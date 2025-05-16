@@ -28,7 +28,11 @@ static void app_at_cmd_agingtest(uint8_t *buf, uint8_t len);
 
 const factory_at_handle_t_p factory_aging_ux_cmd_handle_p[]=
 {
+#ifndef PRODUCT_BO1165
     {"AGINGTEST",                      app_at_cmd_agingtest},
+#else
+    {"^AGINGTEST",                      app_at_cmd_agingtest},
+#endif
 };
 
 factory_at_function_handle_with_param at_aging_cmd_handle_check(const uint8_t *buf)

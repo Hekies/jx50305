@@ -31,6 +31,9 @@
 #include "app_factory_audio.h"
 #include "tws_msg_sync.h"
 #include "app_bt_stream.h"
+#ifdef PRODUCT_BO1165
+#include "ux_main.h"
+#endif
 
 #ifdef SPEECH_TX_THIRDPARTY_SNDP
 static void app_at_cmd_soundplus(uint8_t *buf, uint8_t len);
@@ -39,8 +42,12 @@ static void app_at_cmd_soundplus(uint8_t *buf, uint8_t len);
 static void app_at_cmd_cywee(uint8_t *buf, uint8_t len);
 #endif
 static void app_at_cmd_set_volume(uint8_t *buf, uint8_t len);
+#ifdef PRODUCT_PM136
 static void app_at_cmd_set_enc(uint8_t *buf, uint8_t len);
+#endif
+
 static void app_at_cmd_set_tmic(uint8_t *buf, uint8_t len);
+
 static void app_at_cmd_anc(uint8_t *buf, uint8_t len);
 static void app_at_cmd_audiomode(uint8_t *buf, uint8_t len);
 static void app_at_cmd_fir(uint8_t *buf, uint8_t len);
@@ -52,9 +59,14 @@ static void app_at_cmd_ancstatus(uint8_t *buf, uint8_t len);
 static void app_at_cmd_audioloop(uint8_t *buf, uint8_t len);
 static void app_at_cmd_btsiri(uint8_t *buf, uint8_t len);
 static void app_at_cmd_dac_calibration(uint8_t *buf, uint8_t len);
+#ifdef PRODUCT_BO1165
+static void app_at_cmd_openEnc(uint8_t *buf, uint8_t len);
+static void app_at_cmd_closeEnc(uint8_t *buf, uint8_t len);
+#endif
 
 const factory_at_handle_t_p factory_at_audio_cmd_handle_p[]=
 {
+#ifdef PRODUCT_PM136
     {"SET_VOLUME",                  app_at_cmd_set_volume},
     {"SET_ENC",                     app_at_cmd_set_enc},
     {"SET_TMIC",                    app_at_cmd_set_tmic},
@@ -75,6 +87,29 @@ const factory_at_handle_t_p factory_at_audio_cmd_handle_p[]=
     {"AUDIOLOOP",                   app_at_cmd_audioloop},  
     {"BTSIRI",                      app_at_cmd_btsiri}, 
     {"DAC_CALIBRATION",             app_at_cmd_dac_calibration},   //DAC校准
+
+#else /*SANUO*/
+    {"^SET_VOLUME",                  app_at_cmd_set_volume},
+    {"^SET_TMIC",                    app_at_cmd_set_tmic},
+#ifdef SPEECH_TX_THIRDPARTY_SNDP
+    {"^SOUNDPLUS",                   app_at_cmd_soundplus},
+#endif
+    {"CYWEE",                        app_at_cmd_cywee},
+    {"^ANC",                         app_at_cmd_anc},
+    {"^AUDIOMODE",                   app_at_cmd_audiomode},    
+    {"^FIR",                         app_at_cmd_fir},    
+    {"^EQ",                          app_at_cmd_eq},        
+    {"^SND_ALGO_LIC",                app_at_cmd_snd_algo_lic},
+#ifdef ANC_ENABLE
+    {"^ANCSTATUS",                   app_at_cmd_ancstatus},
+#endif /*ANC_ENABLE*/
+    {"^AUDIOLOOP",                   app_at_cmd_audioloop},  
+    {"^BTSIRI",                      app_at_cmd_btsiri}, 
+    {"^DAC_CALIBRATION",             app_at_cmd_dac_calibration},   //DAC校准
+    {"+B_CLOSEENC",                      app_at_cmd_openEnc},
+    {"+B_OPENENC",                      app_at_cmd_closeEnc},
+#endif
+
 };
 
 factory_at_function_handle_with_param at_audio_cmd_handle_check(const uint8_t *buf)
@@ -176,7 +211,7 @@ static void app_at_cmd_set_volume(uint8_t *buf, uint8_t len)
         AT_TRACE(0, "%s error", __func__);
     }
 }
-
+#ifdef PRODUCT_PM136
 /*
 AT指令：NT^SET_ENC
 */
@@ -224,7 +259,7 @@ static void app_at_cmd_set_enc(uint8_t *buf, uint8_t len)
         AT_TRACE(0, "%s error", __func__);
     }
 }
-
+#endif
 /*
 AT指令：NT^SET_TMIC
 */
@@ -847,3 +882,43 @@ static void app_at_cmd_dac_calibration(uint8_t *buf, uint8_t len)
         AT_TRACE(0, "%s error", __func__);
     }
 }
+
+#ifdef PRODUCT_BO1165
+static void app_at_cmd_openEnc(uint8_t *buf, uint8_t len)
+{
+    AT_TRACE(1, "%s enter", __func__);
+    AT_TRACE(1, "rx buff:%s", buf);
+    switch(app_at_cmd_get_write_read()){
+        default:{
+            APP_AT_CMD_RSP(AT_REPLY_ERROR);
+            AT_TRACE(0, "%s error", __func__);
+        }
+            break;
+        case AT_CMD_EXE:{
+            u8 mode = MIC_TEST_NORMAl;
+            SetMicResponse(mode);
+            APP_AT_CMD_RSP("\r\n%cbud ok\r\n",(ux_get_ear_side() == UX_EAR_SIDE_LEFT)?'L':'R');
+        }
+        break;
+    }
+}
+
+static void app_at_cmd_closeEnc(uint8_t *buf, uint8_t len)
+{
+    AT_TRACE(1, "%s enter", __func__);
+    AT_TRACE(1, "rx buff:%s", buf);
+    switch(app_at_cmd_get_write_read()){
+        default:{
+            APP_AT_CMD_RSP(AT_REPLY_ERROR);
+            AT_TRACE(0, "%s error", __func__);
+        }
+            break;
+        case AT_CMD_EXE:{
+            u8 mode = MIC_TEST_TALK;
+            SetMicResponse(mode);
+            APP_AT_CMD_RSP("\r\n%cbud ok\r\n",(ux_get_ear_side() == UX_EAR_SIDE_LEFT)?'L':'R');
+        }
+        break;
+    }
+}
+#endif

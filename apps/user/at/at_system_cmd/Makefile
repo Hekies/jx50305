@@ -7,3 +7,9 @@ obj-y := $(obj-y:.S=.o)
 
 subdir-ccflags-y += -Iapps/user/adapter/system \
 					-Iapps/user/device
+
+
+subdir-ccflags-y += -Iapps/user/device \
+					-Iapps/user/device/sensor/gsensor \
+					-Iapps/user/external_chip/sensor/gsensor
+
