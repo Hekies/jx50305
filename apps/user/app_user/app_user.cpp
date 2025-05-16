@@ -263,83 +263,118 @@ void app_user_clear_all_data(void)
 
 uint8_t nv_userdata_get_key_val(uint8_t role, uint8_t key)
 {
-    if (role) {
-        switch (key) {
+    APP_LOG_DBG(0, "nv_userdata_get_key_val role %d key %d", role, key);
+
+    if (role == LEFT_KEY)
+    {
+        switch (key)
+        {
             case KEY_CLICK_EVENT:
-                return user_data.right_click;            
+                APP_LOG_DBG(0, "nv_userdata_get_key_val left_click:%d ", user_data.left_click);
+                return user_data.left_click;
             case KEY_DOUBLECLICK_EVENT:
-                return user_data.right_double;
-            case KEY_TRIPLECLICK_EVENT:
-                return user_data.right_triple;
-            case KEY_LONGPRESS_EVENT:
-                return user_data.right_longpress;
-            case KEY_EVENT_REPEAT_EVNET:
-                return user_data.right_click_and_press;
-            default:
-                USER_TRACE(1,"[%s]right keyvalerr", __func__);
-                return WEARSDK_NONE;
-        }
-    } else {
-        switch (key) {
-            case KEY_CLICK_EVENT:
-                return user_data.right_click;   
-            case KEY_DOUBLECLICK_EVENT:
+                APP_LOG_DBG(0, "nv_userdata_get_key_val left_double:%d ", user_data.left_double);
                 return user_data.left_double;
             case KEY_TRIPLECLICK_EVENT:
+                APP_LOG_DBG(0, "nv_userdata_get_key_val left_triple:%d ", user_data.left_triple);
                 return user_data.left_triple;
             case KEY_LONGPRESS_EVENT:
+                APP_LOG_DBG(0, "nv_userdata_get_key_val left_longpress:%d ", user_data.left_longpress);
                 return user_data.left_longpress;
             case KEY_EVENT_REPEAT_EVNET:
+                APP_LOG_DBG(0, "nv_userdata_get_key_val left_click_and_press:%d ", user_data.left_click_and_press);
                 return user_data.left_click_and_press;
             default:
-                USER_TRACE(1,"[%s]left keyvalerr", __func__);
+                APP_LOG_DBG(0, "nv_userdata_get_key_val left keyvalerr");
                 return WEARSDK_NONE;
         }
     }
+    else if (role == RIGHT_KEY)
+    {
+        switch (key)
+        {
+            case KEY_CLICK_EVENT:
+                APP_LOG_DBG(0, "nv_userdata_get_key_val right_click:%d ", user_data.right_click);
+                return user_data.right_click;
+            case KEY_DOUBLECLICK_EVENT:
+                APP_LOG_DBG(0, "nv_userdata_get_key_val right_double:%d ", user_data.right_double);
+                return user_data.right_double;
+            case KEY_TRIPLECLICK_EVENT:
+                APP_LOG_DBG(0, "nv_userdata_get_key_val right_triple:%d ", user_data.right_triple);
+                return user_data.right_triple;
+            case KEY_LONGPRESS_EVENT:
+                APP_LOG_DBG(0, "nv_userdata_get_key_val right_longpress:%d ", user_data.right_longpress);
+                return user_data.right_longpress;
+            case KEY_EVENT_REPEAT_EVNET:
+                APP_LOG_DBG(0, "nv_userdata_get_key_val right_click_and_press:%d ", user_data.right_click_and_press);
+                return user_data.right_click_and_press;
+            default:
+                APP_LOG_DBG(0, "nv_userdata_get_key_val right keyvalerr");
+                return WEARSDK_NONE;
+        }
+    }
+
+    APP_LOG_DBG(0, "nv_userdata_get_key_val invalid role: %d", role);
+    return WEARSDK_NONE;
 }
 
 void nv_userdata_set_key_val(uint8_t role, uint8_t key, uint8_t app_key_val)
 {
-    if (role) {
-        switch (key) {
+    if (role == LEFT_KEY)
+    {
+        switch (key)
+        {
             case KEY_CLICK_EVENT:
-                user_data.right_click = app_key_val;
-            break;
+                APP_LOG_DBG(0, "nv_userdata_set_key_val left_click:%d", app_key_val);
+                user_data.left_click = app_key_val;
+                break;
             case KEY_DOUBLECLICK_EVENT:
-                user_data.right_double = app_key_val;
-            break;
+                APP_LOG_DBG(0, "nv_userdata_set_key_val left_double:%d", app_key_val);
+                user_data.left_double = app_key_val;
+                break;
             case KEY_TRIPLECLICK_EVENT:
-                user_data.right_triple = app_key_val;
-            break;
+                APP_LOG_DBG(0, "nv_userdata_set_key_val left_triple:%d", app_key_val);
+                user_data.left_triple = app_key_val;
+                break;
             case KEY_LONGPRESS_EVENT:
-                user_data.right_longpress = app_key_val;
-            break;
+                APP_LOG_DBG(0, "nv_userdata_set_key_val left_longpress:%d", app_key_val);
+                user_data.left_longpress = app_key_val;
+                break;
             case KEY_EVENT_REPEAT_EVNET:
-                user_data.right_click_and_press = app_key_val;
-            break;
+                APP_LOG_DBG(0, "nv_userdata_set_key_val left_click_and_press:%d", app_key_val);
+                user_data.left_click_and_press = app_key_val;
+                break;
             default:
-                USER_TRACE(1,"[%s]right keyvalerr", __func__);
+                APP_LOG_DBG(0, "nv_userdata_set_key_val left keyvalerr");
                 break;
         }
-    } else {
-        switch (key) {
+    }
+    else if (role == RIGHT_KEY)
+    {
+        switch (key)
+        {
             case KEY_CLICK_EVENT:
-                user_data.left_click = app_key_val;
-            break;
+                APP_LOG_DBG(0, "nv_userdata_set_key_val right_click:%d", app_key_val);
+                user_data.right_click = app_key_val;
+                break;
             case KEY_DOUBLECLICK_EVENT:
-                user_data.left_double = app_key_val;
-            break;
+                APP_LOG_DBG(0, "nv_userdata_set_key_val right_double:%d", app_key_val);
+                user_data.right_double = app_key_val;
+                break;
             case KEY_TRIPLECLICK_EVENT:
-                user_data.left_triple = app_key_val;
-            break;
+                APP_LOG_DBG(0, "nv_userdata_set_key_val right_triple:%d", app_key_val);
+                user_data.right_triple = app_key_val;
+                break;
             case KEY_LONGPRESS_EVENT:
-                user_data.left_longpress = app_key_val;
-            break;
+                APP_LOG_DBG(0, "nv_userdata_set_key_val right_longpress:%d", app_key_val);
+                user_data.right_longpress = app_key_val;
+                break;
             case KEY_EVENT_REPEAT_EVNET:
-                user_data.left_click_and_press = app_key_val;
-            break;
+                APP_LOG_DBG(0, "nv_userdata_set_key_val right_click_and_press:%d", app_key_val);
+                user_data.right_click_and_press = app_key_val;
+                break;
             default:
-                USER_TRACE(1,"[%s]left keyvalerr", __func__);
+                APP_LOG_DBG(0, "nv_userdata_set_key_val right keyvalerr");
                 break;
         }
     }

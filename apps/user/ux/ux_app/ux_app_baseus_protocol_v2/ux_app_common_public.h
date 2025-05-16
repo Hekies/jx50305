@@ -156,22 +156,24 @@ typedef enum
 
 typedef enum
 {
-    KEY_OPERATION_NONE = 0,        // 无功能
-    KEY_OPERATION_PLAY_PAUSE,      // 播放/暂停
-    KEY_OPERATION_PREVIOUS_TRACK,  // 上一曲
-    KEY_OPERATION_NEXT_TRACK,      // 下一曲
-    KEY_OPERATION_VOICE_ASSISTANT, // 激活语音助手
-    KEY_OPERATION_LOW_LATENCY,     // 普通模式/低延时模式切换
-    KEY_OPERATION_AMBIENT_SOUND,   // 环境音
-    KEY_OPERATION_SURROUND_SOUND,  // 全景声
-    KEY_OPERATION_GAME_EFFECT,     // 游戏音效
-    KEY_OPERATION_FAST_MODE,       // 极速模式
-    KEY_OPERATION_LIGHT_EFFECT,    // 灯效切换
-    KEY_OPERATION_VOLUME_UP,       // 增大音量
-    KEY_OPERATION_VOLUME_DOWN,     // 降低音量
-    KEY_OPERATION_BASS_BOOST,      // 低音增强
-    KEY_OPERATION_SLEEP_MODE,      // 助眠模式
-    KEY_OPERATION_ONE_CLICK_LISTEN // 小雅键（一键唤听）
+    KEY_OPERATION_NONE = 0,         // 无功能
+    KEY_OPERATION_PLAY_PAUSE,       // 播放/暂停
+    KEY_OPERATION_PREVIOUS_TRACK,   // 上一曲
+    KEY_OPERATION_NEXT_TRACK,       // 下一曲
+    KEY_OPERATION_VOICE_ASSISTANT,  // 激活语音助手
+    KEY_OPERATION_LOW_LATENCY,      // 普通模式/低延时模式切换
+    KEY_OPERATION_AMBIENT_SOUND,    // 环境音
+    KEY_OPERATION_SURROUND_SOUND,   // 全景声
+    KEY_OPERATION_GAME_EFFECT,      // 游戏音效
+    KEY_OPERATION_FAST_MODE,        // 极速模式
+    KEY_OPERATION_LIGHT_EFFECT,     // 灯效切换
+    KEY_OPERATION_VOLUME_UP,        // 增大音量
+    KEY_OPERATION_VOLUME_DOWN,      // 降低音量
+    KEY_OPERATION_BASS_BOOST,       // 低音增强
+    KEY_OPERATION_SLEEP_MODE,       // 助眠模式
+    KEY_OPERATION_ONE_CLICK_LISTEN, // 小雅键（一键唤听）
+    KEY_OPERATION_DYNAMIC_SOUND,    // 动态音效
+    KEY_OPERATION_WAKE_UP_AI,       // 唤醒AI对话
 } common_key_operation_e;
 
 typedef enum

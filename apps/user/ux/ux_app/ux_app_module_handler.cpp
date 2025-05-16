@@ -1053,9 +1053,14 @@ void ux_app_module_handle_get_button(bt_bdaddr_t remote, cmd_params *params, ux_
 
     memcpy(ux_app_module_data->module_data, &g_custom_key, ux_app_module_data->len);
 
-    APP_LOG_DBG(0, "ux_app_module_handle_get_button left_gesture:%d right_gesture:%d left_operation:%d right_operation:%d\n",
-                custom_key->ear_configs[LEFT_KEY].gesture, custom_key->ear_configs[RIGHT_KEY].gesture,
-                custom_key->ear_configs[LEFT_KEY].operation, custom_key->ear_configs[RIGHT_KEY].operation);
+    APP_LOG_DBG(0, "ux_app_module_handle_get_button left_gesture:%d left_operation:%d \n", g_custom_key.ear_configs[LEFT_KEY].gesture, g_custom_key.ear_configs[LEFT_KEY].operation);
+    APP_LOG_DBG(0, "ux_app_module_handle_get_button right_gesture:%d right_operation:%d\n", g_custom_key.ear_configs[RIGHT_KEY].gesture, g_custom_key.ear_configs[RIGHT_KEY].operation);
+
+    if (custom_key->ear_configs[LEFT_KEY].gesture == KEY_CLICK_EVENT || custom_key->ear_configs[RIGHT_KEY].gesture == KEY_CLICK_EVENT)
+    {
+        ux_app_protocol_manager_printf_user_key_info();
+    }
+    
     APP_LOG_DUMP(ux_app_module_data->module_data, ux_app_module_data->len);
 }
 
@@ -1097,20 +1102,27 @@ void ux_app_module_handle_set_button(bt_bdaddr_t remote, cmd_params *params, ux_
         key_event gesture = (key_event)custom_key->ear_configs[i].gesture;
         uint8_t operation = custom_key->ear_configs[i].operation;
 
+        // 检查operation是否为0xFF（255），如果是则保持该耳机的设置不变
+        if (operation == 0xFF)
+        {
+            APP_LOG_DBG(0, "ux_app_module_handle_set_button ear=%d gesture=%d operation=0xFF keep setting", ear, gesture);
+            continue; 
+        }
+
         if (gesture == KEY_CLICK_EVENT || gesture == KEY_DOUBLECLICK_EVENT || gesture == KEY_TRIPLECLICK_EVENT)
         {
-            APP_LOG_DBG(0, "ux_app_module_handle_set_button setting ear=%d gesture=%d operation=%d using user_key_set_click_mode\n", ear, gesture, operation);
+            APP_LOG_DBG(0, "ux_app_module_handle_set_button ear=%d gesture=%d operation=%d click mode", ear, gesture, operation);
             user_key_set_click_mode(ear, gesture, operation);
         }
         else if (gesture == KEY_LONGPRESS_EVENT)
         {
-            APP_LOG_DBG(0, "ux_app_module_handle_set_button setting ear=%d gesture=%d operation=%d using user_key_set_long_mode\n", ear, gesture, operation);
+            APP_LOG_DBG(0, "ux_app_module_handle_set_button ear=%d gesture=%d operation=%d long press mode", ear, gesture, operation);
             user_key_set_long_mode(ear, gesture, operation);
         }
         else
         {
-            APP_LOG_DBG(0, "ux_app_module_handle_set_button setting ear=%d gesture=%d operation=%d using user_key_set_special_mode\n", ear, gesture, operation);
-            user_key_set_special_mode(ear, gesture, operation);
+            APP_LOG_DBG(0, "ux_app_module_handle_set_button ear=%d gesture=%d operation=%d special mode", ear, gesture, operation);
+            // user_key_set_special_mode(ear, gesture, operation);
         }
     }
 
@@ -1119,7 +1131,7 @@ void ux_app_module_handle_set_button(bt_bdaddr_t remote, cmd_params *params, ux_
     APP_LOG_DUMP(ux_app_module_data->module_data, ux_app_module_data->len);
 
     ux_app_protocol_manager_printf_user_key_info();
-    // app_user_flash_refresh();for test
+    // app_user_flash_refresh();//for test
 }
 
 // 获取低延迟开关状态

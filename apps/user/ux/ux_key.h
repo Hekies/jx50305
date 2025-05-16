@@ -41,36 +41,41 @@ typedef enum {
     KEY_MUSIC_GAME    = 0x00020000,   // 音乐-游戏 模式切换      1<<17
     KEY_SWITCH_DEVICE = 0x00040000,   // 切换连接设备           1<<18
     KEY_NEWS_WIDGET   = 0x00080000,   // 新闻小窗口             1<<19
+    KEY_DYNAMIC_SOUND = 0x00100000,   // 动态音效               1<<20
+    KEY_WAKE_UP_AI    = 0x00200000,   // 唤醒AI对话             1<<21
     KEY_FUNC_NONE = 0x00000000,                                 
     KEY_FUNC_INVALID  = 0x10000000,
 } key_fun_value;
 
-typedef enum {
-	WEARSDK_NONE = 1,			// 无功能                                   //1
-	WEARSDK_PLAY_PAUSE,	 		// 音乐播放/暂停
-	WEARSDK_HUNGUP_ANSWER,		// 接听/挂断
-	WEARSDK_REJECT,				// 拒接
-	WEARSDK_KEEP_THREE_WAY,		// 保持三方通话                             //5
-	WEARSDK_VOLUME_UP,	 		// 增大音量
-	WEARSDK_VOLUME_DOWN,		// 减小音量
-	WEARSDK_BACK_SONG,			// 上一曲
-	WEARSDK_FORWARD_SONG,		// 下一曲
-	WEARSDK_PASSTHROUGH_OFF_NOISE_REDUCTION,	// 降噪切换(关闭-降噪-通透)  //10
-	WEARSDK_SIRI,				// 自定义语音助手
-	WEARSDK_GOOGLE_SIRI,		// 谷歌助手
-	WEARSDK_BISTO,				// 启动Bisto
-	WEARSDK_ALEXA,				// 启动Alexa
-	WEARSDK_PLAY_COLLECTION_SONG,// 播放收藏歌曲                            //15
-	WEARSDK_CONFORTABLE_VIOCE,	// 舒适噪音
-	WEARSDK_GAME_MODE,			// 游戏模式
-	WEARSDK_KEEP_VOLUME_UP,		// 持续增大音量
-	WEARSDK_KEEP_VOLUME_DOWN,	// 持续减小音量
-	WEARSDK_OFF_NOISE_REDUCTION,// 降噪切换(关闭-降噪)                      //20
-	WEARSDK_PASSTHROUGH_OFF,	// 降噪切换(关闭-通透)
-	WEARSDK_PASSTHROUGH_NOISE_REDUCTION,// 降噪切换(降噪-通透)
-    WEARSDK_SYRROND_SWITCH,// 空间音频切换
-    WEARSDK_BASS_ENHANCEMENT,// 低音增强
-    WEARSDK_NT_NEWS_WIDGET = 0x1f, //新闻小助手
+typedef enum
+{
+    WEARSDK_NONE = 1,                        // 无功能                                   //1
+    WEARSDK_PLAY_PAUSE,                      // 音乐播放/暂停
+    WEARSDK_HUNGUP_ANSWER,                   // 接听/挂断
+    WEARSDK_REJECT,                          // 拒接
+    WEARSDK_KEEP_THREE_WAY,                  // 保持三方通话                             //5
+    WEARSDK_VOLUME_UP,                       // 增大音量
+    WEARSDK_VOLUME_DOWN,                     // 减小音量
+    WEARSDK_BACK_SONG,                       // 上一曲
+    WEARSDK_FORWARD_SONG,                    // 下一曲
+    WEARSDK_PASSTHROUGH_OFF_NOISE_REDUCTION, // 降噪切换(关闭-降噪-通透)  //10
+    WEARSDK_SIRI,                            // 自定义语音助手
+    WEARSDK_GOOGLE_SIRI,                     // 谷歌助手
+    WEARSDK_BISTO,                           // 启动Bisto
+    WEARSDK_ALEXA,                           // 启动Alexa
+    WEARSDK_PLAY_COLLECTION_SONG,            // 播放收藏歌曲                            //15
+    WEARSDK_CONFORTABLE_VIOCE,               // 舒适噪音
+    WEARSDK_GAME_MODE,                       // 游戏模式
+    WEARSDK_KEEP_VOLUME_UP,                  // 持续增大音量
+    WEARSDK_KEEP_VOLUME_DOWN,                // 持续减小音量
+    WEARSDK_OFF_NOISE_REDUCTION,             // 降噪切换(关闭-降噪)                      //20
+    WEARSDK_PASSTHROUGH_OFF,                 // 降噪切换(关闭-通透)
+    WEARSDK_PASSTHROUGH_NOISE_REDUCTION,     // 降噪切换(降噪-通透)
+    WEARSDK_SYRROND_SWITCH,                  // 空间音频切换
+    WEARSDK_BASS_ENHANCEMENT,                // 低音增强
+    WEARSDK_DYNAMIC_SOUND,                   // 动态音效
+    WEARSDK_WAKE_UP_AI,                      // 唤醒AI对话
+    WEARSDK_NT_NEWS_WIDGET = 0x1f,           // 新闻小助手
 } WearSdkKeyOperation;
 
 typedef enum {

@@ -53,7 +53,9 @@ common_operation_map_entry_t common_operation_map_entry[] = {
     { WEARSDK_SYRROND_SWITCH,                   KEY_OPERATION_SURROUND_SOUND},
     { WEARSDK_VOLUME_UP,                        KEY_OPERATION_VOLUME_UP},
     { WEARSDK_VOLUME_DOWN,                      KEY_OPERATION_VOLUME_DOWN},
-    { WEARSDK_BASS_ENHANCEMENT,                 KEY_OPERATION_BASS_BOOST}
+    { WEARSDK_BASS_ENHANCEMENT,                 KEY_OPERATION_BASS_BOOST},
+    { WEARSDK_DYNAMIC_SOUND,                    KEY_OPERATION_DYNAMIC_SOUND},
+    { WEARSDK_WAKE_UP_AI,                       KEY_OPERATION_WAKE_UP_AI}
 };
 
 
@@ -714,8 +716,25 @@ bool ux_app_parse_payload_set_button(uint8_t *payload, uint16_t payload_len, cmd
         custom_key->ear_configs[RIGHT_KEY].gesture = KEY_CLICK_EVENT;
     }
 
-    custom_key->ear_configs[LEFT_KEY].operation = ux_app_parse_payload_convert_key_operation_to_wear_operation((common_key_operation_e)payload[1]);
-    custom_key->ear_configs[RIGHT_KEY].operation = ux_app_parse_payload_convert_key_operation_to_wear_operation((common_key_operation_e)payload[2]);
+    // 对FF值的处理
+    if (payload[1] == 0xFF)
+    {
+        custom_key->ear_configs[LEFT_KEY].operation = 0xFF; // 标记左耳保持不变
+    }
+    else
+    {
+        custom_key->ear_configs[LEFT_KEY].operation = ux_app_parse_payload_convert_key_operation_to_wear_operation((common_key_operation_e)payload[1]);
+    }
+
+    if (payload[2] == 0xFF)
+    {
+        custom_key->ear_configs[RIGHT_KEY].operation = 0xFF; // 标记右耳保持不变
+    }
+    else
+    {
+        custom_key->ear_configs[RIGHT_KEY].operation = ux_app_parse_payload_convert_key_operation_to_wear_operation((common_key_operation_e)payload[2]);
+    }
+
     return true;
 }
 
