@@ -5,4 +5,5 @@ obj-y := $(obj-y:.c=.o)
 obj-y := $(obj-y:.cpp=.o)
 obj-y := $(obj-y:.S=.o)
 
-subdir-ccflags-y += -Iapps/user/adapter/bsp
+subdir-ccflags-y += -Iapps/user/adapter/bsp \
+                    -Iplatform/hal/best1306p

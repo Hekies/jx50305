@@ -41,6 +41,41 @@ const struct HAL_IOMUX_PIN_FUNCTION_MAP sda_gpio_cfg = {
 };
 
 #ifdef PRODUCT_PM136
+
+struct GPIO_I2C_INFO_T {
+    enum HAL_I2C_ID_T i2c_id;
+    struct HAL_IOMUX_PIN_FUNCTION_MAP gpio_scl;
+    struct HAL_IOMUX_PIN_FUNCTION_MAP gpio_sda;
+};
+
+static const struct GPIO_I2C_INFO_T gpio_i2c[] = {
+    [0] = {
+        .i2c_id = HAL_I2C_ID_0,
+        .gpio_scl = {HAL_IOMUX_PIN_P1_0, HAL_IOMUX_FUNC_AS_GPIO, HAL_IOMUX_PIN_VOLTAGE_VIO, HAL_IOMUX_PIN_PULLUP_ENABLE},
+        .gpio_sda = {HAL_IOMUX_PIN_P1_1, HAL_IOMUX_FUNC_AS_GPIO, HAL_IOMUX_PIN_VOLTAGE_VIO, HAL_IOMUX_PIN_PULLUP_ENABLE},
+    },
+    [1] = {
+        .i2c_id = HAL_I2C_ID_4,
+        .gpio_scl = {HAL_IOMUX_PIN_P4_0, HAL_IOMUX_FUNC_AS_GPIO, HAL_IOMUX_PIN_VOLTAGE_VIO, HAL_IOMUX_PIN_NOPULL},
+        .gpio_sda = {HAL_IOMUX_PIN_P4_1, HAL_IOMUX_FUNC_AS_GPIO, HAL_IOMUX_PIN_VOLTAGE_VIO, HAL_IOMUX_PIN_NOPULL},
+    }
+};
+
+void i2c_init(void)
+{
+    hal_iomux_init((struct HAL_IOMUX_PIN_FUNCTION_MAP *)&gpio_i2c[0].gpio_scl, 1);
+    hal_iomux_init((struct HAL_IOMUX_PIN_FUNCTION_MAP *)&gpio_i2c[0].gpio_sda, 1);
+
+    hal_gpio_pin_set_dir((enum HAL_GPIO_PIN_T)gpio_i2c[0].gpio_scl.pin, HAL_GPIO_DIR_OUT, 1);
+    hal_gpio_pin_set_dir((enum HAL_GPIO_PIN_T)gpio_i2c[0].gpio_sda.pin, HAL_GPIO_DIR_OUT, 1);
+    osDelay(5);
+}
+
+uint32_t i2c_get_id(void)
+{
+    return (uint32_t)gpio_i2c[0].i2c_id;
+}
+
 void gsensor_i2c_init(void)
 {
     TRACE(0,"i2c_init");
@@ -52,6 +87,7 @@ void gsensor_i2c_init(void)
 
     hal_iomux_init((struct HAL_IOMUX_PIN_FUNCTION_MAP *)&ldo_gpio_cfg, 1);
     hal_gpio_pin_set_dir((enum HAL_GPIO_PIN_T)ldo_gpio_cfg.pin, HAL_GPIO_DIR_OUT, 1);
+    i2c_init();
 }
 
 const struct HAL_IOMUX_PIN_FUNCTION_MAP gsensor_irq_gpio_cfg = {
@@ -79,6 +115,7 @@ void gsensor_irq_set(gpio_irq_callback_t gpio_irq_handler, enum USER_GPIO_IRQ_PO
 
     hal_gpio_setup_irq((enum HAL_GPIO_PIN_T)gsensor_irq_gpio_cfg.pin, &gpiocfg);
 }
+
 #endif
 
 uint32_t i2c_reset(void)

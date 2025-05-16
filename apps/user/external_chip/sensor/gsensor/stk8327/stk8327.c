@@ -1,6 +1,7 @@
 #include "stk8327.h"
 #include "cmsis_os.h"
 #include "i2c.h"
+#include "soft_i2c.h"
 #include "gpio_config.h"
 #include "user_debug.h"
 #include "gsensor.h"
@@ -16,9 +17,12 @@
 int32_t skt8327_i2c_read(uint8_t reg_addr, uint8_t *data, uint8_t len)
 {
     int32_t ret = 0;
-    ret = i2c_read_data(STK8327_SLAVE_ADDR, reg_addr, data, len);
+    //GSENSOR_TRACE(0, "skt8327_i2c_read ret:%d addr:0x%x\n", ret, reg_addr);
+    //ret = i2c_read_data(STK8327_SLAVE_ADDR, reg_addr, data, len);
+    ret = soft_i2c_read_data(STK8327_SLAVE_ADDR, reg_addr, data, len);
+    //GSENSOR_TRACE(0, "skt8327_i2c_read1 ret:%d addr:0x%x\n", ret, reg_addr);
     if (ret != 0) {
-        GSENSOR_TRACE(0, "stk8327_i2c_read fail ret:%d addr:0x%x\n", ret, reg_addr);
+        GSENSOR_TRACE(0, "skt8327_i2c_read fail ret:%d addr:0x%x\n", ret, reg_addr);
     }
     return ret;
 }
@@ -26,9 +30,12 @@ int32_t skt8327_i2c_read(uint8_t reg_addr, uint8_t *data, uint8_t len)
 int32_t skt8327_i2c_write(uint8_t reg_addr, uint8_t data)
 {
     int32_t ret = 0;
-    ret = i2c_write_data(STK8327_SLAVE_ADDR, reg_addr, &data, 1);
+    //GSENSOR_TRACE(0, "skt8327_i2c_write ret:%d addr:0x%x\n", ret, reg_addr);
+    //ret = i2c_write_data(STK8327_SLAVE_ADDR, reg_addr, &data, 1);
+    ret = soft_i2c_write_data(STK8327_SLAVE_ADDR, reg_addr, &data, 1);
+    //GSENSOR_TRACE(0, "skt8327_i2c_write1 ret:%d addr:0x%x\n", ret, reg_addr);
     if (ret != 0) {
-        GSENSOR_TRACE(0, "stk8327_i2c_write fail ret:%d addr:0x%x\n", ret, reg_addr);
+        GSENSOR_TRACE(0, "skt8327_i2c_write fail ret:%d addr:0x%x\n", ret, reg_addr);
     }
     return ret;
 }
