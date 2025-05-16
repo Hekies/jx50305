@@ -64,8 +64,9 @@ typedef enum{
     E_ALGO_IDX_EARSIDE,       //左右耳识别（单耳独立运行）
     E_ALGO_IDX_TAP,           //耳机敲击
     E_ALGO_IDX_EARSIDE_SYNC,  //左右耳识别（双耳同步运行）
+    E_ALGO_IDX_HS_GESTURE,    //耳机特定动作识别
     E_ALGO_IDX_MAX,
-    /*最大 32 个算法*/
+    //最大 32 个算法
 }E_ALGO_IDX;
 
 struct acc_t{
@@ -98,6 +99,7 @@ struct eul_qua_t{
 
 void cwm_algo_init(void);
 void cwm_algo_runing(void);
+
 
 void cwm_log_debug_ctl(uint32_t ctr);
 void cwm_algo_open(uint32_t id);

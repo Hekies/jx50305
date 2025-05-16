@@ -8,14 +8,9 @@ obj-y += cwm_algo_task.o
 obj-y += cwm_customio.o
 
 subdir-ccflags-y +=  \
-    -Iinclude/rtos/freertos\
-    -Iinclude/rtos/freertos/ARM_CM4F\
-    -Iinclude/rtos/freertos/ARM_CM33\
     -Iapps/user/adapter/debug\
     -Iplatform/hal\
     -Ithirdparty/cywee/inc\
-    -Iinclude/rtos/freertos\
-    -Iinclude/rtos/rtx\
     -Ithirdparty/userapi/spa_dummy_app/inc\
     -Iplatform/hal\
     -Iapps/user/external_chip/sensor/gsensor/stk8327\

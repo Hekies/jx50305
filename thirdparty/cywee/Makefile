@@ -8,12 +8,19 @@ obj-y := $(obj-y:.cpp=.o)
 
 LIB_BIN_DIR := thirdparty/cywee/lib
 
+ifeq ($(PRODUCT_PM136),1)
 obj-y := CWM_LIB_gcc_m33.a $(src_obj)
 
 obj-y += cwm_app_gcc_m33.a $(src_obj)
 
 obj-y += CWM_LIB_DML_gcc_m33.a $(src_obj)
+else
+obj-y := CWM_LIB_gcc_m33_bo1165.a $(src_obj)
 
+obj-y += cwm_app_gcc_m33_bo1165.a $(src_obj)
+
+obj-y += CWM_LIB_DML_gcc_m33_bo1165.a $(src_obj)
+endif
 
 ccflags-y := \
     -Ithirdparty/userapi/spa_dummy_app/inc\

@@ -1,27 +1,35 @@
 #include "stdint.h"
 #include "string.h"
 #include <stdio.h>
-#include "FreeRTOS.h"
-#include "FreeRTOSConfig.h"
-#include "task.h"
-#include "queue.h"
+#include "cmsis_os.h"
+//#include "task.h"
+//#include "queue.h"
 #include "cwm_customio.h"
 #include "cwm_common.h"
 #include "cwm_port.h"
 #include "cwm_test.h"
 #include "cwm_config.h"
+#if defined(SIM_CUSTOMIO_FOR_TEST) && (SIM_CUSTOMIO_FOR_TEST)
+/*平台相关*/
+#include "cwm_private_common.h"
+#endif
+#include "hal_timer.h"
 #include "cwm_lib.h"
 #include "cmsis_os.h"
 #include "hal_trace.h"
 
 /****************************************************task************************************************/
+
+
 static uint8_t algo_running = 1;
+
+
 /****************************************************task************************************************/
 
 /****************************************************message************************************************/
 void algo_message_handle(uint32_t id,uint8_t* data)
 {
-    TRACE(0, "[algo]algo_message_handle %u %u\n",id,*((uint32_t*)data));
+    TRACE(0,"[algo]algo_message_handle %u %u\n",id,*((uint32_t*)data));
     switch (id){
         case E_ALGO_MSG_LOG_DEBUG_CTL:{
             uint32_t* ctr = (uint32_t*)data;
@@ -175,18 +183,19 @@ void cwm_log_debug_ctl(uint32_t ctr)
 /*开启算法功能
 ctr: 设置参数，参考 E_ALGO_IDX 值
 当设置 id = E_ALGO_IDX_HS_ORIT 时，开启头戴耳机角度算法
-    typedef enum{
-        E_ALGO_IDX_HS_ORIT = 0,
-        E_ALGO_IDX_AR,
-        E_ALGO_IDX_FALL,
-        E_ALGO_IDX_NECK_HLTH,
-        E_ALGO_IDX_REL,
-        E_ALGO_IDX_EARSIDE,
-        E_ALGO_IDX_TAP,
-        E_ALGO_IDX_EARSIDE_SYNC
-        E_ALGO_IDX_MAX,
-        //最大 32 个算法
-    }E_ALGO_IDX;
+typedef enum{
+    E_ALGO_IDX_HS_ORIT = 0,   //耳机方向
+    E_ALGO_IDX_AR,            //耳机活动识别
+    E_ALGO_IDX_FALL,          //耳机跌倒
+    E_ALGO_IDX_NECK_HLTH,     //颈椎侦测
+    E_ALGO_IDX_REL,           //耳机相对方向
+    E_ALGO_IDX_EARSIDE,       //左右耳识别（单耳独立运行）
+    E_ALGO_IDX_TAP,           //耳机敲击
+    E_ALGO_IDX_EARSIDE_SYNC,  //左右耳识别（双耳同步运行）
+    E_ALGO_IDX_HS_GESTURE,    //耳机特定动作识别
+    E_ALGO_IDX_MAX,
+    //最大 32 个算法
+} E_ALGO_IDX;
 */
 void cwm_algo_open(uint32_t id)
 {
@@ -196,18 +205,19 @@ void cwm_algo_open(uint32_t id)
 /*关闭算法功能
 ctr: 设置参数，参考 E_ALGO_IDX 值
 当设置 id = E_ALGO_IDX_HS_ORIT 时，关闭头戴耳机角度算法
-    typedef enum{
-        E_ALGO_IDX_HS_ORIT = 0,
-        E_ALGO_IDX_AR,
-        E_ALGO_IDX_FALL,
-        E_ALGO_IDX_NECK_HLTH,
-        E_ALGO_IDX_REL,
-        E_ALGO_IDX_EARSIDE,
-        E_ALGO_IDX_TAP,
-        E_ALGO_IDX_EARSIDE_SYNC,
-        E_ALGO_IDX_MAX,
-        //最大 32 个算法
-    }E_ALGO_IDX;
+typedef enum{
+    E_ALGO_IDX_HS_ORIT = 0,   //耳机方向
+    E_ALGO_IDX_AR,            //耳机活动识别
+    E_ALGO_IDX_FALL,          //耳机跌倒
+    E_ALGO_IDX_NECK_HLTH,     //颈椎侦测
+    E_ALGO_IDX_REL,           //耳机相对方向
+    E_ALGO_IDX_EARSIDE,       //左右耳识别（单耳独立运行）
+    E_ALGO_IDX_TAP,           //耳机敲击
+    E_ALGO_IDX_EARSIDE_SYNC,  //左右耳识别（双耳同步运行）
+    E_ALGO_IDX_HS_GESTURE,    //耳机特定动作识别
+    E_ALGO_IDX_MAX,
+    //最大 32 个算法
+} E_ALGO_IDX;
 */
 void cwm_algo_close(uint32_t id)
 {
@@ -270,9 +280,9 @@ sync_mode； 1 == 定时同步模式  2 == 非定时同步模式
 void cwm_master_get(uint32_t sync_mode)
 {
 	
-//	TRACE(0, "===================================\n");
-//	TRACE(0, "[algo]cwm_master_get sync mode = %d\n",sync_mode);
-//	TRACE(0, "===================================\n");
+//	TRACE(0,"===================================\n");
+//	TRACE(0,"[algo]cwm_master_get sync mode = %d\n",sync_mode);
+//	TRACE(0,"===================================\n");
 	
 	message_to_algo(E_ALGO_MSG_MASTER_GET,sync_mode);
 }
@@ -288,15 +298,15 @@ void cwm_slave(const uint8_t *data, uint16_t len)
 {
 	
 //	struct sync_mas_val* mas_val = (struct sync_mas_val*)data;
-//	TRACE(0, "===================================\n");
-//	TRACE(0, "[algo]cwm_slave get mas_val\n");
-//	TRACE(0, "[algo]mas_val len = %d\n",len);
-//	TRACE(0, "[algo]mas_val.mode = %d\n",mas_val->mode);
+//	TRACE(0,"===================================\n");
+//	TRACE(0,"[algo]cwm_slave get mas_val\n");
+//	TRACE(0,"[algo]mas_val len = %d\n",len);
+//	TRACE(0,"[algo]mas_val.mode = %d\n",mas_val->mode);
 //	for(int i = 0; i < 11; i++){
-//		TRACE(0, "[algo]mas_val.ori_buff[%d] = %d\n",i,mas_val->ori_buff[i]);
+//		TRACE(0,"[algo]mas_val.ori_buff[%d] = %d\n",i,mas_val->ori_buff[i]);
 //	}
-//	TRACE(0, "[algo]mas_val.time = %lld\n",mas_val->time);
-//	TRACE(0, "===================================\n");
+//	TRACE(0,"[algo]mas_val.time = %lld\n",mas_val->time);
+//	TRACE(0,"===================================\n");
 	
 	uint8_t tmp_data[len];
 	memcpy(tmp_data,data,len);
@@ -313,14 +323,14 @@ void cwm_master_set(const uint8_t *data, uint16_t len)
 {
 	
 //	struct sync_sla_val* sla_val = (struct sync_sla_val*)data;
-//	TRACE(0, "===================================\n");
-//	TRACE(0, "[algo]cwm_master_set sla_val\n");
-//	TRACE(0, "[algo]sla_val len = %d\n",len);
-//	TRACE(0, "[algo]sla_val.mode = %d\n",sla_val->mode);
+//	TRACE(0,"===================================\n");
+//	TRACE(0,"[algo]cwm_master_set sla_val\n");
+//	TRACE(0,"[algo]sla_val len = %d\n",len);
+//	TRACE(0,"[algo]sla_val.mode = %d\n",sla_val->mode);
 //	for(int i = 0; i < 11; i++){
-//		TRACE(0, "[algo]sla_val.update_buff[%d] = %d\n",i,sla_val->update_buff[i]);
+//		TRACE(0,"[algo]sla_val.update_buff[%d] = %d\n",i,sla_val->update_buff[i]);
 //	}
-//	TRACE(0, "===================================\n");
+//	TRACE(0,"===================================\n");
 	
 	uint8_t tmp_data[len];
 	memcpy(tmp_data,data,len);
@@ -331,13 +341,13 @@ void cwm_master_set(const uint8_t *data, uint16_t len)
 void cwm_set_phone_info(const uint8_t *data, uint16_t len)
 {  
     // struct rel_phone_info* phone_info = (struct rel_phone_info*)data;
-    // TRACE(0, "aar_len = %d\n",len);
-    // TRACE(0, "aar_num0 = %d\n",phone_info->num0);
-    // TRACE(0, "aar_num1 = %d\n",phone_info->num1);
-    // TRACE(0, "aar_num2 = %d\n",phone_info->num2);
-    // TRACE(0, "aar_num3 = %d\n",phone_info->num3);
-    // TRACE(0, "aar_num4 = %d\n",phone_info->num4);
-    // TRACE(0, "aar_num5 = %d\n",phone_info->num5);
+    // TRACE(0,"aar_len = %d\n",len);
+    // TRACE(0,"aar_num0 = %d\n",phone_info->num0);
+    // TRACE(0,"aar_num1 = %d\n",phone_info->num1);
+    // TRACE(0,"aar_num2 = %d\n",phone_info->num2);
+    // TRACE(0,"aar_num3 = %d\n",phone_info->num3);
+    // TRACE(0,"aar_num4 = %d\n",phone_info->num4);
+    // TRACE(0,"aar_num5 = %d\n",phone_info->num5);
 
     uint8_t tmp_data[len];
     memcpy(tmp_data,data,len);
@@ -369,12 +379,10 @@ void cwm_dml_enable(uint32_t id)
 {
     message_to_algo(E_DML_ENABLE,id);
 }
-
 void cwm_dml_disable(uint32_t id)
 {
     message_to_algo(E_DML_DISABLE,id);
 }
-
 void cwm_dml_seting_control(uint32_t id, SettingControl_t* scl)
 {
     uint8_t tmp_data[4+4*16];

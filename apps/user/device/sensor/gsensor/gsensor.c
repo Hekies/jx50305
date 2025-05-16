@@ -60,6 +60,7 @@ void gsensor_side_local_set(uint8_t side)
 
 static void gsensor_time_out_handler(void)
 {
+return;
 #ifdef CYWEE_ALGO
     if (gsensor_get_status.process_status) {
         TRACE(0, "[gsensor_status_get_start]DEVICE_TIMER_GSENSOR START");
@@ -73,6 +74,7 @@ static void gsensor_time_out_handler(void)
 
 static void gsensor_status_get_start(bool enable)
 {
+return;
     if (enable) {
         gsensor_get_status.process_status = 1;
         // device_msg_send(GSR_TIME_OUT, NULL, 0);

@@ -52,7 +52,7 @@ int32_t stk8327_init(void);
 
 
 int32_t skt8327_i2c_read(uint8_t reg_addr, uint8_t *data, uint8_t len);
-int32_t skt8327_i2c_write(uint8_t reg_addr, uint8_t data);
+int32_t skt8327_i2c_write(uint8_t reg_addr, uint8_t *data, uint8_t len);
 
 #ifdef __cplusplus
 }

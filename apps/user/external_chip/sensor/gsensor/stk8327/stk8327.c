@@ -27,12 +27,12 @@ int32_t skt8327_i2c_read(uint8_t reg_addr, uint8_t *data, uint8_t len)
     return ret;
 }
 
-int32_t skt8327_i2c_write(uint8_t reg_addr, uint8_t data)
+int32_t skt8327_i2c_write(uint8_t reg_addr, uint8_t *data, uint8_t len)
 {
     int32_t ret = 0;
     //GSENSOR_TRACE(0, "skt8327_i2c_write ret:%d addr:0x%x\n", ret, reg_addr);
     //ret = i2c_write_data(STK8327_SLAVE_ADDR, reg_addr, &data, 1);
-    ret = soft_i2c_write_data(STK8327_SLAVE_ADDR, reg_addr, &data, 1);
+    ret = soft_i2c_write_data(STK8327_SLAVE_ADDR, reg_addr, data, len);
     //GSENSOR_TRACE(0, "skt8327_i2c_write1 ret:%d addr:0x%x\n", ret, reg_addr);
     if (ret != 0) {
         GSENSOR_TRACE(0, "skt8327_i2c_write fail ret:%d addr:0x%x\n", ret, reg_addr);
@@ -44,7 +44,8 @@ static bool skt8327_check_id(void)
 {
     int32_t ret = 0;
     uint8_t chip_id = 0;
-    skt8327_i2c_write(STK8327_REG_SWRST, 0xB6); //software reset
+    uint8_t data = 0xb6;
+    skt8327_i2c_write(STK8327_REG_SWRST, &data, 1); //software reset
     osDelay(30);
 
     for (uint8_t i = 0; i < 3; i++) {
@@ -65,6 +66,7 @@ int32_t stk8327_init(void)
 
     if (skt8327_check_id()) {
         GSENSOR_TRACE(0, "stk8327 int success\n");
+        return 1;
     }
 
     return 0;
@@ -72,14 +74,15 @@ int32_t stk8327_init(void)
 
 int32_t stk8327_reset_interrupt(void)
 {
-    return skt8327_i2c_write(STK8327_REG_INTCFG2, 0x8F); //reset & set latched again
+    uint8_t data = 0x8f;
+    return skt8327_i2c_write(STK8327_REG_INTCFG2, &data, 1); //reset & set latched again
 }
 
 GSENSOR_OPERATE_T gsensor_opt = {
     .init = NULL,
     .open = NULL,
     .close = NULL,
-    .get_data = NULL,
+    .get_data = NULL,//stk8327_get_data,
     .get_state = NULL,
     .reset_interrupt = NULL,
     .get_tap_ratio = NULL,

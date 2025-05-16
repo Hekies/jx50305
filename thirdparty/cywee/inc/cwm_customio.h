@@ -9,14 +9,20 @@ extern "C"{
 #include "cwm_lib.h"
 #include "cwm_config.h"
 #include "hal_trace.h"
+//unused_param 是一个未使用的参数，通过调用 _UN_USED(unused_param)，可以避免编译器发出警告
+#define _UN_USED(p) ((void)(p))
 
+int cwm_app_debug(const char * format,...);
+void customio_init(void);
 
 extern os_api customio_os_api;
 extern heset_func_api_t customio_func_api;
 extern heset_data_api_t customio_data_api;
 
-
+#ifdef PRODUCT_PM136
 extern const uint16_t defautl_odr;
+#endif
+
 extern const int dml_vendor_config[16];
 extern const int dml_hw_config[16];
 extern const int dml_ag_config[16];
@@ -40,13 +46,19 @@ extern const float algo_quiet_lev;
 extern const uint32_t algo_quiet_timeout_min;
 extern const int dml_left_side_axis;
 extern const int dml_right_side_axis;
+
+#ifdef PRODUCT_BO1165
+extern const uint16_t sensor_defautl_odr;
+extern const uint16_t algo_resample_odr;
+extern const int dml_hs_gesture_config[16];
+extern const uint8_t bmi325_tap_on;
+#endif
+
 typedef enum{
     CWM_SINGLE_MODE = 1,
     CWM_PAIRS_MODE  = 2,
 }cwm_headset_mode_t;
 extern const cwm_headset_mode_t headset_mode;
-
-int cwm_app_debug(const char * format,...);
 
 
 
