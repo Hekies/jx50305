@@ -450,7 +450,7 @@ ifeq ($(WIFI_BT_COEX_VER)_$(WIRELESS_COEXIST_SUPPORT),2_1)
 subdir-ccflags-y += -Iservices/bt_wifi_coex
 endif
 
-ifeq ($(WATCH_AI_ENABLED), 1)
+ifeq ($(SDK_WITH_USER_PROGRAM), 1)
 ccflags-y += \
 	-Iapps/user/audio
 endif

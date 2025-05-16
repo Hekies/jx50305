@@ -137,6 +137,10 @@
 #endif
 #endif
 
+#ifdef SDK_WITH_USER_PROGRAM
+#include "user_audio.h"
+#endif
+
 #define APP_A2DP_STRM_FLAG_QUERY_CODEC  0x08
 
 extern int store_sbc_buffer(uint8_t device_id, unsigned char *buf, unsigned int len);
@@ -388,6 +392,9 @@ void a2dp_init(void)
             a2dp_codec_aac_init(i);
 #endif
 #if defined(A2DP_LDAC_ON)
+#if defined(SDK_WITH_USER_PROGRAM)
+            if (audio_a2dp_get_is_ldac_mode())
+#endif
             a2dp_codec_ldac_init(i);
 #endif
 #if defined(A2DP_LHDC_ON)
