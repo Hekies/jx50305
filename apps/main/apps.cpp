@@ -2850,16 +2850,22 @@ exit:
 #endif
 
 #ifdef SDK_WITH_USER_PROGRAM
-    TRACE(0,"APP_DBG cur_tws_role:%d", bt_get_tws_role());
+    TRACE(0, "APP_DBG cur_tws_role:%d", bt_get_tws_role());
 
     if (TWS_MASTER_ROLE == bt_get_tws_role() || TWS_UNKNOW_ROLE == bt_get_tws_role())
     {
-        app_ui_change_mode(1, nv_userdata_get_connect_type(), NULL);
-        TRACE(0,"APP_DBG nv_is_multipoint:%d sdk_is_multipoint:%d \n", nv_userdata_get_connect_type(), app_ui_support_multipoint());
+        bool nv_is_multipoint = nv_userdata_get_connect_type();
+        multipoint_mode_t target_mode = nv_is_multipoint ? DOUBLE_POINT_MODE : SINGLE_POINT_MODE;
+        app_ui_change_support_max_links_ext(target_mode, NULL, 0);
+
+        uint8_t current_max_links = app_ui_support_max_links();
+        bool sdk_is_multipoint = (current_max_links > 1);
+
+        TRACE(0, "APP_DBG app init nv_is_multipoint:%d sdk_is_multipoint:%d \n", nv_is_multipoint, sdk_is_multipoint);
     }
     else if (TWS_SLAVE_ROLE == bt_get_tws_role())
     {
-        //do nothing 
+        // do nothing
     }
 #endif
 

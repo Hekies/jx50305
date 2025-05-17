@@ -874,6 +874,7 @@ void ux_app_module_handle_get_paired_device_list(bt_bdaddr_t remote, cmd_params 
 void ux_app_module_handle_get_multipoint_switch(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
 {
     POSSIBLY_UNUSED ux_app_multipoint_switch_t *multipoint_switch = (ux_app_multipoint_switch_t *)params;
+    memset(&g_multipoint_switch, 0, sizeof(ux_app_multipoint_switch_t));
 
     if (ux_app_module_data->module_data == NULL)
     {
@@ -889,24 +890,27 @@ void ux_app_module_handle_get_multipoint_switch(bt_bdaddr_t remote, cmd_params *
         return;
     }
 
-    if (TWS_MASTER_ROLE == bt_get_tws_role() || TWS_UNKNOW_ROLE == bt_get_tws_role())
+    uint8_t current_max_links = app_ui_support_max_links();
+    bool nv_is_multipoint = nv_userdata_get_connect_type();
+    bool sdk_is_multipoint = (current_max_links > 1);
+
+    g_multipoint_switch.is_multipoint = sdk_is_multipoint;
+    memcpy(ux_app_module_data->module_data, &g_multipoint_switch, ux_app_module_data->len);
+
+    if (nv_is_multipoint != sdk_is_multipoint)
     {
-        if (nv_userdata_get_connect_type() != app_ui_support_multipoint())
-        {
-            APP_LOG_DBG(0, "ux_app_module_handle_get_multipoint_switch nv_is_multipoint:%d sdk_is_multipoint:%d\n", nv_userdata_get_connect_type(), app_ui_support_multipoint()); // warning
-        }
+        APP_LOG_DBG(0, "ux_app_module_handle_get_multipoint_switch sdk and nv not same \n");
     }
 
-    g_multipoint_switch.is_multipoint = app_ui_support_multipoint();
-    memcpy(ux_app_module_data->module_data, &g_multipoint_switch, ux_app_module_data->len);
-    APP_LOG_DBG(0, "ux_app_module_handle_get_multipoint_switch is_multipoint:%d\n", g_multipoint_switch.is_multipoint);
+    APP_LOG_DBG(0, "ux_app_module_handle_get_multipoint_switch current_max_links:%d\n", current_max_links);
+    APP_LOG_DBG(0, "ux_app_module_handle_get_multipoint_switch nv_is_multi:%d sdk_is_multi:%d\n", nv_is_multipoint, sdk_is_multipoint);
 }
 
 // 设置双连接开关状态
 void ux_app_module_handle_set_multipoint_switch(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
 {
     POSSIBLY_UNUSED ux_app_multipoint_switch_t *multipoint_switch = (ux_app_multipoint_switch_t *)params;
-    // memset(&g_multipoint_switch, 0, sizeof(ux_app_multipoint_switch_t));
+    memset(&g_multipoint_switch, 0, sizeof(ux_app_multipoint_switch_t));
 
     if (ux_app_module_data->module_data == NULL)
     {
@@ -922,41 +926,57 @@ void ux_app_module_handle_set_multipoint_switch(bt_bdaddr_t remote, cmd_params *
         return;
     }
 
-    bool last_mode = app_ui_support_multipoint();
-    APP_LOG_DBG(0, "ux_app_module_handle_set_multipoint_switch need_set:%d cur_set:%d\n", multipoint_switch->is_multipoint, last_mode);
-    if (multipoint_switch->is_multipoint == last_mode)
+    // 获取当前支持的最大连接数
+    uint8_t current_max_links = app_ui_support_max_links();
+    bool is_currently_multipoint = (current_max_links > 1);
+
+    APP_LOG_DBG(0, "ux_app_module_handle_set_multipoint_switch max_links:%d requested_mode:%d\n", current_max_links, multipoint_switch->is_multipoint);
+
+    // 检查当前状态是否已经与请求状态相同
+    if (is_currently_multipoint == multipoint_switch->is_multipoint)
     {
+        APP_LOG_DBG(0, "ux_app_module_handle_set_multipoint_switch already in requested state\n");
         g_multipoint_switch.is_switch_success = true;
+        g_multipoint_switch.is_multipoint = multipoint_switch->is_multipoint;
         memcpy(ux_app_module_data->module_data, &g_multipoint_switch, ux_app_module_data->len);
-        APP_LOG_DBG(0, "ux_app_module_handle_set_multipoint_switch is_multipoint_switch:%d is already set\n", multipoint_switch->is_multipoint);
         return;
     }
 
     if (TWS_SLAVE_ROLE == bt_get_tws_role())
     {
-        // do nothing
         APP_LOG_DBG(0, "ux_app_module_handle_set_multipoint_switch is slave role, do nothing\n");
     }
     else if (TWS_MASTER_ROLE == bt_get_tws_role() || TWS_UNKNOW_ROLE == bt_get_tws_role())
     {
+        bool change_success = false;
+
         if (multipoint_switch->is_multipoint)
         {
-            APP_LOG_DBG(0, "ux_app_module_handle_set_multipoint_switch master/unkown turn on \n");
-            app_ui_change_mode(true, true, &remote);
+            APP_LOG_DBG(0, "ux_app_module_handle_set_multipoint_switch master/unknown turn on\n");
+            change_success = app_ui_change_support_max_links_ext(DOUBLE_POINT_MODE, &remote, 1); // 打开双连接，传入当前连接的设备地址作为保留设备
         }
         else
         {
-            APP_LOG_DBG(0, "ux_app_module_handle_set_multipoint_switch master/unkown turn off \n");
-            app_ui_change_mode(true, false, &remote);
+            APP_LOG_DBG(0, "ux_app_module_handle_set_multipoint_switch master/unknown turn off\n");
+            change_success = app_ui_change_support_max_links_ext(SINGLE_POINT_MODE, &remote, 1); // 关闭双连接，传入当前连接的设备地址作为保留设备
         }
 
-        if (last_mode != app_ui_support_multipoint()) // 切换成功
+        APP_LOG_DBG(0, "ux_app_module_handle_set_multipoint_switch after max_links:%d change_success:%d\n", app_ui_support_max_links(), change_success);
+
+        // 获取切换后的状态
+        current_max_links = app_ui_support_max_links();
+        bool is_now_multipoint = (current_max_links > 1);
+
+        // 检查状态是否真的改变
+        if (is_now_multipoint == multipoint_switch->is_multipoint && change_success)
         {
             APP_LOG_DBG(0, "ux_app_module_handle_set_multipoint_switch multipoint switch success\n");
             g_multipoint_switch.is_switch_success = true;
-            nv_userdata_set_connect_type(app_ui_support_multipoint()); // 保存全局变量 写入flash
-            ux_user_sync_tws_data();                                   // 主耳同步双连接标志给从耳
-            // app_user_flash_refresh(); // for test
+            g_multipoint_switch.is_multipoint = multipoint_switch->is_multipoint;
+
+            nv_userdata_set_connect_type(is_now_multipoint); // 保存设置到NV存储
+            ux_user_sync_tws_data();                         // 同步设置到从耳
+            // app_user_flash_refresh();                        // for test
         }
         else
         {
