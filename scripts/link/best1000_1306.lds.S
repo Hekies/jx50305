@@ -1454,14 +1454,10 @@ SECTIONS
 
 	.cp_text_sram (ORIGIN(RAMCPX)) : AT (__cp_text_sram_start_flash__)
 	{
-#if defined(SDK_WITH_USER_PROGRAM)
-		__cwm_license_data_start = .;
-		*(.__cwm_license_data*)
-		KEEP(*(.__cwm_license_data_table))
-		. = ALIGN(4);
-		__cwm_license_data_end = .;
-#endif
 		__cp_text_sram_exec_start__ = .;
+#if defined(SDK_WITH_USER_PROGRAM)
+		KEEP(*(.__cwm_license_data_table))
+#endif
 		*(.cp_text_sram*)
 		*:cp_queue.o(.text*)
 #if defined(GSOUND_HOTWORD_EXTERNAL)
