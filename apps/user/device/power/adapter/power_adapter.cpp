@@ -53,7 +53,7 @@ void power_cmd_tmode(POWER_CMD_TMODE_T mode)
 
 uint32_t power_msg_handle(uint8_t type, uint8_t *value, uint16_t len)
 {
-    POWER_TRACE(0, "%s: type %d",__func__, type);
+    //POWER_TRACE(0, "%s: type %d",__func__, type);
     switch (type) {
         case POWER_INIT:
             power_init();

@@ -320,7 +320,7 @@ static bool power_in_out_handle(uint8_t plug, uint8_t vbus)
     static uint8_t last_plug = IN_OUT_STATE_INIT;
     static uint8_t last_vbus = POWER_STATUS_INIT;
 
-    POWER_TRACE(1, "%s %d, %d, %d, %d", __func__, debunce_count_plug, debunce_count_vbus, plug, vbus);
+    //POWER_TRACE(1, "%s %d, %d, %d, %d", __func__, debunce_count_plug, debunce_count_vbus, plug, vbus);
     if (plug != temp_plug) {
         temp_plug = plug;
         debunce_count_plug = 0;

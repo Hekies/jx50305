@@ -20,7 +20,7 @@
 
 uint32_t device_msg_handle(APP_DEVICE_MSG_BLOCK *msg)
 {
-    DEVICE_TRACE(1, "device_msg_handle: %d", msg->msg_body.type);
+    //DEVICE_TRACE(1, "device_msg_handle: %d", msg->msg_body.type);
     if (msg->msg_body.type >= POWER_MSG_START && msg->msg_body.type <= POWER_MSG_END) {
         power_msg_handle((uint8_t)msg->msg_body.type, msg->msg_body.value, msg->msg_body.len);
     } 

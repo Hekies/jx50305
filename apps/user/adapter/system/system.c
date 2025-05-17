@@ -356,7 +356,7 @@ uint8_t device_timer_running(DEVICE_TIMER_ID_TYPE index)
 static void device_timer_handle(void const *param)
 {
     uint8_t timer_count = 0;
-    TRACE(1,"%s, %d", __func__, device_timer_stop_count);
+    //TRACE(1,"%s, %d", __func__, device_timer_stop_count);
     for (uint8_t i = 0; i < DEVICE_TIMER_ID_MAX; i++) {
         if (g_device_timer_t[i].en) {
             if (g_device_timer_t[i].cb != NULL) {

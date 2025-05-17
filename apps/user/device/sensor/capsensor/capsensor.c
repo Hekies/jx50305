@@ -315,7 +315,7 @@ void cap_delay_wear_factory_calculate_flag_set(void)
 }
 uint32_t cap_msg_handle(uint8_t type, uint8_t *value, uint8_t len)
 {
-    CAP_TRACE(0, "cap_msg_handle: %d", type);
+    //CAP_TRACE(0, "cap_msg_handle: %d", type);
     switch(type) {
         case CAP_INIT:
             cap_init();

@@ -125,7 +125,7 @@ static osTimerId cywee_algo_timer = NULL;
 
 uint32_t gsensor_msg_handle(uint8_t type, uint8_t *value, uint8_t len)
 {
-    GSENSOR_TRACE(0, "gsensor_msg_handle: %d", type);
+    //GSENSOR_TRACE(0, "gsensor_msg_handle: %d", type);
     switch(type) {
         case GSR_INIT:
             //0509 lwy testing
@@ -163,9 +163,9 @@ uint32_t gsensor_msg_handle(uint8_t type, uint8_t *value, uint8_t len)
             osTimerStop(cywee_algo_timer);
             break;
         case UX_CYWEE_EVENT_RUNNING:
-            TRACE(0, "algo_runing0 %d", hal_sys_timer_get());
+            //TRACE(0, "algo_runing0 %d", hal_sys_timer_get());
             cwm_algo_runing();
-            TRACE(0, "algo_runing1 %d", hal_sys_timer_get());
+            //TRACE(0, "algo_runing1 %d", hal_sys_timer_get());
             break;
 #endif
         default:
