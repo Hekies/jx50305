@@ -637,7 +637,7 @@ void ux_tone_incoming_call_delay_click_tone(void)
 //播放连接提示音
 void ux_tone_connect_play(void)
 {
-    TRACE(1,"%s",__func__);
+    TONE_TRACE(1,"%s",__func__);
     adapter_audio_tone_play(USER_AUD_ID_BT_CONNECTED_DU, 0);
 
     if (ux_get_battery_low_local()){
@@ -650,20 +650,26 @@ void ux_tone_connect_play(void)
 //播放断连提示音
 void ux_tone_disconnect_play(void)
 {
-    TRACE(1,"%s",__func__);
+    TONE_TRACE(1,"%s",__func__);
     adapter_audio_tone_play(USER_AUD_ID_BT_DIS_CONNECT_DI, 0);
 }
 
-//播放低延时提示音
-void ux_tone_low_latency_play(bool on_off)
+//播放低延时开启提示音
+void ux_tone_low_latency_on_play(void)
 {
-    TRACE(1,"%s : %d",__func__,on_off);
-    if(on_off)
+    if(TWS_MASTER_ROLE == bt_get_tws_role())
     {
+        TONE_TRACE(1,"%s",__func__);
         adapter_audio_tone_play(USER_AUD_ID_LOW_LATENCY_ON_DU, 0);
     }
-    else
+}
+
+//播放低延时关闭提示音
+void ux_tone_low_latency_off_play(void)
+{
+    if(TWS_MASTER_ROLE == bt_get_tws_role())
     {
+        TONE_TRACE(1,"%s",__func__);
         adapter_audio_tone_play(USER_AUD_ID_LOW_LATENCY_OFF_DU, 0);
     }
 }
@@ -671,13 +677,14 @@ void ux_tone_low_latency_play(bool on_off)
 //播放低音增强提示音
 void ux_tone_bass_enhancer_play(void)
 {
-    TRACE(1,"%s",__func__);
+    TONE_TRACE(1,"%s",__func__);
     adapter_audio_tone_play(USER_AUD_ID_BASS_ENHANCER_DU, 0);
 }
 
 //播放低电量提示音
 void ux_tone_lowbat_play(void)
 {
+    TONE_TRACE(1,"%s",__func__);
     adapter_audio_tone_play(USER_AUD_ID_BAT_LOW_DI, 0);
 }
 
