@@ -27,6 +27,7 @@
 #include "user_audio.h"
 
 #define PAYLOAD_MAX_SIZE (OTA_BUFFER_SIZE_MAX + 11) // 最大的payload大小512+11包头crc等
+#define PAYLOAD_MIN_SIZE 256                        // 最小payload大小 用于空间压缩
 #define RECEIVE_QUEUE_SIZE 2048                     // 接收队列大小 足够容纳多个包
 #define TEST_RETRANSMIT 0                           // 用于测试重传 默认关闭
 #define BLOCK_LEN_MAX 128
@@ -104,10 +105,12 @@ typedef enum
     GET_EQ_MODE_EVENT = 0X30, // 获取当前EQ模式
     SET_EQ_MODE_EVENT = 0X31, // 设置EQ模式
 #ifdef A2DP_LDAC_ON
+
     // 音频编码
     GET_LDAC_SWITCH_EVENT = 0X74, // 获取LDAC开关状态
     SET_LDAC_SWITCH_EVENT = 0X75, // 设置LDAC开关状态
 #endif
+
     // 音效增强
     GET_BASS_BOOST_SWITCH_EVENT = 0X53, // 获取低音增强开关状态
     SET_BASS_BOOST_SWITCH_EVENT = 0X54, // 设置低音增强开关状态
@@ -134,8 +137,13 @@ typedef enum
     GET_LOW_LATENCY_SWITCH_EVENT = 0X23,    // 获取低延时开关状态
     SET_LOW_LATENCY_SWITCH_EVENT = 0X24,    // 设置低延时开关状态
     SET_FIND_EARBUDS_EVENT = 0X10,          // 设置查找耳机
-    GET_MULTIPOINT_SWITCH_EVENT = 0X96,     // 获取双连接开关状态
-    SET_MULTIPOINT_SWITCH_EVENT = 0X97,     // 设置双连接开关状态
+
+    GET_MULTIPOINT_SWITCH_EVENT = 0X96,      // 获取双连接开关状态
+    SET_MULTIPOINT_SWITCH_EVENT = 0X97,      // 设置双连接开关状态
+    GET_DEVICE_CONNECTED_COUNT_EVENT = 0X3B, // 查询耳机已连接设备数量
+    SET_PAIRING_MODE_EVENT = 0X3C,           // 设置耳机进入配对状态
+    SET_DEVICE_CONNECT_STATE_EVENT = 0X3D,   // 设置耳机与经典蓝牙连接的状态
+    GET_PAIRED_LIST_EVENT = 0X3E,            // 获取连接列表数据
 
     //------------------- 助眠功能 -------------------
     GET_SLEEP_MODE_EVENT = 0X78, // 获取助眠模式
@@ -147,10 +155,10 @@ typedef enum
     FIRMWARE_TRANSFER_FINISH_EVENT = 0X1C,   // 固件传输完成
 
     //------------------- 基础设备信息 -------------------
-    GET_DEVICE_MAC_EVENT = 0X12,     // 获取耳机地址
-    GET_DEVICE_VERSION_EVENT = 0X19, // 获取耳机版本号
-    GET_BT_STATE_EVENT = 0X80,       // 获取经典蓝牙状态
-    GET_ALL_FEATURES_EVENT = 0XFF,   // 查询耳机支持的所有功能
+    GET_DEVICE_MAC_EVENT = 0X12,      // 获取耳机地址
+    GET_DEVICE_VERSION_EVENT = 0X19,  // 获取耳机版本号
+    GET_BT_STATE_EVENT = 0X80,        // 获取经典蓝牙状态
+    GET_ALL_FEATURES_EVENT = 0XFF,    // 查询耳机支持的所有功能
     GET_DEVICE_COLOR_ID_EVENT = 0X3A, // 获取耳机颜色
 } common_event_id_e;
 
@@ -255,12 +263,17 @@ void ux_app_common_build_firmware_transfer_progress(bt_bdaddr_t remote, common_p
 void ux_app_common_build_get_spatial_sound(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data);
 void ux_app_common_build_get_eq_mode(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data);
 void ux_app_common_build_get_dynamic_sound(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data);
+void ux_app_common_build_get_paired_list(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data);
+void ux_app_common_build_set_device_connect_state(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data);
 
 bool ux_app_common_notify_battery_level(void);
 bool ux_app_common_notify_anc_mode(void);
 bool ux_app_common_notify_spatial_sound(void);
 bool ux_app_common_notify_eq_mode(void);
 bool ux_app_common_notify_dynamic_sound(void);
+bool ux_app_common_notify_paired_list(void);
+bool ux_app_common_notify_device_connected_state(bt_bdaddr_t *addr);
+bool ux_app_common_notify_device_disconnected_state(bt_bdaddr_t *addr);
 void ux_app_common_notify_ota_failed(void);
 
 void ux_app_common_ota_transfer_fail(void);

@@ -1202,6 +1202,158 @@ void ux_app_common_build_set_multipoint_switch(bt_bdaddr_t remote, common_packet
     }
 }
 
+void ux_app_common_build_get_device_connected_count(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data)
+{
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_common_build_get_device_connected_count module_data is NULL\n");
+        return;
+    }
+
+    ux_app_device_connection_state_t *connection_state = (ux_app_device_connection_state_t *)ux_app_module_data->module_data;
+
+    for (uint8_t i = 0; i < pkt->block_count; i++)
+    {
+        if (pkt->blocks[i].target == GET_DEVICE_CONNECTED_COUNT_EVENT)
+        {
+            int index = 0;
+            pkt->blocks[i].value[index++] = connection_state->is_connected_full ? COMMON_RET_CODE_SUCCESS : COMMON_RET_CODE_NORMAL_FAIL;
+            pkt->blocks[i].value[index++] = connection_state->connected_count;
+            pkt->blocks[i].value_len = index;
+            pkt->blocks[i].block_len = index + 1;
+
+            APP_LOG_DBG(0, "ux_app_common_build_get_device_connected_count block_len=%d value_len=%d\n", pkt->blocks[i].block_len, pkt->blocks[i].value_len);
+            APP_LOG_DUMP((uint8_t *)&pkt->blocks[i], pkt->blocks[i].block_len + 1);
+            break;
+        }
+    }
+}
+
+void ux_app_common_build_set_pairing_mode(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data)
+{
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_common_build_set_pairing_mode module_data is NULL\n");
+        return;
+    }
+
+    ux_app_set_pairing_mode_t *pairing_mode = (ux_app_set_pairing_mode_t *)ux_app_module_data->module_data;
+
+    for (uint8_t i = 0; i < pkt->block_count; i++)
+    {
+        if (pkt->blocks[i].target == SET_PAIRING_MODE_EVENT)
+        {
+            int index = 0;
+            pkt->blocks[i].value[index++] = pairing_mode->is_set_success ? COMMON_RET_CODE_SUCCESS : COMMON_RET_CODE_NORMAL_FAIL;
+            pkt->blocks[i].value_len = index;
+            pkt->blocks[i].block_len = index + 1;
+
+            APP_LOG_DBG(0, "ux_app_common_build_set_pairing_mode block_len=%d value_len=%d\n", pkt->blocks[i].block_len, pkt->blocks[i].value_len);
+            APP_LOG_DUMP((uint8_t *)&pkt->blocks[i], pkt->blocks[i].block_len + 1);
+            break;
+        }
+    }
+}
+
+void ux_app_common_build_set_device_connect_state(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data)
+{
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_common_build_set_device_connect_state module_data is NULL\n");
+        return;
+    }
+
+    ux_app_device_connect_state_t *device_connect_state = (ux_app_device_connect_state_t *)ux_app_module_data->module_data;
+
+    for (uint8_t i = 0; i < pkt->block_count; i++)
+    {
+        if (pkt->blocks[i].target == SET_DEVICE_CONNECT_STATE_EVENT)
+        {
+            int index = 0;
+            pkt->blocks[i].value[index++] = device_connect_state->operation_type;
+
+            for (int j = 0; j < 6; j++)
+            {
+                pkt->blocks[i].value[index++] = device_connect_state->mac_addr[j];
+            }
+
+            pkt->blocks[i].value[index++] = device_connect_state->state_type;
+            pkt->blocks[i].value[index++] = device_connect_state->is_operation_success ? COMMON_RET_CODE_SUCCESS : COMMON_RET_CODE_NORMAL_FAIL;
+
+            pkt->blocks[i].value_len = index;
+            pkt->blocks[i].block_len = index + 1;
+
+            APP_LOG_DBG(0, "ux_app_common_build_set_device_connect_state block_len=%d value_len=%d\n",
+                        pkt->blocks[i].block_len, pkt->blocks[i].value_len);
+            APP_LOG_DUMP((uint8_t *)&pkt->blocks[i], pkt->blocks[i].block_len + 1);
+            break;
+        }
+    }
+}
+
+void ux_app_common_build_get_paired_list(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data)
+{
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_common_build_get_paired_list module_data is NULL\n");
+        return;
+    }
+
+    ux_app_paired_list_t *paired_list = (ux_app_paired_list_t *)ux_app_module_data->module_data;
+    pkt->block_count = 0;
+    pkt->feature = FEATURE_VALUE;
+    pkt->func_code = FUNC_CODE_GET;
+
+    // 配地列表为空
+    if (paired_list->total_count == 0)
+    {
+        pkt->block_count = 1;
+        pkt->blocks[0].target = GET_PAIRED_LIST_EVENT;
+
+        pkt->blocks[0].value_len = 0;
+        pkt->blocks[0].block_len = 1; // 只包含target字段
+
+        APP_LOG_DBG(0, "ux_app_common_build_get_paired_list: Empty list, block_len=%d\n", pkt->blocks[0].block_len);
+        return;
+    }
+
+    // 为每个设备创建单独的数据块
+    for (uint8_t i = 0; i < paired_list->total_count && i < MAX_BLOCK_COUNT; i++)
+    {
+        uint8_t block_index = pkt->block_count++;
+        pkt->blocks[block_index].target = GET_PAIRED_LIST_EVENT;
+
+        int index = 0;
+        uint8_t name_len = strlen(paired_list->device_list[i].device_name);
+        uint8_t data_total_len = 12 + name_len; // 6字节基本数据 + 6字节MAC + name_len字节名称
+        pkt->blocks[block_index].value[index++] = data_total_len;
+        pkt->blocks[block_index].value[index++] = paired_list->total_count;                               // 连接列表总个数
+        pkt->blocks[block_index].value[index++] = paired_list->device_list[i].index;                      // 设备序号
+        pkt->blocks[block_index].value[index++] = paired_list->device_list[i].is_connected ? 0x01 : 0x00; // 连接状态
+        pkt->blocks[block_index].value[index++] = paired_list->device_list[i].device_type;                // 主机类型
+
+        for (int j = 0; j < 6; j++)
+        {
+            pkt->blocks[block_index].value[index++] = paired_list->device_list[i].mac_addr[j];
+        }
+
+        pkt->blocks[block_index].value[index++] = name_len;
+        if (name_len > 0)
+        {
+            memcpy(&pkt->blocks[block_index].value[index], paired_list->device_list[i].device_name, name_len);
+            index += name_len;
+        }
+
+        pkt->blocks[block_index].value_len = index;
+        pkt->blocks[block_index].block_len = index + 1;
+
+        APP_LOG_DBG(0, "ux_app_common_build_get_paired_list: Block[%d] block_len=%d, value_len=%d \n",
+                    i, pkt->blocks[block_index].block_len, pkt->blocks[block_index].value_len);
+    }
+
+    APP_LOG_DBG(0, "ux_app_common_build_get_paired_list: Total %d blocks created\n", pkt->block_count);
+}
+
 void ux_app_common_build_get_sleep_mode(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data)
 {
     if (ux_app_module_data->module_data == NULL)
@@ -1734,8 +1886,13 @@ const ux_app_common_build_func_handle_t ux_app_common_build_func_handle[] = {
     {ux_app_common_build_get_low_latency_switch, GET_LOW_LATENCY_SWITCH_EVENT},       // 获取低延时开关状态
     {ux_app_common_build_set_low_latency_switch, SET_LOW_LATENCY_SWITCH_EVENT},       // 设置低延时开关状态
     {ux_app_common_build_set_find_earbuds, SET_FIND_EARBUDS_EVENT},                   // 设置查找耳机
-    {ux_app_common_build_get_multipoint_switch, GET_MULTIPOINT_SWITCH_EVENT},         // 获取双连接开关状态
-    {ux_app_common_build_set_multipoint_switch, SET_MULTIPOINT_SWITCH_EVENT},         // 设置双连接开关状态
+
+    {ux_app_common_build_get_multipoint_switch, GET_MULTIPOINT_SWITCH_EVENT},           // 获取双连接开关状态
+    {ux_app_common_build_set_multipoint_switch, SET_MULTIPOINT_SWITCH_EVENT},           // 设置双连接开关状态
+    {ux_app_common_build_get_device_connected_count, GET_DEVICE_CONNECTED_COUNT_EVENT}, // 查询耳机已连接设备数量
+    {ux_app_common_build_set_pairing_mode, SET_PAIRING_MODE_EVENT},                     // 设置耳机配对模式
+    {ux_app_common_build_set_device_connect_state, SET_DEVICE_CONNECT_STATE_EVENT},     // 设置指定设备的连接状态
+    {ux_app_common_build_get_paired_list, GET_PAIRED_LIST_EVENT},                       // 获取耳机连接列表
 
     //------------------- 助眠功能 -------------------
     {ux_app_common_build_get_sleep_mode, GET_SLEEP_MODE_EVENT}, // 获取助眠模式
@@ -1747,10 +1904,10 @@ const ux_app_common_build_func_handle_t ux_app_common_build_func_handle[] = {
     {ux_app_common_build_firmware_transfer_finish, FIRMWARE_TRANSFER_FINISH_EVENT},     // 固件传输完成
 
     //------------------- 基础设备信息 -------------------
-    {ux_app_common_build_get_device_mac, GET_DEVICE_MAC_EVENT},         // 获取耳机地址
-    {ux_app_common_build_get_device_version, GET_DEVICE_VERSION_EVENT}, // 获取耳机版本号
-    {ux_app_common_build_get_bt_state, GET_BT_STATE_EVENT},             // 获取经典蓝牙状态
-    {ux_app_common_build_get_all_features, GET_ALL_FEATURES_EVENT},     // 查询耳机支持的所有功能
+    {ux_app_common_build_get_device_mac, GET_DEVICE_MAC_EVENT},           // 获取耳机地址
+    {ux_app_common_build_get_device_version, GET_DEVICE_VERSION_EVENT},   // 获取耳机版本号
+    {ux_app_common_build_get_bt_state, GET_BT_STATE_EVENT},               // 获取经典蓝牙状态
+    {ux_app_common_build_get_all_features, GET_ALL_FEATURES_EVENT},       // 查询耳机支持的所有功能
     {ux_app_common_build_get_device_color_id, GET_DEVICE_COLOR_ID_EVENT}, // 获取耳机颜色
 };
 

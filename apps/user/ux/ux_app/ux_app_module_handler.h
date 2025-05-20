@@ -24,7 +24,7 @@
 #include "bluetooth_bt_api.h"
 #include "app_user.h"
 
-#define MAX_DATA_SIZE (280)
+#define MAX_DATA_SIZE (350)
 #define OTA_BUFFER_SIZE_MAX 512 // ota包raw_data大小
 #define DYNAMIC_LEVEL_DEFAULT (0x06)
 
@@ -108,13 +108,39 @@ typedef enum
     OTA_STATUS_END,
 } ux_app_ota_status_e;
 
+typedef enum
+{
+    UX_APP_STATETYPE_CONNECTING = 0x01,           // 连接中
+    UX_APP_STATETYPE_CONNECTED_SUCCESS = 0x02,    // 连接成功
+    UX_APP_STATETYPE_CONNECT_FAILED = 0x03,       // 连接失败
+    UX_APP_STATETYPE_DISCONNECTING = 0x04,        // 断开中
+    UX_APP_STATETYPE_DISCONNECTED_SUCCESS = 0x05, // 断开成功
+    UX_APP_STATETYPE_DISCONNECT_FAILED = 0x06,    // 断开失败
+} ux_app_state_type_e;
+
+typedef enum
+{
+    UX_APP_DEVICE_TYPE_DEFAULT = 0x00,
+    UX_APP_DEVICE_TYPE_PHONE = 0x01,
+    UX_APP_DEVICE_TYPE_IPAD = 0x02,
+} ux_app_device_type_enum_e;
+
+// 设备连接状态
+typedef enum
+{
+    UX_APP_DEVICE_CONNECT = 0x01,    // 连接蓝牙
+    UX_APP_DEVICE_DISCONNECT = 0x02, // 断开蓝牙
+    UX_APP_DEVICE_DELETE = 0x03,     // 删除单个蓝牙
+    UX_APP_DEVICE_DELETE_ALL = 0x04, // 删除全部蓝牙
+} ux_app_device_connect_enum_e;
+
 // 耳机版本号
 typedef struct
 {
     uint8_t version[16];
 } ux_app_device_version_t;
 
-//地址信息
+// 地址信息
 typedef struct
 {
     uint8_t left_ear_mac[6];
@@ -160,7 +186,7 @@ typedef struct
     bool is_low_latency_switch_success;
 } ux_app_low_latency_switch_t;
 
-//查找耳机
+// 查找耳机
 typedef struct
 {
     uint8_t ear_side; // see ux_app_ear_side_e
@@ -234,7 +260,7 @@ typedef struct
     bool is_set_success;
 } ux_app_custom_key_t;
 
-//耳机颜色 结构体
+// 耳机颜色
 typedef struct
 {
     uint8_t color_id;
@@ -289,12 +315,52 @@ typedef struct
     ux_app_ota_buffer_t ota_buffer;  // ota原始数据 raw data
 } ux_app_ota_info_t;
 
-//双连接
+// 双连接
 typedef struct
 {
     bool is_multipoint;
     bool is_switch_success;
 } ux_app_multipoint_switch_t;
+
+// 查询耳机已连接设备数量
+typedef struct
+{
+    bool is_connected_full;  // 是否已连满
+    uint8_t connected_count; // 当前已经连接的个数
+} ux_app_device_connection_state_t;
+
+// 设置耳机进入配对状态
+typedef struct
+{
+    bool is_pairing_mode; // 是否进入配对模式
+    bool is_set_success;  // 是否设置成功
+} ux_app_set_pairing_mode_t;
+
+// 设置耳机与经典蓝牙连接的状态
+typedef struct
+{
+    uint8_t operation_type;    // 操作类型：1连接、2断开、3删除单个、4删除全部
+    uint8_t mac_addr[6];       // 目标设备MAC地址
+    uint8_t state_type;        // 状态类型：1回连中、2回连成功、3回连失败、4断开中、5断开成功、6断开失败
+    bool is_operation_success; // 操作是否成功
+} ux_app_device_connect_state_t;
+
+// 连接列表中的设备信息
+typedef struct
+{
+    uint8_t index;        // 展示序号（第几个蓝牙）
+    bool is_connected;    // 连接状态：true-已连接，false-未连接
+    uint8_t device_type;  // 主机类型：01-手机、02-iPad
+    char device_name[32]; // 蓝牙设备名称
+    uint8_t mac_addr[6];  // 设备MAC地址
+} ux_app_bt_device_info_t;
+
+// 连接列表数据
+typedef struct
+{
+    uint8_t total_count;                    // 连接列表的总个数
+    ux_app_bt_device_info_t device_list[8]; // 最多支持8个设备
+} ux_app_paired_list_t;
 
 // 支持的功能 根据需要添加
 typedef struct
@@ -372,4 +438,5 @@ void ux_app_module_handle_get_spatial_sound(bt_bdaddr_t remote, cmd_params *para
 void ux_app_module_handle_get_eq_mode(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data);
 void ux_app_module_handle_get_dynamic_sound(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data);
 void ux_app_module_handle_get_device_mac(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data);
+void ux_app_module_handle_get_paired_list(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data);
 #endif //__UX_APP_MODULE_HANDLER_H__

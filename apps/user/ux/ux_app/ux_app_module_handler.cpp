@@ -40,6 +40,7 @@
 #include "app_ibrt_customif_cmd.h"
 #include "ux_tone.h"
 #include "app_at_flash.h"
+#include "bts_core_if.h"
 
 #include "ux_app_protocol_manager.h"
 #include "ux_app_spp_client.h"
@@ -71,6 +72,8 @@ static ux_app_dynamic_sound_switch_t g_dynamic_sound_switch = {0};
 static ux_app_find_earbuds_t g_find_earbuds = {0};
 static ux_app_device_color_id_t g_device_color_id = {0};
 static ux_app_multipoint_switch_t g_multipoint_switch = {0};
+static ux_app_set_pairing_mode_t g_set_pairing_mode = {0};
+static ux_app_device_connect_state_t g_device_connect_state = {0};
 ux_app_ota_info_t g_ota_info = {0};
 
 //------------------- 电量相关 ------------------
@@ -986,6 +989,265 @@ void ux_app_module_handle_set_multipoint_switch(bt_bdaddr_t remote, cmd_params *
     }
 
     memcpy(ux_app_module_data->module_data, &g_multipoint_switch, ux_app_module_data->len);
+}
+
+// 获取当前连接的设备数量
+void ux_app_module_handle_get_device_connected_count(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
+{
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_get_device_connected_count module_data is NULL\n");
+        return;
+    }
+
+    ux_app_module_data->len = sizeof(ux_app_device_connection_state_t);
+    if (ux_app_module_data->len > sizeof(ux_app_module_data->module_data))
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_get_device_connected_count: Data length (%d) exceeds module_data buffer size (%zu)\n",
+                    ux_app_module_data->len, sizeof(ux_app_module_data->module_data));
+        return;
+    }
+
+    ux_app_device_connection_state_t connection_state = {0};
+
+    uint8_t connected_count = app_bt_count_connected_device(); // 获取当前已连接的设备数量
+    uint8_t current_max_links = app_ui_support_max_links();    // 获取当前支持的最大连接数
+
+    bool is_full = (connected_count >= current_max_links);
+    connection_state.is_connected_full = is_full;
+    connection_state.connected_count = connected_count;
+
+    APP_LOG_DBG(0, "ux_app_module_handle_get_device_connected_count max=%d connected=%d,is_full=%d\n", current_max_links, connected_count, is_full);
+    memcpy(ux_app_module_data->module_data, &connection_state, ux_app_module_data->len);
+}
+
+// 设置耳机配对模式
+void ux_app_module_handle_set_pairing_mode(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
+{
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_set_pairing_mode module_data is NULL\n");
+        return;
+    }
+
+    ux_app_module_data->len = sizeof(ux_app_set_pairing_mode_t);
+    if (ux_app_module_data->len > sizeof(ux_app_module_data->module_data))
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_set_pairing_mode: Data length (%d) exceeds module_data buffer size (%zu)\n",
+                    ux_app_module_data->len, sizeof(ux_app_module_data->module_data));
+        return;
+    }
+
+    ux_app_set_pairing_mode_t *set_pairing_mode = (ux_app_set_pairing_mode_t *)params;
+    if (set_pairing_mode->is_pairing_mode)
+    {
+        if (bt_enter_bt_pair_is_allowed())
+        {
+            ux_bt_enter_bt_pair_event();
+            g_set_pairing_mode.is_set_success = true;
+            APP_LOG_DBG(0, "ux_app_module_handle_set_pairing_mode enter success\n");
+        }
+        else
+        {
+            g_set_pairing_mode.is_set_success = false;
+            APP_LOG_DBG(0, "ux_app_module_handle_set_pairing_mode not allowed enter failed \n");
+        }
+    }
+
+    memcpy(ux_app_module_data->module_data, &g_set_pairing_mode, ux_app_module_data->len);
+}
+
+// 设置指定设备的连接状态
+void ux_app_module_handle_set_device_connect_state(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
+{
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_set_device_connect_state module_data is NULL\n");
+        return;
+    }
+
+    if (params == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_set_device_connect_state params is NULL\n");
+        return;
+    }
+
+    if (bt_get_tws_role() == TWS_SLAVE_ROLE)
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_set_device_connect_state is slave role, do nothing\n");
+        return;
+    }
+
+    ux_app_module_data->len = sizeof(ux_app_device_connect_state_t);
+    if (ux_app_module_data->len > sizeof(ux_app_module_data->module_data))
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_set_device_connect_state: Data length (%d) exceeds module_data buffer size (%zu)\n",
+                    ux_app_module_data->len, sizeof(ux_app_module_data->module_data));
+        return;
+    }
+
+    ux_app_device_connect_state_t *device_connect_state = (ux_app_device_connect_state_t *)params;
+    g_device_connect_state.operation_type = device_connect_state->operation_type;
+    memcpy(g_device_connect_state.mac_addr, device_connect_state->mac_addr, sizeof(g_device_connect_state.mac_addr));
+
+    bool is_all_zero_mac = true;
+    for (int i = 0; i < 6; i++)
+    {
+        if (device_connect_state->mac_addr[i] != 0)
+        {
+            is_all_zero_mac = false;
+            break;
+        }
+    }
+
+    if (is_all_zero_mac)
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_set_device_connect_state: Invalid MAC address (all zeros)\n");
+        g_device_connect_state.is_operation_success = false;
+        g_device_connect_state.state_type = UX_APP_STATETYPE_DISCONNECT_FAILED;
+    }
+    else
+    {
+        bt_bdaddr_t target_addr;
+        memcpy(target_addr.address, device_connect_state->mac_addr, 6);
+        bool ret = false;
+
+        switch (device_connect_state->operation_type)
+        {
+            case UX_APP_DEVICE_CONNECT: // 连接蓝牙
+                APP_LOG_DBG(0, "ux_app_module_handle_set_device_connect_state connecting %02x:%02x:%02x:%02x:%02x:%02x\n",
+                            target_addr.address[0], target_addr.address[1], target_addr.address[2],
+                            target_addr.address[3], target_addr.address[4], target_addr.address[5]);
+
+                g_device_connect_state.state_type = UX_APP_STATETYPE_CONNECTED_SUCCESS;
+                bt_choice_mobile_connect(&target_addr, 3);
+                ret = true;
+                break;
+
+            case UX_APP_DEVICE_DISCONNECT: // 断开蓝牙
+                APP_LOG_DBG(0, "ux_app_module_handle_set_device_connect_state disconnecting %02x:%02x:%02x:%02x:%02x:%02x\n",
+                            target_addr.address[0], target_addr.address[1], target_addr.address[2],
+                            target_addr.address[3], target_addr.address[4], target_addr.address[5]);
+
+                g_device_connect_state.state_type = UX_APP_STATETYPE_DISCONNECTED_SUCCESS;
+                bt_disconnet_moblie_device(&target_addr);
+                ret = true;
+                break;
+
+            case UX_APP_DEVICE_DELETE: // 删除单个蓝牙设备
+                APP_LOG_DBG(0, "ux_app_module_handle_set_device_connect_state delete %02x:%02x:%02x:%02x:%02x:%02x\n",
+                            target_addr.address[0], target_addr.address[1], target_addr.address[2],
+                            target_addr.address[3], target_addr.address[4], target_addr.address[5]);
+
+                // TODO 蓝牙添加删除单个设备的接口
+                g_device_connect_state.state_type = UX_APP_STATETYPE_DISCONNECTED_SUCCESS;
+                ret = true;
+                break;
+
+            case UX_APP_DEVICE_DELETE_ALL: // 删除全部蓝牙设备
+                APP_LOG_DBG(0, "ux_app_module_handle_set_device_connect_state delete all devices \n");
+                ux_bt_clear_mobile_device_record();
+                g_device_connect_state.state_type = UX_APP_STATETYPE_DISCONNECTED_SUCCESS;
+                ret = true;
+                break;
+
+            default:
+                APP_LOG_DBG(0, "ux_app_module_handle_set_device_connect_state Unknown operation type: %d\n",
+                            device_connect_state->operation_type);
+                g_device_connect_state.state_type = UX_APP_STATETYPE_DISCONNECTED_SUCCESS;
+                ret = true;
+                break;
+        }
+
+        g_device_connect_state.is_operation_success = ret;
+    }
+
+    memcpy(ux_app_module_data->module_data, &g_device_connect_state, ux_app_module_data->len);
+}
+
+// 获取耳机连接列表
+void ux_app_module_handle_get_paired_list(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
+{
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_get_paired_list module_data is NULL\n");
+        return;
+    }
+
+    ux_app_module_data->len = sizeof(ux_app_paired_list_t);
+    if (ux_app_module_data->len > sizeof(ux_app_module_data->module_data))
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_get_paired_list: Data length (%d) exceeds module_data buffer size (%zu)\n",
+                    ux_app_module_data->len, sizeof(ux_app_module_data->module_data));
+        return;
+    }
+
+    ux_app_paired_list_t paired_list = {0};
+    int paired_dev_count = bt_ibrt_nvrecord_get_mobile_record();
+    paired_list.total_count = (paired_dev_count > 8) ? 8 : paired_dev_count; // 根据协议最多返回8个设备
+
+    APP_LOG_DBG(0, "ux_app_module_handle_get_paired_list: Found %d paired devices in nvrecord\n", paired_dev_count);
+
+    int mobile_record_cnt = 0;
+    uint8_t connected = 0;
+    uint8_t nameLen = 0;
+    ibrt_link_type_e link_type = NO_LINK_TYPE;
+    btif_device_record_t record = {0};
+    char paired_device_name[32] = {0};
+    struct BT_ADAPTER_DEVICE_T *curr_device = NULL;
+
+    for (int i = 0; i < 8 && mobile_record_cnt < paired_list.total_count; i++) // nv record 最多8个设备
+    {
+        nv_record_enum_dev_records(i, &record);
+        link_type = app_tws_ibrt_get_link_type_by_addr(&record.bdAddr);
+
+        if (link_type == MOBILE_LINK)
+        {
+            app_ui_get_remote_name(&record.bdAddr, paired_device_name, &nameLen);
+            connected = bt_is_hfp_connected_byaddr(&record.bdAddr) || bt_is_a2dp_connected_byaddr(&record.bdAddr);
+            curr_device = bt_adapter_get_connected_device_byaddr(&record.bdAddr);
+
+            paired_list.device_list[mobile_record_cnt].index = mobile_record_cnt;
+            paired_list.device_list[mobile_record_cnt].is_connected = connected;
+            memcpy(paired_list.device_list[mobile_record_cnt].mac_addr, record.bdAddr.address, 6);
+            paired_list.device_list[mobile_record_cnt].device_type = UX_APP_DEVICE_TYPE_DEFAULT; // 默认类型
+
+            if (nameLen > 0)
+            {
+                uint8_t copy_len = (nameLen < sizeof(paired_list.device_list[mobile_record_cnt].device_name) - 1) ? nameLen : sizeof(paired_list.device_list[mobile_record_cnt].device_name) - 1;
+
+                memcpy(paired_list.device_list[mobile_record_cnt].device_name, paired_device_name, copy_len);
+                paired_list.device_list[mobile_record_cnt].device_name[copy_len] = '\0';
+            }
+            else
+            {
+                // 没有名称的设备，使用默认名称
+                snprintf(paired_list.device_list[mobile_record_cnt].device_name,
+                         sizeof(paired_list.device_list[mobile_record_cnt].device_name),
+                         "Device_%02X%02X%02X",
+                         record.bdAddr.address[3], record.bdAddr.address[4], record.bdAddr.address[5]);
+            }
+
+            APP_LOG_DBG(0, "ux_app_module_handle_get_paired_list: dev[%d] connected=%d %02x:%02x:%02x:%02x:%02x:%02x \n",
+                        mobile_record_cnt, connected,
+                        record.bdAddr.address[0], record.bdAddr.address[1], record.bdAddr.address[2],
+                        record.bdAddr.address[3], record.bdAddr.address[4], record.bdAddr.address[5]);
+
+            APP_LOG_DBG(0, "ux_app_module_handle_get_paired_list: dev[%d] name=%s\n", mobile_record_cnt, paired_device_name);
+
+            if (curr_device != NULL)
+            {
+                APP_LOG_DBG(0, "ux_app_module_handle_get_paired_list: dev[%d] id=%d, acl_hdl=0x%04x\n",
+                            mobile_record_cnt, curr_device->device_id, curr_device->acl_conn_hdl);
+            }
+
+            mobile_record_cnt++;
+        }
+    }
+
+    paired_list.total_count = mobile_record_cnt;
+    APP_LOG_DBG(0, "ux_app_module_handle_get_paired_list: Total %d devices found\n", mobile_record_cnt);
+    memcpy(ux_app_module_data->module_data, &paired_list, ux_app_module_data->len);
 }
 
 // 设置指定设备连接
@@ -2128,8 +2390,13 @@ ux_app_module_func_handle_t ux_app_module_func_handle[] = {
     {ux_app_module_handle_get_low_latency_switch, GET_LOW_LATENCY_SWITCH_EVENT},       // 获取低延时开关状态
     {ux_app_module_handle_set_low_latency_switch, SET_LOW_LATENCY_SWITCH_EVENT},       // 设置低延时开关状态
     {ux_app_module_handle_set_find_earbuds, SET_FIND_EARBUDS_EVENT},                   // 设置查找耳机
-    {ux_app_module_handle_get_multipoint_switch, GET_MULTIPOINT_SWITCH_EVENT},         // 获取双连接开关状态
-    {ux_app_module_handle_set_multipoint_switch, SET_MULTIPOINT_SWITCH_EVENT},         // 设置双连接开关状态
+
+    {ux_app_module_handle_get_multipoint_switch, GET_MULTIPOINT_SWITCH_EVENT},           // 获取双连接开关状态
+    {ux_app_module_handle_set_multipoint_switch, SET_MULTIPOINT_SWITCH_EVENT},           // 设置双连接开关状态
+    {ux_app_module_handle_get_device_connected_count, GET_DEVICE_CONNECTED_COUNT_EVENT}, // 查询耳机已连接设备数量
+    {ux_app_module_handle_set_pairing_mode, SET_PAIRING_MODE_EVENT},                     // 设置耳机配对模式
+    {ux_app_module_handle_set_device_connect_state, SET_DEVICE_CONNECT_STATE_EVENT},     // 设置指定设备的连接状态
+    {ux_app_module_handle_get_paired_list, GET_PAIRED_LIST_EVENT},                       // 获取耳机连接列表
 
     //------------------- 助眠功能 -------------------
     // {ux_app_module_handle_get_sleep_mode, GET_SLEEP_MODE_EVENT}, // 获取助眠模式
@@ -2141,10 +2408,10 @@ ux_app_module_func_handle_t ux_app_module_func_handle[] = {
     {ux_app_module_handle_firmware_transfer_finish, FIRMWARE_TRANSFER_FINISH_EVENT},     // 固件传输完成
 
     //------------------- 基础设备信息 -------------------
-    {ux_app_module_handle_get_device_mac, GET_DEVICE_MAC_EVENT},         // 获取耳机地址
-    {ux_app_module_handle_get_device_version, GET_DEVICE_VERSION_EVENT}, // 获取耳机版本号
-    {ux_app_module_handle_get_bt_state, GET_BT_STATE_EVENT},             // 获取经典蓝牙状态
-    {ux_app_module_handle_get_all_features, GET_ALL_FEATURES_EVENT},     // 查询耳机支持的所有功能
+    {ux_app_module_handle_get_device_mac, GET_DEVICE_MAC_EVENT},           // 获取耳机地址
+    {ux_app_module_handle_get_device_version, GET_DEVICE_VERSION_EVENT},   // 获取耳机版本号
+    {ux_app_module_handle_get_bt_state, GET_BT_STATE_EVENT},               // 获取经典蓝牙状态
+    {ux_app_module_handle_get_all_features, GET_ALL_FEATURES_EVENT},       // 查询耳机支持的所有功能
     {ux_app_module_handle_get_device_color_id, GET_DEVICE_COLOR_ID_EVENT}, // 获取耳机颜色
 };
 #endif

@@ -901,6 +901,129 @@ bool ux_app_common_notify_dynamic_sound(void)
     }
 }
 
+// 主劝上报pdl
+bool ux_app_common_notify_paired_list(void)
+{
+    APP_LOG_DBG(0, "ux_app_common_notify_paired_list \n");
+    bt_bdaddr_t remote;
+    uint16_t full_packet_len = 0;
+
+    if (ux_app_protocol_manager_is_app_connected(&remote))
+    {
+        // 定义精简版 packet 结构，不包含OTA 缓冲区
+        typedef struct
+        {
+            uint8_t header[2];
+            uint16_t total_len;
+            uint8_t feature;
+            uint8_t func_code;
+            uint8_t block_count;
+            struct
+            {
+                uint8_t block_len;
+                uint8_t target;
+                uint8_t value[50]; // 每个块最多50字节 12字节基本数据+32字节名称
+                uint8_t value_len;
+            } blocks[MAX_BLOCK_COUNT];
+        } slim_packet_t;
+
+        slim_packet_t slim_pkt;
+        memset(&slim_pkt, 0, sizeof(slim_packet_t));
+
+        common_packet_format *pkt = (common_packet_format *)&slim_pkt;
+        ux_app_module_data_t ux_app_module_data;
+
+        ux_app_module_handle_get_paired_list(remote, NULL, &ux_app_module_data);
+        ux_app_common_build_get_paired_list(remote, pkt, &ux_app_module_data);
+
+        uint8_t response_buffer[PAYLOAD_MIN_SIZE];
+        ux_app_common_build_rsp(pkt, response_buffer, &full_packet_len);
+        return ux_app_protocol_manager_send_data(remote, response_buffer, full_packet_len);
+    }
+    else
+    {
+        return false;
+    }
+}
+
+bool ux_app_common_notify_device_connected_state(bt_bdaddr_t *addr)
+{
+    APP_LOG_DBG(0, "ux_app_common_notify_device_connected_state with addr %02x:%02x:%02x:%02x:%02x:%02x",
+                addr->address[0], addr->address[1], addr->address[2],
+                addr->address[3], addr->address[4], addr->address[5]);
+
+    bt_bdaddr_t remote;
+    uint16_t full_packet_len = 0;
+
+    if (ux_app_protocol_manager_is_app_connected(&remote))
+    {
+        common_packet_format pkt;
+        ux_app_module_data_t ux_app_module_data;
+
+        ux_app_device_connect_state_t device_connect_state = {0};
+        device_connect_state.operation_type = UX_APP_DEVICE_CONNECT;
+        memcpy(device_connect_state.mac_addr, addr->address, sizeof(device_connect_state.mac_addr));
+        device_connect_state.state_type = UX_APP_STATETYPE_CONNECTED_SUCCESS;
+        device_connect_state.is_operation_success = true;
+
+        memcpy(ux_app_module_data.module_data, &device_connect_state, sizeof(device_connect_state));
+        ux_app_module_data.len = sizeof(device_connect_state);
+
+        memset(&pkt, 0, sizeof(common_packet_format));
+        pkt.feature = FEATURE_VALUE;
+        pkt.func_code = FUNC_CODE_SET; // 特殊使用SET
+        pkt.block_count = 1;
+        pkt.blocks[0].target = SET_DEVICE_CONNECT_STATE_EVENT;
+
+        ux_app_common_build_set_device_connect_state(remote, &pkt, &ux_app_module_data);
+
+        uint8_t response_packet[PAYLOAD_MIN_SIZE];
+        ux_app_common_build_rsp(&pkt, response_packet, &full_packet_len);
+        return ux_app_protocol_manager_send_data(remote, response_packet, full_packet_len);
+    }
+
+    return false;
+}
+
+bool ux_app_common_notify_device_disconnected_state(bt_bdaddr_t *addr)
+{
+    APP_LOG_DBG(0, "ux_app_common_notify_device_disconnected_state with addr %02x:%02x:%02x:%02x:%02x:%02x",
+                addr->address[0], addr->address[1], addr->address[2],
+                addr->address[3], addr->address[4], addr->address[5]);
+
+    bt_bdaddr_t remote;
+    uint16_t full_packet_len = 0;
+
+    if (ux_app_protocol_manager_is_app_connected(&remote))
+    {
+        common_packet_format pkt;
+        ux_app_module_data_t ux_app_module_data;
+
+        ux_app_device_connect_state_t device_connect_state = {0};
+        device_connect_state.operation_type = UX_APP_DEVICE_DISCONNECT;
+        memcpy(device_connect_state.mac_addr, addr->address, sizeof(device_connect_state.mac_addr));
+        device_connect_state.state_type = UX_APP_STATETYPE_DISCONNECTED_SUCCESS;
+        device_connect_state.is_operation_success = true;
+
+        memcpy(ux_app_module_data.module_data, &device_connect_state, sizeof(device_connect_state));
+        ux_app_module_data.len = sizeof(device_connect_state);
+
+        memset(&pkt, 0, sizeof(common_packet_format));
+        pkt.feature = FEATURE_VALUE;
+        pkt.func_code = FUNC_CODE_SET; // 特殊使用SET
+        pkt.block_count = 1;
+        pkt.blocks[0].target = SET_DEVICE_CONNECT_STATE_EVENT;
+
+        ux_app_common_build_set_device_connect_state(remote, &pkt, &ux_app_module_data);
+
+        uint8_t response_packet[PAYLOAD_MIN_SIZE];
+        ux_app_common_build_rsp(&pkt, response_packet, &full_packet_len);
+        return ux_app_protocol_manager_send_data(remote, response_packet, full_packet_len);
+    }
+
+    return false;
+}
+
 // OTA传输失败组包
 void ux_app_common_ota_transfer_fail(void)
 {

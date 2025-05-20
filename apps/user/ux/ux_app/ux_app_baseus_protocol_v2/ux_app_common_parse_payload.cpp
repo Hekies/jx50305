@@ -892,6 +892,84 @@ bool ux_app_parse_payload_set_multipoint_switch(uint8_t *payload, uint16_t paylo
     return true;
 }
 
+bool ux_app_parse_payload_get_device_connected_count(uint8_t *payload, uint16_t payload_len, cmd_params *params)
+{
+    if (payload == NULL || params == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_parse_payload_get_device_connected_count invalid parameters\n");
+        return false;
+    }
+
+    if (payload_len < 1)
+    {
+        APP_LOG_DBG(0, "ux_app_parse_payload_get_device_connected_count no need to parse payload\n");
+    }
+
+    return true;
+}
+
+bool ux_app_parse_payload_set_pairing_mode(uint8_t *payload, uint16_t payload_len, cmd_params *params)
+{
+    if (payload == NULL || params == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_parse_payload_set_pairing_mode invalid parameters\n");
+        return false;
+    }
+
+    if (payload_len < 1)
+    {
+        APP_LOG_DBG(0, "ux_app_parse_payload_set_pairing_mode payload_len < 1\n");
+        return false;
+    }
+
+    ux_app_set_pairing_mode_t *set_pairing_mode = (ux_app_set_pairing_mode_t *)params;
+    set_pairing_mode->is_pairing_mode = (payload[0] == 0x01);
+    return true;
+}
+
+bool ux_app_parse_payload_set_device_connect_state(uint8_t *payload, uint16_t payload_len, cmd_params *params)
+{
+    if (payload == NULL || params == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_parse_payload_set_device_connect_state invalid parameters\n");
+        return false;
+    }
+
+    // 至少需要1个字节的操作类型 + 6个字节的MAC地址
+    if (payload_len < 7)
+    {
+        APP_LOG_DBG(0, "ux_app_parse_payload_set_device_connect_state payload_len < 7\n");
+        return false;
+    }
+
+    ux_app_device_connect_state_t *device_connect_state = (ux_app_device_connect_state_t *)params;
+    device_connect_state->operation_type = (ux_app_device_connect_enum_e)payload[0];
+    memcpy(device_connect_state->mac_addr, &payload[1], 6);
+
+    APP_LOG_DBG(0, "ux_app_parse_payload_set_device_connect_state type=%d %02x:%02x:%02x:%02x:%02x:%02x\n",
+                device_connect_state->operation_type,
+                device_connect_state->mac_addr[0], device_connect_state->mac_addr[1], device_connect_state->mac_addr[2],
+                device_connect_state->mac_addr[3], device_connect_state->mac_addr[4], device_connect_state->mac_addr[5]);
+
+    return true;
+}
+
+bool ux_app_parse_payload_get_paired_list(uint8_t *payload, uint16_t payload_len, cmd_params *params)
+{
+    if (payload == NULL || params == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_parse_payload_get_paired_list invalid parameters\n");
+        return false;
+    }
+
+    if (payload_len < 1)
+    {
+        APP_LOG_DBG(0, "ux_app_parse_payload_get_paired_list no need to parse payload\n");
+    }
+
+    return true;
+}
+
 bool ux_app_parse_payload_get_sleep_mode(uint8_t *payload, uint16_t payload_len, cmd_params *params)
 {
     if (payload == NULL || params == NULL)
@@ -1124,8 +1202,13 @@ ux_app_parse_payload_func_handle_t ux_app_parse_payload_func_handle[] = {
     {ux_app_parse_payload_get_low_latency_switch, GET_LOW_LATENCY_SWITCH_EVENT},       // 获取低延时开关状态
     {ux_app_parse_payload_set_low_latency_switch, SET_LOW_LATENCY_SWITCH_EVENT},       // 设置低延时开关状态
     {ux_app_parse_payload_set_find_earbuds, SET_FIND_EARBUDS_EVENT},                   // 设置查找耳机
-    {ux_app_parse_payload_get_multipoint_switch, GET_MULTIPOINT_SWITCH_EVENT},         // 获取双连接开关状态
-    {ux_app_parse_payload_set_multipoint_switch, SET_MULTIPOINT_SWITCH_EVENT},         // 设置双连接开关状态
+
+    {ux_app_parse_payload_get_multipoint_switch, GET_MULTIPOINT_SWITCH_EVENT},           // 获取双连接开关状态
+    {ux_app_parse_payload_set_multipoint_switch, SET_MULTIPOINT_SWITCH_EVENT},           // 设置双连接开关状态
+    {ux_app_parse_payload_get_device_connected_count, GET_DEVICE_CONNECTED_COUNT_EVENT}, // 查询耳机已连接设备数量
+    {ux_app_parse_payload_set_pairing_mode, SET_PAIRING_MODE_EVENT},                     // 设置耳机配对模式
+    {ux_app_parse_payload_set_device_connect_state, SET_DEVICE_CONNECT_STATE_EVENT},     // 设置指定设备的连接状态
+    {ux_app_parse_payload_get_paired_list, GET_PAIRED_LIST_EVENT},                       // 获取耳机连接列表
 
     //------------------- 助眠功能 -------------------
     {ux_app_parse_payload_get_sleep_mode, GET_SLEEP_MODE_EVENT}, // 获取助眠模式
@@ -1137,10 +1220,10 @@ ux_app_parse_payload_func_handle_t ux_app_parse_payload_func_handle[] = {
     {ux_app_parse_payload_firmware_transfer_finish, FIRMWARE_TRANSFER_FINISH_EVENT},     // 固件传输完成
 
     //------------------- 基础设备信息 -------------------
-    {ux_app_parse_payload_get_device_mac, GET_DEVICE_MAC_EVENT},         // 获取耳机地址
-    {ux_app_parse_payload_get_device_version, GET_DEVICE_VERSION_EVENT}, // 获取设备版本号
-    {ux_app_parse_payload_get_bt_state, GET_BT_STATE_EVENT},             // 获取经典蓝牙状态
-    {ux_app_parse_payload_get_all_features, GET_ALL_FEATURES_EVENT},     // 查询耳机支持的所有功能
+    {ux_app_parse_payload_get_device_mac, GET_DEVICE_MAC_EVENT},           // 获取耳机地址
+    {ux_app_parse_payload_get_device_version, GET_DEVICE_VERSION_EVENT},   // 获取设备版本号
+    {ux_app_parse_payload_get_bt_state, GET_BT_STATE_EVENT},               // 获取经典蓝牙状态
+    {ux_app_parse_payload_get_all_features, GET_ALL_FEATURES_EVENT},       // 查询耳机支持的所有功能
     {ux_app_parse_payload_get_device_color_id, GET_DEVICE_COLOR_ID_EVENT}, // 获取耳机颜色
 };
 

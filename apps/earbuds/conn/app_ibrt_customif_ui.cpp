@@ -88,6 +88,8 @@
 #include "bt.h"
 #include "app_ble.h"
 #include "ux_tone.h"
+#include "ux_app_protocol_manager.h"
+#include "system.h"
 #endif
 
 extern ibrt_link_status_changed_cb_t* ibrt_link_status_changed_client_cb;
@@ -324,12 +326,28 @@ void app_ibrt_customif_a2dp_callback(const bt_bdaddr_t* addr, ibrt_conn_a2dp_sta
     switch(state->a2dp_state)
     {
         case IBRT_CONN_A2DP_IDLE:
+#ifdef SDK_WITH_USER_PROGRAM
+            //ux_app_protocol_manager_notify_paired_list();//a2dp profile 主动上报app更新pdl
+            if (addr != NULL)
+            {
+                ux_app_protocol_manager_notify_device_disconnected_state((bt_bdaddr_t *)addr);
+            }
+#endif
             break;
         case IBRT_CONN_A2DP_OPEN:
             if(bts_bt_if_is_dev_link_connected(addr))
             {
                 app_bt_get_remote_device_name(addr);
             }
+
+#ifdef SDK_WITH_USER_PROGRAM
+            // ux_app_protocol_manager_notify_paired_list(); // a2dp profile 主动上报app更新pdl
+            if (addr != NULL)
+            {
+                ux_app_protocol_manager_notify_device_connected_state((bt_bdaddr_t *)addr);
+            }
+#endif
+
             break;
         case IBRT_CONN_A2DP_CODEC_CONFIGURED:
             EARBUDS_TRACE(0,"custom_ui delay report support %d", state->delay_report_support);

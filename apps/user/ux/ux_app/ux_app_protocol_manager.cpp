@@ -331,6 +331,21 @@ void ux_app_protocol_manager_notify_ota_failed(void)
     ux_app_common_notify_ota_failed();
 }
 
+bool ux_app_protocol_manager_notify_paired_list(void)
+{
+    return ux_app_common_notify_paired_list();
+}
+
+bool ux_app_protocol_manager_notify_device_connected_state(bt_bdaddr_t *addr)
+{
+    return ux_app_common_notify_device_connected_state(addr);
+}
+
+bool ux_app_protocol_manager_notify_device_disconnected_state(bt_bdaddr_t *addr)
+{
+    return ux_app_common_notify_device_disconnected_state(addr);
+}
+
 // 是否在通话中
 bool ux_app_protocol_manager_is_in_call(void)
 {
