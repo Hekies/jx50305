@@ -1703,8 +1703,11 @@ void analog_open(void)
 
     val = REG_CODEC_TX_DAC_VREF_L(6);
     analog_write(ANA_REG_5F, val);
-
+#ifdef SDK_WITH_USER_PROGRAM
+    val = REG_CODEC_TX_EAR_COMP1_L(0x7d) | REG_CODEC_TX_DRV_05_L;
+#else
     val = REG_CODEC_TX_EAR_COMP1_L(0xf1) | REG_CODEC_TX_DRV_05_L;
+#endif
     analog_write(ANA_REG_60, val);
 
     val = REG_CODEC_TX_EAR_IBSEL_L(1);
@@ -1732,8 +1735,11 @@ void analog_open(void)
 
     val = REG_CODEC_TX_EAR_OCEN_R | REG_CODEC_TX_EAR_VCM_R(2) | REG_CODEC_TX_DRV_05_R;
     analog_write(ANA_REG_70, val);
-
+#ifdef SDK_WITH_USER_PROGRAM
+    val = REG_CODEC_TX_EAR_COMP1_R(0x7d);
+#else
     val = REG_CODEC_TX_EAR_COMP1_R(0xf1);
+#endif
     analog_write(ANA_REG_71, val);
 
     val = REG_CODEC_TX_EAR_DRE_GAIN_R(0x10) | REG_CODEC_TX_EAR_IBSEL_R(1) |
