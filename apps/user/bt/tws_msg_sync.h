@@ -39,7 +39,9 @@ typedef enum{
     TWS_MSG_TOUCH_TEST,
     TWS_MSG_MIC_TEST,
 #endif
+#ifdef CYWEE_ALGO
     TWS_CYWEE_MSG_SYNC,
+#endif
     TWS_MSG_MAX
 }tws_msg_type_t;
 

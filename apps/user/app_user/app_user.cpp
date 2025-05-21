@@ -477,6 +477,11 @@ void app_user_nv_set_audio_cfg(APP_AUDIO_CFG_E cfg, uint8_t *data, uint16_t leng
             user_data.ldac_switch = (uint8_t)*data;
             break;
 #endif
+#if defined(SDK_WITH_USER_PROGRAM) && defined(PRODUCT_PM136)
+        case APP_AUDIO_DOLBY_INIT:
+            user_data.dolby_init_flag = (uint8_t)*data;
+            break;
+#endif
 #ifndef DELETE_NOUSE_FUNCDATA
         case APP_AUDIO_ANC_MODE_SINGLE:
             user_data.anc_mode_single = (uint8_t)*data;
@@ -553,6 +558,9 @@ uint8_t app_user_nv_get_audio_cfg(APP_AUDIO_CFG_E cfg, uint8_t *data, uint16_t l
             }
 #endif
             break;
+#if defined(SDK_WITH_USER_PROGRAM) && defined(PRODUCT_PM136)
+        case APP_AUDIO_DOLBY_INIT:          return user_data.dolby_init_flag;
+#endif
 #ifndef DELETE_NOUSE_FUNCDATA
 #ifdef VOICE_ASSIST_FF_FIR_LMS
 	    case APP_AUDIO_FIR:                 return user_data.fir_cfg_exit;
@@ -598,6 +606,9 @@ void app_user_audio_default_cfg(void)
     if (user_data.custom_eq.num == 0xFF && user_data.custom_eq.param[0].type == 0xFF && user_data.custom_eq.param[2].type == 0xff) {
         memcpy(&user_data.custom_eq, &audio_eq_hw_dac_iir_cfg_custom, sizeof(APP_IIR_CFG_CUSTOM_T));
     }
+#if defined(SDK_WITH_USER_PROGRAM) && defined(PRODUCT_PM136)
+    user_data.dolby_init_flag = DOLBY_AUDIO_NOT_INIT;
+#endif
 
 #ifndef DELETE_NOUSE_FUNCDATA
 #ifndef PRODUCT_LAVA 
@@ -856,6 +867,9 @@ void copy_sync_to_peer(void)
 #ifdef A2DP_LDAC_ON
 	userdata_sync_p.ldac_switch = user_data.ldac_switch;
 #endif
+#if defined(SDK_WITH_USER_PROGRAM) && defined(PRODUCT_PM136)
+    userdata_sync_p.dolby_init_flag = user_data.dolby_init_flag;
+#endif
 }
 
 //同步数据到Local
@@ -878,6 +892,9 @@ void copy_sync_to_local(void)
 	user_data.custom_eq = userdata_sync_p.custom_eq;
     nv_userdata_sync_key_param();
 	nv_userdata_sync_multipoint_mode();
+#if defined(SDK_WITH_USER_PROGRAM) && defined(PRODUCT_PM136)
+    user_data.dolby_init_flag = userdata_sync_p.dolby_init_flag;
+#endif
 #ifdef A2DP_LDAC_ON
     user_data.ldac_switch = userdata_sync_p.ldac_switch;
     user_data.hires_codec_mode = userdata_sync_p.hires_codec_mode;

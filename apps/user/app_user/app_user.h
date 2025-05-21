@@ -34,6 +34,9 @@ typedef enum {
 #ifdef A2DP_LDAC_ON
     APP_AUDIO_LDAC_SWITCH,
 #endif
+#if defined(SDK_WITH_USER_PROGRAM) && defined(PRODUCT_PM136)
+    APP_AUDIO_DOLBY_INIT,
+#endif
     APP_AUDIO_MAX,
 }APP_AUDIO_CFG_E;
 
@@ -164,6 +167,9 @@ typedef struct
     uint8_t box_charge_status;	//box充电状态
 #endif
     bool factory_xtal_fcap_flag; //设置是否进行频偏校准
+#if defined(SDK_WITH_USER_PROGRAM) && defined(PRODUCT_PM136)
+    uint8_t dolby_init_flag;        //杜比音频初始化
+#endif
 }userdata_record_type_t;
 
 //同步结构体,仅保留需要的参数
@@ -205,6 +211,9 @@ typedef struct
     uint8_t ble_conneted;			//ble连接状态
 #ifdef A2DP_LDAC_ON
     uint8_t ldac_switch;            //LDAC开关
+#endif
+#if defined(SDK_WITH_USER_PROGRAM) && defined(PRODUCT_PM136)
+    uint8_t dolby_init_flag;        //杜比音频初始化
 #endif
 }userdata_sync_type_t;
 

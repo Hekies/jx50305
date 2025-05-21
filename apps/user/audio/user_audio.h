@@ -158,6 +158,11 @@ typedef enum {
     SNDP_LICENSE_FAIL = 0,
     SNDP_LICENSE_PASS,
 } SNDP_LICENSE_T;
+
+typedef enum {
+    DOLBY_AUDIO_NOT_INIT = 0,
+    DOLBY_AUDIO_INIT,
+} DOLBY_AUDIO_INIT_T;
 	
 #ifdef __cplusplus
 extern "C" {
@@ -265,12 +270,15 @@ void audio_open_dolby_set_delay(uint8_t need_delay);
 
 AUDIO_CODE_MODE_T audio_mode_running_get(void);
 
+//检查杜比是否有初始化
+uint8_t audio_a2dp_get_dolby_init(void);
+
 //设置dolby模式
 void audio_set_dolby_mode(AUDIO_DOLBY_MODE_T mode);
 void audio_dolby_mode_sync_process(uint8_t* p_buff, uint16_t length);
 void audio_dolby_set_process(uint8_t onoff);
 
-//设置drc模式
+//设置动态音效模式
 void audio_set_dynamic_audio_mode(AUDIO_DRC_MODE_T mode);
 uint8_t audio_a2dp_get_dynamic_audio_mode(void);
 void audio_drc_mode_sync_process(uint8_t* p_buff, uint16_t length);

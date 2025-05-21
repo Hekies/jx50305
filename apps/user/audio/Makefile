@@ -39,5 +39,6 @@ endif
 ifeq ($(SDK_WITH_USER_PROGRAM),1)
 ccflags-y += \
 		-Iapps/audioplayers/a2dp_decoder\
-		-Ithirdparty/thirdparty_lib/inc
+		-Ithirdparty/thirdparty_lib/inc\
+		-Iapps/user/adapter/ux
 endif

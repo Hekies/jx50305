@@ -19,6 +19,11 @@
 #include "apps.h"
 #include "apps_boat.h"
 #endif
+
+#if defined(SDK_WITH_USER_PROGRAM) && defined(PRODUCT_PM136)
+#include "app_user.h"
+#endif
+
 #define INPUT_CHANNELS (2u)
 #define BLOCK_NUM       (4u)
 #define LWH_MAX_MUN_OUTPUT_CHANNELS (2u)
@@ -138,8 +143,8 @@ void dolby_audio_alog_process(uint8_t* buf, uint32_t len)
 
 void dolby_audio_init(uint32_t sample_rate)
 {
-	TRACE(1, "[DOLBY] [dolby_audio_init] dolby_init_flag:%d", dolby_init_flag);
-	if (dolby_init_flag)
+	TRACE(1, "[DOLBY] [dolby_audio_init] dolby_init_flag:%d", audio_a2dp_get_dolby_init());
+	if (audio_a2dp_get_dolby_init())
 		return;
 	TRACE(1, "[DOLBY]dolby_audio_init, sample_rate = %d", sample_rate);
 	app_sysfreq_req(APP_SYSFREQ_USER_APP_0, APP_SYSFREQ_208M);
@@ -166,7 +171,9 @@ void dolby_audio_init(uint32_t sample_rate)
 		TRACE(1,"[DOLBY]dolby_audio_init, scratch_memory = 0x%X", (unsigned int)scratch_memory);
 	}
 
-	dolby_init_flag = 1;
+	dolby_init_flag = DOLBY_AUDIO_INIT;
+	app_user_nv_set_audio_cfg(APP_AUDIO_DOLBY_INIT, &dolby_init_flag, 1);
+
 	app_sysfreq_req(APP_SYSFREQ_USER_APP_0, APP_SYSFREQ_32K);
 }
 

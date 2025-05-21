@@ -43,6 +43,8 @@
 #include "tws_msg_sync.h"
 #endif
 
+#include "ux_sdk_adapt.h"
+
 #define USER_AUDIO_BUFF_SBC_44P1K_SIZE_NORMAL       (128*5*2*2*2)
 #define USER_AUDIO_BUFF_SBC_48K_SIZE_NORMAL         (128*6*2*2*2)
 #define USER_AUDIO_BUFF_SBC_SIZE_GAME               (128*2*2*2*2)
@@ -500,6 +502,11 @@ bool audio_a2dp_get_is_ldac_mode(void)
 }
 
 #if defined(SDK_WITH_USER_PROGRAM) && defined(PRODUCT_PM136)
+uint8_t audio_a2dp_get_dolby_init(void)
+{
+    return (DOLBY_AUDIO_INIT == app_user_nv_get_audio_cfg(APP_AUDIO_DOLBY_INIT, NULL, 0));
+}
+
 uint8_t audio_a2dp_get_dynamic_audio_mode(void)
 {
     return app_user_nv_get_audio_cfg(APP_AUDIO_DYNAMIC, NULL, 0);
@@ -1101,7 +1108,7 @@ void audio_ldac_alog_process(uint8_t* buf, uint32_t len)
     }
 }
 
-static void audio_ldac_delay_reset(void)
+void audio_ldac_delay_reset(void)
 {
     ux_sync_power_reset(APP_RESET);
 }
@@ -1126,7 +1133,7 @@ static void audio_ldac_set_process(void)
     if(bt_get_tws_role() == TWS_MASTER_ROLE) {
         user_timer_ctrl_stop((uint32_t)audio_ldac_delay_reset);
         user_timer_ctrl_start(2000, (uint32_t)audio_ldac_delay_reset, 0, 0, 0);
-	}
+    }
 }
 
 //LDAC编码切换
@@ -1176,8 +1183,8 @@ void audio_set_dolby_mode(AUDIO_DOLBY_MODE_T mode)
         }/*这里必须用支持LDAC的安卓手机测试*/
 #endif
     }
-    audio_dolby_mode_sync_send(mode);
-    audio_set_dolby_mode_process(mode);
+    // audio_dolby_mode_sync_send(mode);
+    // audio_set_dolby_mode_process(mode);
 }
 #endif
 
