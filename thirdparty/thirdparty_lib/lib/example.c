@@ -71,7 +71,7 @@ void dolby_lwh_onoff(uint8_t sta)
 
 }
 
-void dolby_audio_process(uint8_t *pcm_in, uint8_t *pcm_out, uint32_t pcm_in_length, uint32_t pcm_out_length)
+static void dolby_audio_process(uint8_t *pcm_in, uint8_t *pcm_out, uint32_t pcm_in_length, uint32_t pcm_out_length)
 {
 	POSSIBLY_UNUSED dlb_buffer input;
 	POSSIBLY_UNUSED dlb_buffer output;

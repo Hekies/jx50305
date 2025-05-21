@@ -277,7 +277,7 @@ void audio_drc_mode_sync_process(uint8_t* p_buff, uint16_t length);
 
 #if defined(A2DP_LDAC_ON)
 //LDAC开关
-void audio_ldac_set_switch(uint8_t onoff);
+void audio_ldac_codec_switch(uint8_t ldac_codec_mode);
 //设置正在开关LDAC标志位
 void audio_ldac_switch_set(uint8_t onoff);
 uint8_t audio_ldac_switch_get(void);

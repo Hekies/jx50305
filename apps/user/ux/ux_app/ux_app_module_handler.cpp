@@ -357,7 +357,7 @@ void ux_app_module_handle_set_ldac_switch(bt_bdaddr_t remote, cmd_params *params
         // TODO 需要Audio提供切换ldac接口
         g_ldac_switch.is_ldac_switch_success = true;
 		#if defined(A2DP_LDAC_ON)
-        audio_ldac_set_switch(hires_codec_mode);
+        audio_ldac_codec_switch(hires_codec_mode);
 		#endif
     }
     else
@@ -368,7 +368,7 @@ void ux_app_module_handle_set_ldac_switch(bt_bdaddr_t remote, cmd_params *params
         // TODO 需要Audio提供切换ldac接口
         g_ldac_switch.is_ldac_switch_success = true;
 		#if defined(A2DP_LDAC_ON)
-        audio_ldac_set_switch(hires_codec_mode);
+        audio_ldac_codec_switch(hires_codec_mode);
 		#endif
     }
 

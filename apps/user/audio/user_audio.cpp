@@ -1120,7 +1120,6 @@ void audio_ldac_switch_set(uint8_t onoff)
 
 static void audio_ldac_set_process(void)
 {
-    audio_ldac_switch_set(1);
     ux_user_sync_tws_data();
     app_user_flash_refresh();
     //主耳发送重启同步指令
@@ -1130,21 +1129,11 @@ static void audio_ldac_set_process(void)
 	}
 }
 
-//LDAC开关
-void audio_ldac_set_switch(uint8_t onoff)
+//LDAC编码切换
+void audio_ldac_codec_switch(uint8_t ldac_codec_mode)
 {   
-    USER_TRACE(0, "[%s] onoff:%d", __func__, onoff);
-    app_user_nv_set_audio_cfg(APP_AUDIO_HIRSE, &onoff, 1);
-    if (onoff) {
-#ifdef DOLBY_AUDIO_DAW_ENABLE
-        //ldac和杜比互斥,所以ldac打开之前如果是杜比需要将杜比关闭
-        uint8_t dolby_state = app_user_nv_get_audio_cfg(APP_AUDIO_DOLBY, NULL, 0);
-        if (dolby_state) {
-            static uint8_t off = 0;
-            app_user_nv_set_audio_cfg(APP_AUDIO_DOLBY, &off, 1);
-        }
-#endif
-    }
+    USER_TRACE(0, "[audio_ldac_codec_switch] ldac_codec_mode:%d", ldac_codec_mode);
+    app_user_nv_set_audio_cfg(APP_AUDIO_HIRSE, &ldac_codec_mode, 1);
     audio_ldac_set_process();
 }
 #endif
