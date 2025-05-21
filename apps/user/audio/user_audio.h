@@ -271,7 +271,7 @@ void audio_dolby_mode_sync_process(uint8_t* p_buff, uint16_t length);
 void audio_dolby_set_process(uint8_t onoff);
 
 //设置drc模式
-void audio_set_drc_mode(AUDIO_DRC_MODE_T mode);
+void audio_set_dynamic_audio_mode(AUDIO_DRC_MODE_T mode);
 uint8_t audio_a2dp_get_dynamic_audio_mode(void);
 void audio_drc_mode_sync_process(uint8_t* p_buff, uint16_t length);
 

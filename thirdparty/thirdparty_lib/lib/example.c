@@ -170,10 +170,9 @@ void dolby_audio_init(uint32_t sample_rate)
 	app_sysfreq_req(APP_SYSFREQ_USER_APP_0, APP_SYSFREQ_32K);
 }
 
-#ifdef SDK_WITH_USER_PROGRAM
+#if defined(SDK_WITH_USER_PROGRAM) && defined(PRODUCT_PM136)
 void example_set_dolby_mode_cfg(uint8_t mode)
 {
-	TRACE(1,"[DOLBY]dolby_mode_set, mode = %d",  mode);
     if (mode == AUDIO_DOLBY_MODE_MUSIC) {
         lwh_virtualizer_mode_set(lwh, 1);
         lwh_reverb_amount_set(lwh, 8);
@@ -187,16 +186,12 @@ void example_set_dolby_mode_cfg(uint8_t mode)
     }
 }
 
-void example_set_dolby_mode(uint8_t mode)
+void dolby_set_customer_mode(uint8_t mode)
 {
-	if (mode == AUDIO_DOLBY_MODE_CLOSE) {
-		audio_dolby_set_process(DOLBY_OFF);
-	} else {
-		audio_dolby_set_process(DOLBY_ON);//音乐模式或者影院模式
-	}
-	example_set_dolby_mode_cfg(mode);
+	// example_set_dolby_mode_cfg(mode);
 }
-#else
+#endif
+
 void dolby_mode_set(uint8_t mode)
 {
 	TRACE(1,"[DOLBY]dolby_mode_set22, mode = %d",  mode);
@@ -219,7 +214,6 @@ void dolby_mode_set(uint8_t mode)
         lwh_virtual_speaker_angle_set(lwh, 60);
     }
 }
-#endif
 
 void dolby_audio_free(void)
 {

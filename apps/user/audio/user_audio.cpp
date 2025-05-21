@@ -1137,17 +1137,20 @@ void audio_ldac_codec_switch(uint8_t ldac_codec_mode)
     audio_ldac_set_process();
 }
 #endif
+
 #ifdef DOLBY_AUDIO_DAW_ENABLE
-void audio_set_dolby_mode_process(AUDIO_DOLBY_MODE_T mode)
+static void audio_set_dolby_mode_process(AUDIO_DOLBY_MODE_T mode)
 {
-    example_set_dolby_mode(mode);
+    dolby_set_customer_mode(mode);
 }
 
+//peer 收到同步消息 处理 dolby
 void audio_dolby_mode_sync_process(uint8_t* p_buff, uint16_t length)
 {
     AUDIO_DOLBY_MODE_T mode = (AUDIO_DOLBY_MODE_T)p_buff[0];
     audio_set_dolby_mode_process(mode);
 }
+
 void audio_dolby_mode_sync_send(uint8_t mode)
 {
     if (bt_get_ibrt_tws_link_connected() && bt_get_tws_role() == TWS_MASTER_ROLE) {
@@ -1158,31 +1161,30 @@ void audio_dolby_mode_sync_send(uint8_t mode)
 //设置dolby模式
 void audio_set_dolby_mode(AUDIO_DOLBY_MODE_T mode)
 {
+    uint8_t dynamic_audio_mode = AUDIO_DYNAMIC_MODE_CLOSE;
+    uint8_t ldac_codec_mode = HIRSE_CODE_AAC;
     if (mode != AUDIO_DOLBY_MODE_CLOSE) {
-        static uint8_t off = 0;
-        //杜比和DRC互斥
-        if (audio_a2dp_get_dynamic_audio_mode()) {
-            app_user_nv_set_audio_cfg(APP_AUDIO_DYNAMIC, &off, 0);//把DRC关闭
-        }
+        if (audio_a2dp_get_dynamic_audio_mode() != AUDIO_DYNAMIC_MODE_CLOSE) {// 检查dynamic audio 是否打开
+            app_user_nv_set_audio_cfg(APP_AUDIO_DYNAMIC, &dynamic_audio_mode, 1);// dynamic audio 模式设置为关闭
+            dynamic_audio_set_running(true);
+        }/*这里可以用苹果手机测试*/
 #ifdef A2DP_LDAC_ON
-        //LDAC和杜比互斥,所以杜比打开之前如果是LDAC需要关闭LDAC并重启
-        if (audio_a2dp_get_is_ldac_mode()) {
-            app_user_nv_set_audio_cfg(APP_AUDIO_HIRSE, &off, 1);//把LDAC关闭
-            app_user_nv_set_audio_cfg(APP_AUDIO_DOLBY, (uint8_t *)&mode, 1);
-            // audio_ldac_set_process();
+        if (audio_a2dp_get_is_ldac_mode()) {// 检查 LDAC 是否开启
+            app_user_nv_set_audio_cfg(APP_AUDIO_HIRSE, &ldac_codec_mode, 1);// 编码格式切换为AAC
+            audio_ldac_set_process();
             return;
-        }
+        }/*这里必须用支持LDAC的安卓手机测试*/
 #endif
     }
-    // audio_dolby_mode_sync_send(mode);
-    // audio_set_dolby_mode_process(mode);
+    audio_dolby_mode_sync_send(mode);
+    audio_set_dolby_mode_process(mode);
 }
 #endif
 
 //设置动态音效模式
 void audio_set_dynamic_mode_process(AUDIO_DRC_MODE_T mode)
 {
-    app_user_nv_set_audio_cfg(APP_AUDIO_DYNAMIC, (uint8_t *)&mode, 0);// change nv data
+    app_user_nv_set_audio_cfg(APP_AUDIO_DYNAMIC, (uint8_t *)&mode, 1);// change nv data
     dynamic_audio_set_running(false);//设置为false，让audio_process_run 重新设置一次 DRC 参数
 }
 
@@ -1202,7 +1204,7 @@ void dynamic_audio_mode_sync_send(AUDIO_DRC_MODE_T mode)
 }
 
 //设置drc模式
-void audio_set_drc_mode(AUDIO_DRC_MODE_T mode)
+void audio_set_dynamic_audio_mode(AUDIO_DRC_MODE_T mode)
 {
     dynamic_audio_mode_sync_send(mode);
     audio_set_dynamic_mode_process(mode);
