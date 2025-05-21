@@ -1100,7 +1100,7 @@ void audio_set_dolby_mode(AUDIO_DOLBY_MODE_T mode)
     if (mode != AUDIO_DOLBY_MODE_CLOSE) {
         if (audio_a2dp_get_dynamic_audio_mode() != AUDIO_DYNAMIC_MODE_CLOSE) {// 检查dynamic audio 是否打开
             app_user_nv_set_audio_cfg(APP_AUDIO_DYNAMIC, &dynamic_audio_mode, 1);// dynamic audio 模式设置为关闭
-            dynamic_audio_set_running(true);
+            dynamic_audio_set_running(false);//设置为false，让audio_process_run 重新设置一次 DRC 参数
         }/*这里可以用苹果手机测试*/
 #ifdef A2DP_LDAC_ON
         if (audio_a2dp_get_is_ldac_mode()) {// 检查 LDAC 是否开启

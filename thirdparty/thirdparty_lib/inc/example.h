@@ -23,10 +23,8 @@ typedef enum
 } DOLBY_STATE_t;
 
 void dolby_audio_init(uint32_t sample_rate);
-void dolby_lwh_onoff(uint8_t sta);
 void dolby_audio_alog_process(uint8_t* buf, uint32_t len);
 void dolby_mode_set(uint8_t mode);
-void dolby_audio_free(void);
 void dolby_lwh_init(void);
 void dolby_audio_deinit(void);
 

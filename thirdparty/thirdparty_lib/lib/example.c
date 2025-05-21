@@ -66,14 +66,13 @@ DOLBY_STATE_t app_get_dolby_lwh_state(void)
     return dolby_lwh_state;
 }
 
-void dolby_lwh_onoff(uint8_t sta)
+static void dolby_lwh_onoff(uint8_t sta)
 {
-	if(!dolby_init_flag)
+	if(!audio_a2dp_get_dolby_init())
 		return;
-	TRACE(1,"[DOLBY] = %d", sta);
+	TRACE(0, "[dolby_lwh_onoff] = %d", sta);
 	// TRACE(0,"please check all sections sizes and heads is correct ........");
 	lwh_enable_set(lwh,sta); //dolby open only call
-
 }
 
 static void dolby_audio_process(uint8_t *pcm_in, uint8_t *pcm_out, uint32_t pcm_in_length, uint32_t pcm_out_length)
@@ -144,9 +143,13 @@ void dolby_audio_alog_process(uint8_t* buf, uint32_t len)
 #if defined(SDK_WITH_USER_PROGRAM) && defined(PRODUCT_PM136)
 void example_set_dolby_mode_cfg(uint8_t mode)
 {
+	if (!audio_a2dp_get_dolby_init())
+		return;
+
 	switch (mode) {
 		case AUDIO_DOLBY_MODE_MUSIC:
 			TRACE(0, "[%s---%d]", __func__, __LINE__);//调试用，正式版本关闭
+			dolby_lwh_onoff(1);
 			lwh_virtualizer_mode_set(lwh, 1);
 			lwh_reverb_amount_set(lwh, 8);
 			lwh_center_reverb_amount_set(lwh, 8);
@@ -155,48 +158,22 @@ void example_set_dolby_mode_cfg(uint8_t mode)
 
 		case AUDIO_DOLBY_MODE_MOVIE:
 			TRACE(0, "[%s---%d]", __func__, __LINE__);//调试用，正式版本关闭
+			dolby_lwh_onoff(1);
 			lwh_virtualizer_mode_set(lwh, 1);
 			lwh_reverb_amount_set(lwh, 9);
 			lwh_center_reverb_amount_set(lwh, 4);
 			lwh_virtual_speaker_angle_set(lwh, 60);
 		break;
 
-		case AUDIO_DOLBY_MODE_CLOSE:
-			TRACE(0, "[%s---%d]", __func__, __LINE__);//调试用，正式版本关闭
-			lwh_enable_set(lwh, 0);
-		break;
-
 		default:
 			TRACE(0, "[%s---%d]", __func__, __LINE__);
+			dolby_lwh_onoff(0);
 		break;
 	}
 }
 #endif
 
-void dolby_mode_set(uint8_t mode)
-{
-	TRACE(1,"[DOLBY]dolby_mode_set22, mode = %d",  mode);
-	if (!dolby_init_flag)
-		return;
-
-	TRACE(1,"[DOLBY]dolby_mode_set, mode = %d",  mode);
-    if (mode == DOLBY_MODE_NATUAL) {
-        lwh_virtualizer_mode_set(lwh, 1);
-
-        lwh_reverb_amount_set(lwh, 8);
-
-        lwh_center_reverb_amount_set(lwh, 8);
-        lwh_virtual_speaker_angle_set(lwh, 45);
-    } else if(mode == DOLBY_MODE_MOVIE) {
-        lwh_virtualizer_mode_set(lwh, 1);
-
-        lwh_reverb_amount_set(lwh, 9);
-        lwh_center_reverb_amount_set(lwh, 4);
-        lwh_virtual_speaker_angle_set(lwh, 60);
-    }
-}
-
-void dolby_audio_free(void)
+static void dolby_audio_free(void)
 {
 	TRACE(0,"[DOLBY]dolby_audio_free");
 	if (persistent_memory)
@@ -279,6 +256,3 @@ void dolby_audio_deinit(void)
 
 	app_sysfreq_req(APP_SYSFREQ_USER_APP_0, APP_SYSFREQ_32K);
 }
-
-
-
