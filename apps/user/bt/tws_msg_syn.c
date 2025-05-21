@@ -361,7 +361,7 @@ const tws_receive_msg_type_t tws_receive_msg_process[] = {
 #ifdef DOLBY_AUDIO_DAW_ENABLE
     {TWS_MSG_AUDIO_DOLBY_MODE, audio_dolby_mode_sync_process, NULL, NULL},
 #endif
-    {TWS_MSG_AUDIO_DRC_MODE, audio_drc_mode_sync_process, NULL, NULL},
+    {TWS_MSG_DYNAMIC_AUDIO_MODE, audio_drc_mode_sync_process, NULL, NULL},
 #endif
     {TWS_MSG_BT_STATUS, ux_bt_state_tws_recv_handle, NULL, NULL},
     {TWS_MSG_RESTORE_FACTORY, audio_restore_factory_tws_recv_handle, NULL, NULL},

@@ -471,8 +471,8 @@ void app_user_nv_set_audio_cfg(APP_AUDIO_CFG_E cfg, uint8_t *data, uint16_t leng
         case APP_AUDIO_DOLBY:
             user_data.dolby_mode = (uint8_t)*data;
             break;
-        case APP_AUDIO_DRC:
-            user_data.drc_mode = (uint8_t)*data;
+        case APP_AUDIO_DYNAMIC:
+            user_data.dynamic_audio_mode = (uint8_t)*data;
             break;
 #endif
 #ifdef A2DP_LDAC_ON
@@ -532,7 +532,7 @@ uint8_t app_user_nv_get_audio_cfg(APP_AUDIO_CFG_E cfg, uint8_t *data, uint16_t l
         case APP_AUDIO_VIRTUAL:             return user_data.surrond_switch;
 #ifdef SDK_WITH_USER_PROGRAM
         case APP_AUDIO_DOLBY:               return user_data.dolby_mode;
-        case APP_AUDIO_DRC:                 return user_data.drc_mode;
+        case APP_AUDIO_DYNAMIC:                 return user_data.dynamic_audio_mode;
 #endif
         case APP_AUDIO_HIRSE:               return user_data.hires_codec_mode;
 #ifdef A2DP_LDAC_ON
@@ -594,7 +594,7 @@ void app_user_audio_default_cfg(void)
     user_data.surrond_switch = (0xFF == user_data.surrond_switch) ? SWITCH_OFF : user_data.surrond_switch;
 #ifdef SDK_WITH_USER_PROGRAM
     user_data.dolby_mode = (0xFF == user_data.dolby_mode) ? AUDIO_DOLBY_MODE_CLOSE : user_data.dolby_mode;
-    user_data.drc_mode = (0xFF == user_data.drc_mode) ? AUDIO_DRC_MODE_BASS : user_data.drc_mode;
+    user_data.dynamic_audio_mode = (0xFF == user_data.dynamic_audio_mode) ? AUDIO_DRC_MODE_BASS : user_data.dynamic_audio_mode;
 #endif
     user_data.hires_codec_mode = (0xFF == user_data.hires_codec_mode) ? HIRSE_CODE_AAC : user_data.hires_codec_mode;
 #ifdef A2DP_LDAC_ON
@@ -849,7 +849,7 @@ void copy_sync_to_peer(void)
 	userdata_sync_p.surrond_switch = user_data.surrond_switch;
 #ifdef SDK_WITH_USER_PROGRAM
 	userdata_sync_p.dolby_mode = user_data.dolby_mode;
-	userdata_sync_p.drc_mode = user_data.drc_mode;
+	userdata_sync_p.dynamic_audio_mode = user_data.dynamic_audio_mode;
 #endif
 	userdata_sync_p.hires_codec_mode = user_data.hires_codec_mode;
 	userdata_sync_p.custom_eq = user_data.custom_eq;
@@ -877,7 +877,7 @@ void copy_sync_to_local(void)
 	user_data.surrond_switch = userdata_sync_p.surrond_switch;
 #ifdef SDK_WITH_USER_PROGRAM
 	user_data.dolby_mode = userdata_sync_p.dolby_mode;
-	user_data.drc_mode = userdata_sync_p.drc_mode;
+	user_data.dynamic_audio_mode = userdata_sync_p.dynamic_audio_mode;
 #endif
 	user_data.eq_mode = userdata_sync_p.eq_mode;
 	user_data.dynamic_onff = userdata_sync_p.dynamic_onff;

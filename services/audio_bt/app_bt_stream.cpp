@@ -2373,7 +2373,7 @@ uint32_t bt_audio_set_eq(AUDIO_EQ_TYPE_T audio_eq_type, uint8_t index)
     const IIR_CFG_T *iir_cfg_2=NULL;
 #endif
 
-    AUDIO_BT_TRACE(0,"[EQ] set type=%d,index=%d",  audio_eq_type,index);
+    AUDIO_BT_TRACE(0,"[bt_audio_set_eq] set type=%d,index=%d",  audio_eq_type,index);
 
 #if defined(__SW_IIR_EQ_PROCESS__) || defined(__HW_FIR_EQ_PROCESS__)|| defined(__HW_DAC_IIR_EQ_PROCESS__)|| defined(__HW_IIR_EQ_PROCESS__)
     switch (audio_eq_type)

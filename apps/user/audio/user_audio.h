@@ -253,8 +253,10 @@ void user_audio_set_aps_enable(uint8_t is_enable);
 uint8_t user_audio_get_aps_enable(void);
 uint8_t audio_set_a2dp_volume_default(uint8_t cur_volume, uint8_t device_id);
 
-void audio_process_set_drc_bypass(uint8_t bypass);
-uint8_t audio_process_get_drc_bypass(void);
+#if defined(SDK_WITH_USER_PROGRAM) && defined(PRODUCT_PM136)
+void dynamic_audio_set_running(bool set_one_time);
+bool dynamic_audio_get_running(void);
+#endif
 
 void audio_mode_running_set(AUDIO_CODE_MODE_T audio_mode);
 
@@ -270,7 +272,7 @@ void audio_dolby_set_process(uint8_t onoff);
 
 //设置drc模式
 void audio_set_drc_mode(AUDIO_DRC_MODE_T mode);
-uint8_t audio_a2dp_get_drc_mode(void);
+uint8_t audio_a2dp_get_dynamic_audio_mode(void);
 void audio_drc_mode_sync_process(uint8_t* p_buff, uint16_t length);
 
 #if defined(A2DP_LDAC_ON)

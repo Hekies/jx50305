@@ -1307,21 +1307,30 @@ int SRAM_TEXT_LOC audio_process_run(uint8_t *buf, uint32_t len)
 	}
 #endif
 #if defined(SDK_WITH_USER_PROGRAM) && defined(PRODUCT_PM136)
-    uint8_t drc_mode = audio_a2dp_get_drc_mode();
-    switch (drc_mode) {
-        case AUDIO_DRC_MODE_BASS:
-            drc_set_config(audio_process.drc_st, &audio_drc_bass_cfg);
-            bt_audio_set_eq((AUDIO_EQ_TYPE_T)AUDIO_EQ_TYPE_SW_IIR, AUDIO_SW_EQ_BASS);
-        break;
+    uint8_t dynamic_audio_mode = audio_a2dp_get_dynamic_audio_mode();
+    if (dynamic_audio_get_running() == false) {
+        switch (dynamic_audio_mode) {
+            case AUDIO_DRC_MODE_BASS:
+                    drc_set_config(audio_process.drc_st, &audio_drc_bass_cfg);
+                    bt_audio_set_eq((AUDIO_EQ_TYPE_T)AUDIO_EQ_TYPE_SW_IIR, AUDIO_SW_EQ_BASS);
+                    dynamic_audio_set_running(true);
+                    TRACE(0, "[%s---%d]", __func__, __LINE__);
+            break;
 
-        case AUDIO_DRC_MODE_BALANCE:
-            drc_set_config(audio_process.drc_st, &audio_drc_balance_cfg);
-            bt_audio_set_eq((AUDIO_EQ_TYPE_T)AUDIO_EQ_TYPE_SW_IIR, AUDIO_SW_EQ_BALANCE);
-        break;
+            case AUDIO_DRC_MODE_BALANCE:
+                drc_set_config(audio_process.drc_st, &audio_drc_balance_cfg);
+                bt_audio_set_eq((AUDIO_EQ_TYPE_T)AUDIO_EQ_TYPE_SW_IIR, AUDIO_SW_EQ_BALANCE);
+                dynamic_audio_set_running(true);
+                TRACE(0, "[%s---%d]", __func__, __LINE__);
+            break;
 
-        default:
-            drc_set_config(audio_process.drc_st, &audio_drc_cfg_bypass);// DRC bypass
-        break;
+            default:
+                drc_set_config(audio_process.drc_st, &audio_drc_cfg_bypass);// DRC bypass
+                bt_audio_set_eq((AUDIO_EQ_TYPE_T)AUDIO_EQ_TYPE_SW_IIR, AUDIO_SW_EQ_NORMAL);
+                dynamic_audio_set_running(true);
+                TRACE(0, "[%s---%d]", __func__, __LINE__);
+            break;
+        }
     }
     drc_process(audio_process.drc_st, buf, pcm_len);
 #else
@@ -1400,7 +1409,7 @@ int SRAM_TEXT_LOC audio_process_run(uint8_t *buf, uint32_t len)
 
 
 #ifdef DOLBY_AUDIO_ENABLE
-    if (!audio_a2dp_get_is_ldac_mode() && audio_a2dp_get_drc_mode() == AUDIO_DRC_MODE_CLOSE)
+    if (!audio_a2dp_get_is_ldac_mode() && audio_a2dp_get_dynamic_audio_mode() == AUDIO_DRC_MODE_CLOSE)
         dolby_audio_alog_process(buf, pcm_len);
 #endif
 
@@ -1612,9 +1621,9 @@ int audio_process_open(enum AUD_SAMPRATE_T sample_rate, enum AUD_BITS_T sample_b
 #if AUDIO_MEMORY_SIZE > 0
 #ifdef SDK_WITH_USER_PROGRAM
     uint32 dynamic_memory_size = 0;
-    if (audio_a2dp_get_is_ldac_mode() && audio_a2dp_get_drc_mode() != AUDIO_DRC_MODE_CLOSE) { // LDAC + DRC
+    if (audio_a2dp_get_is_ldac_mode() && audio_a2dp_get_dynamic_audio_mode() != AUDIO_DRC_MODE_CLOSE) { // LDAC + DRC
         dynamic_memory_size = 1024*25;
-    } else if (audio_a2dp_get_drc_mode() != AUDIO_DRC_MODE_CLOSE) { // AAC/SBC + DRC + DOLBY(init)
+    } else if (audio_a2dp_get_dynamic_audio_mode() != AUDIO_DRC_MODE_CLOSE) { // AAC/SBC + DRC + DOLBY(init)
         dynamic_memory_size = 1024*26;
     } else { // DOLBY(init)
         dynamic_memory_size = 1024*40;
@@ -1666,10 +1675,10 @@ int audio_process_open(enum AUD_SAMPRATE_T sample_rate, enum AUD_BITS_T sample_b
 #ifdef __AUDIO_DRC__
 #ifdef SDK_WITH_USER_PROGRAM
     DrcConfig drc_cfg = audio_drc_cfg;
-    uint8_t drc_mode = audio_a2dp_get_drc_mode();
-    if (drc_mode == AUDIO_DRC_MODE_BASS) {
+    uint8_t dynamic_audio_mode = audio_a2dp_get_dynamic_audio_mode();
+    if (dynamic_audio_mode == AUDIO_DRC_MODE_BASS) {
         drc_cfg = audio_drc_bass_cfg;
-    } else if (drc_mode == AUDIO_DRC_MODE_BALANCE) {
+    } else if (dynamic_audio_mode == AUDIO_DRC_MODE_BALANCE) {
         drc_cfg = audio_drc_balance_cfg;
     } else {
         drc_cfg = audio_drc_cfg_bypass;
