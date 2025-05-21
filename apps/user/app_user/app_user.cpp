@@ -591,7 +591,7 @@ void app_user_audio_default_cfg(void)
 #if defined(SDK_WITH_USER_PROGRAM) && defined(PRODUCT_PM136)
     user_data.dynamic_audio_mode = (0xFF == user_data.dynamic_audio_mode) ? AUDIO_DYNAMIC_MODE_BASS : user_data.dynamic_audio_mode;
 #endif
-    user_data.hires_codec_mode = (0xFF == user_data.hires_codec_mode) ? HIRSE_CODE_LDAC : user_data.hires_codec_mode;
+    user_data.hires_codec_mode = (0xFF == user_data.hires_codec_mode) ? HIRSE_CODE_AAC : user_data.hires_codec_mode;
 #ifdef A2DP_LDAC_ON
     user_data.ldac_switch = (0xFF == user_data.ldac_switch) ? 0 : user_data.ldac_switch;
 #endif

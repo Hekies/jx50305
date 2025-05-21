@@ -1625,13 +1625,13 @@ int audio_process_open(enum AUD_SAMPRATE_T sample_rate, enum AUD_BITS_T sample_b
     } else if (audio_a2dp_get_dynamic_audio_mode() != AUDIO_DYNAMIC_MODE_CLOSE) { // AAC/SBC + DRC + DOLBY(init)
         dynamic_memory_size = 1024*55;
     } else { // DOLBY(init)
-        dynamic_memory_size = 1024*40;
+        dynamic_memory_size = 1024*25;
     }
 
     syspool_get_buff(&audio_process.audio_heap, AUDIO_MEMORY_SIZE + dynamic_memory_size);
     audio_heap_init(audio_process.audio_heap, AUDIO_MEMORY_SIZE + dynamic_memory_size);
     TRACE(0, "[%s---%d][AUDIO_MEMORY_SIZE:%d][dynamic_memory_size:%d]", __func__, __LINE__, AUDIO_MEMORY_SIZE, dynamic_memory_size);
-#endif /*SDK_WITH_USER_PROGRAM*/
+#endif
 #endif
 
 #if SPEECH_MEMORY_SIZE > 0
