@@ -270,18 +270,15 @@ bool dynamic_audio_get_running(void);
 
 void audio_mode_running_set(AUDIO_CODE_MODE_T audio_mode);
 
-uint8_t audio_get_delay_open_dolby_flag(void);
-void audio_open_dolby_set_delay(uint8_t need_delay);
-
-AUDIO_CODE_MODE_T audio_mode_running_get(void);
-
 //检查杜比是否有初始化
 uint8_t audio_a2dp_get_dolby_init(void);
+//获取当前APP设置的杜比音效模式
+AUDIO_DOLBY_MODE_T dolby_get_current_mode(void);
+
 
 //设置dolby模式
 void audio_set_dolby_mode(AUDIO_DOLBY_MODE_T mode);
 void audio_dolby_mode_sync_process(uint8_t* p_buff, uint16_t length);
-void audio_dolby_set_process(uint8_t onoff);
 
 //设置动态音效模式
 void audio_set_dynamic_audio_mode(AUDIO_DRC_MODE_T mode);
@@ -292,7 +289,6 @@ void audio_drc_mode_sync_process(uint8_t* p_buff, uint16_t length);
 //LDAC开关
 void audio_ldac_codec_switch(uint8_t ldac_codec_mode);
 uint8_t audio_ldac_switch_get(void);
-void audio_ldac_alog_process(uint8_t* buf, uint32_t len);
 #endif /*A2DP_LDAC_ON*/
 
 

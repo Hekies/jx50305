@@ -92,12 +92,9 @@ static uint8_t sco_to_a2dp_mute_flag = 0;
 static uint8_t mute_cnt = 0;
 static uint8_t data_cnt = 0;
 
-static uint8_t delay_open_dolby = 0;
-static AUDIO_CODE_MODE_T audio_code_mode = AUDIO_CODE_MODE_NONE; //drc run flag
-static uint8_t is_switch_dobly_mute_flag = 0; //switch dolby mute music
-
 #if defined(SDK_WITH_USER_PROGRAM) && defined(PRODUCT_PM136)
 static bool dynamic_audio_run = false;
+AUDIO_DOLBY_MODE_T current_dolby_mode = AUDIO_DOLBY_MODE_CLOSE;
 #endif
 
 #define AUDIO_SCO_TO_A2DP_MUTE_TIME_MS 2500
@@ -719,16 +716,6 @@ void audio_virtual_surround_set_process(uint8_t onoff)
     app_user_nv_set_audio_cfg(APP_AUDIO_VIRTUAL, &onoff, 1);
 }
 
-void audio_mode_running_set(AUDIO_CODE_MODE_T audio_mode)
-{
-    audio_code_mode = audio_mode;
-}
-
-AUDIO_CODE_MODE_T audio_mode_running_get(void)
-{
-    return audio_code_mode;
-}
-
 /*
 初始化，动态音效参数的运行设置为false
 */
@@ -1036,78 +1023,12 @@ uint8_t audio_set_a2dp_volume_default(uint8_t cur_volume, uint8_t device_id)
     return cur_volume;
 }
 
-/*延时打开杜比*/
-void audio_open_dolby_set_delay(uint8_t need_delay)
-{
-    delay_open_dolby = need_delay;
-}
-
-uint8_t audio_get_delay_open_dolby_flag(void)
-{
-    return delay_open_dolby;
-}
-
-static void app_dolby_process_handle(void)
-{
-    audio_open_dolby_set_delay(DOLBY_NEED_DELAY);
-}
-
-static void app_drc_process_handle(uint8_t onoff)
-{
-    if (onoff == 1) {
-        audio_mode_running_set(AUDIO_CODE_MODE_DOLBY);
-    } else {
-        audio_mode_running_set(AUDIO_CODE_MODE_DRC);
-    }
-}
-
-void audio_set_switch_dobly_mute_flag(uint8_t flag)
-{
-    is_switch_dobly_mute_flag = flag;
-}
-
-uint8_t audio_get_switch_dobly_mute_flag(void)
-{
-    return is_switch_dobly_mute_flag;
-}
-
 #ifdef A2DP_LDAC_ON
 static void audio_ldac_set_process(void);
 #endif
 
-/*设置杜比*/
-void audio_dolby_set_process(uint8_t onoff)
-{
-    if (onoff == DOLBY_ON) {
-        adapter_audio_dolby_switch(DOLBY_ENABLE);
-        audio_mode_running_set(AUDIO_CODE_MODE_DOLBY);
-        user_timer_ctrl_stop((uint32_t)app_dolby_process_handle);
-        user_timer_ctrl_start(500, (uint32_t)app_dolby_process_handle, 0, 0, 0);//测试时间长短对切换杜比模式的pop声是否有改善
-    } else {
-        adapter_audio_dolby_switch(DOLBY_DISABLE);
-        audio_open_dolby_set_delay(DOLBY_NOT_NEED_DELAY);
-        user_timer_ctrl_stop((uint32_t)app_drc_process_handle); //延时开drc
-        user_timer_ctrl_start(500, (uint32_t)app_drc_process_handle, DOLBY_OFF, 0, 0);
-    }
-}
-
 #ifdef SDK_WITH_USER_PROGRAM
 #ifdef A2DP_LDAC_ON
-static void app_ldac_sysfreq_set(enum APP_SYSFREQ_FREQ_T freq)
-{
-    app_sysfreq_req(APP_SYSFREQ_USER_LDAC_DRC, freq);
-}
-
-void audio_ldac_alog_process(uint8_t* buf, uint32_t len)
-{
-    //不提频会卡
-    if (adapter_audio_get_codec_type() == A2DP_AUDIO_CODEC_TYPE_LDAC && 
-        audio_mode_running_get() == AUDIO_CODE_MODE_LDAC_DRC) {
-        // TRACE(0, "[audio_ldac_alog_process] LDAC codec DRC type, no dolby audio process");
-        app_ldac_sysfreq_set(APP_SYSFREQ_208M);
-    }
-}
-
 void audio_ldac_delay_reset(void)
 {
     ux_sync_power_reset(APP_RESET);
@@ -1159,12 +1080,23 @@ void audio_dolby_mode_sync_send(uint8_t mode)
     }
 }
 
+void dolby_set_current_mode(AUDIO_DOLBY_MODE_T mode)
+{
+    current_dolby_mode = mode;
+}
+
+AUDIO_DOLBY_MODE_T dolby_get_current_mode(void)
+{
+    return current_dolby_mode;
+}
+
 //设置dolby模式
 void audio_set_dolby_mode(AUDIO_DOLBY_MODE_T mode)
 {
     uint8_t dynamic_audio_mode = AUDIO_DYNAMIC_MODE_CLOSE;
     uint8_t ldac_codec_mode = HIRSE_CODE_AAC;
     uint8_t ldac_switch_onging = LDAC_SWITCH_ONGOING;
+    dolby_set_current_mode(mode);
     if (mode != AUDIO_DOLBY_MODE_CLOSE) {
         if (audio_a2dp_get_dynamic_audio_mode() != AUDIO_DYNAMIC_MODE_CLOSE) {// 检查dynamic audio 是否打开
             app_user_nv_set_audio_cfg(APP_AUDIO_DYNAMIC, &dynamic_audio_mode, 1);// dynamic audio 模式设置为关闭
