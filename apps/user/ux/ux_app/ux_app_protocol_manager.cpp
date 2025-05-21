@@ -301,6 +301,68 @@ bool ux_app_protocol_manager_is_app_connected(bt_bdaddr_t *addr)
     return false;
 }
 
+bt_bdaddr_t ux_app_protocol_manager_get_remote_gatt_addr(void)
+{
+    bt_bdaddr_t gatt_remote_addr = {0};
+    uint8_t connected = 0;
+    uint8_t nameLen = 0;
+    ibrt_link_type_e link_type = NO_LINK_TYPE;
+    btif_device_record_t record = {0};
+    int paired_dev_count = bt_ibrt_nvrecord_get_mobile_record();
+    int mobile_record_cnt = 0;
+    char paired_device_name[32] = {0};
+
+    // APP_LOG_DBG(0, "ux_app_protocol_manager_get_remote_gatt_addr paird_dev_count:%d \n", paired_dev_count);
+
+    // 遍历所有配对设备记录
+    for (int i = 0; i < 8; i++) // nv记录最多8个设备
+    {
+        if (nv_record_enum_dev_records(i, &record) == BT_STS_SUCCESS)
+        {
+            link_type = app_tws_ibrt_get_link_type_by_addr(&record.bdAddr);
+
+            if (MOBILE_LINK == link_type)
+            {
+                app_ui_get_remote_name(&record.bdAddr, paired_device_name, &nameLen);
+                connected = bt_is_hfp_connected_byaddr(&record.bdAddr) || bt_is_a2dp_connected_byaddr(&record.bdAddr);
+                // APP_LOG_DBG(0, "ux_app_protocol_manager_get_remote_gatt_addr mobile addr found \n");
+
+                if (connected)
+                {
+                    if (app_bt_check_is_ios_device(&record.bdAddr))
+                    {
+                        memcpy(&gatt_remote_addr, &record.bdAddr, sizeof(bt_bdaddr_t));
+                        // APP_LOG_DBG(0, "ux_app_protocol_manager_get_remote_gatt_addr gatt addr found \n");
+
+#if 0 // 调试使用
+                        APP_LOG_DBG(0, "ux_app_protocol_manager_get_remote_gatt_addr ios addr:%02x:%02x:%02x:%02x:%02x:%02x \n",
+                                    gatt_remote_addr.address[0], gatt_remote_addr.address[1], gatt_remote_addr.address[2],
+                                    gatt_remote_addr.address[3], gatt_remote_addr.address[4], gatt_remote_addr.address[5]);
+                        APP_LOG_DBG(0, "ux_app_protocol_manager_get_remote_gatt_addr ios name:%s \n", paired_device_name);
+#endif
+
+                        return gatt_remote_addr;
+                    }
+                }
+
+                mobile_record_cnt++;
+                if (mobile_record_cnt == paired_dev_count)
+                {
+                    break; // 所有移动设备记录已处理完毕
+                }
+            }
+        }
+        else
+        {
+            APP_LOG_DBG(0, "ux_app_protocol_manager_get_remote_gatt_addr get record failed \n");
+            continue;
+        }
+    }
+
+    APP_LOG_DBG(0, "ux_app_protocol_manager_get_remote_gatt_addr: no gatt device \n");
+    return gatt_remote_addr; // 返回GATT连接的地址，但未在配对列表中找到对应设备
+}
+
 bool ux_app_protocol_manager_notify_battery_level(void)
 {
     return ux_app_common_notify_battery_level();

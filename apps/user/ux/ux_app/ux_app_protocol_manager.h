@@ -59,6 +59,7 @@ bool ux_app_protocol_manager_is_gatt_connected_by_addr(bt_bdaddr_t *addr);
 bool ux_app_protocol_manager_is_spp_connected(bt_bdaddr_t *addr);
 bool ux_app_protocol_manager_is_gatt_connected(bt_bdaddr_t *addr);
 bool ux_app_protocol_manager_is_app_connected(bt_bdaddr_t *addr);
+bt_bdaddr_t ux_app_protocol_manager_get_remote_gatt_addr(void);
 
 void ux_app_protocol_manager_gatt_sync_restore(void);
 void ux_app_protocol_manager_gatt_sync_set_enabled(bool enabled);

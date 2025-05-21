@@ -45,7 +45,7 @@
 #include "app_ibrt_customif_cmd.h"
 
 gatt_channel_info_t gatt_channels[GATT_SERVER_MAX_CONDIXS] = {0};
-static ble_bdaddr_t ble_remote;
+static bt_bdaddr_t ble_remote;
 static bt_bdaddr_t remote;
 
 #if USE_16BIT_SERVICE_UUID
@@ -183,10 +183,9 @@ bool ux_app_gatt_server_recv_callback(gatt_svc_t *svc, gatt_server_event_t event
     bool ret = false;
     POSSIBLY_UNUSED struct BT_ADAPTER_DEVICE_T *curr_device = NULL;
 
-    ble_remote = gap_get_peer_resolved_address(svc->connhdl);
-    memcpy(remote.address, ble_remote.addr, 6);
+    ble_remote = ux_app_protocol_manager_get_remote_gatt_addr();
+    memcpy(remote.address, ble_remote.address, 6);
     curr_device = bt_adapter_get_connected_device_byaddr(&remote);
-
 #if 0
     if (curr_device == NULL)
     {
@@ -447,10 +446,10 @@ bool ux_app_gatt_server_send_data(bt_bdaddr_t remote, const uint8_t *ptrData, ui
 
     app_ui_get_remote_name(&remote, device_name, &nameLen);
 
-    // 通过remote遍历gatt_channels找到对应的conidx
+    // 遍历gatt_channels 找到connected 对应的conidx 通过remote遍历有可能出错  remote可能是全0地址(未连接经典蓝牙地址时)
     for (int i = 0; i < GATT_SERVER_MAX_CONDIXS; i++)
     {
-        if (memcmp(gatt_channels[i].connect_info.remote.address, remote.address, 6) == 0)
+        if (gatt_channels[i].connect_info.is_connected)
         {
             conidx = gatt_channels[i].connect_info.conidx;
             break;
