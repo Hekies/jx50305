@@ -492,14 +492,13 @@ bool audio_get_latency_mode(void)
 }
 
 bool audio_a2dp_get_is_ldac_mode(void)
-{ 
-    return (0x02 == app_user_nv_get_audio_cfg(APP_AUDIO_HIRSE, NULL, 0));
+{
+    return (HIRSE_CODE_LDAC == app_user_nv_get_audio_cfg(APP_AUDIO_HIRSE, NULL, 0));
 }
 
-#ifdef SDK_WITH_USER_PROGRAM
+#if defined(SDK_WITH_USER_PROGRAM) && defined(PRODUCT_PM136)
 uint8_t audio_a2dp_get_drc_mode(void)
 {
-    TRACE(0, "[audio_a2dp_get_drc_mode]:%d", app_user_nv_get_audio_cfg(APP_AUDIO_DRC, NULL, 0));
     return app_user_nv_get_audio_cfg(APP_AUDIO_DRC, NULL, 0);
 }
 #endif
@@ -714,23 +713,23 @@ void audio_sound_algorithms_init(void)
     uint8_t virtual_onoff = app_user_nv_get_audio_cfg(APP_AUDIO_VIRTUAL, NULL, 0);
     uint8_t dynamic_onoff = app_user_nv_get_audio_cfg(APP_AUDIO_DYNAMIC_ONOFF, NULL, 0);
 #ifdef PRODUCT_PM136
-    bool ldac_state = audio_a2dp_get_is_ldac_mode();
+    uint8_t ldac_state = audio_a2dp_get_is_ldac_mode();
     uint8_t drc_state = audio_a2dp_get_drc_mode();
     uint8_t dolby_state = app_user_nv_get_audio_cfg(APP_AUDIO_DOLBY, NULL, 0);
     USER_TRACE(TR_LEVEL_DEBUG, "[%s] ldac %d, drc %d, dolby %d", __func__, ldac_state, drc_state, dolby_state);
-    if (ldac_state && drc_state) {
+    if ((ldac_state ==  HIRSE_CODE_LDAC) && drc_state != AUDIO_DRC_MODE_CLOSE) {
         audio_process_set_drc_bypass(0);
         audio_mode_running_set(AUDIO_CODE_MODE_LDAC_DRC);
         audio_open_dolby_set_delay(DOLBY_NOT_NEED_DELAY);
         USER_TRACE(TR_LEVEL_DEBUG, "[%s] ldac and drc is open ,drc no bypass!", __func__);
     } else {
-        if (ldac_state) {
+        if (ldac_state == HIRSE_CODE_LDAC) {
             audio_process_set_drc_bypass(1);
             audio_mode_running_set(AUDIO_CODE_MODE_LDAC);
             audio_open_dolby_set_delay(DOLBY_NOT_NEED_DELAY);
             USER_TRACE(TR_LEVEL_DEBUG, "[%s] ldac is open ,drc bypass!", __func__);
         }
-        if (drc_state) {
+        if (drc_state != AUDIO_DRC_MODE_CLOSE) {
             audio_process_set_drc_bypass(0);
             audio_mode_running_set(AUDIO_CODE_MODE_DRC);
             audio_open_dolby_set_delay(DOLBY_NOT_NEED_DELAY);

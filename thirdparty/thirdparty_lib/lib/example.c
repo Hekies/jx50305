@@ -73,11 +73,6 @@ void dolby_lwh_onoff(uint8_t sta)
 
 void dolby_audio_process(uint8_t *pcm_in, uint8_t *pcm_out, uint32_t pcm_in_length, uint32_t pcm_out_length)
 {
-#ifdef A2DP_LDAC_ON
-	if (adapter_audio_get_codec_type() == A2DP_AUDIO_CODEC_TYPE_LDAC) {
-		return;
-	}
-#endif
 	POSSIBLY_UNUSED dlb_buffer input;
 	POSSIBLY_UNUSED dlb_buffer output;
 	void *channel_pointers[MAX_EXAMPLE_IO_CHANNELS];
@@ -107,7 +102,7 @@ void dolby_audio_process(uint8_t *pcm_in, uint8_t *pcm_out, uint32_t pcm_in_leng
 	channel_pointers[0] = pcm_in;
 	channel_pointers[1] = pcm_in+4;
 	
-	lwh_process(lwh,BLOCK_NUM, &input, &output, LWH_OUTPUT_FORMAT_LEFT,scratch_memory);
+	lwh_process(lwh, BLOCK_NUM, &input, &output, LWH_OUTPUT_FORMAT_LEFT, scratch_memory);
 	TRACE(0, "[LWH_process] slave");
 }
 
@@ -136,34 +131,17 @@ void app_dolby_sysfreq_set(enum APP_SYSFREQ_FREQ_T freq)
 
 void dolby_audio_alog_process(uint8_t* buf, uint32_t len)
 {
-    if (audio_mode_running_get() != AUDIO_CODE_MODE_DOLBY) {
-        return;
-    }    
-#ifdef A2DP_LDAC_ON
-	if (adapter_audio_get_codec_type() == A2DP_AUDIO_CODEC_TYPE_LDAC) {
-		return;
-	}
-#endif
-
-	if (audio_get_delay_open_dolby_flag() == DOLBY_NOT_NEED_DELAY) {
-		app_dolby_sysfreq_set(HAL_CMU_FREQ_32K);
-		lwh_enable_set(lwh, 0);
-	} else {
-		lwh_enable_set(lwh, 1);
-	}
-
-	spatial_audio_convert_24bit_to_32bit((int32_t*)buf,(int32_t*)buf,len);
-	dolby_audio_process((uint8_t*)buf,(uint8_t*)buf,0,0);
-	spatial_audio_convert_32bit_to_24bit((int32_t*)buf,(int32_t*)buf,len);
-
+	spatial_audio_convert_24bit_to_32bit((int32_t*)buf, (int32_t*)buf, len);
+	dolby_audio_process((uint8_t*)buf, (uint8_t*)buf, 0, 0);
+	spatial_audio_convert_32bit_to_24bit((int32_t*)buf, (int32_t*)buf, len);
 }
 
 void dolby_audio_init(uint32_t sample_rate)
 {
-	TRACE(1,"[DOLBY] dolby_init_flag= %d", dolby_init_flag);
+	TRACE(1, "[DOLBY] [dolby_audio_init] dolby_init_flag:%d", dolby_init_flag);
 	if (dolby_init_flag)
 		return;
-	TRACE(1,"[DOLBY]dolby_audio_init, sample_rate = %d",sample_rate);
+	TRACE(1, "[DOLBY]dolby_audio_init, sample_rate = %d", sample_rate);
 	app_sysfreq_req(APP_SYSFREQ_USER_APP_0, APP_SYSFREQ_208M);
 
 	if (persistent_memory == NULL) {
