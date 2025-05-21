@@ -1406,18 +1406,11 @@ int SRAM_TEXT_LOC audio_process_run(uint8_t *buf, uint32_t len)
         ASSERT(0, "[%s] sw_ch_num(%d) or hw_ch_num(%d) is invalid", __FUNCTION__, audio_process.sw_ch_num, audio_process.hw_ch_num);
     }
 
-
 #ifdef DOLBY_AUDIO_ENABLE
     if (!audio_a2dp_get_is_ldac_mode() \
         && audio_a2dp_get_dynamic_audio_mode() == AUDIO_DYNAMIC_MODE_CLOSE \
         && audio_a2dp_get_dolby_init())
         dolby_audio_alog_process(buf, pcm_len);
-#endif
-
-#ifdef SDK_WITH_USER_PROGRAM
-#if defined(A2DP_LDAC_ON)
-    audio_ldac_alog_process(buf,pcm_len);
-#endif
 #endif
 
 #ifdef AUDIO_PROCESS_DUMP
@@ -1622,12 +1615,16 @@ int audio_process_open(enum AUD_SAMPRATE_T sample_rate, enum AUD_BITS_T sample_b
 #if AUDIO_MEMORY_SIZE > 0
 #if defined(SDK_WITH_USER_PROGRAM) && defined(PRODUCT_PM136)
     uint32 dynamic_memory_size = 0;
-    if (audio_a2dp_get_is_ldac_mode() && audio_a2dp_get_dynamic_audio_mode() != AUDIO_DYNAMIC_MODE_CLOSE) { // LDAC + DRC
+    TRACE(0, "[audio_process_open][audio_a2dp_get_is_ldac_mode:%d]", audio_a2dp_get_is_ldac_mode());//调试，正式版本关闭
+    TRACE(0, "[audio_process_open][audio_a2dp_get_dynamic_audio_mode:%d]", audio_a2dp_get_dynamic_audio_mode());//调试，正式版本关闭
+    if (audio_a2dp_get_is_ldac_mode() || audio_a2dp_get_dynamic_audio_mode() != AUDIO_DYNAMIC_MODE_CLOSE) { // LDAC + DRC; DRC; LDAC;
         dynamic_memory_size = 1024*20;
-    } else if (audio_a2dp_get_dynamic_audio_mode() != AUDIO_DYNAMIC_MODE_CLOSE) { // AAC/SBC + DRC + DOLBY(init)
+    }
+    if (!audio_a2dp_get_is_ldac_mode() && audio_a2dp_get_dynamic_audio_mode() != AUDIO_DYNAMIC_MODE_CLOSE) { // AAC/SBC + DRC + DOLBY(init)
         dynamic_memory_size = 1024*55;
-    } else { // DOLBY(init)
-        dynamic_memory_size = 1024*25;
+    }
+    if (!audio_a2dp_get_is_ldac_mode() && audio_a2dp_get_dynamic_audio_mode() == AUDIO_DYNAMIC_MODE_CLOSE) { // DOLBY(init)
+        dynamic_memory_size = 1024*55;
     }
 
     syspool_get_buff(&audio_process.audio_heap, AUDIO_MEMORY_SIZE + dynamic_memory_size);
@@ -1669,7 +1666,9 @@ int audio_process_open(enum AUD_SAMPRATE_T sample_rate, enum AUD_BITS_T sample_b
 #endif
 
 #ifdef DOLBY_AUDIO_ENABLE
-    if (!audio_a2dp_get_is_ldac_mode() && !audio_a2dp_get_dolby_init()) {
+    if (!audio_a2dp_get_is_ldac_mode() && \
+        !audio_a2dp_get_dolby_init() && \
+        !audio_ldac_switch_get()) {
         dolby_audio_init(sample_rate);
     }
 #endif

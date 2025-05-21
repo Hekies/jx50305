@@ -163,6 +163,11 @@ typedef enum {
     DOLBY_AUDIO_NOT_INIT = 0,
     DOLBY_AUDIO_INIT,
 } DOLBY_AUDIO_INIT_T;
+
+typedef enum {
+    LDAC_SWITCH_NOT_ONGOING = 0,
+    LDAC_SWITCH_ONGOING,
+} LDAC_SWITCH_T;
 	
 #ifdef __cplusplus
 extern "C" {
@@ -286,8 +291,6 @@ void audio_drc_mode_sync_process(uint8_t* p_buff, uint16_t length);
 #if defined(A2DP_LDAC_ON)
 //LDAC开关
 void audio_ldac_codec_switch(uint8_t ldac_codec_mode);
-//设置正在开关LDAC标志位
-void audio_ldac_switch_set(uint8_t onoff);
 uint8_t audio_ldac_switch_get(void);
 void audio_ldac_alog_process(uint8_t* buf, uint32_t len);
 #endif /*A2DP_LDAC_ON*/

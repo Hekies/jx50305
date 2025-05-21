@@ -2020,14 +2020,6 @@ static int app_sn_global_tag_handler(char *buf, unsigned int buf_len)
 }
 #endif
 
-#if defined(PRODUCT_PM136) && defined(A2DP_LDAC_ON)
-static void audio_ldac_switch_delay_set(void)
-{
-    audio_ldac_switch_set(0);
-    app_user_flash_refresh();
-}
-#endif
-
 extern "C" void lwh_static_init(void);
 extern "C" int dlb_setup_succeeded(void);
 
@@ -2841,13 +2833,6 @@ exit:
 #endif
 
     app_sysfreq_req(APP_SYSFREQ_USER_APP_INIT, APP_SYSFREQ_32K);
-
-#if defined(PRODUCT_PM136) && defined(A2DP_LDAC_ON)
-    if (audio_ldac_switch_get()) {
-        user_timer_ctrl_stop((uint32_t)audio_ldac_switch_delay_set);
-        user_timer_ctrl_start(15000, (uint32_t)audio_ldac_switch_delay_set, 0, 0, 0);
-    }
-#endif
 
 #ifdef SDK_WITH_USER_PROGRAM
     TRACE(0, "APP_DBG cur_tws_role:%d", bt_get_tws_role());

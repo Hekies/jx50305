@@ -601,13 +601,13 @@ void app_user_audio_default_cfg(void)
 #endif
     user_data.hires_codec_mode = (0xFF == user_data.hires_codec_mode) ? HIRSE_CODE_AAC : user_data.hires_codec_mode;
 #ifdef A2DP_LDAC_ON
-    user_data.ldac_switch = (0xFF == user_data.ldac_switch) ? 0 : user_data.ldac_switch;
+    user_data.ldac_switch = LDAC_SWITCH_NOT_ONGOING;//默认 LDAC 没有正在切换
 #endif
     if (user_data.custom_eq.num == 0xFF && user_data.custom_eq.param[0].type == 0xFF && user_data.custom_eq.param[2].type == 0xff) {
         memcpy(&user_data.custom_eq, &audio_eq_hw_dac_iir_cfg_custom, sizeof(APP_IIR_CFG_CUSTOM_T));
     }
 #if defined(SDK_WITH_USER_PROGRAM) && defined(PRODUCT_PM136)
-    user_data.dolby_init_flag = DOLBY_AUDIO_NOT_INIT;
+    user_data.dolby_init_flag = DOLBY_AUDIO_NOT_INIT;//默认 杜比 没有初始化
 #endif
 
 #ifndef DELETE_NOUSE_FUNCDATA

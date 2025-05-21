@@ -32,8 +32,9 @@ void dolby_audio_deinit(void);
 
 void app_set_dolby_lwh_state(DOLBY_STATE_t state);
 DOLBY_STATE_t app_get_dolby_lwh_state(void);
-void dolby_set_customer_mode(uint8_t mode);
-
+#if defined(SDK_WITH_USER_PROGRAM) && defined(PRODUCT_PM136)
+void example_set_dolby_mode_cfg(uint8_t mode);
+#endif
 
 #ifdef __cplusplus
 }

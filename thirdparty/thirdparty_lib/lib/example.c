@@ -180,22 +180,32 @@ void dolby_audio_init(uint32_t sample_rate)
 #if defined(SDK_WITH_USER_PROGRAM) && defined(PRODUCT_PM136)
 void example_set_dolby_mode_cfg(uint8_t mode)
 {
-    if (mode == AUDIO_DOLBY_MODE_MUSIC) {
-        lwh_virtualizer_mode_set(lwh, 1);
-        lwh_reverb_amount_set(lwh, 8);
-        lwh_center_reverb_amount_set(lwh, 8);
-        lwh_virtual_speaker_angle_set(lwh, 45);
-    } else if(mode == AUDIO_DOLBY_MODE_MOVIE) {
-        lwh_virtualizer_mode_set(lwh, 1);
-        lwh_reverb_amount_set(lwh, 9);
-        lwh_center_reverb_amount_set(lwh, 4);
-        lwh_virtual_speaker_angle_set(lwh, 60);
-    }
-}
+	switch (mode) {
+		case AUDIO_DOLBY_MODE_MUSIC:
+			TRACE(0, "[%s---%d]", __func__, __LINE__);//调试用，正式版本关闭
+			lwh_virtualizer_mode_set(lwh, 1);
+			lwh_reverb_amount_set(lwh, 8);
+			lwh_center_reverb_amount_set(lwh, 8);
+			lwh_virtual_speaker_angle_set(lwh, 45);
+		break;
 
-void dolby_set_customer_mode(uint8_t mode)
-{
-	// example_set_dolby_mode_cfg(mode);
+		case AUDIO_DOLBY_MODE_MOVIE:
+			TRACE(0, "[%s---%d]", __func__, __LINE__);//调试用，正式版本关闭
+			lwh_virtualizer_mode_set(lwh, 1);
+			lwh_reverb_amount_set(lwh, 9);
+			lwh_center_reverb_amount_set(lwh, 4);
+			lwh_virtual_speaker_angle_set(lwh, 60);
+		break;
+
+		case AUDIO_DOLBY_MODE_CLOSE:
+			TRACE(0, "[%s---%d]", __func__, __LINE__);//调试用，正式版本关闭
+			lwh_enable_set(lwh, 0);
+		break;
+
+		default:
+			TRACE(0, "[%s---%d]", __func__, __LINE__);
+		break;
+	}
 }
 #endif
 

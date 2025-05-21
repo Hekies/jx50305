@@ -1119,12 +1119,6 @@ uint8_t audio_ldac_switch_get(void)
     return app_user_nv_get_audio_cfg(APP_AUDIO_LDAC_SWITCH, NULL, 0);
 }
 
-void audio_ldac_switch_set(uint8_t onoff)
-{
-    USER_TRACE(0, "[%s] onoff:%d", __func__, onoff);
-    app_user_nv_set_audio_cfg(APP_AUDIO_LDAC_SWITCH, &onoff, 1);
-}
-
 static void audio_ldac_set_process(void)
 {
     ux_user_sync_tws_data();
@@ -1148,7 +1142,7 @@ void audio_ldac_codec_switch(uint8_t ldac_codec_mode)
 #ifdef DOLBY_AUDIO_DAW_ENABLE
 static void audio_set_dolby_mode_process(AUDIO_DOLBY_MODE_T mode)
 {
-    dolby_set_customer_mode(mode);
+    example_set_dolby_mode_cfg(mode);
 }
 
 //peer 收到同步消息 处理 dolby
@@ -1170,6 +1164,7 @@ void audio_set_dolby_mode(AUDIO_DOLBY_MODE_T mode)
 {
     uint8_t dynamic_audio_mode = AUDIO_DYNAMIC_MODE_CLOSE;
     uint8_t ldac_codec_mode = HIRSE_CODE_AAC;
+    uint8_t ldac_switch_onging = LDAC_SWITCH_ONGOING;
     if (mode != AUDIO_DOLBY_MODE_CLOSE) {
         if (audio_a2dp_get_dynamic_audio_mode() != AUDIO_DYNAMIC_MODE_CLOSE) {// 检查dynamic audio 是否打开
             app_user_nv_set_audio_cfg(APP_AUDIO_DYNAMIC, &dynamic_audio_mode, 1);// dynamic audio 模式设置为关闭
@@ -1178,13 +1173,14 @@ void audio_set_dolby_mode(AUDIO_DOLBY_MODE_T mode)
 #ifdef A2DP_LDAC_ON
         if (audio_a2dp_get_is_ldac_mode()) {// 检查 LDAC 是否开启
             app_user_nv_set_audio_cfg(APP_AUDIO_HIRSE, &ldac_codec_mode, 1);// 编码格式切换为AAC
+            app_user_nv_set_audio_cfg(APP_AUDIO_LDAC_SWITCH, &ldac_switch_onging, 1);
             audio_ldac_set_process();
             return;
         }/*这里必须用支持LDAC的安卓手机测试*/
 #endif
     }
-    // audio_dolby_mode_sync_send(mode);
-    // audio_set_dolby_mode_process(mode);
+    audio_dolby_mode_sync_send(mode);
+    audio_set_dolby_mode_process(mode);
 }
 #endif
 
@@ -1213,6 +1209,7 @@ void dynamic_audio_mode_sync_send(AUDIO_DRC_MODE_T mode)
 //设置drc模式
 void audio_set_dynamic_audio_mode(AUDIO_DRC_MODE_T mode)
 {
+    TRACE(0, "[audio_set_dynamic_audio_mode][mode:%d]", mode);//调试用，正式版本关闭
     dynamic_audio_mode_sync_send(mode);
     audio_set_dynamic_mode_process(mode);
 }

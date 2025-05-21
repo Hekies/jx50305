@@ -1006,12 +1006,6 @@ void media_PlayAudio(AUD_ID_ENUM id,uint8_t device_id)
 {
     osMutexWait(promptMutexId, osWaitForever);
 #ifdef IBRT
-#if defined(PRODUCT_PM136) && defined(A2DP_LDAC_ON)
-    if (audio_ldac_switch_get()) {
-        TRACE(0, "now is ldac switch, no play power_off tone");
-        return;
-    }
-#endif
     bool isToBeProcessed = media_playAudio_pre_processing(id, device_id, media_PlayAudio);
     if (!isToBeProcessed)
     {
