@@ -274,7 +274,9 @@ void audio_mode_running_set(AUDIO_CODE_MODE_T audio_mode);
 uint8_t audio_a2dp_get_dolby_init(void);
 //获取当前APP设置的杜比音效模式
 AUDIO_DOLBY_MODE_T dolby_get_current_mode(void);
-
+//设置延时打开杜比音频；true延时开启杜比；false不延时开启杜比
+void audio_set_delay_open_dolby_flag(bool need_delay);
+bool audio_get_delay_open_flag(void);
 
 //设置dolby模式
 void audio_set_dolby_mode(AUDIO_DOLBY_MODE_T mode);

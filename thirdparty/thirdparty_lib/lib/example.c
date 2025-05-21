@@ -107,7 +107,7 @@ static void dolby_audio_process(uint8_t *pcm_in, uint8_t *pcm_out, uint32_t pcm_
 	channel_pointers[1] = pcm_in+4;
 	
 	lwh_process(lwh, BLOCK_NUM, &input, &output, LWH_OUTPUT_FORMAT_LEFT, scratch_memory);
-	TRACE(0, "[LWH_process] slave");
+	TRACE(0, "[LWH_process] slave");//测试用，正式版本关闭
 }
 
 static void inline spatial_audio_convert_24bit_to_32bit(int32_t* dst, const int32_t* src, size_t count)
@@ -135,6 +135,12 @@ void app_dolby_sysfreq_set(enum APP_SYSFREQ_FREQ_T freq)
 
 void dolby_audio_alog_process(uint8_t* buf, uint32_t len)
 {
+	if (!audio_get_delay_open_flag()) {
+		app_sysfreq_req(APP_SYSFREQ_USER_APP_0, APP_SYSFREQ_32K);
+		lwh_enable_set(lwh, 0);
+	} else {
+		lwh_enable_set(lwh, 1);
+	}
 	spatial_audio_convert_24bit_to_32bit((int32_t*)buf, (int32_t*)buf, len);
 	dolby_audio_process((uint8_t*)buf, (uint8_t*)buf, 0, 0);
 	spatial_audio_convert_32bit_to_24bit((int32_t*)buf, (int32_t*)buf, len);

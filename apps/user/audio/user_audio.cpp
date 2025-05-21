@@ -95,6 +95,7 @@ static uint8_t data_cnt = 0;
 #if defined(SDK_WITH_USER_PROGRAM) && defined(PRODUCT_PM136)
 static bool dynamic_audio_run = false;
 AUDIO_DOLBY_MODE_T current_dolby_mode = AUDIO_DOLBY_MODE_CLOSE;
+static bool delay_open_dolby_flag = false;
 #endif
 
 #define AUDIO_SCO_TO_A2DP_MUTE_TIME_MS 2500
@@ -1090,6 +1091,21 @@ AUDIO_DOLBY_MODE_T dolby_get_current_mode(void)
     return current_dolby_mode;
 }
 
+void audio_set_delay_open_dolby_flag(bool need_delay)
+{
+    delay_open_dolby_flag = need_delay;
+}
+
+bool audio_get_delay_open_flag(void)
+{
+    return delay_open_dolby_flag;
+}
+
+static void app_dolby_process_handle(void)
+{
+    audio_set_delay_open_dolby_flag(true);
+}
+
 //设置dolby模式
 void audio_set_dolby_mode(AUDIO_DOLBY_MODE_T mode)
 {
@@ -1101,6 +1117,8 @@ void audio_set_dolby_mode(AUDIO_DOLBY_MODE_T mode)
         if (audio_a2dp_get_dynamic_audio_mode() != AUDIO_DYNAMIC_MODE_CLOSE) {// 检查dynamic audio 是否打开
             app_user_nv_set_audio_cfg(APP_AUDIO_DYNAMIC, &dynamic_audio_mode, 1);// dynamic audio 模式设置为关闭
             dynamic_audio_set_running(false);//设置为false，让audio_process_run 重新设置一次 DRC 参数
+            user_timer_ctrl_stop((uint32_t)app_dolby_process_handle);
+            user_timer_ctrl_start(300, (uint32_t)app_dolby_process_handle, 0, 0, 0);
         }/*这里可以用苹果手机测试*/
 #ifdef A2DP_LDAC_ON
         if (audio_a2dp_get_is_ldac_mode()) {// 检查 LDAC 是否开启
