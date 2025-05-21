@@ -1406,9 +1406,7 @@ int app_deinit(int deinit_case)
         osDelay(500);
         app_status_indication_set(APP_STATUS_INDICATION_POWEROFF);
 #ifdef MEDIA_PLAYER_SUPPORT
-#ifdef SDK_WITH_USER_PROGRAM
-        media_PlayAudio(AUD_ID_POWER_OFF_DU, 0);
-#else
+#ifndef SDK_WITH_USER_PROGRAM
         media_PlayAudio_standalone_locally(AUD_ID_POWER_OFF, 0);
 #endif
 #endif

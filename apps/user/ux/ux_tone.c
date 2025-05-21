@@ -299,8 +299,7 @@ bool ux_tone_power_off_flag(void)
 void ux_tone_power_off_process(void)
 {
     if (ux_tone_power_off_flag()) {
-        adapter_audio_tone_play(USER_AUD_ID_BT_BAT_LOW, 0);
-        adapter_audio_tone_play(USER_AUD_ID_POWER_OFF, 0);
+        adapter_audio_tone_play(USER_AUD_ID_POWER_ON_DU, 0);
     }
 }
 

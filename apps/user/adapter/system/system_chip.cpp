@@ -14,6 +14,7 @@
 #include "app_factory.h"
 #include "system_chip.h"
 #include "bt.h"
+#include "ux_tone.h"
 
 bool at_ctrl_power = false;
 static void set_at_ctrl_power_status(bool enable);
@@ -36,6 +37,7 @@ void at_power_status_ctrl(bool enable)
 
 void chip_power_off(void)
 {
+    ux_tone_power_off_process();
     if(!get_at_ctrl_power_status())
     {
         system_shutdown();
@@ -51,8 +53,7 @@ void chip_reset(uint8_t type)
     } else {
 
     }
-    //app_reset();
-    pmu_reboot();
+    app_reset();
 }
 
 void app_single_dld_mode_enter(void)
