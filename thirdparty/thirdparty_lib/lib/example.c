@@ -141,42 +141,6 @@ void dolby_audio_alog_process(uint8_t* buf, uint32_t len)
 	spatial_audio_convert_32bit_to_24bit((int32_t*)buf, (int32_t*)buf, len);
 }
 
-void dolby_audio_init(uint32_t sample_rate)
-{
-	TRACE(1, "[DOLBY] [dolby_audio_init] dolby_init_flag:%d", audio_a2dp_get_dolby_init());
-	if (audio_a2dp_get_dolby_init())
-		return;
-	TRACE(1, "[DOLBY]dolby_audio_init, sample_rate = %d", sample_rate);
-	app_sysfreq_req(APP_SYSFREQ_USER_APP_0, APP_SYSFREQ_208M);
-
-	if (persistent_memory == NULL) {
-		init_info.sample_rate = sample_rate;
-		init_info.dvlim_process_disable = 0;
-		init_info.room_simulation_enable = 0;
-
-		uint32_t persistent_size = lwh_query_memory(&init_info);
-		TRACE(1,"[DOLBY]dolby_audio_init, persistent_size = %d",persistent_size); //56845 48689 41441 33801 18208(room_simulation_enable=0)
-
-		persistent_memory = (void *)audio_calloc(sizeof(uint8_t) , persistent_size);
-
-		TRACE(1,"[DOLBY]dolby_audio_init, persistent_memory = 0x%X", (unsigned int)persistent_memory);
-
-		lwh = lwh_init(&init_info, persistent_memory);    
-	}
-
-	if (scratch_memory == NULL) {
-		size_t scratch_size = lwh_query_scratch();
-		TRACE(1,"[DOLBY]dolby_audio_init, scratch_size = %d", scratch_size); //15013 15141 10686
-		scratch_memory = (void *)audio_calloc(sizeof(uint8_t) , scratch_size);
-		TRACE(1,"[DOLBY]dolby_audio_init, scratch_memory = 0x%X", (unsigned int)scratch_memory);
-	}
-
-	dolby_init_flag = DOLBY_AUDIO_INIT;
-	app_user_nv_set_audio_cfg(APP_AUDIO_DOLBY_INIT, &dolby_init_flag, 1);
-
-	app_sysfreq_req(APP_SYSFREQ_USER_APP_0, APP_SYSFREQ_32K);
-}
-
 #if defined(SDK_WITH_USER_PROGRAM) && defined(PRODUCT_PM136)
 void example_set_dolby_mode_cfg(uint8_t mode)
 {
@@ -264,18 +228,54 @@ void dolby_lwh_init(void) //poweron
 	TRACE(1,"[DOLBY]dolby_lwh_init, lwh_get_version = %s", lwh_get_version()); 
 }
 
+void dolby_audio_init(uint32_t sample_rate)
+{
+	TRACE(1, "[DOLBY] [dolby_audio_init] dolby_init_flag:%d", audio_a2dp_get_dolby_init());
+	if (audio_a2dp_get_dolby_init())
+		return;
+	TRACE(1, "[DOLBY]dolby_audio_init, sample_rate = %d", sample_rate);
+	app_sysfreq_req(APP_SYSFREQ_USER_APP_0, APP_SYSFREQ_208M);
+
+	if (persistent_memory == NULL) {
+		init_info.sample_rate = sample_rate;
+		init_info.dvlim_process_disable = 0;
+		init_info.room_simulation_enable = 0;
+
+		uint32_t persistent_size = lwh_query_memory(&init_info);
+		TRACE(1,"[DOLBY]dolby_audio_init, persistent_size = %d",persistent_size); //56845 48689 41441 33801 18208(room_simulation_enable=0)
+
+		persistent_memory = (void *)audio_calloc(sizeof(uint8_t) , persistent_size);
+
+		TRACE(1,"[DOLBY]dolby_audio_init, persistent_memory = 0x%X", (unsigned int)persistent_memory);
+
+		lwh = lwh_init(&init_info, persistent_memory);    
+	}
+
+	if (scratch_memory == NULL) {
+		size_t scratch_size = lwh_query_scratch();
+		TRACE(1,"[DOLBY]dolby_audio_init, scratch_size = %d", scratch_size); //15013 15141 10686
+		scratch_memory = (void *)audio_calloc(sizeof(uint8_t) , scratch_size);
+		TRACE(1,"[DOLBY]dolby_audio_init, scratch_memory = 0x%X", (unsigned int)scratch_memory);
+	}
+
+	dolby_init_flag = DOLBY_AUDIO_INIT;
+	app_user_nv_set_audio_cfg(APP_AUDIO_DOLBY_INIT, &dolby_init_flag, 1);
+
+	app_sysfreq_req(APP_SYSFREQ_USER_APP_0, APP_SYSFREQ_32K);
+}
+
 void dolby_audio_deinit(void)
 {    
-	TRACE(1,"[DOLBY]dolby_audio_deinit, dolby_init_flag = %d",  dolby_init_flag);
-	if (!dolby_init_flag)
+	TRACE(1,"[DOLBY]dolby_audio_deinit, dolby_init_flag = %d",  audio_a2dp_get_dolby_init());
+	if (!audio_a2dp_get_dolby_init())
 		return;
 	TRACE(1,"[DOLBY]dolby_audio_deinit");
-	app_audio_set_eq(0);
 
 	lwh_close(lwh);
 	dolby_audio_free();
 
-	dolby_init_flag = 0;
+	dolby_init_flag = DOLBY_AUDIO_NOT_INIT;
+	app_user_nv_set_audio_cfg(APP_AUDIO_DOLBY_INIT, &dolby_init_flag, 1);
 
 	app_sysfreq_req(APP_SYSFREQ_USER_APP_0, APP_SYSFREQ_32K);
 }
