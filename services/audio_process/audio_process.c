@@ -1677,9 +1677,11 @@ int audio_process_open(enum AUD_SAMPRATE_T sample_rate, enum AUD_BITS_T sample_b
     uint8_t drc_mode = audio_a2dp_get_drc_mode();
     if (drc_mode == AUDIO_DRC_MODE_BASS) {
         drc_cfg = audio_drc_bass_cfg;
-    }else if (drc_mode == AUDIO_DRC_MODE_BALANCE) {
+    } else if (drc_mode == AUDIO_DRC_MODE_BALANCE) {
         drc_cfg = audio_drc_balance_cfg;
-    } 
+    } else {
+        drc_cfg = audio_drc_cfg_bypass;
+    }
 #endif
     audio_process.drc_st = drc_create(sample_rate, sample_bits, sw_ch_num,
 #ifdef AUDIO_DRC_UPDATE_CFG
@@ -1688,7 +1690,7 @@ int audio_process_open(enum AUD_SAMPRATE_T sample_rate, enum AUD_BITS_T sample_b
 #ifdef SDK_WITH_USER_PROGRAM
         &drc_cfg
 #else
-        &audio_drc_cfg  
+        &audio_drc_cfg
 #endif
 #endif
         );

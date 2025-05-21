@@ -1807,15 +1807,6 @@ const IIR_CFG_T * const POSSIBLY_UNUSED audio_eq_hw_iir_cfg_list[EQ_HW_IIR_LIST_
     &audio_eq_hw_iir_cfg,
 };
 
-#ifdef SDK_WITH_USER_PROGRAM
-const DrcConfig audio_drc_cfg_bypass = {
-    .knee = 0,
-    .filter_type = {-1, -1},
-    .band_num = 0,
-    .look_ahead_time = 10,
-    .band_settings = {}
-};
-#endif
 const DrcConfig audio_drc_cfg = {
     .knee = 0,
     .filter_type = {6, -1},
@@ -1828,6 +1819,14 @@ const DrcConfig audio_drc_cfg = {
 };
 
 #ifdef SDK_WITH_USER_PROGRAM
+const DrcConfig audio_drc_cfg_bypass = {
+    .knee = 0,
+    .filter_type = {-1, -1},
+    .band_num = 0,
+    .look_ahead_time = 10,
+    .band_settings = {}
+};
+
 const DrcConfig audio_drc_bass_cfg = {
     .knee = 0,
     .filter_type = {6, -1},

@@ -141,7 +141,6 @@ typedef enum {
 
 typedef enum {
     AUDIO_DRC_MODE_CLOSE,
-    AUDIO_DRC_MODE_NORMAL,
     AUDIO_DRC_MODE_BASS,
     AUDIO_DRC_MODE_BALANCE,
 } AUDIO_DRC_MODE_T;
