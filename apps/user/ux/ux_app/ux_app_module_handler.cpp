@@ -551,7 +551,7 @@ void ux_app_module_handle_get_dynamic_sound(bt_bdaddr_t remote, cmd_params *para
     }
 
     // TODO 需要audio提供动态音效接口
-    //  g_dynamic_sound_switch.is_dynamic_sound = audio_get_dynamic_sound_switch();
+    g_dynamic_sound_switch.dynamic_sound_mode = audio_a2dp_get_dynamic_audio_mode();
     memcpy(ux_app_module_data->module_data, &g_dynamic_sound_switch, ux_app_module_data->len);
 
     APP_LOG_DBG(0, "ux_app_module_handle_get_dynamic_sound dynamic_sound_mode:%d\n", g_dynamic_sound_switch.dynamic_sound_mode);
