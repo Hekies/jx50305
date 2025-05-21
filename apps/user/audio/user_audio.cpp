@@ -733,13 +733,13 @@ void audio_sound_algorithms_init(void)
     uint8_t ldac_codec_mode = audio_a2dp_get_is_ldac_mode();
     uint8_t dynamic_audio_mode = audio_a2dp_get_dynamic_audio_mode();
     USER_TRACE(TR_LEVEL_DEBUG, "[%s] ldac %d, dynamic_audio %d", __func__, ldac_codec_mode, dynamic_audio_mode);
-    if ((ldac_codec_mode == HIRSE_CODE_LDAC) && dynamic_audio_mode != AUDIO_DRC_MODE_CLOSE) {
+    if ((ldac_codec_mode == HIRSE_CODE_LDAC) && dynamic_audio_mode != AUDIO_DYNAMIC_MODE_CLOSE) {
         dynamic_audio_set_running(false);
         USER_TRACE(TR_LEVEL_DEBUG, "ldac and drc is open , drc no bypass");
     } else {
-        if (ldac_codec_mode == HIRSE_CODE_LDAC && dynamic_audio_mode == AUDIO_DRC_MODE_CLOSE) {
+        if (ldac_codec_mode == HIRSE_CODE_LDAC && dynamic_audio_mode == AUDIO_DYNAMIC_MODE_CLOSE) {
             USER_TRACE(TR_LEVEL_DEBUG, "[audio_sound_algorithms_init]ldac is open , drc bypass!");
-        } else if (ldac_codec_mode != HIRSE_CODE_LDAC && dynamic_audio_mode != AUDIO_DRC_MODE_CLOSE) {
+        } else if (ldac_codec_mode != HIRSE_CODE_LDAC && dynamic_audio_mode != AUDIO_DYNAMIC_MODE_CLOSE) {
             dynamic_audio_set_running(false);
             USER_TRACE(TR_LEVEL_DEBUG, "[audio_sound_algorithms_init]ldac is close , drc no bypass!");
         } else {

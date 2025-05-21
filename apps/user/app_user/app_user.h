@@ -131,7 +131,7 @@ typedef struct
     uint8_t dynamic_level;			//动态低音等级
     uint8_t surrond_switch;			//空间音频开关	
 #ifdef SDK_WITH_USER_PROGRAM
-    uint8_t dolby_mode;			    //杜比模式 0关闭 1音乐 2影院
+    uint8_t dolby_mode;
     uint8_t dynamic_audio_mode;			    //drc模型 0关闭 1低音 2均衡
 #endif
     uint8_t hires_codec_mode; 		//hires 编码格式。0 AAC 1 LHDC 2 LDAC
@@ -191,7 +191,7 @@ typedef struct
     uint8_t dynamic_level;			//动态低音等级
     uint8_t surrond_switch;			//空间音频开关	
 #ifdef SDK_WITH_USER_PROGRAM
-    uint8_t dolby_mode;			    //杜比模式 0关闭 1音乐 2影院
+    uint8_t dolby_mode;
     uint8_t dynamic_audio_mode;			    //drc模型 0关闭 1低音 2均衡
 #endif
     uint8_t hires_codec_mode; 		//hires 编码格式。0 AAC 1 LHDC 2 LDAC
