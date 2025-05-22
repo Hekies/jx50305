@@ -798,6 +798,6 @@ void ux_main_init()
     mass_data_dot_init();
 #endif
 #ifdef PRODUCT_PM136
-	ux_bt_proactively_reconnect_init();
+	// ux_bt_proactively_reconnect_init();
 #endif
 }

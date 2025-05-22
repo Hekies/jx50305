@@ -245,9 +245,9 @@ void ux_bt_put_in_event(void)
 
 	bt_enter_put_in_event();
     g_ear_event = UX_PUT_IN_EVENT;
-#ifdef PRODUCT_PM136
-	ux_bt_proactively_reconnect_send_state(2);
-#endif
+// #ifdef PRODUCT_PM136
+// 	ux_bt_proactively_reconnect_send_state(2);
+// #endif
 }
 
 void ux_bt_wear_on_event(void)

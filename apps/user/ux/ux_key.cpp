@@ -1089,9 +1089,9 @@ void user_key_ibrt_normal_ui_handle(APP_KEY_STATUS *status, void *param)
     TRACE(0, "user_key_ibrt_normal_ui_handle");
 
 #ifdef PRODUCT_PM136
-	if (app_bt_count_connected_device() == 0) {		
-		ux_bt_proactively_reconnect_send_state(2);
-	}			
+	// if (app_bt_count_connected_device() == 0) {
+	// 	ux_bt_proactively_reconnect_send_state(2);
+	// }
 #endif
 
     if (IBRT_SLAVE == ux_tws_get_ibrt_role(&curr_device->remote))
