@@ -29,7 +29,7 @@ extern "C" {
 #define WORKING_CH5             5
 #define WORKING_CH6             6
 #define WORKING_CH7             7
-#define WORKING_NULL            8
+#define WORKING_NULL            9
 
 typedef struct
 {
