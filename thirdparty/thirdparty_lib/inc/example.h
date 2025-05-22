@@ -7,6 +7,7 @@ extern "C" {
 
 #include <stdio.h>
 #include <stddef.h>
+#include <stdbool.h>
 
 enum{
     DOLBY_MODE_DEFAULT = 0,
@@ -27,6 +28,7 @@ void dolby_audio_alog_process(uint8_t* buf, uint32_t len);
 void dolby_mode_set(uint8_t mode);
 void dolby_lwh_init(void);
 void dolby_audio_deinit(void);
+bool audio_get_dolby_init_state(void);
 
 void app_set_dolby_lwh_state(DOLBY_STATE_t state);
 DOLBY_STATE_t app_get_dolby_lwh_state(void);

@@ -52,7 +52,17 @@ static uint8_t *persistent_memory = NULL;
 uint8_t dolby_lwh_state = DOLBY_DISABLE;
 
 extern uint8_t dolby_role;
-uint8_t dolby_init_flag = 0;
+bool dolby_init_flag = DOLBY_AUDIO_NOT_INIT;
+
+void audio_set_dolby_init_state(bool dolby_is_init)
+{
+	dolby_init_flag = dolby_is_init;
+}
+
+bool audio_get_dolby_init_state(void)
+{
+	return dolby_init_flag;
+}
 
 void app_set_dolby_lwh_state(DOLBY_STATE_t state)
 {
@@ -68,7 +78,7 @@ DOLBY_STATE_t app_get_dolby_lwh_state(void)
 
 static void dolby_lwh_onoff(uint8_t sta)
 {
-	if(!audio_a2dp_get_dolby_init())
+	if(!audio_get_dolby_init_state())
 		return;
 	TRACE(0, "[dolby_lwh_onoff] = %d", sta);
 	// TRACE(0,"please check all sections sizes and heads is correct ........");
@@ -149,12 +159,11 @@ void dolby_audio_alog_process(uint8_t* buf, uint32_t len)
 #if defined(SDK_WITH_USER_PROGRAM) && defined(PRODUCT_PM136)
 void example_set_dolby_mode_cfg(uint8_t mode)
 {
-	if (!audio_a2dp_get_dolby_init())
+	if (!audio_get_dolby_init_state())
 		return;
 
 	switch (mode) {
 		case AUDIO_DOLBY_MODE_MUSIC:
-			TRACE(0, "[%s---%d]", __func__, __LINE__);//调试用，正式版本关闭
 			dolby_lwh_onoff(1);
 			lwh_virtualizer_mode_set(lwh, 1);
 			lwh_reverb_amount_set(lwh, 8);
@@ -163,7 +172,6 @@ void example_set_dolby_mode_cfg(uint8_t mode)
 		break;
 
 		case AUDIO_DOLBY_MODE_MOVIE:
-			TRACE(0, "[%s---%d]", __func__, __LINE__);//调试用，正式版本关闭
 			dolby_lwh_onoff(1);
 			lwh_virtualizer_mode_set(lwh, 1);
 			lwh_reverb_amount_set(lwh, 9);
@@ -172,7 +180,6 @@ void example_set_dolby_mode_cfg(uint8_t mode)
 		break;
 
 		default:
-			TRACE(0, "[%s---%d]", __func__, __LINE__);
 			dolby_lwh_onoff(0);
 		break;
 	}
@@ -192,16 +199,13 @@ static void dolby_audio_free(void)
 
 void dolby_lwh_init(void) //poweron
 {
-	TRACE(1,"[DOLBY]dolby_lwh_init, dolby_init_flag = %d",  dolby_init_flag);
-	if (dolby_init_flag)
+	if (audio_get_dolby_init_state())
 		return;
 
-	TRACE(1,"[DOLBY]dolby_lwh_init");
 	lwh_static_init();
 
 	int dolby_dec = 0;
 	dolby_dec = dlb_setup_succeeded();
-	TRACE(1,"[DOLBY]dolby_lwh_init, dlb_setup_succeeded = %d", dolby_dec);
 	
 	if (dolby_dec)
         TRACE(0,"[DOLBY]dolby decrypt OK !!!");
@@ -213,10 +217,8 @@ void dolby_lwh_init(void) //poweron
 
 void dolby_audio_init(uint32_t sample_rate)
 {
-	TRACE(1, "[DOLBY] [dolby_audio_init] dolby_init_flag:%d", audio_a2dp_get_dolby_init());
-	if (audio_a2dp_get_dolby_init())
+	if (audio_get_dolby_init_state())
 		return;
-	TRACE(1, "[DOLBY]dolby_audio_init, sample_rate = %d", sample_rate);
 	app_sysfreq_req(APP_SYSFREQ_USER_APP_0, APP_SYSFREQ_208M);
 
 	if (persistent_memory == NULL) {
@@ -225,40 +227,31 @@ void dolby_audio_init(uint32_t sample_rate)
 		init_info.room_simulation_enable = 0;
 
 		uint32_t persistent_size = lwh_query_memory(&init_info);
-		TRACE(1,"[DOLBY]dolby_audio_init, persistent_size = %d",persistent_size); //56845 48689 41441 33801 18208(room_simulation_enable=0)
-
 		persistent_memory = (void *)audio_calloc(sizeof(uint8_t) , persistent_size);
-
-		TRACE(1,"[DOLBY]dolby_audio_init, persistent_memory = 0x%X", (unsigned int)persistent_memory);
 
 		lwh = lwh_init(&init_info, persistent_memory);    
 	}
 
 	if (scratch_memory == NULL) {
 		size_t scratch_size = lwh_query_scratch();
-		TRACE(1,"[DOLBY]dolby_audio_init, scratch_size = %d", scratch_size); //15013 15141 10686
 		scratch_memory = (void *)audio_calloc(sizeof(uint8_t) , scratch_size);
-		TRACE(1,"[DOLBY]dolby_audio_init, scratch_memory = 0x%X", (unsigned int)scratch_memory);
 	}
 
-	dolby_init_flag = DOLBY_AUDIO_INIT;
-	app_user_nv_set_audio_cfg(APP_AUDIO_DOLBY_INIT, &dolby_init_flag, 1);
+	audio_set_dolby_init_state(DOLBY_AUDIO_INIT);
 
 	app_sysfreq_req(APP_SYSFREQ_USER_APP_0, APP_SYSFREQ_32K);
 }
 
 void dolby_audio_deinit(void)
 {    
-	TRACE(1,"[DOLBY]dolby_audio_deinit, dolby_init_flag = %d",  audio_a2dp_get_dolby_init());
-	if (!audio_a2dp_get_dolby_init())
+	if (!audio_get_dolby_init_state())
 		return;
 	TRACE(1,"[DOLBY]dolby_audio_deinit");
 
 	lwh_close(lwh);
 	dolby_audio_free();
 
-	dolby_init_flag = DOLBY_AUDIO_NOT_INIT;
-	app_user_nv_set_audio_cfg(APP_AUDIO_DOLBY_INIT, &dolby_init_flag, 1);
+	audio_set_dolby_init_state(DOLBY_AUDIO_NOT_INIT);
 
 	app_sysfreq_req(APP_SYSFREQ_USER_APP_0, APP_SYSFREQ_32K);
 }

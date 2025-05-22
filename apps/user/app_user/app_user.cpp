@@ -472,16 +472,6 @@ void app_user_nv_set_audio_cfg(APP_AUDIO_CFG_E cfg, uint8_t *data, uint16_t leng
             user_data.dynamic_audio_mode = (uint8_t)*data;
             break;
 #endif
-#ifdef A2DP_LDAC_ON
-        case APP_AUDIO_LDAC_SWITCH:
-            user_data.ldac_switch = (uint8_t)*data;
-            break;
-#endif
-#if defined(SDK_WITH_USER_PROGRAM) && defined(PRODUCT_PM136)
-        case APP_AUDIO_DOLBY_INIT:
-            user_data.dolby_init_flag = (uint8_t)*data;
-            break;
-#endif
 #ifndef DELETE_NOUSE_FUNCDATA
         case APP_AUDIO_ANC_MODE_SINGLE:
             user_data.anc_mode_single = (uint8_t)*data;
@@ -536,9 +526,6 @@ uint8_t app_user_nv_get_audio_cfg(APP_AUDIO_CFG_E cfg, uint8_t *data, uint16_t l
         case APP_AUDIO_DYNAMIC:                 return user_data.dynamic_audio_mode;
 #endif
         case APP_AUDIO_HIRSE:               return user_data.hires_codec_mode;
-#ifdef A2DP_LDAC_ON
-        case APP_AUDIO_LDAC_SWITCH:               return user_data.ldac_switch;
-#endif
 #ifndef DELETE_NOUSE_FUNCDATA
         case APP_AUDIO_ANC_MODE_SINGLE:     return user_data.anc_mode_single;
         case APP_AUDIO_ANC_MODE_DOUBLE:     return user_data.anc_mode_double;
@@ -558,9 +545,6 @@ uint8_t app_user_nv_get_audio_cfg(APP_AUDIO_CFG_E cfg, uint8_t *data, uint16_t l
             }
 #endif
             break;
-#if defined(SDK_WITH_USER_PROGRAM) && defined(PRODUCT_PM136)
-        case APP_AUDIO_DOLBY_INIT:          return user_data.dolby_init_flag;
-#endif
 #ifndef DELETE_NOUSE_FUNCDATA
 #ifdef VOICE_ASSIST_FF_FIR_LMS
 	    case APP_AUDIO_FIR:                 return user_data.fir_cfg_exit;
@@ -600,16 +584,9 @@ void app_user_audio_default_cfg(void)
     user_data.dynamic_audio_mode = (0xFF == user_data.dynamic_audio_mode) ? AUDIO_DYNAMIC_MODE_BASS : user_data.dynamic_audio_mode;
 #endif
     user_data.hires_codec_mode = (0xFF == user_data.hires_codec_mode) ? HIRSE_CODE_AAC : user_data.hires_codec_mode;
-#ifdef A2DP_LDAC_ON
-    user_data.ldac_switch = LDAC_SWITCH_NOT_ONGOING;//默认 LDAC 没有正在切换
-#endif
     if (user_data.custom_eq.num == 0xFF && user_data.custom_eq.param[0].type == 0xFF && user_data.custom_eq.param[2].type == 0xff) {
         memcpy(&user_data.custom_eq, &audio_eq_hw_dac_iir_cfg_custom, sizeof(APP_IIR_CFG_CUSTOM_T));
     }
-#if defined(SDK_WITH_USER_PROGRAM) && defined(PRODUCT_PM136)
-    user_data.dolby_init_flag = DOLBY_AUDIO_NOT_INIT;//默认 杜比 没有初始化
-#endif
-
 #ifndef DELETE_NOUSE_FUNCDATA
 #ifndef PRODUCT_LAVA 
     user_data.anc_mode_single = (0xFF == user_data.anc_mode_single) ? USER_ANC_MODE_THROUGH : user_data.anc_mode_single;
@@ -864,12 +841,6 @@ void copy_sync_to_peer(void)
 	userdata_sync_p.anc_on_mode_level = user_data.anc_on_mode_level;
 	userdata_sync_p.anc_mode_list = user_data.anc_mode_list;
 #endif
-#ifdef A2DP_LDAC_ON
-	userdata_sync_p.ldac_switch = user_data.ldac_switch;
-#endif
-#if defined(SDK_WITH_USER_PROGRAM) && defined(PRODUCT_PM136)
-    userdata_sync_p.dolby_init_flag = user_data.dolby_init_flag;
-#endif
 }
 
 //同步数据到Local
@@ -892,11 +863,8 @@ void copy_sync_to_local(void)
 	user_data.custom_eq = userdata_sync_p.custom_eq;
     nv_userdata_sync_key_param();
 	nv_userdata_sync_multipoint_mode();
-#if defined(SDK_WITH_USER_PROGRAM) && defined(PRODUCT_PM136)
-    user_data.dolby_init_flag = userdata_sync_p.dolby_init_flag;
-#endif
+
 #ifdef A2DP_LDAC_ON
-    user_data.ldac_switch = userdata_sync_p.ldac_switch;
     user_data.hires_codec_mode = userdata_sync_p.hires_codec_mode;
     app_user_flash_refresh();
 	//nv_userdata_check_ladc_mode();

@@ -1409,7 +1409,7 @@ int SRAM_TEXT_LOC audio_process_run(uint8_t *buf, uint32_t len)
 #ifdef DOLBY_AUDIO_ENABLE
     if (!audio_a2dp_get_is_ldac_mode() \
         && audio_a2dp_get_dynamic_audio_mode() == AUDIO_DYNAMIC_MODE_CLOSE \
-        && audio_a2dp_get_dolby_init() \
+        && audio_get_dolby_init_state() \
         && dolby_get_current_mode() != AUDIO_DOLBY_MODE_CLOSE)
         dolby_audio_alog_process(buf, pcm_len);
 #endif
@@ -1668,8 +1668,8 @@ int audio_process_open(enum AUD_SAMPRATE_T sample_rate, enum AUD_BITS_T sample_b
 
 #ifdef DOLBY_AUDIO_ENABLE
     if (!audio_a2dp_get_is_ldac_mode() && \
-        !audio_a2dp_get_dolby_init() && \
-        !audio_ldac_switch_get()) {
+        !audio_get_dolby_init_state() && \
+        !audio_get_ldac_is_switching()) {
         dolby_audio_init(sample_rate);
     }
 #endif

@@ -96,6 +96,7 @@ static uint8_t data_cnt = 0;
 static bool dynamic_audio_run = false;
 AUDIO_DOLBY_MODE_T current_dolby_mode = AUDIO_DOLBY_MODE_CLOSE;
 static bool delay_open_dolby_flag = false;
+bool ldac_switch_onging = LDAC_SWITCH_NOT_ONGOING;
 #endif
 
 #define AUDIO_SCO_TO_A2DP_MUTE_TIME_MS 2500
@@ -1039,12 +1040,6 @@ void audio_ldac_delay_reset(void)
     ux_sync_power_reset(APP_RESET);
 }
 
-//设置正在开关LDAC标志位
-uint8_t audio_ldac_switch_get(void)
-{
-    return app_user_nv_get_audio_cfg(APP_AUDIO_LDAC_SWITCH, NULL, 0);
-}
-
 static void audio_ldac_set_process(void)
 {
     ux_user_sync_tws_data();
@@ -1110,12 +1105,21 @@ static void app_dolby_process_handle(void)
     audio_set_delay_open_dolby_flag(true);
 }
 
+void audio_set_ldac_is_switching(bool ldac_switch)
+{
+    ldac_switch_onging = ldac_switch;
+}
+
+bool audio_get_ldac_is_switching(void)
+{
+    return ldac_switch_onging;
+}
+
 //设置dolby模式
 void audio_set_dolby_mode(AUDIO_DOLBY_MODE_T mode)
 {
     uint8_t dynamic_audio_mode = AUDIO_DYNAMIC_MODE_CLOSE;
     uint8_t ldac_codec_mode = HIRSE_CODE_AAC;
-    uint8_t ldac_switch_onging = LDAC_SWITCH_ONGOING;
     dolby_set_current_mode(mode);
     if (mode != AUDIO_DOLBY_MODE_CLOSE) {
         if (audio_a2dp_get_dynamic_audio_mode() != AUDIO_DYNAMIC_MODE_CLOSE) {// 检查dynamic audio 是否打开
@@ -1123,15 +1127,20 @@ void audio_set_dolby_mode(AUDIO_DOLBY_MODE_T mode)
             dynamic_audio_set_running(false);//设置为false，让audio_process_run 重新设置一次 DRC 参数
             user_timer_ctrl_stop((uint32_t)app_dolby_process_handle);
             user_timer_ctrl_start(300, (uint32_t)app_dolby_process_handle, 0, 0, 0);
-        }/*这里可以用苹果手机测试*/
+        }
 #ifdef A2DP_LDAC_ON
         if (audio_a2dp_get_is_ldac_mode()) {// 检查 LDAC 是否开启
             app_user_nv_set_audio_cfg(APP_AUDIO_HIRSE, &ldac_codec_mode, 1);// 编码格式切换为AAC
-            app_user_nv_set_audio_cfg(APP_AUDIO_LDAC_SWITCH, &ldac_switch_onging, 1);
+            audio_set_ldac_is_switching(LDAC_SWITCH_ONGOING);
             audio_ldac_set_process();
             return;
-        }/*这里必须用支持LDAC的安卓手机测试*/
+        } else {
+            audio_set_ldac_is_switching(LDAC_SWITCH_NOT_ONGOING);
+        }
 #endif
+    } else {
+        user_timer_ctrl_stop((uint32_t)app_dolby_process_handle);
+        audio_set_delay_open_dolby_flag(false);
     }
     audio_dolby_mode_sync_send(mode);
     audio_set_dolby_mode_process(mode);
