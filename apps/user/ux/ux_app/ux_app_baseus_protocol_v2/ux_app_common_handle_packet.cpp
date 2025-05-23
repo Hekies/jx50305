@@ -1101,37 +1101,56 @@ void ux_app_common_ota_timeout_handler(void)
     if (g_ota_info.is_ota_transfer)
     {
         APP_LOG_DBG(0, "ux_app_common_ota_timeout_handler Resetting OTA transfer state due to timeout");
-
         bt_bdaddr_t remote;
-        uint16_t full_packet_len = 0;
 
         if (ux_app_protocol_manager_is_app_connected(&remote))
         {
-            common_packet_format pkt;
+            typedef struct
+            {
+                uint8_t header[2];
+                uint16_t total_len;
+                uint8_t feature;
+                uint8_t func_code;
+                uint8_t block_count;
+                struct
+                {
+                    uint8_t block_len;
+                    uint8_t target;
+                    uint8_t value[20];
+                    uint8_t value_len;
+                } blocks[1];
+            } slim_ota_packet_t;
+
+            slim_ota_packet_t slim_pkt;
+            memset(&slim_pkt, 0, sizeof(slim_ota_packet_t));
+
+            common_packet_format *pkt = (common_packet_format *)&slim_pkt;
             ux_app_module_data_t ux_app_module_data;
+            memset(&ux_app_module_data, 0, sizeof(ux_app_module_data_t));
 
             // 设置传输失败标志
             g_ota_info.is_need_resend = true;
             g_ota_info.is_transfer_success = false; // 超时传false
+            g_ota_info.ota_status = OTA_STATUS_TIMEOUT;
 
-            pkt.block_count = 1;
+            pkt->block_count = 1;
             ux_app_module_handle_firmware_transfer_progress(remote, (cmd_params *)&g_ota_info, &ux_app_module_data);
-            ux_app_common_build_firmware_transfer_progress(remote, &pkt, &ux_app_module_data);
+            ux_app_common_build_firmware_transfer_progress(remote, pkt, &ux_app_module_data);
 
-            uint8_t response_packet[PAYLOAD_MAX_SIZE];
-            ux_app_common_build_rsp(&pkt, response_packet, &full_packet_len);
-            ux_app_protocol_manager_send_data(remote, response_packet, full_packet_len);
+            uint8_t response_buffer[PAYLOAD_MIN_SIZE];
+            uint16_t full_packet_len = 0;
+
+            ux_app_common_build_rsp(pkt, response_buffer, &full_packet_len);
+            ux_app_protocol_manager_send_data(remote, response_buffer, full_packet_len);
         }
-
-        memset(&g_ota_info, 0, sizeof(ux_app_ota_info_t));
-        ux_app_protocol_manager_ota_reset_env();
-        ux_app_common_queue_clear();
-        ux_app_protocol_manager_gatt_sync_restore(); // 恢复GATT同步
-
-        APP_LOG_DBG(0, "ux_app_common_ota_timeout_handler OTA transfer has been aborted");
     }
 
+    memset(&g_ota_info, 0, sizeof(ux_app_ota_info_t));
+    ux_app_protocol_manager_ota_reset_env();
     ux_app_protocol_manager_queue_clear();
+    ux_app_protocol_manager_gatt_sync_restore(); // 恢复GATT同步
+
+    APP_LOG_DBG(0, "ux_app_common_ota_timeout_handler: OTA transfer has been aborted");
 }
 
 // OTA从耳失败 主耳主动通知APP
@@ -1260,6 +1279,7 @@ void ux_app_common_ota_data_recv(uint8_t *buf, uint16_t len)
             g_ota_info.is_success = false;
             ux_app_protocol_manager_ota_reset_env();
             ux_app_common_queue_clear();
+            ux_app_protocol_manager_gatt_sync_restore(); // 恢复GATT同步
             break;
 
         case OTA_STATUS_DATA_PROCESS_SUCCESS:
