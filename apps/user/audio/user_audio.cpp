@@ -505,11 +505,6 @@ bool audio_a2dp_get_is_ldac_mode(void)
 }
 
 #if defined(SDK_WITH_USER_PROGRAM) && (defined(PRODUCT_PM136) || defined(PRODUCT_BO1165))
-uint8_t audio_a2dp_get_dolby_init(void)
-{
-    return (DOLBY_AUDIO_INIT == app_user_nv_get_audio_cfg(APP_AUDIO_DOLBY_INIT, NULL, 0));
-}
-
 uint8_t audio_a2dp_get_dynamic_audio_mode(void)
 {
     return app_user_nv_get_audio_cfg(APP_AUDIO_DYNAMIC, NULL, 0);
