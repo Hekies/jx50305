@@ -274,7 +274,7 @@ void analog_aud_pll_tune(float ratio)
         }
     }
 
-    ANALOG_INFO_TRACE(2,"%s: ratio=%d", __FUNCTION__, FLOAT_TO_PPB_INT(ratio));
+    // ANALOG_INFO_TRACE(2,"%s: ratio=%d", __FUNCTION__, FLOAT_TO_PPB_INT(ratio));
 
     new_pll = (int64_t)ana_pll_cfg[pll_cfg_idx].val;
     delta = (int64_t)(new_pll * ratio);

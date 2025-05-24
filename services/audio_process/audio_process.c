@@ -1313,21 +1313,21 @@ int SRAM_TEXT_LOC audio_process_run(uint8_t *buf, uint32_t len)
                     drc_set_config(audio_process.drc_st, &audio_drc_bass_cfg);
                     bt_audio_set_eq((AUDIO_EQ_TYPE_T)AUDIO_EQ_TYPE_SW_IIR, AUDIO_SW_EQ_BASS);
                     dynamic_audio_set_running(true);
-                    TRACE(0, "[%s---%d]", __func__, __LINE__);
+                    // TRACE(0, "[%s---%d]", __func__, __LINE__);
             break;
 
             case AUDIO_DYNAMIC_MODE_BALANCE:
                 drc_set_config(audio_process.drc_st, &audio_drc_balance_cfg);
                 bt_audio_set_eq((AUDIO_EQ_TYPE_T)AUDIO_EQ_TYPE_SW_IIR, AUDIO_SW_EQ_BALANCE);
                 dynamic_audio_set_running(true);
-                TRACE(0, "[%s---%d]", __func__, __LINE__);
+                // TRACE(0, "[%s---%d]", __func__, __LINE__);
             break;
 
             default:
                 drc_set_config(audio_process.drc_st, &audio_drc_cfg_bypass);// DRC bypass
                 bt_audio_set_eq((AUDIO_EQ_TYPE_T)AUDIO_EQ_TYPE_SW_IIR, AUDIO_SW_EQ_NORMAL);
                 dynamic_audio_set_running(true);
-                TRACE(0, "[%s---%d]", __func__, __LINE__);
+                // TRACE(0, "[%s---%d]", __func__, __LINE__);
             break;
         }
     }
@@ -1616,8 +1616,8 @@ int audio_process_open(enum AUD_SAMPRATE_T sample_rate, enum AUD_BITS_T sample_b
 #if AUDIO_MEMORY_SIZE > 0
 #if defined(SDK_WITH_USER_PROGRAM) && (defined(PRODUCT_PM136) || defined(PRODUCT_BO1165))
     uint32 dynamic_memory_size = 0;
-    TRACE(0, "[audio_process_open][audio_a2dp_get_is_ldac_mode:%d]", audio_a2dp_get_is_ldac_mode());//调试，正式版本关闭
-    TRACE(0, "[audio_process_open][audio_a2dp_get_dynamic_audio_mode:%d]", audio_a2dp_get_dynamic_audio_mode());//调试，正式版本关闭
+    // TRACE(0, "[audio_process_open][audio_a2dp_get_is_ldac_mode:%d]", audio_a2dp_get_is_ldac_mode());//调试，正式版本关闭
+    // TRACE(0, "[audio_process_open][audio_a2dp_get_dynamic_audio_mode:%d]", audio_a2dp_get_dynamic_audio_mode());//调试，正式版本关闭
     if (audio_a2dp_get_is_ldac_mode() || audio_a2dp_get_dynamic_audio_mode() != AUDIO_DYNAMIC_MODE_CLOSE) { // LDAC + DRC; DRC; LDAC;
         dynamic_memory_size = 1024*20;
     }

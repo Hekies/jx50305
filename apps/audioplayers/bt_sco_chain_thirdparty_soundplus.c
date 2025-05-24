@@ -445,8 +445,7 @@ int speech_deinit(void)
 //上行数据处理函数
 int speech_tx_process(void *pcm_buf, void *ref_buf, int *pcm_len)
 {
-	//TRACE(1,"[%s] ...soundplus", __func__);
-    TRACE(1, "[%s] sysfreq calc \n", __func__);
+    // TRACE(1, "[%s] sysfreq calc \n", __func__);
 	int pcm16_len = *pcm_len;
 	int16_t *pcm16_buf = (int16_t *)pcm_buf;
 	int16_t *ref16_buf = (int16_t *)ref_buf;
@@ -584,7 +583,7 @@ int32_t _speech_rx_process_(void *pcm_buf, int32_t *_pcm_len)
     int32_t pcm_len = *_pcm_len;
 
 #if defined(BT_SCO_CHAIN_PROFILE)
-    uint32_t start_ticks = hal_fast_sys_timer_get();
+    // uint32_t start_ticks = hal_fast_sys_timer_get();
 #endif
 
 #if defined(BT_SCO_CHAIN_AUDIO_DUMP)
@@ -665,9 +664,9 @@ int32_t _speech_rx_process_(void *pcm_buf, int32_t *_pcm_len)
     *_pcm_len = pcm_len;
 
 #if defined(BT_SCO_CHAIN_PROFILE)
-    uint32_t end_ticks = hal_fast_sys_timer_get();
-    TRACE(2,"[%s] takes %d us", __FUNCTION__,
-        FAST_TICKS_TO_US(end_ticks - start_ticks));
+    // uint32_t end_ticks = hal_fast_sys_timer_get();
+    // TRACE(2,"[%s] takes %d us", __FUNCTION__,
+    //     FAST_TICKS_TO_US(end_ticks - start_ticks));
 #endif
 
     return 0;
