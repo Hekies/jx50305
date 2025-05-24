@@ -525,7 +525,7 @@ int speech_tx_process(void *pcm_buf, void *ref_buf, int *pcm_len)
     end_ticks = hal_fast_sys_timer_get();
     TRACE(1,"[soundplus_deal_Aec] takes %d us\n", FAST_TICKS_TO_US(end_ticks - start_ticks));
 #endif
-#if 0//defined(SCO_CP_ACCEL)
+#if defined(SCO_CP_ACCEL)
 	//在副核中调用声加算法TX部分，具体调用在bt_sco_chain_cp_soundplus.c中参看
     sco_cp_process(pcm16_buf, pcm_f32, echo_f32, pcm_len); 
 #else
