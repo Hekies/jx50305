@@ -98,12 +98,7 @@ static spp_client_config_t spp_client_config = {
     .max_packet_num = MAX_COMMON_PACKET_NUM,
     .max_packet_size = MAX_COMMON_PACKET_SIZE,
     .uuid = {0xCC, 0x52, 0xF1, 0x7C, 0x48, 0x34, 0x3A, 0x84, 0x8F, 0x49, 0xF5, 0xDF, 0x03, 0x4A, 0x52, 0xCC},
-    .rfcomm_channel = {RFCOMM_CHANNEL_RED
-#if (SPP_CLIENT_MAX_CHANNELS > 1)
-    , RFCOMM_CHANNEL_GREEN},
-#else
-    },
-#endif
+    .rfcomm_channel = {RFCOMM_CHANNEL_RED, RFCOMM_CHANNEL_GREEN},
     .receive_cb = ux_app_common_spp_recv_data,
     .connect_cb = ux_app_common_spp_connect_callback,
     .disconnect_cb = ux_app_common_spp_disconnect_callback};
@@ -212,6 +207,7 @@ static ble_adv_config_t ble_adv_config = {
     .manufacturer_data_len = 0,
     .service_uuid = {0},
     .service_uuid_len = 0,
+    .need_service_uuid = true,
     .adv_param = NULL};
 
 bool ux_app_common_adv_init(void)

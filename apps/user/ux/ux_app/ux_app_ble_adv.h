@@ -33,6 +33,7 @@ typedef struct
     uint8_t manufacturer_data_len;
     uint8_t service_uuid[ADV_DATA_LEN_MAX];
     uint8_t service_uuid_len;
+    bool need_service_uuid; // 是否需要添加service UUID
     gap_adv_param_t *adv_param;
 } ble_adv_config_t;
 

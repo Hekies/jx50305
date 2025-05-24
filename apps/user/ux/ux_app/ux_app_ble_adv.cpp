@@ -135,66 +135,152 @@ bool ux_app_ble_adv_data_prepare(ble_adv_activity_t *ble_adv_activity)
         adv_data_len += 3; // AD type (1) + length (1) + value (1)
     }
 
-    // 添加 128-bit Service UUID
-    ret = gap_dt_add_data_type(&g_ble_adv_config.adv_param->adv_data, GAP_DT_SRVC_UUID_128_CMPL_LIST, g_ble_adv_config.service_uuid, g_ble_adv_config.service_uuid_len);
-    if (!ret)
+    // 根据协议需求决定是否添加 128-bit Service UUID
+    if (g_ble_adv_config.need_service_uuid && g_ble_adv_config.service_uuid_len > 0)
     {
-        APP_LOG_DBG(0, "ux_app_ble_adv_data_prepare Failed to add service uuid to adv");
+        ret = gap_dt_add_data_type(&g_ble_adv_config.adv_param->adv_data, GAP_DT_SRVC_UUID_128_CMPL_LIST,
+                                   g_ble_adv_config.service_uuid, g_ble_adv_config.service_uuid_len);
+        if (!ret)
+        {
+            APP_LOG_DBG(0, "ux_app_ble_adv_data_prepare Failed to add service uuid to adv");
+        }
+        else
+        {
+            adv_data_len += 2 + g_ble_adv_config.service_uuid_len; // AD type (1) + length (1) + value (16)
+            APP_LOG_DBG(0, "ux_app_ble_adv_data_prepare service uuid added len=%d", g_ble_adv_config.service_uuid_len);
+        }
     }
     else
     {
-        adv_data_len += 2 + g_ble_adv_config.service_uuid_len; // AD type (1) + length (1) + value (16)
+        APP_LOG_DBG(0, "ux_app_ble_adv_data_prepare skip service uuid, need=%d len=%d",
+                    g_ble_adv_config.need_service_uuid, g_ble_adv_config.service_uuid_len);
     }
 
-    // APP_LOG_DBG(0, "ux_app_ble_adv_data_prepare adv_data_len: %d", adv_data_len);
-    // APP_LOG_DUMP(g_ble_adv_config.adv_param->adv_data.ppb, adv_data_len);
-
-    // 检查adv_data 长度是否超过限制
-    if (adv_data_len > ADV_DATA_LEN_MAX)
+    uint16_t manufacturer_data_total_len = 0;
+    if (g_ble_adv_config.manufacturer_data_len > 0)
     {
-        APP_LOG_DBG(0, "ux_app_ble_adv_data_prepare adv_data_len exceeds limit: %d", adv_data_len);
+        manufacturer_data_total_len = 2 + g_ble_adv_config.manufacturer_data_len;
+    }
+
+    uint16_t name_total_len = 2 + name_len;
+    bool manufacturer_data_added = false;
+    bool name_added = false;
+
+    // 优先添加manufacturer data到adv_data
+    uint16_t adv_data_remaining = ADV_DATA_LEN_MAX - adv_data_len;
+    APP_LOG_DBG(0, "ux_app_ble_adv_data_prepare before manufacturer: adv_data used=%d remain=%d", adv_data_len, adv_data_remaining);
+
+    if (manufacturer_data_total_len > 0 && manufacturer_data_total_len <= adv_data_remaining)
+    {
+        ret = gap_dt_add_data_type(&g_ble_adv_config.adv_param->adv_data, GAP_DT_MANUFACTURER_DATA,
+                                   g_ble_adv_config.manufacturer_data, g_ble_adv_config.manufacturer_data_len);
+        if (ret)
+        {
+            adv_data_len += manufacturer_data_total_len;
+            adv_data_remaining -= manufacturer_data_total_len;
+            manufacturer_data_added = true;
+            APP_LOG_DBG(0, "ux_app_ble_adv_data_prepare manufacturer data added to adv_data");
+        }
+    }
+
+    // 如果manufacturer data没有添加到adv_data，则必须放入scan_rsp_data
+    if (!manufacturer_data_added && manufacturer_data_total_len > 0)
+    {
+        // 先检查scan_rsp_data是否有足够空间
+        uint16_t scan_rsp_remaining = ADV_DATA_LEN_MAX - scan_rsp_data_len;
+        if (manufacturer_data_total_len > scan_rsp_remaining)
+        {
+            APP_LOG_DBG(0, "ux_app_ble_adv_data_prepare ERROR: manufacturer to scan_rsp_data need=%d available=%d", manufacturer_data_total_len, scan_rsp_remaining);
+            return false;
+        }
+
+        ret = gap_dt_add_data_type(&g_ble_adv_config.adv_param->scan_rsp_data, GAP_DT_MANUFACTURER_DATA,
+                                   g_ble_adv_config.manufacturer_data, g_ble_adv_config.manufacturer_data_len);
+        if (!ret)
+        {
+            APP_LOG_DBG(0, "ux_app_ble_adv_data_prepare ERROR: Failed to add manufacturer data to scan rsp");
+            return false;
+        }
+        else
+        {
+            scan_rsp_data_len += manufacturer_data_total_len;
+            manufacturer_data_added = true;
+            APP_LOG_DBG(0, "ux_app_ble_adv_data_prepare manufacturer data added to scan_rsp_data");
+        }
+    }
+
+    // 添加name
+    APP_LOG_DBG(0, "ux_app_ble_adv_data_prepare after manufacturer: adv_data_remain=%d scan_rsp_data_len=%d", adv_data_remaining, scan_rsp_data_len);
+
+    uint16_t scan_rsp_remaining = ADV_DATA_LEN_MAX - scan_rsp_data_len;
+
+    bool try_complete_name_in_adv = (name_total_len <= adv_data_remaining);
+    bool try_complete_name_in_scan_rsp = (name_total_len <= scan_rsp_remaining);
+
+    if (try_complete_name_in_scan_rsp)
+    {
+        ret = gap_dt_add_data_type(&g_ble_adv_config.adv_param->scan_rsp_data, GAP_DT_COMPLETE_LOCAL_NAME,
+                                   ble_name, name_len);
+        if (ret)
+        {
+            scan_rsp_data_len += name_total_len;
+            name_added = true;
+            APP_LOG_DBG(0, "ux_app_ble_adv_data_prepare complete name added to scan_rsp_data");
+        }
+    }
+    else if (try_complete_name_in_adv)
+    {
+        ret = gap_dt_add_data_type(&g_ble_adv_config.adv_param->adv_data, GAP_DT_COMPLETE_LOCAL_NAME,
+                                   ble_name, name_len);
+        if (ret)
+        {
+            adv_data_len += name_total_len;
+            name_added = true;
+            APP_LOG_DBG(0, "ux_app_ble_adv_data_prepare complete name added to adv_data");
+        }
+    }
+    else
+    {
+        // complete name 都无法放入，尝试添加 short name
+        uint16_t short_name_len = 0;
+
+        if (adv_data_remaining >= 3 && adv_data_remaining >= scan_rsp_remaining)
+        {
+            short_name_len = adv_data_remaining - 2;
+            ret = gap_dt_add_data_type(&g_ble_adv_config.adv_param->adv_data, GAP_DT_SHORT_LOCAL_NAME,
+                                       ble_name, short_name_len);
+            if (ret)
+            {
+                adv_data_len += (2 + short_name_len);
+                name_added = true;
+                APP_LOG_DBG(0, "ux_app_ble_adv_data_prepare short name added to adv_data, len=%d", short_name_len);
+            }
+        }
+        else if (scan_rsp_remaining >= 3)
+        {
+            short_name_len = scan_rsp_remaining - 2;
+            ret = gap_dt_add_data_type(&g_ble_adv_config.adv_param->scan_rsp_data, GAP_DT_SHORT_LOCAL_NAME,
+                                       ble_name, short_name_len);
+            if (ret)
+            {
+                scan_rsp_data_len += (2 + short_name_len);
+                name_added = true;
+                APP_LOG_DBG(0, "ux_app_ble_adv_data_prepare short name added to scan_rsp_data, len=%d", short_name_len);
+            }
+        }
+    }
+
+    APP_LOG_DBG(0, "ux_app_ble_adv_data_prepare final adv_data_len=%d, scan_rsp_data_len=%d", adv_data_len, scan_rsp_data_len);
+
+    if (!manufacturer_data_added && g_ble_adv_config.manufacturer_data_len > 0)
+    {
+        APP_LOG_DBG(0, "ux_app_ble_adv_data_prepare ERROR: manufacturer data not add no space");
         return false;
     }
 
-    // 4.设置scan_rsp_data
-    // 添加 Manufacturer Data
-    ret = gap_dt_add_data_type(&g_ble_adv_config.adv_param->scan_rsp_data, GAP_DT_MANUFACTURER_DATA, g_ble_adv_config.manufacturer_data, g_ble_adv_config.manufacturer_data_len);
-    if (!ret)
+    if (!name_added)
     {
-        APP_LOG_DBG(0, "ux_app_ble_adv_data_prepare Failed to add manufacturer data to scan rsp");
-    }
-    else
-    {
-        scan_rsp_data_len += 2 + g_ble_adv_config.manufacturer_data_len; // AD type (1) + length (1) + value
-    }
-
-    // 确保scan_rsp_data长度不超过31字节
-    if (name_len > (ADV_DATA_LEN_MAX - g_ble_adv_config.manufacturer_data_len))
-    {
-        name_len = ADV_DATA_LEN_MAX - g_ble_adv_config.manufacturer_data_len;
-        ret = gap_dt_add_data_type(&g_ble_adv_config.adv_param->scan_rsp_data, GAP_DT_SHORT_LOCAL_NAME, ble_name, name_len);
-    }
-    else
-    {
-        ret = gap_dt_add_data_type(&g_ble_adv_config.adv_param->scan_rsp_data, GAP_DT_COMPLETE_LOCAL_NAME, ble_name, name_len);
-    }
-
-    if (!ret)
-    {
-        APP_LOG_DBG(0, "ux_app_ble_adv_data_prepare Failed to add local name to scan rsp");
-    }
-    else
-    {
-        scan_rsp_data_len += 2 + name_len; // AD type (1) + length (1) + value
-    } 
-
-    // APP_LOG_DBG(0, "ux_app_ble_adv_data_prepare scan_rsp_data_len: %d", scan_rsp_data_len);
-    // APP_LOG_DUMP(g_ble_adv_config.adv_param->scan_rsp_data.ppb, scan_rsp_data_len);
-
-    // 检查scan_rsp_data 长度是否超过限制
-    if (scan_rsp_data_len > ADV_DATA_LEN_MAX)
-    {
-        APP_LOG_DBG(0, "ux_app_ble_adv_data_prepare scan_rsp_data_len exceeds limit: %d", scan_rsp_data_len);
+        APP_LOG_DBG(0, "ux_app_ble_adv_data_prepare WARNING: name not add no space");
         return false;
     }
 

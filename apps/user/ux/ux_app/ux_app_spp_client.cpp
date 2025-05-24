@@ -40,8 +40,6 @@
 #include "ux_app_common_init.h"
 #include "ux_app_common_public.h"
 
-#define USE_RFCOMM_CHANNEL_TOTA 0 // 使用RFCOMM_CHANNEL_TOTA意味着使用标准的SPP UUID 0x1101,app_spp_tota.cpp已经初始化该UUID所以这里不需要再初始化
-
 spp_channel_info_t spp_channels[SPP_CLIENT_MAX_CHANNELS] = {0};
 spp_client_factory_callback_t spp_client_factory_callback = NULL;
 
@@ -99,17 +97,17 @@ bool ux_app_spp_client_init(const spp_client_config_t *config)
         SDP_ATTRIBUTE(AID_BT_PROFILE_DESC_LIST, profile_desc_list),
         SDP_ATTRIBUTE((AID_SERVICE_NAME + 0x0100), service_name)}; // SPP service name对于注册spp服务不是必选项
 
-#if (USE_RFCOMM_CHANNEL_TOTA)
+#ifdef TOTA_v2
     spp_channels[0].is_connected = false;
     spp_channels[0].receive_cb = config->receive_cb;
     spp_channels[0].connect_cb = config->connect_cb;
     spp_channels[0].disconnect_cb = config->disconnect_cb;
-#if (SPP_CLIENT_MAX_CHANNELS > 1)
+
     spp_channels[1].is_connected = false;
     spp_channels[1].receive_cb = config->receive_cb;
     spp_channels[1].connect_cb = config->connect_cb;
     spp_channels[1].disconnect_cb = config->disconnect_cb;
-#endif
+
     // recv data from tota:spp_tota_callback
     if (ux_app_spp_client_register_recv_callback(ux_app_spp_client_recv_callback) != 0)
     {
@@ -134,13 +132,11 @@ bool ux_app_spp_client_init(const spp_client_config_t *config)
 #endif
 
 #if SUPPORT_TWO_APP
-#if (SPP_CLIENT_MAX_CHANNELS > 1)
     spp_channels[1].is_connected = false;
     spp_channels[1].channel = bta_spp_create_channel(BT_DEVICE_ID_2, config->rfcomm_channel[1]);
     spp_channels[1].receive_cb = config->receive_cb; // RFCOMM_CHANNEL_RED and RFCOMM_CHANNEL_GREEN使用同一个receive_cb
     spp_channels[1].connect_cb = config->connect_cb;
     spp_channels[1].disconnect_cb = config->disconnect_cb;
-#endif
 #endif
     APP_LOG_DBG(0, "SPP_CLIENT ux_app_spp_client_init success \n");
     return true;

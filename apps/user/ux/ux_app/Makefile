@@ -1,13 +1,15 @@
 
-PROTOCOL_SELECTION ?= BASEUS_V2   # 可选：NOTHING 或 BASEUS_V1/BASEUS_V2
+PROTOCOL_SELECTION ?= BASEUS_V2   # 可选：SOUNDPEATS 或 BASEUS_V1/BASEUS_V2
+$(info [DEBUG] PROTOCOL_SELECTION is '$(strip $(PROTOCOL_SELECTION))')
+
 cur_dir := $(dir $(lastword $(MAKEFILE_LIST)))
 
 $(info [DEBUG] PROTOCOL_SELECTION is '$(strip $(PROTOCOL_SELECTION))')
 
-ifeq ($(strip $(PROTOCOL_SELECTION)), NOTHING)
-    PROTOCOL_DIR := ux_app_nothing_protocol
-    ccflags-y += -D__NOTHING_APP_PROTOCOL__   
-    $(info [INFO] Compiling with PROTOCOL_SELECTION=NOTHING)
+ifeq ($(strip $(PROTOCOL_SELECTION)), SOUNDPEATS)
+    PROTOCOL_DIR := ux_app_soundpeats_protocol
+    ccflags-y += -D__SOUNDPEATS_APP_PROTOCOL__   
+    $(info [INFO] Compiling with PROTOCOL_SELECTION=SOUNDPEATS)
 else ifeq ($(strip $(PROTOCOL_SELECTION)), BASEUS_V1)
     PROTOCOL_DIR := ux_app_baseus_protocol_v1
     ccflags-y += -D__BASEUS_APP_PROTOCOL_V1__    
@@ -17,7 +19,7 @@ else ifeq ($(strip $(PROTOCOL_SELECTION)), BASEUS_V2)
     ccflags-y += -D__BASEUS_APP_PROTOCOL_V2__    
     $(info [INFO] Compiling with PROTOCOL_SELECTION=BASEUS_V2)
 else
-    $(error "Invalid PROTOCOL_SELECTION. Please choose NOTHING or BASEUS_V1/V2.")
+    $(error "Invalid PROTOCOL_SELECTION. Please choose SOUNDPEATS or BASEUS_V1/V2.")
 endif
 
 obj-y := $(patsubst $(cur_dir)%,%,$(wildcard $(cur_dir)*.c $(cur_dir)*.cpp $(cur_dir)*.S))

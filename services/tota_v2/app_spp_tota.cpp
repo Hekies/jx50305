@@ -223,6 +223,17 @@ static int tota_spp_handle_data_event_func(const bt_bdaddr_t *remote, bt_spp_eve
     TOTA_V2_TRACE(1,"spp tota v2 rx:%d", dataLen);
     //TOTA_V2_DUMP8("[0x%x]", pData, dataLen);
 
+#ifdef SDK_WITH_USER_PROGRAM
+    // if(0x5A05 == *(uint16_t *)pData)
+    {
+        TRACE(0, "APP TOTA USER DATA RECEIVED");
+        if (spp_receive_cb != NULL)
+        {
+            (*spp_receive_cb)(pData, dataLen);
+        }
+    }
+#endif
+
 #ifdef SPP_DEBUG_TOOL
     if (app_spp_debug_cmd_check(pData, dataLen)) {
         uint8_t *ret_buf = app_spp_debug_cmd_process(pData, dataLen, &dataLen);

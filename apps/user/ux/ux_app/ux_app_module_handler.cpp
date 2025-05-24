@@ -2352,7 +2352,6 @@ void ux_app_module_handle_get_all_features(bt_bdaddr_t remote, cmd_params *param
     memcpy(ux_app_module_data->module_data, &g_all_features, ux_app_module_data->len);
 }
 
-#if defined(__BASEUS_APP_PROTOCOL_V2__)
 ux_app_module_func_handle_t ux_app_module_func_handle[] = {
     //------------------- 电量相关 -------------------
     {ux_app_module_handle_get_battery_level, GET_BATTERY_LEVEL_EVENT},         // 获取设备电量
@@ -2417,6 +2416,5 @@ ux_app_module_func_handle_t ux_app_module_func_handle[] = {
     {ux_app_module_handle_get_all_features, GET_ALL_FEATURES_EVENT},       // 查询耳机支持的所有功能
     {ux_app_module_handle_get_device_color_id, GET_DEVICE_COLOR_ID_EVENT}, // 获取耳机颜色
 };
-#endif
 
 const size_t ux_app_module_func_handle_size = sizeof(ux_app_module_func_handle) / sizeof(ux_app_module_func_handle_t);
