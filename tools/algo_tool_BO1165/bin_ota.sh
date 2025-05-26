@@ -18,7 +18,7 @@ BESUI_DATE_TIME=$(date +"%Y-%m-%d %T.%N")
 printf "[BESUI_DATE_TIME = %-s]\n" "$BESUI_DATE_TIME"
 echo " "
 
-tool_path=tools/algo_tool
+tool_path=tools/algo_tool_BO1165
 
 chmod 777 ./tools/build_compressed_ota.sh
 
@@ -41,7 +41,7 @@ chmod 777 ./$tool_path/best_sign_v4_static
 chmod 777 ./$tool_path/best_sign_v5_static
 chmod 777 ./$tool_path/$private_key_pem_path
 
-tool_path=tools/algo_tool
+tool_path=tools/algo_tool_BO1165
 prompt_dir=./tools/prompt_bin_generate/bin
 
 delname="*BES2710*"
@@ -68,7 +68,7 @@ mv $prompt_dir/arm_cmse.bin_new.bin $prompt_dir/arm_cmse.bin
 cp -f $tool_path/best1306p.bin_new.bin $prompt_dir
 mv $prompt_dir/best1306p.bin_new.bin $prompt_dir/app.bin
 #-------------------------------------------------------------------------------------------------------------------------
-tool_path1=tools/algo_tool/ota_bin
+tool_path1=tools/algo_tool_BO1165/ota_bin
 rm -rf $tool_path1
 mkdir $tool_path1
 cp -f $tool_path/ota_copy.bin $tool_path1

@@ -8,7 +8,7 @@ BESUI_DATE_TIME=$(date +"%Y-%m-%d %T.%N")
 printf "[BESUI_DATE_TIME = %-s]\n" "$BESUI_DATE_TIME"
 echo " "
 
-tool_path=tools/algo_tool
+tool_path=tools/algo_tool_BO1165
 out_path=./out
 
 txt_file=$tool_path/fix_map.txt
