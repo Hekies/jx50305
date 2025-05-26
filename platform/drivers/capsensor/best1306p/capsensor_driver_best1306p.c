@@ -59,7 +59,7 @@ uint16_t capsensor_samp_fs_get(void)
 
 uint8_t capsensor_ch_map_get(void)
 {
-#ifdef SDK_WITH_USER_PROGRAM
+#if defined(SDK_WITH_USER_PROGRAM) && (defined(PRODUCT_PM136) || defined(PRODUCT_BO1165))
     return (CAP_CH2 | CAP_CH3);
 #else
     return (CAP_CH0 | CAP_CH1 | CAP_CH2 | CAP_CH3 | CAP_CH4);
@@ -73,20 +73,22 @@ void capsensor_gpio_init(void)
 
     ASSERT(pmu_get_chip_package_type() != PMU_PACKAGE_TYPE_IHC_V1_I2S, "%s: Not support!", __func__);
 
+#if !defined(SDK_WITH_USER_PROGRAM) && (!defined(PRODUCT_PM136) || !defined(PRODUCT_BO1165))
     if(cap_ch_map & CAP_CH0) {
         hal_iomux_set_io_pull_select(HAL_IOMUX_PIN_P1_0, HAL_IOMUX_PIN_NOPULL);
     }
     if(cap_ch_map & CAP_CH1) {
         hal_iomux_set_io_pull_select(HAL_IOMUX_PIN_P1_1, HAL_IOMUX_PIN_NOPULL);
     }
+    if(cap_ch_map & CAP_CH4) {
+        hal_iomux_set_analog_io(HAL_IOMUX_PIN_P1_4);
+    }
+#endif
     if(cap_ch_map & CAP_CH3) {
         hal_iomux_set_io_pull_select(HAL_IOMUX_PIN_P1_3, HAL_IOMUX_PIN_NOPULL);
     }
     if(cap_ch_map & CAP_CH2) {
         hal_iomux_set_analog_io(HAL_IOMUX_PIN_P1_2);
-    }
-    if(cap_ch_map & CAP_CH4) {
-        hal_iomux_set_analog_io(HAL_IOMUX_PIN_P1_4);
     }
 #endif
 }

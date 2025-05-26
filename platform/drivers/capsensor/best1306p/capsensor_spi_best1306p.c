@@ -376,7 +376,11 @@ void capsensor_setup_cfg(struct CAPSENSOR_CFG_T * cap_cfg)
     {
         if(cap_cfg->ch_map & (1<<i))
         {
+#if defined(SDK_WITH_USER_PROGRAM) && (defined(PRODUCT_PM136) || defined(PRODUCT_BO1165))
+            value |= (1<<(i+1));
+#else
             value |= (1<<i);
+#endif
         }
     }
     //value = SET_BITFIELD(value, CDC_PD_IDLE_CHAN, 0xFF);
