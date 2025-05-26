@@ -1,5 +1,5 @@
 #!/bin/bash
-#./tools/algo_tool/build.sh 1306p OTA
+#./tools/algo_tool_BO1165/build.sh 1306p OTA
 CMD1=$1
 CMD2=$2
 # RAM_SIZE=0x160000 
@@ -139,7 +139,7 @@ fi
 
 #-------------------------------------------------------------------------------------------------------------------------
 #copy ota bin
-otabin_path=tools/algo_tool/ota_bin
+otabin_path=tools/algo_tool_BO1165/ota_bin
 rm -rf $otabin_path
 mkdir $otabin_path
 
@@ -165,15 +165,15 @@ echo "|-------------------------------|"
 fi
 
 #-------------------------------------------------------------------------------------------------------------------------
-chmod 777 ./tools/algo_tool/find.sh
-dirname="tools/algo_tool"
+chmod 777 ./tools/algo_tool_BO1165/find.sh
+dirname="tools/algo_tool_BO1165"
 sed -i 's/\r//' $dirname/find.sh
 . $dirname/find.sh
 
 #-------------------------------------------------------------------------------------------------------------------------
 [ "$bin_ota_sh" ] &&{
-	chmod 777 ./tools/algo_tool/bin_ota.sh
-	dirname="tools/algo_tool"
+	chmod 777 ./tools/algo_tool_BO1165/bin_ota.sh
+	dirname="tools/algo_tool_BO1165"
 	sed -i 's/\r//' $dirname/bin_ota.sh
 	. $dirname/bin_ota.sh
 }
