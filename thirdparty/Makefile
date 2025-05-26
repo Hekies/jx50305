@@ -26,8 +26,14 @@ endif
 endif
 
 ifeq ($(DOLBY_AUDIO_ENABLE),1)
+ifeq ($(PRODUCT_PM136),1)
 obj-y += thirdparty_lib/
 obj-y += thirdparty_lib/lib/
+endif
+ifeq ($(PRODUCT_BO1165),1)
+obj-y += thirdparty_lib_50311/
+obj-y += thirdparty_lib_50311/lib/
+endif
 endif
 
 ifeq ($(CYWEE_ALGO),1)
