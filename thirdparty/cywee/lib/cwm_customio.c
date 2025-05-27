@@ -37,9 +37,11 @@ typedef struct
 
 //确认cwm_license_data里面是否是固定数据，若是加const
 static CWM_LICENSE_DATA_T cwm_license_data __attribute__((used, section(".__cwm_license_data_table")));
-
+#ifndef PRODUCT_BO1165
 unsigned char SEC_FILE_KEY[95];
-
+#else
+unsigned char SEC_FILE_KEY[78];
+#endif
 int cm__be1__mac_ux1_init(void);
 int cm__be1__mac_deinit(void);
 
@@ -81,13 +83,13 @@ const cwm_headset_mode_t headset_mode = CWM_PAIRS_MODE;             /*单耳配�
 #define ALGO_RESAMPLE_ODR      50
 const uint16_t sensor_defautl_odr = SENSOR_DEFAULT_ODR;
 const uint16_t algo_resample_odr = ALGO_RESAMPLE_ODR;
-const int dml_vendor_config[16] = {1,2};                                                       /*CID(17)*/
+const int dml_vendor_config[16] = {1,11130200};                                                       /*CID(17)*/
 const int dml_hw_config[16] = {1,2,0,0,0,0,6003202,1+4};                                       /*CID(402)*/
 const int dml_ag_config[16] = {1,1,1,2,1,0,25,0,sensor_defautl_odr,16,1000,0,0};               /*CID(403)*/
 const int dml_mag_config[16] = {1,1,1,1,1,0,0,4,sensor_defautl_odr};                           /*CID(404)*/
 const int dml_ag_pref_config_default[16] = {1,0,0,120,120,100};                                /*CID(410)*/
 const int dml_ag_pref_config_standby[16] = {1,0,0,100};                                        /*CID(410)*/
-const int dml_log_config[16] = {1,0,0,1+2+4+8,64+5,3,-1-1-2-4-8-16-32-8192,-1};                /*CID(0)*/
+const int dml_log_config[16] = {1,0,0,1+4+8,5,0,-1-1-2-4-8-16-8192,-1};                /*CID(0)*/
 const int dml_log_debug_config[16] = {1,1+2+4+8+16};                                           /*CID(405)*/
 const int dml_hs_orien_config[16] = {1,0,0,15,0,2,1,0,0,0,0,0,0,2};                            /*CID(300)*/
 const int dml_ear_fall_config[16] = {1,4,2};                                                   /*CID(304)*/
