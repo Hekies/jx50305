@@ -170,7 +170,11 @@ extern const char *BLE_USER_NAME;
 extern uint8_t ble_global_addr[6];
 extern uint8_t bt_global_addr[6];
 
+#ifdef PRODUCT_PM136
+#define CODEC_SADC_VOL (1)
+#else
 #define CODEC_SADC_VOL (12)
+#endif
 
 extern const struct CODEC_DAC_VOL_T codec_dac_vol[TGT_VOLUME_LEVEL_QTY];
 extern const struct CODEC_DAC_VOL_T codec_dac_a2dp_vol[TGT_VOLUME_LEVEL_QTY];

@@ -54,11 +54,11 @@ extern "C" {
 
 
 /* 麦克风前置增益 */
-#define INPUT_GAIN_TALK (1.0f)
+#define INPUT_GAIN_TALK (7.0f)
 #define INPUT_GAIN_FF   (1.0f)
 #define INPUT_GAIN_FB   (1.0f)
 #define INPUT_GAIN_VPU  (1.0f)
-#define INPUT_GAIN_BACKFF (1.0f)
+#define INPUT_GAIN_BACKFF (7.0f)
 
 #endif
 
