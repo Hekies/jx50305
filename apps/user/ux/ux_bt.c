@@ -96,10 +96,11 @@ void ux_bt_enter_bt_pair_event(void)
 #else
     g_ear_event = UX_OPEN_BOX_EVENT;
 #endif
+#if !defined(PRODUCT_PM136)
 	if(!bt_enter_bt_pair_is_allowed()) {
 		return;
 	}
-
+#endif
     if (nv_userdata_get_connect_type()) {
         bt_disconnect_inactive_device();
     } else {
