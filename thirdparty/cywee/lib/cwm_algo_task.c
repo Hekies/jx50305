@@ -261,11 +261,12 @@ void cwm_ori_eul_cali_dis(void)
 {
     message_to_algo(E_ALGO_MSG_ORI_EUL_CALI_DIS,0);
 }
-
+u8 cwmDataRdy;
 /*获取 AG 1s 内平均值*/
 void cwm_avg_ag_value_en(void)
 {
     message_to_algo(E_ALGO_MSG_AVG_AG_VALUE_EN,0);
+    cwmDataRdy = 0;
 }
 
 /*关机前调用*/

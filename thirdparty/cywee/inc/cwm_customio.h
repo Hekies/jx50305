@@ -9,7 +9,7 @@ extern "C"{
 #include "cwm_lib.h"
 #include "cwm_config.h"
 #include "hal_trace.h"
-//unused_param 是一个未使用的参数，通过调用 _UN_USED(unused_param)，可以避免编译器发出警告
+//unused_param 鏄竴涓湭浣跨敤鐨勫弬鏁帮紝閫氳繃璋冪敤 _UN_USED(unused_param)锛屽彲浠ラ伩鍏嶇紪璇戝櫒鍙戝嚭璀﹀憡
 #define _UN_USED(p) ((void)(p))
 
 int cwm_app_debug(const char * format,...);
@@ -60,6 +60,7 @@ typedef enum{
 }cwm_headset_mode_t;
 extern const cwm_headset_mode_t headset_mode;
 
+extern u8 cwmDataRdy;
 
 
 #ifdef __cplusplus

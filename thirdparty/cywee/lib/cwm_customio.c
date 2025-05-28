@@ -584,7 +584,16 @@ static void customio_read_ag(uint8_t type, float *f, uint8_t idx, uint8_t nums)
     //         (int32_t)(f[4]*1000),
     //         (int32_t)(f[5]*1000));
 }
-
+static s16 cwm_xyz[3];
+u8 customio_extr_getdata(s16 *data)
+{
+    if(!cwmDataRdy)
+        return 0;
+    data[0] = cwm_xyz[0];
+    data[1] = cwm_xyz[1];
+    data[2] = cwm_xyz[2];
+    return 1;
+}
 /*算法输出 ag 数据 1s 平均值
 float *f:
     struct ag_t{
@@ -598,6 +607,10 @@ float *f:
 */
 static void customio_read_ag_avg_value(float *f)
 {
+    cwm_xyz[0] = (s16)(f[0] * 1000);
+    cwm_xyz[1] = (s16)(f[1] * 1000);
+    cwm_xyz[2] = (s16)(f[2] * 1000);
+    cwmDataRdy = 1;
     CWM_TRACE(0,"[customio]ag avg:ax=%f,ay=%f,az=%f,gx=%f,gy=%f,gz=%f\n",
             (double)f[0],(double)f[1],(double)f[2],
             (double)f[3],(double)f[4],(double)f[5]);

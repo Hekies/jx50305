@@ -151,18 +151,26 @@ uint32_t gsensor_msg_handle(uint8_t type, uint8_t *value, uint8_t len)
             cwm_algo_init();
             if (cywee_algo_timer == NULL) {
                 cywee_algo_timer = osTimerCreate(osTimer(CYWEE_ALGO_TIMER_ID), osTimerPeriodic, NULL);
+#ifdef PRODUCT_BO1165
+            osTimerStart(cywee_algo_timer, CYWEE_ALGO_TIMER_DELAY);
+            cwm_algo_open(E_ALGO_IDX_TAP);
+#endif
             }
             break;
         case UX_CYWEE_EVENT_DETECTED:
             cwm_send_wear_state(1);
             cwm_algo_open(E_ALGO_IDX_EARSIDE_SYNC);
             cwm_dml_disable(IDX_ACCEL);
+#ifndef PRODUCT_BO1165
             osTimerStop(cywee_algo_timer);
             osTimerStart(cywee_algo_timer, CYWEE_ALGO_TIMER_DELAY);
+#endif
             break;
         case UX_CYWEE_EVENT_DETECTED_STOP:
             cwm_algo_close(E_ALGO_IDX_EARSIDE_SYNC);
+#ifndef PRODUCT_BO1165
             osTimerStop(cywee_algo_timer);
+#endif
             break;
         case UX_CYWEE_EVENT_RUNNING:
             //TRACE(0, "algo_runing0 %d", hal_sys_timer_get());

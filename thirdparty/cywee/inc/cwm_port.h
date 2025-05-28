@@ -123,6 +123,8 @@ void cwm_dml_enable(uint32_t id);
 void cwm_dml_disable(uint32_t id);
 void cwm_dml_seting_control(uint32_t id, SettingControl_t* scl);
 
+uint8_t customio_extr_getdata(int16_t *data);
+
 #ifdef __cplusplus
 }
 #endif

@@ -23,6 +23,9 @@
 #include "device_adapter.h"
 #include "app_at_flash.h"
 #include "app_user.h"
+#ifdef CYWEE_ALGO
+#include "cwm_port.h"
+#endif
 
 static void app_at_cmd_sn(uint8_t *buf, uint8_t len);
 static void app_at_cmd_tmode(uint8_t *buf, uint8_t len);
@@ -33,7 +36,9 @@ static void app_at_cmd_earside(uint8_t *buf, uint8_t len);
 static void app_at_cmd_btpowerontime(uint8_t *buf, uint8_t len);
 static void app_at_cmd_faclog(uint8_t *buf, uint8_t len);
 #ifdef PRODUCT_BO1165
+#ifdef CYWEE_ALGO
 static void app_at_cmd_gsr(uint8_t *buf, uint8_t len);
+#endif
 static void app_at_cmd_sleep(uint8_t *buf, uint8_t len);
 static void app_at_cmd_softrst(uint8_t *buf, uint8_t len);
 static void app_at_cmd_poweroff(uint8_t *buf, uint8_t len);
@@ -60,8 +65,10 @@ const factory_at_handle_t_p factory_at_system_cmd_handle_p[]=
     {"^EARSIDE",                     app_at_cmd_earside},
     {"^BTPOWERONTIME",               app_at_cmd_btpowerontime},
     {"^FACTORYLOG",                  app_at_cmd_faclog},
+#ifdef CYWEE_ALGO
     {"^GSENSOR",                     app_at_cmd_gsr},
     {"+B_GSENSOR",                     app_at_cmd_gsr},
+#endif
     {"+B_TREST",                     app_at_cmd_sleep},
     {"+B_TSRST",                     app_at_cmd_softrst},
     {"+B_SHUTDN",                    app_at_cmd_poweroff},
@@ -517,7 +524,7 @@ static void app_at_cmd_faclog(uint8_t *buf, uint8_t len)
 }
 
 #ifdef PRODUCT_BO1165
-#include "driver_gsensor.h"
+#ifdef CYWEE_ALGO
 static void app_at_cmd_gsr(uint8_t *buf, uint8_t len)
 {
     AT_TRACE(1, "%s enter", __func__);
@@ -525,16 +532,19 @@ static void app_at_cmd_gsr(uint8_t *buf, uint8_t len)
     u8 user = app_at_cmd_get_user();
     switch(app_at_cmd_get_write_read()){
         default:
-                if(user)
                     APP_AT_CMD_RSP(AT_REPLY_ERROR);
-                else{
-                    APP_AT_CMD_RSP(AT_REPLY_ERROR);
-                    AT_TRACE(0, "%s error", __func__);
-                }
             break;
+        case AT_CMD_WRITE:{
+            cwm_avg_ag_value_en();
+            if(user)            
+                APP_AT_CMD_RSP("\r\n%cbud ok\r\n",(ux_get_ear_side() == UX_EAR_SIDE_LEFT)?'L':'R');
+            else
+                APP_AT_CMD_RSP(AT_REPLY_OK);
+        }
+        break;
         case AT_CMD_READ:{
             s16 xyz[3];
-            s32 rs = gsensor_opt.get_data(xyz, 0);
+            s32 rs = customio_extr_getdata(xyz);
             if(rs){
                 if(user)
                     APP_AT_CMD_RSP("\r\n%cbud:%d %d %d\r\n",(ux_get_ear_side() == UX_EAR_SIDE_LEFT)?'L':'R',
@@ -550,6 +560,8 @@ static void app_at_cmd_gsr(uint8_t *buf, uint8_t len)
         break;
     }
 }
+
+#endif
 
 static void app_at_cmd_sleep(uint8_t *buf, uint8_t len)
 {
