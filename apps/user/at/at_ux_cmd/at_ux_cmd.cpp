@@ -23,6 +23,9 @@
 #include "ux_key.h"
 #include "ux_main.h"
 #include "device_adapter.h"
+#ifdef PRODUCT_BO1165
+#include "cwm_port.h"
+#endif
 
 static void app_at_cmd_keystatus(uint8_t *buf, uint8_t len);
 static void app_at_cmd_fiyreset(uint8_t *buf, uint8_t len);
@@ -32,6 +35,11 @@ static void app_at_cmd_diff(uint8_t *buf, uint8_t len);
 static void app_at_cmd_touchtest(uint8_t *buf, uint8_t len);
 #endif
 static void app_at_cmd_uxtest(uint8_t *buf, uint8_t len);
+#ifdef PRODUCT_BO1165
+static void app_at_cmd_cl_device(uint8_t *buf, uint8_t len);
+static void app_at_cmd_cap_clr(uint8_t *buf, uint8_t len);
+static void app_at_cmd_cap_diff(uint8_t *buf, uint8_t len);
+#endif
 
 const factory_at_handle_t_p factory_at_ux_cmd_handle_p[]=
 {
@@ -53,11 +61,11 @@ const factory_at_handle_t_p factory_at_ux_cmd_handle_p[]=
     {"^CLEARANCE",                   app_at_cmd_clearance},
     {"^DIFF",                        app_at_cmd_diff},
     {"^TOUCHTEST",                   app_at_cmd_touchtest},
-    {"+CLEARANCE",                   app_at_cmd_clearance},
-    {"+DIFF",                        app_at_cmd_diff},
-    {"+TOUCHTEST",                   app_at_cmd_touchtest},
+    {"+B_CAP_CLR",                   app_at_cmd_cap_clr},
+    {"+B_CAP_DIFF",                   app_at_cmd_cap_diff},
 #endif
     {"^UXTEST",                      app_at_cmd_uxtest},
+    {"+B_CLEAR",                    app_at_cmd_cl_device},
 #endif
 };
 
@@ -491,3 +499,61 @@ static void app_at_cmd_uxtest(uint8_t *buf, uint8_t len)
         AT_TRACE(0, "%s error", __func__);
     }
 }
+
+#ifdef PRODUCT_BO1165
+static void app_at_cmd_cl_device(uint8_t *buf, uint8_t len)
+{
+    AT_TRACE(1, "%s enter", __func__);
+
+    if(app_at_cmd_get_write_read() == AT_CMD_EXE)
+    {
+        AT_TRACE(1, "rx buff:%s", buf);
+        ux_bt_clear_mobile_device_record();
+        APP_AT_CMD_RSP("\r\n%cbud ok\r\n",(ux_get_ear_side() == UX_EAR_SIDE_LEFT)?'L':'R');
+    }
+    else
+    {
+        app_at_write_cmd_reply(AT_CMD_REPLY_ERROR);
+        AT_TRACE(0, "%s error", __func__);
+    }
+}
+
+static void app_at_cmd_cap_clr(uint8_t *buf, uint8_t len)
+{
+    AT_TRACE(1, "%s enter", __func__);
+    if(app_at_cmd_get_write_read() == AT_CMD_EXE)
+    {        
+        u8 dlen = sprintf((char *)at_tx_reply_data,"\r\n%cbud:\r\n",(ux_get_ear_side() == UX_EAR_SIDE_LEFT)?'L':'R');
+        u8 olen = dlen;
+        cwm_algo_close(E_ALGO_IDX_TAP);
+        factory_cap_get_wear_clearance_data(at_tx_reply_data + olen-2, &dlen);
+        olen += dlen;
+        at_tx_reply_data[olen-1] = '\r';
+        at_tx_reply_data[olen] = '\n';
+    }
+    else{
+        app_at_write_cmd_reply(AT_CMD_REPLY_ERROR);
+        AT_TRACE(0, "%s error", __func__);
+    }
+}
+
+static void app_at_cmd_cap_diff(uint8_t *buf, uint8_t len)
+{
+    AT_TRACE(1, "%s enter", __func__);
+    if(app_at_cmd_get_write_read() == AT_CMD_EXE)
+    {        
+        u8 dlen = sprintf((char *)at_tx_reply_data,"\r\n%cbud:\r\n",(ux_get_ear_side() == UX_EAR_SIDE_LEFT)?'L':'R');
+        u8 olen = dlen;
+        cwm_algo_close(E_ALGO_IDX_TAP);
+        factory_cap_get_wear_diff_data(at_tx_reply_data + olen-2, &dlen);
+        olen += dlen;
+        at_tx_reply_data[olen-1] = '\r';
+        at_tx_reply_data[olen] = '\n';
+    }
+    else{
+        app_at_write_cmd_reply(AT_CMD_REPLY_ERROR);
+        AT_TRACE(0, "%s error", __func__);
+    }
+}
+#endif
+

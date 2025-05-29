@@ -62,6 +62,7 @@ static void app_at_cmd_dac_calibration(uint8_t *buf, uint8_t len);
 #ifdef PRODUCT_BO1165
 static void app_at_cmd_openEnc(uint8_t *buf, uint8_t len);
 static void app_at_cmd_closeEnc(uint8_t *buf, uint8_t len);
+static void app_at_cmd_ctrl_dolby(uint8_t *buf, uint8_t len);
 #endif
 
 const factory_at_handle_t_p factory_at_audio_cmd_handle_p[]=
@@ -108,6 +109,7 @@ const factory_at_handle_t_p factory_at_audio_cmd_handle_p[]=
     {"^DAC_CALIBRATION",             app_at_cmd_dac_calibration},   //DAC校准
     {"+B_CLOSEENC",                      app_at_cmd_openEnc},
     {"+B_OPENENC",                      app_at_cmd_closeEnc},
+    {"+B_TDOLBY",                      app_at_cmd_ctrl_dolby},
 #endif
 
 };
@@ -916,6 +918,29 @@ static void app_at_cmd_closeEnc(uint8_t *buf, uint8_t len)
         case AT_CMD_EXE:{
             u8 mode = MIC_TEST_TALK;
             SetMicResponse(mode);
+            APP_AT_CMD_RSP("\r\n%cbud ok\r\n",(ux_get_ear_side() == UX_EAR_SIDE_LEFT)?'L':'R');
+        }
+        break;
+    }
+}
+
+static void app_at_cmd_ctrl_dolby(uint8_t *buf, uint8_t len)
+{
+    AT_TRACE(1, "%s enter", __func__);
+    AT_TRACE(1, "rx buff:%s", buf);
+    switch(app_at_cmd_get_write_read()){
+        default:{
+            APP_AT_CMD_RSP(AT_REPLY_ERROR);
+            AT_TRACE(0, "%s error", __func__);
+        }
+            break;
+        case AT_CMD_WRITE:{            
+            int mode = app_at_atoi((char *)buf);
+            if(mode < AUDIO_DOLBY_MODE_CLOSE || mode > AUDIO_DOLBY_MODE_MOVIE){
+                APP_AT_CMD_RSP(AT_REPLY_ERROR);
+                break;
+            }
+            audio_set_dolby_mode((AUDIO_DOLBY_MODE_T)mode);
             APP_AT_CMD_RSP("\r\n%cbud ok\r\n",(ux_get_ear_side() == UX_EAR_SIDE_LEFT)?'L':'R');
         }
         break;

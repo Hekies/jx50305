@@ -136,6 +136,7 @@ const factory_at_handle_t_p factory_at_bt_cmd_handle_p[]=
     {"+B_PAIR",                       app_at_cmd_pairing},
     {"+B_DUT",                       app_at_cmd_dut},
     {"+B_FREOFF",                       app_at_cmd_freoff},
+    {"+B_STATUS",                       app_at_cmd_twsinfo},
 #endif
 };
 
@@ -978,9 +979,17 @@ static void app_at_cmd_twsinfo(uint8_t *buf, uint8_t len)
 
     ux_bt_get_peer_mac_address(pairaddr_buff);
     ux_bt_get_bt_mac_addr(phynum_buff);
-
+#ifdef PRODUCT_BO1165
+    u8 user = app_at_cmd_get_user();
+#endif
     if(app_at_cmd_get_write_read() == AT_CMD_READ)
     {
+#ifdef PRODUCT_BO1165
+        if(user)
+            APP_AT_CMD_RSP("\r\n%cbud:\r\nrole:%d\r\ntws:%d\r\n",(ux_get_ear_side() == UX_EAR_SIDE_LEFT)?'L':'R',
+                ux_bt_get_tws_role(),connect_status);
+        else
+#endif
         sprintf(app_at_get_tx_reply_data(), "^TWSINFO:MACBT, %02X%02X%02X%02X%02X%02X\r\n \
         ^TWSINFO:MACTWS, %02X%02X%02X%02X%02X%02X\r\n \
         ^TWSINFO:ROLE, %s\r\n \
