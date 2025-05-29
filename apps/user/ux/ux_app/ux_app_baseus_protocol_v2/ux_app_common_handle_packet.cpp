@@ -770,20 +770,39 @@ bool ux_app_common_notify_battery_level(void)
 {
     APP_LOG_DBG(0, "ux_app_common_notify_battery_level \n");
     bt_bdaddr_t remote;
-    uint16_t full_packet_len = 0;
 
     if (ux_app_protocol_manager_is_app_connected(&remote))
     {
-        common_packet_format pkt;
-        ux_app_module_data_t ux_app_module_data;
+        typedef struct
+        {
+            uint8_t header[2];
+            uint16_t total_len;
+            uint8_t feature;
+            uint8_t func_code;
+            uint8_t block_count;
+            struct
+            {
+                uint8_t block_len;
+                uint8_t target;
+                uint8_t value[128];
+                uint8_t value_len;
+            } blocks[1];
+        } slim_common_packet_format_t;
 
-        pkt.block_count = 1;
+        slim_common_packet_format_t slim_common_packet_format;
+        memset(&slim_common_packet_format, 0, sizeof(slim_common_packet_format_t));
+
+        common_packet_format *pkt = (common_packet_format *)&slim_common_packet_format;
+        ux_app_module_data_t ux_app_module_data;
+        memset(&ux_app_module_data, 0, sizeof(ux_app_module_data_t));
+
+        pkt->block_count = 1;
+        uint16_t full_packet_len = 0;
+        uint8_t response_packet[PAYLOAD_MIN_SIZE];
 
         ux_app_module_handle_get_battery_level(remote, NULL, &ux_app_module_data);
-        ux_app_common_build_get_battery_level(remote, &pkt, &ux_app_module_data);
-
-        uint8_t response_packet[PAYLOAD_MAX_SIZE];
-        ux_app_common_build_rsp(&pkt, response_packet, &full_packet_len);
+        ux_app_common_build_get_battery_level(remote, pkt, &ux_app_module_data);
+        ux_app_common_build_rsp(pkt, response_packet, &full_packet_len);
 
         return ux_app_protocol_manager_send_data(remote, response_packet, full_packet_len);
     }
@@ -797,20 +816,39 @@ bool ux_app_common_notify_anc_mode(void)
 {
     APP_LOG_DBG(0, "ux_app_common_notify_anc_mode \n");
     bt_bdaddr_t remote;
-    uint16_t full_packet_len = 0;
 
     if (ux_app_protocol_manager_is_app_connected(&remote))
     {
-        common_packet_format pkt;
-        ux_app_module_data_t ux_app_module_data;
+        typedef struct
+        {
+            uint8_t header[2];
+            uint16_t total_len;
+            uint8_t feature;
+            uint8_t func_code;
+            uint8_t block_count;
+            struct
+            {
+                uint8_t block_len;
+                uint8_t target;
+                uint8_t value[128];
+                uint8_t value_len;
+            } blocks[1];
+        } slim_common_packet_format_t;
 
-        pkt.block_count = 1;
+        slim_common_packet_format_t slim_common_packet_format;
+        memset(&slim_common_packet_format, 0, sizeof(slim_common_packet_format_t));
+
+        common_packet_format *pkt = (common_packet_format *)&slim_common_packet_format;
+        ux_app_module_data_t ux_app_module_data;
+        memset(&ux_app_module_data, 0, sizeof(ux_app_module_data_t));
+
+        pkt->block_count = 1;
+        uint16_t full_packet_len = 0;
+        uint8_t response_packet[PAYLOAD_MIN_SIZE];
 
         ux_app_module_handle_get_anc_mode(remote, NULL, &ux_app_module_data);
-        ux_app_common_build_get_anc_mode(remote, &pkt, &ux_app_module_data);
-
-        uint8_t response_packet[PAYLOAD_MAX_SIZE];
-        ux_app_common_build_rsp(&pkt, response_packet, &full_packet_len);
+        ux_app_common_build_get_anc_mode(remote, pkt, &ux_app_module_data);
+        ux_app_common_build_rsp(pkt, response_packet, &full_packet_len);
 
         return ux_app_protocol_manager_send_data(remote, response_packet, full_packet_len);
     }
@@ -824,20 +862,39 @@ bool ux_app_common_notify_spatial_sound(void)
 {
     APP_LOG_DBG(0, "ux_app_common_notify_spatial_sound \n");
     bt_bdaddr_t remote;
-    uint16_t full_packet_len = 0;
 
     if (ux_app_protocol_manager_is_app_connected(&remote))
     {
-        common_packet_format pkt;
-        ux_app_module_data_t ux_app_module_data;
+        typedef struct
+        {
+            uint8_t header[2];
+            uint16_t total_len;
+            uint8_t feature;
+            uint8_t func_code;
+            uint8_t block_count;
+            struct
+            {
+                uint8_t block_len;
+                uint8_t target;
+                uint8_t value[128];
+                uint8_t value_len;
+            } blocks[1];
+        } slim_common_packet_format_t;
 
-        pkt.block_count = 1;
+        slim_common_packet_format_t slim_common_packet_format;
+        memset(&slim_common_packet_format, 0, sizeof(slim_common_packet_format_t));
+
+        common_packet_format *pkt = (common_packet_format *)&slim_common_packet_format;
+        ux_app_module_data_t ux_app_module_data;
+        memset(&ux_app_module_data, 0, sizeof(ux_app_module_data_t));
+
+        pkt->block_count = 1;
+        uint16_t full_packet_len = 0;
+        uint8_t response_packet[PAYLOAD_MIN_SIZE];
 
         ux_app_module_handle_get_spatial_sound(remote, NULL, &ux_app_module_data);
-        ux_app_common_build_get_spatial_sound(remote, &pkt, &ux_app_module_data);
-
-        uint8_t response_packet[PAYLOAD_MAX_SIZE];
-        ux_app_common_build_rsp(&pkt, response_packet, &full_packet_len);
+        ux_app_common_build_get_spatial_sound(remote, pkt, &ux_app_module_data);
+        ux_app_common_build_rsp(pkt, response_packet, &full_packet_len);
 
         return ux_app_protocol_manager_send_data(remote, response_packet, full_packet_len);
     }
@@ -851,20 +908,38 @@ bool ux_app_common_notify_eq_mode(void)
 {
     APP_LOG_DBG(0, "ux_app_common_notify_eq_mode \n");
     bt_bdaddr_t remote;
-    uint16_t full_packet_len = 0;
-
     if (ux_app_protocol_manager_is_app_connected(&remote))
     {
-        common_packet_format pkt;
-        ux_app_module_data_t ux_app_module_data;
+        typedef struct
+        {
+            uint8_t header[2];
+            uint16_t total_len;
+            uint8_t feature;
+            uint8_t func_code;
+            uint8_t block_count;
+            struct
+            {
+                uint8_t block_len;
+                uint8_t target;
+                uint8_t value[128];
+                uint8_t value_len;
+            } blocks[1];
+        } slim_common_packet_format_t;
 
-        pkt.block_count = 1;
+        slim_common_packet_format_t slim_common_packet_format;
+        memset(&slim_common_packet_format, 0, sizeof(slim_common_packet_format_t));
+
+        common_packet_format *pkt = (common_packet_format *)&slim_common_packet_format;
+        ux_app_module_data_t ux_app_module_data;
+        memset(&ux_app_module_data, 0, sizeof(ux_app_module_data_t));
+
+        pkt->block_count = 1;
+        uint16_t full_packet_len = 0;
+        uint8_t response_packet[PAYLOAD_MIN_SIZE];
 
         ux_app_module_handle_get_eq_mode(remote, NULL, &ux_app_module_data);
-        ux_app_common_build_get_eq_mode(remote, &pkt, &ux_app_module_data);
-
-        uint8_t response_packet[PAYLOAD_MAX_SIZE];
-        ux_app_common_build_rsp(&pkt, response_packet, &full_packet_len);
+        ux_app_common_build_get_eq_mode(remote, pkt, &ux_app_module_data);
+        ux_app_common_build_rsp(pkt, response_packet, &full_packet_len);
 
         return ux_app_protocol_manager_send_data(remote, response_packet, full_packet_len);
     }
@@ -878,20 +953,39 @@ bool ux_app_common_notify_dynamic_sound(void)
 {
     APP_LOG_DBG(0, "ux_app_common_notify_dynamic_sound \n");
     bt_bdaddr_t remote;
-    uint16_t full_packet_len = 0;
 
     if (ux_app_protocol_manager_is_app_connected(&remote))
     {
-        common_packet_format pkt;
-        ux_app_module_data_t ux_app_module_data;
+        typedef struct
+        {
+            uint8_t header[2];
+            uint16_t total_len;
+            uint8_t feature;
+            uint8_t func_code;
+            uint8_t block_count;
+            struct
+            {
+                uint8_t block_len;
+                uint8_t target;
+                uint8_t value[128];
+                uint8_t value_len;
+            } blocks[1];
+        } slim_common_packet_format_t;
 
-        pkt.block_count = 1;
+        slim_common_packet_format_t slim_common_packet_format;
+        memset(&slim_common_packet_format, 0, sizeof(slim_common_packet_format_t));
+
+        common_packet_format *pkt = (common_packet_format *)&slim_common_packet_format;
+        ux_app_module_data_t ux_app_module_data;
+        memset(&ux_app_module_data, 0, sizeof(ux_app_module_data_t));
+
+        pkt->block_count = 1;
+        uint16_t full_packet_len = 0;
+        uint8_t response_packet[PAYLOAD_MIN_SIZE];
 
         ux_app_module_handle_get_dynamic_sound(remote, NULL, &ux_app_module_data);
-        ux_app_common_build_get_dynamic_sound(remote, &pkt, &ux_app_module_data);
-
-        uint8_t response_packet[PAYLOAD_MAX_SIZE];
-        ux_app_common_build_rsp(&pkt, response_packet, &full_packet_len);
+        ux_app_common_build_get_dynamic_sound(remote, pkt, &ux_app_module_data);
+        ux_app_common_build_rsp(pkt, response_packet, &full_packet_len);
 
         return ux_app_protocol_manager_send_data(remote, response_packet, full_packet_len);
     }
@@ -953,12 +1047,35 @@ bool ux_app_common_notify_device_connected_state(bt_bdaddr_t *addr)
                 addr->address[3], addr->address[4], addr->address[5]);
 
     bt_bdaddr_t remote;
-    uint16_t full_packet_len = 0;
 
     if (ux_app_protocol_manager_is_app_connected(&remote))
     {
-        common_packet_format pkt;
+        typedef struct
+        {
+            uint8_t header[2];
+            uint16_t total_len;
+            uint8_t feature;
+            uint8_t func_code;
+            uint8_t block_count;
+            struct
+            {
+                uint8_t block_len;
+                uint8_t target;
+                uint8_t value[128];
+                uint8_t value_len;
+            } blocks[1];
+        } slim_common_packet_format_t;
+
+        slim_common_packet_format_t slim_common_packet_format;
+        memset(&slim_common_packet_format, 0, sizeof(slim_common_packet_format_t));
+
+        common_packet_format *pkt = (common_packet_format *)&slim_common_packet_format;
         ux_app_module_data_t ux_app_module_data;
+        memset(&ux_app_module_data, 0, sizeof(ux_app_module_data_t));
+
+        pkt->block_count = 1;
+        uint16_t full_packet_len = 0;
+        uint8_t response_packet[PAYLOAD_MIN_SIZE];
 
         ux_app_device_connect_state_t device_connect_state = {0};
         device_connect_state.operation_type = UX_APP_DEVICE_CONNECT;
@@ -969,16 +1086,14 @@ bool ux_app_common_notify_device_connected_state(bt_bdaddr_t *addr)
         memcpy(ux_app_module_data.module_data, &device_connect_state, sizeof(device_connect_state));
         ux_app_module_data.len = sizeof(device_connect_state);
 
-        memset(&pkt, 0, sizeof(common_packet_format));
-        pkt.feature = FEATURE_VALUE;
-        pkt.func_code = FUNC_CODE_SET; // 特殊使用SET
-        pkt.block_count = 1;
-        pkt.blocks[0].target = SET_DEVICE_CONNECT_STATE_EVENT;
+        pkt->feature = FEATURE_VALUE;
+        pkt->func_code = FUNC_CODE_SET; // 特殊使用SET
+        pkt->block_count = 1;
+        pkt->blocks[0].target = SET_DEVICE_CONNECT_STATE_EVENT;
 
-        ux_app_common_build_set_device_connect_state(remote, &pkt, &ux_app_module_data);
+        ux_app_common_build_set_device_connect_state(remote, pkt, &ux_app_module_data);
+        ux_app_common_build_rsp(pkt, response_packet, &full_packet_len);
 
-        uint8_t response_packet[PAYLOAD_MIN_SIZE];
-        ux_app_common_build_rsp(&pkt, response_packet, &full_packet_len);
         return ux_app_protocol_manager_send_data(remote, response_packet, full_packet_len);
     }
 
@@ -992,12 +1107,35 @@ bool ux_app_common_notify_device_disconnected_state(bt_bdaddr_t *addr)
                 addr->address[3], addr->address[4], addr->address[5]);
 
     bt_bdaddr_t remote;
-    uint16_t full_packet_len = 0;
 
     if (ux_app_protocol_manager_is_app_connected(&remote))
     {
-        common_packet_format pkt;
+        typedef struct
+        {
+            uint8_t header[2];
+            uint16_t total_len;
+            uint8_t feature;
+            uint8_t func_code;
+            uint8_t block_count;
+            struct
+            {
+                uint8_t block_len;
+                uint8_t target;
+                uint8_t value[128];
+                uint8_t value_len;
+            } blocks[1];
+        } slim_common_packet_format_t;
+
+        slim_common_packet_format_t slim_common_packet_format;
+        memset(&slim_common_packet_format, 0, sizeof(slim_common_packet_format_t));
+
+        common_packet_format *pkt = (common_packet_format *)&slim_common_packet_format;
         ux_app_module_data_t ux_app_module_data;
+        memset(&ux_app_module_data, 0, sizeof(ux_app_module_data_t));
+
+        pkt->block_count = 1;
+        uint16_t full_packet_len = 0;
+        uint8_t response_packet[PAYLOAD_MIN_SIZE];
 
         ux_app_device_connect_state_t device_connect_state = {0};
         device_connect_state.operation_type = UX_APP_DEVICE_DISCONNECT;
@@ -1008,16 +1146,12 @@ bool ux_app_common_notify_device_disconnected_state(bt_bdaddr_t *addr)
         memcpy(ux_app_module_data.module_data, &device_connect_state, sizeof(device_connect_state));
         ux_app_module_data.len = sizeof(device_connect_state);
 
-        memset(&pkt, 0, sizeof(common_packet_format));
-        pkt.feature = FEATURE_VALUE;
-        pkt.func_code = FUNC_CODE_SET; // 特殊使用SET
-        pkt.block_count = 1;
-        pkt.blocks[0].target = SET_DEVICE_CONNECT_STATE_EVENT;
+        pkt->feature = FEATURE_VALUE;
+        pkt->func_code = FUNC_CODE_SET; // 特殊使用SET
+        pkt->blocks[0].target = SET_DEVICE_CONNECT_STATE_EVENT;
 
-        ux_app_common_build_set_device_connect_state(remote, &pkt, &ux_app_module_data);
-
-        uint8_t response_packet[PAYLOAD_MIN_SIZE];
-        ux_app_common_build_rsp(&pkt, response_packet, &full_packet_len);
+        ux_app_common_build_set_device_connect_state(remote, pkt, &ux_app_module_data);
+        ux_app_common_build_rsp(pkt, response_packet, &full_packet_len);
         return ux_app_protocol_manager_send_data(remote, response_packet, full_packet_len);
     }
 
@@ -1029,12 +1163,35 @@ void ux_app_common_ota_transfer_fail(void)
 {
     APP_LOG_DBG(0, "ux_app_common_ota_transfer_fail Starting retransmission request");
     bt_bdaddr_t remote;
-    uint16_t full_packet_len = 0;
 
     if (ux_app_protocol_manager_is_app_connected(&remote))
     {
-        common_packet_format pkt;
+        typedef struct
+        {
+            uint8_t header[2];
+            uint16_t total_len;
+            uint8_t feature;
+            uint8_t func_code;
+            uint8_t block_count;
+            struct
+            {
+                uint8_t block_len;
+                uint8_t target;
+                uint8_t value[128];
+                uint8_t value_len;
+            } blocks[1];
+        } slim_common_packet_format_t;
+
+        slim_common_packet_format_t slim_common_packet_format;
+        memset(&slim_common_packet_format, 0, sizeof(slim_common_packet_format_t));
+
+        common_packet_format *pkt = (common_packet_format *)&slim_common_packet_format;
         ux_app_module_data_t ux_app_module_data;
+        memset(&ux_app_module_data, 0, sizeof(ux_app_module_data_t));
+
+        pkt->block_count = 1;
+        uint16_t full_packet_len = 0;
+        uint8_t response_packet[PAYLOAD_MIN_SIZE];
 
         // 设置重传标志
         g_ota_info.is_need_resend = true;
@@ -1046,13 +1203,9 @@ void ux_app_common_ota_transfer_fail(void)
 
         APP_LOG_DBG(0, "ux_app_common_ota_transfer_fail Last processed packet=%d wait for packet=%d", (g_ota_info.last_processed_packet_h << 8) | g_ota_info.last_processed_packet_l, expected_packet_num);
 
-        pkt.block_count = 1;
         ux_app_module_handle_firmware_transfer_progress(remote, (cmd_params *)&g_ota_info, &ux_app_module_data);
-        ux_app_common_build_firmware_transfer_progress(remote, &pkt, &ux_app_module_data);
-
-        uint8_t response_packet[PAYLOAD_MAX_SIZE];
-        ux_app_common_build_rsp(&pkt, response_packet, &full_packet_len);
-
+        ux_app_common_build_firmware_transfer_progress(remote, pkt, &ux_app_module_data);
+        ux_app_common_build_rsp(pkt, response_packet, &full_packet_len);
         ux_app_protocol_manager_send_data(remote, response_packet, full_packet_len);
 
         // 启动超时定时器 - 3秒后触发
@@ -1068,23 +1221,43 @@ void ux_app_common_ota_retransmit_timeout(void)
     APP_LOG_DBG(0, "ux_app_common_ota_retransmit_timeout timeout occurred, expected packet=%d", expected_packet_num);
 
     bt_bdaddr_t remote;
-    uint16_t full_packet_len = 0;
 
     if (ux_app_protocol_manager_is_app_connected(&remote))
     {
-        common_packet_format pkt;
+        typedef struct
+        {
+            uint8_t header[2];
+            uint16_t total_len;
+            uint8_t feature;
+            uint8_t func_code;
+            uint8_t block_count;
+            struct
+            {
+                uint8_t block_len;
+                uint8_t target;
+                uint8_t value[128];
+                uint8_t value_len;
+            } blocks[1];
+        } slim_common_packet_format_t;
+
+        slim_common_packet_format_t slim_common_packet_format;
+        memset(&slim_common_packet_format, 0, sizeof(slim_common_packet_format_t));
+
+        common_packet_format *pkt = (common_packet_format *)&slim_common_packet_format;
         ux_app_module_data_t ux_app_module_data;
+        memset(&ux_app_module_data, 0, sizeof(ux_app_module_data_t));
+
+        pkt->block_count = 1;
+        uint16_t full_packet_len = 0;
+        uint8_t response_packet[PAYLOAD_MIN_SIZE];
 
         // 设置传输失败标志
         g_ota_info.is_need_resend = true;
         g_ota_info.is_transfer_success = false; // 超时传false
 
-        pkt.block_count = 1;
         ux_app_module_handle_firmware_transfer_progress(remote, (cmd_params *)&g_ota_info, &ux_app_module_data);
-        ux_app_common_build_firmware_transfer_progress(remote, &pkt, &ux_app_module_data);
-
-        uint8_t response_packet[PAYLOAD_MAX_SIZE];
-        ux_app_common_build_rsp(&pkt, response_packet, &full_packet_len);
+        ux_app_common_build_firmware_transfer_progress(remote, pkt, &ux_app_module_data);
+        ux_app_common_build_rsp(pkt, response_packet, &full_packet_len);
         ux_app_protocol_manager_send_data(remote, response_packet, full_packet_len);
     }
 
@@ -1128,18 +1301,17 @@ void ux_app_common_ota_timeout_handler(void)
             ux_app_module_data_t ux_app_module_data;
             memset(&ux_app_module_data, 0, sizeof(ux_app_module_data_t));
 
+            pkt->block_count = 1;
+            uint8_t response_buffer[PAYLOAD_MIN_SIZE];
+            uint16_t full_packet_len = 0;
+
             // 设置传输失败标志
             g_ota_info.is_need_resend = true;
             g_ota_info.is_transfer_success = false; // 超时传false
             g_ota_info.ota_status = OTA_STATUS_TIMEOUT;
 
-            pkt->block_count = 1;
             ux_app_module_handle_firmware_transfer_progress(remote, (cmd_params *)&g_ota_info, &ux_app_module_data);
             ux_app_common_build_firmware_transfer_progress(remote, pkt, &ux_app_module_data);
-
-            uint8_t response_buffer[PAYLOAD_MIN_SIZE];
-            uint16_t full_packet_len = 0;
-
             ux_app_common_build_rsp(pkt, response_buffer, &full_packet_len);
             ux_app_protocol_manager_send_data(remote, response_buffer, full_packet_len);
         }
@@ -1157,32 +1329,44 @@ void ux_app_common_ota_timeout_handler(void)
 void ux_app_common_notify_ota_failed(void)
 {
     APP_LOG_DBG(0, "ux_app_common_notify_ota_failed \n");
-
     bt_bdaddr_t remote;
-    uint16_t full_packet_len = 0;
 
     if (ux_app_protocol_manager_is_app_connected(&remote))
     {
-        common_packet_format pkt;
-        ux_app_module_data_t ux_app_module_data;
+        typedef struct
+        {
+            uint8_t header[2];
+            uint16_t total_len;
+            uint8_t feature;
+            uint8_t func_code;
+            uint8_t block_count;
+            struct
+            {
+                uint8_t block_len;
+                uint8_t target;
+                uint8_t value[128];
+                uint8_t value_len;
+            } blocks[1];
+        } slim_common_packet_format_t;
 
-#if 0
-        g_ota_info.is_success = false;
-        g_ota_info.is_transfer_success = false;
-        g_ota_info.ota_status = status->status;
-        g_ota_info.need_reply_app = true;
-#endif
+        slim_common_packet_format_t slim_common_packet_format;
+        memset(&slim_common_packet_format, 0, sizeof(slim_common_packet_format_t));
+
+        common_packet_format *pkt = (common_packet_format *)&slim_common_packet_format;
+        ux_app_module_data_t ux_app_module_data;
+        memset(&ux_app_module_data, 0, sizeof(ux_app_module_data_t));
+
+        pkt->block_count = 1;
+        uint16_t full_packet_len = 0;
+        uint8_t response_packet[PAYLOAD_MIN_SIZE];
 
         // 设置传输失败标志
         g_ota_info.is_need_resend = true;
         g_ota_info.is_transfer_success = false;
 
-        pkt.block_count = 1;
         ux_app_module_handle_firmware_transfer_progress(remote, (cmd_params *)&g_ota_info, &ux_app_module_data);
-        ux_app_common_build_firmware_transfer_progress(remote, &pkt, &ux_app_module_data);
-
-        uint8_t response_packet[PAYLOAD_MAX_SIZE];
-        ux_app_common_build_rsp(&pkt, response_packet, &full_packet_len);
+        ux_app_common_build_firmware_transfer_progress(remote, pkt, &ux_app_module_data);
+        ux_app_common_build_rsp(pkt, response_packet, &full_packet_len);
         ux_app_protocol_manager_send_data(remote, response_packet, full_packet_len);
     }
 

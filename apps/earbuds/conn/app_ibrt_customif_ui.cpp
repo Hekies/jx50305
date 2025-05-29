@@ -567,6 +567,8 @@ void app_ibrt_customif_tws_on_acl_state_changed(ibrt_conn_tws_conn_state_event *
         case IBRT_CONN_ACL_DISCONNECTED:
 #ifdef SDK_WITH_USER_PROGRAM
 #ifndef USER_STEREO_CFG
+            APP_LOG_DBG(0, "TWS DSICONNETED notify battery level");
+            ux_app_protocol_manager_notify_battery_level();
             user_tws_msg_sync_tws_disconnected();
 #endif
 #endif
@@ -584,8 +586,9 @@ void app_ibrt_customif_tws_on_acl_state_changed(ibrt_conn_tws_conn_state_event *
                 TRACE(0, "BLE_ADV tws connected slave stop adv \n");
                 app_ble_stop_adv_generic();
             }
-            #endif
-
+#endif
+            APP_LOG_DBG(0, "TWS CONNECTED notify battery level");
+            ux_app_protocol_manager_notify_battery_level();
             user_tws_msg_sync_tws_connected();
             break;
 #endif
