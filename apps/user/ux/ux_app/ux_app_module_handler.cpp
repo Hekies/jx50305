@@ -41,6 +41,7 @@
 #include "ux_tone.h"
 #include "app_at_flash.h"
 #include "bts_core_if.h"
+#include "bts_tws_if.h"
 
 #include "ux_app_protocol_manager.h"
 #include "ux_app_spp_client.h"
@@ -1730,6 +1731,16 @@ void ux_app_module_handle_send_firmware_size_version(bt_bdaddr_t remote, cmd_par
         return;
     }
 
+    // TWS是否连接 单耳不允许ota升级
+    APP_LOG_DBG(0, "ux_app_module_handle_send_firmware_size_version is_tws_connected:%d \n", bts_tws_if_is_tws_link_connected());
+    if (!bts_tws_if_is_tws_link_connected())
+    {
+        g_ota_info.is_success = false;
+        memcpy(ux_app_module_data->module_data, &g_ota_info, ux_app_module_data->len);
+        APP_LOG_DBG(0, "ux_app_module_handle_send_firmware_size_version TWS not connected \n");
+        return;
+    }
+
     // 是否处于通话或者音乐中
     APP_LOG_DBG(0, "ux_app_module_handle_send_firmware_size_version in_call:%d music_play:%d\n", ux_app_protocol_manager_is_in_call(), adapter_audio_is_a2dp_mode());
     if (ux_app_protocol_manager_is_in_call() || adapter_audio_is_a2dp_mode())
@@ -1748,9 +1759,11 @@ void ux_app_module_handle_send_firmware_size_version(bt_bdaddr_t remote, cmd_par
         return;
     }
 
-    // 检测到电量低于10%时 停止发起ota升级
-    APP_LOG_DBG(0, "ux_app_module_handle_send_firmware_size_version battery level:%d\n", ux_get_battery_level_local());
-    if (ux_get_battery_level_local() <= 10)
+    // 检测到某只耳机电量低于20%时 停止发起ota升级
+    APP_LOG_DBG(0, "ux_app_module_handle_send_firmware_size_version local battery level:%d \n", ux_get_battery_level_local());
+    APP_LOG_DBG(0, "ux_app_module_handle_send_firmware_size_version peer battery level:%d \n", ux_get_battery_level_peer());
+
+    if (ux_get_battery_level_local() <= 20 || ux_get_battery_level_peer() <= 20)
     {
         g_ota_info.is_success = false;
         memcpy(ux_app_module_data->module_data, &g_ota_info, ux_app_module_data->len);
