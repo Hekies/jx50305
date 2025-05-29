@@ -1420,6 +1420,9 @@ int app_deinit(int deinit_case)
 #if FPGA==0
         nv_record_flash_flush();
         norflash_api_flush_all(true);
+#ifdef SDK_WITH_USER_PROGRAM
+        app_user_deinit();
+#endif
 #if defined(DUMP_LOG_ENABLE)
         log_dump_flush_all();
 #endif

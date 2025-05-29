@@ -879,7 +879,6 @@ void copy_sync_to_local(void)
 
 #ifdef A2DP_LDAC_ON
     user_data.hires_codec_mode = userdata_sync_p.hires_codec_mode;
-    app_user_flash_refresh();
 	//nv_userdata_check_ladc_mode();
 #endif
     APP_LOG_DBG(0, "copy_sync_to_local \n");

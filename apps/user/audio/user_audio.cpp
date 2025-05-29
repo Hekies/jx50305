@@ -1035,14 +1035,23 @@ void audio_ldac_delay_reset(void)
     ux_sync_power_reset(APP_RESET);
 }
 
+static void audio_puase_music(void)
+{
+    uint8_t device_id = ux_bt_audio_get_device_for_user_action();
+    struct BT_DEVICE_T* curr_device = ux_bt_get_device(device_id);
+    if (curr_device->a2dp_play_pause_flag) {
+        ux_a2dp_handleKey(AVRCP_KEY_PAUSE);
+    }
+}
+
 static void audio_ldac_set_process(void)
 {
+    audio_puase_music();
     ux_user_sync_tws_data();
-    app_user_flash_refresh();
     //主耳发送重启同步指令
     if(bt_get_tws_role() == TWS_MASTER_ROLE) {
         user_timer_ctrl_stop((uint32_t)audio_ldac_delay_reset);
-        user_timer_ctrl_start(2000, (uint32_t)audio_ldac_delay_reset, 0, 0, 0);
+        user_timer_ctrl_start(3000, (uint32_t)audio_ldac_delay_reset, 0, 0, 0);
     }
 }
 
