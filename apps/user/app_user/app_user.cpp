@@ -386,7 +386,8 @@ void nv_userdata_set_key_val(uint8_t role, uint8_t key, uint8_t app_key_val)
 /*按键键值默认值设置*/
 void app_user_key_default_cfg(void)
 {
-    if (user_data.right_double == 0xFF || user_data.left_double == 0xFF || user_data.right_triple == 0xFF || user_data.left_triple == 0xFF)
+    if (user_data.left_click == 0xFF || user_data.left_double == 0xFF || user_data.left_triple == 0xFF || user_data.left_longpress == 0xFF \
+        || user_data.right_click == 0xFF || user_data.right_double == 0xFF || user_data.right_triple == 0xFF || user_data.right_longpress == 0xFF)
     {
 #ifdef PRODUCT_LAVA
         user_data.right_double = WEARSDK_PLAY_PAUSE;

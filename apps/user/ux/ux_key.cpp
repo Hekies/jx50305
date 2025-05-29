@@ -1228,7 +1228,8 @@ void user_key_set_click_mode(user_key_ear_type role, key_event key, uint8_t app_
 
     if (key == KEY_CLICK_EVENT)
     {
-        g_user_key_cfg.ear_role[role].key_attr[key].key_val &= KEY_ANSWER | KEY_HUNG_UP;
+        // 通话操作均要保留
+        g_user_key_cfg.ear_role[role].key_attr[key].key_val &= KEY_ANSWER | KEY_HUNG_UP | KEY_DIAL_HUNG_UP;
     }
     else if (key == KEY_DOUBLECLICK_EVENT)
     {
