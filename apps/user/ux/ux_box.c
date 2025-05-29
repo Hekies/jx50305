@@ -898,9 +898,9 @@ void ux_receive_from_box(uint8_t *data, uint8_t lenth)
         }
         
         if (receive_box.cmd >= BOX_UART_CMD_START && receive_box.cmd <= BOX_UART_CMD_END) {
-            if (receive_box.side != send_box.side) {
-                return;
-            }
+            // if (receive_box.side != send_box.side) {
+            //     return;
+            // }
             result = box_cmd_handle(receive_box, send_box.data, &send_box.len);
         } else if (receive_box.cmd >= FACTORY_UART_CMD_START && receive_box.cmd <= FACTORY_UART_CMD_END) {
             if (receive_box.side != send_box.side) {
