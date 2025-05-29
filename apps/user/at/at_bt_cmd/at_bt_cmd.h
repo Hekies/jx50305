@@ -14,6 +14,13 @@ typedef enum
 
 typedef enum
 {
+    AT_ADVSWITCH_NULL = -1,
+    AT_ADVSWITCH_OFF = 0,
+    AT_ADVSWITCH_ON = 1,
+} AT_ADVSWITCH_T;
+
+typedef enum
+{
     AT_TBTENABLE_NULL = -1,
     AT_TBTENABLE_REBOOT = 0,
     AT_TBTENABLE_DUT = 1,

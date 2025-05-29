@@ -35,6 +35,7 @@ extern userdata_record_type_t user_data;
 extern bool trace_output;
 
 static void app_at_cmd_atetestmode(uint8_t *buf, uint8_t len);
+static void app_at_cmd_advswitch(uint8_t *buf, uint8_t len);
 static void app_at_cmd_tbtenable(uint8_t *buf, uint8_t len);
 static void app_at_cmd_freoffsetcalib(uint8_t *buf, uint8_t len);
 static void app_at_cmd_phynum(uint8_t *buf, uint8_t len);
@@ -77,6 +78,7 @@ const factory_at_handle_t_p factory_at_bt_cmd_handle_p[]=
 {
 #ifdef PRODUCT_PM136
     {"ATETESTMODE",                 app_at_cmd_atetestmode},
+    {"ADVSWITCH",                   app_at_cmd_advswitch},
     {"TBTENABLE",                   app_at_cmd_tbtenable},
     {"FREOFFSETCALIB",              app_at_cmd_freoffsetcalib},
     {"PHYNUM",                      app_at_cmd_phynum},
@@ -179,7 +181,7 @@ static void app_at_cmd_atetestmode(uint8_t *buf, uint8_t len)
             case AT_ATETESTMODE_ON:
                 trace_output = true;
                 ux_bt_disconnect_device();
-                factory_app_bt_set_access_mode(BTIF_BAM_DISCOVERABLE_ONLY);
+                factory_app_bt_set_access_mode(BTIF_BAM_NOT_ACCESSIBLE);
                 user_open_box_reconnect_timer_stop();
                 app_ble_stop_adv_generic();
                 break;
@@ -243,6 +245,50 @@ static void app_at_cmd_tbtenable(uint8_t *buf, uint8_t len)
                 return;
                 break;
         }
+    }
+    else
+    {
+        app_at_write_cmd_reply(AT_CMD_REPLY_ERROR);
+        AT_TRACE(0, "%s error", __func__);
+    }
+}
+
+/*
+AT指令：NT^ADVSWITCH
+*/
+static void app_at_cmd_advswitch(uint8_t *buf, uint8_t len)
+{
+    int advswitch = AT_ADVSWITCH_NULL;
+    
+    if(app_at_cmd_get_write_read() == AT_CMD_READ)
+    {
+        app_at_write_cmd_reply(AT_CMD_REPLY_ERROR);
+    }
+    else if(app_at_cmd_get_write_read() == AT_CMD_WRITE)
+    {
+        AT_TRACE(1, "rx buff:%s", buf);
+
+        advswitch = app_at_atoi((char *)buf);
+        switch(advswitch) {
+            case AT_ADVSWITCH_OFF:
+                ux_bt_disconnect_device();
+                factory_app_bt_set_access_mode(BTIF_BAM_NOT_ACCESSIBLE);
+#ifdef PRODUCT_PM136
+                user_open_box_reconnect_timer_stop();
+#endif
+                app_ble_stop_adv_generic();
+                break;
+            case AT_ADVSWITCH_ON:
+                factory_app_bt_set_access_mode(BTIF_BAM_GENERAL_ACCESSIBLE);
+                system_event_send(UX_BT_PAIRING_EVENT);
+                app_ble_start_adv_generic();
+                break;
+            default:
+                app_at_write_cmd_reply(AT_CMD_REPLY_ERROR);
+                return;
+                break;
+        }
+        app_at_write_cmd_reply(AT_CMD_REPLY_OK);
     }
     else
     {
