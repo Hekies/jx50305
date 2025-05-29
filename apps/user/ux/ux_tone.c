@@ -711,7 +711,7 @@ void ux_tone_sound_where_play(bool isplay)
         return;
     } else {//play
         TRACE(1,"SOUND_WHERE_AM_I command is play\n");
-        if(ux_get_ear_wear_local_state() || !ux_bt_get_bt_connect_status()) {
+        if(!ux_bt_get_bt_connect_status()) {
             adapter_audio_app_stop_both_prompt_playing(); //xqd
             user_timer_ctrl_stop((uint32_t)ux_tone_sound_where_play);
             sound_where_am_i_cnt = 0;
