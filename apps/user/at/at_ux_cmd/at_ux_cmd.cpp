@@ -29,6 +29,9 @@
 #ifdef USER_CAPSENSOR_CFG
 #include "capsensor_factory_cal.h"
 #endif
+#ifdef PRODUCT_PM136
+#include "stk8327.h"
+#endif
 
 static void app_at_cmd_keystatus(uint8_t *buf, uint8_t len);
 static void app_at_cmd_fiyreset(uint8_t *buf, uint8_t len);
@@ -37,6 +40,9 @@ static void app_at_cmd_clearance(uint8_t *buf, uint8_t len);
 static void app_at_cmd_diff(uint8_t *buf, uint8_t len);
 static void app_at_cmd_touchtest(uint8_t *buf, uint8_t len);
 static void app_at_cmd_wearnoisetest(uint8_t *buf, uint8_t len);
+#endif
+#ifdef PRODUCT_PM136
+static void app_at_cmd_gsensortest(uint8_t *buf, uint8_t len);
 #endif
 static void app_at_cmd_uxtest(uint8_t *buf, uint8_t len);
 #ifdef PRODUCT_BO1165
@@ -56,6 +62,9 @@ const factory_at_handle_t_p factory_at_ux_cmd_handle_p[]=
     {"DIFF",                        app_at_cmd_diff},
     {"TOUCHTEST",                   app_at_cmd_touchtest},
     {"WEARNOISETEST",               app_at_cmd_wearnoisetest},
+#endif
+#ifdef PRODUCT_PM136
+    {"GSENSORTEST",                 app_at_cmd_gsensortest},
 #endif
     {"UXTEST",                      app_at_cmd_uxtest},
 #else /*SANUO*/
@@ -442,6 +451,32 @@ static void app_at_cmd_wearnoisetest(uint8_t *buf, uint8_t len)
     }
 }
 #endif
+
+#ifdef PRODUCT_PM136
+/*
+AT指令：NT^GSENSORTEST
+*/
+static void app_at_cmd_gsensortest(uint8_t *buf, uint8_t len)
+{
+    AT_TRACE(1, "%s enter", __func__);
+    int16_t xyz_acc_data[3] = {0};
+    if(app_at_cmd_get_write_read() == AT_CMD_READ)
+    {
+        factory_get_stk8327_gsensor_data(xyz_acc_data);
+        sprintf(app_at_get_tx_reply_data(), "\r\n^ACC_X:%d\r\n\r\n^ACC_Y:%d\r\n\r\n^ACC_Z:%d\r\n%s", xyz_acc_data[0], xyz_acc_data[1], xyz_acc_data[2], AT_REPLY_OK);  
+    }
+    else if(app_at_cmd_get_write_read() == AT_CMD_WRITE)
+    {
+        app_at_write_cmd_reply(AT_CMD_REPLY_ERROR);  
+    }
+    else
+    {
+        app_at_write_cmd_reply(AT_CMD_REPLY_ERROR);
+        AT_TRACE(0, "%s error", __func__);
+    }
+}
+#endif
+
 /*
 AT指令：NT^UXTEST
 */

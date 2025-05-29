@@ -10,6 +10,7 @@ subdir-ccflags-y += -Iapps/user/device/sensor/capsensor \
 					-Iapps/user/adapter/system \
 					-Iapps/user/device \
 					-Iservices/capsensor \
-					-Iplatform/drivers/capsensor
+					-Iplatform/drivers/capsensor \
+					-Iapps/user/external_chip/sensor/gsensor/stk8327 
 
 
