@@ -26,6 +26,9 @@
 #ifdef PRODUCT_BO1165
 #include "cwm_port.h"
 #endif
+#ifdef USER_CAPSENSOR_CFG
+#include "capsensor_factory_cal.h"
+#endif
 
 static void app_at_cmd_keystatus(uint8_t *buf, uint8_t len);
 static void app_at_cmd_fiyreset(uint8_t *buf, uint8_t len);
@@ -33,6 +36,7 @@ static void app_at_cmd_fiyreset(uint8_t *buf, uint8_t len);
 static void app_at_cmd_clearance(uint8_t *buf, uint8_t len);
 static void app_at_cmd_diff(uint8_t *buf, uint8_t len);
 static void app_at_cmd_touchtest(uint8_t *buf, uint8_t len);
+static void app_at_cmd_wearnoisetest(uint8_t *buf, uint8_t len);
 #endif
 static void app_at_cmd_uxtest(uint8_t *buf, uint8_t len);
 #ifdef PRODUCT_BO1165
@@ -51,6 +55,7 @@ const factory_at_handle_t_p factory_at_ux_cmd_handle_p[]=
     {"CLEARANCE",                   app_at_cmd_clearance},
     {"DIFF",                        app_at_cmd_diff},
     {"TOUCHTEST",                   app_at_cmd_touchtest},
+    {"WEARNOISETEST",               app_at_cmd_wearnoisetest},
 #endif
     {"UXTEST",                      app_at_cmd_uxtest},
 #else /*SANUO*/
@@ -381,6 +386,48 @@ static void app_at_cmd_touchtest(uint8_t *buf, uint8_t len)
                 APP_AT_CMD_RSP("\r\n%cbud ok\r\n",(ux_get_ear_side() == UX_EAR_SIDE_LEFT)?'L':'R');
             else
 #endif
+            app_at_write_cmd_reply(AT_CMD_REPLY_OK);
+        }
+        else
+        {
+            app_at_write_cmd_reply(AT_CMD_REPLY_ERROR);
+        }
+    }
+    else
+    {
+        app_at_write_cmd_reply(AT_CMD_REPLY_ERROR);
+        AT_TRACE(0, "%s error", __func__);
+    }
+}
+
+/*
+AT指令：NT^WEARNOISETEST
+*/
+static void app_at_cmd_wearnoisetest(uint8_t *buf, uint8_t len)
+{
+    int mode = -1;
+    AT_TRACE(1, "%s enter", __func__);
+
+    if(app_at_cmd_get_write_read() == AT_CMD_READ)
+    {
+        if(user_cal_id_product_mode_get_val() == CAL_ID_PRODUCT_TEST_MODE_FINISH)
+        {
+                AT_TRACE(1, "wear_noise: %d",wear_cal_data.wear_noise0);
+                sprintf(app_at_get_tx_reply_data(), "\r\n^WEAR_NOISE:%d\r\n%s", wear_cal_data.wear_noise0, AT_REPLY_OK);    
+        }
+        else
+        {
+            app_at_write_cmd_reply(AT_CMD_REPLY_PENDING);
+        }
+    }
+    else if(app_at_cmd_get_write_read() == AT_CMD_WRITE)
+    {
+        AT_TRACE(1, "rx buff:%s", buf);
+
+        mode = app_at_atoi((char *)buf);
+        if(mode)
+        {
+            cap_wear_clearance_test();
             app_at_write_cmd_reply(AT_CMD_REPLY_OK);
         }
         else

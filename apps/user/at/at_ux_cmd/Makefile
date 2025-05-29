@@ -8,6 +8,8 @@ obj-y := $(obj-y:.S=.o)
 subdir-ccflags-y += -Iapps/user/device/sensor/capsensor \
 					-Iapps/user/ux  \
 					-Iapps/user/adapter/system \
-					-Iapps/user/device
+					-Iapps/user/device \
+					-Iservices/capsensor \
+					-Iplatform/drivers/capsensor
 
 
