@@ -32,6 +32,7 @@ void ux_tone_lowbat_wear_delay_10s_play(uint8_t status);
 void ux_tone_lowbat_process(void);
 bool ux_tone_power_off_flag(void);
 void ux_tone_power_off_process(void);
+void ux_tone_power_on_process(void);
 void ux_tone_anc_process(bool is_anc);
 void ux_tone_set_off_aud_id(uint16_t aud_id);
 void ux_tone_anc_play_last(void);

@@ -791,6 +791,7 @@ static bool is_prompt_playing_handling_locally(AUD_ID_ENUM promptId, bool iscach
         case AUD_ID_POWER_OFF:
 #ifdef SDK_WITH_USER_PROGRAM
         case AUD_ID_BT_WHERE_AM_I:
+        case AUD_ID_POWER_ON_DU:
 #endif
             return true;
         default:

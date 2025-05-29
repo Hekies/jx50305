@@ -588,6 +588,9 @@ void ux_ear_bt_status_process(uint32_t event)
 #if 1//def PRODUCT_LAVA
             if(g_ear_event == UX_CLOSE_BOX_EVENT)
             {
+#if defined(PRODUCT_PM136)
+                ux_tone_power_on_process();//PM136客户需求
+#endif
                 user_open_box_reconnect_timer_start();
             }
 #endif

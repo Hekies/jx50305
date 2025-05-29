@@ -299,8 +299,13 @@ bool ux_tone_power_off_flag(void)
 void ux_tone_power_off_process(void)
 {
     if (ux_tone_power_off_flag()) {
-        adapter_audio_tone_play(USER_AUD_ID_POWER_ON_DU, 0);
+        adapter_audio_tone_play(USER_AUD_ID_POWER_OFF_DU, 0);
     }
+}
+
+void ux_tone_power_on_process(void)
+{
+    adapter_audio_tone_play(USER_AUD_ID_POWER_ON_DU, 0);
 }
 
 //降噪提示音

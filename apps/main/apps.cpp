@@ -1127,7 +1127,7 @@ void app_switch_player_key(APP_KEY_STATUS *status, void *param)
 
     if(app_rbplay_mode_switch()) {
 #if defined(PRODUCT_PM136) || defined(PRODUCT_BO1165)
-        media_PlayAudio(AUD_ID_POWER_ON_DU, 0);
+        //media_PlayAudio(AUD_ID_POWER_ON_DU, 0);
 #else
         media_PlayAudio(AUD_ID_POWER_ON, 0);
 #endif
@@ -2510,7 +2510,7 @@ osPriority formerPriority = osThreadGetPriority(app_thread_id);
         app_status_indication_set(APP_STATUS_INDICATION_POWERON);
 #ifdef MEDIA_PLAYER_SUPPORT
 #ifdef SDK_WITH_USER_PROGRAM
-        media_PlayAudio(AUD_ID_POWER_ON_DU, 0);
+       // media_PlayAudio(AUD_ID_POWER_ON_DU, 0);
 #else
         media_PlayAudio(AUD_ID_POWER_ON, 0);
 #endif
@@ -2584,7 +2584,7 @@ osPriority formerPriority = osThreadGetPriority(app_thread_id);
         app_status_indication_set(APP_STATUS_INDICATION_POWERON);
 #ifdef MEDIA_PLAYER_SUPPORT
 #ifdef SDK_WITH_USER_PROGRAM
-        media_PlayAudio(AUD_ID_POWER_ON_DU, 0);
+        //media_PlayAudio(AUD_ID_POWER_ON_DU, 0);
 #else
         media_PlayAudio(AUD_ID_POWER_ON, 0);
 #endif
@@ -2610,7 +2610,7 @@ osPriority formerPriority = osThreadGetPriority(app_thread_id);
         app_status_indication_set(APP_STATUS_INDICATION_POWERON);
 #ifdef MEDIA_PLAYER_SUPPORT
 #ifdef SDK_WITH_USER_PROGRAM
-        media_PlayAudio(AUD_ID_POWER_ON_DU, 0);
+        //media_PlayAudio(AUD_ID_POWER_ON_DU, 0);
 #else
         media_PlayAudio(AUD_ID_POWER_ON, 0);
 #endif
