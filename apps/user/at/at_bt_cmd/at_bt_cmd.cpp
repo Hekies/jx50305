@@ -103,6 +103,7 @@ const factory_at_handle_t_p factory_at_bt_cmd_handle_p[]=
     {"MOBILEINFO",                  app_at_cmd_mobileinfo}, 
 #else /*SANUO*/
     {"^ATETESTMODE",                 app_at_cmd_atetestmode},
+    {"^ADVSWITCH",                   app_at_cmd_advswitch},
     {"^TBTENABLE",                   app_at_cmd_tbtenable},
     {"^FREOFFSETCALIB",              app_at_cmd_freoffsetcalib},
     {"^PHYNUM",                      app_at_cmd_phynum},

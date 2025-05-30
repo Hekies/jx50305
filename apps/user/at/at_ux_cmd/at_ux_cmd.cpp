@@ -75,6 +75,7 @@ const factory_at_handle_t_p factory_at_ux_cmd_handle_p[]=
     {"^CLEARANCE",                   app_at_cmd_clearance},
     {"^DIFF",                        app_at_cmd_diff},
     {"^TOUCHTEST",                   app_at_cmd_touchtest},
+    {"^WEARNOISETEST",               app_at_cmd_wearnoisetest},
     {"+B_CAP_CLR",                   app_at_cmd_cap_clr},
     {"+B_CAP_DIFF",                   app_at_cmd_cap_diff},
 #endif
@@ -607,7 +608,9 @@ static void app_at_cmd_cap_clr(uint8_t *buf, uint8_t len)
     {        
         u8 dlen = sprintf((char *)at_tx_reply_data,"\r\n%cbud:\r\n",(ux_get_ear_side() == UX_EAR_SIDE_LEFT)?'L':'R');
         u8 olen = dlen;
+#ifdef CYWEE_ALGO
         cwm_algo_close(E_ALGO_IDX_TAP);
+#endif
         factory_cap_get_wear_clearance_data(at_tx_reply_data + olen-2, &dlen);
         olen += dlen;
         at_tx_reply_data[olen-1] = '\r';
@@ -626,7 +629,9 @@ static void app_at_cmd_cap_diff(uint8_t *buf, uint8_t len)
     {        
         u8 dlen = sprintf((char *)at_tx_reply_data,"\r\n%cbud:\r\n",(ux_get_ear_side() == UX_EAR_SIDE_LEFT)?'L':'R');
         u8 olen = dlen;
+#ifdef CYWEE_ALGO
         cwm_algo_close(E_ALGO_IDX_TAP);
+#endif
         factory_cap_get_wear_diff_data(at_tx_reply_data + olen-2, &dlen);
         olen += dlen;
         at_tx_reply_data[olen-1] = '\r';

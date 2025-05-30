@@ -95,7 +95,9 @@ const factory_at_handle_t_p factory_at_audio_cmd_handle_p[]=
 #ifdef SPEECH_TX_THIRDPARTY_SNDP
     {"^SOUNDPLUS",                   app_at_cmd_soundplus},
 #endif
+#ifdef CYWEE_ALGO
     {"^CYWEE",                        app_at_cmd_cywee},
+#endif
     {"^ANC",                         app_at_cmd_anc},
     {"^AUDIOMODE",                   app_at_cmd_audiomode},    
     {"^FIR",                         app_at_cmd_fir},    
