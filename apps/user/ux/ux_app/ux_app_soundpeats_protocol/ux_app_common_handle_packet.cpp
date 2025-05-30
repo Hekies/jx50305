@@ -771,7 +771,7 @@ bool ux_app_common_notify_battery_level(void)
     APP_LOG_DBG(0, "ux_app_common_notify_battery_level \n");
     bt_bdaddr_t remote;
     uint16_t full_packet_len = 0;
-
+    return false;  //临时处理  503-11会死机
     if (ux_app_protocol_manager_is_app_connected(&remote))
     {
         common_packet_format pkt;
