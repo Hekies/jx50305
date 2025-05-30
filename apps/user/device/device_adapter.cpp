@@ -54,7 +54,11 @@ int device_init(void)
     // device_msg_send(GSR_INIT, NULL, 0);
     device_msg_send(POWER_INIT, NULL, 0);
 #ifdef CYWEE_ALGO
+#ifdef PRODUCT_PM136
     ux_cywee_init();
+#else
+    cwm_algo_init();
+#endif
 #endif
     return 0;
 }

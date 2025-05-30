@@ -23,7 +23,30 @@
 
 static uint8_t algo_running = 1;
 
+#ifdef PRODUCT_BO1165
+#define ALGO_STACK_SIZE (8*1024/4)
+static uint32_t period_ms;/*算法运行周期*/
 
+osThreadId cwm_algo_tid;
+static void cwm_algo_task(void const *argument);
+osThreadDef(cwm_algo_task, osPriorityHigh, 1, ALGO_STACK_SIZE, "cwm_algo_task");
+/****************************************************task************************************************/
+void cwm_algo_task_init(void)
+{
+    /*消息队列初始化*/
+    algo_message_init();
+    cwm_algo_tid = osThreadCreate(osThread(cwm_algo_task), NULL);
+}
+void cwm_algo_task_suspend(void)
+{
+    osThreadSuspend(cwm_algo_tid);
+}
+void cwm_algo_task_resume(void)
+{
+    osThreadResume(cwm_algo_tid);
+}
+
+#endif
 /****************************************************task************************************************/
 
 /****************************************************message************************************************/
@@ -152,11 +175,70 @@ void algo_message_handle(uint32_t id,uint8_t* data)
     }
 }
 /****************************************************message************************************************/
+#ifdef PRODUCT_BO1165
+// extern void Os_algo_clk_do (void);
+static void cwm_algo_task(void const *pvParameters){
+
+    /*不同平台之间有差异，在这里提供差异化的初始化接口*/
+    customio_init();
+
+    algo_init();
+
+    /*初始化默认输入不佩戴状态*/
+    cwm_send_wear_state(0);
+
+    period_ms = 1000/algo_get_odr();
+    //TickType_t xLastWakeTime;
+    //xLastWakeTime = xTaskGetTickCount();
+    for(;;){
+        // Os_algo_clk_do();
+        //TRACE(0, "%s",__func__);
+#if defined(SIM_CUSTOMIO_FOR_TEST) && (SIM_CUSTOMIO_FOR_TEST)
+        /*W03 项目需求：用于更新时间*/
+        cwm_systickUpdate();
+#endif
+        //TRACE(0, "cwm_algo_task 0 %d", hal_sys_timer_get());
+        struct algo_msg_t msg;
+        while(!get_msg((uint8_t*)&msg)){
+            algo_message_handle(msg.id,&msg.data[0]);
+        }
+        //TRACE(0, "cwm_algo_task 1 %d", hal_sys_timer_get());
+        //if(1 == algo_running){
+            CWM_Dml_process();            
+        //}
+        algo_data_handle();
+
+        #if defined(ALGO_TEST_EN) && (1 == ALGO_TEST_EN)
+        //algo_test();
+        #endif
+
+        //period_ms = 1000/algo_get_odr()+1;
+        // TRACE(0,"[CWM_ALG]algo_get_odr : %d\n",algo_get_odr());
+        //vTaskDelayUntil(&xLastWakeTime, pdMS_TO_TICKS(period_ms));
+        
+        //TRACE(0, "cwm_algo_task 2 %d", hal_sys_timer_get());
+        //osDelayUntil(MS_TO_TICKS(100));
+        osDelay(50);
+    }
+}
+#endif
+
 
 void cwm_algo_init(void)
 {
+#ifdef PRODUCT_BO1165
+    cwm_algo_task_init();
+#endif
     algo_message_init();
+#ifdef PRODUCT_PM136
     algo_init();//stk8327 driver init
+#endif
+#ifdef PRODUCT_BO1165
+    cwm_send_wear_state(1);
+    cwm_algo_open(E_ALGO_IDX_EARSIDE_SYNC);
+    cwm_algo_open(E_ALGO_IDX_TAP);
+    cwm_dml_disable(IDX_ACCEL);
+#endif
 }
 
 void cwm_algo_runing(void)
