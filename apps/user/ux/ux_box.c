@@ -158,8 +158,7 @@ static bool box_cmd_handle(BOX_ANALYSIS_TYPE_T receive_cmd, uint8_t *data, uint8
 #endif
 #ifndef USER_STEREO_CFG
             if (receive_cmd.len > 0) {
-                ux_set_battery_level_box_local(*(receive_cmd.data));
-                ux_set_charge_status_box_local(*(receive_cmd.data + 1));
+                ux_set_battery_level_box_local(*(receive_cmd.data + 1));
             }
 #endif
             *(data + BOX_ACK_DATA_POS) = receive_cmd.side;
@@ -183,8 +182,7 @@ static bool box_cmd_handle(BOX_ANALYSIS_TYPE_T receive_cmd, uint8_t *data, uint8
             device_msg_send(CAP_SET_BOX_STATE, &state, 1);
 #ifndef USER_STEREO_CFG
             if (receive_cmd.len > 0) {
-                ux_set_battery_level_box_local(*(receive_cmd.data));
-                ux_set_charge_status_box_local(*(receive_cmd.data + 1));
+                ux_set_battery_level_box_local(*(receive_cmd.data + 1));
             }
 #endif
             if (0) { //(bt_tws_is_connected()) {
@@ -223,7 +221,7 @@ static bool box_cmd_handle(BOX_ANALYSIS_TYPE_T receive_cmd, uint8_t *data, uint8
             }
 #ifndef USER_STEREO_CFG
             if (receive_cmd.len > 0) {
-                ux_set_charge_status_box_local(*(receive_cmd.data + 1));
+                ux_set_battery_level_box_local(*(receive_cmd.data + 1));
             }
 #endif
             *len = 5;

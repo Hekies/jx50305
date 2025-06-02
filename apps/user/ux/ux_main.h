@@ -60,9 +60,6 @@ typedef enum {
     UX_POWER_EVENT_START = 0x40,
     UX_POWER_BAT_LEVEL_UPDATE,
     UX_POWER_BAT_LEVEL_LOW,
-#ifdef BOX_V3_BASEUS
-    UX_POWER_BOX_CHARGE_STATUS_UPDATE,
-#endif
     UX_VBUS_PLUG_IN,
     UX_VBUS_PLUG_OUT,
     UX_POWER_OFF,
@@ -116,9 +113,6 @@ typedef struct {
     uint8_t wear_on;
     uint8_t battery_level;
     uint8_t box_level;
-#ifdef BOX_V3_BASEUS
-    uint8_t box_charge_status;
-#endif
     uint8_t power_off_reason;
     uint8_t gs_side;
 }BASIC_STATUS_T;
@@ -128,9 +122,6 @@ typedef struct {
     BASIC_STATUS_T peer;
     uint8_t side;
     uint8_t box_level;
-#ifdef BOX_V3_BASEUS
-    uint8_t box_charge_status;
-#endif
     uint8_t both_level;
     uint8_t local_battery_low;
     uint8_t reset_reason;

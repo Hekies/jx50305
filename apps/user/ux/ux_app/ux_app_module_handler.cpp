@@ -176,10 +176,10 @@ void ux_app_module_handle_get_box_battery_level(bt_bdaddr_t remote, cmd_params *
     uint8_t box_battery = 0xff;
     bool box_charging = false;
 
-    box_battery = ux_get_battery_level_box();
+    box_battery = ux_get_battery_level_box() & 0x7f;
     // TODO 需要机盒通讯返回充电盒是否在充电状态 目前暂时写固定
 #ifdef PRODUCT_PM136
-    box_charging = (ux_get_charge_status_box()>>7);
+    box_charging |= ux_get_battery_level_box() >> 7;
 #else
     box_charging = 0;
 #endif

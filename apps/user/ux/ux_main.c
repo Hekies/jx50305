@@ -246,76 +246,6 @@ void ux_set_battery_level_box_peer(uint8_t level)
         system_event_send(UX_POWER_BAT_LEVEL_UPDATE);
     }
 }
-
-#ifdef BOX_V3_BASEUS
-uint8_t ux_get_charge_status_box(void)
-{
-    return ear_status.box_charge_status;
-}
-
-void ux_set_charge_status_box_local(uint8_t status)
-{
-    UX_TRACE(0, "ux_set_charge_status_box_local %d", status>>7);
-    ear_status.local.box_charge_status= status;
-    ux_battery_tws_send_handle();
-    system_event_send(UX_POWER_BOX_CHARGE_STATUS_UPDATE);
-}
-
-uint8_t ux_get_charge_status_box_local(void)
-{
-    return ear_status.local.box_charge_status;
-}
-
-void ux_set_charge_status_box_peer(uint8_t status)
-{
-    if (ear_status.peer.box_charge_status!= status) {
-        UX_TRACE(0, "ux_set_charge_status_box_peer %d", status>>7);
-        ear_status.peer.box_charge_status = status;
-        system_event_send(UX_POWER_BOX_CHARGE_STATUS_UPDATE);
-    }
-}
-
-void ux_charge_status_box_update(void)
-{
-#define BOX_CHARGE_STATUS_CHANGED (1)
-    static uint8_t local_box_charge_status = 0xFF;
-    static uint8_t peer_box_charge_status  = 0xFF;
-    uint8_t charge_status_changed = 0;
-    
-#ifndef USER_STEREO_CFG
-    if (local_box_charge_status != ear_status.local.box_charge_status || peer_box_charge_status != ear_status.peer.box_charge_status) {
-        charge_status_changed |= BOX_CHARGE_STATUS_CHANGED;
-    }
-#endif
-    if (charge_status_changed == 0) {
-        return;
-    }
-
-    if (ear_status.local.box_charge_status != 0xFF && ear_status.peer.box_level == 0xFF) {
-        ear_status.box_charge_status = ear_status.local.box_charge_status;
-    } else if (ear_status.local.box_charge_status == 0xFF && ear_status.peer.box_charge_status != 0xFF) {
-        ear_status.box_charge_status = ear_status.peer.box_charge_status;
-    } else if (ear_status.local.box_charge_status == 0xFF && ear_status.peer.box_charge_status == 0xFF) {
-        ear_status.box_charge_status = 0xFF;
-    } else {
-        if (local_box_charge_status != ear_status.local.box_charge_status) {
-            ear_status.box_charge_status = ear_status.local.box_charge_status;
-        } else if (peer_box_charge_status != ear_status.peer.box_charge_status) {
-            ear_status.box_charge_status = ear_status.peer.box_charge_status;
-        }
-    }
-
-    if (ear_status.box_charge_status != 0xFF) {
-        app_user_nv_set_box_charge_status(ear_status.box_charge_status);
-    }
-
-    local_box_charge_status = ear_status.local.box_charge_status;
-    peer_box_charge_status  = ear_status.peer.box_charge_status;
-
-    UX_TRACE(0, "ux_box_charge_status_update %d",(ear_status.box_charge_status)>>7);
-}
-
-#endif
 #endif
 
 void ux_set_battery_level_both(uint8_t local, uint8_t peer)
@@ -351,11 +281,6 @@ void ux_ear_status_init(void)
 {
     ear_status.local.battery_level = 0xFF;
     ear_status.local.box_level = 0xFF;
-    #ifdef BOX_V3_BASEUS
-    ear_status.local.box_charge_status = 0XFF;
-    ear_status.peer.box_charge_status = 0XFF;
-    ear_status.box_charge_status = 0xFF;
-    #endif
     ear_status.local.in_box = 0;
     ear_status.local.wear_on = 0;
     ear_status.local.power_off_reason = 0;
@@ -489,11 +414,6 @@ void ux_power_process(uint32_t event)
             ux_tone_lowbat_process();
 #endif
             break;
-#ifdef BOX_V3_BASEUS
-        case UX_POWER_BOX_CHARGE_STATUS_UPDATE:
-            ux_charge_status_box_update();
-            break;
-#endif
         case UX_VBUS_PLUG_IN:
 
             break;
@@ -617,16 +537,11 @@ void ux_inout_handle(bool type, uint8_t inout_state)
 			}
 #ifndef USER_STEREO_CFG
             if (inout_state == 0) {
-                ux_set_battery_level_box_local(0xFF);
+                //ux_set_battery_level_box_local(0xFF);
             } else {
                 if (ux_get_battery_level_box_local() == 0xFF && ux_get_power_off_reason_local() == 0 && ux_get_reset_reason () == 0) {
                     ux_set_battery_level_box_local(app_user_nv_get_box_level());
                 }
-#ifdef BOX_V3_BASEUS
-                if (ux_get_charge_status_box_local() == 0xFF && ux_get_power_off_reason_local() == 0 && ux_get_reset_reason () == 0) {
-                    ux_set_charge_status_box_local(app_user_nv_get_box_charge_status());
-                }
-#endif
             }
 #endif
         } else {

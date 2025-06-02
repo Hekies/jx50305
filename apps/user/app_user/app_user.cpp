@@ -903,16 +903,3 @@ uint8 app_user_nv_get_box_level(void)
     }
     return user_data.box_level;
 }
-
-#ifdef BOX_V3_BASEUS
-void app_user_nv_set_box_charge_status(uint8_t box_charge_status)
-{
-    user_data.box_charge_status= box_charge_status;
-}
-
-uint8_t app_user_nv_get_box_charge_status(void)
-{
-    return user_data.box_charge_status;
-}
-#endif
-
