@@ -173,6 +173,34 @@ uint8_t nt_bat_level_display_rule(uint8_t level)
 	return level;
 }
 
+uint8_t baseus_bat_level_display_rule(uint8_t level)
+{
+    uint8_t charge_flag = 0;
+    if (level == 0xFF) {
+        return level;
+    }
+    if (level & 0x80) {
+        charge_flag = 1;
+        level &= (~0x80);
+    }
+    if (level <= 1) {
+		level = 1;
+	}
+    if(level % 10 == 0){
+        level = ((level / 10))*10;
+    }else{
+        level = ((level / 10)+1)*10;
+    }
+	if (level > 100) {
+		level = 100;
+	}
+
+    if (charge_flag) {
+        level |= 0x80;
+    }
+	return level;
+}
+
 uint8_t ux_get_battery_level_bt(void)
 {
     uint8_t bt_level = 0;
