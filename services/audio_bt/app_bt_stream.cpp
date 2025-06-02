@@ -1544,6 +1544,10 @@ if (stream_route_info.output_route_info)
 #endif
 #endif
 
+#ifdef SDK_WITH_USER_PROGRAM
+    audio_mute_process(buf, len, MUTE_TYPE_MUSIC);
+#endif
+
 #ifdef AUDIO_OUTPUT_ROUTE_SELECT
     if (!stream_route_info.output_route_info)
 #endif
@@ -5892,6 +5896,9 @@ static uint32_t bt_sco_codec_playback_data(uint8_t *buf, uint32_t len)
                                 playback_size_codecpcm / 2 / sco_play_chan_num / sizeof(int16_t));
 #endif
     }
+#ifdef SDK_WITH_USER_PROGRAM
+    audio_mute_process(buf, len, AUTO_PLAY_SCO);
+#endif
     return len;
 #else
 #if defined(BT_SCO_HANDLER_PROFILE)
