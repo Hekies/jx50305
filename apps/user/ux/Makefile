@@ -51,6 +51,7 @@ subdir-ccflags-y += -Iapps/user/ux \
 					-Iapps/user/device/sensor\
 					-Ithirdparty/cywee/inc\
 					-Iutils/hsm\
+					-Iapps/user/device/sensor/gsensor\
 					-Iapps/audioplayers/a2dp_decoder
 
 

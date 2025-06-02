@@ -102,14 +102,13 @@ void ux_channel_set(uint8_t cfg)
         }
     } else if (cfg == 1) {
         if (ux_get_ear_side() == UX_EAR_SIDE_RIGHT) {
-            a2dp_audio_set_channel_select(A2DP_AUDIO_CHANNEL_SELECT_LCHNL);
-        } else {
             a2dp_audio_set_channel_select(A2DP_AUDIO_CHANNEL_SELECT_RCHNL);
+        } else {
+            a2dp_audio_set_channel_select(A2DP_AUDIO_CHANNEL_SELECT_LCHNL);
         }
     } else if (cfg == 2) {
-        a2dp_audio_set_channel_select(A2DP_AUDIO_CHANNEL_SELECT_LRMERGE);
+        a2dp_audio_set_channel_select(A2DP_AUDIO_CHANNEL_SELECT_STEREO);
     }
-    
 }
 
 extern EAR_STATUS_T ear_status;
@@ -122,10 +121,10 @@ void ux_audio_channel_select(void)
         TRACE(0, "[ux_audio_channel_select]peer:%d", ear_status.peer.gs_side);
         if (ear_status.local.gs_side == ear_status.peer.gs_side) { //local 和 peer 都相同，声道设置根据物理左右分配声道
             ux_channel_set(0);
-        } else if (ear_status.local.gs_side == CYWEE_SIDE_LEFT && ux_get_ear_side() == UX_EAR_SIDE_LEFT) {
-            ux_channel_set(1);
-        } else {
-            ux_channel_set(0);
+        } else if (ear_status.local.gs_side == CYWEE_SIDE_LEFT) {
+            a2dp_audio_set_channel_select(A2DP_AUDIO_CHANNEL_SELECT_LCHNL);
+        } else if ((ear_status.local.gs_side == CYWEE_SIDE_RIGHT)) {
+            a2dp_audio_set_channel_select(A2DP_AUDIO_CHANNEL_SELECT_RCHNL);
         }
     } else if (!ux_get_ear_wear_local_state() && !ux_get_ear_wear_peer_state()) {//保持默认声道
         ux_channel_set(0);

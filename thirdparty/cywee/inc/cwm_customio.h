@@ -62,6 +62,7 @@ extern const cwm_headset_mode_t headset_mode;
 
 extern u8 cwmDataRdy;
 
+bool cywee_algo_get_run_flag(void);
 
 #ifdef __cplusplus
 }

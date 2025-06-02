@@ -21,6 +21,8 @@
 #include "norflash_api.h"
 #include "system.h"
 
+static bool cywee_run_flag = false;//赛威算法运行的标志
+
 extern uint32_t __cywee_license_start[];
 extern uint32_t __cywee_license_end[];
 #define CYWEE_LICENSE_SECTION_SIZE 0x1000
@@ -684,7 +686,7 @@ ear_side：（-2: Fail, -1: Unknown, 0: not decided, 1: Left, 2: Right）
 */
 static void customio_notify_earside(int32_t earside)
 {
-    TRACE(0, "[customio]earside: %d\n", earside);
+    TRACE(0, "[customio]customio_notify_earside: %d\n", earside);
     ux_cywee_algo_detect_stop();
     gsensor_side_local_set(earside);
     user_timer_ctrl_start(500, (uint32_t)ux_audio_channel_select, 0, 0, 0);
@@ -722,4 +724,14 @@ heset_data_api_t customio_data_api = {
 #endif
 };
 
+//true--赛威算法已经运行了
+//false---赛威算法还没有运行
+void cywee_algo_set_run_flag(bool running)
+{
+    cywee_run_flag = running;
+}
 
+bool cywee_algo_get_run_flag(void)
+{
+    return cywee_run_flag;
+}

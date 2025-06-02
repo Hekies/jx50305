@@ -200,6 +200,10 @@ int sidetone_opened=0;
 #include "user_audio.h"
 #include "app_user.h"
 #include "app_at_flash.h"
+#include "ux_wear.h"
+#include "bt.h"
+#include "gsensor.h"
+#include "system.h"
 #endif
 // #define A2DP_STREAM_AUDIO_DUMP      (16)
 
@@ -4031,6 +4035,30 @@ static int bt_a2dp_player(enum PLAYER_OPER_T on, enum APP_SYSFREQ_FREQ_T freq)
                 } else {
                     freq = APP_SYSFREQ_52M;
                 }  
+            }
+#endif
+#if defined(SDK_WITH_USER_PROGRAM)
+            uint8_t gs_side = gsensor_side_local_get();
+            switch (gs_side) {
+                case CYWEE_SIDE_LEFT:
+                    if (bt_get_ibrt_tws_link_connected()) {
+                        a2dp_audio_channel_sel = A2DP_AUDIO_CHANNEL_SELECT_LCHNL;
+                    } else {
+                        a2dp_audio_channel_sel = A2DP_AUDIO_CHANNEL_SELECT_STEREO;
+                    }
+                    break;
+                
+                case CYWEE_SIDE_RIGHT:
+                    if (bt_get_ibrt_tws_link_connected()) {
+                        a2dp_audio_channel_sel = A2DP_AUDIO_CHANNEL_SELECT_RCHNL;
+                    } else {
+                        a2dp_audio_channel_sel = A2DP_AUDIO_CHANNEL_SELECT_STEREO;
+                    }
+                    break;
+                    
+                default:
+                    a2dp_audio_channel_sel = A2DP_AUDIO_CHANNEL_SELECT_STEREO;
+                    break;
             }
 #endif
             a2dp_audio_init(freq, a2dp_audio_codec_type, &output_config, a2dp_audio_channel_sel, (uint16_t)dest_packet_mut, (uint16_t)chopping_dest_mut);

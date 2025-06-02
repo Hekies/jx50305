@@ -297,13 +297,17 @@ int app_ibrt_ui_v2_test_config_load(void *config)
     if (IBRT_MASTER == nvrecord_env->ibrt_mode.mode)
     {
         ibrt_config->audio_chnl_sel = A2DP_AUDIO_CHANNEL_SELECT_RCHNL;
+#if !defined(SDK_WITH_USER_PROGRAM)
         bts_tws_if_set_local_side(EAR_SIDE_RIGHT);
+#endif
         memcpy(ibrt_config->peer_addr.address, nvrecord_env->ibrt_mode.record.bdAddr.address , BD_ADDR_LEN);
     }
     else if (IBRT_SLAVE == nvrecord_env->ibrt_mode.mode)
     {
         ibrt_config->audio_chnl_sel = A2DP_AUDIO_CHANNEL_SELECT_LCHNL;
+#if !defined(SDK_WITH_USER_PROGRAM)
         bts_tws_if_set_local_side(EAR_SIDE_LEFT);
+#endif
         memcpy(ibrt_config->peer_addr.address, nvrecord_env->ibrt_mode.record.bdAddr.address, BD_ADDR_LEN);
     }
     else

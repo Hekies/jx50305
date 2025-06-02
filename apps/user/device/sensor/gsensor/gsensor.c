@@ -58,18 +58,9 @@ void gsensor_side_local_set(uint8_t side)
 #endif
 }
 
-static void gsensor_time_out_handler(void)
+uint8_t gsensor_side_local_get(void)
 {
-return;
-#ifdef CYWEE_ALGO
-    if (gsensor_get_status.process_status) {
-        TRACE(0, "[gsensor_status_get_start]DEVICE_TIMER_GSENSOR START");
-        cwm_send_wear_state(1);
-        cwm_algo_open(E_ALGO_IDX_EARSIDE_SYNC);
-        cwm_dml_disable(IDX_ACCEL);
-        device_timer_start(DEVICE_TIMER_GSENSOR, 30, gsensor_status_get_timer);
-    }
-#endif
+    return ear_status.local.gs_side;
 }
 
 static void gsensor_status_get_start(bool enable)
@@ -115,8 +106,6 @@ static void gsensor_interrupt_handle()
 
 static void cywee_algo_timer_handle(void const *param)
 {
-    //cwm_algo_runing();
-    
     device_msg_send(UX_CYWEE_EVENT_RUNNING, NULL, 0);
 }
 
@@ -137,7 +126,6 @@ uint32_t gsensor_msg_handle(uint8_t type, uint8_t *value, uint8_t len)
             gsensor_interrupt_handle();
             break;
         case GSR_TIME_OUT:
-            gsensor_time_out_handler();
             break;
         case GSR_STATUS_DETECT_START:
             gsensor_status_get_start(true);

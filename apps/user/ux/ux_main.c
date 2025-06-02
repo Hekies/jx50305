@@ -54,6 +54,9 @@
 #include "power_mass_data.h"
 #endif
 #include "bts_tws_if.h"
+#if defined(SDK_WITH_USER_PROGRAM)
+#include "gsensor.h"
+#endif
 
 #define UX_DEBUG_OPEN
 #ifdef UX_DEBUG_OPEN
@@ -328,14 +331,13 @@ void ux_side_config(void)
     if (get_side_with_gpio()) {
         UX_TRACE(0, "ux_side_config right");
         ux_set_ear_side(UX_EAR_SIDE_RIGHT);
-        //需要测试是否加入修改
         bts_tws_if_set_local_side(2);
     } else {
         UX_TRACE(0, "ux_side_config left");
         ux_set_ear_side(UX_EAR_SIDE_LEFT);
-        //需要测试是否加入修改
         bts_tws_if_set_local_side(1);
     }
+    gsensor_side_local_set(CYWEE_SIDE_NOT_DETECT);
 }
 
 void ux_battery_level_update(void)
@@ -505,14 +507,12 @@ void ux_cywee_init(void)
 void ux_cywee_algo_detect_start(void)
 {
     TRACE(0, "ux_cywee_algo_detect_start");
-    //system_event_send(UX_CYWEE_EVENT_DETECTED);
     device_msg_send(UX_CYWEE_EVENT_DETECTED, NULL, 0);
 }
 
 void ux_cywee_algo_detect_stop(void)
 {
     TRACE(0, "ux_cywee_algo_detect_stop");
-    //system_event_send(UX_CYWEE_EVENT_DETECTED_STOP);
     device_msg_send(UX_CYWEE_EVENT_DETECTED_STOP, NULL, 0);
 }
 

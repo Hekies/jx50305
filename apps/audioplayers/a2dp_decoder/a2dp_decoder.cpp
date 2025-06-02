@@ -1304,7 +1304,7 @@ static void inline a2dp_audio_channel_select(A2DP_AUDIO_CHANNEL_SELECT_E chnl_se
     static A2DP_AUDIO_CHANNEL_SELECT_E chnl_sel_old = A2DP_AUDIO_CHANNEL_SELECT_STEREO;
     ASSERT_A2DP_DECODER(stream_info->num_channels == 2, "%s num_channels:%d", __func__, stream_info->num_channels);
 
-#if defined(__AUDIO_REVERB__) || defined(__AUDIO_DYNAMIC_BOOST__) || defined(__AUDIO_BASS_ENHANCER__)
+#if defined(__AUDIO_REVERB__) || defined(__AUDIO_DYNAMIC_BOOST__) || defined(__AUDIO_BASS_ENHANCER__) || defined(SPA_AUDIO_ENABLE)
     ibrt_ctrl_t *p_ibrt_ctrl = app_tws_ibrt_get_bt_ctrl_ctx();
     // AUDIOPLAYERS_TRACE(3, "[%s] nv_role: %d, chnl_sel: %d", __FUNCTION__, p_ibrt_ctrl->nv_role, chnl_sel);
 #endif
@@ -1349,7 +1349,7 @@ static void inline a2dp_audio_channel_select(A2DP_AUDIO_CHANNEL_SELECT_E chnl_se
                 }
                 break;
             case A2DP_AUDIO_CHANNEL_SELECT_STEREO:
-#if defined(__AUDIO_REVERB__) || defined(__AUDIO_DYNAMIC_BOOST__) || defined(__AUDIO_BASS_ENHANCER__)
+#if defined(__AUDIO_REVERB__) || defined(__AUDIO_DYNAMIC_BOOST__) || defined(__AUDIO_BASS_ENHANCER__) || defined(SPA_AUDIO_ENABLE)
                 if (p_ibrt_ctrl->nv_role == IBRT_SLAVE) {
                     for (i = 0; i<samples; i++, buf_l_p+=2, buf_r_p+=2){
                         int32_t tmp = *buf_r_p;
@@ -1402,7 +1402,7 @@ static void inline a2dp_audio_channel_select(A2DP_AUDIO_CHANNEL_SELECT_E chnl_se
                 }
                 break;
             case A2DP_AUDIO_CHANNEL_SELECT_STEREO:
-#if defined(__AUDIO_REVERB__) || defined(__AUDIO_DYNAMIC_BOOST__)
+#if defined(__AUDIO_REVERB__) || defined(__AUDIO_DYNAMIC_BOOST__) || defined(SPA_AUDIO_ENABLE)
                 if (p_ibrt_ctrl->nv_role == IBRT_SLAVE) {
                     for (i = 0; i<samples; i++, buf_l_p+=2, buf_r_p+=2){
                         int16_t tmp = *buf_r_p;

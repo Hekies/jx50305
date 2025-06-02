@@ -34,8 +34,18 @@ typedef struct {
 uint32_t gsensor_msg_handle(uint8_t type, uint8_t *value, uint8_t len);
 
 void gsensor_status_get_timer(void);
+
+/*
+*设置声道对应的gsensor的左右
+*side:CYWEE_SIDE_RIGHT/CYWEE_SIDE_LEFT
+*/
 void gsensor_side_local_set(uint8_t side);
 
+/*获取声道对应的gsensor左右
+*return:gsensor---CYWEE_SIDE_RIGHT
+*       gsensor---CYWEE_SIDE_LEFT
+*/
+uint8_t gsensor_side_local_get(void);
 
 #ifdef __cplusplus
 }

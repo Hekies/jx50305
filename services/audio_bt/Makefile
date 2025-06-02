@@ -94,6 +94,7 @@ ccflags-y += \
 	-Iservices/bt_watch_service/inc \
     -Iservices/audio_manager\
 	-Iservices/audio_manager/audio_policy/bredr_policy/inc \
+	-Iapps/user/ux\
 	-Ibthost/service/ble_app_new/inc
 
 ifeq ($(GFPS_ENABLE),1)
@@ -404,5 +405,8 @@ ifeq ($(SDK_WITH_USER_PROGRAM),1)
 ccflags-y += \
 	-Iapps/user/audio\
 	-Iapps/user/app_user\
-	-Iapps/user/at
+	-Iapps/user/at\
+	-Iapps/user/adapter/bt\
+	-Iapps/user/device/sensor/gsensor\
+	-Iapps/user/adapter/system
 endif
