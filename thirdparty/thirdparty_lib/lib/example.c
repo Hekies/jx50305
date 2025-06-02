@@ -117,7 +117,7 @@ static void dolby_audio_process(uint8_t *pcm_in, uint8_t *pcm_out, uint32_t pcm_
 	channel_pointers[1] = pcm_in+4;
 	
 	lwh_process(lwh, BLOCK_NUM, &input, &output, LWH_OUTPUT_FORMAT_LEFT, scratch_memory);
-	TRACE(0, "[LWH_process] slave");//测试用，正式版本关闭
+	// TRACE(0, "[LWH_process] slave");//测试用，正式版本关闭
 }
 
 static void inline spatial_audio_convert_24bit_to_32bit(int32_t* dst, const int32_t* src, size_t count)
