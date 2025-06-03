@@ -1564,6 +1564,31 @@ const IIR_CFG_T audio_eq_sw_dac_iir_original_cfg = {
         {IIR_TYPE_HIGH_SHELF, 10,   8000,   0.7},
     }
 };
+
+const IIR_CFG_T audio_eq_sw_dac_iir_dolby_music_cfg = {
+    .gain0 = -8,
+    .gain1 = -8,
+    .num = 4,
+    .param = {
+        {IIR_TYPE_PEAK, -11,   4500,   1.5},
+        {IIR_TYPE_PEAK, -5,   5500,  2},
+        {IIR_TYPE_HIGH_PASS, 0,   50.0, 0.7},
+        {IIR_TYPE_PEAK, 8,  8000, 2},
+    }
+};
+
+const IIR_CFG_T audio_eq_sw_dac_iir_dolby_movie_cfg = {
+    .gain0 = -8,
+    .gain1 = -8,
+    .num = 5,
+    .param = {
+        {IIR_TYPE_PEAK, -11,   4500,   1.5},
+        {IIR_TYPE_PEAK, -5,   5500,  2},
+        {IIR_TYPE_HIGH_PASS, 0,   50.0, 0.7},
+        {IIR_TYPE_PEAK, -5,  3000, 0.7},
+        {IIR_TYPE_PEAK, 8,  8000, 2},
+    }
+};
 #endif
 
 const IIR_CFG_T * const audio_eq_sw_iir_cfg_list[EQ_SW_IIR_LIST_NUM]={
@@ -1578,6 +1603,8 @@ const IIR_CFG_T * const audio_eq_sw_iir_cfg_list[EQ_SW_IIR_LIST_NUM]={
     &audio_eq_sw_dac_iir_popular_cfg,
     &audio_eq_sw_dac_iir_treble_cfg,
     &audio_eq_sw_dac_iir_original_cfg,
+    &audio_eq_sw_dac_iir_dolby_music_cfg,
+    &audio_eq_sw_dac_iir_dolby_movie_cfg,
 #endif
 };
 

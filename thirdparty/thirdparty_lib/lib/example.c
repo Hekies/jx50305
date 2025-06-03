@@ -10,6 +10,7 @@
 #include "a2dp_decoder.h"
 #include "adapter_audio.h"
 #include "user_audio.h"
+#include "audio_process.h"
 
 #ifdef BOATUI_TWS_EN
 #include "twsui_comm.h"
@@ -157,6 +158,8 @@ void dolby_audio_alog_process(uint8_t* buf, uint32_t len)
 }
 
 #if defined(SDK_WITH_USER_PROGRAM) && (defined(PRODUCT_PM136) || defined(PRODUCT_BO1165))
+#define AUDIO_SW_DOLBY_MUSIC 10
+#define AUDIO_SW_DOLBY_MOVIE 11
 void example_set_dolby_mode_cfg(uint8_t mode)
 {
 	if (!audio_get_dolby_init_state())
@@ -165,6 +168,7 @@ void example_set_dolby_mode_cfg(uint8_t mode)
 	switch (mode) {
 		case AUDIO_DOLBY_MODE_MUSIC:
 			dolby_lwh_onoff(1);
+			bt_audio_set_eq((AUDIO_EQ_TYPE_T)AUDIO_EQ_TYPE_SW_IIR, AUDIO_SW_DOLBY_MUSIC);
 			lwh_virtualizer_mode_set(lwh, 1);
 			lwh_reverb_amount_set(lwh, 8);
 			lwh_center_reverb_amount_set(lwh, 8);
@@ -173,6 +177,7 @@ void example_set_dolby_mode_cfg(uint8_t mode)
 
 		case AUDIO_DOLBY_MODE_MOVIE:
 			dolby_lwh_onoff(1);
+			bt_audio_set_eq((AUDIO_EQ_TYPE_T)AUDIO_EQ_TYPE_SW_IIR, AUDIO_SW_DOLBY_MOVIE);
 			lwh_virtualizer_mode_set(lwh, 1);
 			lwh_reverb_amount_set(lwh, 9);
 			lwh_center_reverb_amount_set(lwh, 4);
