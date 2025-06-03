@@ -1123,7 +1123,9 @@ bool audio_get_ldac_is_switching(void)
 void audio_set_dolby_mode(AUDIO_DOLBY_MODE_T mode)
 {
     uint8_t dynamic_audio_mode = AUDIO_DYNAMIC_MODE_CLOSE;
+#ifdef A2DP_LDAC_ON
     uint8_t ldac_codec_mode = HIRSE_CODE_AAC;
+#endif
     dolby_set_current_mode(mode);
     if (mode != AUDIO_DOLBY_MODE_CLOSE) {
         if (audio_a2dp_get_dynamic_audio_mode() != AUDIO_DYNAMIC_MODE_CLOSE) {// 检查dynamic audio 是否打开

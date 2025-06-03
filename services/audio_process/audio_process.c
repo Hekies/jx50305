@@ -1674,10 +1674,14 @@ int audio_process_open(enum AUD_SAMPRATE_T sample_rate, enum AUD_BITS_T sample_b
 #endif
 
 #ifdef DOLBY_AUDIO_ENABLE
-    if (!audio_a2dp_get_is_ldac_mode() && \
-        !audio_get_dolby_init_state() && \
-        !audio_get_ldac_is_switching()) {
-        dolby_audio_init(sample_rate);
+    if (!audio_a2dp_get_is_ldac_mode() && !audio_get_dolby_init_state()) {
+#ifdef A2DP_LDAC_ON
+        if (!audio_get_ldac_is_switching()) {
+#endif
+            dolby_audio_init(sample_rate);
+#ifdef A2DP_LDAC_ON
+        }
+#endif
     }
 #endif
 

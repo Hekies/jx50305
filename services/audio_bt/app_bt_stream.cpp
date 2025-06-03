@@ -4042,6 +4042,7 @@ static int bt_a2dp_player(enum PLAYER_OPER_T on, enum APP_SYSFREQ_FREQ_T freq)
             }
 #endif
 #if defined(SDK_WITH_USER_PROGRAM)
+#ifdef CYWEE_ALGO
             uint8_t gs_side = gsensor_side_local_get();
             switch (gs_side) {
                 case CYWEE_SIDE_LEFT:
@@ -4064,6 +4065,7 @@ static int bt_a2dp_player(enum PLAYER_OPER_T on, enum APP_SYSFREQ_FREQ_T freq)
                     a2dp_audio_channel_sel = A2DP_AUDIO_CHANNEL_SELECT_STEREO;
                     break;
             }
+#endif
 #endif
             a2dp_audio_init(freq, a2dp_audio_codec_type, &output_config, a2dp_audio_channel_sel, (uint16_t)dest_packet_mut, (uint16_t)chopping_dest_mut);
             app_bt_stream_ibrt_reset_synchronize_status();
@@ -6420,6 +6422,12 @@ static enum APP_SYSFREQ_FREQ_T sco_player_reselect_freq(enum APP_SYSFREQ_FREQ_T 
 
 #if defined(SPEECH_TX_THIRDPARTY)
     freq = APP_SYSFREQ_104M;
+#endif
+
+#ifdef SDK_WITH_USER_PROGRAM
+#ifdef PRODUCT_BO1165
+    freq = APP_SYSFREQ_208M;
+#endif
 #endif
 
 #if defined(IBRT)

@@ -337,7 +337,9 @@ void ux_side_config(void)
         ux_set_ear_side(UX_EAR_SIDE_LEFT);
         bts_tws_if_set_local_side(1);
     }
+#ifdef CYWEE_ALGO
     gsensor_side_local_set(CYWEE_SIDE_NOT_DETECT);
+#endif
 }
 
 void ux_battery_level_update(void)

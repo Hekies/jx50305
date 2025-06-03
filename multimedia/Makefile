@@ -144,6 +144,10 @@ ifeq ($(CHIP_SUBSYS),sensor_hub)
 GEN_LIB_NAME := $(GEN_LIB_NAME)_$(CHIP_SUBSYS)
 endif
 
+ifeq ($(SPEECH_TX_1MIC_NS),1)
+GEN_LIB_NAME := $(GEN_LIB_NAME)_1mic
+endif
+
 root_dir := $(abspath $(dir $(realpath $(firstword $(MAKEFILE_LIST))))/..)
 sinclude $(root_dir)/config/lib.mk
 $(GEN_LIB_NAME)-y := $(mmlib_obj)

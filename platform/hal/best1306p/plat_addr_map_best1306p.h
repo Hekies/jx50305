@@ -203,9 +203,18 @@ extern "C" {
 #undef RAM_NORM_SIZE
 
 #define RAMCPX_BASE                             (RAMX0_BASE + RAM_S_SIZE + RAM_NSC_SIZE)
+#ifdef PRODUCT_PM136
 #define RAMCPX_SIZE                             0xA000
+#else
+#define RAMCPX_SIZE                             0xD800
+#endif
 #define RAMCP_BASE                              (RAM0_BASE + RAM_S_SIZE + RAM_NSC_SIZE + RAMCPX_SIZE)
+
+#ifdef PRODUCT_PM136
 #define RAMCP_SIZE                              0x32000
+#else
+#define RAMCP_SIZE                              0x34000
+#endif
 #define RAM_NS_BASE                             (RAMCP_BASE + RAMCP_SIZE)
 #define RAMX_NS_BASE                            (RAMCPX_BASE + RAMCPX_SIZE + RAMCP_SIZE)
 #define RAM_NS_SIZE                             (RAM7_BASE + RAM7_SIZE - RAM_NORM_BASE)
