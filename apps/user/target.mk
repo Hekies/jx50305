@@ -42,6 +42,7 @@ export AUDIO_CODEC_PLAYBACK_CHANNEL_NUM = 2 #配置 SPK 通道数
 export SPEECH_PROCESS_FRAME_MS = 15 #设置每帧处理多长时间的音频数据，默认 15ms
 KBUILD_CPPFLAGS += -DHRFP_DISABLE_NREC #关闭 NREC（手机自带算法）
 KBUILD_CPPFLAGS += -DSCO_OPTIMIZE_FOR_RAM #将 overlay_text0 剩余空间首地址会赋值到 sco_overlay_ram_buf
+KBUILD_CPPFLAGS += -DSPEECH_TX_AEC_CODEC_REF #消除音频信号中的回声部分
 endif
 
 ifeq ($(CYWEE_ALGO), 1)

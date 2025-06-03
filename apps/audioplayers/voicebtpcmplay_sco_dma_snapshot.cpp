@@ -293,7 +293,7 @@ static inline void split_uplink_data(TX_PCM_T *pcm_buf, TX_PCM_T *echo_buf, uint
 #endif
 #if defined(SPEECH_TX_AEC) || defined(SPEECH_TX_AEC2) || defined(SPEECH_TX_AEC3) || defined(SPEECH_TX_AEC2FLOAT) || \
     defined(SPEECH_TX_3MIC_NS) || defined(SPEECH_TX_2MIC_NS4) || defined(SPEECH_TX_2MIC_NS7) || defined(SPEECH_TX_THIRDPARTY) || \
-    defined(SPEECH_TX_2MIC_NS8) || defined(SPEECH_TX_XIAOMI_AEC)
+    defined(SPEECH_TX_2MIC_NS8) || defined(SPEECH_TX_XIAOMI_AEC) || defined(SPEECH_TX_THIRDPARTY_SNDP)
         *echo_buf++ = *pcm_buf_i++;
 #endif
     }
