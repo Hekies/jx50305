@@ -26,7 +26,11 @@ extern "C" {
 #include "hal_aud.h"
 
 //config hwardware codec iir.
+#ifndef PRODUCT_BO1165
 #define EQ_HW_DAC_IIR_LIST_NUM              2
+#else
+#define EQ_HW_DAC_IIR_LIST_NUM              1
+#endif
 #define EQ_HW_ADC_IIR_LIST_NUM              1
 #define EQ_HW_IIR_LIST_NUM                  1
 #ifdef SDK_WITH_USER_PROGRAM

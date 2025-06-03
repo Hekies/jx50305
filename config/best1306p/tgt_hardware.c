@@ -160,6 +160,7 @@ const struct CODEC_DAC_VOL_T codec_dac_vol[TGT_VOLUME_LEVEL_QTY] = {
 };
 
 const struct CODEC_DAC_VOL_T codec_dac_a2dp_vol[TGT_VOLUME_LEVEL_QTY] = {
+#ifndef PRODUCT_BO1165
     {TX_PA_GAIN, 0x03, -99+CFG_HW_AUD_VOLUME_GAIN_DEFAULT},
     {TX_PA_GAIN, 0x03, -49+CFG_HW_AUD_VOLUME_GAIN_DEFAULT},
     {TX_PA_GAIN, 0x03, -40+CFG_HW_AUD_VOLUME_GAIN_DEFAULT},
@@ -177,6 +178,25 @@ const struct CODEC_DAC_VOL_T codec_dac_a2dp_vol[TGT_VOLUME_LEVEL_QTY] = {
     {TX_PA_GAIN, 0x03, -4+CFG_HW_AUD_VOLUME_GAIN_DEFAULT},
     {TX_PA_GAIN, 0x03, -2+CFG_HW_AUD_VOLUME_GAIN_DEFAULT},
     {TX_PA_GAIN, 0x03, 0+CFG_HW_AUD_VOLUME_GAIN_DEFAULT}, // 0dBm
+#else
+    {TX_PA_GAIN, 0x03, -99+CFG_HW_AUD_VOLUME_GAIN_DEFAULT},
+    {TX_PA_GAIN, 0x03, -41+CFG_HW_AUD_VOLUME_GAIN_DEFAULT},
+    {TX_PA_GAIN, 0x03, -36+CFG_HW_AUD_VOLUME_GAIN_DEFAULT},
+    {TX_PA_GAIN, 0x03, -31+CFG_HW_AUD_VOLUME_GAIN_DEFAULT},
+    {TX_PA_GAIN, 0x03, -27+CFG_HW_AUD_VOLUME_GAIN_DEFAULT},
+    {TX_PA_GAIN, 0x03, -23+CFG_HW_AUD_VOLUME_GAIN_DEFAULT},
+    {TX_PA_GAIN, 0x03, -20+CFG_HW_AUD_VOLUME_GAIN_DEFAULT},
+    {TX_PA_GAIN, 0x03, -17+CFG_HW_AUD_VOLUME_GAIN_DEFAULT},
+    {TX_PA_GAIN, 0x03, -14+CFG_HW_AUD_VOLUME_GAIN_DEFAULT},
+    {TX_PA_GAIN, 0x03, -12+CFG_HW_AUD_VOLUME_GAIN_DEFAULT},
+    {TX_PA_GAIN, 0x03, -10+CFG_HW_AUD_VOLUME_GAIN_DEFAULT},
+    {TX_PA_GAIN, 0x03, -8+CFG_HW_AUD_VOLUME_GAIN_DEFAULT},
+    {TX_PA_GAIN, 0x03, -6+CFG_HW_AUD_VOLUME_GAIN_DEFAULT},
+    {TX_PA_GAIN, 0x03, -4+CFG_HW_AUD_VOLUME_GAIN_DEFAULT},
+    {TX_PA_GAIN, 0x03, -2+CFG_HW_AUD_VOLUME_GAIN_DEFAULT},
+    {TX_PA_GAIN, 0x03, -1+CFG_HW_AUD_VOLUME_GAIN_DEFAULT},
+    {TX_PA_GAIN, 0x03, 0+CFG_HW_AUD_VOLUME_GAIN_DEFAULT}, // 0dBm
+#endif
 };
 
 const struct CODEC_DAC_VOL_T codec_dac_hfp_vol[TGT_VOLUME_LEVEL_QTY] = {
@@ -1654,6 +1674,7 @@ const FIR_CFG_T * const audio_eq_hw_fir_cfg_list[EQ_HW_FIR_LIST_NUM]={
 //动圈
 //hardware dac iir eq
 const IIR_CFG_T audio_eq_hw_dac_iir_cfg = {
+#ifndef PRODUCT_BO1165
 #if defined(AUDIO_HEARING_COMPSATN)
     .gain0 = -22,
     .gain1 = -22,
@@ -1665,6 +1686,21 @@ const IIR_CFG_T audio_eq_hw_dac_iir_cfg = {
     .param = {
         {IIR_TYPE_LOW_PASS, 0,   4000.0,   0.7},
     }
+#else /*PRODUCT_BO1165*/
+    .gain0 = -2,
+    .gain1 = -2,
+    .num = 8,
+    .param = {
+        {IIR_TYPE_HIGH_PASS, 0,   30.0,   1.0},
+        {IIR_TYPE_PEAK, 7,   63.0,   1.0},
+        {IIR_TYPE_PEAK, 7,   120.0,   1.0},
+        {IIR_TYPE_PEAK, -4,   2650.0,   2.0},
+        {IIR_TYPE_PEAK, -9,   5300.0,   1.0},
+        {IIR_TYPE_PEAK, -6,   7500.0,   5.0},
+        {IIR_TYPE_PEAK, 2,   11500.0,   2.5},
+        {IIR_TYPE_PEAK, -2,   1400.0,   2.0},
+    }
+#endif
 };
 
 const IIR_CFG_T audio_eq_anc_hw_dac_iir_cfg = {
@@ -1764,7 +1800,9 @@ IIR_CFG_T audio_eq_hw_dac_iir_adaptive_eq_cfg = {
 
 const IIR_CFG_T *const POSSIBLY_UNUSED audio_eq_hw_dac_iir_cfg_list[EQ_HW_DAC_IIR_LIST_NUM] = {
     &audio_eq_hw_dac_iir_cfg,
+#ifndef PRODUCT_BO1165
     &audio_eq_anc_hw_dac_iir_cfg,
+#endif
 #ifdef CUSTOMER_APP_BOAT
     &audio_eq_anc_hw_dac_iir_cfg_1,
     &audio_eq_anc_hw_dac_iir_cfg_2,
