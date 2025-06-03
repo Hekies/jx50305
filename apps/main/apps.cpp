@@ -2039,8 +2039,10 @@ static int app_sn_global_tag_handler(char *buf, unsigned int buf_len)
 }
 #endif
 
+#ifndef PRODUCT_BO1165
 extern "C" void lwh_static_init(void);
 extern "C" int dlb_setup_succeeded(void);
+#endif
 
 int app_init(void)
 {
@@ -2048,8 +2050,10 @@ int app_init(void)
 #ifdef SDK_WITH_USER_PROGRAM
     uint8_t is_poweron_reboot = 0;
 #endif
+#ifndef PRODUCT_BO1165
 #ifdef DOLBY_AUDIO_ENABLE
     int dolby_dec = 0;
+#endif
 #endif
     int nRet = 0;
     struct nvrecord_env_t *nvrecord_env;
@@ -2797,9 +2801,11 @@ exit:
 #ifdef SDK_WITH_USER_PROGRAM
     bt_init_state_set();
 #endif
+#ifndef PRODUCT_BO1165
 #ifdef DOLBY_AUDIO_ENABLE
     dolby_dec = dlb_setup_succeeded();
     MAIN_TRACE(2,"[DOLBY]%s, dlb_setup_succeeded = %d", __func__, dolby_dec);
+#endif
 #endif
 #ifdef MSD_MODE
     if (pwron_case == APP_BATTERY_OPEN_MODE_CHARGING_PWRON)
