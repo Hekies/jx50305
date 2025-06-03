@@ -216,7 +216,7 @@ uint8_t ux_get_battery_level_bt(void)
 void ux_set_battery_level_local(uint8_t level)
 {
     uint8_t nt_display_level = 0;
-    nt_display_level = nt_bat_level_display_rule(level);
+    nt_display_level = baseus_bat_level_display_rule(level);
     if (ear_status.local.battery_level != nt_display_level) {
         UX_TRACE(0, "ux_set_battery_level_local %d", nt_display_level);
         ear_status.local.battery_level = nt_display_level;
@@ -255,7 +255,7 @@ uint8_t ux_get_battery_level_box(void)
 void ux_set_battery_level_box_local(uint8_t level)
 {
     uint8_t nt_display_level = 0;
-    nt_display_level = nt_bat_level_display_rule(level);
+    nt_display_level = baseus_bat_level_display_rule(level);
     if (ear_status.local.box_level != nt_display_level) {
         UX_TRACE(0, "ux_set_battery_level_box_local %d", nt_display_level);
         ear_status.local.box_level = nt_display_level;
