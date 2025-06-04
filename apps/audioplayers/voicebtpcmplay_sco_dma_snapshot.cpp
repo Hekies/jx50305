@@ -444,7 +444,7 @@ int voicebtpcm_pcm_audio_init(int _sco_sample_rate,
     AUDIOPLAYERS_TRACE(3, "[%s] CODEC: tx_sample rate = %d, tx_frame len = %d, rx_sample_rate = %d, rx_frame_len = %d", __func__,
         tx_codec_sample_rate, tx_codec_frame_length, rx_codec_sample_rate, rx_codec_frame_length);
 
-    if ((sco_sample_rate < tx_codec_sample_rate) || (sco_sample_rate < rx_codec_sample_rate) || (tx_codec_sample_rate > rx_codec_sample_rate)) {
+    if ((sco_sample_rate < tx_codec_sample_rate) || (sco_sample_rate < rx_codec_sample_rate)) {
         AUDIOPLAYERS_TRACE(1, "[%s] SCO <-- Resample --> VQE", __func__);
         resample_buf = (int16_t *)voicebtpcm_get_ext_buff(sizeof(int16_t) * sco_frame_length);
     }

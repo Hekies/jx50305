@@ -6962,7 +6962,7 @@ static int bt_sco_player(bool on, enum APP_SYSFREQ_FREQ_T freq)
         cur_sco_sample_rate = speech_sco_get_sample_rate();
 #if defined(SCO_DMA_SNAPSHOT)
         voicebtpcm_pcm_audio_init(cur_sco_sample_rate,
-                    speech_vqe_get_sample_rate(), speech_vqe_get_sample_rate(),
+                    speech_vqe_get_sample_rate(), cur_sco_sample_rate,
                     speech_codec_get_sample_rate(), cur_sco_sample_rate, sco_algo_chan_num);
 #else
         voicebtpcm_pcm_audio_init(cur_sco_sample_rate, sample_rate);
