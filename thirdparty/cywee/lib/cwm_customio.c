@@ -183,8 +183,8 @@ lib 的除错信息输出是利用这个 API 来实现，请客户接至系统�
 */
 static int OS_algo_printstr(const char * format)
 {
-    TRACE(0, "[OS_algo_printstr]");
-    TRACE(0, format);
+    //TRACE(0, "[OS_algo_printstr]");
+    //TRACE(0, format);
     return 0;
 }
 
