@@ -63,7 +63,11 @@
 #define JITTER_BUFF_TIME_MS_NORMAL_AAC              160
 #define JITTER_BUFF_TIME_MS_NORMAL_LDAC             260
 
+#ifdef PRODUCT_PM136
 #define AUTO_PLAY_TIMEOUT                           180000
+#else
+#define AUTO_PLAY_TIMEOUT                           30000
+#endif
 #define AUTO_PLAY_WAIT_TINE                         100
 #define AUTO_PLAY_DELAY_CNT                         100
 #define AUTO_PLAY_DELAY_TIME                        220
