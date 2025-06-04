@@ -6424,12 +6424,6 @@ static enum APP_SYSFREQ_FREQ_T sco_player_reselect_freq(enum APP_SYSFREQ_FREQ_T 
     freq = APP_SYSFREQ_104M;
 #endif
 
-#ifdef SDK_WITH_USER_PROGRAM
-#ifdef PRODUCT_BO1165
-    freq = APP_SYSFREQ_208M;
-#endif
-#endif
-
 #if defined(IBRT)
     if (app_bt_audio_count_straming_mobile_links() > 1)
     {
