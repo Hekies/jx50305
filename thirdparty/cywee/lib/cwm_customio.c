@@ -81,7 +81,7 @@ const cwm_headset_mode_t headset_mode = CWM_PAIRS_MODE;             /*单耳配�
 
 
 /*****************************以下参数需要结合客户选用的方案进行配置***************************************************/
-#define SENSOR_DEFAULT_ODR     250
+#define SENSOR_DEFAULT_ODR     100
 #define ALGO_RESAMPLE_ODR      50
 const uint16_t sensor_defautl_odr = SENSOR_DEFAULT_ODR;
 const uint16_t algo_resample_odr = ALGO_RESAMPLE_ODR;
@@ -92,7 +92,7 @@ const int dml_mag_config[16] = {1,1,1,1,1,0,0,4,sensor_defautl_odr};            
 const int dml_ag_pref_config_default[16] = {1,0,0,120,120,100};                                /*CID(410)*/
 const int dml_ag_pref_config_standby[16] = {1,0,0,100};                                        /*CID(410)*/
 const int dml_log_config[16] = {1,0,0,1+4+8,5,0,-1-1-2-4-8-16-8192,-1};                /*CID(0)*/
-const int dml_log_debug_config[16] = {1,1+2+4+8+16};                                           /*CID(405)*/
+const int dml_log_debug_config[16] = {1,0};                                           /*CID(405)*/
 const int dml_hs_orien_config[16] = {1,0,0,15,0,2,1,0,0,0,0,0,0,2};                            /*CID(300)*/
 const int dml_ear_fall_config[16] = {1,4,2};                                                   /*CID(304)*/
 const int dml_hs_intf_config[16] = {1,0,0,0,0};                                                /*CID(307)*/
@@ -100,17 +100,20 @@ const int dml_hs_intf_config_right[16] = {1,0,0,0,0};                           
 const int dml_hs_intf_config_left[16] = {1,0,180,180,0};                                       /*CID(307)*/  
 const int dml_hs_run_init_angle_config[16] = {1,2,0,0,0};                                      /*CID(306)*/
 const int dml_spv_config[16] = {1,5,5,sensor_defautl_odr,28400000,3000,120000,50000,7000000};  /*CID(113)*/
-const int dml_hs_tap_config[16] = {1,2+4+16,3};                                                /*CID(312)*/
+const int dml_hs_tap_config[16] = {1,2+4,3,0,50};                                                /*CID(312)*/
 const int dml_hs_earside_config[16] = {1,0,0,0,0,30};                                          /*CID(317)*/
 const int dml_hs_gesture_config[16] = {1,1,0,0,0,0,1,1,0,1,1,1,0,0,0,0};                       /*CID(309)*/
 const uint8_t standby_sensor_off = 1;
 const uint8_t data_collection_on = 0;
 const float algo_quiet_lev = 0.15f;
 const uint32_t algo_quiet_timeout_min = 60*10;
-const int dml_left_side_axis = 14;
-const int dml_right_side_axis = 16;
+const int dml_left_side_axis = 0;
+const int dml_right_side_axis = 0;
+const int dml_left_side_axis_ows = 21;
+const int dml_right_side_side_ows = 9;
 const uint8_t bmi325_tap_on = 0;                               
-const cwm_headset_mode_t headset_mode = CWM_SINGLE_MODE;             /*单耳配置为 CWM_SINGLE_MODE，双耳配置为 CWM_PAIRS_MODE*/
+const cwm_headset_mode_t headset_mode = CWM_PAIRS_MODE;             /*单耳配置为 CWM_SINGLE_MODE，双耳配置为 CWM_PAIRS_MODE*/
+
 
 #endif
 /*****************************客户需要实现这个打印接口，方便相关模块可以进行标准格式打印********************************/
@@ -286,18 +289,28 @@ static uint8_t customio_role_is_master(void)
 
 #ifdef PRODUCT_BO1165
 
+/*判断左右耳（OWS）:  1 == 左耳 / 0 == 右耳
+此接口专供开放式耳机方案的客户使用
+客户需要依据自己的硬件判断左右耳，并赋值给 side
+*/
+static uint8_t customio_side_is_left_ows(void)
+{
+    uint8_t dir = ux_get_ear_side();
+    TRACE(0,"%s dir:%s",__func__,(dir==UX_EAR_SIDE_LEFT)?"left":"right");
+    return (dir == UX_EAR_SIDE_LEFT);
+}
 /*判断左右耳:  1 == 左耳 / 0 == 右耳
 客户需要依据自己的平台实现左右耳的判断，并赋值给 side
 使用开放式耳机方案的用户不用实现这个接口
 */
-static uint8_t customio_side_is_left(void)
-{
-    if (ux_get_ear_side()) {
-        return 0;
-    } else {
-        return 1;
-    }
-}
+// static uint8_t customio_side_is_left(void)
+// {
+//     if (ux_get_ear_side() == UX_EAR_SIDE_LEFT) {
+//         return 1;
+//     } else {
+//         return 0;
+//     }
+// }
 
 /*从 FLASH 中读取 SPV 校正数据
 客户需要依据自己的平台实现 spv 校正数据从 FLASH 中正常读取
@@ -478,7 +491,8 @@ heset_func_api_t customio_func_api = {
     .set_security_addr = customio_set_security_addr,
     .role_is_master = customio_role_is_master,
 #ifdef PRODUCT_BO1165
-    .side_is_left = customio_side_is_left,
+    .side_is_left_ows = customio_side_is_left_ows,
+    //.side_is_left = customio_side_is_left,
     .read_flash_cali = customio_read_flash_cali,
     .save_flash_cali = customio_save_flash_cali,
     .read_flash_eul = customio_read_flash_eul,
@@ -687,7 +701,10 @@ ear_side：（-2: Fail, -1: Unknown, 0: not decided, 1: Left, 2: Right）
 static void customio_notify_earside(int32_t earside)
 {
     TRACE(0, "[customio]customio_notify_earside: %d\n", earside);
+
+#ifdef PRODUCT_PM136
     ux_cywee_algo_detect_stop();
+#endif
     gsensor_side_local_set(earside);
     user_timer_ctrl_start(500, (uint32_t)ux_audio_channel_select, 0, 0, 0);
 }

@@ -11,7 +11,9 @@ extern "C"{
 #include "hal_trace.h"
 //unused_param 是一个未使用的参数，通过调用 _UN_USED(unused_param)，可以避免编译器发出警告
 #define _UN_USED(p) ((void)(p))
-
+#ifdef PRODUCT_BO1165
+#define CWM_DML_USED 1
+#endif
 int cwm_app_debug(const char * format,...);
 void customio_init(void);
 

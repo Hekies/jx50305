@@ -70,6 +70,9 @@ typedef struct{
     int32_t (*bmi325_tap_detected)(void);
     void (*mas_send_earside_sync_val)(uint8_t * data, uint16_t len);
     void (*sla_send_earside_sync_val)(uint8_t * data, uint16_t len);
+#ifdef PRODUCT_BO1165
+    uint8_t (*side_is_left_ows)(void);
+#endif
 }heset_func_api_t;
 
 typedef struct {

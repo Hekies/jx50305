@@ -172,7 +172,7 @@ void ux_wear_handle(bool type, uint8_t wear_state)
 #if defined(PRODUCT_PM136) || defined(PRODUCT_BO1165)
     ux_tws_role_switch_check_handle();
 #endif
-
+#ifdef PRODUCT_PM136
     if ((wear_state == ux_get_ear_wear_peer_state() && type) || (wear_state == ux_get_ear_wear_local_state() && !type)) {
         if (ux_get_ear_wear_local_state() && ux_get_ear_wear_peer_state()) {  //both wear
 #ifdef PRODUCT_PM136
@@ -184,6 +184,24 @@ void ux_wear_handle(bool type, uint8_t wear_state)
 #endif
         }
     }
+#else
+    if(!type){
+        if(ux_get_ear_wear_local_state()){
+            cwm_send_wear_state(1);
+            cwm_algo_open(E_ALGO_IDX_TAP);
+        }
+        else{
+            cwm_send_wear_state(0);
+            cwm_algo_close(E_ALGO_IDX_TAP);
+        }
+    }
+    if(ux_get_ear_wear_local_state() && ux_get_ear_wear_peer_state()){
+        cwm_algo_open(E_ALGO_IDX_EARSIDE_SYNC);
+    }
+    else{
+        cwm_algo_close(E_ALGO_IDX_EARSIDE_SYNC);
+    }    
+#endif
 }
 
 void ux_wear_init(void)

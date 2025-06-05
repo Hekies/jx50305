@@ -229,14 +229,15 @@ void cwm_algo_init(void)
 #ifdef PRODUCT_BO1165
     cwm_algo_task_init();
 #endif
-    algo_message_init();
 #ifdef PRODUCT_PM136
+    algo_message_init();
     algo_init();//stk8327 driver init
 #endif
 #ifdef PRODUCT_BO1165
-    cwm_send_wear_state(1);
-    cwm_algo_open(E_ALGO_IDX_EARSIDE_SYNC);
-    cwm_algo_open(E_ALGO_IDX_TAP);
+    // cwm_send_wear_state(1);
+    // cwm_algo_open(E_ALGO_IDX_EARSIDE_SYNC);
+    // cwm_algo_open(E_ALGO_IDX_TAP);
+    cwm_algo_open(E_ALGO_IDX_FALL);
     cwm_dml_disable(IDX_ACCEL);
 #endif
 }
