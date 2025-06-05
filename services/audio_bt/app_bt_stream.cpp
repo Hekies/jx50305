@@ -2830,6 +2830,9 @@ enum APP_SYSFREQ_FREQ_T sbc_player_reselect_freq(
     freq = APP_SYSFREQ_208M;
 #endif
 
+#ifdef PRODUCT_BO1165
+    freq = APP_SYSFREQ_208M;
+#endif
     return freq;
 }
 
