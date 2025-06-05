@@ -2354,6 +2354,18 @@ void ux_app_module_handle_get_all_features(bt_bdaddr_t remote, cmd_params *param
         APP_LOG_DBG(0, "ux_app_module_handle_get_all_features: Get device color id data length error\n");
     }
 
+    // block 9 获取双连接开关状态
+    memset(&tempData, 0, sizeof(tempData));
+    ux_app_module_handle_get_multipoint_switch(remote, NULL, &tempData);
+
+    if (tempData.len == sizeof(ux_app_multipoint_switch_t))
+    {
+        memcpy(&g_all_features.multipoint_switch, tempData.module_data, sizeof(ux_app_multipoint_switch_t));
+    }
+    else
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_get_all_features: Get multipoint switch data length error\n");
+    }
 
     ux_app_module_data->len = sizeof(g_all_features);
     if (ux_app_module_data->len > sizeof(ux_app_module_data->module_data))

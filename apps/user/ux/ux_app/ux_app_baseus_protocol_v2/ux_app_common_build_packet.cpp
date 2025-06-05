@@ -1838,6 +1838,17 @@ void ux_app_common_build_get_all_features(bt_bdaddr_t remote, common_packet_form
         pkt->blocks[block_index].block_len = index + 1;
     }
 
+    // block 9 获取双连接开关状态
+    {
+        uint8_t block_index = pkt->block_count++;
+        pkt->blocks[block_index].target = GET_MULTIPOINT_SWITCH_EVENT;
+
+        int index = 0;
+        pkt->blocks[block_index].value[index++] = all_features->multipoint_switch.is_multipoint;
+        pkt->blocks[block_index].value_len = index;
+        pkt->blocks[block_index].block_len = index + 1;
+    }
+
     if (pkt->block_count > MAX_BLOCK_COUNT)
     {
         APP_LOG_DBG(0, "ux_app_common_build_get_all_features block_count:%d > MAX_BLOCK_COUNT:%d \n", pkt->block_count, MAX_BLOCK_COUNT);

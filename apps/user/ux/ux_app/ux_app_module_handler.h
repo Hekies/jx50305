@@ -374,6 +374,7 @@ typedef struct
     ux_app_ldac_switch_t ldac_switch;
     ux_app_dynamic_sound_switch_t dynamic_sound;
     ux_app_device_color_id_t device_color_id;
+    ux_app_multipoint_switch_t multipoint_switch;
 } ux_app_all_features_t;
 
 // 模块数据用于功能层与业务层传输
