@@ -24,7 +24,9 @@
 #include "user_audio.h"
 #include "device_adapter.h"
 #include "a2dp_decoder.h"
-
+#ifdef PRODUCT_BO1165
+#include "cwm_port.h"
+#endif
 #define UX_WEAR_DEBUG_OPEN
 
 #ifdef UX_WEAR_DEBUG_OPEN
