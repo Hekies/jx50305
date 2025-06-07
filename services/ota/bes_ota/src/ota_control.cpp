@@ -3095,7 +3095,7 @@ void ota_start(void)
     }
 }
 
-#ifndef SDK_WITH_USER_PROGRAM
+#ifndef PRODUCT_PM136
 void ota_data_check_image_crc_handler(bool ret)
 {
     errOtaCode = ret;

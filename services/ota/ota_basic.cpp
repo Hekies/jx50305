@@ -50,7 +50,7 @@ static CQueue ota_rx_cqueue;
 
 static osThreadId app_ota_event_thread = NULL;
 static void app_ota_event_handler_thread(const void *arg);
-osThreadExDef(app_ota_event_handler_thread, osPriorityAboveNormal, 1, 1024*3, "ota_rx", 2U);
+osThreadExDef(app_ota_event_handler_thread, osPriorityAboveNormal, 1, 1024*3, "ota_rx", 1U);
 
 osMutexId app_ota_buf_lock;
 osMutexDef(app_ota_buf_lock);
