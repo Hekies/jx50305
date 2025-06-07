@@ -1689,16 +1689,17 @@ const IIR_CFG_T audio_eq_hw_dac_iir_cfg = {
 #else /*PRODUCT_BO1165*/
     .gain0 = -2,
     .gain1 = -2,
-    .num = 8,
+    .num = 9,
     .param = {
-        {IIR_TYPE_HIGH_PASS, 0,   30.0,   1.0},
-        {IIR_TYPE_PEAK, 7,   63.0,   1.0},
-        {IIR_TYPE_PEAK, 7,   120.0,   1.0},
-        {IIR_TYPE_PEAK, -4,   2650.0,   2.0},
-        {IIR_TYPE_PEAK, -9,   5300.0,   1.0},
-        {IIR_TYPE_PEAK, -6,   7500.0,   5.0},
-        {IIR_TYPE_PEAK, 2,   11500.0,   2.5},
-        {IIR_TYPE_PEAK, -2,   1400.0,   2.0},
+        {IIR_TYPE_PEAK, 2.0,   80.0,     1.0},
+        {IIR_TYPE_PEAK, -0.9,   2000.0,     1.0},
+        {IIR_TYPE_PEAK, -2.8,   250.0,      0.8},
+        {IIR_TYPE_PEAK, -5.3,   5300,       3.0},
+        {IIR_TYPE_PEAK, -6.0,   3350,       2.0},
+        {IIR_TYPE_PEAK, -15.0,    8000.0,     4.0},
+        {IIR_TYPE_PEAK, 2.0,    11500.0,    3.0},
+        {IIR_TYPE_PEAK, -2.0,   1000.0,     1.0},
+        {IIR_TYPE_PEAK, -7.0,     8500.0,     3.0},
     }
 #endif
 };
