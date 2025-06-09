@@ -917,8 +917,7 @@ void ux_app_common_build_get_button(bt_bdaddr_t remote, common_packet_format *pk
                 pkt->blocks[i].value[index++] = COMMON_KEY_GESTURE_SINGLE_CLICK;
             }
 
-#if 0
-            // 配置右耳 查询单击/双击/长按/三击时不需要区分左右耳返回
+            // 配置右耳
             if (custom_key->ear_configs[RIGHT_KEY].gesture == KEY_DOUBLECLICK_EVENT)
             {
                 pkt->blocks[i].value[index++] = COMMON_KEY_GESTURE_DOUBLE_CLICK;
@@ -935,7 +934,6 @@ void ux_app_common_build_get_button(bt_bdaddr_t remote, common_packet_format *pk
             {
                 pkt->blocks[i].value[index++] = COMMON_KEY_GESTURE_SINGLE_CLICK;
             }
-#endif
 
             pkt->blocks[i].value[index++] = ux_app_common_build_convert_wear_operation_to_key_operation((WearSdkKeyOperation)custom_key->ear_configs[LEFT_KEY].operation);
             pkt->blocks[i].value[index++] = ux_app_common_build_convert_wear_operation_to_key_operation((WearSdkKeyOperation)custom_key->ear_configs[RIGHT_KEY].operation);
@@ -1217,7 +1215,7 @@ void ux_app_common_build_get_device_connected_count(bt_bdaddr_t remote, common_p
         if (pkt->blocks[i].target == GET_DEVICE_CONNECTED_COUNT_EVENT)
         {
             int index = 0;
-            pkt->blocks[i].value[index++] = connection_state->is_connected_full ? COMMON_RET_CODE_SUCCESS : COMMON_RET_CODE_NORMAL_FAIL;
+            pkt->blocks[i].value[index++] = connection_state->is_connected_full ? 0x01 : 0x00; // 是否连接满了
             pkt->blocks[i].value[index++] = connection_state->connected_count;
             pkt->blocks[i].value_len = index;
             pkt->blocks[i].block_len = index + 1;
