@@ -640,12 +640,23 @@ static void  user_key_func_call_proc(bool is_right_side, HFCALL_MACHINE_ENUM hfc
             }
             break;
 		case HFCALL_MACHINE_CURRENT_INCOMMING_ANOTHER_IDLE:
-		case HFCALL_MACHINE_CURRENT_INCOMMING_ANOTHER_INCOMMING:
-            if (key_func_info & KEY_ANSWER) {
+		TRACE(0, "HFCALL_MACHINE_CURRENT_INCOMMING_ANOTHER_IDLE\n");
+            if (key_func_info & KEY_RESIST_ANSWER) {
+                ux_hfp_handle_key(HFP_KEY_HANGUP_CALL);
+            } else if (key_func_info & KEY_ANSWER) {
                 ux_hfp_handle_key(HFP_KEY_ANSWER_CALL);
+            } else if (key_func_info & KEY_VOLUME_UP || key_func_info & KEY_VOLUME_DOWN || key_func_info & KEY_ANC) {
+                user_key_play_call_common_func(is_right_side, play_func, hfcall_machine);
+            }
+            break;
+		case HFCALL_MACHINE_CURRENT_INCOMMING_ANOTHER_INCOMMING:
+			TRACE(0, "HFCALL_MACHINE_CURRENT_INCOMMING_ANOTHER_INCOMMING\n");
+            if (key_func_info & KEY_ANSWER) {
+                //ux_hfp_handle_key(HFP_KEY_ANSWER_CALL);
+				ux_hfp_handle_key(HFP_KEY_DUAL_HF_CURRENT_INCOMMING_ANOTHER_INCOMMING);
             } 
 			else if (key_func_info & KEY_RESIST_ANSWER) {
-                ux_hfp_handle_key(HFP_KEY_HANGUP_CALL);
+                ux_hfp_handle_key(HFP_KEY_DUAL_HF_HANGUP_ANOTHER);
             }
 			else if (key_func_info & KEY_VOLUME_UP || key_func_info & KEY_VOLUME_DOWN || key_func_info & KEY_ANC) {
                 user_key_play_call_common_func(is_right_side, play_func, hfcall_machine);

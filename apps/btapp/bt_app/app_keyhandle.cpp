@@ -614,6 +614,11 @@ void hfp_handle_key(uint8_t hfp_key)
             btif_hf_call_hold(hf_channel_curr, BTIF_HF_HOLD_RELEASE_HELD_CALLS, 0);
             break;
 #if BT_DEVICE_NUM > 1
+		case HFP_KEY_DUAL_HF_CURRENT_INCOMMING_ANOTHER_INCOMMING:
+            BTAPP_TRACE(0,"avrcp_key = HFP_KEY_DUAL_HF_CURRENT_INCOMMING_ANOTHER_INCOMMING\n");
+            btif_hf_hang_up_call(hf_channel_curr);
+			btif_hf_answer_call(hf_channel_another);
+            break;
         case HFP_KEY_DUAL_HF_HANGUP_ANOTHER:
             BTAPP_TRACE(0,"avrcp_key = HFP_KEY_DUAL_HF_HANGUP_ANOTHER\n");
             btif_hf_hang_up_call(hf_channel_another);
