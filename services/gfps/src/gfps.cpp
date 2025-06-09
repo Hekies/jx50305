@@ -1257,7 +1257,7 @@ void gfps_enter_connectable_mode_req_handler(uint8_t *response)
     #else
         if (count)
         {
-            app_ibrt_if_disconnet_moblie_device(&device_addr[0]);
+            app_ibrt_if_disconnect_mobile_device(&device_addr[0]);
         }
     #endif
     }

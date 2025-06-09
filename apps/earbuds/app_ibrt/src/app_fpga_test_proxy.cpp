@@ -88,7 +88,7 @@ static void fpga_mobile_connect(uint32_t param)
     const bt_bdaddr_t* addr = fpga_get_mobile_addr(param);
     if (addr)
     {
-        app_ibrt_if_choice_mobile_connect(addr, 0);
+        app_ibrt_if_connect_mobile_device(addr, 0);
     }
 }
 

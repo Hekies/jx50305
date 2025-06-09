@@ -567,12 +567,12 @@ void bt_change_mode(bool connect_type)
 
 void bt_choice_mobile_connect(const bt_bdaddr_t* bt_addr, uint8_t try_count)
 {
-	app_ibrt_if_choice_mobile_connect(bt_addr, try_count);
+	app_ibrt_if_connect_mobile_device(bt_addr, try_count);
 }
 
 void bt_disconnet_moblie_device(const bt_bdaddr_t* remote_addr)
 {
-	app_ibrt_if_disconnet_moblie_device(remote_addr);
+	app_ibrt_if_disconnect_mobile_device(remote_addr);
 }
 
 void bt_update_battery_level(uint8_t level)

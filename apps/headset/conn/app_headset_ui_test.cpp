@@ -431,7 +431,7 @@ static void app_ibrt_mobile_connect_test(const char* param, uint32_t len)
     HEADSET_TRACE(0, "mobile_connect_test_1");
     bt_bdaddr_t remote_addr = {0,};
     if (parse_bt_addr(param, &remote_addr, len) == 1) {
-        app_ibrt_if_choice_mobile_connect(&remote_addr, 0);
+        app_ibrt_if_connect_mobile_device(&remote_addr, 0);
     }
 }
 
@@ -920,7 +920,7 @@ static void app_ibrt_connect_mobile_test(const char* param, uint32_t len)
 
     HEADSET_DUMP8("%02x ", addr.address, BD_ADDR_LEN);
 
-    app_ibrt_if_choice_mobile_connect(&addr, 0);
+    app_ibrt_if_connect_mobile_device(&addr, 0);
 }
 
 #ifdef TOTA_v2

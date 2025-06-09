@@ -261,10 +261,6 @@ void app_ui_update_scan_type_policy(scanUpdateEvent event);
 
 void app_ui_send_tws_reconnect_event(app_ui_evt_t reconect_event);
 
-void app_ui_send_mobile_connect_event(const bt_bdaddr_t *mobile_addr, uint8_t try_count);
-
-void app_ui_choice_mobile_connect(const bt_bdaddr_t* mobile_addr, uint8_t try_count);
-
 uint8_t app_ui_get_connected_remote_dev_count();
 
 bool app_ui_any_mobile_device_connected(void);

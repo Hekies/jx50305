@@ -105,6 +105,13 @@ typedef struct
     link_evt_run_result_t evt_run_result;
 } app_ui_btmob_sm_t;
 
+typedef enum {
+    APP_BT_DEVICE_RECONNECT_TIMER_CONNECT,   //connect by Reconnect timer
+    APP_BT_DEVICE_MASTER_CHOICE_CONNECT,     //connect by Choice_Action master side
+    APP_BT_DEVICE_SLAVE_CHOICE_CONNECT,      //connect by Choice_Action slave side
+    APP_BT_DEVICE_TWS_DISCONNECT_RECONNECT,  //connect by Tws_Disconent
+} app_ui_btmob_conn_type_t;
+
 #ifdef __cplusplus
 extern "C" {
 #endif

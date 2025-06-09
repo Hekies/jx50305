@@ -320,7 +320,7 @@ static void app_ibrt_ui_auto_test_ui_handle(uint8_t operation_code,
             ASSERT(false, "Force Panic!!!");
         break;
         case UI_AUTO_TEST_CONNECT_MOBILE:
-            //app_ibrt_if_choice_mobile_connect(0);
+            //app_ibrt_if_connect_mobile_device(0);
         break;
         case UI_AUTO_TEST_DISCONNECT_MOBILE:
         break;

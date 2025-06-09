@@ -126,35 +126,20 @@ void app_ibrt_if_disconnect_all_bt_connections(void);
 
 /**
  ****************************************************************************************
- * @brief When enable ui, call this function to disconnect the device.
- *
- * @param[in] remote_addr        Remote device address
+ * @brief When enable ui, call this function to connect the device.
  ****************************************************************************************
  */
-void app_ibrt_if_disconnet_moblie_device(const bt_bdaddr_t* remote_addr);
+void app_ibrt_if_disconnect_mobile_device(const bt_bdaddr_t* remote_addr);
 
 /**
- ****************************************************************************************
- * @brief When enable ui, call this function to reconnect the device.
- *
- * @param[in] remote_addr        Remote device address
- ****************************************************************************************
- */
-void app_ibrt_if_reconnect_moblie_device(const bt_bdaddr_t* addr);
-
-/**
- ****************************************************************************************
- * @brief Disconnect mobile link.
- *
- * @param[in] addr              Address of the mobile to be disconnected
- * @param[in] post_func         Callback function when disconnecting is completed
- *
- * @return Execute result status
+  ****************************************************************************************
+  * @brief When enable ui, call this function to connect the device.
+  * 
+  * @param[in] bt_addr                   device address
+  * @param[in] max_try_connect_count     connect the device fail try max times
  ****************************************************************************************
  */
-AppIbrtStatus app_ibrt_if_mobile_disconnect_request(const bt_bdaddr_t *addr,earbud_ux_post_func post_func);
-
-void app_ibrt_if_choice_mobile_connect(const bt_bdaddr_t* bt_addr, uint8_t try_count);
+void app_ibrt_if_connect_mobile_device(const bt_bdaddr_t* bt_addr, uint8_t max_try_connect_count);
 
 bool app_ibrt_if_is_any_mobile_connected(void);
 
