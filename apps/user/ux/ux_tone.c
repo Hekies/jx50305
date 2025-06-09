@@ -685,7 +685,7 @@ void ux_tone_bass_enhancer_play(void)
 void ux_tone_lowbat_play(void)
 {
     TONE_TRACE(1,"%s",__func__);
-    adapter_audio_tone_play(USER_AUD_ID_BAT_LOW_DI, 0);
+    adapter_audio_tone_play_local(USER_AUD_ID_BAT_LOW_DI, 0);
 }
 
 void ux_tone_sound_where_play(bool isplay)
