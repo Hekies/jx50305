@@ -432,14 +432,14 @@ static void ux_tone_beyond_distance_disconnect_id_0_process(uint8_t id)
 {
 	TONE_TRACE(0, "[%s]--->CURRENT ROLE:%d", __func__, bt_get_tws_role());
 	
-    adapter_audio_tone_play(USER_AUD_ID_BT_DIS_CONNECT, id);
+    adapter_audio_tone_play(USER_AUD_ID_BT_DIS_CONNECT_DI, id);
 }
 
 static void ux_tone_beyond_distance_disconnect_id_1_process(uint8_t id)
 {
 	TONE_TRACE(0, "[%s]--->CURRENT ROLE:%d", __func__, bt_get_tws_role());
 
-    adapter_audio_tone_play(USER_AUD_ID_BT_DIS_CONNECT, id);
+    adapter_audio_tone_play(USER_AUD_ID_BT_DIS_CONNECT_DI, id);
 }
 
 static void ux_tone_beyond_distance_prompt_delay_2s_play(uint8_t id)
@@ -509,12 +509,14 @@ void ux_tone_disconnect_process(uint8_t id, uint8_t discReason)
 
     if (ux_tone_disconnect_play_is_allowed()) {
 #if defined(PRODUCT_PM136) || defined(PRODUCT_BO1165)
-        if ((false == ux_tone_power_off_flag()) && !ux_tone_get_bt_status_max_incoming_conn_flag()) {
+        if ((false == ux_tone_power_off_flag()) && !ux_tone_get_bt_status_max_incoming_conn_flag()
+            && !bt_device_record_linkKey_is_null(id)) {
 #else
-        if ((false == ux_tone_power_off_flag()) && (false == iot_ctrl_app_get_ear_reboot_flag()) && !ux_tone_get_bt_status_max_incoming_conn_flag() && !bt_device_record_linkKey_is_null(id)) {
+        if ((false == ux_tone_power_off_flag()) && (false == iot_ctrl_app_get_ear_reboot_flag()) 
+            && !ux_tone_get_bt_status_max_incoming_conn_flag() && !bt_device_record_linkKey_is_null(id)) {
 #endif
             if (discReason != 0x08) {
-                adapter_audio_tone_play(USER_AUD_ID_BT_DIS_CONNECT, id);
+                adapter_audio_tone_play(USER_AUD_ID_BT_DIS_CONNECT_DI, id);
             } else {
                 ux_tone_beyond_distance_prompt_delay_2s_play(id);
             }
@@ -544,7 +546,8 @@ uint8_t ux_tone_get_volume(uint8_t aud_id)
     ) {
         tone_volume = TONE_VOLUME_LEVEL_MAX;
     } else if (aud_id == USER_AUD_ID_BT_CONNECTED || aud_id == USER_AUD_ID_BT_DIS_CONNECT 
-             || aud_id == USER_AUD_ID_BT_ON_EAR || aud_id == USER_AUD_ID_BT_ANC_OFF) {
+            || aud_id == USER_AUD_ID_BT_DIS_CONNECT_DI
+            || aud_id == USER_AUD_ID_BT_ON_EAR || aud_id == USER_AUD_ID_BT_ANC_OFF) {
         tone_volume = TONE_VOLUME_LEVEL_4;
     } else {
         if (aud_id == USER_AUD_ID_BT_VOL_UP || aud_id == USER_AUD_ID_BT_VOL_DOWN) {
@@ -649,13 +652,6 @@ void ux_tone_connect_play(void)
         user_timer_ctrl_start(UX_TONE_LOW_BAT_WEAR_MS, (uint32_t)ux_tone_lowbat_play, 0, 0, 0);
     }    
     
-}
-
-//播放断连提示音
-void ux_tone_disconnect_play(void)
-{
-    TONE_TRACE(1,"%s",__func__);
-    adapter_audio_tone_play(USER_AUD_ID_BT_DIS_CONNECT_DI, 0);
 }
 
 //播放低延时开启提示音

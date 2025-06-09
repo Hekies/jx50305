@@ -634,9 +634,6 @@ void app_ibrt_customif_on_mobile_acl_state_changed(const bt_bdaddr_t *addr, ibrt
         if (reason_code == BTIF_BEC_USER_TERMINATED && !bts_bt_if_is_dev_link_connected(NULL)) {
             ux_bt_enter_bt_pair_event();
         }
-#if defined(PRODUCT_PM136) || defined(PRODUCT_BO1165)
-        ux_tone_disconnect_play();
-#endif
 #endif
 
             break;

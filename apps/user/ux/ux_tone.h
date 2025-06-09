@@ -52,7 +52,6 @@ void ux_tone_volume_play(int8_t volume);
 void ux_tone_touch_delay_play(uint8_t key_event);
 #if defined(PRODUCT_PM136) || defined(PRODUCT_BO1165)
 void ux_tone_connect_play(void);
-void ux_tone_disconnect_play(void);
 void ux_tone_low_latency_on_play(void);
 void ux_tone_low_latency_off_play(void);
 void ux_tone_bass_enhancer_play(void);

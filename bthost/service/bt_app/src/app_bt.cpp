@@ -174,6 +174,7 @@ extern "C"
 
 #ifdef SDK_WITH_USER_PROGRAM
 #include "user_audio.h"
+#include "ux_tone.h"
 #endif
 extern "C" void gaf_bis_stream_dump_dma_trigger_status(void);
 extern "C" void app_read_rpa_when_bt_connect(const bt_bdaddr_t *peer_addr);
@@ -3211,6 +3212,29 @@ void app_bt_global_handle(const btif_event_t *Event)
             DUMP8("%02x ", bd_ddr, BT_ADDR_OUTPUT_PRINT_NUM);
             hci_rx_flowctrl_info();
             hci_tx_flowctrl_info();
+
+#ifdef SDK_WITH_USER_PROGRAM
+            ibrt_link_type_e link_type = app_tws_ibrt_get_link_type_by_addr((bt_bdaddr_t *)btif_me_get_callback_event_rem_dev_bd_addr(Event));
+			uint8_t device_id = btif_me_get_device_id_from_rdev(btif_me_get_callback_event_rem_dev(Event));
+			uint8_t diconnect_reason = btif_me_get_remote_device_disc_reason(btm_conn);
+            btif_device_record_t record = {0};
+
+            if (link_type == MOBILE_LINK) {
+                ux_tone_set_mobile_disconn_event(device_id, 0xff);
+                ux_tone_disconnect_process(device_id, diconnect_reason);
+            } else if ((link_type == TWS_LINK) && 
+                        (ux_tone_get_mobile_disconn_event(0) != 0xff || ux_tone_get_mobile_disconn_event(1) != 0xff)) {
+                for (uint8_t index = 0; index < 8; index++) {
+                    nv_record_enum_dev_records(index, &record);
+                    if ((app_tws_ibrt_get_link_type_by_addr(&record.bdAddr) == MOBILE_LINK) && 
+                        (ux_tone_get_mobile_disconn_event(app_bt_get_device_id_byaddr(&record.bdAddr)) != 0xff)) {
+                        ux_tone_set_mobile_disconn_event(app_bt_get_device_id_byaddr(&record.bdAddr), 0xff);
+                        ux_tone_disconnect_process(device_id, diconnect_reason);
+                        break;
+                    }
+                }
+            }
+#endif
 
             //disconnect from reconnect connection, and the HF don't connect successful once
             //(whitch will release the saved_reconnect_mode ). so we are reconnect fail with remote link key loss.
