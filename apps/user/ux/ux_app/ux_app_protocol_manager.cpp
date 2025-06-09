@@ -403,6 +403,11 @@ bool ux_app_protocol_manager_notify_device_connected_state(bt_bdaddr_t *addr)
     return ux_app_common_notify_device_connected_state(addr);
 }
 
+bool ux_app_protocol_manager_notify_multipoint_switch(void)
+{
+    return ux_app_common_notify_multipoint_switch();
+}
+
 bool ux_app_protocol_manager_notify_device_disconnected_state(bt_bdaddr_t *addr)
 {
     return ux_app_common_notify_device_disconnected_state(addr);

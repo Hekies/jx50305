@@ -265,6 +265,7 @@ void ux_app_common_build_get_eq_mode(bt_bdaddr_t remote, common_packet_format *p
 void ux_app_common_build_get_dynamic_sound(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data);
 void ux_app_common_build_get_paired_list(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data);
 void ux_app_common_build_set_device_connect_state(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data);
+void ux_app_common_build_get_multipoint_switch(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data);
 
 bool ux_app_common_notify_battery_level(void);
 bool ux_app_common_notify_anc_mode(void);
@@ -274,6 +275,7 @@ bool ux_app_common_notify_dynamic_sound(void);
 bool ux_app_common_notify_paired_list(void);
 bool ux_app_common_notify_device_connected_state(bt_bdaddr_t *addr);
 bool ux_app_common_notify_device_disconnected_state(bt_bdaddr_t *addr);
+bool ux_app_common_notify_multipoint_switch(void);
 void ux_app_common_notify_ota_failed(void);
 
 void ux_app_common_ota_transfer_fail(void);

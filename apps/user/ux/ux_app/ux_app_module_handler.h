@@ -440,4 +440,5 @@ void ux_app_module_handle_get_eq_mode(bt_bdaddr_t remote, cmd_params *params, ux
 void ux_app_module_handle_get_dynamic_sound(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data);
 void ux_app_module_handle_get_device_mac(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data);
 void ux_app_module_handle_get_paired_list(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data);
+void ux_app_module_handle_get_multipoint_switch(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data);
 #endif //__UX_APP_MODULE_HANDLER_H__
