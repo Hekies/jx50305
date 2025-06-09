@@ -488,11 +488,12 @@ void ux_app_module_handle_get_spatial_sound(bt_bdaddr_t remote, cmd_params *para
         return;
     }
 
+    g_spatial_sound_switch.spatial_sound_mode = dolby_get_current_mode();
+
     //TODO app_user_nv_get_audio_cfg接口需要返回 枚举值common_spatial_sound_mode_e
-    // g_spatial_sound_switch.spatial_sound_mode = app_user_nv_get_audio_cfg(APP_AUDIO_DOLBY, NULL, 0);
     memcpy(ux_app_module_data->module_data, &g_spatial_sound_switch, ux_app_module_data->len);
 
-    APP_LOG_DBG(0, "ux_app_module_handle_get_spatial_sound spatial_sound_mode:%d dolby_switch:%d \n", g_spatial_sound_switch.spatial_sound_mode, adapter_audio_dolby_get_switch());
+    APP_LOG_DBG(0, "ux_app_module_handle_get_spatial_sound spatial_sound_mode:%d\n", g_spatial_sound_switch.spatial_sound_mode);
     APP_LOG_DUMP(ux_app_module_data->module_data, ux_app_module_data->len);
 }
 

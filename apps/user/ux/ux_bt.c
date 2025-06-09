@@ -213,6 +213,7 @@ void ux_bt_close_box_event(void)
         return;
     }
     UX_BT_TRACE(0,"ux_bt_close_box_event--->g_ear_event:[%d]",g_ear_event);
+    audio_set_dolby_mode(AUDIO_DOLBY_MODE_CLOSE);
     audio_control_a2dp_resume_init();
     ux_bt_proactively_reconnect_timer_stop();
     g_ear_event = UX_CLOSE_BOX_EVENT;
