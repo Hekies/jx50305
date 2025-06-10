@@ -405,7 +405,11 @@ bool ux_app_protocol_manager_notify_device_connected_state(bt_bdaddr_t *addr)
 
 bool ux_app_protocol_manager_notify_multipoint_switch(void)
 {
+#ifdef PRODUCT_BO1165
+    return false;
+#else    
     return ux_app_common_notify_multipoint_switch();
+#endif
 }
 
 bool ux_app_protocol_manager_notify_device_disconnected_state(bt_bdaddr_t *addr)
