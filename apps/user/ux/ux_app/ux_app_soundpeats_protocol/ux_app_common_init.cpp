@@ -166,7 +166,7 @@ void ux_app_common_adv_data_update(ble_adv_config_t *ble_adv_config)
 
     // 产品标识符 0x53 0x01
     ble_adv_config->manufacturer_data[index++] = 0x53;
-    ble_adv_config->manufacturer_data[index++] = 0x01;
+    ble_adv_config->manufacturer_data[index++] = 0x07;
 
     // 电量信息
     uint8_t ear_side = ux_get_ear_side();
