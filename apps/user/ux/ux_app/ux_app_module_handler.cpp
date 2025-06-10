@@ -42,6 +42,7 @@
 #include "app_at_flash.h"
 #include "bts_core_if.h"
 #include "bts_tws_if.h"
+#include "app_tota_general.h"
 
 #include "ux_app_protocol_manager.h"
 #include "ux_app_spp_client.h"
@@ -2094,9 +2095,18 @@ void ux_app_module_handle_get_device_version(bt_bdaddr_t remote, cmd_params *par
     fw_rev_2 = fw_rev_2 + '0';
     fw_rev_3 = fw_rev_3 + '0';
 
+    int ret = app_tota_get_build_date(g_device_version.build_date, sizeof(g_device_version.build_date));
+    if (ret != 0)
+    {
+        // 获取失败时设置为空字符串
+        g_device_version.build_date[0] = '\0';
+        APP_LOG_DBG(0, "ux_app_module_handle_get_device_version failed to get build date\n");
+    }
+
     memcpy(ux_app_module_data->module_data, &g_device_version, ux_app_module_data->len);
 
     APP_LOG_DBG(0, "ux_app_module_handle_get_device_version version:%c%c%c%c\n", fw_rev_0, fw_rev_1, fw_rev_2, fw_rev_3);
+    APP_LOG_DBG(0, "ux_app_module_handle_get_device_version build_date: %s\n", g_device_version.build_date);
     APP_LOG_DUMP(ux_app_module_data->module_data, ux_app_module_data->len);
 }
 

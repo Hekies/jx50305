@@ -5,6 +5,9 @@ obj-y := $(obj-y:.c=.o)
 obj-y := $(obj-y:.cpp=.o)
 obj-y := $(obj-y:.S=.o)
 
+ccflags-y += $(CFLAGS_$(@D))
+ccflags-y += -D__BASEUS_APP_PROTOCOL_V2__
+
 subdir-ccflags-y += -Iconfig/best2500i_ibrt \
 					-Ibthost/service/ble_app_new/inc  \
 					-Iservices/nv_section/log_section \

@@ -126,7 +126,7 @@ void ux_app_common_gatt_connect_callback(bt_bdaddr_t remote, const uint8_t *ptrD
 
 void ux_app_common_gatt_disconnect_callback(bt_bdaddr_t remote, const uint8_t *ptrData, uint16_t length)
 {
-    APP_LOG_DBG(0, "ux_app_common_gatt_disconnect_callback \n"); 
+    APP_LOG_DBG(0, "ux_app_common_gatt_disconnect_callback \n");
     ux_app_protocol_manager_notify_battery_level(); // gatt断开尝试上报电量（如此spp连接）
 
     bt_bdaddr_t spp_remote;
@@ -157,8 +157,7 @@ void ux_app_common_adv_data_update(ble_adv_config_t *ble_adv_config)
     APP_LOG_DBG(0, "ux_app_common_adv_data_update updating manufacturer data");
 
     uint8_t index = 0;
-    uint8_t local_bt_mac[6] = {0};
-    ux_bt_get_bt_mac_addr(local_bt_mac);
+    ibrt_ctrl_t *p_ibrt_ctrl = app_tws_ibrt_get_bt_ctrl_ctx();
 
     // 根据协议需要构建manufacturer_data
     // 公司标识符 0x0E 0x00
@@ -194,11 +193,13 @@ void ux_app_common_adv_data_update(ble_adv_config_t *ble_adv_config)
     // 充电盒电量
     ble_adv_config->manufacturer_data[index++] = box_battery;
 
-    // 经典蓝牙地址
-    for (int i = 0; i < 6; i++)
-    {
-        ble_adv_config->manufacturer_data[index++] = local_bt_mac[i];
-    }
+    // 复制bt地址 TWS组队后的对外地址
+    ble_adv_config->manufacturer_data[index++] = p_ibrt_ctrl->local_addr.address[5];
+    ble_adv_config->manufacturer_data[index++] = p_ibrt_ctrl->local_addr.address[4];
+    ble_adv_config->manufacturer_data[index++] = p_ibrt_ctrl->local_addr.address[3];
+    ble_adv_config->manufacturer_data[index++] = p_ibrt_ctrl->local_addr.address[2];
+    ble_adv_config->manufacturer_data[index++] = p_ibrt_ctrl->local_addr.address[1];
+    ble_adv_config->manufacturer_data[index++] = p_ibrt_ctrl->local_addr.address[0];
 
     // 耳机颜色
     uint8_t color_id = EAR_COLOR_BLACK; // 默认黑色

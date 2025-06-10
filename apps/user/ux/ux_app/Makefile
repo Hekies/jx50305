@@ -4,8 +4,6 @@ $(info [DEBUG] PROTOCOL_SELECTION is '$(strip $(PROTOCOL_SELECTION))')
 
 cur_dir := $(dir $(lastword $(MAKEFILE_LIST)))
 
-$(info [DEBUG] PROTOCOL_SELECTION is '$(strip $(PROTOCOL_SELECTION))')
-
 ifeq ($(strip $(PROTOCOL_SELECTION)), SOUNDPEATS)
     PROTOCOL_DIR := ux_app_soundpeats_protocol
     ccflags-y += -D__SOUNDPEATS_APP_PROTOCOL__   

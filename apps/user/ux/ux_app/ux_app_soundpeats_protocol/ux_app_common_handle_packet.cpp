@@ -45,39 +45,7 @@
 #include "ux_app_common_public.h"
 
 static common_receive_queue_t common_receive_queue = {0};
-static uint8_t g_response_temp_buf[PAYLOAD_MAX_SIZE];
-static const uint16_t common_crc16_tab_ccmp[256] = {0X0000, 0XC0C1, 0XC181, 0X0140, 0XC301, 0X03C0, 0X0280, 0XC241,
-                                                    0XC601, 0X06C0, 0X0780, 0XC741, 0X0500, 0XC5C1, 0XC481, 0X0440, 0XCC01, 0X0CC0, 0X0D80, 0XCD41, 0X0F00, 0XCFC1,
-                                                    0XCE81, 0X0E40, 0X0A00, 0XCAC1, 0XCB81, 0X0B40, 0XC901, 0X09C0, 0X0880, 0XC841, 0XD801, 0X18C0, 0X1980, 0XD941,
-                                                    0X1B00, 0XDBC1, 0XDA81, 0X1A40, 0X1E00, 0XDEC1, 0XDF81, 0X1F40, 0XDD01, 0X1DC0, 0X1C80, 0XDC41, 0X1400, 0XD4C1,
-                                                    0XD581, 0X1540, 0XD701, 0X17C0, 0X1680, 0XD641, 0XD201, 0X12C0, 0X1380, 0XD341, 0X1100, 0XD1C1, 0XD081, 0X1040,
-                                                    0XF001, 0X30C0, 0X3180, 0XF141, 0X3300, 0XF3C1, 0XF281, 0X3240, 0X3600, 0XF6C1, 0XF781, 0X3740, 0XF501, 0X35C0,
-                                                    0X3480, 0XF441, 0X3C00, 0XFCC1, 0XFD81, 0X3D40, 0XFF01, 0X3FC0, 0X3E80, 0XFE41, 0XFA01, 0X3AC0, 0X3B80, 0XFB41,
-                                                    0X3900, 0XF9C1, 0XF881, 0X3840, 0X2800, 0XE8C1, 0XE981, 0X2940, 0XEB01, 0X2BC0, 0X2A80, 0XEA41, 0XEE01, 0X2EC0,
-                                                    0X2F80, 0XEF41, 0X2D00, 0XEDC1, 0XEC81, 0X2C40, 0XE401, 0X24C0, 0X2580, 0XE541, 0X2700, 0XE7C1, 0XE681, 0X2640,
-                                                    0X2200, 0XE2C1, 0XE381, 0X2340, 0XE101, 0X21C0, 0X2080, 0XE041, 0XA001, 0X60C0, 0X6180, 0XA141, 0X6300, 0XA3C1,
-                                                    0XA281, 0X6240, 0X6600, 0XA6C1, 0XA781, 0X6740, 0XA501, 0X65C0, 0X6480, 0XA441, 0X6C00, 0XACC1, 0XAD81, 0X6D40,
-                                                    0XAF01, 0X6FC0, 0X6E80, 0XAE41, 0XAA01, 0X6AC0, 0X6B80, 0XAB41, 0X6900, 0XA9C1, 0XA881, 0X6840, 0X7800, 0XB8C1,
-                                                    0XB981, 0X7940, 0XBB01, 0X7BC0, 0X7A80, 0XBA41, 0XBE01, 0X7EC0, 0X7F80, 0XBF41, 0X7D00, 0XBDC1, 0XBC81, 0X7C40,
-                                                    0XB401, 0X74C0, 0X7580, 0XB541, 0X7700, 0XB7C1, 0XB681, 0X7640, 0X7200, 0XB2C1, 0XB381, 0X7340, 0XB101, 0X71C0,
-                                                    0X7080, 0XB041, 0X5000, 0X90C1, 0X9181, 0X5140, 0X9301, 0X53C0, 0X5280, 0X9241, 0X9601, 0X56C0, 0X5780, 0X9741,
-                                                    0X5500, 0X95C1, 0X9481, 0X5440, 0X9C01, 0X5CC0, 0X5D80, 0X9D41, 0X5F00, 0X9FC1, 0X9E81, 0X5E40, 0X5A00, 0X9AC1,
-                                                    0X9B81, 0X5B40, 0X9901, 0X59C0, 0X5880, 0X9841, 0X8801, 0X48C0, 0X4980, 0X8941, 0X4B00, 0X8BC1, 0X8A81, 0X4A40,
-                                                    0X4E00, 0X8EC1, 0X8F81, 0X4F40, 0X8D01, 0X4DC0, 0X4C80, 0X8C41, 0X4400, 0X84C1, 0X8581, 0X4540, 0X8701, 0X47C0,
-                                                    0X4680, 0X8641, 0X8201, 0X42C0, 0X4380, 0X8341, 0X4100, 0X81C1, 0X8081, 0X4040};
-
-uint16_t ux_app_common_calc_crc16(const uint8_t *buf, uint32_t len)
-{
-    uint16_t cksum = 0xFFFF;
-    uint8_t nTemp;
-    while (len--)
-    {
-        nTemp = *buf++ ^ cksum;
-        cksum >>= 8;
-        cksum ^= common_crc16_tab_ccmp[nTemp];
-    }
-    return cksum;
-}
+POSSIBLY_UNUSED static uint8_t g_response_temp_buf[PAYLOAD_MAX_SIZE];
 
 // 清空队列
 void ux_app_common_queue_clear(void)
@@ -115,30 +83,8 @@ bool ux_app_common_queue_add_data(const uint8_t *data, uint16_t length)
     if (common_receive_queue.size + length > RECEIVE_QUEUE_SIZE)
     {
         APP_LOG_DBG(0, "ux_app_common_queue_add_data Queue overflow: %d + %d > %d", common_receive_queue.size, length, RECEIVE_QUEUE_SIZE);
-
-        // OTA模式下请求重传
-        if (g_ota_info.is_ota_transfer)
-        {
-            /* 修改部分: 保留最后处理的包信息不变，只清理一部分队列数据 */
-            uint16_t keep_size = RECEIVE_QUEUE_SIZE / 4;
-            if (common_receive_queue.size > keep_size)
-            {
-                uint16_t remove_size = common_receive_queue.size - keep_size;
-                ux_app_common_queue_remove_data(remove_size);
-                APP_LOG_DBG(0, "ux_app_common_queue_add_data Partially cleared queue during OTA: removed %d bytes, preserved %d bytes", remove_size, keep_size);
-            }
-
-            ux_app_common_ota_transfer_fail();
-            APP_LOG_DBG(0, "ux_app_common_queue_add_data OTA transfer in progress, requesting retransmission due to queue overflow");
-            return false;
-        }
-        else
-        {
-            // 非OTA模式下清空整个队列
-            ux_app_common_queue_clear();
-            APP_LOG_DBG(0, "ux_app_common_queue_add_data Cleared entire queue (not in OTA mode)");
-            return false;
-        }
+        ux_app_common_queue_clear();
+        return false;
     }
 
     // 将数据添加到队列
@@ -173,309 +119,129 @@ bool ux_app_common_queue_peek_data(uint8_t *buffer, uint16_t offset, uint16_t le
     return true;
 }
 
-bool ux_app_common_try_find_full_packet(const uint8_t *ptrData, uint16_t length, uint8_t *out_buf, uint16_t *full_packet_len)
+bool ux_app_common_try_find_full_packet(uint8_t *out_buf, uint16_t *full_packet_len)
 {
     if (!out_buf || !full_packet_len)
     {
-        APP_LOG_DBG(0, "ux_app_common_try_find_full_packet Invalid parameters");
+        APP_LOG_DBG(0, "ux_app_common_try_find_full_packet: Invalid parameters");
         return false;
     }
 
+    const uint16_t HEADER_SIZE = 8; // SOUNDPEATS协议头固定8字节
     uint16_t queue_offset = 0;
-    uint8_t temp_buf[4];
+    uint8_t header_buf[HEADER_SIZE];
 
-    // 队列中的数据不足以构成一个最小包(10字节)
-    if (common_receive_queue.size < 10)
+    while ((common_receive_queue.size - queue_offset) >= HEADER_SIZE)
     {
-        APP_LOG_DBG(0, "ux_app_common_try_find_full_packet Queue no more data quit loop: %d bytes", common_receive_queue.size);
-        return false;
-    }
-
-    while (queue_offset < common_receive_queue.size - 1)
-    {
-        if (!ux_app_common_queue_peek_data(temp_buf, queue_offset, 2))
+        // 1.查找包头 0xFF
+        ux_app_common_queue_peek_data(header_buf, queue_offset, 1);
+        if (header_buf[0] != SOUNDPEATS_SOF)
         {
-            break;
+            queue_offset++;
+            continue;
         }
 
-        if (temp_buf[0] == BASEUS_HEADER_1 && temp_buf[1] == BASEUS_HEADER_2)
+        // 2.找到了疑似包头(0xFF) 移除垃圾数据
+        if (queue_offset > 0)
         {
-            // 找到包头，检查是否有完整的长度字段
-            if (queue_offset + 4 > common_receive_queue.size)
-            {
-                // 长度字段不完整
-                APP_LOG_DBG(0, "ux_app_common_try_find_full_packet Found header but length field incomplete");
-                return false;
-            }
-
-            // 获取包长度
-            ux_app_common_queue_peek_data(temp_buf, queue_offset + 2, 2);
-            uint16_t packet_len = (temp_buf[0] << 8) | temp_buf[1];
-
-            // 验证包长度的合理性
-            if (packet_len < 10 || packet_len > (11 + OTA_BUFFER_SIZE_MAX))
-            {
-                APP_LOG_DBG(0, "ux_app_common_try_find_full_packet Invalid packet length: %d", packet_len);
-
-                // 移除这个无效包头，继续寻找
-                queue_offset += 2;
-                continue;
-            }
-
-            // 检查队列中是否有足够的数据
-            if (queue_offset + packet_len > common_receive_queue.size)
-            {
-                APP_LOG_DBG(0, "ux_app_common_try_find_full_packet Incomplete packet: %d/%d bytes", common_receive_queue.size - queue_offset, packet_len);
-                return false;
-            }
-
-            // 在等待重传3秒期间 不断检查接收到的包是否是期望的包
-            if (g_ota_info.is_need_resend)
-            {
-                uint8_t func_code = 0;
-                uint8_t is_left_side = 0;
-                uint8_t packet_num_h = 0;
-                uint8_t packet_num_l = 0;
-
-                // 确保数据长够解析包头和包号
-                if (queue_offset + 9 <= common_receive_queue.size)
-                {
-                    ux_app_common_queue_peek_data(&func_code, queue_offset + 5, 1);
-
-                    if (func_code == FUNC_CODE_OTA)
-                    {
-                        ux_app_common_queue_peek_data(&is_left_side, queue_offset + 6, 1);
-                        ux_app_common_queue_peek_data(&packet_num_h, queue_offset + 7, 1);
-                        ux_app_common_queue_peek_data(&packet_num_l, queue_offset + 8, 1);
-
-                        uint16_t current_packet_num = (packet_num_h << 8) | packet_num_l;
-                        uint16_t expected_packet_num = (g_ota_info.last_processed_packet_h << 8) | g_ota_info.last_processed_packet_l;
-                        expected_packet_num++;
-
-                        // 判断这个包是否是我们期望的
-                        if (current_packet_num != expected_packet_num || is_left_side != g_ota_info.is_left_side)
-                        {
-                            APP_LOG_DBG(0, "ux_app_common_try_find_full_packet Ignoring unexpected OTA packet: got=%d, expected=%d", current_packet_num, expected_packet_num);
-
-                            // 跳过这个包，继续查找
-                            queue_offset += packet_len;
-                            continue;
-                        }
-                        else
-                        {
-                            // 找到了期望的包，取消超时重传
-                            APP_LOG_DBG(0, "ux_app_common_try_find_full_packet Found expected OTA packet: %d", current_packet_num);
-                            user_timer_ctrl_stop((uint32_t)ux_app_common_ota_retransmit_timeout);
-                            g_ota_info.is_need_resend = false;
-                        }
-                    }
-                }
-            }
-
-            // 从队列中提取完整包
-            ux_app_common_queue_peek_data(out_buf, queue_offset, packet_len);
-            *full_packet_len = packet_len;
-
-            // 检查CRC
-            uint16_t crc_index = packet_len - 2;
-            uint16_t crc_in_packet = (out_buf[crc_index + 1]) | (out_buf[crc_index] << 8); // CRC-16(MSB-LSB)
-            uint16_t calc_crc = ux_app_common_calc_crc16(out_buf, packet_len - 2);
-            APP_LOG_DBG(0, "ux_app_common_try_find_full_packet crc_in_packet: 0x%04X calc_crc: 0x%04X", crc_in_packet, calc_crc);
-
-            // 模拟第4包CRC错误触发重传
-#if TEST_RETRANSMIT
-            static bool test_enabled = true;
-            static bool packet4_failed = false;
-
-            // 检查是否是OTA包
-            bool is_ota_packet = (out_buf[5] == FUNC_CODE_OTA);
-            uint16_t packet_num = 0;
-
-            if (is_ota_packet && packet_len > 8)
-            {
-                uint8_t packet_num_h = out_buf[7];
-                uint8_t packet_num_l = out_buf[8];
-                packet_num = (packet_num_h << 8) | packet_num_l;
-
-                APP_LOG_DBG(0, "ux_app_common_try_find_full_packet Processing OTA packet %d", packet_num);
-            }
-
-            if (test_enabled && is_ota_packet && packet_num == 3 && !packet4_failed)
-            {
-                APP_LOG_DBG(0, "ux_app_common_try_find_full_packet TEST: Simulating CRC fail for packet 00 03");
-                packet4_failed = true;
-
-                if (g_ota_info.is_ota_transfer && !g_ota_info.is_need_resend)
-                {
-                    ux_app_common_ota_transfer_fail();
-                    APP_LOG_DBG(0, "ux_app_common_try_find_full_packet TEST: Requested for packet 00 03");
-                }
-
-                ux_app_common_queue_remove_data(queue_offset + packet_len); // 将这个包从队列中移除
-                return false;
-            }
-#endif
-
-            if (crc_in_packet != calc_crc)
-            {
-                APP_LOG_DBG(0, "ux_app_common_try_find_full_packet CRC check failed: 0x%04X != 0x%04X", crc_in_packet, calc_crc);
-
-                // OTA过程中如遇CRC错误，请求重传
-                if (out_buf[5] == FUNC_CODE_OTA && g_ota_info.is_ota_transfer)
-                {
-                    ux_app_common_ota_transfer_fail();
-                    APP_LOG_DBG(0, "ux_app_common_try_find_full_packet OTA packet CRC failed, requesting retransmission");
-                }
-
-                // 从队列中移除这个损坏的包
-                ux_app_common_queue_remove_data(queue_offset + packet_len);
-                APP_LOG_DBG(0, "ux_app_common_try_find_full_packet Removed corrupted packet from queue, length: %d", packet_len);
-                queue_offset = 0; // 重置偏移量以从新的队列头开始
-
-                continue;
-            }
-
-#if TEST_RETRANSMIT
-            if (is_ota_packet && packet_num == 3 && packet4_failed)
-            {
-                APP_LOG_DBG(0, "ux_app_common_try_find_full_packet TEST: Retransmitted packet 00 03 passed CRC check");
-                test_enabled = false; // 模拟第4包校验失败测试完成
-            }
-#endif
-
-            // 找到有效包，从队列中移除
-            ux_app_common_queue_remove_data(queue_offset + packet_len);
-            APP_LOG_DBG(0, "ux_app_common_try_find_full_packet Successfully extracted packet: %d bytes", packet_len);
-            return true;
+            ux_app_common_queue_remove_data(queue_offset);
+            APP_LOG_DBG(0, "ux_app_common_try_find_full_packet: Discarded %d junk bytes from queue head", queue_offset);
+            queue_offset = 0;
         }
 
-        // 未找到包头，继续查找
-        queue_offset++;
+        // 3. 预读整个头部进行校验
+        ux_app_common_queue_peek_data(header_buf, 0, HEADER_SIZE);
+
+        uint8_t version = header_buf[1];
+        uint16_t vendor_id = (header_buf[4] << 8) | header_buf[5];
+        if (version != SOUNDPEATS_PROTOCOL_VERSION || vendor_id != SOUNDPEATS_VENDOR_ID)
+        {
+            APP_LOG_DBG(0, "ux_app_common_try_find_full_packet: Found SOF but version(0x%02X) or vendorID(0x%04X) mismatch. Discarding SOF and continuing search.", version, vendor_id);
+            ux_app_common_queue_remove_data(1);
+            continue;
+        }
+
+        // 4. 获取Payload长度并计算完整包长
+        uint8_t payload_len = header_buf[3];
+
+        if (payload_len > PAYLOAD_MAX_SIZE)
+        {
+            APP_LOG_DBG(0, "ux_app_common_try_find_full_packet: Invalid payload length %d. Discarding header.", payload_len);
+            ux_app_common_queue_remove_data(HEADER_SIZE);
+            continue;
+        }
+        uint16_t total_packet_len = HEADER_SIZE + payload_len;
+
+        // 5. 检查队列中是否有足够的数据构成一个完整的包
+        if (common_receive_queue.size < total_packet_len)
+        {
+            APP_LOG_DBG(0, "ux_app_common_try_find_full_packet: Incomplete packet, waiting for more data. Needed %d, available %d", total_packet_len, common_receive_queue.size);
+            return false;
+        }
+
+        // 6. 成功找到一个完整且有效的包
+        ux_app_common_queue_peek_data(out_buf, 0, total_packet_len);
+        *full_packet_len = total_packet_len;
+
+        // 7. 从队列中移除已处理的数据 (整个完整包)
+        ux_app_common_queue_remove_data(total_packet_len);
+        APP_LOG_DBG(0, "ux_app_common_try_find_full_packet: Successfully extracted a valid packet of %d bytes", total_packet_len);
+        return true;
     }
 
-    // 未找到完整包
-    APP_LOG_DBG(0, "ux_app_common_try_find_full_packet No complete packet found in queue");
-
-    if (common_receive_queue.size > RECEIVE_QUEUE_SIZE / 2)
+    if (common_receive_queue.size > 0)
     {
-        // 移除一部分数据，防止队列积压
-        ux_app_common_queue_remove_data(RECEIVE_QUEUE_SIZE / 4);
-        APP_LOG_DBG(0, "ux_app_common_try_find_full_packet Discarded queue data to prevent overflow");
+        APP_LOG_DBG(0, "ux_app_common_try_find_full_packet: No complete packet found in remaining %d bytes of data.", common_receive_queue.size);
     }
+
     return false;
 }
 
-bool ux_app_common_parse_blocks(common_packet_format *pkt, const uint8_t *ptrData)
+bool ux_app_common_parse_packet_soundpeats(common_packet_format *pkt, const uint8_t *ptrData, uint16_t length)
 {
-    if (!pkt)
+    if (!pkt || !ptrData)
     {
-        APP_LOG_DBG(0, "ux_app_common_parse_blocks invalid param");
+        APP_LOG_DBG(0, "ux_app_common_parse_packet_soundpeats: invalid param");
+        return false;
+    }
+
+    const uint16_t HEADER_SIZE = 8;
+    if (length < HEADER_SIZE)
+    {
+        APP_LOG_DBG(0, "ux_app_common_parse_packet_soundpeats: packet length %d is too short", length);
         return false;
     }
 
     memset(pkt, 0, sizeof(common_packet_format));
 
-    // 解析头部 6字节
-    pkt->header[0] = ptrData[0];                     // header[0] = 0x78
-    pkt->header[1] = ptrData[1];                     // header[1] = 0x9C
-    pkt->total_len = (ptrData[2] << 8) | ptrData[3]; // 数据总长度
-    pkt->feature = ptrData[4];                       // 特征
-    pkt->func_code = ptrData[5];                     // 功能码
+    // 解析头部
+    pkt->sof = ptrData[0];
+    pkt->version = ptrData[1];
+    pkt->flags = ptrData[2];
+    pkt->len = ptrData[3];
+    pkt->vendor_id = (ptrData[4] << 8) | ptrData[5];
+    pkt->command = (ptrData[6] << 8) | ptrData[7];
 
-    // 解析块
-    pkt->block_count = 0;
-    uint16_t offset = 6;                  // 从第一个块开始
-    uint16_t endPos = pkt->total_len - 2; // 减去CRC
-
-    while (offset < endPos)
+    // 检查长度是否匹配
+    if (length != (HEADER_SIZE + pkt->len))
     {
-        // 表示是ota升级数据包 特殊处理
-        if (pkt->func_code == 0x1B)
-        {
-#if 0 // reserved 用于调试
-            // dump原始数据
-            if (ptrData[8] <= 4)
-            {
-                APP_LOG_DBG(0, "ux_app_common_parse_blocks First packet data (first 512 bytes):");
-
-                // 计算要dump的实际大小（不超过512字节，不超过实际数据长度）
-                uint32_t dump_size = pkt->total_len;
-
-                // 每16字节为一组进行dump
-                for (uint32_t offset = 0; offset < dump_size; offset += 16)
-                {
-                    uint32_t line_size = ((offset + 16) <= dump_size) ? 16 : (dump_size - offset);
-                    APP_LOG_DBG(0, "ux_app_common_parse_blocks Data[%03d-%03d]:", offset, offset + line_size - 1);
-                    DUMP8("%02x ", &ptrData[offset], line_size);
-                }
-            }
-#endif
-
-            memcpy(pkt->ota_buffer, &ptrData[offset], endPos - offset);
-            pkt->ota_buffer_len = endPos - offset;
-
-            pkt->blocks[pkt->block_count].block_len = 0; // ota升级数据包固定长度
-            pkt->blocks[pkt->block_count].target = 0x1B;
-            memset(pkt->blocks[pkt->block_count].value, 0, BLOCK_LEN_MAX);
-            pkt->blocks[pkt->block_count].value_len = 0;
-
-            pkt->block_count++;
-
-            APP_LOG_DBG(0, "ux_app_common_parse_blocks ota upgrade packet ota_buffer_len:%d \n", pkt->ota_buffer_len);
-
-            break;
-        }
-
-        // 防止块溢出
-        if (pkt->block_count >= MAX_BLOCK_COUNT)
-        {
-            APP_LOG_DBG(0, "ux_app_common_parse_blocks parse block exceed max!");
-            break;
-        }
-
-        // 确保还有足够的字节来解析下一个块
-        if ((offset + 1) > endPos)
-        {
-            APP_LOG_DBG(0, "ux_app_common_parse_blocks parse block exceed!");
-            break;
-        }
-
-        uint8_t blk_len = ptrData[offset++];
-        if (offset + blk_len > endPos)
-        {
-            APP_LOG_DBG(0, "ux_app_common_parse_blocks parse block length exceed!");
-            break;
-        }
-
-        pkt->blocks[pkt->block_count].block_len = blk_len;
-        pkt->blocks[pkt->block_count].target = ptrData[offset++];
-        // set命令的value不为0 get命令的value为0
-        pkt->blocks[pkt->block_count].value_len = (blk_len > 1) ? (blk_len - 1) : 0; // 块长度减去target长度就是value长度
-
-        // 如果块内有数据，则复制到块的值字段
-        if (pkt->blocks[pkt->block_count].value_len > 0)
-        {
-            memcpy(pkt->blocks[pkt->block_count].value,
-                   &ptrData[offset],
-                   pkt->blocks[pkt->block_count].value_len);
-        }
-        offset += pkt->blocks[pkt->block_count].value_len;
-
-        // 打印每块的数据
-        APP_LOG_DBG(0, "ux_app_common_parse_blocks block[%d] blk_len=%d target=0x%02x val_len=%d",
-                    pkt->block_count, pkt->blocks[pkt->block_count].block_len, pkt->blocks[pkt->block_count].target, pkt->blocks[pkt->block_count].value_len);
-
-        pkt->block_count++;
-    }
-
-    // 检查是否解析到预期的块数
-    if (pkt->block_count == 0)
-    {
-        APP_LOG_DBG(0, "ux_app_common_parse_blocks no block parsed!");
+        APP_LOG_DBG(0, "ux_app_common_parse_packet_soundpeats: packet len field %d mismatch actual len %d", pkt->len, length - HEADER_SIZE);
         return false;
     }
 
-    APP_LOG_DBG(0, "ux_app_common_parse_blocks parsed %d blocks", pkt->block_count);
+    // 解析Payload
+    pkt->payload_len = pkt->len;
+    if (pkt->payload_len > 0)
+    {
+        if (pkt->payload_len > PAYLOAD_MAX_SIZE)
+        {
+            APP_LOG_DBG(0, "ux_app_common_parse_packet_soundpeats: payload length %d exceeds max size %d", pkt->payload_len, PAYLOAD_MAX_SIZE);
+            return false;
+        }
+        memcpy(pkt->payload, &ptrData[HEADER_SIZE], pkt->payload_len);
+    }
+
+    APP_LOG_DBG(0, "ux_app_common_parse_packet_soundpeats: Parsed packet OK: cmd=0x%04X, payload_len=%d", pkt->command, pkt->payload_len);
     return true;
 }
 
@@ -483,115 +249,56 @@ bool ux_app_common_handle_business(bt_bdaddr_t remote, common_packet_format *pkt
 {
     if (!pkt)
     {
-        APP_LOG_DBG(0, "ux_app_common_handle_business invalid param");
+        APP_LOG_DBG(0, "ux_app_common_handle_business: invalid param");
         return false;
     }
 
-    // 对pkt的每个块进行处理,根据每个块中的target和value进行处理
     bool handled = false;
-    cmd_params params;
-    ux_app_module_data_t ux_app_module_data;
+    cmd_params params = {0};
+    ux_app_module_data_t ux_app_module_data = {0};
 
-    // 处理0XFF会修改pkt->block_count，所以需要保存原始的block_count
-    uint8_t original_block_count = pkt->block_count;
-
-    // 遍历每个块
-    for (uint8_t i = 0; i < original_block_count; i++)
+    for (size_t j = 0; j < ux_app_parse_payload_func_handle_size; j++)
     {
-
-        // 从耳直接忽略OTA升级流程，状态和数据包均等待主耳同步
-        if ((pkt->blocks[i].target == SEND_FIRMWARE_SIZE_VERSION_EVENT ||
-             pkt->blocks[i].target == FIRMWARE_TRANSFER_PROGRESS_EVENT ||
-             pkt->blocks[i].target == FIRMWARE_TRANSFER_FINISH_EVENT) &&
-            bt_get_tws_role() == TWS_SLAVE_ROLE)
+        if (pkt->command == ux_app_parse_payload_func_handle[j].command)
         {
-            APP_LOG_DBG(0, "OTA_MGR Slave ear ignoring direct OTA message from SPP/GATT: %d", pkt->blocks[i].target);
-            return true;
-        }
-
-        memset(&params, 0, sizeof(cmd_params));
-        memset(&ux_app_module_data, 0, sizeof(ux_app_module_data_t));
-
-        // 解析payload给到module handler
-        for (size_t j = 0; j < ux_app_parse_payload_func_handle_size; j++)
-        {
-            if (pkt->blocks[i].target == ux_app_parse_payload_func_handle[j].command)
+            if (!ux_app_parse_payload_func_handle[j].parse_payload_func(pkt->payload, pkt->payload_len, &params))
             {
-                // 单独处理0x1b的ota升级数据包
-                if (pkt->blocks[i].target == 0x1B)
-                {
-
-                    if (!ux_app_parse_payload_func_handle[j].parse_payload_func(pkt->ota_buffer, pkt->ota_buffer_len, &params))
-                    {
-                        APP_LOG_DBG(0, "ux_app_common_handle_business parse payload error\n");
-                        return false;
-                    }
-                    handled = true;
-                    break;
-                }
-
-                if (!ux_app_parse_payload_func_handle[j].parse_payload_func(pkt->blocks[i].value, pkt->blocks[i].value_len, &params))
-                {
-                    APP_LOG_DBG(0, "ux_app_common_handle_business parse payload error\n");
-                    return false;
-                }
-                handled = true;
+                APP_LOG_DBG(0, "ux_app_common_handle_business: parse payload error for cmd: 0x%04X", pkt->command);
+                return false;
             }
+            break;
         }
+    }
 
-        if (!handled)
+    for (size_t j = 0; j < ux_app_module_func_handle_size; j++)
+    {
+        if (pkt->command == ux_app_module_func_handle[j].event_id)
         {
-            APP_LOG_DBG(0, "ux_app_common_handle_business parse payload no handler for target:0x%02x\n", pkt->blocks[i].target);
-            return false;
+            ux_app_module_func_handle[j].module_func_handle(remote, &params, &ux_app_module_data);
+            handled = true;
+            break;
         }
+    }
+    if (!handled)
+    {
+        APP_LOG_DBG(0, "ux_app_common_handle_business: no module handler for cmd: 0x%04X", pkt->command);
+        return false;
+    }
 
-        // 将params传递给module handle设置或者获取数据
-        handled = false;
-        for (size_t j = 0; j < ux_app_module_func_handle_size; j++)
+    handled = false;
+    for (size_t j = 0; j < ux_app_common_build_func_handle_size; j++)
+    {
+        if (pkt->command == ux_app_common_build_func_handle[j].event_id)
         {
-            if (pkt->blocks[i].target == ux_app_module_func_handle[j].event_id)
-            {
-                ux_app_module_func_handle[j].module_func_handle(remote, &params, &ux_app_module_data);
-                handled = true;
-                break;
-            }
+            ux_app_common_build_func_handle[j].build_func_handle(remote, pkt, &ux_app_module_data);
+            handled = true;
+            break;
         }
-
-        if (!handled)
-        {
-            APP_LOG_DBG(0, "ux_app_common_handle_business get data no handler for target:0x%02x\n", pkt->blocks[i].target);
-            return false;
-        }
-
-        // 对于OTA传输包，需要根据need_reply_app字段判断是否需要回复 正常处理的包不回复可以加快处理速度 减小发包间隔
-        if (pkt->blocks[i].target == FIRMWARE_TRANSFER_PROGRESS_EVENT)
-        {
-            ux_app_ota_info_t *ota_info = (ux_app_ota_info_t *)ux_app_module_data.module_data;
-
-            if (!ota_info->need_reply_app)
-            {
-                APP_LOG_DBG(0, "ux_app_common_handle_business skip reply for OTA packet=%d", (ota_info->packet_num_h << 8) | ota_info->packet_num_l);
-                return true;
-            }
-        }
-
-        // 从module handler获取数据后，回到协议进行组包，这里可能存在多个块或者一个块
-        handled = false;
-        for (size_t j = 0; j < ux_app_common_build_func_handle_size; j++)
-        {
-            if (pkt->blocks[i].target == ux_app_common_build_func_handle[j].event_id)
-            {
-                ux_app_common_build_func_handle[j].build_func_handle(remote, pkt, &ux_app_module_data);
-                handled = true;
-                break;
-            }
-        }
-
-        if (!handled)
-        {
-            APP_LOG_DBG(0, "ux_app_common_handle_business build rsp no handler for target:0x%02x\n", pkt->blocks[i].target);
-            return false;
-        }
+    }
+    if (!handled)
+    {
+        APP_LOG_DBG(0, "ux_app_common_handle_business: no response builder for cmd: 0x%04X", pkt->command);
+        return false;
     }
 
     return true;
@@ -601,837 +308,159 @@ bool ux_app_common_build_rsp(common_packet_format *pkt, uint8_t *out_buf, uint16
 {
     if (pkt == NULL || out_buf == NULL || response_len == NULL)
     {
-        APP_LOG_DBG(0, "ux_app_common_build_rsp invalid parameters\n");
+        APP_LOG_DBG(0, "ux_app_common_build_rsp: invalid parameters");
         return false;
     }
 
-    if (pkt->block_count > MAX_BLOCK_COUNT)
+    const uint16_t HEADER_SIZE = 8;
+    if (pkt->payload_len > PAYLOAD_MAX_SIZE)
     {
-        APP_LOG_DBG(0, "ux_app_common_build_rsp: Too many blocks: %d", pkt->block_count);
+        APP_LOG_DBG(0, "ux_app_common_build_rsp: payload length %d exceeds max size", pkt->payload_len);
         return false;
     }
 
-    uint16_t estimated_size = 6;
-    for (uint8_t i = 0; i < pkt->block_count; i++)
-    {
-        estimated_size += 2 + pkt->blocks[i].value_len;
-    }
-    estimated_size += 2;
-
-    if (estimated_size > PAYLOAD_MAX_SIZE)
-    {
-        APP_LOG_DBG(0, "ux_app_common_build_rsp: Estimated size too large: %d", estimated_size);
-        return false;
-    }
-
-    // 构建响应包
-    // uint8_t tempBuf[PAYLOAD_MAX_SIZE] = {0};
-    uint8_t *tempBuf = g_response_temp_buf;//使用全局变量，减少内存占用
-    uint16_t total_len = 0;
+    uint16_t total_len = HEADER_SIZE + pkt->payload_len;
+    *response_len = total_len;
 
     // 1. 设置协议头
-    tempBuf[0] = BASEUS_HEADER_1; // 0x78
-    tempBuf[1] = BASEUS_HEADER_2; // 0x9C
+    out_buf[0] = SOUNDPEATS_SOF;
+    out_buf[1] = SOUNDPEATS_PROTOCOL_VERSION;
+    out_buf[2] = 0x00; // Flags, 默认为0
+    out_buf[3] = (uint8_t)pkt->payload_len;
 
-    // 2. 暂时留出位置设置 Total Length，后续填入
-    tempBuf[2] = 0x00;
-    tempBuf[3] = 0x00;
+    // 2. 厂商ID
+    out_buf[4] = (uint8_t)((SOUNDPEATS_VENDOR_ID >> 8) & 0xFF);
+    out_buf[5] = (uint8_t)(SOUNDPEATS_VENDOR_ID & 0xFF);
 
-    // 3. 设置 Feature 和 Function Code
-    tempBuf[4] = pkt->feature;   // 特征
-    tempBuf[5] = pkt->func_code; // 功能码
+    // 3.命令id
+    pkt->command |= 0x8000;
+    out_buf[6] = (uint8_t)((pkt->command >> 8) & 0xFF);
+    out_buf[7] = (uint8_t)(pkt->command & 0xFF);
 
-    // 4. 拷贝数据块，从第6个字节开始
-    uint16_t offset = 6;
-
-    for (uint8_t i = 0; i < pkt->block_count; i++)
+    // 4. 拷贝Payload
+    if (pkt->payload_len > 0)
     {
-        // 单独处理0x1b的ota升级数据包
-        if (pkt->blocks[i].target == 0x1B)
-        {
-            memcpy(&tempBuf[offset], pkt->blocks[i].value, pkt->blocks[i].value_len);
-            offset += pkt->blocks[i].value_len;
-            break;
-        }
-
-        if (offset + 2 + pkt->blocks[i].value_len > PAYLOAD_MAX_SIZE)
-        {
-            APP_LOG_DBG(0, "ux_app_common_build_rsp block %d offset:%d value_len:%d exceeds PAYLOAD_MAX_SIZE\n", i, offset, pkt->blocks[i].value_len);
-            return false;
-        }
-
-        tempBuf[offset++] = pkt->blocks[i].block_len;
-        tempBuf[offset++] = pkt->blocks[i].target;
-        if (pkt->blocks[i].value_len > 0)
-        {
-            memcpy(&tempBuf[offset], pkt->blocks[i].value, pkt->blocks[i].value_len);
-            offset += pkt->blocks[i].value_len;
-        }
+        memcpy(&out_buf[HEADER_SIZE], pkt->payload, pkt->payload_len);
     }
 
-    // 5. 计算 Total Length
-    // Total Length = Header (2) + Total Length (2) + Feature (1) + Function Code (1) + Blocks + CRC (2)
-    total_len = 2 + 2 + 1 + 1 + (offset - 6) + 2;
-
-    // 填入 Total Length (大端格式)
-    tempBuf[2] = (uint8_t)((total_len >> 8) & 0xFF);
-    tempBuf[3] = (uint8_t)(total_len & 0xFF);
-
-    // 6. 计算 CRC
-    // CRC 计算范围：从协议头 (包含) 到数据块结束 (不包含 CRC)
-    uint16_t crc = ux_app_common_calc_crc16(tempBuf, offset);
-    if (offset + 2 > PAYLOAD_MAX_SIZE)
-    {
-        APP_LOG_DBG(0, "ux_app_common_build_rsp CRC exceeds PAYLOAD_MAX_SIZE\n");
-        return false;
-    }
-
-#if 0 // reserved
-    // CRC-16(Modbus)
-    tempBuf[offset++] = (uint8_t)(crc & 0xFF);
-    tempBuf[offset++] = (uint8_t)((crc >> 8) & 0xFF);
-#endif
-    // CRC-16(MSB-LSB)
-    tempBuf[offset++] = (uint8_t)((crc >> 8) & 0xFF);
-    tempBuf[offset++] = (uint8_t)(crc & 0xFF);
-
-    // 7. 拷贝到out_buf
-    *response_len = total_len;
-    memcpy(out_buf, tempBuf, *response_len);
-
-    APP_LOG_DBG(0, "ux_app_common_build_rsp response_len:%d block_count:%d\n", *response_len, pkt->block_count);
+    APP_LOG_DBG(0, "ux_app_common_build_rsp: Built packet OK: cmd=0x%04X, total_len=%d", pkt->command, total_len);
     return true;
 }
 
 void ux_app_common_parse_packet(bt_bdaddr_t remote, const uint8_t *ptrData, uint16_t length)
 {
     bool ret = false;
-    uint8_t full_packet[PAYLOAD_MAX_SIZE];
+    uint8_t full_packet[PAYLOAD_MAX_SIZE + 8];
     uint16_t full_packet_len = 0;
     common_packet_format pkt;
-    uint8_t response_packet[PAYLOAD_MAX_SIZE];
+    uint8_t response_packet[PAYLOAD_MAX_SIZE + 8];
     uint16_t response_len = 0;
 
-    // 1.将接收到的数据添加到队列
     ret = ux_app_common_queue_add_data(ptrData, length);
     if (!ret)
     {
-        APP_LOG_DBG(0, "ux_app_common_parse_packet Failed to add data to queue");
+        APP_LOG_DBG(0, "ux_app_common_parse_packet: Failed to add data to queue");
         return;
     }
 
-    // 2.循环处理队列中的所有完整包
-    while (ux_app_common_try_find_full_packet(NULL, 0, full_packet, &full_packet_len))
+    while (ux_app_common_try_find_full_packet(full_packet, &full_packet_len))
     {
-        // 3.解析包块结构
-        ret = ux_app_common_parse_blocks(&pkt, full_packet);
+
+        ret = ux_app_common_parse_packet_soundpeats(&pkt, full_packet, full_packet_len);
         if (!ret)
         {
-            APP_LOG_DBG(0, "ux_app_common_parse_packet Failed to parse packet blocks");
-            continue; // 继续处理下一个包
+            APP_LOG_DBG(0, "ux_app_common_parse_packet: Failed to parse packet structure");
+            continue;
         }
 
-        // 4.处理业务逻辑
         ret = ux_app_common_handle_business(remote, &pkt);
         if (!ret)
         {
-            APP_LOG_DBG(0, "ux_app_common_parse_packet Failed to handle business logic");
+            APP_LOG_DBG(0, "ux_app_common_parse_packet: Failed to handle business logic for cmd 0x%04X", pkt.command);
             continue;
         }
 
-        // 5.检查是否是OTA数据包且不需要回复
-        if (pkt.blocks[0].target == FIRMWARE_TRANSFER_PROGRESS_EVENT && pkt.func_code == FUNC_CODE_OTA)
-        {
-            if (!g_ota_info.need_reply_app)
-            {
-                APP_LOG_DBG(0, "ux_app_common_parse_packet Skipping reply for OTA packet=%d", (g_ota_info.packet_num_h << 8) | g_ota_info.packet_num_l);
-                continue;
-            }
-        }
-
-        // 6.构建响应
         ret = ux_app_common_build_rsp(&pkt, response_packet, &response_len);
         if (!ret)
         {
-            APP_LOG_DBG(0, "ux_app_common_parse_packet Failed to build response");
+            APP_LOG_DBG(0, "ux_app_common_parse_packet: Failed to build response for cmd 0x%04X", pkt.command);
             continue;
         }
 
-        // 7.发送响应
         ret = ux_app_protocol_manager_send_data(remote, response_packet, response_len);
         if (!ret)
         {
-            APP_LOG_DBG(0, "ux_app_common_parse_packet Failed to send response");
+            APP_LOG_DBG(0, "ux_app_common_parse_packet: Failed to send response");
         }
     }
 }
 
 bool ux_app_common_notify_battery_level(void)
 {
-    APP_LOG_DBG(0, "ux_app_common_notify_battery_level \n");
-    bt_bdaddr_t remote;
-    uint16_t full_packet_len = 0;
-    return false;  //临时处理  503-11会死机
-    if (ux_app_protocol_manager_is_app_connected(&remote))
-    {
-        common_packet_format pkt;
-        ux_app_module_data_t ux_app_module_data;
-
-        pkt.block_count = 1;
-
-        ux_app_module_handle_get_battery_level(remote, NULL, &ux_app_module_data);
-        ux_app_common_build_get_battery_level(remote, &pkt, &ux_app_module_data);
-
-        uint8_t response_packet[PAYLOAD_MAX_SIZE];
-        ux_app_common_build_rsp(&pkt, response_packet, &full_packet_len);
-
-        return ux_app_protocol_manager_send_data(remote, response_packet, full_packet_len);
-    }
-    else
-    {
-        return false;
-    }
+    return true;
 }
 
 bool ux_app_common_notify_anc_mode(void)
 {
-    APP_LOG_DBG(0, "ux_app_common_notify_anc_mode \n");
-    bt_bdaddr_t remote;
-    uint16_t full_packet_len = 0;
-
-    if (ux_app_protocol_manager_is_app_connected(&remote))
-    {
-        common_packet_format pkt;
-        ux_app_module_data_t ux_app_module_data;
-
-        pkt.block_count = 1;
-
-        ux_app_module_handle_get_anc_mode(remote, NULL, &ux_app_module_data);
-        ux_app_common_build_get_anc_mode(remote, &pkt, &ux_app_module_data);
-
-        uint8_t response_packet[PAYLOAD_MAX_SIZE];
-        ux_app_common_build_rsp(&pkt, response_packet, &full_packet_len);
-
-        return ux_app_protocol_manager_send_data(remote, response_packet, full_packet_len);
-    }
-    else
-    {
-        return false;
-    }
+    return true;
 }
 
 bool ux_app_common_notify_spatial_sound(void)
 {
-    APP_LOG_DBG(0, "ux_app_common_notify_spatial_sound \n");
-    bt_bdaddr_t remote;
-    uint16_t full_packet_len = 0;
-
-    if (ux_app_protocol_manager_is_app_connected(&remote))
-    {
-        common_packet_format pkt;
-        ux_app_module_data_t ux_app_module_data;
-
-        pkt.block_count = 1;
-
-        ux_app_module_handle_get_spatial_sound(remote, NULL, &ux_app_module_data);
-        ux_app_common_build_get_spatial_sound(remote, &pkt, &ux_app_module_data);
-
-        uint8_t response_packet[PAYLOAD_MAX_SIZE];
-        ux_app_common_build_rsp(&pkt, response_packet, &full_packet_len);
-
-        return ux_app_protocol_manager_send_data(remote, response_packet, full_packet_len);
-    }
-    else
-    {
-        return false;
-    }
+    return true;
 }
 
 bool ux_app_common_notify_eq_mode(void)
 {
-    APP_LOG_DBG(0, "ux_app_common_notify_eq_mode \n");
-    bt_bdaddr_t remote;
-    uint16_t full_packet_len = 0;
-
-    if (ux_app_protocol_manager_is_app_connected(&remote))
-    {
-        common_packet_format pkt;
-        ux_app_module_data_t ux_app_module_data;
-
-        pkt.block_count = 1;
-
-        ux_app_module_handle_get_eq_mode(remote, NULL, &ux_app_module_data);
-        ux_app_common_build_get_eq_mode(remote, &pkt, &ux_app_module_data);
-
-        uint8_t response_packet[PAYLOAD_MAX_SIZE];
-        ux_app_common_build_rsp(&pkt, response_packet, &full_packet_len);
-
-        return ux_app_protocol_manager_send_data(remote, response_packet, full_packet_len);
-    }
-    else
-    {
-        return false;
-    }
+    return true;
 }
 
 bool ux_app_common_notify_dynamic_sound(void)
 {
-    APP_LOG_DBG(0, "ux_app_common_notify_dynamic_sound \n");
-    bt_bdaddr_t remote;
-    uint16_t full_packet_len = 0;
-
-    if (ux_app_protocol_manager_is_app_connected(&remote))
-    {
-        common_packet_format pkt;
-        ux_app_module_data_t ux_app_module_data;
-
-        pkt.block_count = 1;
-
-        ux_app_module_handle_get_dynamic_sound(remote, NULL, &ux_app_module_data);
-        ux_app_common_build_get_dynamic_sound(remote, &pkt, &ux_app_module_data);
-
-        uint8_t response_packet[PAYLOAD_MAX_SIZE];
-        ux_app_common_build_rsp(&pkt, response_packet, &full_packet_len);
-
-        return ux_app_protocol_manager_send_data(remote, response_packet, full_packet_len);
-    }
-    else
-    {
-        return false;
-    }
+    return true;
 }
 
-// 主劝上报pdl
+// 主动上报pdl
 bool ux_app_common_notify_paired_list(void)
 {
-    APP_LOG_DBG(0, "ux_app_common_notify_paired_list \n");
-    bt_bdaddr_t remote;
-    uint16_t full_packet_len = 0;
+    return true;
+}
 
-    if (ux_app_protocol_manager_is_app_connected(&remote))
-    {
-        // 定义精简版 packet 结构，不包含OTA 缓冲区
-        typedef struct
-        {
-            uint8_t header[2];
-            uint16_t total_len;
-            uint8_t feature;
-            uint8_t func_code;
-            uint8_t block_count;
-            struct
-            {
-                uint8_t block_len;
-                uint8_t target;
-                uint8_t value[50]; // 每个块最多50字节 12字节基本数据+32字节名称
-                uint8_t value_len;
-            } blocks[MAX_BLOCK_COUNT];
-        } slim_packet_t;
-
-        slim_packet_t slim_pkt;
-        memset(&slim_pkt, 0, sizeof(slim_packet_t));
-
-        common_packet_format *pkt = (common_packet_format *)&slim_pkt;
-        ux_app_module_data_t ux_app_module_data;
-
-        ux_app_module_handle_get_paired_list(remote, NULL, &ux_app_module_data);
-        ux_app_common_build_get_paired_list(remote, pkt, &ux_app_module_data);
-
-        uint8_t response_buffer[PAYLOAD_MIN_SIZE];
-        ux_app_common_build_rsp(pkt, response_buffer, &full_packet_len);
-        return ux_app_protocol_manager_send_data(remote, response_buffer, full_packet_len);
-    }
-    else
-    {
-        return false;
-    }
+bool ux_app_common_notify_multipoint_switch(void)
+{
+    return true;
 }
 
 bool ux_app_common_notify_device_connected_state(bt_bdaddr_t *addr)
 {
-    APP_LOG_DBG(0, "ux_app_common_notify_device_connected_state with addr %02x:%02x:%02x:%02x:%02x:%02x",
-                addr->address[0], addr->address[1], addr->address[2],
-                addr->address[3], addr->address[4], addr->address[5]);
-
-    bt_bdaddr_t remote;
-    uint16_t full_packet_len = 0;
-
-    if (ux_app_protocol_manager_is_app_connected(&remote))
-    {
-        common_packet_format pkt;
-        ux_app_module_data_t ux_app_module_data;
-
-        ux_app_device_connect_state_t device_connect_state = {0};
-        device_connect_state.operation_type = UX_APP_DEVICE_CONNECT;
-        memcpy(device_connect_state.mac_addr, addr->address, sizeof(device_connect_state.mac_addr));
-        device_connect_state.state_type = UX_APP_STATETYPE_CONNECTED_SUCCESS;
-        device_connect_state.is_operation_success = true;
-
-        memcpy(ux_app_module_data.module_data, &device_connect_state, sizeof(device_connect_state));
-        ux_app_module_data.len = sizeof(device_connect_state);
-
-        memset(&pkt, 0, sizeof(common_packet_format));
-        pkt.feature = FEATURE_VALUE;
-        pkt.func_code = FUNC_CODE_SET; // 特殊使用SET
-        pkt.block_count = 1;
-        pkt.blocks[0].target = SET_DEVICE_CONNECT_STATE_EVENT;
-
-        ux_app_common_build_set_device_connect_state(remote, &pkt, &ux_app_module_data);
-
-        uint8_t response_packet[PAYLOAD_MIN_SIZE];
-        ux_app_common_build_rsp(&pkt, response_packet, &full_packet_len);
-        return ux_app_protocol_manager_send_data(remote, response_packet, full_packet_len);
-    }
-
-    return false;
+    return true;
 }
 
 bool ux_app_common_notify_device_disconnected_state(bt_bdaddr_t *addr)
 {
-    APP_LOG_DBG(0, "ux_app_common_notify_device_disconnected_state with addr %02x:%02x:%02x:%02x:%02x:%02x",
-                addr->address[0], addr->address[1], addr->address[2],
-                addr->address[3], addr->address[4], addr->address[5]);
-
-    bt_bdaddr_t remote;
-    uint16_t full_packet_len = 0;
-
-    if (ux_app_protocol_manager_is_app_connected(&remote))
-    {
-        common_packet_format pkt;
-        ux_app_module_data_t ux_app_module_data;
-
-        ux_app_device_connect_state_t device_connect_state = {0};
-        device_connect_state.operation_type = UX_APP_DEVICE_DISCONNECT;
-        memcpy(device_connect_state.mac_addr, addr->address, sizeof(device_connect_state.mac_addr));
-        device_connect_state.state_type = UX_APP_STATETYPE_DISCONNECTED_SUCCESS;
-        device_connect_state.is_operation_success = true;
-
-        memcpy(ux_app_module_data.module_data, &device_connect_state, sizeof(device_connect_state));
-        ux_app_module_data.len = sizeof(device_connect_state);
-
-        memset(&pkt, 0, sizeof(common_packet_format));
-        pkt.feature = FEATURE_VALUE;
-        pkt.func_code = FUNC_CODE_SET; // 特殊使用SET
-        pkt.block_count = 1;
-        pkt.blocks[0].target = SET_DEVICE_CONNECT_STATE_EVENT;
-
-        ux_app_common_build_set_device_connect_state(remote, &pkt, &ux_app_module_data);
-
-        uint8_t response_packet[PAYLOAD_MIN_SIZE];
-        ux_app_common_build_rsp(&pkt, response_packet, &full_packet_len);
-        return ux_app_protocol_manager_send_data(remote, response_packet, full_packet_len);
-    }
-
-    return false;
+    return true;
 }
 
 // OTA传输失败组包
 void ux_app_common_ota_transfer_fail(void)
 {
-    APP_LOG_DBG(0, "ux_app_common_ota_transfer_fail Starting retransmission request");
-    bt_bdaddr_t remote;
-    uint16_t full_packet_len = 0;
-
-    if (ux_app_protocol_manager_is_app_connected(&remote))
-    {
-        common_packet_format pkt;
-        ux_app_module_data_t ux_app_module_data;
-
-        // 设置重传标志
-        g_ota_info.is_need_resend = true;
-        g_ota_info.is_transfer_success = true; // 重传置true以便持续传输
-
-        // 计算期望的包号
-        uint16_t expected_packet_num = (g_ota_info.last_processed_packet_h << 8) | g_ota_info.last_processed_packet_l;
-        expected_packet_num++; // 期望下一个包
-
-        APP_LOG_DBG(0, "ux_app_common_ota_transfer_fail Last processed packet=%d wait for packet=%d", (g_ota_info.last_processed_packet_h << 8) | g_ota_info.last_processed_packet_l, expected_packet_num);
-
-        pkt.block_count = 1;
-        ux_app_module_handle_firmware_transfer_progress(remote, (cmd_params *)&g_ota_info, &ux_app_module_data);
-        ux_app_common_build_firmware_transfer_progress(remote, &pkt, &ux_app_module_data);
-
-        uint8_t response_packet[PAYLOAD_MAX_SIZE];
-        ux_app_common_build_rsp(&pkt, response_packet, &full_packet_len);
-
-        ux_app_protocol_manager_send_data(remote, response_packet, full_packet_len);
-
-        // 启动超时定时器 - 3秒后触发
-        user_timer_ctrl_start(OTA_RETRANSMIT_TIMEOUT, (uint32_t)ux_app_common_ota_retransmit_timeout, 0, 0, 0);
-    }
 }
 
 // OTA重传超时处理函数
 void ux_app_common_ota_retransmit_timeout(void)
 {
-    uint16_t expected_packet_num = (g_ota_info.last_processed_packet_h << 8) | g_ota_info.last_processed_packet_l;
-    expected_packet_num++;
-    APP_LOG_DBG(0, "ux_app_common_ota_retransmit_timeout timeout occurred, expected packet=%d", expected_packet_num);
-
-    bt_bdaddr_t remote;
-    uint16_t full_packet_len = 0;
-
-    if (ux_app_protocol_manager_is_app_connected(&remote))
-    {
-        common_packet_format pkt;
-        ux_app_module_data_t ux_app_module_data;
-
-        // 设置传输失败标志
-        g_ota_info.is_need_resend = true;
-        g_ota_info.is_transfer_success = false; // 超时传false
-
-        pkt.block_count = 1;
-        ux_app_module_handle_firmware_transfer_progress(remote, (cmd_params *)&g_ota_info, &ux_app_module_data);
-        ux_app_common_build_firmware_transfer_progress(remote, &pkt, &ux_app_module_data);
-
-        uint8_t response_packet[PAYLOAD_MAX_SIZE];
-        ux_app_common_build_rsp(&pkt, response_packet, &full_packet_len);
-        ux_app_protocol_manager_send_data(remote, response_packet, full_packet_len);
-    }
-
-    memset(&g_ota_info, 0, sizeof(ux_app_ota_info_t));
-    ux_app_protocol_manager_ota_reset_env();
-    ux_app_common_queue_clear();
 }
 
 // 实时检测是否持续收到ota数据包
 void ux_app_common_ota_timeout_handler(void)
 {
-    APP_LOG_DBG(0, "ux_app_common_ota_timeout_handler OTA transfer timeout detected after %d ms", OTA_TRANSMIT_TIMEOUT);
-
-    if (g_ota_info.is_ota_transfer)
-    {
-        APP_LOG_DBG(0, "ux_app_common_ota_timeout_handler Resetting OTA transfer state due to timeout");
-
-        bt_bdaddr_t remote;
-        uint16_t full_packet_len = 0;
-
-        if (ux_app_protocol_manager_is_app_connected(&remote))
-        {
-            common_packet_format pkt;
-            ux_app_module_data_t ux_app_module_data;
-
-            // 设置传输失败标志
-            g_ota_info.is_need_resend = true;
-            g_ota_info.is_transfer_success = false; // 超时传false
-
-            pkt.block_count = 1;
-            ux_app_module_handle_firmware_transfer_progress(remote, (cmd_params *)&g_ota_info, &ux_app_module_data);
-            ux_app_common_build_firmware_transfer_progress(remote, &pkt, &ux_app_module_data);
-
-            uint8_t response_packet[PAYLOAD_MAX_SIZE];
-            ux_app_common_build_rsp(&pkt, response_packet, &full_packet_len);
-            ux_app_protocol_manager_send_data(remote, response_packet, full_packet_len);
-        }
-
-        memset(&g_ota_info, 0, sizeof(ux_app_ota_info_t));
-        ux_app_protocol_manager_ota_reset_env();
-        ux_app_common_queue_clear();
-        ux_app_protocol_manager_gatt_sync_restore(); // 恢复GATT同步
-
-        APP_LOG_DBG(0, "ux_app_common_ota_timeout_handler OTA transfer has been aborted");
-    }
-
-    ux_app_protocol_manager_queue_clear();
 }
 
 // OTA从耳失败 主耳主动通知APP
 void ux_app_common_notify_ota_failed(void)
 {
-    APP_LOG_DBG(0, "ux_app_common_notify_ota_failed \n");
-
-    bt_bdaddr_t remote;
-    uint16_t full_packet_len = 0;
-
-    if (ux_app_protocol_manager_is_app_connected(&remote))
-    {
-        common_packet_format pkt;
-        ux_app_module_data_t ux_app_module_data;
-
-#if 0
-        g_ota_info.is_success = false;
-        g_ota_info.is_transfer_success = false;
-        g_ota_info.ota_status = status->status;
-        g_ota_info.need_reply_app = true;
-#endif
-
-        // 设置传输失败标志
-        g_ota_info.is_need_resend = true;
-        g_ota_info.is_transfer_success = false;
-
-        pkt.block_count = 1;
-        ux_app_module_handle_firmware_transfer_progress(remote, (cmd_params *)&g_ota_info, &ux_app_module_data);
-        ux_app_common_build_firmware_transfer_progress(remote, &pkt, &ux_app_module_data);
-
-        uint8_t response_packet[PAYLOAD_MAX_SIZE];
-        ux_app_common_build_rsp(&pkt, response_packet, &full_packet_len);
-        ux_app_protocol_manager_send_data(remote, response_packet, full_packet_len);
-    }
-
-    memset(&g_ota_info, 0, sizeof(ux_app_ota_info_t));
-    ux_app_protocol_manager_ota_reset_env();
-    ux_app_common_queue_clear();
-    ux_app_protocol_manager_gatt_sync_restore(); // 恢复GATT同步
 }
 
 void ux_app_common_ota_data_recv(uint8_t *buf, uint16_t len)
 {
-    if (len < sizeof(uint8_t)) 
-    {
-        APP_LOG_DBG(0, "ux_app_common_ota_data_recv received invalid data length: %d", len);
-        return;
-    }
-
-    ux_app_ota_info_t *recv_ota_info = (ux_app_ota_info_t *)buf;
-    bool is_master = (bt_get_tws_role() == TWS_MASTER_ROLE);
-    APP_LOG_DBG(0, "ux_app_common_ota_data_recv %s len=%d status=%d ", is_master ? "Master" : "Slave", len, recv_ota_info->ota_status);
-
-    switch (recv_ota_info->ota_status)
-    {
-        case OTA_STATUS_START_SUCCESS:
-            if (!is_master)
-            {
-                APP_LOG_DBG(0, "ux_app_common_ota_data_recv Slave received START_SUCCESS");
-
-                // 重置本地OTA状态和环境
-                memset(&g_ota_info, 0, sizeof(ux_app_ota_info_t));
-                ux_app_protocol_manager_ota_reset_env();
-                ux_app_common_queue_clear();
-
-                // 从主耳复制OTA信息(除了ota_buffer)
-                memcpy(&g_ota_info, recv_ota_info, offsetof(ux_app_ota_info_t, ota_buffer));
-
-                if (ux_app_protocol_manager_ota_start(g_ota_info.file_total_size))
-                {
-                    APP_LOG_DBG(0, "ux_app_common_ota_data_recv Slave OTA start success");
-
-                    // 向主耳确认OTA启动成功
-                    g_ota_info.ota_status = OTA_STATUS_START_SUCCESS;
-                    size_t size_without_buffer = offsetof(ux_app_ota_info_t, ota_buffer);
-                    app_ibrt_ota_data_send((uint8_t *)&g_ota_info, size_without_buffer);
-                }
-                else
-                {
-                    APP_LOG_DBG(0, "ux_app_common_ota_data_recv Slave OTA start failed");
-
-                    // 向主耳报告OTA启动失败
-                    g_ota_info.ota_status = OTA_STATUS_START_FAILED;
-                    size_t size_without_buffer = offsetof(ux_app_ota_info_t, ota_buffer);
-                    app_ibrt_ota_data_send((uint8_t *)&g_ota_info, size_without_buffer);
-                }
-            }
-            else
-            {
-                APP_LOG_DBG(0, "ux_app_common_ota_data_recv Master received START_SUCCESS from slave");
-            }
-            break;
-
-        case OTA_STATUS_START_FAILED:
-            if (is_master)
-            {
-                APP_LOG_DBG(0, "ux_app_common_ota_data_recv Master received START_FAILED from slave");
-                ux_app_protocol_manager_notify_ota_failed();
-            }
-
-            // 无论主从都要重置OTA状态
-            g_ota_info.ota_status = recv_ota_info->ota_status;
-            g_ota_info.is_success = false;
-            ux_app_protocol_manager_ota_reset_env();
-            ux_app_common_queue_clear();
-            break;
-
-        case OTA_STATUS_BUSY:
-        case OTA_STATUS_LOW_BATTERY:
-        case OTA_STATUS_PACKET_DISORDER:
-        case OTA_STATUS_DATA_PROCESS_FAILED:
-        case OTA_STATUS_TIMEOUT:
-            if (is_master)
-            {
-                APP_LOG_DBG(0, "ux_app_common_ota_data_recv Master received error status %d from slave", recv_ota_info->ota_status);
-                // 主耳向APP通知失败
-                ux_app_protocol_manager_notify_ota_failed();
-            }
-            else
-            {
-                APP_LOG_DBG(0, "ux_app_common_ota_data_recv Slave received error status %d from master", recv_ota_info->ota_status);
-            }
-
-            // 无论主从都要重置OTA状态
-            g_ota_info.ota_status = recv_ota_info->ota_status;
-            g_ota_info.is_success = false;
-            ux_app_protocol_manager_ota_reset_env();
-            ux_app_common_queue_clear();
-            break;
-
-        case OTA_STATUS_DATA_PROCESS_SUCCESS:
-
-            if (is_master)
-            {
-                APP_LOG_DBG(0, "ux_app_common_ota_data_recv Master received DATA_PROCESS_SUCCESS from slave");
-            }
-            else
-            {
-                APP_LOG_DBG(0, "ux_app_common_ota_data_recv Slave received DATA_PROCESS_SUCCESS from master");
-
-                // 对整个结构体进行判断，只要长度超过基本结构体大小就认为包含数据
-                if (len > offsetof(ux_app_ota_info_t, ota_buffer))
-                {
-                    // 直接使用接收到的ota_buffer和长度
-                    uint16_t data_len = recv_ota_info->ota_buffer.len;
-                    uint16_t current_packet_num = (recv_ota_info->packet_num_h << 8) | recv_ota_info->packet_num_l;
-
-                    APP_LOG_DBG(0, "ux_app_common_ota_data_recv Slave process data_len=%d current_packet_num:%d ", data_len, current_packet_num);
-
-                    // 如果数据长度大于0，才处理OTA数据包
-                    if (data_len > 0)
-                    {
-                        // 处理OTA数据包
-                        if (ux_app_protocol_manager_ota_data(recv_ota_info->ota_buffer.data, data_len))
-                        {
-                            // 更新状态信息
-                            g_ota_info.last_is_left_side = recv_ota_info->is_left_side;
-                            g_ota_info.last_processed_packet_h = recv_ota_info->packet_num_h;
-                            g_ota_info.last_processed_packet_l = recv_ota_info->packet_num_l;
-
-                            g_ota_info.is_left_side = recv_ota_info->is_left_side;
-                            g_ota_info.packet_num_h = recv_ota_info->packet_num_h;
-                            g_ota_info.packet_num_l = recv_ota_info->packet_num_l;
-
-                            g_ota_info.is_ota_transfer = true;
-                            g_ota_info.is_transfer_success = true;
-
-                            // 通知主耳数据包处理成功
-                            g_ota_info.ota_status = OTA_STATUS_DATA_PROCESS_SUCCESS;
-                            size_t size_without_buffer = offsetof(ux_app_ota_info_t, ota_buffer);
-                            app_ibrt_ota_data_send((uint8_t *)&g_ota_info, size_without_buffer);
-
-                            APP_LOG_DBG(0, "ux_app_common_ota_data_recv Slave processed packet %d successfully", current_packet_num);
-                        }
-                        else
-                        {
-                            APP_LOG_DBG(0, "ux_app_common_ota_data_recv Slave failed to process packet %d", current_packet_num);
-
-                            // 处理失败，通知主耳
-                            g_ota_info.ota_status = OTA_STATUS_DATA_PROCESS_FAILED;
-                            g_ota_info.is_success = false;
-
-                            size_t size_without_buffer = offsetof(ux_app_ota_info_t, ota_buffer);
-                            app_ibrt_ota_data_send((uint8_t *)&g_ota_info, size_without_buffer);
-                        }
-                    }
-                    else
-                    {
-                        APP_LOG_DBG(0, "ux_app_common_ota_data_recv Slave received status update without OTA data");
-                    }
-                }
-                else
-                {
-                    APP_LOG_DBG(0, "ux_app_common_ota_data_recv Slave received basic status update");
-                }
-            }
-            break;
-
-        case OTA_STATUS_VERIFY_SUCCESS:
-            if (!is_master)
-            {
-                APP_LOG_DBG(0, "ux_app_common_ota_data_recv Slave received VERIFY_SUCCESS");
-
-                // 从耳进行自己的固件验证
-                if (ux_app_protocol_manager_ota_verify())
-                {
-                    APP_LOG_DBG(0, "ux_app_common_ota_data_recv Slave verify success");
-
-                    // 更新状态并通知主耳
-                    g_ota_info.ota_status = OTA_STATUS_VERIFY_SUCCESS;
-                    g_ota_info.is_success = true;
-
-                    size_t size_without_buffer = offsetof(ux_app_ota_info_t, ota_buffer);
-                    app_ibrt_ota_data_send((uint8_t *)&g_ota_info, size_without_buffer);
-                }
-                else
-                {
-                    APP_LOG_DBG(0, "ux_app_common_ota_data_recv Slave verify failed");
-
-                    // 更新状态并通知主耳
-                    g_ota_info.ota_status = OTA_STATUS_VERIFY_FAILED;
-                    g_ota_info.is_success = false;
-
-                    size_t size_without_buffer = offsetof(ux_app_ota_info_t, ota_buffer);
-                    app_ibrt_ota_data_send((uint8_t *)&g_ota_info, size_without_buffer);
-                }
-            }
-            else
-            {
-                APP_LOG_DBG(0, "ux_app_common_ota_data_recv Master received VERIFY_SUCCESS from slave");
-            }
-            break;
-
-        case OTA_STATUS_VERIFY_FAILED:
-            if (is_master)
-            {
-                APP_LOG_DBG(0, "ux_app_common_ota_data_recv Master received VERIFY_FAILED from slave");
-                // 主耳向APP通知失败
-                ux_app_protocol_manager_notify_ota_failed();
-
-                // 重置OTA状态
-                g_ota_info.ota_status = recv_ota_info->ota_status;
-                g_ota_info.is_success = false;
-                ux_app_protocol_manager_ota_reset_env();
-                ux_app_common_queue_clear();
-            }
-            break;
-
-        case OTA_STATUS_APPLY_SUCCESS:
-            if (!is_master)
-            {
-                APP_LOG_DBG(0, "ux_app_common_ota_data_recv Slave received APPLY_SUCCESS");
-
-                // 从耳应用固件
-                if (ux_app_protocol_manager_ota_apply())
-                {
-                    APP_LOG_DBG(0, "ux_app_common_ota_data_recv Slave apply success");
-
-                    // 更新状态并通知主耳
-                    g_ota_info.ota_status = OTA_STATUS_APPLY_SUCCESS;
-                    g_ota_info.is_success = true;
-
-                    size_t size_without_buffer = offsetof(ux_app_ota_info_t, ota_buffer);
-                    app_ibrt_ota_data_send((uint8_t *)&g_ota_info, size_without_buffer);
-                }
-                else
-                {
-                    APP_LOG_DBG(0, "ux_app_common_ota_data_recv Slave apply failed");
-
-                    // 更新状态并通知主耳
-                    g_ota_info.ota_status = OTA_STATUS_APPLY_FAILED;
-                    g_ota_info.is_success = false;
-
-                    size_t size_without_buffer = offsetof(ux_app_ota_info_t, ota_buffer);
-                    app_ibrt_ota_data_send((uint8_t *)&g_ota_info, size_without_buffer);
-                }
-            }
-            else
-            {
-                // 记录从耳应用成功，准备重启
-                APP_LOG_DBG(0, "ux_app_common_ota_data_recv Master received APPLY_SUCCESS from slave");
-            }
-            break;
-
-        case OTA_STATUS_APPLY_FAILED:
-            if (is_master)
-            {
-                APP_LOG_DBG(0, "ux_app_common_ota_data_recv Master received APPLY_FAILED from slave");
-                // 主耳向APP通知失败
-                ux_app_protocol_manager_notify_ota_failed();
-
-                // 重置OTA状态
-                g_ota_info.ota_status = recv_ota_info->ota_status;
-                g_ota_info.is_success = false;
-                ux_app_protocol_manager_ota_reset_env();
-                ux_app_common_queue_clear();
-            }
-            break;
-
-        default:
-            break;
-        }
 }

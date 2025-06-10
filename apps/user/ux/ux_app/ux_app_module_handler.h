@@ -137,7 +137,9 @@ typedef enum
 // 耳机版本号
 typedef struct
 {
-    uint8_t version[16];
+    uint8_t version[4];         // 系统版本号
+    uint8_t build_date[32];     // 编译日期
+    uint8_t version_string[32]; // 备用
 } ux_app_device_version_t;
 
 // 地址信息
@@ -409,18 +411,28 @@ typedef union
 typedef void (*module_func_handle_t)(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data);
 
 #if defined(__BASEUS_APP_PROTOCOL_V2__)
+// #pragma message("Using BASEUS_APP_PROTOCOL_V2")
 typedef struct
 {
     module_func_handle_t module_func_handle;
     uint8_t event_id; // baseus协议event_id为8位
 } ux_app_module_func_handle_t;
 #elif defined(__NOTHING_APP_PROTOCOL__)
+// #pragma message("Using NOTHING_APP_PROTOCOL")
 typedef struct
 {
     module_func_handle_t module_func_handle;
     uint16_t event_id; // nothing协议event_id为16位
 } ux_app_module_func_handle_t;
+#elif defined(__SOUNDPEATS_APP_PROTOCOL__)
+// #pragma message("Using SOUNDPEATS_APP_PROTOCOL")
+typedef struct
+{
+    module_func_handle_t module_func_handle;
+    uint16_t event_id; // soundpeats协议event_id为16位
+} ux_app_module_func_handle_t;
 #else
+// #pragma message("Using DEFAULT_APP_PROTOCOL")
 typedef struct
 {
     module_func_handle_t module_func_handle;
