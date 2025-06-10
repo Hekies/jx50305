@@ -696,7 +696,7 @@ void app_user_data_default_cfg(void)
 //10s
 void app_user_10s_handle(void)
 {
-    USER_TRACE(1, "%s, %d", __func__, __LINE__);
+    // USER_TRACE(1, "%s, %d", __func__, __LINE__);
     device_process_10s();
 #ifdef ANC_ENABLE
     audio_anc_mode_print_log();
