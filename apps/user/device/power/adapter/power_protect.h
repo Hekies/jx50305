@@ -37,25 +37,41 @@ extern "C" {
 #define POWER_UVP_RECOVER_DURATION    (25000) // ms
 
 // over temperature charge threshold
+#ifdef PRODUCT_PM136
 #define POWER_OTC_TRIGGER             (46) // ℃
+#else
+#define POWER_OTC_TRIGGER             (45) // ℃
+#endif
 #define POWER_OTC_TRIGGER_TIMEOUT     (5000) // ms
 #define POWER_OTC_RECOVER             (43) // mv
 #define POWER_OTC_RECOVER_DURATION    (10000) // ms
 
 // low temperature charge threshold
+#ifdef PRODUCT_PM136
 #define POWER_UTC_TRIGGER             (-2) // ℃
+#else
+#define POWER_UTC_TRIGGER             (0) // ℃
+#endif
 #define POWER_UTC_TRIGGER_TIMEOUT     (5000) // ms
 #define POWER_UTC_RECOVER             (0) // ℃
 #define POWER_UTC_RECOVER_DURATION    (10000) // ms
 
 // over temperature protect
+#ifdef PRODUCT_PM136
 #define POWER_OTP_TRIGGER             (60) // ℃
+#else
+#define POWER_OTP_TRIGGER             (55) // ℃
+#endif
 #define POWER_OTP_TRIGGER_TIMEOUT     (5000) // ms
 #define POWER_OTP_RECOVER             (58) // ℃
 #define POWER_OTP_RECOVER_DURATION    (30000) // ms
 
 // low temperature protect
+#ifdef PRODUCT_PM136
 #define POWER_UTP_TRIGGER             (-2) // ℃
+#else
+#define POWER_UTP_TRIGGER             (-10) // ℃
+#endif
 #define POWER_UTP_TRIGGER_TIMEOUT     (10000) // ms
 #define POWER_UTP_RECOVER             (0) // ℃
 #define POWER_UTP_RECOVER_DURATION    (30000) // ms
