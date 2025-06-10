@@ -305,6 +305,7 @@ void ux_tone_power_off_process(void)
 
 void ux_tone_power_on_process(void)
 {
+    TONE_TRACE(1,"%s",__func__);
     adapter_audio_tone_play(USER_AUD_ID_POWER_ON_DU, 0);
 }
 
@@ -539,6 +540,12 @@ uint8_t ux_tone_get_volume(uint8_t aud_id)
 {
     uint8_t tone_volume = TONE_VOLUME_LEVEL_5;
 
+#if defined(PRODUCT_PM136)
+    if (aud_id == USER_AUD_ID_POWER_ON_DU)
+    {
+        tone_volume = TONE_VOLUME_LEVEL_MAX;
+    }
+#else
     if (aud_id == USER_AUD_ID_BT_WHERE_AM_I 
 #ifdef AGING_TEST
 || aud_id == USER_AUD_ID_BT_PINK_NOISE
@@ -561,6 +568,7 @@ uint8_t ux_tone_get_volume(uint8_t aud_id)
             tone_volume = TONE_VOLUME_LEVEL_3;
         }
     }
+#endif
 
     return tone_volume;
 }

@@ -42,6 +42,9 @@
 #include "audio_prompt_sbc.h"
 #include "app_bt.h"
 #include "besbt.h"
+#if defined(PRODUCT_PM136)
+#include "ux_tone.h"
+#endif
 #include "audio_policy.h"
 #if defined(BT_SOURCE)
 #include "bt_source.h"
@@ -2688,7 +2691,11 @@ int app_play_audio_onoff(bool onoff, APP_AUDIO_STATUS* status)
         else
 #endif
         {
+#if defined(PRODUCT_PM136)
+            stream_cfg.vol = ux_tone_get_volume(aud_id);
+#else
             stream_cfg.vol = MEDIA_VOLUME_LEVEL_WARNINGTONE;
+#endif
         }
         stream_cfg.handler = app_play_sbc_more_data;
 
