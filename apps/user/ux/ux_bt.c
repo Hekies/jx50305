@@ -129,6 +129,8 @@ void ux_bt_open_box_event(void)
     user_timer_ctrl_stop((uint32_t)ux_bt_close_delay_1s);
     user_timer_ctrl_stop((uint32_t)ux_bt_close_delay_15s);
 	bt_enter_open_box_event();
+    user_open_box_reconnect_timer_start();
+    ux_tone_power_on_process();//PM136客户需求
     g_ear_event = UX_OPEN_BOX_EVENT;
 }
 
@@ -538,6 +540,7 @@ static void user_open_box_reconnect_timeout_handler(void const *param);
 osTimerDef (USER_OPENBOX_HANDLER, user_open_box_reconnect_timeout_handler);
 void user_open_box_reconnect_timer_start(void)
 {
+    TRACE(0, "[user_open_box_reconnect_timer_start]");
     if (user_open_box_timer == NULL) {
         user_open_box_timer = osTimerCreate (osTimer(USER_OPENBOX_HANDLER), osTimerOnce, NULL);
     }
@@ -550,6 +553,7 @@ void user_open_box_reconnect_timer_start(void)
 
 void user_open_box_reconnect_timer_stop(void)
 {
+    TRACE(0, "[user_open_box_reconnect_timer_stop]");
     if (user_open_box_timer != NULL) {
         osTimerStop(user_open_box_timer);
         osTimerDelete(user_open_box_timer);
@@ -585,17 +589,6 @@ void ux_ear_bt_status_process(uint32_t event)
             ux_bt_clear_reset_event();
             return;
         case UX_OPEN_BOX_EVENT:
-#if defined(PRODUCT_PM136) || defined(PRODUCT_BO1165)
-#if 1//def PRODUCT_LAVA
-            if(g_ear_event == UX_CLOSE_BOX_EVENT)
-            {
-#if defined(PRODUCT_PM136)
-                ux_tone_power_on_process();//PM136客户需求
-#endif
-                user_open_box_reconnect_timer_start();
-            }
-#endif
-#endif /*PRODUCT_PM136*/
             if (g_ear_event == UX_CLOSE_BOX_EVENT || g_ear_event == UX_INVALID_EVENT) {
                 memset(bt_event_callback_tab, 0, BT_EVENT_NUM * sizeof(bt_event_callback));
                 bt_event_callback_tab[0] = ux_bt_open_box_event;
@@ -610,6 +603,7 @@ void ux_ear_bt_status_process(uint32_t event)
             }
             break;
         case UX_CLOSE_BOX_EVENT:
+            user_open_box_reconnect_timer_stop();
             if (g_ear_event == UX_OPEN_BOX_EVENT || g_ear_event == UX_INVALID_EVENT) {
                 memset(bt_event_callback_tab, 0, BT_EVENT_NUM * sizeof(bt_event_callback));
                 bt_event_callback_tab[0] = ux_bt_close_box_event;
