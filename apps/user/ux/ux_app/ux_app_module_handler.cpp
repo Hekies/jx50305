@@ -2095,7 +2095,7 @@ void ux_app_module_handle_get_device_version(bt_bdaddr_t remote, cmd_params *par
     fw_rev_2 = fw_rev_2 + '0';
     fw_rev_3 = fw_rev_3 + '0';
 
-    int ret = app_tota_get_build_date(g_device_version.build_date, sizeof(g_device_version.build_date));
+    int ret = ux_app_protocol_manager_get_build_date(g_device_version.build_date, sizeof(g_device_version.build_date));
     if (ret != 0)
     {
         // 获取失败时设置为空字符串

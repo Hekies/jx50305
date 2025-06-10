@@ -600,3 +600,67 @@ void ux_app_protocol_manager_stop_adv(void)
         app_ble_stop_adv_generic();
     }
 }
+
+int32_t ux_app_protocol_manager_find_key_word(uint8_t *targetArray, uint32_t targetArrayLen,
+                                              uint8_t *keyWordArray,
+                                              uint32_t keyWordArrayLen)
+{
+    if ((keyWordArrayLen > 0) && (targetArrayLen >= keyWordArrayLen))
+    {
+        uint32_t index = 0, targetIndex = 0;
+        for (targetIndex = 0; targetIndex < targetArrayLen; targetIndex++)
+        {
+            for (index = 0; index < keyWordArrayLen; index++)
+            {
+                if (targetArray[targetIndex + index] != keyWordArray[index])
+                {
+                    break;
+                }
+            }
+
+            if (index == keyWordArrayLen)
+            {
+                return targetIndex;
+            }
+        }
+
+        return -1;
+    }
+    else
+    {
+        return -1;
+    }
+}
+
+int ux_app_protocol_manager_get_build_date(uint8_t *buildDate, uint32_t maxLen)
+{
+    APP_LOG_DBG(0, "ux_app_protocol_manager_get_build_date: enter function");
+
+    if (NULL == buildDate || maxLen < 32)
+    {
+        APP_LOG_DBG(0, "ux_app_protocol_manager_get_build_date: invalid parameter");
+        return -1;
+    }
+
+    const char *build_date_key_word = "BUILD_DATE=";
+    const uint32_t search_len = 512;
+
+    extern const char sys_build_info[];
+    int32_t found = ux_app_protocol_manager_find_key_word((uint8_t *)&sys_build_info,
+                                                          search_len,
+                                                          (uint8_t *)build_date_key_word,
+                                                          strlen(build_date_key_word));
+
+    if (-1 == found)
+    {
+        APP_LOG_DBG(0, "ux_app_protocol_manager_get_build_date: keyword not found");
+        return -1;
+    }
+
+    memset(buildDate, 0, maxLen);
+    uint32_t copy_len = (maxLen > 20) ? 20 : maxLen - 1;
+    memcpy(buildDate, (uint8_t *)&sys_build_info + found + strlen(build_date_key_word), copy_len);
+    APP_LOG_DBG(1, "ux_app_protocol_manager_get_build_date: success, build date: %s", buildDate);
+
+    return 0;
+}

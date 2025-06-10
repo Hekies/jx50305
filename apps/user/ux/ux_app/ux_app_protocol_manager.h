@@ -92,6 +92,7 @@ void ux_app_protocol_manager_ota_timeout_handler(void);
 void ux_app_protocol_manager_refresh_adv_state(void);
 void ux_app_protocol_manager_stop_adv(void);
 void ux_app_protocol_manager_role_switch_cycle(void);
+int ux_app_protocol_manager_get_build_date(uint8_t *buildDate, uint32_t maxLen);
 #ifdef __cplusplus
 }
 #endif

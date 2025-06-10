@@ -112,9 +112,6 @@ extern unsigned char *bt_get_ble_local_address(void);
 #endif
 /*--functions from other file--*/
 
-#ifdef SDK_WITH_USER_PROGRAM
-int app_tota_get_build_date(uint8_t *buildDate, uint32_t maxLen);
-#endif
 /*--interface--*/
 void app_tota_general_init();
 void app_tota_sync_leak_deteck_handle(uint8_t *p_buff, uint8_t length);
