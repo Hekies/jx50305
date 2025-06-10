@@ -105,7 +105,7 @@ const user_key_cfg g_user_key_default_cfg = {
 #else
     0, 0, // click
     KEY_PLAY_PAUSE | KEY_ANSWER | KEY_HUNG_UP | KEY_DIAL_HUNG_UP, 1, // double click
-    KEY_MUSIC_GAME | KEY_ANSWER | KEY_HUNG_UP | KEY_DIAL_HUNG_UP, 1, // triple click
+    KEY_LAST_MUSIC | KEY_ANSWER | KEY_HUNG_UP | KEY_DIAL_HUNG_UP, 1, // triple click
     0, 0, // ultra click
     0, 0, // five click
     0, 0, // long press

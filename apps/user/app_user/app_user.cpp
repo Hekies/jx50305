@@ -411,7 +411,7 @@ void app_user_key_default_cfg(void)
 #elif defined(PRODUCT_BO1165)
         user_data.left_click = WEARSDK_NONE;
         user_data.left_double = WEARSDK_PLAY_PAUSE;
-        user_data.left_triple = WEARSDK_GAME_MODE;
+        user_data.left_triple = WEARSDK_BACK_SONG;
         user_data.left_longpress = WEARSDK_NONE;
 
         user_data.right_click = WEARSDK_NONE;
