@@ -38,9 +38,13 @@
 #define  IBRT_UI_RECONNECT_TWS_MAX_TIMES                    (0xFFFF)
 #else
 #define  IBRT_UI_OPEN_RECONNECT_TWS_MAX_TIMES               (6)
+#ifdef SDK_WITH_USER_PROGRAM
+#define  IBRT_UI_RECONNECT_TWS_MAX_TIMES                    (80) //10min
+#else
 #define  IBRT_UI_RECONNECT_TWS_MAX_TIMES                    (20)
 #endif
 
+#endif
 #define  IBRT_UI_RX_SEQ_ERROR_TIMEOUT                     (10000)
 #define  IBRT_UI_RX_SEQ_ERROR_THRESHOLD                   (50)
 #define  IBRT_UI_RX_SEQ_ERROR_RECOVER_TIMEOUT             (5000)
