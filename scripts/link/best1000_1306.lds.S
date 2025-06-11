@@ -1418,8 +1418,8 @@ SECTIONS
 		*:lib_a-sf_fabs.o(.text*)
 		*:lib_a-sf_frexp.o(.text*) /* besnet_utils.c */
 		*:beco.o(.text*)
-		*:fastmath_approx.o(.text*)
 #endif
+		*:fastmath_approx.o(.text*)
 		*:cmsis_dsp.o(.text.arm_scale_f32)
 #if 0
 		*:frame_resize.o(.text*)
