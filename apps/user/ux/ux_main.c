@@ -56,6 +56,7 @@
 #include "bts_tws_if.h"
 #if defined(SDK_WITH_USER_PROGRAM)
 #include "gsensor.h"
+#include "ux_app_protocol_manager.h"
 #endif
 
 #define UX_DEBUG_OPEN
@@ -408,6 +409,7 @@ void ux_battery_level_update(void)
     ux_set_battery_level_both(local_level, peer_level);
 
     if ((bat_level_changed | EAR_BAT_LEVEL_CHANGED) || (bat_level_changed | BOX_BAT_LEVEL_CHANGED)) {
+        ux_app_protocol_manager_notify_battery_level();
 #ifdef GFPS_ENABLED
         gfps_notify_battery_levels();
 #endif
