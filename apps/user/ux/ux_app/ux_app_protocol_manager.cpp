@@ -368,6 +368,11 @@ bool ux_app_protocol_manager_notify_battery_level(void)
     return ux_app_common_notify_battery_level();
 }
 
+bool ux_app_protocol_manager_notify_left_battery_level(void)
+{
+    return ux_app_common_notify_left_battery_level();
+}
+
 bool ux_app_protocol_manager_notify_anc_mode(void)
 {
     return ux_app_common_notify_anc_mode();

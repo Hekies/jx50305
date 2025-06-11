@@ -157,6 +157,76 @@ void ux_app_module_handle_get_battery_level(bt_bdaddr_t remote, cmd_params *para
     APP_LOG_DUMP(ux_app_module_data->module_data, ux_app_module_data->len);
 }
 
+void ux_app_module_handle_get_left_battery_level(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
+{
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_get_left_battery_level module_data is NULL\n");
+        return;
+    }
+
+    ux_app_module_data->len = sizeof(ux_app_module_battery_level_t);
+    if (ux_app_module_data->len > sizeof(ux_app_module_data->module_data))
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_get_left_battery_level: Data length (%d) exceeds module_data buffer size (%zu)\n",
+                    ux_app_module_data->len, sizeof(ux_app_module_data->module_data));
+        return;
+    }
+
+    memset(&g_battery_level, 0, sizeof(ux_app_module_battery_level_t));
+    ux_app_module_data_t tempData;
+
+    ux_app_module_handle_get_battery_level(remote, NULL, &tempData);
+
+    if (tempData.len == sizeof(ux_app_module_battery_level_t))
+    {
+        memcpy(&g_battery_level, tempData.module_data, sizeof(ux_app_module_battery_level_t));
+    }
+    else
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_get_left_battery_level: Invalid data length (%d)\n", tempData.len);
+    }
+
+    memcpy(ux_app_module_data->module_data, &g_battery_level, ux_app_module_data->len);
+    APP_LOG_DBG(0, "ux_app_module_handle_get_left_battery_level left_ear_battery:%d\n", g_battery_level.left_ear_battery);
+    APP_LOG_DUMP(ux_app_module_data->module_data, ux_app_module_data->len);
+}
+
+void ux_app_module_handle_get_right_battery_level(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
+{
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_get_right_battery_level module_data is NULL\n");
+        return;
+    }
+
+    ux_app_module_data->len = sizeof(ux_app_module_battery_level_t);
+    if (ux_app_module_data->len > sizeof(ux_app_module_data->module_data))
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_get_right_battery_level: Data length (%d) exceeds module_data buffer size (%zu)\n",
+                    ux_app_module_data->len, sizeof(ux_app_module_data->module_data));
+        return;
+    }
+
+    memset(&g_battery_level, 0, sizeof(ux_app_module_battery_level_t));
+    ux_app_module_data_t tempData;
+
+    ux_app_module_handle_get_battery_level(remote, NULL, &tempData);
+
+    if (tempData.len == sizeof(ux_app_module_battery_level_t))
+    {
+        memcpy(&g_battery_level, tempData.module_data, sizeof(ux_app_module_battery_level_t));
+    }
+    else
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_get_right_battery_level: Invalid data length (%d)\n", tempData.len);
+    }
+
+    memcpy(ux_app_module_data->module_data, &g_battery_level, ux_app_module_data->len);
+    APP_LOG_DBG(0, "ux_app_module_handle_get_right_battery_level right_ear_battery:%d\n", g_battery_level.right_ear_battery);
+    APP_LOG_DUMP(ux_app_module_data->module_data, ux_app_module_data->len);
+}
+
 void ux_app_module_handle_get_box_battery_level(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
 {
     if (ux_app_module_data->module_data == NULL)
@@ -178,7 +248,7 @@ void ux_app_module_handle_get_box_battery_level(bt_bdaddr_t remote, cmd_params *
     bool box_charging = false;
 
     box_battery = ux_get_battery_level_box() & 0x7f;
-    // TODO 需要机盒通讯返回充电盒是否在充电状态 目前暂时写固定
+
 #ifdef PRODUCT_PM136
     box_charging |= ux_get_battery_level_box() >> 7;
 #else
@@ -2390,8 +2460,10 @@ void ux_app_module_handle_get_all_features(bt_bdaddr_t remote, cmd_params *param
 
 ux_app_module_func_handle_t ux_app_module_func_handle[] = {
     //------------------- 电量相关 -------------------
-    {ux_app_module_handle_get_battery_level, GET_BATTERY_LEVEL_EVENT},         // 获取设备电量
-    {ux_app_module_handle_get_box_battery_level, GET_BOX_BATTERY_LEVEL_EVENT}, // 获取充电盒电量
+    {ux_app_module_handle_get_battery_level, GET_BATTERY_LEVEL_EVENT},             // 获取设备电量
+    {ux_app_module_handle_get_left_battery_level, GET_LEFT_BATTERY_LEVEL_EVENT},   // 获取左耳电量
+    {ux_app_module_handle_get_right_battery_level, GET_RIGHT_BATTERY_LEVEL_EVENT}, // 获取右耳电量
+    {ux_app_module_handle_get_box_battery_level, GET_BOX_BATTERY_LEVEL_EVENT},     // 获取充电盒电量
 
     //------------------- 音频功能相关 -------------------
     // EQ设置

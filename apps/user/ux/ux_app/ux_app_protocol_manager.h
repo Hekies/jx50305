@@ -71,6 +71,8 @@ void ux_app_protocol_manager_reverse_addr_safe(const uint8_t *src, uint8_t *dst)
 void ux_app_protocol_manager_queue_clear(void);
 
 bool ux_app_protocol_manager_notify_battery_level(void);
+bool ux_app_protocol_manager_notify_left_battery_level(void);
+bool ux_app_protocol_manager_notify_right_battery_level(void);
 bool ux_app_protocol_manager_notify_anc_mode(void);
 bool ux_app_protocol_manager_notify_spatial_sound(void);
 bool ux_app_protocol_manager_notify_eq_mode(void);

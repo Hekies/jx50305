@@ -53,8 +53,63 @@ void ux_app_common_build_get_battery_level(bt_bdaddr_t remote, common_packet_for
 {
 }
 
+void ux_app_common_build_get_left_battery_level(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data)
+{
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_common_build_get_left_battery_level module_data is NULL\n");
+        return;
+    }
+
+    ux_app_module_battery_level_t *battery_level = (ux_app_module_battery_level_t *)ux_app_module_data->module_data;
+
+    int index = 0;
+    pkt->payload[index++] = 0x00;
+    pkt->command = GET_LEFT_BATTERY_LEVEL_EVENT;
+    pkt->payload[index++] = battery_level->left_ear_battery;
+    pkt->payload_len = index;
+
+    APP_LOG_DBG(0, "ux_app_common_build_get_left_battery_level left_ear_battery: %d\n", battery_level->left_ear_battery);
+    APP_LOG_DUMP((uint8_t *)pkt->payload, pkt->payload_len);
+}
+
+void ux_app_common_build_get_right_battery_level(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data)
+{
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_common_build_get_right_battery_level module_data is NULL\n");
+        return;
+    }
+
+    ux_app_module_battery_level_t *battery_level = (ux_app_module_battery_level_t *)ux_app_module_data->module_data;
+
+    int index = 0;
+    pkt->command = GET_RIGHT_BATTERY_LEVEL_EVENT;
+    pkt->payload[index++] = 0x00;
+    pkt->payload[index++] = battery_level->right_ear_battery;
+    pkt->payload_len = index;
+
+    APP_LOG_DBG(0, "ux_app_common_build_get_right_battery_level right_ear_battery: %d\n", battery_level->right_ear_battery);
+    APP_LOG_DUMP((uint8_t *)pkt->payload, pkt->payload_len);
+}
+
 void ux_app_common_build_get_box_battery_level(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data)
 {
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_common_build_get_box_battery_level module_data is NULL\n");
+        return;
+    }
+
+    ux_app_module_battery_level_t *battery_level = (ux_app_module_battery_level_t *)ux_app_module_data->module_data;
+
+    int index = 0;
+    pkt->payload[index++] = 0x00;
+    pkt->payload[index++] = battery_level->box_battery;
+    pkt->payload_len = index;
+
+    APP_LOG_DBG(0, "ux_app_common_build_get_box_battery_level box_battery: %d\n", battery_level->box_battery);
+    APP_LOG_DUMP((uint8_t *)pkt->payload, pkt->payload_len);
 }
 
 void ux_app_common_build_get_eq_mode(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data)
@@ -278,8 +333,10 @@ void ux_app_common_build_get_all_features(bt_bdaddr_t remote, common_packet_form
 
 const ux_app_common_build_func_handle_t ux_app_common_build_func_handle[] = {
     //------------------- 电量相关 -------------------
-    {ux_app_common_build_get_battery_level, GET_BATTERY_LEVEL_EVENT},         // 获取设备电量
-    {ux_app_common_build_get_box_battery_level, GET_BOX_BATTERY_LEVEL_EVENT}, // 获取充电盒电量
+    {ux_app_common_build_get_battery_level, GET_BATTERY_LEVEL_EVENT},             // 获取设备电量
+    {ux_app_common_build_get_left_battery_level, GET_LEFT_BATTERY_LEVEL_EVENT},   // 获取左耳电量
+    {ux_app_common_build_get_right_battery_level, GET_RIGHT_BATTERY_LEVEL_EVENT}, // 获取右耳电量
+    {ux_app_common_build_get_box_battery_level, GET_BOX_BATTERY_LEVEL_EVENT},     // 获取充电盒电量
 
     //------------------- 音频功能相关 -------------------
     // EQ设置

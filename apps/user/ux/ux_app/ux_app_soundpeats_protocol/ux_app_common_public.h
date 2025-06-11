@@ -60,6 +60,18 @@ typedef struct
     uint16_t payload_len;              // 内部使用, 记录实际的payload长度
 } common_packet_format;
 
+typedef struct
+{
+    uint8_t sof;          // 1字节 起始头: 0xFF
+    uint8_t version;      // 1字节 协议版本: 0x04
+    uint8_t flags;        // 1字节 标志: 0x00
+    uint8_t len;          // 1字节 PAYLOAD的长度
+    uint16_t vendor_id;   // 2字节 厂商ID: 0x000A
+    uint16_t command;     // 2字节 功能指令
+    uint8_t payload[128];  // 精简的payload缓冲区
+    uint16_t payload_len; // 内部使用, 记录实际的payload长度
+} slim_common_packet_format_t;
+
 // 构建response packet
 typedef void (*build_func_handle_t)(bt_bdaddr_t remote, common_packet_format *receive_packet, ux_app_module_data_t *ux_app_module_data);
 typedef struct
@@ -84,8 +96,10 @@ extern const size_t ux_app_parse_payload_func_handle_size;
 typedef enum
 {
     //------------------- 电量相关 -------------------
-    GET_BATTERY_LEVEL_EVENT = 0X0302,     // 获取设备电量
-    GET_BOX_BATTERY_LEVEL_EVENT = 0X0327, // 获取充电盒电量
+    GET_BATTERY_LEVEL_EVENT = 0X0302,       // 获取设备电量
+    GET_LEFT_BATTERY_LEVEL_EVENT = 0X0306,  // 获取左耳电量
+    GET_RIGHT_BATTERY_LEVEL_EVENT = 0X0307, // 获取右耳电量
+    GET_BOX_BATTERY_LEVEL_EVENT = 0X0323,   // 获取充电盒电量
 
     //------------------- 音频功能相关 -------------------
     // EQ设置
@@ -121,7 +135,7 @@ typedef enum
     SET_BUTTON_EVENT = 0X0322,                // 设置按键事件
     GET_FACTORY_RESET_SUPPORT_EVENT = 0X0336, // 查询耳机是否支持"恢复出厂设置"功能
     SET_FACTORY_RESET_EVENT = 0X0337,         // 恢复出厂设置
-    GET_LOW_LATENCY_SWITCH_EVENT = 0X0323,    // 获取低延时开关状态
+    GET_LOW_LATENCY_SWITCH_EVENT = 0X0388,    // 获取低延时开关状态
     SET_LOW_LATENCY_SWITCH_EVENT = 0X0324,    // 设置低延时开关状态
     SET_FIND_EARBUDS_EVENT = 0X0310,          // 设置查找耳机
 
@@ -245,6 +259,8 @@ typedef enum
 void ux_app_common_parse_packet(bt_bdaddr_t remote, const uint8_t *ptrData, uint16_t length);
 
 void ux_app_common_build_get_battery_level(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data);
+void ux_app_common_build_get_left_battery_level(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data);
+void ux_app_common_build_get_right_battery_level(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data);
 void ux_app_common_build_get_anc_mode(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data);
 void ux_app_common_build_firmware_transfer_progress(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data);
 void ux_app_common_build_get_spatial_sound(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data);
@@ -254,6 +270,8 @@ void ux_app_common_build_get_paired_list(bt_bdaddr_t remote, common_packet_forma
 void ux_app_common_build_set_device_connect_state(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data);
 
 bool ux_app_common_notify_battery_level(void);
+bool ux_app_common_notify_left_battery_level(void);
+bool ux_app_common_notify_right_battery_level(void);
 bool ux_app_common_notify_anc_mode(void);
 bool ux_app_common_notify_spatial_sound(void);
 bool ux_app_common_notify_eq_mode(void);
