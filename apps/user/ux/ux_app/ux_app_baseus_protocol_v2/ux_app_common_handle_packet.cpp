@@ -812,6 +812,16 @@ bool ux_app_common_notify_battery_level(void)
     }
 }
 
+bool ux_app_common_notify_left_battery_level(void)
+{
+    return true;
+}
+
+bool ux_app_common_notify_right_battery_level(void)
+{
+    return true;
+}
+
 bool ux_app_common_notify_anc_mode(void)
 {
     APP_LOG_DBG(0, "ux_app_common_notify_anc_mode \n");

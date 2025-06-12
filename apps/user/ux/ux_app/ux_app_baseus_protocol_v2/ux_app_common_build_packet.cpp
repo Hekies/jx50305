@@ -31,6 +31,8 @@
 #include "bt.h"
 #include "audio_anc.h"
 #include "adapter_audio.h"
+#include "ux_main.h"
+#include "bts_tws_if.h"
 
 #include "ux_app_protocol_manager.h"
 #include "ux_app_spp_client.h"
@@ -1630,15 +1632,20 @@ void ux_app_common_build_get_device_version(bt_bdaddr_t remote, common_packet_fo
         if (pkt->blocks[i].target == GET_DEVICE_VERSION_EVENT)
         {
             int index = 0;
+            bool is_tws_connected = bts_tws_if_is_tws_link_connected();
+            uint8_t ear_side = ux_get_ear_side();
 
-            pkt->blocks[i].value[index++] = 0x00;
+            if (is_tws_connected)
+            {
+                pkt->blocks[i].value[index++] = (ear_side == UX_EAR_SIDE_LEFT) ? 0x00 : 0x01; // 双耳连接取决于当前master是左耳还是右耳
+            }
+            else
+            {
+                pkt->blocks[i].value[index++] = 0x02; // 单耳连接传0x02
+            }
 
-            // 写入 2字节 XXYY
-            // Byte0=(a<<4|b), Byte1=(c*10+d)
             pkt->blocks[i].value[index++] = byte0;
             pkt->blocks[i].value[index++] = byte1;
-
-            pkt->blocks[i].value[index++] = 0x01;
             pkt->blocks[i].value[index++] = byte0;
             pkt->blocks[i].value[index++] = byte1;
 
@@ -1802,11 +1809,20 @@ void ux_app_common_build_get_all_features(bt_bdaddr_t remote, common_packet_form
         uint8_t minor = fw2 * 16 + fw3; // 9*16+0
 
         int index = 0;
-        pkt->blocks[block_index].value[index++] = 0x00; // stereo返回0x00 tws耳机左主耳0x00 右主耳0x01 单耳0x02
+        bool is_tws_connected = bts_tws_if_is_tws_link_connected();
+        uint8_t ear_side = ux_get_ear_side();
+
+        if (is_tws_connected)
+        {
+            pkt->blocks[block_index].value[index++] = (ear_side == UX_EAR_SIDE_LEFT) ? 0x00 : 0x01; // 双耳连接取决于当前master是左耳还是右耳
+        }
+        else
+        {
+            pkt->blocks[block_index].value[index++] = 0x02; // 单耳连接传0x02
+        }
+
         pkt->blocks[block_index].value[index++] = major;
         pkt->blocks[block_index].value[index++] = minor;
-
-        pkt->blocks[block_index].value[index++] = 0x01; // stereo返回左右耳一致的版本号
         pkt->blocks[block_index].value[index++] = major;
         pkt->blocks[block_index].value[index++] = minor;
 

@@ -97,8 +97,10 @@ extern const size_t ux_app_parse_payload_func_handle_size;
 typedef enum
 {
     //------------------- 电量相关 -------------------
-    GET_BATTERY_LEVEL_EVENT = 0X02,     // 获取设备电量
-    GET_BOX_BATTERY_LEVEL_EVENT = 0X27, // 获取充电盒电量
+    GET_BATTERY_LEVEL_EVENT = 0X02,       // 获取设备电量
+    GET_LEFT_BATTERY_LEVEL_EVENT = 0xF1,  // 获取左耳电量 no use
+    GET_RIGHT_BATTERY_LEVEL_EVENT = 0XF2, // 获取右耳电量 no use
+    GET_BOX_BATTERY_LEVEL_EVENT = 0X27,   // 获取充电盒电量
 
     //------------------- 音频功能相关 -------------------
     // EQ设置
@@ -268,6 +270,8 @@ void ux_app_common_build_set_device_connect_state(bt_bdaddr_t remote, common_pac
 void ux_app_common_build_get_multipoint_switch(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data);
 
 bool ux_app_common_notify_battery_level(void);
+bool ux_app_common_notify_left_battery_level(void);
+bool ux_app_common_notify_right_battery_level(void);
 bool ux_app_common_notify_anc_mode(void);
 bool ux_app_common_notify_spatial_sound(void);
 bool ux_app_common_notify_eq_mode(void);
