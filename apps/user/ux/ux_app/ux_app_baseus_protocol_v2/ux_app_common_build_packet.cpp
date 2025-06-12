@@ -1572,27 +1572,111 @@ void ux_app_common_build_get_device_mac(bt_bdaddr_t remote, common_packet_format
     }
 
     ux_app_device_mac_t *device_mac = (ux_app_device_mac_t *)ux_app_module_data->module_data;
+    bool is_in_blocks = false; // app下发查询则包含在blocks中，否则需要自己组包
+    bool is_tws_connected = bts_tws_if_is_tws_link_connected();
+    uint8_t ear_side = ux_get_ear_side();
 
     for (uint8_t i = 0; i < pkt->block_count; i++)
     {
         if (pkt->blocks[i].target == GET_DEVICE_MAC_EVENT)
         {
+            is_in_blocks = true;
             int index = 0;
-            pkt->blocks[i].value[index++] = device_mac->left_ear_mac[0];
-            pkt->blocks[i].value[index++] = device_mac->left_ear_mac[1];
-            pkt->blocks[i].value[index++] = device_mac->left_ear_mac[2];
-            pkt->blocks[i].value[index++] = device_mac->left_ear_mac[3];
-            pkt->blocks[i].value[index++] = device_mac->left_ear_mac[4];
-            pkt->blocks[i].value[index++] = device_mac->left_ear_mac[5];
 
-            pkt->blocks[i].value[index++] = device_mac->right_ear_mac[0];
-            pkt->blocks[i].value[index++] = device_mac->right_ear_mac[1];
-            pkt->blocks[i].value[index++] = device_mac->right_ear_mac[2];
-            pkt->blocks[i].value[index++] = device_mac->right_ear_mac[3];
-            pkt->blocks[i].value[index++] = device_mac->right_ear_mac[4];
-            pkt->blocks[i].value[index++] = device_mac->right_ear_mac[5];
+            if (is_tws_connected)
+            {
+#if 1
+                // 大端格式 ios app 没有实时  andriod app 有实时
+                pkt->blocks[i].value[index++] = device_mac->left_ear_mac[0];
+                pkt->blocks[i].value[index++] = device_mac->left_ear_mac[1];
+                pkt->blocks[i].value[index++] = device_mac->left_ear_mac[2];
+                pkt->blocks[i].value[index++] = device_mac->left_ear_mac[3];
+                pkt->blocks[i].value[index++] = device_mac->left_ear_mac[4];
+                pkt->blocks[i].value[index++] = device_mac->left_ear_mac[5];
 
-            pkt->blocks[i].value[index++] = device_mac->is_right_side;
+                pkt->blocks[i].value[index++] = device_mac->right_ear_mac[0];
+                pkt->blocks[i].value[index++] = device_mac->right_ear_mac[1];
+                pkt->blocks[i].value[index++] = device_mac->right_ear_mac[2];
+                pkt->blocks[i].value[index++] = device_mac->right_ear_mac[3];
+                pkt->blocks[i].value[index++] = device_mac->right_ear_mac[4];
+                pkt->blocks[i].value[index++] = device_mac->right_ear_mac[5];
+
+#else
+                // 小端格式
+                pkt->blocks[i].value[index++] = device_mac->left_ear_mac[5];
+                pkt->blocks[i].value[index++] = device_mac->left_ear_mac[4];
+                pkt->blocks[i].value[index++] = device_mac->left_ear_mac[3];
+                pkt->blocks[i].value[index++] = device_mac->left_ear_mac[2];
+                pkt->blocks[i].value[index++] = device_mac->left_ear_mac[1];
+                pkt->blocks[i].value[index++] = device_mac->left_ear_mac[0];
+
+                pkt->blocks[i].value[index++] = device_mac->right_ear_mac[5];
+                pkt->blocks[i].value[index++] = device_mac->right_ear_mac[4];
+                pkt->blocks[i].value[index++] = device_mac->right_ear_mac[3];
+                pkt->blocks[i].value[index++] = device_mac->right_ear_mac[2];
+                pkt->blocks[i].value[index++] = device_mac->right_ear_mac[1];
+                pkt->blocks[i].value[index++] = device_mac->right_ear_mac[0];
+#endif
+            }
+            else
+            {
+                if (ear_side == UX_EAR_SIDE_LEFT)
+                {
+#if 1
+                    // 大端格式
+                    pkt->blocks[i].value[index++] = device_mac->left_ear_mac[0];
+                    pkt->blocks[i].value[index++] = device_mac->left_ear_mac[1];
+                    pkt->blocks[i].value[index++] = device_mac->left_ear_mac[2];
+                    pkt->blocks[i].value[index++] = device_mac->left_ear_mac[3];
+                    pkt->blocks[i].value[index++] = device_mac->left_ear_mac[4];
+                    pkt->blocks[i].value[index++] = device_mac->left_ear_mac[5];
+#else
+                    // 小端格式
+                    pkt->blocks[i].value[index++] = device_mac->left_ear_mac[5];
+                    pkt->blocks[i].value[index++] = device_mac->left_ear_mac[4];
+                    pkt->blocks[i].value[index++] = device_mac->left_ear_mac[3];
+                    pkt->blocks[i].value[index++] = device_mac->left_ear_mac[2];
+                    pkt->blocks[i].value[index++] = device_mac->left_ear_mac[1];
+                    pkt->blocks[i].value[index++] = device_mac->left_ear_mac[0];
+#endif
+
+                    pkt->blocks[i].value[index++] = 0x00;
+                    pkt->blocks[i].value[index++] = 0x00;
+                    pkt->blocks[i].value[index++] = 0x00;
+                    pkt->blocks[i].value[index++] = 0x00;
+                    pkt->blocks[i].value[index++] = 0x00;
+                    pkt->blocks[i].value[index++] = 0x00;
+                }
+                else if (ear_side == UX_EAR_SIDE_RIGHT)
+                {
+                    pkt->blocks[i].value[index++] = 0x00;
+                    pkt->blocks[i].value[index++] = 0x00;
+                    pkt->blocks[i].value[index++] = 0x00;
+                    pkt->blocks[i].value[index++] = 0x00;
+                    pkt->blocks[i].value[index++] = 0x00;
+                    pkt->blocks[i].value[index++] = 0x00;
+
+#if 1
+                    // 大端格式
+                    pkt->blocks[i].value[index++] = device_mac->right_ear_mac[0];
+                    pkt->blocks[i].value[index++] = device_mac->right_ear_mac[1];
+                    pkt->blocks[i].value[index++] = device_mac->right_ear_mac[2];
+                    pkt->blocks[i].value[index++] = device_mac->right_ear_mac[3];
+                    pkt->blocks[i].value[index++] = device_mac->right_ear_mac[4];
+                    pkt->blocks[i].value[index++] = device_mac->right_ear_mac[5];
+#else
+                    // 小端格式
+                    pkt->blocks[i].value[index++] = device_mac->right_ear_mac[5];
+                    pkt->blocks[i].value[index++] = device_mac->right_ear_mac[4];
+                    pkt->blocks[i].value[index++] = device_mac->right_ear_mac[3];
+                    pkt->blocks[i].value[index++] = device_mac->right_ear_mac[2];
+                    pkt->blocks[i].value[index++] = device_mac->right_ear_mac[1];
+                    pkt->blocks[i].value[index++] = device_mac->right_ear_mac[0];
+#endif
+                }
+            }
+
+            pkt->blocks[i].value[index++] = (ear_side == UX_EAR_SIDE_LEFT) ? 0x00 : 0x01; // 本机左耳传00 本机右耳传01
             pkt->blocks[i].value_len = index;
             pkt->blocks[i].block_len = index + 1;
 
@@ -1601,6 +1685,114 @@ void ux_app_common_build_get_device_mac(bt_bdaddr_t remote, common_packet_format
             APP_LOG_DUMP((uint8_t *)&pkt->blocks[i], pkt->blocks[i].block_len + 1);
             break;
         }
+    }
+
+    if (!is_in_blocks)
+    {
+        int index = 0;
+        pkt->blocks[0].target = GET_DEVICE_MAC_EVENT;
+
+        if (is_tws_connected)
+        {
+#if 1
+            // 大端格式 ios app 没有实时  andriod app 有实时
+            pkt->blocks[0].value[index++] = device_mac->left_ear_mac[0];
+            pkt->blocks[0].value[index++] = device_mac->left_ear_mac[1];
+            pkt->blocks[0].value[index++] = device_mac->left_ear_mac[2];
+            pkt->blocks[0].value[index++] = device_mac->left_ear_mac[3];
+            pkt->blocks[0].value[index++] = device_mac->left_ear_mac[4];
+            pkt->blocks[0].value[index++] = device_mac->left_ear_mac[5];
+
+            pkt->blocks[0].value[index++] = device_mac->right_ear_mac[0];
+            pkt->blocks[0].value[index++] = device_mac->right_ear_mac[1];
+            pkt->blocks[0].value[index++] = device_mac->right_ear_mac[2];
+            pkt->blocks[0].value[index++] = device_mac->right_ear_mac[3];
+            pkt->blocks[0].value[index++] = device_mac->right_ear_mac[4];
+            pkt->blocks[0].value[index++] = device_mac->right_ear_mac[5];
+#else
+            // 小端格式
+            pkt->blocks[0].value[index++] = device_mac->left_ear_mac[5];
+            pkt->blocks[0].value[index++] = device_mac->left_ear_mac[4];
+            pkt->blocks[0].value[index++] = device_mac->left_ear_mac[3];
+            pkt->blocks[0].value[index++] = device_mac->left_ear_mac[2];
+            pkt->blocks[0].value[index++] = device_mac->left_ear_mac[1];
+            pkt->blocks[0].value[index++] = device_mac->left_ear_mac[0];
+
+            pkt->blocks[0].value[index++] = device_mac->right_ear_mac[5];
+            pkt->blocks[0].value[index++] = device_mac->right_ear_mac[4];
+            pkt->blocks[0].value[index++] = device_mac->right_ear_mac[3];
+            pkt->blocks[0].value[index++] = device_mac->right_ear_mac[2];
+            pkt->blocks[0].value[index++] = device_mac->right_ear_mac[1];
+            pkt->blocks[0].value[index++] = device_mac->right_ear_mac[0];
+#endif
+        }
+        else
+        {
+            if (ear_side == UX_EAR_SIDE_LEFT)
+            {
+#if 1
+                // 大端格式
+                pkt->blocks[0].value[index++] = device_mac->left_ear_mac[0];
+                pkt->blocks[0].value[index++] = device_mac->left_ear_mac[1];
+                pkt->blocks[0].value[index++] = device_mac->left_ear_mac[2];
+                pkt->blocks[0].value[index++] = device_mac->left_ear_mac[3];
+                pkt->blocks[0].value[index++] = device_mac->left_ear_mac[4];
+                pkt->blocks[0].value[index++] = device_mac->left_ear_mac[5];
+#else
+                // 小端格式
+                pkt->blocks[0].value[index++] = device_mac->left_ear_mac[5];
+                pkt->blocks[0].value[index++] = device_mac->left_ear_mac[4];
+                pkt->blocks[0].value[index++] = device_mac->left_ear_mac[3];
+                pkt->blocks[0].value[index++] = device_mac->left_ear_mac[2];
+                pkt->blocks[0].value[index++] = device_mac->left_ear_mac[1];
+                pkt->blocks[0].value[index++] = device_mac->left_ear_mac[0];
+#endif
+
+                pkt->blocks[0].value[index++] = 0x00;
+                pkt->blocks[0].value[index++] = 0x00;
+                pkt->blocks[0].value[index++] = 0x00;
+                pkt->blocks[0].value[index++] = 0x00;
+                pkt->blocks[0].value[index++] = 0x00;
+                pkt->blocks[0].value[index++] = 0x00;
+            }
+            else if (ear_side == UX_EAR_SIDE_RIGHT)
+            {
+                pkt->blocks[0].value[index++] = 0x00;
+                pkt->blocks[0].value[index++] = 0x00;
+                pkt->blocks[0].value[index++] = 0x00;
+                pkt->blocks[0].value[index++] = 0x00;
+                pkt->blocks[0].value[index++] = 0x00;
+                pkt->blocks[0].value[index++] = 0x00;
+#if 1
+                // 大端格式
+                pkt->blocks[0].value[index++] = device_mac->right_ear_mac[0];
+                pkt->blocks[0].value[index++] = device_mac->right_ear_mac[1];
+                pkt->blocks[0].value[index++] = device_mac->right_ear_mac[2];
+                pkt->blocks[0].value[index++] = device_mac->right_ear_mac[3];
+                pkt->blocks[0].value[index++] = device_mac->right_ear_mac[4];
+                pkt->blocks[0].value[index++] = device_mac->right_ear_mac[5];
+
+#else
+                // 小端格式
+                pkt->blocks[0].value[index++] = device_mac->right_ear_mac[5];
+                pkt->blocks[0].value[index++] = device_mac->right_ear_mac[4];
+                pkt->blocks[0].value[index++] = device_mac->right_ear_mac[3];
+                pkt->blocks[0].value[index++] = device_mac->right_ear_mac[2];
+                pkt->blocks[0].value[index++] = device_mac->right_ear_mac[1];
+                pkt->blocks[0].value[index++] = device_mac->right_ear_mac[0];
+#endif
+            }
+        }
+
+        pkt->blocks[0].value[index++] = (ear_side == UX_EAR_SIDE_LEFT) ? 0x00 : 0x01; // 本机左耳传00 本机右耳传01
+        pkt->blocks[0].value_len = index;
+        pkt->blocks[0].block_len = index + 1;
+
+        pkt->feature = FEATURE_VALUE;
+        pkt->func_code = FUNC_CODE_GET;
+        pkt->block_count = 1;
+        APP_LOG_DBG(0, "ux_app_common_build_get_device_mac \n");
+        APP_LOG_DUMP((uint8_t *)&pkt->blocks[0], pkt->blocks[0].block_len + 1);
     }
 }
 

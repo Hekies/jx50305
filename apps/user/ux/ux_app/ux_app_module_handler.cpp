@@ -2263,7 +2263,8 @@ void ux_app_module_handle_get_device_mac(bt_bdaddr_t remote, cmd_params *params,
 #ifndef USER_STEREO_CFG
     uint8_t ear_side = ux_get_ear_side();
     ux_bt_get_bt_mac_addr(local_ear_mac);
-    ux_bt_get_peer_mac_address(peer_ear_mac);
+    // ux_bt_get_peer_mac_address(peer_ear_mac);//该接口拿到的对耳地址错误
+    memcpy(peer_ear_mac, nv_record_get_ibrt_peer_addr(), sizeof(peer_ear_mac));
 
     if (ear_side == UX_EAR_SIDE_LEFT)
     {
@@ -2295,13 +2296,14 @@ void ux_app_module_handle_get_device_mac(bt_bdaddr_t remote, cmd_params *params,
 
     memcpy(ux_app_module_data->module_data, &g_device_mac, ux_app_module_data->len);
 
-    APP_LOG_DBG(0, "ux_app_module_handle_get_device_mac L_mac:%02x:%02x:%02x:%02x:%02x:%02x R_mac:%02x:%02x:%02x:%02x:%02x:%02x\n",
+    APP_LOG_DBG(0, "ux_app_module_handle_get_device_mac L_mac:%02x:%02x:%02x:%02x:%02x:%02x",
                 g_device_mac.left_ear_mac[0], g_device_mac.left_ear_mac[1], g_device_mac.left_ear_mac[2],
-                g_device_mac.left_ear_mac[3], g_device_mac.left_ear_mac[4], g_device_mac.left_ear_mac[5],
+                g_device_mac.left_ear_mac[3], g_device_mac.left_ear_mac[4], g_device_mac.left_ear_mac[5]);
+
+    APP_LOG_DBG(0, "ux_app_module_handle_get_device_mac R_mac:%02x:%02x:%02x:%02x:%02x:%02x\n",
                 g_device_mac.right_ear_mac[0], g_device_mac.right_ear_mac[1], g_device_mac.right_ear_mac[2],
                 g_device_mac.right_ear_mac[3], g_device_mac.right_ear_mac[4], g_device_mac.right_ear_mac[5]);
-    APP_LOG_DBG(0, "ux_app_module_handle_get_device_mac is_right_side:%d is_bt_connected:%d\n",
-                g_device_mac.is_right_side, g_device_mac.is_bt_connected);
+
     APP_LOG_DUMP(ux_app_module_data->module_data, ux_app_module_data->len);
 }
 

@@ -568,6 +568,7 @@ void app_ibrt_customif_tws_on_acl_state_changed(ibrt_conn_tws_conn_state_event *
 #ifdef SDK_WITH_USER_PROGRAM
 #ifndef USER_STEREO_CFG
             user_tws_msg_sync_tws_disconnected();
+            ux_app_protocol_manager_notify_device_mac(); // tws断连主动上报信息更新查找位置
 #endif
 #endif
             break;
