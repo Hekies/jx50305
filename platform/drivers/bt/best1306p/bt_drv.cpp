@@ -591,6 +591,12 @@ void btdrv_start_bt(void)
     btdrv_cpudump_clk_enable();
     btdrv_cpudump_enable();
 #endif
+
+#ifdef MCU_WAKEUP_BT_V2
+    hal_intersys_open(HAL_INTERSYS_ID_1, HAL_INTERSYS_MSG_HCI, NULL, NULL, false);
+#endif //MCU_WAKEUP_BT_V2
+
+
     // RF module init
     btdrv_rf_init();
     // Digital module init

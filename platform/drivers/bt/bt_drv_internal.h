@@ -255,7 +255,7 @@ inline uint32_t co_read32p(void const *ptr32)
  * @param[in] value The value to write.
  ****************************************************************************************
  */
-inline void co_write32(void const *ptr32, uint32_t value)
+__STATIC_FORCEINLINE void co_write32(void const *ptr32, uint32_t value)
 {
     uint8_t volatile *ptr=(uint8_t*)ptr32;
 

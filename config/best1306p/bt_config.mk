@@ -1,5 +1,7 @@
 # For BT CONFIG start #
 
+export MCU_WAKEUP_BT_V2 ?= 1
+
 export BT_LOG_POWEROFF ?= 0
 
 export RF_APB_RESTORE ?= 0
