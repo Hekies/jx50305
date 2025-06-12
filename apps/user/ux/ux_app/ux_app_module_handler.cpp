@@ -110,12 +110,21 @@ void ux_app_module_handle_get_battery_level(bt_bdaddr_t remote, cmd_params *para
     uint8_t ear_side = ux_get_ear_side();
     local_battery = ux_get_battery_level_local();
     peer_battery = ux_get_battery_level_peer();
-    box_battery = ux_get_battery_level_box();
     local_ear_charging = false;
     peer_ear_charging = false;
-    box_charging = false;
     local_ear_in_box = ux_get_ear_inbox_local_state();
     peer_ear_in_box = ux_get_ear_inbox_peer_state();
+
+    if (ux_get_battery_level_box() == 0xFF)
+    {
+        box_battery = 0;      // 当充电盒电量无效时默认为0
+        box_charging = false; // 当充电盒电量无效时默认为未充电
+    }
+    else
+    {
+        box_battery = ux_get_battery_level_box() & 0x7F;                   // 取充电盒电量的低7位
+        box_charging = (ux_get_battery_level_box() & 0x80) ? true : false; // 当充电盒电量有效时最高位为充电状态
+    }
 
     if (ear_side == UX_EAR_SIDE_LEFT)
     {
@@ -152,8 +161,8 @@ void ux_app_module_handle_get_battery_level(bt_bdaddr_t remote, cmd_params *para
 
     memcpy(ux_app_module_data->module_data, &g_battery_level, ux_app_module_data->len);
 
-    APP_LOG_DBG(0, "ux_app_module_handle_get_battery_level L_level:%d R_level:%d box_level:%d\n",
-                g_battery_level.left_ear_battery, g_battery_level.right_ear_battery, g_battery_level.box_battery);
+    APP_LOG_DBG(0, "ux_app_module_handle_get_battery_level L_level:%d R_level:%d \n", g_battery_level.left_ear_battery, g_battery_level.right_ear_battery);
+    APP_LOG_DBG(0, "ux_app_module_handle_get_battery_level box_level:%d box_charging:%d \n", g_battery_level.box_battery, g_battery_level.box_charging);
     APP_LOG_DUMP(ux_app_module_data->module_data, ux_app_module_data->len);
 }
 
@@ -247,12 +256,23 @@ void ux_app_module_handle_get_box_battery_level(bt_bdaddr_t remote, cmd_params *
     uint8_t box_battery = 0xff;
     bool box_charging = false;
 
-    box_battery = ux_get_battery_level_box() & 0x7f;
+    box_battery = ux_get_battery_level_box();
 
 #ifdef PRODUCT_PM136
-    box_charging |= ux_get_battery_level_box() >> 7;
+
+    if (ux_get_battery_level_box() == 0xFF)
+    {
+        box_battery = 0;      // 当充电盒电量无效时默认为0
+        box_charging = false; // 当充电盒电量无效时默认为未充电
+    }
+    else
+    {
+        box_battery = ux_get_battery_level_box() & 0x7F;                   // 取充电盒电量的低7位
+        box_charging = (ux_get_battery_level_box() & 0x80) ? true : false; // 当充电盒电量有效时最高位为充电状态
+    }
+
 #else
-    box_charging = 0;
+    box_charging = false;
 #endif
     g_battery_level.box_battery = box_battery;
     g_battery_level.box_charging = box_charging;

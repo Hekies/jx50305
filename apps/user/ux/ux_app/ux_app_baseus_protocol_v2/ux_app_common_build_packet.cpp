@@ -2077,6 +2077,18 @@ void ux_app_common_build_get_all_features(bt_bdaddr_t remote, common_packet_form
         pkt->blocks[block_index].block_len = index + 1;
     }
 
+    // block 10 获取充电盒电量
+    {
+        uint8_t block_index = pkt->block_count++;
+        pkt->blocks[block_index].target = GET_BOX_BATTERY_LEVEL_EVENT;
+
+        int index = 0;
+        pkt->blocks[block_index].value[index++] = all_features->battery_level.box_battery;
+        pkt->blocks[block_index].value[index++] = all_features->battery_level.box_charging;
+        pkt->blocks[block_index].value_len = index;
+        pkt->blocks[block_index].block_len = index + 1;
+    }
+
     if (pkt->block_count > MAX_BLOCK_COUNT)
     {
         APP_LOG_DBG(0, "ux_app_common_build_get_all_features block_count:%d > MAX_BLOCK_COUNT:%d \n", pkt->block_count, MAX_BLOCK_COUNT);
