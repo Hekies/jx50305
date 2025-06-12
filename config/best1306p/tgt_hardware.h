@@ -187,10 +187,16 @@ extern const struct CODEC_DAC_VOL_T codec_dac_hfp_vol[TGT_VOLUME_LEVEL_QTY];
 #define CFG_AUD_EQ_IIR_NUM_BANDS (4)
 
 //battery info
+#ifdef SDK_WITH_USER_PROGRAM
+#define APP_BATTERY_MIN_MV (2800)
+#define APP_BATTERY_PD_MV   (2800)
+#define APP_BATTERY_MAX_MV (4500)
+#else
 #define APP_BATTERY_MIN_MV (3200)
 #define APP_BATTERY_PD_MV   (3100)
 
 #define APP_BATTERY_MAX_MV (4200)
+#endif
 
 extern const struct HAL_IOMUX_PIN_FUNCTION_MAP app_battery_ext_charger_enable_cfg;
 extern const struct HAL_IOMUX_PIN_FUNCTION_MAP app_battery_ext_charger_detecter_cfg;
