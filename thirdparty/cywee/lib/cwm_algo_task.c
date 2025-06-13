@@ -24,7 +24,7 @@
 static uint8_t algo_running = 1;
 
 #ifdef PRODUCT_BO1165
-#define ALGO_STACK_SIZE (8*1024/4)
+#define ALGO_STACK_SIZE (8*1024)
 static uint32_t period_ms;/*算法运行周期*/
 
 osThreadId cwm_algo_tid;
