@@ -901,7 +901,7 @@ void ux_app_common_build_get_button(bt_bdaddr_t remote, common_packet_format *pk
         {
             int index = 0;
 
-            // 配置左耳
+            // 获取按键 左右耳下发都是相同的event 所以直接取左耳或者右耳即可 返回payload 格式 1字节Event + 1字节左耳func + 1字节右耳func
             if (custom_key->ear_configs[LEFT_KEY].gesture == KEY_DOUBLECLICK_EVENT)
             {
                 pkt->blocks[i].value[index++] = COMMON_KEY_GESTURE_DOUBLE_CLICK;
@@ -915,24 +915,6 @@ void ux_app_common_build_get_button(bt_bdaddr_t remote, common_packet_format *pk
                 pkt->blocks[i].value[index++] = COMMON_KEY_GESTURE_LONG_PRESS;
             }
             else if (custom_key->ear_configs[LEFT_KEY].gesture == KEY_CLICK_EVENT)
-            {
-                pkt->blocks[i].value[index++] = COMMON_KEY_GESTURE_SINGLE_CLICK;
-            }
-
-            // 配置右耳
-            if (custom_key->ear_configs[RIGHT_KEY].gesture == KEY_DOUBLECLICK_EVENT)
-            {
-                pkt->blocks[i].value[index++] = COMMON_KEY_GESTURE_DOUBLE_CLICK;
-            }
-            else if (custom_key->ear_configs[RIGHT_KEY].gesture == KEY_TRIPLECLICK_EVENT)
-            {
-                pkt->blocks[i].value[index++] = COMMON_KEY_GESTURE_TRIPLE_CLICK;
-            }
-            else if (custom_key->ear_configs[RIGHT_KEY].gesture == KEY_LONGPRESS_EVENT)
-            {
-                pkt->blocks[i].value[index++] = COMMON_KEY_GESTURE_LONG_PRESS;
-            }
-            else if (custom_key->ear_configs[RIGHT_KEY].gesture == KEY_CLICK_EVENT)
             {
                 pkt->blocks[i].value[index++] = COMMON_KEY_GESTURE_SINGLE_CLICK;
             }
