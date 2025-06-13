@@ -17,6 +17,10 @@ ifeq ($(BLE_AUDIO_ENABLED), 1)
 GEN_LIB_NAME := $(GEN_LIB_NAME)_aob
 endif
 
+ifeq ($(MUTE_FRAME_DETECT), 1)
+GEN_LIB_NAME := $(GEN_LIB_NAME)_mute_det
+endif
+
 root_dir := $(abspath $(dir $(realpath $(firstword $(MAKEFILE_LIST))))/..)
 sinclude $(root_dir)/config/lib.mk
 $(GEN_LIB_NAME)-y := $(src_obj)
