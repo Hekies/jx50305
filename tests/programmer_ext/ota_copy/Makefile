@@ -14,6 +14,10 @@ ifeq ($(SECURE_BOOT),1)
 GEN_LIB_NAME := $(GEN_LIB_NAME)_scboot
 endif
 
+ifeq ($(OTA_TZ_ENABLE),1)
+GEN_LIB_NAME := $(GEN_LIB_NAME)_tz
+endif
+
 root_dir := $(abspath $(dir $(realpath $(firstword $(MAKEFILE_LIST))))/..)
 sinclude $(root_dir)/config/lib.mk
 $(GEN_LIB_NAME)-y := $(obj_c:.c=.o) $(obj_s:.S=.o) $(obj_cpp:.cpp=.o)
@@ -36,4 +40,8 @@ endif
 
 ifeq ($(FORCE_COPY_NEW_IMAGE),1)
 ccflags-y += -DFORCE_COPY_NEW_IMAGE
+endif
+
+ifeq ($(OTA_TZ_ENABLE),1)
+ccflags-y += -DOTA_TZ_ENABLE
 endif
