@@ -50,7 +50,7 @@ extern "C" {
 #ifdef PRODUCT_PM136
 #define POWER_UTC_TRIGGER             (-2) // ℃
 #else
-#define POWER_UTC_TRIGGER             (0) // ℃
+#define POWER_UTC_TRIGGER             (-8) // ℃
 #endif
 #define POWER_UTC_TRIGGER_TIMEOUT     (5000) // ms
 #define POWER_UTC_RECOVER             (0) // ℃
