@@ -23,7 +23,11 @@ extern "C" {
 #include "stdint.h"
 
 #define NTC_VDD    1700    // mv
+#ifdef PRODUCT_PM136
 #define NTC_SERIES_RESISTANCE_R1    120    // K ohm
+#else
+#define NTC_SERIES_RESISTANCE_R1    100    // K ohm
+#endif
 
 #define NTC_TABLE_NUM    146
 
