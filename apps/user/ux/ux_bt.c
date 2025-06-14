@@ -62,6 +62,8 @@
 #include "bts_ibrt_if.h"
 #include "bts_tws_if.h"
 #include "bts_bt_if.h"
+#include "app_ui_api.h"
+#include "earbud_ux_api.h"
 static uint32_t g_ear_event = UX_INVALID_EVENT;
 static tws_role_change_state role_change_state = TWS_ROLE_IDLE;
 
@@ -129,7 +131,7 @@ void ux_bt_open_box_event(void)
     user_timer_ctrl_stop((uint32_t)ux_bt_close_delay_1s);
     user_timer_ctrl_stop((uint32_t)ux_bt_close_delay_15s);
 	bt_enter_open_box_event();
-    user_open_box_reconnect_timer_start();
+    ux_update_enter_pairing_on_reconnect_mobile_failed_config(true);
     ux_tone_power_on_process();//PM136客户需求
     g_ear_event = UX_OPEN_BOX_EVENT;
 }
@@ -204,6 +206,17 @@ void ux_bt_proactively_reconnect_send_state(uint32_t msg_id)
     msg.msg_body.message_id = (uint32_t)msg_id;
     msg.msg_body.message_ptr = (uint32_t)NULL;
     app_mailbox_put(&msg);
+}
+
+void ux_update_enter_pairing_on_reconnect_mobile_failed_config(bool enter_pairing)
+{
+    app_ui_config_t* p_app_ui_config = app_ui_get_config();
+    if (enter_pairing == true) {
+        p_app_ui_config->enter_pairing_on_reconnect_mobile_failed = true;
+    } else {
+        p_app_ui_config->enter_pairing_on_reconnect_mobile_failed = false;
+    }
+    app_ibrt_if_config(p_app_ui_config);
 }
 
 #endif
@@ -533,49 +546,6 @@ static uint8_t ux_bt_is_enable_opt(void)
     return bt_enable_opt;
 }
 
-#if defined(PRODUCT_PM136) || defined(PRODUCT_BO1165)
-#if 1//def PRODUCT_LAVA
-static osTimerId user_open_box_timer = NULL;
-static void user_open_box_reconnect_timeout_handler(void const *param);
-osTimerDef (USER_OPENBOX_HANDLER, user_open_box_reconnect_timeout_handler);
-void user_open_box_reconnect_timer_start(void)
-{
-    TRACE(0, "[user_open_box_reconnect_timer_start]");
-    if (user_open_box_timer == NULL) {
-        user_open_box_timer = osTimerCreate (osTimer(USER_OPENBOX_HANDLER), osTimerOnce, NULL);
-    }
-
-    if (user_open_box_timer != NULL) {
-        osTimerStop(user_open_box_timer);
-        osTimerStart(user_open_box_timer, 10000);
-    }
-}
-
-void user_open_box_reconnect_timer_stop(void)
-{
-    TRACE(0, "[user_open_box_reconnect_timer_stop]");
-    if (user_open_box_timer != NULL) {
-        osTimerStop(user_open_box_timer);
-        osTimerDelete(user_open_box_timer);
-        user_open_box_timer = NULL;
-    }
-}
-
-static void user_open_box_reconnect_timeout_handler(void const *param)
-{
-    TRACE(0,"user_open_box_reconnect_timeout_handler");
-    //如果有配对记录，但是没有和手机连接
-    if (bt_ibrt_nvrecord_get_mobile_record() != 0 && !bts_bt_if_is_dev_link_connected(NULL)) {
-        ux_bt_enter_bt_pair_event();
-    }
-
-    user_open_box_reconnect_timer_stop();
-}
-#endif
-#endif /*PRODUCT_PM136*/
-
-
-
 void ux_ear_bt_status_process(uint32_t event)
 {
     UX_BT_TRACE(0,"ux_ear_bt_status_process %d, %d, %d", event, __LINE__, g_ear_event);
@@ -603,7 +573,6 @@ void ux_ear_bt_status_process(uint32_t event)
             }
             break;
         case UX_CLOSE_BOX_EVENT:
-            user_open_box_reconnect_timer_stop();
             if (g_ear_event == UX_OPEN_BOX_EVENT || g_ear_event == UX_INVALID_EVENT) {
                 memset(bt_event_callback_tab, 0, BT_EVENT_NUM * sizeof(bt_event_callback));
                 bt_event_callback_tab[0] = ux_bt_close_box_event;

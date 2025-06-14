@@ -175,6 +175,7 @@ extern "C"
 #ifdef SDK_WITH_USER_PROGRAM
 #include "user_audio.h"
 #include "ux_tone.h"
+#include "ux_bt.h"
 #endif
 extern "C" void gaf_bis_stream_dump_dma_trigger_status(void);
 extern "C" void app_read_rpa_when_bt_connect(const bt_bdaddr_t *peer_addr);
@@ -3233,6 +3234,10 @@ void app_bt_global_handle(const btif_event_t *Event)
                         break;
                     }
                 }
+            }
+
+            if (diconnect_reason == 0x08) {
+                ux_update_enter_pairing_on_reconnect_mobile_failed_config(false);
             }
 #endif
 
