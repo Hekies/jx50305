@@ -50,7 +50,7 @@ extern "C" {
 #ifdef PRODUCT_PM136
 #define POWER_UTC_TRIGGER             (-2) // ℃
 #else
-#define POWER_UTC_TRIGGER             (-8) // ℃
+#define POWER_UTC_TRIGGER             (0) // ℃
 #endif
 #define POWER_UTC_TRIGGER_TIMEOUT     (5000) // ms
 #define POWER_UTC_RECOVER             (0) // ℃
@@ -60,7 +60,7 @@ extern "C" {
 #ifdef PRODUCT_PM136
 #define POWER_OTP_TRIGGER             (60) // ℃
 #else
-#define POWER_OTP_TRIGGER             (55) // ℃
+#define POWER_OTP_TRIGGER             (54) // ℃
 #endif
 #define POWER_OTP_TRIGGER_TIMEOUT     (5000) // ms
 #define POWER_OTP_RECOVER             (58) // ℃
@@ -70,7 +70,7 @@ extern "C" {
 #ifdef PRODUCT_PM136
 #define POWER_UTP_TRIGGER             (-2) // ℃
 #else
-#define POWER_UTP_TRIGGER             (-10) // ℃
+#define POWER_UTP_TRIGGER             (-9) // ℃
 #endif
 #define POWER_UTP_TRIGGER_TIMEOUT     (10000) // ms
 #define POWER_UTP_RECOVER             (0) // ℃

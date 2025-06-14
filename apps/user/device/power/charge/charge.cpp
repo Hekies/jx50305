@@ -33,32 +33,32 @@
 #endif
 
 static CHARGE_STAGE_T charge_strategy_table[] = {
-#ifdef PRODUCT_LAVA
-    {-32768, -1, {
+#ifdef PRODUCT_BO1165
+    {-32768, 0, {
         {false, 0, 0, 0},
         {false, 0, 0, 0},
         {false, 0, 0, 0},
         {false, 0, 0, 0},
     }},
-    {0, 15, {
-        {true, CHARGE_FULL_VOLTAGE_MAX, 25, 2},
-        {true, CHARGE_FULL_VOLTAGE_MAX, 25, 2},
-        {true, CHARGE_FULL_VOLTAGE_MAX, 25, 2},
-        {true, CHARGE_FULL_VOLTAGE_MAX, 25, 2},
+    {1, 15, {
+        {true, CHARGE_FULL_VOLTAGE_MAX, 27, 2},
+        {true, CHARGE_FULL_VOLTAGE_MAX, 27, 2},
+        {true, CHARGE_FULL_VOLTAGE_MAX, 27, 2},
+        {true, CHARGE_FULL_VOLTAGE_MAX, 27, 2},
     }},
-    {16, 45, {
-        {true, 4185, 100, 2},
-        {true, CHARGE_FULL_VOLTAGE_MAX, 100, 2},
-        {true, CHARGE_FULL_VOLTAGE_MAX, 100, 2},
-        {true, CHARGE_FULL_VOLTAGE_MAX, 100, 2},
+    {16, 34, {
+        {true, 4185, 110, 2},
+        {true, CHARGE_FULL_VOLTAGE_MAX, 60, 2},
+        {true, CHARGE_FULL_VOLTAGE_MAX, 60, 2},
+        {true, CHARGE_FULL_VOLTAGE_MAX, 60, 2},
     }},
-    {46, 55, {
-        {true, CHARGE_FULL_VOLTAGE_MAX, 25, 2},
-        {true, CHARGE_FULL_VOLTAGE_MAX, 25, 2},
-        {true, CHARGE_FULL_VOLTAGE_MAX, 25, 2},
-        {true, CHARGE_FULL_VOLTAGE_MAX, 25, 2},
+    {35, 44, {
+        {true, CHARGE_FULL_VOLTAGE_MAX, 60, 6},
+        {true, CHARGE_FULL_VOLTAGE_MAX, 60, 6},
+        {true, CHARGE_FULL_VOLTAGE_MAX, 60, 6},
+        {true, CHARGE_FULL_VOLTAGE_MAX, 60, 6},
     }},
-    {56, 32767, {
+    {45, 32767, {
         {false, 0, 0, 0},
         {false, 0, 0, 0},
         {false, 0, 0, 0},
