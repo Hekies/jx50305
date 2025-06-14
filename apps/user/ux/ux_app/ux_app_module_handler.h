@@ -24,9 +24,31 @@
 #include "bluetooth_bt_api.h"
 #include "app_user.h"
 
+// 宏区域
+/****************************************************************************/
 #define MAX_DATA_SIZE (350)
 #define OTA_BUFFER_SIZE_MAX 512 // ota包raw_data大小
 #define DYNAMIC_LEVEL_DEFAULT (0x06)
+
+#if defined(__SOUNDPEATS_APP_PROTOCOL__) || defined(__NOTHING_APP_PROTOCOL__)
+typedef uint16_t ux_app_event_id_t; // 16位command id
+#elif defined(__BASEUS_APP_PROTOCOL__) || defined(__BASEUS_APP_PROTOCOL_V2__)
+typedef uint8_t ux_app_event_id_t; // 8位command id
+#else
+typedef uint8_t ux_app_event_id_t; // 默认8位command id
+#endif
+
+// 枚举区域
+/****************************************************************************/
+typedef enum module_validate_result
+{
+    VALIDATE_PASS = 0,
+    VALIDATE_FAIL_IN_CALL,
+    VALIDATE_FAIL_IN_MUSIC,
+    VALIDATE_FAIL_TWS_NOT_CONNECTED,
+    VALIDATE_FAIL_LOW_BATTERY,
+    VALIDATE_FAIL_OTHER
+} module_validate_result_e;
 
 typedef enum ux_app_noise_type
 {
@@ -134,6 +156,8 @@ typedef enum
     UX_APP_DEVICE_DELETE_ALL = 0x04, // 删除全部蓝牙
 } ux_app_device_connect_enum_e;
 
+// 结构体区域
+/****************************************************************************/
 // 耳机版本号
 typedef struct
 {
@@ -409,41 +433,21 @@ typedef union
 } cmd_params;
 
 typedef void (*module_func_handle_t)(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data);
+typedef struct
+{
+    module_func_handle_t module_func_handle;
+    ux_app_event_id_t event_id;
+} ux_app_module_func_handle_t;
 
-#if defined(__BASEUS_APP_PROTOCOL_V2__)
-// #pragma message("Using BASEUS_APP_PROTOCOL_V2")
+typedef module_validate_result_e (*module_validator_func_t)(ux_app_event_id_t event_id, const cmd_params *params);
 typedef struct
 {
-    module_func_handle_t module_func_handle;
-    uint8_t event_id; // baseus协议event_id为8位
-} ux_app_module_func_handle_t;
-#elif defined(__NOTHING_APP_PROTOCOL__)
-// #pragma message("Using NOTHING_APP_PROTOCOL")
-typedef struct
-{
-    module_func_handle_t module_func_handle;
-    uint16_t event_id; // nothing协议event_id为16位
-} ux_app_module_func_handle_t;
-#elif defined(__SOUNDPEATS_APP_PROTOCOL__)
-// #pragma message("Using SOUNDPEATS_APP_PROTOCOL")
-typedef struct
-{
-    module_func_handle_t module_func_handle;
-    uint16_t event_id; // soundpeats协议event_id为16位
-} ux_app_module_func_handle_t;
-#else
-// #pragma message("Using DEFAULT_APP_PROTOCOL")
-typedef struct
-{
-    module_func_handle_t module_func_handle;
-    uint8_t event_id; // 默认协议event_id为8位
-} ux_app_module_func_handle_t;
-#endif
+    module_validator_func_t validator; // 验证函数
+    void *context;
+} ux_app_module_validator_t;
 
-extern ux_app_ota_info_t g_ota_info;
-extern ux_app_module_func_handle_t ux_app_module_func_handle[];
-extern const size_t ux_app_module_func_handle_size;
-
+// 函数原型区域
+/****************************************************************************/
 void ux_app_module_handle_get_battery_level(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data);
 void ux_app_module_handle_get_left_battery_level(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data);
 void ux_app_module_handle_get_right_battery_level(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data);
@@ -455,4 +459,15 @@ void ux_app_module_handle_get_dynamic_sound(bt_bdaddr_t remote, cmd_params *para
 void ux_app_module_handle_get_device_mac(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data);
 void ux_app_module_handle_get_paired_list(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data);
 void ux_app_module_handle_get_multipoint_switch(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data);
+
+void ux_app_module_int_validator(module_validator_func_t validator, void *context);
+void ux_app_module_deint_validator(void);
+bool ux_app_module_validate(ux_app_event_id_t event_id, const cmd_params *params);
+module_validate_result_e ux_app_module_get_last_validate_result(void);
+
+// 外部变量区域
+/****************************************************************************/
+extern ux_app_ota_info_t g_ota_info;
+extern ux_app_module_func_handle_t ux_app_module_func_handle[];
+extern const size_t ux_app_module_func_handle_size;
 #endif //__UX_APP_MODULE_HANDLER_H__

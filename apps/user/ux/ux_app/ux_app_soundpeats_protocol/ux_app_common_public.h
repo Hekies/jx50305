@@ -291,6 +291,9 @@ void ux_app_common_ota_timeout_handler(void);
 void ux_app_common_queue_clear(void);
 void ux_app_common_ota_data_recv(uint8_t *buf, uint16_t len);
 
+void ux_app_common_init_validator(void);
+void ux_app_common_deinit_validator(void);
+
 const char *ux_app_parse_payload_convert_common_eq_mode_to_string(common_eq_mode_e eq_mode);
 const char *ux_app_parse_payload_convert_audio_eq_mode_to_string(EQ_MODE_E eq_mode);
 

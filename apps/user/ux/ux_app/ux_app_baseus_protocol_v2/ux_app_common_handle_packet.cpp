@@ -34,6 +34,8 @@
 #include "ux_key.h"
 #include "ux_bt.h"
 #include "app_ibrt_customif_cmd.h"
+#include "adapter_audio.h"
+#include "bts_tws_if.h"
 
 #include "ux_app_protocol_manager.h"
 #include "ux_app_spp_client.h"
@@ -44,6 +46,7 @@
 #include "ux_app_common_init.h"
 #include "ux_app_common_public.h"
 
+static bool g_validator_inited = false;
 static common_receive_queue_t common_receive_queue = {0};
 static uint8_t g_response_temp_buf[PAYLOAD_MAX_SIZE];
 static const uint16_t common_crc16_tab_ccmp[256] = {0X0000, 0XC0C1, 0XC181, 0X0140, 0XC301, 0X03C0, 0X0280, 0XC241,
@@ -1740,4 +1743,91 @@ void ux_app_common_ota_data_recv(uint8_t *buf, uint16_t len)
         default:
             break;
         }
+}
+
+module_validate_result_e ux_app_common_module_validator(ux_app_event_id_t event_id, const cmd_params *params)
+{
+    switch (event_id)
+    {
+        case SET_EQ_MODE_EVENT:
+        case SET_BASS_BOOST_SWITCH_EVENT:
+        case SET_SPATIAL_SOUND_EVENT:
+        case SET_DYNAMIC_SOUND_EVENT:
+        case SET_ANC_MODE_EVENT:
+        case SET_BUTTON_EVENT:
+        case SET_LOW_LATENCY_SWITCH_EVENT:
+        case SET_SLEEP_MODE_EVENT:
+        case SET_FACTORY_RESET_EVENT:
+            if (ux_app_protocol_manager_is_in_call())
+            {
+                APP_LOG_DBG(0, "ux_app_common_module_validator event 0x%02x blocked during call\n", event_id);
+                return VALIDATE_FAIL_IN_CALL;
+            }
+            break;
+
+        case SEND_FIRMWARE_SIZE_VERSION_EVENT:
+        {
+            // OTA相关功能需要多重验证
+
+            // 1. 检查是否在通话中
+            if (ux_app_protocol_manager_is_in_call())
+            {
+                APP_LOG_DBG(0, "ux_app_common_module_validator OTA blocked during call\n");
+                return VALIDATE_FAIL_IN_CALL;
+            }
+
+            // 2. 检查是否在播放音乐
+            if (adapter_audio_is_a2dp_mode())
+            {
+                APP_LOG_DBG(0, "ux_app_common_module_validator OTA blocked during music\n");
+                return VALIDATE_FAIL_IN_MUSIC;
+            }
+
+            // 3. 检查TWS是否连接（单耳不允许OTA）
+            if (!bts_tws_if_is_tws_link_connected())
+            {
+                APP_LOG_DBG(0, "ux_app_common_module_validator OTA blocked, TWS not connected\n");
+                return VALIDATE_FAIL_TWS_NOT_CONNECTED;
+            }
+
+            // 4. 检查电量（baseus要求20%）
+            uint8_t local_battery = ux_get_battery_level_local();
+            uint8_t peer_battery = ux_get_battery_level_peer();
+
+            APP_LOG_DBG(0, "ux_app_common_module_validator battery check: local=%d%%, peer=%d%%, min=%d%%\n",
+                        local_battery, peer_battery, OTA_MIN_BATTERY_LEVEL);
+
+            if (local_battery <= OTA_MIN_BATTERY_LEVEL ||
+                peer_battery <= OTA_MIN_BATTERY_LEVEL)
+            {
+                APP_LOG_DBG(0, "ux_app_common_module_validator OTA blocked, low battery\n");
+                return VALIDATE_FAIL_LOW_BATTERY;
+            }
+        }
+            break;
+
+        default:
+            break;
+    }
+
+    return VALIDATE_PASS;
+}
+
+void ux_app_common_init_validator(void)
+{
+    if (g_validator_inited)
+    {
+        APP_LOG_DBG(0, "ux_app_common_init_validator already initialized\n");
+        return;
+    }
+
+    APP_LOG_DBG(0, "ux_app_common_init_validator \n");
+    ux_app_module_int_validator((module_validator_func_t)ux_app_common_module_validator, NULL);
+    g_validator_inited = true;
+}
+
+void ux_app_common_deinit_validator(void)
+{
+    APP_LOG_DBG(0, "ux_app_common_deinit_validator \n");
+    ux_app_module_deint_validator();
 }

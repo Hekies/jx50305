@@ -78,6 +78,41 @@ static ux_app_set_pairing_mode_t g_set_pairing_mode = {0};
 static ux_app_device_connect_state_t g_device_connect_state = {0};
 ux_app_ota_info_t g_ota_info = {0};
 
+// 验证器 用于验证业务层的请求是否合法
+static module_validate_result_e g_last_validate_result = VALIDATE_PASS;
+
+ux_app_module_validator_t g_module_validator = {
+    .validator = NULL,
+    .context = NULL};
+
+void ux_app_module_int_validator(module_validator_func_t validator, void *context)
+{
+    g_module_validator.validator = validator;
+    g_module_validator.context = context;
+}
+
+void ux_app_module_deint_validator(void)
+{
+    g_module_validator.validator = NULL;
+    g_module_validator.context = NULL;
+}
+
+bool ux_app_module_validate(ux_app_event_id_t event_id, const cmd_params *params)
+{
+    if (g_module_validator.validator)
+    {
+        g_last_validate_result = g_module_validator.validator(event_id, params);
+        return (g_last_validate_result == VALIDATE_PASS);
+    }
+    g_last_validate_result = VALIDATE_PASS;
+    return true;
+}
+
+module_validate_result_e ux_app_module_get_last_validate_result(void)
+{
+    return g_last_validate_result;
+}
+
 //------------------- 电量相关 ------------------
 // app获取耳机电量 左/右耳/充电盒等电量
 void ux_app_module_handle_get_battery_level(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
@@ -256,10 +291,6 @@ void ux_app_module_handle_get_box_battery_level(bt_bdaddr_t remote, cmd_params *
     uint8_t box_battery = 0xff;
     bool box_charging = false;
 
-    box_battery = ux_get_battery_level_box();
-
-#ifdef PRODUCT_PM136
-
     if (ux_get_battery_level_box() == 0xFF)
     {
         box_battery = 0;      // 当充电盒电量无效时默认为0
@@ -271,9 +302,6 @@ void ux_app_module_handle_get_box_battery_level(bt_bdaddr_t remote, cmd_params *
         box_charging = (ux_get_battery_level_box() & 0x80) ? true : false; // 当充电盒电量有效时最高位为充电状态
     }
 
-#else
-    box_charging = false;
-#endif
     g_battery_level.box_battery = box_battery;
     g_battery_level.box_charging = box_charging;
 
@@ -331,32 +359,24 @@ void ux_app_module_handle_set_eq_mode(bt_bdaddr_t remote, cmd_params *params, ux
         return;
     }
 
-    if (ux_app_protocol_manager_is_in_call())
+    if (!ux_app_module_validate(SET_EQ_MODE_EVENT, params))
     {
+
         g_eq_mode.is_switch_success = false;
         memcpy(ux_app_module_data->module_data, &g_eq_mode, ux_app_module_data->len);
-        APP_LOG_DBG(0, "ux_app_module_handle_set_eq_mode in call, can't switch eq_mode\n");
+        APP_LOG_DBG(0, "ux_app_module_handle_set_eq_mode validation failed\n");
         return;
     }
 
-#if 0
-    EQ_MODE_E current_eq_mode = (EQ_MODE_E)app_user_nv_get_audio_cfg(APP_AUDIO_EQ, NULL, 0);
-    APP_LOG_DBG(0, "ux_app_module_handle_set_eq_mode set_eq_mode:%d current_eq_mode:%d\n", eq_mode->eq_mode, current_eq_mode);
-    if (current_eq_mode == ((EQ_MODE_E)eq_mode->eq_mode))
+    APP_LOG_DBG(0, "ux_app_module_handle_set_eq_mode:eq_mode:%d", eq_mode->eq_mode);
+
+    if (eq_mode->eq_mode != EQ_MODE_CUSTOM)
     {
-        g_eq_mode.is_switch_success = false;
-        memcpy(ux_app_module_data->module_data, &g_eq_mode, ux_app_module_data->len);
-        APP_LOG_DBG(0, "ux_app_module_handle_set_eq_mode eq_mode:%d is already set\n", current_eq_mode);
-        return;
-    }
-#endif
-
-    APP_LOG_DBG(0, "[ux_app_module_handle_set_eq_mode]:eq_mode:%d", eq_mode->eq_mode);
-
-    if (eq_mode->eq_mode != EQ_MODE_CUSTOM) {
         // 非自定义EQ直接查询对应的EQ配置然后进行设置
         app_user_nv_set_audio_cfg(APP_AUDIO_EQ, &eq_mode->eq_mode, 1);
-    } else {
+    }
+    else
+    {
         app_user_nv_set_audio_cfg(APP_AUDIO_CUSTOM_EQ, (uint8_t *)&eq_mode->eq_config, sizeof(APP_IIR_CFG_CUSTOM_T));
     }
 
@@ -521,11 +541,11 @@ void ux_app_module_handle_set_bass_boost_switch(bt_bdaddr_t remote, cmd_params *
         return;
     }
 
-    if (ux_app_protocol_manager_is_in_call())
+    if (!ux_app_module_validate(SET_BASS_BOOST_SWITCH_EVENT, params))
     {
         g_bass_boost_switch.is_bass_boost_switch_success = false;
         memcpy(ux_app_module_data->module_data, &g_bass_boost_switch, ux_app_module_data->len);
-        APP_LOG_DBG(0, "ux_app_module_handle_set_bass_boost_switch is in call\n");
+        APP_LOG_DBG(0, "ux_app_module_handle_set_bass_boost_switch validation failed\n");
         return;
     }
 
@@ -592,7 +612,7 @@ void ux_app_module_handle_get_spatial_sound(bt_bdaddr_t remote, cmd_params *para
 void ux_app_module_handle_set_spatial_sound(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
 {
     POSSIBLY_UNUSED ux_app_spatial_sound_switch_t *spatial_sound = (ux_app_spatial_sound_switch_t *)params;
-    // memset(&g_spatial_sound_switch, 0, sizeof(ux_app_spatial_sound_switch_t));
+    memset(&g_spatial_sound_switch, 0, sizeof(ux_app_spatial_sound_switch_t));
 
     if (ux_app_module_data->module_data == NULL)
     {
@@ -608,18 +628,15 @@ void ux_app_module_handle_set_spatial_sound(bt_bdaddr_t remote, cmd_params *para
         return;
     }
 
-    if (ux_app_protocol_manager_is_in_call())
+    if (!ux_app_module_validate(SET_SPATIAL_SOUND_EVENT, params))
     {
+        APP_LOG_DBG(0, "ux_app_module_handle_set_spatial_sound validation failed\n");
         g_spatial_sound_switch.is_switch_success = false;
         memcpy(ux_app_module_data->module_data, &g_spatial_sound_switch, ux_app_module_data->len);
-        APP_LOG_DBG(0, "ux_app_module_handle_set_spatial_sound is in call, can't set spatial sound\n");
         return;
     }
-    
+
     audio_set_dolby_mode((AUDIO_DOLBY_MODE_T)spatial_sound->spatial_sound_mode);
-
-    //TODO 添加空间音频调用接口 传入可能的模式值详见枚举值common_spatial_sound_mode_e
-
     g_spatial_sound_switch.spatial_sound_mode = spatial_sound->spatial_sound_mode;
     g_spatial_sound_switch.is_switch_success = true;
     memcpy(ux_app_module_data->module_data, &g_spatial_sound_switch, ux_app_module_data->len);
@@ -673,24 +690,13 @@ void ux_app_module_handle_set_dynamic_sound(bt_bdaddr_t remote, cmd_params *para
         return;
     }
 
-    if (ux_app_protocol_manager_is_in_call())
+    if (!ux_app_module_validate(SET_DYNAMIC_SOUND_EVENT, params))
     {
         g_dynamic_sound_switch.is_switch_success = false;
         memcpy(ux_app_module_data->module_data, &g_dynamic_sound_switch, ux_app_module_data->len);
-        APP_LOG_DBG(0, "ux_app_module_handle_set_dynamic_sound is in call, can't set dynamic sound\n");
+        APP_LOG_DBG(0, "ux_app_module_handle_set_dynamic_sound validation failed\n");
         return;
     }
-
-#if 0
-    APP_LOG_DBG(0, "ux_app_module_handle_set_dynamic_sound need_set:%d cur_set:%d\n", dynamic_sound->is_dynamic_sound, adapter_audio_dolby_get_switch());
-    // if (dynamic_sound->is_dynamic_sound == audio_get_dynamic_sound_switch())//TODO 需要audio提供切换接口
-    {
-        g_dynamic_sound_switch.is_switch_success = true;
-        memcpy(ux_app_module_data->module_data, &g_dynamic_sound_switch, ux_app_module_data->len);
-        APP_LOG_DBG(0, "ux_app_module_handle_set_dynamic_sound is already set\n");
-        return;
-    }
-#endif
 
     if (dynamic_sound->dynamic_sound_mode == 0x00)
     {
@@ -874,11 +880,11 @@ void ux_app_module_handle_set_anc_mode(bt_bdaddr_t remote, cmd_params *params, u
         return;
     }
 
-    if (ux_app_protocol_manager_is_in_call())
+    if (!ux_app_module_validate(SET_ANC_MODE_EVENT, params))
     {
         g_anc_mode.is_anc_mode_switch_success = false;
         memcpy(ux_app_module_data->module_data, &g_anc_mode, ux_app_module_data->len);
-        APP_LOG_DBG(0, "ux_app_module_handle_set_anc_mode is in call, can't set anc_mode\n");
+        APP_LOG_DBG(0, "ux_app_module_handle_set_anc_mode validation failed\n");
         return;
     }
 
@@ -1462,11 +1468,11 @@ void ux_app_module_handle_set_button(bt_bdaddr_t remote, cmd_params *params, ux_
         return;
     }
 
-    if (ux_app_protocol_manager_is_in_call())
+    if (!ux_app_module_validate(SET_BUTTON_EVENT, params))
     {
         g_custom_key.is_set_success = false;
         memcpy(ux_app_module_data->module_data, &g_custom_key, ux_app_module_data->len);
-        APP_LOG_DBG(0, "ux_app_module_handle_set_button in call, can't set button\n");
+        APP_LOG_DBG(0, "ux_app_module_handle_set_button validate failed\n");
         return;
     }
 
@@ -1559,11 +1565,11 @@ void ux_app_module_handle_set_low_latency_switch(bt_bdaddr_t remote, cmd_params 
         return;
     }
 
-    if (ux_app_protocol_manager_is_in_call())
+    if (!ux_app_module_validate(SET_LOW_LATENCY_SWITCH_EVENT, params))
     {
         g_low_latency_switch.is_low_latency_switch_success = false;
         memcpy(ux_app_module_data->module_data, &g_low_latency_switch, ux_app_module_data->len);
-        APP_LOG_DBG(0, "ux_app_module_handle_set_low_latency_switch is in call, can't set low latency\n");
+        APP_LOG_DBG(0, "ux_app_module_handle_set_low_latency_switch validate failed\n");
         return;
     }
 
@@ -1706,11 +1712,11 @@ void ux_app_module_handle_set_sleep_mode(bt_bdaddr_t remote, cmd_params *params,
         return;
     }
 
-    if (ux_app_protocol_manager_is_in_call())
+    if (!ux_app_module_validate(SET_SLEEP_MODE_EVENT, params))
     {
         g_sleep_mode.is_switch_success = false;
         memcpy(ux_app_module_data->module_data, &g_sleep_mode, ux_app_module_data->len);
-        APP_LOG_DBG(0, "ux_app_module_handle_set_sleep_mode in call, can't switch sleep mode\n");
+        APP_LOG_DBG(0, "ux_app_module_handle_set_sleep_mode validate failed\n");
         return;
     }
 
@@ -1793,11 +1799,11 @@ void ux_app_module_handle_set_factory_reset(bt_bdaddr_t remote, cmd_params *para
         return;
     }
 
-    if (ux_app_protocol_manager_is_in_call())
+    if (!ux_app_module_validate(SET_FACTORY_RESET_EVENT, params))
     {
         g_factory_reset.is_reset_success = false;
         memcpy(ux_app_module_data->module_data, &g_factory_reset, ux_app_module_data->len);
-        APP_LOG_DBG(0, "ux_app_module_handle_set_factory_reset is in call, can't factory reset \n");
+        APP_LOG_DBG(0, "ux_app_module_handle_set_factory_reset validate failed\n");
         return;
     }
 

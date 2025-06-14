@@ -44,6 +44,7 @@
 #include "ux_app_common_init.h"
 #include "ux_app_common_public.h"
 
+static bool g_validator_inited = false;
 static common_receive_queue_t common_receive_queue = {0};
 POSSIBLY_UNUSED static uint8_t g_response_temp_buf[PAYLOAD_MAX_SIZE];
 
@@ -530,4 +531,45 @@ void ux_app_common_notify_ota_failed(void)
 
 void ux_app_common_ota_data_recv(uint8_t *buf, uint16_t len)
 {
+}
+
+module_validate_result_e ux_app_common_module_validator(ux_app_event_id_t event_id, const cmd_params *params)
+{
+    switch (event_id)
+    {
+        case SET_EQ_MODE_EVENT:
+        case SET_BASS_BOOST_SWITCH_EVENT:
+        case SET_SPATIAL_SOUND_EVENT:
+        case SET_DYNAMIC_SOUND_EVENT:
+        case SET_ANC_MODE_EVENT:
+        case SET_BUTTON_EVENT:
+        case SET_LOW_LATENCY_SWITCH_EVENT:
+        case SET_SLEEP_MODE_EVENT:
+        case SET_FACTORY_RESET_EVENT:
+        case SEND_FIRMWARE_SIZE_VERSION_EVENT: 
+            break;
+        default:
+            break;
+    }
+
+    return VALIDATE_PASS;
+}
+
+void ux_app_common_init_validator(void)
+{
+    if (g_validator_inited)
+    {
+        APP_LOG_DBG(0, "ux_app_common_init_validator already initialized\n");
+        return;
+    }
+
+    APP_LOG_DBG(0, "ux_app_common_init_validator \n");
+    ux_app_module_int_validator((module_validator_func_t)ux_app_common_module_validator, NULL);
+    g_validator_inited = true;
+}
+
+void ux_app_common_deinit_validator(void)
+{
+    APP_LOG_DBG(0, "ux_app_common_deinit_validator \n");
+    ux_app_module_deint_validator();
 }

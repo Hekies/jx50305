@@ -267,18 +267,29 @@ void ux_app_common_build_set_eq_mode(bt_bdaddr_t remote, common_packet_format *p
         if (pkt->blocks[i].target == SET_EQ_MODE_EVENT)
         {
             int index = 0;
+            module_validate_result_e validate_result = ux_app_module_get_last_validate_result();
 
-            if (ux_app_protocol_manager_is_in_call() && !eq_mode->is_switch_success)
+            switch (validate_result)
             {
-                pkt->blocks[i].value[index++] = COMMON_RET_CODE_CALL_FAIL;
-            }
-            else if (eq_mode->is_switch_success)
-            {
-                pkt->blocks[i].value[index++] = COMMON_RET_CODE_SUCCESS;
-            }
-            else
-            {
-                pkt->blocks[i].value[index++] = COMMON_RET_CODE_NORMAL_FAIL;
+                case VALIDATE_FAIL_IN_MUSIC:
+                    pkt->blocks[i].value[index++] = COMMON_RET_CODE_NORMAL_FAIL;
+                    break;
+                case VALIDATE_FAIL_IN_CALL:
+                    pkt->blocks[i].value[index++] = COMMON_RET_CODE_CALL_FAIL;
+                    break;
+                case VALIDATE_PASS:
+                    if (eq_mode->is_switch_success)
+                    {
+                        pkt->blocks[i].value[index++] = COMMON_RET_CODE_SUCCESS;
+                    }
+                    else
+                    {
+                        pkt->blocks[i].value[index++] = COMMON_RET_CODE_NORMAL_FAIL;
+                    }
+                    break;
+                default:
+                    pkt->blocks[i].value[index++] = COMMON_RET_CODE_NORMAL_FAIL;
+                    break;
             }
 
             pkt->blocks[i].value_len = index;
@@ -387,18 +398,29 @@ void ux_app_common_build_set_bass_boost_switch(bt_bdaddr_t remote, common_packet
         if (pkt->blocks[i].target == SET_BASS_BOOST_SWITCH_EVENT)
         {
             int index = 0;
+            module_validate_result_e validate_result = ux_app_module_get_last_validate_result();
 
-            if (ux_app_protocol_manager_is_in_call() && !bass_boost_switch->is_bass_boost_switch_success)
+            switch (validate_result)
             {
-                pkt->blocks[i].value[index++] = COMMON_RET_CODE_CALL_FAIL;
-            }
-            else if (bass_boost_switch->is_bass_boost_switch_success)
-            {
-                pkt->blocks[i].value[index++] = COMMON_RET_CODE_SUCCESS;
-            }
-            else
-            {
-                pkt->blocks[i].value[index++] = COMMON_RET_CODE_NORMAL_FAIL;
+                case VALIDATE_FAIL_IN_MUSIC:
+                    pkt->blocks[i].value[index++] = COMMON_RET_CODE_NORMAL_FAIL;
+                    break;
+                case VALIDATE_FAIL_IN_CALL:
+                    pkt->blocks[i].value[index++] = COMMON_RET_CODE_CALL_FAIL;
+                    break;
+                case VALIDATE_PASS:
+                    if (bass_boost_switch->is_bass_boost_switch_success)
+                    {
+                        pkt->blocks[i].value[index++] = COMMON_RET_CODE_SUCCESS;
+                    }
+                    else
+                    {
+                        pkt->blocks[i].value[index++] = COMMON_RET_CODE_NORMAL_FAIL;
+                    }
+                    break;
+                default:
+                    pkt->blocks[i].value[index++] = COMMON_RET_CODE_NORMAL_FAIL;
+                    break;
             }
 
             pkt->blocks[i].value_len = index;
@@ -472,18 +494,26 @@ void ux_app_common_build_set_spatial_sound(bt_bdaddr_t remote, common_packet_for
         if (pkt->blocks[i].target == SET_SPATIAL_SOUND_EVENT)
         {
             int index = 0;
+            module_validate_result_e validate_result = ux_app_module_get_last_validate_result();
 
-            if (ux_app_protocol_manager_is_in_call() && !spatial_sound->is_switch_success)
+            switch (validate_result)
             {
-                pkt->blocks[i].value[index++] = COMMON_RET_CODE_CALL_FAIL;
-            }
-            else if (spatial_sound->is_switch_success)
-            {
-                pkt->blocks[i].value[index++] = COMMON_RET_CODE_SUCCESS;
-            }
-            else
-            {
-                pkt->blocks[i].value[index++] = COMMON_RET_CODE_NORMAL_FAIL;
+                case VALIDATE_FAIL_IN_CALL:
+                    pkt->blocks[i].value[index++] = COMMON_RET_CODE_CALL_FAIL;
+                    break;
+                case VALIDATE_PASS:
+                    if (spatial_sound->is_switch_success)
+                    {
+                        pkt->blocks[i].value[index++] = COMMON_RET_CODE_SUCCESS;
+                    }
+                    else
+                    {
+                        pkt->blocks[i].value[index++] = COMMON_RET_CODE_NORMAL_FAIL;
+                    }
+                    break;
+                default:
+                    pkt->blocks[i].value[index++] = COMMON_RET_CODE_NORMAL_FAIL;
+                    break;
             }
 
             pkt->blocks[i].value_len = index;
@@ -583,18 +613,29 @@ void ux_app_common_build_set_dynamic_sound(bt_bdaddr_t remote, common_packet_for
         if (pkt->blocks[i].target == SET_DYNAMIC_SOUND_EVENT)
         {
             int index = 0;
+            module_validate_result_e validate_result = ux_app_module_get_last_validate_result();
 
-            if (ux_app_protocol_manager_is_in_call() && !dynamic_sound->is_switch_success)
+            switch (validate_result)
             {
-                pkt->blocks[i].value[index++] = COMMON_RET_CODE_CALL_FAIL;
-            }
-            else if (dynamic_sound->is_switch_success)
-            {
-                pkt->blocks[i].value[index++] = COMMON_RET_CODE_SUCCESS;
-            }
-            else
-            {
-                pkt->blocks[i].value[index++] = COMMON_RET_CODE_NORMAL_FAIL;
+                case VALIDATE_FAIL_IN_MUSIC:
+                    pkt->blocks[i].value[index++] = COMMON_RET_CODE_NORMAL_FAIL;
+                    break;
+                case VALIDATE_FAIL_IN_CALL:
+                    pkt->blocks[i].value[index++] = COMMON_RET_CODE_CALL_FAIL;
+                    break;
+                case VALIDATE_PASS:
+                    if (dynamic_sound->is_switch_success)
+                    {
+                        pkt->blocks[i].value[index++] = COMMON_RET_CODE_SUCCESS;
+                    }
+                    else
+                    {
+                        pkt->blocks[i].value[index++] = COMMON_RET_CODE_NORMAL_FAIL;
+                    }
+                    break;
+                default:
+                    pkt->blocks[i].value[index++] = COMMON_RET_CODE_NORMAL_FAIL;
+                break;
             }
 
             pkt->blocks[i].value_len = index;
@@ -809,18 +850,29 @@ void ux_app_common_build_set_anc_mode(bt_bdaddr_t remote, common_packet_format *
         if (pkt->blocks[i].target == SET_ANC_MODE_EVENT)
         {
             int index = 0;
+            module_validate_result_e validate_result = ux_app_module_get_last_validate_result();
 
-            if (ux_app_protocol_manager_is_in_call() && !anc_mode->is_anc_mode_switch_success)
+            switch (validate_result)
             {
-                pkt->blocks[i].value[index++] = COMMON_RET_CODE_CALL_FAIL;
-            }
-            else if (anc_mode->is_anc_mode_switch_success)
-            {
-                pkt->blocks[i].value[index++] = COMMON_RET_CODE_SUCCESS;
-            }
-            else
-            {
-                pkt->blocks[i].value[index++] = COMMON_RET_CODE_NORMAL_FAIL;
+                case VALIDATE_FAIL_IN_MUSIC:
+                    pkt->blocks[i].value[index++] = COMMON_RET_CODE_NORMAL_FAIL;
+                    break;
+                case VALIDATE_FAIL_IN_CALL:
+                    pkt->blocks[i].value[index++] = COMMON_RET_CODE_CALL_FAIL;
+                    break;
+                case VALIDATE_PASS:
+                    if (anc_mode->is_anc_mode_switch_success)
+                    {
+                        pkt->blocks[i].value[index++] = COMMON_RET_CODE_SUCCESS;
+                    }
+                    else
+                    {
+                        pkt->blocks[i].value[index++] = COMMON_RET_CODE_NORMAL_FAIL;
+                    }
+                    break;
+                default:
+                    pkt->blocks[i].value[index++] = COMMON_RET_CODE_NORMAL_FAIL;
+                    break;
             }
 
             pkt->blocks[i].value_len = index;
@@ -947,18 +999,29 @@ void ux_app_common_build_set_button(bt_bdaddr_t remote, common_packet_format *pk
         if (pkt->blocks[i].target == SET_BUTTON_EVENT)
         {
             int index = 0;
+            module_validate_result_e validate_result = ux_app_module_get_last_validate_result();
 
-            if (ux_app_protocol_manager_is_in_call() && !custom_key->is_set_success)
+            switch (validate_result)
             {
-                pkt->blocks[i].value[index++] = COMMON_RET_CODE_CALL_FAIL;
-            }
-            else if (custom_key->is_set_success)
-            {
-                pkt->blocks[i].value[index++] = COMMON_RET_CODE_SUCCESS;
-            }
-            else
-            {
-                pkt->blocks[i].value[index++] = COMMON_RET_CODE_NORMAL_FAIL;
+                case VALIDATE_FAIL_IN_MUSIC:
+                    pkt->blocks[i].value[index++] = COMMON_RET_CODE_NORMAL_FAIL;
+                    break;
+                case VALIDATE_FAIL_IN_CALL:
+                    pkt->blocks[i].value[index++] = COMMON_RET_CODE_CALL_FAIL;
+                    break;
+                case VALIDATE_PASS:
+                    if (custom_key->is_set_success)
+                    {
+                        pkt->blocks[i].value[index++] = COMMON_RET_CODE_SUCCESS;
+                    }
+                    else
+                    {
+                        pkt->blocks[i].value[index++] = COMMON_RET_CODE_NORMAL_FAIL;
+                    }
+                    break;
+                default:
+                    pkt->blocks[i].value[index++] = COMMON_RET_CODE_NORMAL_FAIL;
+                    break;
             }
 
             pkt->blocks[i].value_len = index;
@@ -1014,18 +1077,29 @@ void ux_app_common_build_set_factory_reset(bt_bdaddr_t remote, common_packet_for
         if (pkt->blocks[i].target == SET_FACTORY_RESET_EVENT)
         {
             int index = 0;
+            module_validate_result_e validate_result = ux_app_module_get_last_validate_result();
 
-            if (ux_app_protocol_manager_is_in_call() && !factory_reset->is_reset_success)
+            switch (validate_result)
             {
-                pkt->blocks[i].value[index++] = COMMON_RET_CODE_CALL_FAIL;
-            }
-            else if (factory_reset->is_reset_success)
-            {
-                pkt->blocks[i].value[index++] = COMMON_RET_CODE_SUCCESS;
-            }
-            else
-            {
-                pkt->blocks[i].value[index++] = COMMON_RET_CODE_NORMAL_FAIL;
+                case VALIDATE_FAIL_IN_MUSIC:
+                    pkt->blocks[i].value[index++] = COMMON_RET_CODE_NORMAL_FAIL;
+                    break;
+                case VALIDATE_FAIL_IN_CALL:
+                    pkt->blocks[i].value[index++] = COMMON_RET_CODE_CALL_FAIL;
+                    break;
+                case VALIDATE_PASS:
+                    if (factory_reset->is_reset_success)
+                    {
+                        pkt->blocks[i].value[index++] = COMMON_RET_CODE_SUCCESS;
+                    }
+                    else
+                    {
+                        pkt->blocks[i].value[index++] = COMMON_RET_CODE_NORMAL_FAIL;
+                    }
+                    break;
+                default:
+                    pkt->blocks[i].value[index++] = COMMON_RET_CODE_NORMAL_FAIL;
+                    break;
             }
 
             pkt->blocks[i].value_len = index;
@@ -1081,18 +1155,29 @@ void ux_app_common_build_set_low_latency_switch(bt_bdaddr_t remote, common_packe
         if (pkt->blocks[i].target == SET_LOW_LATENCY_SWITCH_EVENT)
         {
             int index = 0;
+            module_validate_result_e validate_result = ux_app_module_get_last_validate_result();
 
-            if (ux_app_protocol_manager_is_in_call() && !low_latency_switch->is_low_latency_switch_success)
+            switch (validate_result)
             {
-                pkt->blocks[i].value[index++] = COMMON_RET_CODE_CALL_FAIL;
-            }
-            else if (low_latency_switch->is_low_latency_switch_success)
-            {
-                pkt->blocks[i].value[index++] = COMMON_RET_CODE_SUCCESS;
-            }
-            else
-            {
-                pkt->blocks[i].value[index++] = COMMON_RET_CODE_NORMAL_FAIL;
+                case VALIDATE_FAIL_IN_MUSIC:
+                    pkt->blocks[i].value[index++] = COMMON_RET_CODE_NORMAL_FAIL;
+                    break;
+                case VALIDATE_FAIL_IN_CALL:
+                    pkt->blocks[i].value[index++] = COMMON_RET_CODE_CALL_FAIL;
+                    break;
+                case VALIDATE_PASS:
+                    if (low_latency_switch->is_low_latency_switch_success)
+                    {
+                        pkt->blocks[i].value[index++] = COMMON_RET_CODE_SUCCESS;
+                    }
+                    else
+                    {
+                        pkt->blocks[i].value[index++] = COMMON_RET_CODE_NORMAL_FAIL;
+                    }
+                    break;
+                default:
+                    pkt->blocks[i].value[index++] = COMMON_RET_CODE_NORMAL_FAIL;
+                    break;
             }
 
             pkt->blocks[i].value_len = index;
@@ -1400,18 +1485,29 @@ void ux_app_common_build_set_sleep_mode(bt_bdaddr_t remote, common_packet_format
         if (pkt->blocks[i].target == SET_SLEEP_MODE_EVENT)
         {
             int index = 0;
+            module_validate_result_e validate_result = ux_app_module_get_last_validate_result();
 
-            if (ux_app_protocol_manager_is_in_call() && !sleep_mode->is_switch_success)
+            switch (validate_result)
             {
-                pkt->blocks[i].value[index++] = COMMON_RET_CODE_CALL_FAIL;
-            }
-            else if (sleep_mode->is_switch_success)
-            {
-                pkt->blocks[i].value[index++] = COMMON_RET_CODE_SUCCESS;
-            }
-            else
-            {
-                pkt->blocks[i].value[index++] = COMMON_RET_CODE_NORMAL_FAIL;
+                case VALIDATE_FAIL_IN_MUSIC:
+                    pkt->blocks[i].value[index++] = COMMON_RET_CODE_NORMAL_FAIL;
+                    break;
+                case VALIDATE_FAIL_IN_CALL:
+                    pkt->blocks[i].value[index++] = COMMON_RET_CODE_CALL_FAIL;
+                    break;
+                case VALIDATE_PASS:
+                    if (sleep_mode->is_switch_success)
+                    {
+                        pkt->blocks[i].value[index++] = COMMON_RET_CODE_SUCCESS;
+                    }
+                    else
+                    {
+                        pkt->blocks[i].value[index++] = COMMON_RET_CODE_NORMAL_FAIL;
+                    }
+                    break;
+                default:
+                    pkt->blocks[i].value[index++] = COMMON_RET_CODE_NORMAL_FAIL;
+                    break;
             }
 
             pkt->blocks[i].value_len = index;
@@ -1439,22 +1535,29 @@ void ux_app_common_build_send_firmware_size_version(bt_bdaddr_t remote, common_p
         if (pkt->blocks[i].target == SEND_FIRMWARE_SIZE_VERSION_EVENT)
         {
             int index = 0;
+            module_validate_result_e validate_result = ux_app_module_get_last_validate_result();
 
-            if (ux_app_protocol_manager_is_in_call() && !ota_info->is_success)
+            switch (validate_result)
             {
-                pkt->blocks[i].value[index++] = COMMON_RET_CODE_CALL_FAIL;
-            }
-            else if (adapter_audio_is_a2dp_mode() && !ota_info->is_success)
-            {
-                pkt->blocks[i].value[index++] = COMMON_RET_CODE_NORMAL_FAIL;
-            }
-            else if (ota_info->is_success)
-            {
-                pkt->blocks[i].value[index++] = COMMON_RET_CODE_SUCCESS;
-            }
-            else
-            {
-                pkt->blocks[i].value[index++] = COMMON_RET_CODE_NORMAL_FAIL;
+                case VALIDATE_FAIL_IN_MUSIC:
+                    pkt->blocks[i].value[index++] = COMMON_RET_CODE_NORMAL_FAIL;
+                    break;
+                case VALIDATE_FAIL_IN_CALL:
+                    pkt->blocks[i].value[index++] = COMMON_RET_CODE_CALL_FAIL;
+                    break;
+                case VALIDATE_PASS:
+                    if (ota_info->is_success)
+                    {
+                        pkt->blocks[i].value[index++] = COMMON_RET_CODE_SUCCESS;
+                    }
+                    else
+                    {
+                        pkt->blocks[i].value[index++] = COMMON_RET_CODE_NORMAL_FAIL;
+                    }
+                    break;
+                default:
+                    pkt->blocks[i].value[index++] = COMMON_RET_CODE_NORMAL_FAIL;
+                    break;
             }
 
             pkt->blocks[i].value[index++] = ota_info->is_left_side;
