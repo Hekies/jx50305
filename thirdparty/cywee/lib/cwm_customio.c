@@ -168,8 +168,8 @@ lib 为了可以实现整个架构，所以需要这个 API 来让 lib 获得现
 uint64_t OS_algo_get_time_ns(void)
 {
     uint32_t time_ticks = hal_sys_timer_get();
-    uint64_t time_us = TICKS_TO_US(time_ticks);
-    return time_us*1000;
+    uint64_t time_ms = TICKS_TO_MS(time_ticks);
+    return time_ms*1000000;
 }
 
 /*延时接口
