@@ -78,6 +78,94 @@ static ux_app_set_pairing_mode_t g_set_pairing_mode = {0};
 static ux_app_device_connect_state_t g_device_connect_state = {0};
 ux_app_ota_info_t g_ota_info = {0};
 
+const ux_app_module_table_value_t ux_app_spatial_sound_map[] = {
+    {UX_APP_SPATIAL_SOUND_NORMAL, AUDIO_DOLBY_MODE_CLOSE},
+    {UX_APP_SPATIAL_SOUND_MUSIC, AUDIO_DOLBY_MODE_MUSIC},
+    {UX_APP_SPATIAL_SOUND_CINEMA, AUDIO_DOLBY_MODE_MOVIE},
+};
+
+const ux_app_module_map_table_t g_module_map_table_groups[] = {
+    {.map_table = ux_app_spatial_sound_map,
+     .table_size = sizeof(ux_app_spatial_sound_map) / sizeof(ux_app_spatial_sound_map[0]),
+     .table_name = MODULE_MAP_TABLE_SPATIAL_SOUND,
+     .entry_size = sizeof(ux_app_module_table_value_t)},
+};
+
+const size_t g_module_map_table_count = sizeof(g_module_map_table_groups) / sizeof(g_module_map_table_groups[0]);
+
+int ux_app_module_convert_from_module_to_extern_by_table(int src_value, int default_value, const char *table_name)
+{
+    if (table_name == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_module_convert_from_module_to_extern_by_table table_name is NULL\n");
+        return default_value;
+    }
+
+    for (size_t table_idx = 0; table_idx < g_module_map_table_count; table_idx++)
+    {
+        const ux_app_module_map_table_t *table = &g_module_map_table_groups[table_idx];
+
+        if (strcmp(table->table_name, table_name) == 0)
+        {
+            const ux_app_module_table_value_t *map_entries = (const ux_app_module_table_value_t *)table->map_table;
+
+            for (size_t i = 0; i < table->table_size; i++)
+            {
+                if (map_entries[i].src_value == src_value)
+                {
+                    APP_LOG_DBG(0, "ux_app_module_convert_from_module_to_extern_by_table found src=%d, dst=%d\n",
+                                src_value, map_entries[i].dst_value);
+                    return map_entries[i].dst_value;
+                }
+            }
+
+            APP_LOG_DBG(0, "ux_app_module_convert_from_module_to_extern_by_table not found src=%d return default=%d\n",
+                        src_value, default_value);
+            return default_value;
+        }
+    }
+
+    APP_LOG_DBG(0, "ux_app_module_convert_from_module_to_extern_by_table not found return default=%d\n", default_value);
+    return default_value;
+}
+
+int ux_app_module_convert_from_extern_to_module_by_table(int dst_value, int default_value, const char *table_name)
+{
+    if (table_name == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_module_convert_from_extern_to_module_by_table table_name is NULL\n");
+        return default_value;
+    }
+
+    for (size_t table_idx = 0; table_idx < g_module_map_table_count; table_idx++)
+    {
+        const ux_app_module_map_table_t *table = &g_module_map_table_groups[table_idx];
+
+        if (strcmp(table->table_name, table_name) == 0)
+        {
+            const ux_app_module_table_value_t *map_entries =
+                (const ux_app_module_table_value_t *)table->map_table;
+
+            for (size_t i = 0; i < table->table_size; i++)
+            {
+                if (map_entries[i].dst_value == dst_value)
+                {
+                    APP_LOG_DBG(0, "ux_app_module_convert_from_extern_to_module_by_table found dst=%d, src=%d\n",
+                                dst_value, map_entries[i].src_value);
+                    return map_entries[i].src_value;
+                }
+            }
+
+            APP_LOG_DBG(0, "ux_app_module_convert_from_extern_to_module_by_table not found dst=%d return default=%d\n",
+                        dst_value, default_value);
+            return default_value;
+        }
+    }
+
+    APP_LOG_DBG(0, "ux_app_module_convert_from_extern_to_module_by_table not found, return default=%d\n", default_value);
+    return default_value;
+}
+
 // 验证器 用于验证业务层的请求是否合法
 static module_validate_result_e g_last_validate_result = VALIDATE_PASS;
 
@@ -583,7 +671,7 @@ void ux_app_module_handle_set_bass_boost_switch(bt_bdaddr_t remote, cmd_params *
 void ux_app_module_handle_get_spatial_sound(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
 {
     POSSIBLY_UNUSED ux_app_spatial_sound_switch_t *spatial_sound = (ux_app_spatial_sound_switch_t *)params;
-    // memset(&g_spatial_sound_switch, 0, sizeof(ux_app_spatial_sound_switch_t));
+    memset(&g_spatial_sound_switch, 0, sizeof(ux_app_spatial_sound_switch_t));
 
     if (ux_app_module_data->module_data == NULL)
     {
@@ -599,12 +687,13 @@ void ux_app_module_handle_get_spatial_sound(bt_bdaddr_t remote, cmd_params *para
         return;
     }
 
-    g_spatial_sound_switch.spatial_sound_mode = dolby_get_current_mode();
+    uint8_t audio_mode = (AUDIO_DOLBY_MODE_T)dolby_get_current_mode();
+    uint8_t converted_mode = (uint8_t)ux_app_module_convert_from_extern_to_module_by_table(audio_mode, UX_APP_SPATIAL_SOUND_NORMAL, MODULE_MAP_TABLE_SPATIAL_SOUND);
 
-    //TODO app_user_nv_get_audio_cfg接口需要返回 枚举值common_spatial_sound_mode_e
+    g_spatial_sound_switch.spatial_sound_mode = converted_mode;
     memcpy(ux_app_module_data->module_data, &g_spatial_sound_switch, ux_app_module_data->len);
 
-    APP_LOG_DBG(0, "ux_app_module_handle_get_spatial_sound spatial_sound_mode:%d\n", g_spatial_sound_switch.spatial_sound_mode);
+    APP_LOG_DBG(0, "ux_app_module_handle_get_spatial_sound audio_mode:%d converted_mode:%d\n", audio_mode, converted_mode);
     APP_LOG_DUMP(ux_app_module_data->module_data, ux_app_module_data->len);
 }
 
@@ -636,11 +725,47 @@ void ux_app_module_handle_set_spatial_sound(bt_bdaddr_t remote, cmd_params *para
         return;
     }
 
-    audio_set_dolby_mode((AUDIO_DOLBY_MODE_T)spatial_sound->spatial_sound_mode);
-    g_spatial_sound_switch.spatial_sound_mode = spatial_sound->spatial_sound_mode;
+    uint8_t module_mode = spatial_sound->spatial_sound_mode;
+    uint8_t converted_mode = ux_app_module_convert_from_module_to_extern_by_table(module_mode, AUDIO_DOLBY_MODE_CLOSE, MODULE_MAP_TABLE_SPATIAL_SOUND);
+    audio_set_dolby_mode((AUDIO_DOLBY_MODE_T)converted_mode);
     g_spatial_sound_switch.is_switch_success = true;
     memcpy(ux_app_module_data->module_data, &g_spatial_sound_switch, ux_app_module_data->len);
 
+    APP_LOG_DBG(0, "ux_app_module_handle_set_spatial_sound module_mode:%d converted_mode:%d\n", module_mode, converted_mode);
+    APP_LOG_DUMP(ux_app_module_data->module_data, ux_app_module_data->len);
+    // app_user_flash_refresh();                        // for test
+}
+
+// 切换空间音效模式
+void ux_app_module_handle_switch_spatial_sound(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
+{
+    POSSIBLY_UNUSED ux_app_spatial_sound_switch_t *spatial_sound = (ux_app_spatial_sound_switch_t *)params;
+    memset(&g_spatial_sound_switch, 0, sizeof(ux_app_spatial_sound_switch_t));
+
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_switch_spatial_sound module_data is NULL\n");
+        return;
+    }
+
+    ux_app_module_data->len = sizeof(ux_app_spatial_sound_switch_t);
+    if (ux_app_module_data->len > sizeof(ux_app_module_data->module_data))
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_switch_spatial_sound: Data length (%d) exceeds module_data buffer size (%zu)\n",
+                    ux_app_module_data->len, sizeof(ux_app_module_data->module_data));
+        return;
+    }
+
+    app_user_set_dolby_switch(spatial_sound->is_enable);
+    uint8_t audio_mode = (AUDIO_DOLBY_MODE_T)dolby_get_current_mode();
+    uint8_t converted_mode = (uint8_t)ux_app_module_convert_from_extern_to_module_by_table(audio_mode, UX_APP_SPATIAL_SOUND_NORMAL, MODULE_MAP_TABLE_SPATIAL_SOUND);
+
+    g_spatial_sound_switch.spatial_sound_mode = converted_mode;
+    g_spatial_sound_switch.is_switch_success = true;
+    memcpy(ux_app_module_data->module_data, &g_spatial_sound_switch, ux_app_module_data->len);
+
+    // app_user_flash_refresh(); // for test
+    APP_LOG_DBG(0, "ux_app_module_handle_switch_spatial_sound spatial_sound_mode:%d\n", spatial_sound->spatial_sound_mode);
     APP_LOG_DUMP(ux_app_module_data->module_data, ux_app_module_data->len);
 }
 
@@ -2507,8 +2632,10 @@ ux_app_module_func_handle_t ux_app_module_func_handle[] = {
     {ux_app_module_handle_set_bass_boost_switch, SET_BASS_BOOST_SWITCH_EVENT}, // 设置低音增强开关状态
     {ux_app_module_handle_get_spatial_sound, GET_SPATIAL_SOUND_EVENT},         // 获取空间音效
     {ux_app_module_handle_set_spatial_sound, SET_SPATIAL_SOUND_EVENT},         // 设置空间音效
-    {ux_app_module_handle_get_dynamic_sound, GET_DYNAMIC_SOUND_EVENT},         // 获取动态音效状态
-    {ux_app_module_handle_set_dynamic_sound, SET_DYNAMIC_SOUND_EVENT},         // 设置动态音效状态
+    {ux_app_module_handle_switch_spatial_sound, SWITCH_SPATIAL_SOUND_EVENT},   // 切换空间音效模式
+
+    {ux_app_module_handle_get_dynamic_sound, GET_DYNAMIC_SOUND_EVENT}, // 获取动态音效状态
+    {ux_app_module_handle_set_dynamic_sound, SET_DYNAMIC_SOUND_EVENT}, // 设置动态音效状态
 
     // 听力保护
     // {ux_app_module_handle_get_hearing_protection, GET_HEARING_PROTECTION_EVENT}, // 获取听力保护状态

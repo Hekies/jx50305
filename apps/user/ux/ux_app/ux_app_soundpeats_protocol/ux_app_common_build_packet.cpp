@@ -31,6 +31,7 @@
 #include "bt.h"
 #include "audio_anc.h"
 #include "adapter_audio.h"
+#include "user_audio.h"
 
 #include "ux_app_protocol_manager.h"
 #include "ux_app_spp_client.h"
@@ -104,6 +105,7 @@ void ux_app_common_build_get_box_battery_level(bt_bdaddr_t remote, common_packet
     ux_app_module_battery_level_t *battery_level = (ux_app_module_battery_level_t *)ux_app_module_data->module_data;
 
     int index = 0;
+    pkt ->command = GET_BOX_BATTERY_LEVEL_EVENT;
     pkt->payload[index++] = 0x00;
     pkt->payload[index++] = battery_level->box_battery;
     pkt->payload_len = index;
@@ -138,10 +140,86 @@ void ux_app_common_build_set_bass_boost_switch(bt_bdaddr_t remote, common_packet
 
 void ux_app_common_build_get_spatial_sound(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data)
 {
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_common_build_get_spatial_sound module_data is NULL\n");
+        return;
+    }
+
+    ux_app_spatial_sound_switch_t *spatial_sound = (ux_app_spatial_sound_switch_t *)ux_app_module_data->module_data;
+
+    int index = 0;
+    pkt->command = GET_SPATIAL_SOUND_EVENT;
+
+    pkt->payload[index++] = 0x00; // 占位符
+    uint8_t module_mode = spatial_sound->spatial_sound_mode;
+    uint8_t converted_mode = ux_app_parse_payload_convert_from_module_to_payload_by_table(module_mode, COMMON_SPATIAL_SOUND_NORMAL, PAYLOAD_MAP_TABLE_SPATIAL_SOUND);
+
+    if (converted_mode == COMMON_SPATIAL_SOUND_NORMAL)
+    {
+        pkt->payload[index++] = 0x00; // 未启用杜比
+    }
+    else if (converted_mode == COMMON_SPATIAL_SOUND_MUSIC || converted_mode == COMMON_SPATIAL_SOUND_CINEMA)
+    {
+        pkt->payload[index++] = 0x01; // 启用杜比
+        pkt->payload[index++] = converted_mode;
+    }
+
+    pkt->payload_len = index;
+
+    APP_LOG_DBG(0, "ux_app_common_build_get_spatial_sound module_mode:%d converted_mode:%d\n", module_mode, converted_mode);
+    APP_LOG_DUMP((uint8_t *)pkt->payload, pkt->payload_len);
 }
 
 void ux_app_common_build_set_spatial_sound(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data)
 {
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_common_build_set_spatial_sound module_data is NULL\n");
+        return;
+    }
+
+    ux_app_spatial_sound_switch_t *spatial_sound = (ux_app_spatial_sound_switch_t *)ux_app_module_data->module_data;
+
+    int index = 0;
+    pkt->command = SET_SPATIAL_SOUND_EVENT;
+    pkt->payload[index++] = spatial_sound->is_switch_success;
+
+    APP_LOG_DBG(0, "ux_app_common_build_set_spatial_sound is_switch_success:%d\n", spatial_sound->is_switch_success);
+    APP_LOG_DUMP((uint8_t *)pkt->payload, pkt->payload_len);
+}
+
+void ux_app_common_build_switch_spatial_sound(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data)
+{
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_common_build_switch_spatial_sound module_data is NULL\n");
+        return;
+    }
+
+    ux_app_spatial_sound_switch_t *spatial_sound = (ux_app_spatial_sound_switch_t *)ux_app_module_data->module_data;
+
+    int index = 0;
+    pkt->command = SWITCH_SPATIAL_SOUND_EVENT;
+
+    pkt->payload[index++] = 0x00; // 占位符
+    uint8_t module_mode = spatial_sound->spatial_sound_mode;
+    uint8_t converted_mode = ux_app_parse_payload_convert_from_module_to_payload_by_table(module_mode, COMMON_SPATIAL_SOUND_NORMAL, PAYLOAD_MAP_TABLE_SPATIAL_SOUND);
+
+    if (converted_mode == COMMON_SPATIAL_SOUND_NORMAL)
+    {
+        pkt->payload[index++] = 0x00; // 未启用杜比
+    }
+    else if (converted_mode == COMMON_SPATIAL_SOUND_MUSIC || converted_mode == COMMON_SPATIAL_SOUND_CINEMA)
+    {
+        pkt->payload[index++] = 0x01; // 启用杜比
+        pkt->payload[index++] = converted_mode;
+    }
+
+    pkt->payload_len = index;
+
+    APP_LOG_DBG(0, "ux_app_common_build_switch_spatial_sound module_mode:%d converted_mode:%d\n", module_mode, converted_mode);
+    APP_LOG_DUMP((uint8_t *)pkt->payload, pkt->payload_len);
 }
 
 void ux_app_common_build_get_dynamic_sound(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data)
@@ -352,8 +430,10 @@ const ux_app_common_build_func_handle_t ux_app_common_build_func_handle[] = {
     {ux_app_common_build_set_bass_boost_switch, SET_BASS_BOOST_SWITCH_EVENT}, // 设置低音增强开关状态
     {ux_app_common_build_get_spatial_sound, GET_SPATIAL_SOUND_EVENT},         // 获取空间音效
     {ux_app_common_build_set_spatial_sound, SET_SPATIAL_SOUND_EVENT},         // 设置空间音效
-    {ux_app_common_build_get_dynamic_sound, GET_DYNAMIC_SOUND_EVENT},         // 获取动态音效状态
-    {ux_app_common_build_set_dynamic_sound, SET_DYNAMIC_SOUND_EVENT},         // 设置动态音效状态
+    {ux_app_common_build_switch_spatial_sound, SWITCH_SPATIAL_SOUND_EVENT},   // 切换空间音效模式
+
+    {ux_app_common_build_get_dynamic_sound, GET_DYNAMIC_SOUND_EVENT}, // 获取动态音效状态
+    {ux_app_common_build_set_dynamic_sound, SET_DYNAMIC_SOUND_EVENT}, // 设置动态音效状态
 
     // 听力保护
     {ux_app_common_build_get_hearing_protection, GET_HEARING_PROTECTION_EVENT}, // 获取听力保护开关

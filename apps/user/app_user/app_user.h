@@ -30,6 +30,9 @@ typedef enum {
 #ifdef SDK_WITH_USER_PROGRAM
     APP_AUDIO_DYNAMIC,
 #endif
+#ifdef PRODUCT_BO1165
+	APP_AUDIO_DOLBY,
+#endif
     APP_AUDIO_MAX,
 }APP_AUDIO_CFG_E;
 
@@ -157,6 +160,10 @@ typedef struct
 
     uint8_t box_level;			//box电量
     bool factory_xtal_fcap_flag; //设置是否进行频偏校准
+#ifdef PRODUCT_BO1165
+    uint8_t dobly_mode;     // 记忆杜比模式 包含关闭/音乐/电影等
+    uint8_t dolby_sub_mode; // 记忆杜比子模式 包含除了关闭外的其他模式 用于打开杜比时自动恢复至上一次的音乐或者电影模式
+#endif
 }userdata_record_type_t;
 
 //同步结构体,仅保留需要的参数
@@ -199,6 +206,10 @@ typedef struct
 #ifdef A2DP_LDAC_ON
     uint8_t ldac_switch;            //LDAC开关
 #endif
+#ifdef PRODUCT_BO1165
+    uint8_t dobly_mode;     // 记忆杜比模式 包含关闭/音乐/电影等
+    uint8_t dolby_sub_mode; // 记忆杜比子模式 包含除了关闭外的其他模式 用于打开杜比时自动恢复至上一次的音乐或者电影模式
+#endif
 }userdata_sync_type_t;
 
 typedef enum {
@@ -213,6 +224,12 @@ typedef enum {
     RRESERVED_COLOUR,		//保留
 }COMMU_COLOUR_T;
 
+extern userdata_record_type_t user_data;
+void app_user_set_dolby_switch(bool is_switch);
+#ifdef PRODUCT_BO1165
+bool app_user_get_dolby_switch(void);
+uint8_t app_user_get_last_dolby_mode(void);
+#endif
 
 void app_user_init(void);
 void app_user_deinit(void);

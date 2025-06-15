@@ -28,6 +28,7 @@
 #include "app_ble.h"
 #include "ux_bt.h"
 #include "adapter_audio.h"
+#include "ux_app_protocol_manager.h"
 
 #ifdef SDK_WITH_USER_PROGRAM
 #include "example.h"
@@ -731,7 +732,23 @@ void audio_sound_algorithms_init(void)
 #if defined(PRODUCT_PM136) || defined(PRODUCT_BO1165)
     uint8_t ldac_codec_mode = audio_a2dp_get_is_ldac_mode();
     uint8_t dynamic_audio_mode = audio_a2dp_get_dynamic_audio_mode();
+#ifdef PRODUCT_PM136
     audio_set_dolby_mode(AUDIO_DOLBY_MODE_CLOSE);
+#elif defined(PRODUCT_BO1165)
+    // soundpeats开机恢复为之前的dolby模式
+    AUDIO_DOLBY_MODE_T nv_dobly_mode = (AUDIO_DOLBY_MODE_T)app_user_nv_get_audio_cfg(APP_AUDIO_DOLBY, NULL, 0);
+    APP_LOG_DBG(0, "audio_sound_algorithms_init: restore dolby mode %d", nv_dobly_mode);
+
+    if (nv_dobly_mode >= AUDIO_DOLBY_MODE_CLOSE && nv_dobly_mode <= AUDIO_DOLBY_MODE_MOVIE)
+    {
+        audio_set_dolby_mode(nv_dobly_mode);
+    }
+    else
+    {
+        APP_LOG_DBG(0, "audio_sound_algorithms_init: invalid dolby mode, set to CLOSE");
+        audio_set_dolby_mode(AUDIO_DOLBY_MODE_CLOSE);
+    }
+#endif
     USER_TRACE(TR_LEVEL_DEBUG, "[%s] ldac %d, dynamic_audio %d", __func__, ldac_codec_mode, dynamic_audio_mode);
     if ((ldac_codec_mode == HIRSE_CODE_LDAC) && dynamic_audio_mode != AUDIO_DYNAMIC_MODE_CLOSE) {
         dynamic_audio_set_running(false);
@@ -1096,7 +1113,14 @@ void dolby_set_current_mode(AUDIO_DOLBY_MODE_T mode)
 
 AUDIO_DOLBY_MODE_T dolby_get_current_mode(void)
 {
+#if defined(PRODUCT_PM136)
     return current_dolby_mode;
+#elif defined(PRODUCT_BO1165)
+
+    AUDIO_DOLBY_MODE_T nv_dobly_mode = (AUDIO_DOLBY_MODE_T)app_user_nv_get_audio_cfg(APP_AUDIO_DOLBY, NULL, 0);
+    // APP_LOG_DBG(0, "dolby_get_current_mode nv_dobly_mode:%d \n", nv_dobly_mode);
+    return nv_dobly_mode;
+#endif
 }
 
 void audio_set_delay_open_dolby_flag(bool need_delay)
@@ -1131,7 +1155,15 @@ void audio_set_dolby_mode(AUDIO_DOLBY_MODE_T mode)
 #ifdef A2DP_LDAC_ON
     uint8_t ldac_codec_mode = HIRSE_CODE_AAC;
 #endif
+
+
+#if defined(PRODUCT_PM136)
     dolby_set_current_mode(mode);
+#elif defined(PRODUCT_BO1165)
+    app_user_nv_set_audio_cfg(APP_AUDIO_DOLBY, (uint8_t *)&mode, sizeof(mode)); // soundpeats设置模式后均要记忆
+    APP_LOG_DBG(0, "audio_set_dolby_mode dolby_mode:%d", mode);
+#endif
+
     if (mode != AUDIO_DOLBY_MODE_CLOSE) {
         if (audio_a2dp_get_dynamic_audio_mode() != AUDIO_DYNAMIC_MODE_CLOSE) {// 检查dynamic audio 是否打开
             app_user_nv_set_audio_cfg(APP_AUDIO_DYNAMIC, &dynamic_audio_mode, 1);// dynamic audio 模式设置为关闭

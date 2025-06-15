@@ -28,6 +28,10 @@
 #endif
 
 #define DYNAMIC_LEVEL_DEFAULT   (0x02)
+#ifdef PRODUCT_BO1165
+#define AUDIO_DOLBY_MODE_DEFAULT (AUDIO_DOLBY_MODE_CLOSE)     // 初始默认的杜比模式
+#define AUDIO_DOLBY_SUB_MODE_DEFAULT (AUDIO_DOLBY_MODE_MUSIC) // 初始默认的杜比子模式
+#endif
 
 void app_user_data_default_cfg(void);
 
@@ -462,6 +466,20 @@ void app_user_capsensor_offset1_save(int offset1)
 void app_user_nv_set_audio_cfg(APP_AUDIO_CFG_E cfg, uint8_t *data, uint16_t length)
 {
     switch (cfg) {
+#ifdef PRODUCT_BO1165
+        case APP_AUDIO_DOLBY:
+        {
+            user_data.dobly_mode = (uint8_t)*data;
+            APP_LOG_DBG(0, "app_user_nv_set_audio_cfg update dobly_mode:%d", user_data.dobly_mode);
+
+            if (user_data.dobly_mode != AUDIO_DOLBY_MODE_CLOSE)
+            {
+                user_data.dolby_sub_mode = user_data.dobly_mode;
+                APP_LOG_DBG(0, "app_user_nv_set_audio_cfg update dolby_sub_mode:%d", user_data.dolby_sub_mode);
+            }
+            break;
+        }
+#endif
         case APP_AUDIO_CHECK_EAR:
             user_data.check_in_out_flag = (uint8_t)*data;
             break;
@@ -530,6 +548,9 @@ void app_user_nv_set_audio_cfg(APP_AUDIO_CFG_E cfg, uint8_t *data, uint16_t leng
 uint8_t app_user_nv_get_audio_cfg(APP_AUDIO_CFG_E cfg, uint8_t *data, uint16_t length)
 {
     switch (cfg) {
+#ifdef PRODUCT_BO1165
+        case APP_AUDIO_DOLBY:               return user_data.dobly_mode;
+#endif
         case APP_AUDIO_CHECK_EAR:           return user_data.check_in_out_flag;
         case APP_AUDIO_EQ:                  return user_data.eq_mode;
         case APP_AUDIO_DYNAMIC_ONOFF:       return user_data.dynamic_onff;
@@ -624,6 +645,12 @@ void app_user_audio_default_cfg(void)
         memset(&user_data.aps_config, 0, sizeof(NV_APS_CONFIG_T));
     }
 #endif
+#endif
+
+#ifdef PRODUCT_BO1165
+    user_data.dobly_mode = (0xFF == user_data.dobly_mode) ? AUDIO_DOLBY_MODE_DEFAULT : user_data.dobly_mode;
+    user_data.dolby_sub_mode = (0xFF == user_data.dolby_sub_mode) ? AUDIO_DOLBY_SUB_MODE_DEFAULT : user_data.dolby_sub_mode;
+    APP_LOG_DBG(0, "app_user_audio_default_cfg, dobly_mode:%d, dolby_sub_mode:%d", user_data.dobly_mode, user_data.dolby_sub_mode);
 #endif
 }
 
@@ -854,6 +881,11 @@ void copy_sync_to_peer(void)
 	userdata_sync_p.anc_on_mode_level = user_data.anc_on_mode_level;
 	userdata_sync_p.anc_mode_list = user_data.anc_mode_list;
 #endif
+#ifdef PRODUCT_BO1165
+	userdata_sync_p.dobly_mode = user_data.dobly_mode;
+    userdata_sync_p.dolby_sub_mode = user_data.dolby_sub_mode;
+    APP_LOG_DBG(0, "copy_sync_to_peer dobly_mode:%d, dolby_sub_mode:%d", userdata_sync_p.dobly_mode, userdata_sync_p.dolby_sub_mode);
+#endif
 }
 
 //同步数据到Local
@@ -881,7 +913,12 @@ void copy_sync_to_local(void)
     user_data.hires_codec_mode = userdata_sync_p.hires_codec_mode;
 	//nv_userdata_check_ladc_mode();
 #endif
-    APP_LOG_DBG(0, "copy_sync_to_local \n");
+
+#ifdef PRODUCT_BO1165
+	user_data.dobly_mode = userdata_sync_p.dobly_mode;
+    user_data.dolby_sub_mode = userdata_sync_p.dolby_sub_mode;
+    APP_LOG_DBG(0, "copy_sync_to_local dobly_mode:%d, dolby_sub_mode:%d", user_data.dobly_mode, user_data.dolby_sub_mode);
+#endif
     // ux_app_protocol_manager_printf_user_key_info();
 }
 
@@ -903,3 +940,36 @@ uint8 app_user_nv_get_box_level(void)
     }
     return user_data.box_level;
 }
+
+void app_user_set_dolby_switch(bool is_switch)
+{
+#ifdef PRODUCT_BO1165
+    APP_LOG_DBG(0, "app_user_set_dolby_switch: is_switch=%d, current_mode=%d, last_mode=%d",
+                is_switch, user_data.dobly_mode, user_data.dolby_sub_mode);
+
+    if (is_switch)
+    {
+        APP_LOG_DBG(0, "app_user_set_dolby_switch: open dolby with last_mode=%d", user_data.dolby_sub_mode);
+        audio_set_dolby_mode((AUDIO_DOLBY_MODE_T)user_data.dolby_sub_mode);
+    }
+    else
+    {
+        APP_LOG_DBG(0, "app_user_set_dolby_switch: close dolby");
+        audio_set_dolby_mode(AUDIO_DOLBY_MODE_CLOSE);
+    }
+#else
+    return;
+#endif
+}
+
+#ifdef PRODUCT_BO1165
+bool app_user_get_dolby_switch(void)
+{
+    return (user_data.dobly_mode != AUDIO_DOLBY_MODE_CLOSE);
+}
+
+uint8_t app_user_get_last_dolby_mode(void)
+{
+    return user_data.dolby_sub_mode;
+}
+#endif

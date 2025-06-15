@@ -25,6 +25,8 @@
 #include "ux_key.h"
 #include "user_audio.h"
 
+// 宏区域
+/****************************************************************************/
 #define SOUNDPEATS_SOF 0xFF              // 包头
 #define SOUNDPEATS_PROTOCOL_VERSION 0x04 // 协议版本
 #define SOUNDPEATS_VENDOR_ID 0x000A      // 厂商ID
@@ -40,59 +42,10 @@
 #define OTA_TRANSMIT_TIMEOUT 6000   // ota传输超时时间
 #define OTA_RETRANSMIT_TIMEOUT 3000 // ota重传超时时间
 
-typedef struct
-{
-    uint8_t buffer[RECEIVE_QUEUE_SIZE]; // 环形队列缓冲区
-    uint16_t head;                      // 队列头索引
-    uint16_t tail;                      // 队列尾索引
-    uint16_t size;                      // 当前队列中的数据量
-} common_receive_queue_t;
+#define PAYLOAD_MAP_TABLE_SPATIAL_SOUND "spatial_sound"
 
-typedef struct
-{
-    uint8_t sof;                       // 1字节 起始头: 0xFF
-    uint8_t version;                   // 1字节 协议版本: 0x04
-    uint8_t flags;                     // 1字节 标志: 0x00
-    uint8_t len;                       // 1字节 PAYLOAD的长度
-    uint16_t vendor_id;                // 2字节 厂商ID: 0x000A
-    uint16_t command;                  // 2字节 功能指令
-    uint8_t payload[PAYLOAD_MAX_SIZE]; // 可选的参数
-    uint16_t payload_len;              // 内部使用, 记录实际的payload长度
-} common_packet_format;
-
-typedef struct
-{
-    uint8_t sof;          // 1字节 起始头: 0xFF
-    uint8_t version;      // 1字节 协议版本: 0x04
-    uint8_t flags;        // 1字节 标志: 0x00
-    uint8_t len;          // 1字节 PAYLOAD的长度
-    uint16_t vendor_id;   // 2字节 厂商ID: 0x000A
-    uint16_t command;     // 2字节 功能指令
-    uint8_t payload[128];  // 精简的payload缓冲区
-    uint16_t payload_len; // 内部使用, 记录实际的payload长度
-} slim_common_packet_format_t;
-
-// 构建response packet
-typedef void (*build_func_handle_t)(bt_bdaddr_t remote, common_packet_format *receive_packet, ux_app_module_data_t *ux_app_module_data);
-typedef struct
-{
-    build_func_handle_t build_func_handle;
-    uint16_t event_id;
-} ux_app_common_build_func_handle_t;
-extern const ux_app_common_build_func_handle_t ux_app_common_build_func_handle[];
-extern const size_t ux_app_common_build_func_handle_size;
-
-// 解析packet payload
-typedef bool (*parse_payload_func_t)(uint8_t *payload, uint16_t payload_len, cmd_params *params);
-typedef struct
-{
-    parse_payload_func_t parse_payload_func;
-    uint16_t command;
-} ux_app_parse_payload_func_handle_t;
-extern ux_app_parse_payload_func_handle_t ux_app_parse_payload_func_handle[];
-extern const size_t ux_app_parse_payload_func_handle_size;
-
-// 事件表
+// 枚举区域
+/****************************************************************************/
 typedef enum
 {
     //------------------- 电量相关 -------------------
@@ -115,10 +68,12 @@ typedef enum
     // 音效增强
     GET_BASS_BOOST_SWITCH_EVENT = 0X0353, // 获取低音增强开关状态
     SET_BASS_BOOST_SWITCH_EVENT = 0X0354, // 设置低音增强开关状态
-    GET_SPATIAL_SOUND_EVENT = 0X0342,     // 获取空间音效
-    SET_SPATIAL_SOUND_EVENT = 0X0343,     // 设置空间音效
-    GET_DYNAMIC_SOUND_EVENT = 0X0391,     // 获取动态音效状态
-    SET_DYNAMIC_SOUND_EVENT = 0X0392,     // 设置动态音效状态
+    GET_SPATIAL_SOUND_EVENT = 0X0348,     // 获取空间音效
+    SET_SPATIAL_SOUND_EVENT = 0X0351,     // 设置空间音效
+    SWITCH_SPATIAL_SOUND_EVENT = 0X0349,  // 切换空间音效模式
+
+    GET_DYNAMIC_SOUND_EVENT = 0X0391, // 获取动态音效状态
+    SET_DYNAMIC_SOUND_EVENT = 0X0392, // 设置动态音效状态
 
     // 听力保护
     GET_HEARING_PROTECTION_EVENT = 0X0393, // 获取听力保护状态
@@ -193,15 +148,6 @@ typedef enum
     COMMON_KEY_GESTURE_SINGLE_CLICK,     // 单击
 } common_key_gesture_e;
 
-typedef struct
-{
-    WearSdkKeyOperation wear_operation;
-    common_key_operation_e key_operation;
-} common_operation_map_entry_t;
-
-extern common_operation_map_entry_t common_operation_map_entry[];
-extern const size_t ux_app_parse_payload_key_operation_map_size;
-
 typedef enum
 {
     COMMON_EQ_MODE_DEFAULT = 0,  // 默认 / 正常 0x00
@@ -218,15 +164,6 @@ typedef enum
     COMMON_EQ_MODE_ROCK,         // 摇滚经典
     COMMON_EQ_MODE_CUSTOM = 101  // 自定义 0x65
 } common_eq_mode_e;
-
-typedef struct
-{
-    EQ_MODE_E audio_eq_mode;
-    common_eq_mode_e common_eq_mode;
-} common_eq_mode_map_entry_t;
-
-extern common_eq_mode_map_entry_t common_eq_mode_map_entry[];
-extern const size_t ux_app_parse_payload_eq_mode_map_size;
 
 typedef enum
 {
@@ -247,15 +184,93 @@ typedef enum
 
 typedef enum
 {
-    COMMON_SPATIAL_SOUND_NORMAL = 0x00,        // 正常模式
-    COMMON_SPATIAL_SOUND_MUSIC = 0x01,         // 音乐模式
-    COMMON_SPATIAL_SOUND_CINEMA = 0x02,        // 影院模式
-    COMMON_SPATIAL_SOUND_GAME = 0x03,          // 游戏模式
-    COMMON_SPATIAL_SOUND_FIXED = 0x04,         // 固定模式
-    COMMON_SPATIAL_SOUND_HEAD_TRACKING = 0x05, // 头部追踪模式
-    COMMON_SPATIAL_SOUND_DOLBY = 0x06          // 杜比音效模式
+    COMMON_SPATIAL_SOUND_NORMAL = 0x00, // 正常模式
+    COMMON_SPATIAL_SOUND_MUSIC = 0x01,  // 音乐模式
+    COMMON_SPATIAL_SOUND_CINEMA = 0x02, // 影院模式
 } common_spatial_sound_mode_e;
 
+// 结构体区域
+/****************************************************************************/
+typedef struct
+{
+    uint8_t buffer[RECEIVE_QUEUE_SIZE]; // 环形队列缓冲区
+    uint16_t head;                      // 队列头索引
+    uint16_t tail;                      // 队列尾索引
+    uint16_t size;                      // 当前队列中的数据量
+} common_receive_queue_t;
+
+typedef struct
+{
+    uint8_t sof;                       // 1字节 起始头: 0xFF
+    uint8_t version;                   // 1字节 协议版本: 0x04
+    uint8_t flags;                     // 1字节 标志: 0x00
+    uint8_t len;                       // 1字节 PAYLOAD的长度
+    uint16_t vendor_id;                // 2字节 厂商ID: 0x000A
+    ux_app_event_id_t command;                  // 2字节 功能指令
+    uint8_t payload[PAYLOAD_MAX_SIZE]; // 可选的参数
+    uint16_t payload_len;              // 内部使用, 记录实际的payload长度
+} common_packet_format;
+
+typedef struct
+{
+    uint8_t sof;          // 1字节 起始头: 0xFF
+    uint8_t version;      // 1字节 协议版本: 0x04
+    uint8_t flags;        // 1字节 标志: 0x00
+    uint8_t len;          // 1字节 PAYLOAD的长度
+    uint16_t vendor_id;   // 2字节 厂商ID: 0x000A
+    ux_app_event_id_t command;     // 2字节 功能指令
+    uint8_t payload[128];  // 精简的payload缓冲区
+    uint16_t payload_len; // 内部使用, 记录实际的payload长度
+} slim_common_packet_format_t;
+
+// 构建response packet
+typedef void (*build_func_handle_t)(bt_bdaddr_t remote, common_packet_format *receive_packet, ux_app_module_data_t *ux_app_module_data);
+typedef struct
+{
+    build_func_handle_t build_func_handle;
+    ux_app_event_id_t event_id;
+} ux_app_common_build_func_handle_t;
+
+// 解析packet payload
+typedef bool (*parse_payload_func_t)(uint8_t *payload, uint16_t payload_len, cmd_params *params);
+typedef struct
+{
+    parse_payload_func_t parse_payload_func;
+    ux_app_event_id_t command;
+} ux_app_parse_payload_func_handle_t;
+
+typedef struct
+{
+    WearSdkKeyOperation wear_operation;
+    common_key_operation_e key_operation;
+} common_operation_map_entry_t;
+
+typedef struct
+{
+    EQ_MODE_E audio_eq_mode;
+    common_eq_mode_e common_eq_mode;
+} common_eq_mode_map_entry_t;
+
+// 双向转换表用于 协议层与功能层之间的枚举值转换
+typedef struct
+{
+    int src_value;
+    int dst_value;
+} ux_app_payload_table_value_t;
+
+typedef struct
+{
+    const void *map_table;
+    size_t table_size;
+    const char *table_name;
+    size_t entry_size;
+} ux_app_payload_map_table_t;
+
+extern const ux_app_payload_map_table_t g_payload_map_table_groups[];
+extern const size_t g_payload_map_table_count;
+
+// 函数原型区域
+/****************************************************************************/
 void ux_app_common_parse_packet(bt_bdaddr_t remote, const uint8_t *ptrData, uint16_t length);
 
 void ux_app_common_build_get_battery_level(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data);
@@ -296,5 +311,19 @@ void ux_app_common_deinit_validator(void);
 
 const char *ux_app_parse_payload_convert_common_eq_mode_to_string(common_eq_mode_e eq_mode);
 const char *ux_app_parse_payload_convert_audio_eq_mode_to_string(EQ_MODE_E eq_mode);
+
+int ux_app_parse_payload_convert_from_payload_to_module_by_table(int src_value, int default_value, const char* table_name);
+int ux_app_parse_payload_convert_from_module_to_payload_by_table(int dst_value, int default_value, const char* table_name);
+
+// 外部变量区域
+/****************************************************************************/
+extern const ux_app_common_build_func_handle_t ux_app_common_build_func_handle[];
+extern const size_t ux_app_common_build_func_handle_size;
+extern ux_app_parse_payload_func_handle_t ux_app_parse_payload_func_handle[];
+extern const size_t ux_app_parse_payload_func_handle_size;
+extern common_operation_map_entry_t common_operation_map_entry[];
+extern const size_t ux_app_parse_payload_key_operation_map_size;
+extern common_eq_mode_map_entry_t common_eq_mode_map_entry[];
+extern const size_t ux_app_parse_payload_eq_mode_map_size;
 
 #endif //__UX_APP_COMMON_PUBLIC_H__

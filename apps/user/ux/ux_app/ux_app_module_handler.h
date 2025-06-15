@@ -30,6 +30,8 @@
 #define OTA_BUFFER_SIZE_MAX 512 // ota包raw_data大小
 #define DYNAMIC_LEVEL_DEFAULT (0x06)
 
+#define MODULE_MAP_TABLE_SPATIAL_SOUND "spatial_sound"
+
 #if defined(__SOUNDPEATS_APP_PROTOCOL__) || defined(__NOTHING_APP_PROTOCOL__)
 typedef uint16_t ux_app_event_id_t; // 16位command id
 #elif defined(__BASEUS_APP_PROTOCOL__) || defined(__BASEUS_APP_PROTOCOL_V2__)
@@ -65,12 +67,13 @@ typedef enum ux_app_noise_type
 
 typedef enum ux_app_spatial_sound_mode
 {
-    UX_APP_SPATIAL_SOUND_NORMAL = 0x00,
-    UX_APP_SPATIAL_SOUND_MUSIC = 0x01,
-    UX_APP_SPATIAL_SOUND_CINEMA = 0x02,
-    UX_APP_SPATIAL_SOUND_GAME = 0x03,
-    UX_APP_SPATIAL_SOUND_FIXED = 0x04,
-    UX_APP_SPATIAL_SOUND_HEAD_TRACKING = 0x05,
+    UX_APP_SPATIAL_SOUND_NORMAL = 0x00,        // 正常模式
+    UX_APP_SPATIAL_SOUND_MUSIC = 0x01,         // 音乐模式
+    UX_APP_SPATIAL_SOUND_CINEMA = 0x02,        // 影院模式
+    UX_APP_SPATIAL_SOUND_GAME = 0x03,          // 游戏模式
+    UX_APP_SPATIAL_SOUND_FIXED = 0x04,         // 固定模式
+    UX_APP_SPATIAL_SOUND_HEAD_TRACKING = 0x05, // 头部追踪模式
+    UX_APP_SPATIAL_SOUND_MAX,
 } ux_app_spatial_sound_mode_e;
 
 typedef enum ux_app_device_type
@@ -239,6 +242,7 @@ typedef struct
 typedef struct
 {
     uint8_t spatial_sound_mode;
+    bool is_enable;             // 是否启用空间音效
     bool is_switch_success;
 } ux_app_spatial_sound_switch_t;
 
@@ -446,6 +450,21 @@ typedef struct
     void *context;
 } ux_app_module_validator_t;
 
+// 双向转换表用于 功能层与外部(audio/bt)之间的枚举值转换
+typedef struct
+{
+    int src_value;
+    int dst_value;
+} ux_app_module_table_value_t;
+
+typedef struct
+{
+    const void *map_table;
+    size_t table_size;
+    const char *table_name;
+    size_t entry_size;
+} ux_app_module_map_table_t;
+
 // 函数原型区域
 /****************************************************************************/
 void ux_app_module_handle_get_battery_level(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data);
@@ -465,9 +484,14 @@ void ux_app_module_deint_validator(void);
 bool ux_app_module_validate(ux_app_event_id_t event_id, const cmd_params *params);
 module_validate_result_e ux_app_module_get_last_validate_result(void);
 
+int ux_app_module_convert_from_module_to_extern_by_table(int src_value, int default_value, const char* table_name);
+int ux_app_module_convert_from_extern_to_module_by_table(int dst_value, int default_value, const char* table_name);
+
 // 外部变量区域
 /****************************************************************************/
 extern ux_app_ota_info_t g_ota_info;
 extern ux_app_module_func_handle_t ux_app_module_func_handle[];
 extern const size_t ux_app_module_func_handle_size;
+extern const ux_app_module_map_table_t g_module_map_table_groups[];
+extern const size_t g_module_map_table_count;
 #endif //__UX_APP_MODULE_HANDLER_H__
