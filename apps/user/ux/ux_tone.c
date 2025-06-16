@@ -685,8 +685,11 @@ void ux_tone_low_latency_off_play(void)
 //播放低音增强提示音
 void ux_tone_bass_enhancer_play(void)
 {
-    TONE_TRACE(1,"%s",__func__);
-    adapter_audio_tone_play(USER_AUD_ID_BASS_ENHANCER_DU, 0);
+    if(TWS_MASTER_ROLE == bt_get_tws_role())
+    {
+        TONE_TRACE(1,"%s",__func__);
+        adapter_audio_tone_play(USER_AUD_ID_BASS_ENHANCER_DU, 0);
+    }
 }
 
 //播放低电量提示音
