@@ -389,6 +389,10 @@ static void app_bt_init_config(struct app_bt_config *config)
 #else
     config->resume_pc_sco_by_dis_then_conn_hfp = false;
 #endif // BT_RESUME_PC_SCO_BY_DIS_THEN_CONN_HFP
+#ifdef SDK_WITH_USER_PROGRAM
+config->second_sco_handle_mode = IBRT_ACCEPT_SECOND_SCO;
+config->second_sco_bg_action = IBRT_ACTION_ROUTE_SCO_TO_PHONE;
+#endif
 }
 
 #define A2DP_AUDIO_SYSFREQ_BOOST_CNT_FOR_RX_ACL_TOO_MANY 20
