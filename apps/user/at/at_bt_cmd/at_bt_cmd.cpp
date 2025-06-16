@@ -183,6 +183,9 @@ static void app_at_cmd_atetestmode(uint8_t *buf, uint8_t len)
                 trace_output = true;
                 ux_bt_disconnect_device();
                 factory_app_bt_set_access_mode(BTIF_BAM_NOT_ACCESSIBLE);
+#if defined(PRODUCT_PM136) || defined(PRODUCT_BO1165)
+                ux_update_enter_pairing_on_reconnect_mobile_failed_config(false);
+#endif
                 app_ble_stop_adv_generic();
                 break;
             default:
