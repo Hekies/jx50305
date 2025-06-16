@@ -91,13 +91,10 @@ tws_role_change_state ux_bt_get_tws_role_switch_state(void)
 void ux_bt_enter_bt_pair_event(void)
 {
 	UX_BT_TRACE(0,"ux_bt_enter_bt_pair_event--->allowed:[%d]",bt_enter_bt_pair_is_allowed());
-#ifdef PRODUCT_LAVA
-    if (g_ear_event != UX_WEAR_ON_EVENT) {
-        g_ear_event = UX_OPEN_BOX_EVENT;
+    if (ux_external_get_g_ear_event() == UX_CLOSE_BOX_EVENT) {
+        return;
     }
-#else
     g_ear_event = UX_OPEN_BOX_EVENT;
-#endif
 #if !defined(PRODUCT_PM136)
 	if(!bt_enter_bt_pair_is_allowed()) {
 		return;
