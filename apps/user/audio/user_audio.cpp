@@ -45,6 +45,7 @@
 #endif
 
 #include "ux_sdk_adapt.h"
+#include "ux_key.h"
 
 #define USER_AUDIO_BUFF_SBC_44P1K_SIZE_NORMAL       (128*5*2*2*2)
 #define USER_AUDIO_BUFF_SBC_48K_SIZE_NORMAL         (128*6*2*2*2)
@@ -1222,5 +1223,43 @@ void audio_set_dynamic_audio_mode(AUDIO_DRC_MODE_T mode)
     }
     dynamic_audio_mode_sync_send(mode);
     audio_set_dynamic_mode_process(mode);
+}
+
+
+void user_app_clear_reset(void)
+{
+    TRACE(0,"%s ",__func__);
+    // 空间音效
+    if(dolby_get_current_mode() != AUDIO_DOLBY_MODE_CLOSE){
+        audio_set_dolby_mode(AUDIO_DOLBY_MODE_CLOSE); 
+    }
+
+    // 动态音效
+    uint8_t default_app_audio_dynamic = AUDIO_DYNAMIC_MODE_BASS;
+    if (default_app_audio_dynamic != app_user_nv_get_audio_cfg(APP_AUDIO_DYNAMIC, NULL, 0)) {
+        app_user_nv_set_audio_cfg(APP_AUDIO_DYNAMIC, &default_app_audio_dynamic, 1);
+    }
+
+    //EQ
+    uint8_t default_eq_mode =  user_audio_get_default_cfg_eq();
+    if (default_eq_mode != (EQ_MODE_E)app_user_nv_get_audio_cfg(APP_AUDIO_EQ, NULL, 0)) {
+        app_user_nv_set_audio_cfg(APP_AUDIO_EQ, &default_eq_mode, 1);
+    }
+
+    //低延时
+    if (audio_get_latency_mode()) {
+        audio_set_app_latency_mode(false);
+    }
+
+    //手势设置
+    app_reset_factory_default_cfg_gesture();
+
+    //ldac开关
+    uint8_t ldac_switch = audio_a2dp_get_is_ldac_mode();
+    uint8_t hires_codec_mode = HIRSE_CODE_AAC;
+    if (ldac_switch == 1) {
+        app_user_nv_set_audio_cfg(APP_AUDIO_HIRSE, &hires_codec_mode, 1);
+        audio_ldac_set_process();
+    }
 }
 #endif

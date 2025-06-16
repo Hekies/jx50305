@@ -292,7 +292,7 @@ void audio_drc_mode_sync_process(uint8_t* p_buff, uint16_t length);
 void audio_ldac_codec_switch(uint8_t ldac_codec_mode);
 bool audio_get_ldac_is_switching(void);
 #endif /*A2DP_LDAC_ON*/
-
+void user_app_clear_reset(void);
 
 #ifdef __cplusplus
 }

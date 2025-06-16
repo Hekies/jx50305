@@ -1505,7 +1505,16 @@ void user_key_function_init(void)
     user_key_function_load_init();
 }
 
+void app_reset_factory_default_cfg_gesture(void)
+{
+    user_key_set_click_mode(LEFT_KEY, KEY_CLICK_EVENT, WEARSDK_PLAY_PAUSE);
+    user_key_set_click_mode(RIGHT_KEY, KEY_CLICK_EVENT, WEARSDK_PLAY_PAUSE);
+    user_key_set_long_mode(LEFT_KEY, KEY_LONGPRESS_EVENT, WEARSDK_SIRI);
+    user_key_set_long_mode(RIGHT_KEY, KEY_LONGPRESS_EVENT, WEARSDK_SIRI);
+    user_key_set_click_mode(LEFT_KEY, KEY_DOUBLECLICK_EVENT, WEARSDK_FORWARD_SONG);
+    user_key_set_click_mode(RIGHT_KEY, KEY_DOUBLECLICK_EVENT, WEARSDK_FORWARD_SONG);
+    user_key_set_click_mode(LEFT_KEY, KEY_TRIPLECLICK_EVENT, WEARSDK_BACK_SONG);
+    user_key_set_click_mode(RIGHT_KEY, KEY_TRIPLECLICK_EVENT, WEARSDK_BACK_SONG);
+}
 #endif
-
-
 

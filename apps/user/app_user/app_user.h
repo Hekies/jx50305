@@ -291,7 +291,7 @@ void user_apps_process_timer_close(void);
 
 void app_user_flash_faclog_set(bool mode);
 bool app_user_flash_faclog_get(void);
-
+uint8_t user_audio_get_default_cfg_eq(void);
 
 #ifdef __cplusplus
 }

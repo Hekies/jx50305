@@ -973,3 +973,9 @@ uint8_t app_user_get_last_dolby_mode(void)
     return user_data.dolby_sub_mode;
 }
 #endif
+
+uint8 user_audio_get_default_cfg_eq(void)
+{
+    return EQ_MODE_DEFAULT;
+}
+

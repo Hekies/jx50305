@@ -191,6 +191,7 @@ void user_key_set_special_mode(user_key_ear_type role, key_event key, uint8_t ke
 void user_key_at_volume_up(void);
 void user_key_at_volume_down(void);
 void at_user_key_handle(key_event key_value);
+void app_reset_factory_default_cfg_gesture(void);
 #ifdef __cplusplus
 }
 #endif

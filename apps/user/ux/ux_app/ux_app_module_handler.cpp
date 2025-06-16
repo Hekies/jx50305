@@ -1933,7 +1933,7 @@ void ux_app_module_handle_set_factory_reset(bt_bdaddr_t remote, cmd_params *para
     }
 
     g_factory_reset.is_reset_success = true;
-    // user_bt_clear_reset();//zhc todo 需要蓝牙提供接口
+    user_app_clear_reset();
 
     memcpy(ux_app_module_data->module_data, &g_factory_reset, ux_app_module_data->len);
 
