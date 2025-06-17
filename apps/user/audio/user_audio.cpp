@@ -45,6 +45,7 @@
 #endif
 
 #include "ux_sdk_adapt.h"
+#include "ux_key.h"
 
 #define USER_AUDIO_BUFF_SBC_44P1K_SIZE_NORMAL       (128*5*2*2*2)
 #define USER_AUDIO_BUFF_SBC_48K_SIZE_NORMAL         (128*6*2*2*2)
