@@ -174,6 +174,7 @@ void ux_wear_handle(bool type, uint8_t wear_state)
 #if defined(PRODUCT_PM136) || defined(PRODUCT_BO1165)
     ux_tws_role_switch_check_handle();
 #endif
+#ifdef CYWEE_ALGO
 #ifdef PRODUCT_PM136
     if ((wear_state == ux_get_ear_wear_peer_state() && type) || (wear_state == ux_get_ear_wear_local_state() && !type)) {
         if (ux_get_ear_wear_local_state() && ux_get_ear_wear_peer_state()) {  //both wear
@@ -203,6 +204,7 @@ void ux_wear_handle(bool type, uint8_t wear_state)
     else{
         cwm_algo_close(E_ALGO_IDX_EARSIDE_SYNC);
     }    
+#endif
 #endif
 }
 

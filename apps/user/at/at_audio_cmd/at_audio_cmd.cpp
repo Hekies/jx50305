@@ -111,8 +111,8 @@ const factory_at_handle_t_p factory_at_audio_cmd_handle_p[]=
     {"^AUDIOLOOP",                   app_at_cmd_audioloop},  
     {"^BTSIRI",                      app_at_cmd_btsiri}, 
     {"^DAC_CALIBRATION",             app_at_cmd_dac_calibration},   //DAC校准
-    {"+B_CLOSEENC",                      app_at_cmd_openEnc},
-    {"+B_OPENENC",                      app_at_cmd_closeEnc},
+    {"+B_CLOSEENC",                      app_at_cmd_closeEnc},
+    {"+B_OPENENC",                      app_at_cmd_openEnc},
 #ifdef DOLBY_AUDIO_ENABLE
     {"+B_TDOLBY",                      app_at_cmd_ctrl_dolby},
 #endif
