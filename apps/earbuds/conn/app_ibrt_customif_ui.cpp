@@ -330,7 +330,7 @@ void app_ibrt_customif_a2dp_callback(const bt_bdaddr_t* addr, ibrt_conn_a2dp_sta
             //ux_app_protocol_manager_notify_paired_list();//a2dp profile 主动上报app更新pdl
             if (addr != NULL)
             {
-                ux_app_protocol_manager_notify_device_disconnected_state((bt_bdaddr_t *)addr);
+                // ux_app_protocol_manager_notify_device_disconnected_state((bt_bdaddr_t *)addr);
             }
 #endif
             break;
@@ -344,7 +344,7 @@ void app_ibrt_customif_a2dp_callback(const bt_bdaddr_t* addr, ibrt_conn_a2dp_sta
             // ux_app_protocol_manager_notify_paired_list(); // a2dp profile 主动上报app更新pdl
             if (addr != NULL)
             {
-                ux_app_protocol_manager_notify_device_connected_state((bt_bdaddr_t *)addr);
+                // ux_app_protocol_manager_notify_device_connected_state((bt_bdaddr_t *)addr);
             }
 #endif
 

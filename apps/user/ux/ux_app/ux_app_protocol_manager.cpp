@@ -674,3 +674,103 @@ int ux_app_protocol_manager_get_build_date(uint8_t *buildDate, uint32_t maxLen)
 
     return 0;
 }
+
+static void ux_app_protocol_manager_mobile_connect_callback(bt_bdaddr_t *addr, bt_mobile_connect_result_t result, uint8_t profile_mask)
+{
+    APP_LOG_DBG(0, "ux_app_protocol_manager_mobile_connect_callback: result=%d, profile_mask=0x%02x\n", result, profile_mask);
+
+    switch (result)
+    {
+        case BT_MOBILE_CONNECT_SUCCESS:
+            if (BT_PROFILE_IS_CORE_CONNECTED(profile_mask))
+            {
+                APP_LOG_DBG(0, "ux_app_protocol_manager_mobile_connect_callback: core profiles connected\n");
+            }
+            else
+            {
+                APP_LOG_DBG(0, "ux_app_protocol_manager_mobile_connect_callback: partial profiles connected 0x%02x\n", profile_mask);
+            }
+            break;
+
+        case BT_MOBILE_CONNECT_IN_PROGRESS:
+            APP_LOG_DBG(0, "ux_app_protocol_manager_mobile_connect_callback: connect in progress, profiles: 0x%02x\n", profile_mask);
+            break;
+
+        case BT_MOBILE_CONNECT_FAILED:
+            APP_LOG_DBG(0, "ux_app_protocol_manager_mobile_connect_callback: connect failed\n");
+            break;
+
+        case BT_MOBILE_CONNECT_ALREADY_CONNECTED:
+            APP_LOG_DBG(0, "ux_app_protocol_manager_mobile_connect_callback: already connected\n");
+            break;
+
+        default:
+            APP_LOG_DBG(0, "ux_app_protocol_manager_mobile_connect_callback: unknown result %d\n", result);
+        break;
+    }
+}
+
+bool ux_app_protocol_manager_connect_mobile(bt_bdaddr_t *addr, uint8_t retry_count)
+{
+    if (addr == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_protocol_manager_connect_mobile: invalid parameter\n");
+        return false;
+    }
+
+    APP_LOG_DBG(0, "ux_app_protocol_manager_connect_mobile: %02x:%02x:%02x:%02x:%02x:%02x\n",
+                addr->address[0], addr->address[1], addr->address[2],
+                addr->address[3], addr->address[4], addr->address[5]);
+
+    // 检查是否已连接核心profile
+    uint8_t profile_mask = app_bt_check_mobile_profile_connected(addr);
+    if (BT_PROFILE_IS_CORE_CONNECTED(profile_mask))
+    {
+        APP_LOG_DBG(0, "ux_app_protocol_manager_connect_mobile: already connected (mask=0x%02x)\n", profile_mask);
+        return true;
+    }
+
+    // 直接开始连接
+    bt_mobile_connect_result_t result = app_bt_connect_mobile(addr, retry_count, ux_app_protocol_manager_mobile_connect_callback);
+
+    if (result != BT_MOBILE_CONNECT_SUCCESS && result != BT_MOBILE_CONNECT_IN_PROGRESS)
+    {
+        APP_LOG_DBG(0, "ux_app_protocol_manager_connect_mobile: failed to start, result=%d\n", result);
+        return false;
+    }
+
+    APP_LOG_DBG(0, "ux_app_protocol_manager_connect_mobile: connection initiated\n");
+    return true;
+}
+
+bool ux_app_protocol_manager_disconnect_mobile(bt_bdaddr_t *addr)
+{
+    if (addr == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_protocol_manager_disconnect_mobile: invalid parameter\n");
+        return false;
+    }
+
+    APP_LOG_DBG(0, "ux_app_protocol_manager_disconnect_mobile: %02x:%02x:%02x:%02x:%02x:%02x\n",
+                addr->address[0], addr->address[1], addr->address[2],
+                addr->address[3], addr->address[4], addr->address[5]);
+
+    if (!app_bt_is_acl_connected_byaddr(addr))
+    {
+        APP_LOG_DBG(0, "ux_app_protocol_manager_disconnect_mobile: device not connected\n");
+        return true; // 未连接也认为是成功
+    }
+
+    bt_mobile_connect_result_t result = app_bt_disconnect_mobile(addr);
+
+    if (result == BT_MOBILE_CONNECT_SUCCESS)
+    {
+        APP_LOG_DBG(0, "ux_app_protocol_manager_disconnect_mobile: disconnect initiated\n");
+        return true;
+    }
+    else
+    {
+        APP_LOG_DBG(0, "ux_app_protocol_manager_disconnect_mobile: disconnect failed, result=%d\n", result);
+        return false;
+    }
+}

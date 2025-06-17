@@ -96,6 +96,9 @@ void ux_app_protocol_manager_refresh_adv_state(void);
 void ux_app_protocol_manager_stop_adv(void);
 void ux_app_protocol_manager_role_switch_cycle(void);
 int ux_app_protocol_manager_get_build_date(uint8_t *buildDate, uint32_t maxLen);
+
+bool ux_app_protocol_manager_connect_mobile(bt_bdaddr_t *addr, uint8_t retry_count);
+bool ux_app_protocol_manager_disconnect_mobile(bt_bdaddr_t *addr);
 #ifdef __cplusplus
 }
 #endif

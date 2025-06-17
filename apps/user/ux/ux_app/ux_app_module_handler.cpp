@@ -1346,9 +1346,8 @@ void ux_app_module_handle_set_device_connect_state(bt_bdaddr_t remote, cmd_param
                             target_addr.address[0], target_addr.address[1], target_addr.address[2],
                             target_addr.address[3], target_addr.address[4], target_addr.address[5]);
 
-                g_device_connect_state.state_type = UX_APP_STATETYPE_CONNECTED_SUCCESS;
-                bt_choice_mobile_connect(&target_addr, 3);
-                ret = true;
+                g_device_connect_state.state_type = UX_APP_STATETYPE_CONNECTING;
+                ret = ux_app_protocol_manager_connect_mobile(&target_addr, 5);
                 break;
 
             case UX_APP_DEVICE_DISCONNECT: // 断开蓝牙
@@ -1356,9 +1355,8 @@ void ux_app_module_handle_set_device_connect_state(bt_bdaddr_t remote, cmd_param
                             target_addr.address[0], target_addr.address[1], target_addr.address[2],
                             target_addr.address[3], target_addr.address[4], target_addr.address[5]);
 
-                g_device_connect_state.state_type = UX_APP_STATETYPE_DISCONNECTED_SUCCESS;
-                bt_disconnet_moblie_device(&target_addr);
-                ret = true;
+                g_device_connect_state.state_type = UX_APP_STATETYPE_DISCONNECTING;
+                ret = ux_app_protocol_manager_disconnect_mobile(&target_addr);
                 break;
 
             case UX_APP_DEVICE_DELETE: // 删除单个蓝牙设备
