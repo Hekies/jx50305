@@ -206,6 +206,7 @@ static bool box_cmd_handle(BOX_ANALYSIS_TYPE_T receive_cmd, uint8_t *data, uint8
             break;
         case BOX_UART_VHOUSE_CMD_GET_VBAT:
             BOX_TRACE(0, "BOX_UART_VHOUSE_CMD_GET_VBAT");
+            ux_set_in_box(true);
             *(data + BOX_ACK_DATA_POS) = receive_cmd.side;
             *(data + BOX_ACK_DATA_POS + 1) = receive_cmd.data[1];
             *(data + BOX_ACK_DATA_POS + 2) = ux_get_battery_level_local();

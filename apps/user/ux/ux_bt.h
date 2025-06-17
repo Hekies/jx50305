@@ -140,6 +140,8 @@ void ux_bt_proactively_reconnect_init(void);
 *false---disallow enter pairing
 */
 void ux_update_enter_pairing_on_reconnect_mobile_failed_config(bool enter_pairing);
+void ux_set_in_box(bool is_in_box);
+bool ux_get_in_box(void);
 #endif
 #ifdef __cplusplus
 }

@@ -73,6 +73,10 @@ bool service_disconnect_flag = false;
 uint32_t service_disconnect_time_count = 0;
 #endif
 
+#ifdef PRODUCT_PM136
+static bool in_box = false;
+#endif
+
 void ux_bt_handle_tws_role_switch_state(const bt_bdaddr_t *addr, tws_role_change_state state, ibrt_role_e role)
 {
     ux_bt_set_tws_role_switch_state(state);
@@ -293,6 +297,21 @@ void ux_bt_clear_mobile_reset_event(void)
     ux_power_reset(NORMAL_RESET);
 }
 
+#ifdef PRODUCT_PM136
+void ux_set_in_box(bool is_in_box)
+{
+    if (is_in_box) {
+        in_box = true;
+    } else {
+        in_box = false;
+    }
+}
+
+bool ux_get_in_box(void)
+{
+    return in_box;
+}
+#endif
 
 #ifndef USER_STEREO_CFG
 #ifndef UX_BT_TWS_ROLE_SWITCH_CHECK_BASE_MS

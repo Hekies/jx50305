@@ -42,6 +42,7 @@
 #include "bts_ibrt_if.h"
 #include "bts_core_if.h"
 #include "bts_bt_conn.h"
+#include "ux_bt.h"
 extern HFCALL_MACHINE_ENUM app_get_hfcall_machine(void);
 
 #ifndef USER_STEREO_CFG
@@ -269,6 +270,9 @@ void bt_enter_put_out_event(void)
 	if (bt_is_in_factory_mode()) {
 		return;
 	}
+#ifdef PRODUCT_PM136
+    ux_set_in_box(false);
+#endif
 	app_ibrt_if_event_entry(APP_UI_EV_UNDOCK);
 }
 

@@ -45,7 +45,6 @@
 #endif
 
 #include "ux_sdk_adapt.h"
-#include "ux_key.h"
 
 #define USER_AUDIO_BUFF_SBC_44P1K_SIZE_NORMAL       (128*5*2*2*2)
 #define USER_AUDIO_BUFF_SBC_48K_SIZE_NORMAL         (128*6*2*2*2)
@@ -817,9 +816,13 @@ void audio_mute_process(uint8_t *buf, uint32_t len, uint8_t type)
 
     switch (type) {
         case MUTE_TYPE_MUSIC:
-            if (ux_get_ear_inbox_local_state()) {
+            if (ux_get_ear_inbox_local_state()
+#ifdef PRODUCT_PM136
+            && (ux_get_in_box() == true)
+#endif
+            ) {
                 USER_TRACE(0,"music mute....................");
-		        is_mute = true;
+                is_mute = true;
             }
             if(audio_get_sco_to_a2dp_mute_flag()) {
                 if(data_cnt < mute_cnt)
@@ -836,14 +839,18 @@ void audio_mute_process(uint8_t *buf, uint32_t len, uint8_t type)
             }
             break;
         case AUTO_PLAY_SCO:
-            if (ux_get_ear_inbox_local_state()) {
+            if (ux_get_ear_inbox_local_state()
+#ifdef PRODUCT_PM136
+            && (ux_get_in_box() == true)
+#endif
+            ) {
                 USER_TRACE(0,"sco mute....................");
                 is_mute = true;
             }
             break;
         case AUTO_PLAY_TONE:
             if((ux_get_ear_inbox_local_state() || !ux_get_ear_wear_local_state()) &&
-               !ux_tone_is_find_me() && !ux_tone_power_off_flag() && !(ux_tone_wear_is_playing() && !ux_get_ear_inbox_local_state()))
+                !ux_tone_is_find_me() && !ux_tone_power_off_flag() && !(ux_tone_wear_is_playing() && !ux_get_ear_inbox_local_state()))
             {
                 USER_TRACE(0,"prompt mute....................");
                 is_mute = true;
@@ -1217,10 +1224,6 @@ void dynamic_audio_mode_sync_send(AUDIO_DRC_MODE_T mode)
 void audio_set_dynamic_audio_mode(AUDIO_DRC_MODE_T mode)
 {
     TRACE(0, "[audio_set_dynamic_audio_mode][mode:%d]", mode);//调试用，正式版本关闭
-    if(mode == AUDIO_DYNAMIC_MODE_CLOSE || mode == AUDIO_DYNAMIC_MODE_BASS)
-    {
-        ux_tone_bass_enhancer_play();
-    }
     dynamic_audio_mode_sync_send(mode);
     audio_set_dynamic_mode_process(mode);
 }
