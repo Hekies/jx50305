@@ -129,7 +129,6 @@ void ux_bt_open_box_event(void)
     user_timer_ctrl_stop((uint32_t)ux_bt_close_delay_15s);
 	bt_enter_open_box_event();
     ux_update_enter_pairing_on_reconnect_mobile_failed_config(true);
-    ux_tone_power_on_process();//PM136客户需求
     g_ear_event = UX_OPEN_BOX_EVENT;
 }
 
@@ -557,6 +556,7 @@ void ux_ear_bt_status_process(uint32_t event)
             return;
         case UX_OPEN_BOX_EVENT:
             if (g_ear_event == UX_CLOSE_BOX_EVENT || g_ear_event == UX_INVALID_EVENT) {
+                ux_tone_power_on_process();//PM136客户需求
                 memset(bt_event_callback_tab, 0, BT_EVENT_NUM * sizeof(bt_event_callback));
                 bt_event_callback_tab[0] = ux_bt_open_box_event;
                 g_ear_event = UX_OPEN_BOX_EVENT;
