@@ -88,7 +88,7 @@ no_cp_cfg="A2DP_CP_ACCEL=0 SCO_CP_ACCEL=0 CHIP_HAS_CP=0 NO_OVERLAY=0 FAST_XRAM_S
 gen_lib="GEN_LIB=1"
 #-------------------------------------------------------------------------------------------------------------------------
 #-------------------------------------------------------------------------------------------------------------------------
-if [[ "$build_cmse_cmd" ]]; then
+if [[ "$build_cmse_cmd" ]] || [[ "$build_cmse_cmd_cust" ]]; then
 	chmod 777 ./tools/fill_sec_base.pl
 fi
 
@@ -139,17 +139,6 @@ fi
 
 #-------------------------------------------------------------------------------------------------------------------------
 #copy ota bin
-otabin_path=tools/algo_tool_BO1165/ota_bin
-rm -rf $otabin_path
-mkdir $otabin_path
-
-if [[ "$build_otacopy_cmd" ]];then
-cp -f out/prod_test/ota_copy/ota_copy.bin $otabin_path
-fi
-
-if [[ "$build_cmse_cmd" ]];then
-cp -f out/arm_cmse/arm_cmse.bin $otabin_path
-fi
 
 #-------------------------------------------------------------------------------------------------------------------------
 
@@ -165,8 +154,9 @@ echo "|-------------------------------|"
 fi
 
 #-------------------------------------------------------------------------------------------------------------------------
-chmod 777 ./tools/algo_tool_BO1165/find.sh
-dirname="tools/algo_tool_BO1165"
+tool_path=algo_tool_BO1165
+chmod 777 ./tools/$tool_path/find.sh
+dirname="tools/$tool_path"
 sed -i 's/\r//' $dirname/find.sh
 . $dirname/find.sh
 
@@ -177,4 +167,4 @@ sed -i 's/\r//' $dirname/find.sh
 	sed -i 's/\r//' $dirname/bin_ota.sh
 	. $dirname/bin_ota.sh
 }
--------------------------------------------------------------------------------------------------------------------------
+#-------------------------------------------------------------------------------------------------------------------------
