@@ -36,6 +36,11 @@
 #ifdef SDK_WITH_USER_PROGRAM
 #include "ux_bt.h"
 #include "ux_app_protocol_manager.h"
+#include "app_tws_ibrt.h"
+#include "bt.h"
+#include "bts_core_if.h"
+#include "app_bt.h"
+#include "bts_bt_conn.h"
 #endif
 // #define nv_record_verbose_log
 
@@ -1482,6 +1487,117 @@ int nv_record_pop_original_bt_record(void)
 #endif
     NV_SECTION_TRACE(1, "%s", __func__);
     return BT_STS_SUCCESS;
+}
+#endif
+
+#ifdef SDK_WITH_USER_PROGRAM
+void bt_delete_device_record_by_mac(const uint8_t *mac_address)
+{
+    if (mac_address == NULL)
+    {
+        TRACE(0, "bt_delete_device_record_by_mac: invalid mac address");
+        return;
+    }
+
+    bt_bdaddr_t bdaddr;
+    memcpy(bdaddr.address, mac_address, BTIF_BD_ADDR_SIZE);
+
+    TRACE(0, "bt_delete_device_record_by_mac: deleting device");
+    DUMP8("%02x ", mac_address, BTIF_BD_ADDR_SIZE);
+
+    ibrt_link_type_e link_type = app_tws_ibrt_get_link_type_by_addr(&bdaddr);
+    if (link_type == TWS_LINK)
+    {
+        TRACE(0, "bt_delete_device_record_by_mac: cannot delete TWS device record");
+        return;
+    }
+
+    if (link_type != MOBILE_LINK)
+    {
+        TRACE(0, "bt_delete_device_record_by_mac: not a mobile device, link_type=%d", link_type);
+        return;
+    }
+
+    nvrec_btdevicerecord *record = NULL;
+    int result = nv_record_btdevicerecord_find(&bdaddr, &record);
+
+    if (result == 0 && record != NULL)
+    {
+        bt_status_t status = nv_record_ddbrec_delete(&bdaddr);
+
+        if (status == BT_STS_SUCCESS)
+        {
+            TRACE(0, "bt_delete_device_record_by_mac: delete success");
+            nv_record_flash_flush();
+        }
+        else
+        {
+            TRACE(0, "bt_delete_device_record_by_mac: delete failed, status=%d", status);
+        }
+    }
+    else
+    {
+        TRACE(0, "bt_delete_device_record_by_mac: device not found in paired list");
+    }
+}
+
+void bt_delete_device_record_by_mac_with_disconnect(uint8_t *mac_address)
+{
+    if (mac_address == NULL)
+    {
+        TRACE(0, "bt_delete_device_record_by_mac_with_disconnect: invalid mac address");
+        return;
+    }
+
+    bt_bdaddr_t bdaddr;
+    memcpy(bdaddr.address, mac_address, BTIF_BD_ADDR_SIZE);
+
+    TRACE(0, "bt_delete_device_record_by_mac_with_disconnect: processing device");
+    DUMP8("%02x ", mac_address, BTIF_BD_ADDR_SIZE);
+
+    ibrt_link_type_e link_type = app_tws_ibrt_get_link_type_by_addr(&bdaddr);
+    if (link_type == TWS_LINK)
+    {
+        TRACE(0, "bt_delete_device_record_by_mac_with_disconnect: cannot delete TWS device record");
+        return;
+    }
+
+    if (link_type != MOBILE_LINK)
+    {
+        TRACE(0, "bt_delete_device_record_by_mac_with_disconnect: not a mobile device, link_type=%d", link_type);
+        return;
+    }
+
+    struct BT_DEVICE_T *curr_device = NULL;
+    bool device_found = false;
+
+    for (int i = 0; i < BT_DEVICE_NUM; ++i)
+    {
+        curr_device = app_bt_get_device(i);
+        if (curr_device != NULL && curr_device->acl_is_connected)
+        {
+            if (memcmp(curr_device->remote.address, bdaddr.address, BTIF_BD_ADDR_SIZE) == 0)
+            {
+                TRACE(0, "bt_delete_device_record_by_mac_with_disconnect: found connected device, disconnecting");
+                // bts_bt_sink_conn_disconnect_connection(app_bt_get_remote_dev_by_handle(curr_device->acl_conn_hdl));//此接口也可行
+                app_bt_disconnect_mobile(&(curr_device->remote)); // 自定义封装接口
+                device_found = true;
+                break;
+            }
+        }
+    }
+
+    if (device_found)
+    {
+        TRACE(0, "bt_delete_device_record_by_mac_with_disconnect: waiting for disconnection");
+        // osDelay(500);//打开或者关闭均可行
+    }
+    else
+    {
+        TRACE(0, "bt_delete_device_record_by_mac_with_disconnect: device not connected");
+    }
+
+    bt_delete_device_record_by_mac(mac_address);
 }
 #endif
 

@@ -127,5 +127,8 @@ endif
 ifeq ($(SDK_WITH_USER_PROGRAM),1)
 ccflags-y += \
     -Iapps/user/ux \
-    -Iapps/user/ux/ux_app
+    -Iapps/user/ux/ux_app \
+    -Iapps/user/adapter/bt \
+    -Iservices/btservice/module/bt/inc \
+    -Iutils/hsm
 endif

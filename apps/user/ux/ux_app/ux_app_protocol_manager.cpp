@@ -774,3 +774,24 @@ bool ux_app_protocol_manager_disconnect_mobile(bt_bdaddr_t *addr)
         return false;
     }
 }
+
+void ux_app_protocol_manager_delete_device_record_by_mac(uint8_t *mac_address)
+{
+    if (mac_address == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_protocol_manager_delete_device_record_by_mac: invalid mac address\n");
+        return;
+    }
+
+    uint8_t zero_addr[BTIF_BD_ADDR_SIZE] = {0};
+    if (memcmp(mac_address, zero_addr, BTIF_BD_ADDR_SIZE) == 0)
+    {
+        APP_LOG_DBG(0, "ux_app_protocol_manager_delete_device_record_by_mac: zero mac address\n");
+        return;
+    }
+
+    APP_LOG_DBG(0, "ux_app_protocol_manager_delete_device_record_by_mac: deleting device ");
+    APP_LOG_DUMP(mac_address, BTIF_BD_ADDR_SIZE);
+
+    bt_delete_device_record_by_mac_with_disconnect(mac_address);
+}

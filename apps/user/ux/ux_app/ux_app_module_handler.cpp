@@ -1364,7 +1364,7 @@ void ux_app_module_handle_set_device_connect_state(bt_bdaddr_t remote, cmd_param
                             target_addr.address[0], target_addr.address[1], target_addr.address[2],
                             target_addr.address[3], target_addr.address[4], target_addr.address[5]);
 
-                // TODO 蓝牙添加删除单个设备的接口
+                ux_app_protocol_manager_delete_device_record_by_mac(&target_addr.address[0]);
                 g_device_connect_state.state_type = UX_APP_STATETYPE_DISCONNECTED_SUCCESS;
                 ret = true;
                 break;

@@ -70,6 +70,7 @@ void nv_record_btdevicerecord_crash_dump(void);
 
 #ifdef SDK_WITH_USER_PROGRAM
 bt_status_t nv_record_ddbrec_clear_all_bt_paired_list(bool mode);
+void bt_delete_device_record_by_mac_with_disconnect(uint8_t *mac_address);
 #else
 bt_status_t nv_record_ddbrec_clear_all_bt_paired_list();
 #endif
