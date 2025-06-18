@@ -90,8 +90,8 @@ typedef enum
     SET_BUTTON_EVENT = 0X0322,                // 设置按键事件
     GET_FACTORY_RESET_SUPPORT_EVENT = 0X0336, // 查询耳机是否支持"恢复出厂设置"功能
     SET_FACTORY_RESET_EVENT = 0X0337,         // 恢复出厂设置
-    GET_LOW_LATENCY_SWITCH_EVENT = 0X0388,    // 获取低延时开关状态
-    SET_LOW_LATENCY_SWITCH_EVENT = 0X0324,    // 设置低延时开关状态
+    GET_LOW_LATENCY_SWITCH_EVENT = 0X030E,    // 获取低延时开关状态
+    SET_LOW_LATENCY_SWITCH_EVENT = 0X030F,    // 设置低延时开关状态
     SET_FIND_EARBUDS_EVENT = 0X0310,          // 设置查找耳机
 
     GET_MULTIPOINT_SWITCH_EVENT = 0X0396,      // 获取双连接开关状态

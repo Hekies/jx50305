@@ -427,11 +427,37 @@ bool ux_app_parse_payload_set_factory_reset(uint8_t *payload, uint16_t payload_l
 
 bool ux_app_parse_payload_get_low_latency_switch(uint8_t *payload, uint16_t payload_len, cmd_params *params)
 {
+    if (payload == NULL || params == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_parse_payload_get_low_latency_switch invalid parameters \n");
+        return false;
+    }
+
+    if (payload_len < 1)
+    {
+        APP_LOG_DBG(0, "ux_app_parse_payload_get_low_latency_switch no need to parse payload \n");
+    }
     return true;
 }
 
 bool ux_app_parse_payload_set_low_latency_switch(uint8_t *payload, uint16_t payload_len, cmd_params *params)
 {
+    if (payload == NULL || params == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_parse_payload_set_low_latency_switch invalid parameters \n");
+        return false;
+    }
+
+    if (payload_len < 1)
+    {
+        APP_LOG_DBG(0, "ux_app_parse_payload_set_low_latency_switch payload_len < 1 \n");
+        return false;
+    }
+
+    ux_app_low_latency_switch_t *low_latency = (ux_app_low_latency_switch_t *)params;
+    low_latency->is_low_latency = (payload[0] == 0x01) ? true : false;
+
+    APP_LOG_DBG(0, "ux_app_parse_payload_set_low_latency_switch is_low_latency:%d\n", low_latency->is_low_latency);
     return true;
 }
 

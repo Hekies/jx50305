@@ -272,10 +272,41 @@ void ux_app_common_build_set_factory_reset(bt_bdaddr_t remote, common_packet_for
 
 void ux_app_common_build_get_low_latency_switch(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data)
 {
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_common_build_get_low_latency_switch module_data is NULL\n");
+        return;
+    }
+
+    ux_app_low_latency_switch_t *low_latency = (ux_app_low_latency_switch_t *)ux_app_module_data->module_data;
+
+    int index = 0;
+    pkt->payload[index++] = 0x00;
+    pkt->command = GET_LOW_LATENCY_SWITCH_EVENT;
+    pkt->payload[index++] = low_latency->is_low_latency;
+    pkt->payload_len = index;
+
+    APP_LOG_DBG(0, "ux_app_common_build_get_low_latency_switch is_low_latency: %d\n", low_latency->is_low_latency);
+    APP_LOG_DUMP((uint8_t *)pkt->payload, pkt->payload_len);
 }
 
 void ux_app_common_build_set_low_latency_switch(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data)
 {
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_common_build_set_low_latency_switch module_data is NULL\n");
+        return;
+    }
+
+    ux_app_low_latency_switch_t *low_latency = (ux_app_low_latency_switch_t *)ux_app_module_data->module_data;
+
+    int index = 0;
+    pkt->command = SET_LOW_LATENCY_SWITCH_EVENT;
+    pkt->payload[index++] = low_latency->is_low_latency_switch_success;
+    pkt->payload_len = index;
+
+    APP_LOG_DBG(0, "ux_app_common_build_set_low_latency_switch is_low_latency_switch_success: %d\n", low_latency->is_low_latency_switch_success);
+    APP_LOG_DUMP((uint8_t *)pkt->payload, pkt->payload_len);
 }
 
 void ux_app_common_build_set_find_earbuds(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data)
