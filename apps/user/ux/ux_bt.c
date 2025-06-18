@@ -104,9 +104,12 @@ void ux_bt_enter_bt_pair_event(void)
 		return;
 	}
 #endif
+#ifdef PRODUCT_PM136
     if (nv_userdata_get_connect_type()) {
         bt_disconnect_inactive_device();
-    } else {
+    } else 
+#endif
+    {
         app_bt_disconnect_all_acl_link();
     }
 
