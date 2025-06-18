@@ -1224,11 +1224,13 @@ void dynamic_audio_mode_sync_send(AUDIO_DRC_MODE_T mode)
 //设置drc模式
 void audio_set_dynamic_audio_mode(AUDIO_DRC_MODE_T mode)
 {
-    TRACE(0, "[audio_set_dynamic_audio_mode][mode:%d]", mode);//调试用，正式版本关闭
+    if(mode == AUDIO_DYNAMIC_MODE_CLOSE || mode == AUDIO_DYNAMIC_MODE_BASS)
+    {
+        ux_tone_bass_enhancer_play();
+    }
     dynamic_audio_mode_sync_send(mode);
     audio_set_dynamic_mode_process(mode);
 }
-
 
 void user_app_clear_reset(void)
 {
