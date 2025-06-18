@@ -9,27 +9,28 @@ printf "[BESUI_DATE_TIME = %-s]\n" "$BESUI_DATE_TIME"
 echo " "
 
 tool_path=tools/algo_tool_BO1165
-out_path=./out
+tmp_dir=$tool_path/tmp
+rm -rf $tmp_dir
+mkdir $tmp_dir
 
 txt_file=$tool_path/fix_map.txt
 ota_bin_path=out/prod_test/ota_copy/ota_copy.bin
 cmse_bin_path=out/arm_cmse/arm_cmse.bin
 app_bin_path=out/best1306p/best1306p.bin
 
-find $tool_path -type f -name '*ota_copy*' -exec rm {} \;
-find $tool_path -type f -name '*arm*' -exec rm {} \;
-find $tool_path -type f -name '*best1501p*' -exec rm {} \;
-find $tool_path -type f -name '*best1306p*' -exec rm {} \;
-find $tool_path -type f -name '*app*' -exec rm {} \;
-find $tool_path -type f -name '*cmse*' -exec rm {} \;
-echo "delete *.bin"
-
 cmse_map_path=out/arm_cmse/arm_cmse.map
-app_map_path=$out_path/best1306p/best1306p.map
-app_bin_path=$out_path/best1306p/best1306p.bin
-cp -f $app_bin_path $tool_path
-cp -f $ota_bin_path $tool_path
-cp -f $cmse_bin_path $tool_path
+app_map_path=out/best1306p/best1306p.map
+
+if [ -f "$ota_bin_path" ] && [ -f "$cmse_bin_path" ] && [ -f "$app_bin_path" ] && [ -f "$cmse_map_path" ] && [ -f "$app_map_path" ]; then
+    echo "make success"
+else
+    echo "make fail!!!"
+    exit 0
+fi
+
+cp -f $ota_bin_path $tmp_dir
+cp -f $cmse_bin_path $tmp_dir
+cp -f $app_bin_path $tmp_dir
 
 # rm $txt_file
 
@@ -96,38 +97,40 @@ echo "data_end_flash   = "$L14
 echo "bin_sec_start    = "$L15
 echo ' '
 
-cmse_cmd=".\lining_user_test.exe 1 0x20000 .\arm_cmse.bin cmse_check.bin 1F8199004CB7FBAF070C4864495399A0 3FA8DC149F54D369F71E7386BD37EE50"
-app_cmd=".\lining_user_test.exe 1 0x80000 .\best1306p.bin app_plain.bin 1F8199004CB7FBAF070C4864495399A0 3FA8DC149F54D369F71E7386BD37EE50"
+cmse_cmd="$tool_path/lining_user_test.exe 1 0x20000 $tmp_dir/arm_cmse.bin SDKCMSE $tmp_dir/cmse_check.bin 1F8199004CB7FBAF070C4864495399A0 3FA8DC149F54D369F71E7386BD37EE50"
+app_cmd="$tool_path/lining_user_test.exe 1 0x80000 $tmp_dir/best1306p.bin SDKAPP $tmp_dir/app_plain.bin 1F8199004CB7FBAF070C4864495399A0 3FA8DC149F54D369F71E7386BD37EE50"
 
 
 printf "%-s\n" "$cmse_cmd" >> $txt_file
 echo ' '  >> $txt_file
 printf "%-s\n" "$app_cmd" >> $txt_file
 
-sed -i 's/cmse_check/'"$L1"'&/' $txt_file
-sed -i 's/cmse_check/'"$L2"'&/' $txt_file
-sed -i 's/cmse_check/'"$L3"'&/' $txt_file
-sed -i 's/cmse_check/'"$L4"'&/' $txt_file
-sed -i 's/cmse_check/'"$L5"'&/' $txt_file
-sed -i 's/cmse_check/'"$L6"'&/' $txt_file
-sed -i 's/cmse_check/'"$L7"'&/' $txt_file
+sed -i 's/SDKCMSE/'"$L1"'&/' $txt_file
+sed -i 's/SDKCMSE/'"$L2"'&/' $txt_file
+sed -i 's/SDKCMSE/'"$L3"'&/' $txt_file
+sed -i 's/SDKCMSE/'"$L4"'&/' $txt_file
+sed -i 's/SDKCMSE/'"$L5"'&/' $txt_file
+sed -i 's/SDKCMSE/'"$L6"'&/' $txt_file
+sed -i 's/SDKCMSE/'"$L7"'&/' $txt_file
+sed -i 's/SDKCMSE/''/' $txt_file
 
-sed -i 's/app_plain/'"$L9"'&/' $txt_file
-sed -i 's/app_plain/'"$L10"'&/' $txt_file
-sed -i 's/app_plain/'"$L11"'&/' $txt_file
-sed -i 's/app_plain/'"$L12"'&/' $txt_file
-sed -i 's/app_plain/'"$L13"'&/' $txt_file
-sed -i 's/app_plain/'"$L14"'&/' $txt_file
-sed -i 's/app_plain/'"$L15"'&/' $txt_file
+sed -i 's/SDKAPP/'"$L9"'&/' $txt_file
+sed -i 's/SDKAPP/'"$L10"'&/' $txt_file
+sed -i 's/SDKAPP/'"$L11"'&/' $txt_file
+sed -i 's/SDKAPP/'"$L12"'&/' $txt_file
+sed -i 's/SDKAPP/'"$L13"'&/' $txt_file
+sed -i 's/SDKAPP/'"$L14"'&/' $txt_file
+sed -i 's/SDKAPP/'"$L15"'&/' $txt_file
+sed -i 's/SDKAPP/''/' $txt_file
 
 chmod 777 ./tools/generate_crc32_of_image.py
 chmod 777 ./$tool_path/best_sign_v4_static
 chmod 777 ./$tool_path/best_sign_v5_static
 chmod 777 ./$tool_path/rsa3072_private_key.pem
-chmod 777 ./$tool_path/bin_ota.sh
+#chmod 777 ./$tool_path/bin_ota.sh
 
-python2.7 tools/generate_crc32_of_image.py $tool_path/best1306p.bin
-mv $tool_path/best1306p.bin.converted.bin $tool_path/best1306p.bin
+#python2.7 tools/generate_crc32_of_image.py $tool_path/best1306p.bin
+#mv $tool_path/best1306p.bin.converted.bin $tool_path/best1306p.bin
 
 cmse_cmd=$(sed -n "17p" "$txt_file")
 app_cmd=$(sed -n "19p" "$txt_file")
@@ -142,12 +145,19 @@ rm -rf $txt_file
 
 #-------------------------------------------------------------------------------------
 #exe
-exe_path=$tool_path/123.bat
-rm -rf $exe_path
-ps_str="start powershell.exe powershell"
-printf "%-s\n" "$ps_str $cmse_cmd" >> $exe_path
-printf "%-s\n" "$ps_str $app_cmd" >> $exe_path
+exe_path=$tmp_dir/123.bat
+printf "%-s\n" "$cmse_cmd" >> $exe_path
+printf "%-s\n" "$app_cmd" >> $exe_path
 chmod 777 $exe_path
+
+./$exe_path
+
+echo "|-------------------------------|"
+echo "|        find.sh finish         |"
+echo "|-------------------------------|"
+echo " "
+
+exit 0
 #-------------------------------------------------------------------------------------
 #-------------------------------------------------------------------------------------
 bin1_exist=$tool_path/arm_cmse.bin_new.bin

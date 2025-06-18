@@ -1,5 +1,6 @@
 #!/bin/sh
 #example: ./tools/bin_ota.sh
+exit 0
 CMD1=$1
 CMD2=$2
 
