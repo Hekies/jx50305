@@ -232,6 +232,8 @@ void app_bt_calibration_event_handler(uint16_t opcode, uint8_t *data);
 
 #ifdef SDK_WITH_USER_PROGRAM
 static mobile_connect_context_t g_mobile_connect_context[BT_DEVICE_NUM];
+static bt_mobile_connection_status_cb_t g_bt_mobile_connection_status_callback = NULL;
+static bt_mobile_connection_state_t g_mobile_connection_states[BT_DEVICE_NUM] = {0};
 
 // 连接重试定时器 // 无法复用sdk原本的定时器资源
 osTimerDef(MOBILE_CONNECT_RETRY_TIMER0, app_bt_mobile_connect_retry_handler);
@@ -1123,6 +1125,20 @@ static void app_bt_device_report_acl_disconnected(uint8_t errcode, btif_remote_d
     if (device_id < BT_DEVICE_NUM)
     {
         curr_device = app_bt_get_device(device_id);
+
+#ifdef SDK_WITH_USER_PROGRAM
+        // 如果之前核心音频已连接，触发断连回调
+        if (g_mobile_connection_states[device_id].core_audio_connected && g_bt_mobile_connection_status_callback)
+        {
+            DEBUG_INFO(1, "%s trigger disconnect callback for device %d", __func__, device_id);
+            g_bt_mobile_connection_status_callback(&curr_device->remote, false, 0);
+        }
+
+        // 重置连接状态
+        g_mobile_connection_states[device_id].core_audio_connected = false;
+        g_mobile_connection_states[device_id].connected_profiles = 0;
+#endif
+
         curr_device->acl_is_connected = false;
         app_bt_reset_device_info(device_id);
         bt_audio_event_handler(device_id, APP_BT_AUDIO_EVENT_ACL_DISC, 0);
@@ -4344,6 +4360,10 @@ void app_bt_profile_connect_manager_hf(int id, btif_hf_channel_t* Chan, struct h
                 profile_mgr->hfp_connect = bt_profile_connect_status_success;
                 profile_mgr->reconnect_cnt = 0;
 
+#ifdef SDK_WITH_USER_PROGRAM
+                app_bt_update_mobile_connection_state(id);
+#endif
+
 #ifndef IBRT
                 if (false == profile_mgr->profile_connected)
                 {
@@ -4401,6 +4421,11 @@ void app_bt_profile_connect_manager_hf(int id, btif_hf_channel_t* Chan, struct h
             case BTIF_HF_EVENT_SERVICE_DISCONNECTED:
                 DEBUG_INFO(3,"%s HF_EVENT_SERVICE_DISCONNECTED discReason:%d/%d",__func__, ctx->disc_reason, ctx->disc_reason_saved);
                 profile_mgr->hfp_connect = bt_profile_connect_status_failure;
+
+#ifdef SDK_WITH_USER_PROGRAM
+                app_bt_update_mobile_connection_state(id);
+#endif
+
                 if (profile_mgr->reconnect_mode == bt_profile_reconnect_openreconnecting)
                 {
                     if (++profile_mgr->reconnect_cnt < APP_BT_PROFILE_OPENNING_RECONNECT_RETRY_LIMIT_CNT)
@@ -4654,6 +4679,10 @@ void app_bt_profile_connect_manager_a2dp(int id, a2dp_stream_t *Stream, const   
                 profile_mgr->a2dp_connect = bt_profile_connect_status_success;
                 profile_mgr->reconnect_cnt = 0;
 
+#ifdef SDK_WITH_USER_PROGRAM
+                app_bt_update_mobile_connection_state(id);
+#endif
+
 #ifndef IBRT
                 if (false == profile_mgr->profile_connected)
                 {
@@ -4705,6 +4734,10 @@ void app_bt_profile_connect_manager_a2dp(int id, a2dp_stream_t *Stream, const   
                 }
 
                 profile_mgr->a2dp_connect = bt_profile_connect_status_failure;
+
+#ifdef SDK_WITH_USER_PROGRAM
+                app_bt_update_mobile_connection_state(id);
+#endif
 
                 if (profile_mgr->reconnect_mode == bt_profile_reconnect_openreconnecting)
                 {
@@ -8098,6 +8131,18 @@ void app_bt_mobile_connect_acl_failed_callback(bt_bdaddr_t *addr, uint8_t error_
             context->callback(addr, BT_MOBILE_CONNECT_FAILED, context->connected_profiles);
         }
 
+        // 连接失败时确保触发断连回调（如果之前有连接）
+        uint8_t device_id = app_bt_get_device_id_byaddr(addr);
+        if (device_id < BT_DEVICE_NUM && g_mobile_connection_states[device_id].core_audio_connected)
+        {
+            if (g_bt_mobile_connection_status_callback)
+            {
+                g_bt_mobile_connection_status_callback(addr, false, 0);
+            }
+            g_mobile_connection_states[device_id].core_audio_connected = false;
+            g_mobile_connection_states[device_id].connected_profiles = 0;
+        }
+
         app_bt_clear_connect_context(addr);
     }
 }
@@ -8252,6 +8297,78 @@ uint8_t app_bt_check_mobile_profile_connected(bt_bdaddr_t *mobile_addr)
     }
 
     return connected_mask;
+}
+
+void app_bt_mobile_connection_status_callback_register(bt_mobile_connection_status_cb_t cb)
+{
+    g_bt_mobile_connection_status_callback = cb;
+    DEBUG_INFO(1, "%s %p", __func__, g_bt_mobile_connection_status_callback);
+}
+
+void app_bt_mobile_connection_status_callback_deregister(void)
+{
+    g_bt_mobile_connection_status_callback = NULL;
+}
+
+void app_bt_update_mobile_connection_state(uint8_t device_id)
+{
+    if (device_id >= BT_DEVICE_NUM)
+    {
+        DEBUG_INFO(1, "%s invalid device_id %d", __func__, device_id);
+        return;
+    }
+
+    struct BT_DEVICE_T *device = app_bt_get_device(device_id);
+    if (!device)
+    {
+        DEBUG_INFO(1, "%s device %d is NULL", __func__, device_id);
+        return;
+    }
+
+    struct app_bt_profile_manager *profile_mgr = &device->profile_mgr;
+    bt_mobile_connection_state_t *state = &g_mobile_connection_states[device_id];
+
+    // 更新当前profile连接状态
+    uint8_t current_profiles = 0;
+    if (profile_mgr->hfp_connect == bt_profile_connect_status_success)
+    {
+        current_profiles |= BT_PROFILE_MASK_HFP;
+    }
+
+    else if (profile_mgr->a2dp_connect == bt_profile_connect_status_success)
+    {
+        current_profiles |= BT_PROFILE_MASK_A2DP;
+    }
+
+    else if (profile_mgr->avrcp_connect == bt_profile_connect_status_success)
+    {
+        current_profiles |= BT_PROFILE_MASK_AVRCP;
+    }
+
+    // 检查核心音频连接状态是否变化
+    bool was_core_connected = state->core_audio_connected;
+    bool is_core_connected = BT_PROFILE_IS_CORE_CONNECTED(current_profiles);
+
+    DEBUG_INFO(4, "%s device %d: was_connected=%d, is_connected=%d", __func__, device_id, was_core_connected, is_core_connected);
+
+    // 只在状态发生变化时触发回调
+    if (was_core_connected != is_core_connected)
+    {
+        state->core_audio_connected = is_core_connected;
+        state->connected_profiles = current_profiles;
+
+        if (g_bt_mobile_connection_status_callback)
+        {
+            DEBUG_INFO(3, "%s device %d core audio %s, profiles 0x%02x", __func__, device_id, is_core_connected ? "connected" : "disconnected", current_profiles);
+            g_bt_mobile_connection_status_callback(&device->remote, is_core_connected, current_profiles);
+        }
+    }
+    else
+    {
+        // 更新profile状态但不触发回调
+        state->connected_profiles = current_profiles;
+        DEBUG_INFO(2, "%s device %d profiles updated to 0x%02x, no state change", __func__, device_id, current_profiles);
+    }
 }
 
 #if defined(PRODUCT_PM136)

@@ -46,6 +46,13 @@ typedef struct
     ux_app_protocol_init_func_t ble_adv_init;
 } ux_app_protocol_interface_t;
 
+typedef struct
+{
+    bt_bdaddr_t target_addr;
+    bool is_connect_operation; // true: 连接操作, false: 断连操作
+    bool timer_active;
+} device_connect_timer_ctx_t;
+
 extern bool g_ux_app_gatt_sync_enabled;
 
 void ux_app_protocol_manager_init(void);
@@ -78,8 +85,8 @@ bool ux_app_protocol_manager_notify_spatial_sound(void);
 bool ux_app_protocol_manager_notify_eq_mode(void);
 bool ux_app_protocol_manager_notify_dynamic_sound(void);
 bool ux_app_protocol_manager_notify_paired_list(void);
-bool ux_app_protocol_manager_notify_device_connected_state(bt_bdaddr_t *addr);
-bool ux_app_protocol_manager_notify_device_disconnected_state(bt_bdaddr_t *addr);
+bool ux_app_protocol_manager_notify_device_connected_state(bt_bdaddr_t *addr, bool is_success);
+bool ux_app_protocol_manager_notify_device_disconnected_state(bt_bdaddr_t *addr, bool is_success);
 bool ux_app_protocol_manager_notify_multipoint_switch(void);
 bool ux_app_protocol_manager_notify_device_mac(void);
 void ux_app_protocol_manager_notify_ota_failed(void);
@@ -100,6 +107,10 @@ int ux_app_protocol_manager_get_build_date(uint8_t *buildDate, uint32_t maxLen);
 bool ux_app_protocol_manager_connect_mobile(bt_bdaddr_t *addr, uint8_t retry_count);
 bool ux_app_protocol_manager_disconnect_mobile(bt_bdaddr_t *addr);
 void ux_app_protocol_manager_delete_device_record_by_mac(uint8_t *mac_address);
+void ux_app_protocol_manager_mobile_connection_cb(bt_bdaddr_t *addr, bool is_connected, uint8_t profile_mask);
+void ux_app_protocol_manager_start_device_connect_timer(bt_bdaddr_t *addr, bool is_connect);
+void ux_app_protocol_manager_stop_device_connect_timer(void);
+void ux_app_protocol_manager_device_connect_timeout_handler(void);
 #ifdef __cplusplus
 }
 #endif

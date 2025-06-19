@@ -643,12 +643,20 @@ typedef enum
 } bt_mobile_connect_result_t;
 
 typedef void (*bt_mobile_connect_callback_t)(bt_bdaddr_t *addr, bt_mobile_connect_result_t result, uint8_t profile_mask);
+typedef void (*bt_mobile_connection_status_cb_t)(bt_bdaddr_t *addr, bool is_connected, uint8_t profile_mask);
+
 typedef struct
 {
     bool wait_for_all_profiles;  // 是否等待所有profile连接完成
     uint8_t required_profiles;   // 必需连接的profile掩码
     uint32_t profile_timeout_ms; // profile连接超时时间（毫秒）
 } bt_mobile_connect_options_t;
+
+typedef struct
+{
+    bool core_audio_connected;  // 核心音频profile是否已连接
+    uint8_t connected_profiles; // 当前已连接的profile掩码
+} bt_mobile_connection_state_t;
 
 typedef struct
 {
@@ -673,6 +681,9 @@ uint8_t app_bt_check_mobile_profile_connected(bt_bdaddr_t *mobile_addr); // 检�
 void app_bt_mobile_connect_retry_handler(void const *param);
 void app_bt_mobile_connect_profile_callback(uint8_t device_id, uint64_t profile, void *param1, void *param2, void *param3);
 void app_bt_mobile_connect_acl_failed_callback(bt_bdaddr_t *addr, uint8_t error_code);
+void app_bt_mobile_connection_status_callback_register(bt_mobile_connection_status_cb_t cb);
+void app_bt_mobile_connection_status_callback_deregister(void);
+void app_bt_update_mobile_connection_state(uint8_t device_id);
 #if defined(PRODUCT_PM136)
 void app_ibrt_hfp_disconnect(void);
 #endif

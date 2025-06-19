@@ -75,7 +75,7 @@ static ux_app_find_earbuds_t g_find_earbuds = {0};
 static ux_app_device_color_id_t g_device_color_id = {0};
 static ux_app_multipoint_switch_t g_multipoint_switch = {0};
 static ux_app_set_pairing_mode_t g_set_pairing_mode = {0};
-static ux_app_device_connect_state_t g_device_connect_state = {0};
+ux_app_device_connect_state_t g_device_connect_state = {0};
 ux_app_ota_info_t g_ota_info = {0};
 
 const ux_app_module_table_value_t ux_app_spatial_sound_map[] = {
@@ -1276,8 +1276,16 @@ void ux_app_module_handle_set_pairing_mode(bt_bdaddr_t remote, cmd_params *param
         }
         else
         {
-            g_set_pairing_mode.is_set_success = false;
-            APP_LOG_DBG(0, "ux_app_module_handle_set_pairing_mode not allowed enter failed \n");
+            if (bt_is_in_pairing_mode())//已处于配对状态再设置也返回true
+            {
+                g_set_pairing_mode.is_set_success = true;
+                APP_LOG_DBG(0, "ux_app_module_handle_set_pairing_mode already in pairing mode\n");
+            }
+            else
+            {
+                g_set_pairing_mode.is_set_success = false;
+                APP_LOG_DBG(0, "ux_app_module_handle_set_pairing_mode enter failed \n");
+            }
         }
     }
 
@@ -1317,7 +1325,11 @@ void ux_app_module_handle_set_device_connect_state(bt_bdaddr_t remote, cmd_param
     g_device_connect_state.operation_type = device_connect_state->operation_type;
     memcpy(g_device_connect_state.mac_addr, device_connect_state->mac_addr, sizeof(g_device_connect_state.mac_addr));
 
+    char device_name[32] = {0};
+    uint8_t nameLen = 0;    
     bool is_all_zero_mac = true;
+    g_device_connect_state.need_reply = false;
+
     for (int i = 0; i < 6; i++)
     {
         if (device_connect_state->mac_addr[i] != 0)
@@ -1331,12 +1343,13 @@ void ux_app_module_handle_set_device_connect_state(bt_bdaddr_t remote, cmd_param
     {
         APP_LOG_DBG(0, "ux_app_module_handle_set_device_connect_state: Invalid MAC address (all zeros)\n");
         g_device_connect_state.is_operation_success = false;
-        g_device_connect_state.state_type = UX_APP_STATETYPE_DISCONNECT_FAILED;
+        g_device_connect_state.state_type = UX_APP_STATETYPE_FAILED;
     }
     else
     {
         bt_bdaddr_t target_addr;
         memcpy(target_addr.address, device_connect_state->mac_addr, 6);
+        app_ui_get_remote_name(&target_addr, device_name, &nameLen);
         bool ret = false;
 
         switch (device_connect_state->operation_type)
@@ -1346,8 +1359,17 @@ void ux_app_module_handle_set_device_connect_state(bt_bdaddr_t remote, cmd_param
                             target_addr.address[0], target_addr.address[1], target_addr.address[2],
                             target_addr.address[3], target_addr.address[4], target_addr.address[5]);
 
-                g_device_connect_state.state_type = UX_APP_STATETYPE_CONNECTING;
+                APP_LOG_DBG(0, "ux_app_module_handle_set_device_connect_state connecting %s\n", device_name);
+
+                g_device_connect_state.state_type = UX_APP_STATETYPE_IN_PROGRESS; // 即使设置也不会立即返回
+                g_device_connect_state.need_reply = false;                        // 连接操作不立即回复
                 ret = ux_app_protocol_manager_connect_mobile(&target_addr, 5);
+
+                // 连接发起成功才启动12秒定时器
+                if (ret)
+                {
+                    ux_app_protocol_manager_start_device_connect_timer(&target_addr, true);
+                }
                 break;
 
             case UX_APP_DEVICE_DISCONNECT: // 断开蓝牙
@@ -1355,8 +1377,18 @@ void ux_app_module_handle_set_device_connect_state(bt_bdaddr_t remote, cmd_param
                             target_addr.address[0], target_addr.address[1], target_addr.address[2],
                             target_addr.address[3], target_addr.address[4], target_addr.address[5]);
 
-                g_device_connect_state.state_type = UX_APP_STATETYPE_DISCONNECTING;
+                // 打印device_name
+                APP_LOG_DBG(0, "ux_app_module_handle_set_device_connect_state disconnecting %s\n", device_name);
+
+                g_device_connect_state.state_type = UX_APP_STATETYPE_IN_PROGRESS;
+                g_device_connect_state.need_reply = false; // 断连操作不立即回复
                 ret = ux_app_protocol_manager_disconnect_mobile(&target_addr);
+
+                // 断连发起成功才启动12秒定时器
+                if (ret)
+                {
+                    ux_app_protocol_manager_start_device_connect_timer(&target_addr, false);
+                }
                 break;
 
             case UX_APP_DEVICE_DELETE: // 删除单个蓝牙设备
@@ -1364,22 +1396,28 @@ void ux_app_module_handle_set_device_connect_state(bt_bdaddr_t remote, cmd_param
                             target_addr.address[0], target_addr.address[1], target_addr.address[2],
                             target_addr.address[3], target_addr.address[4], target_addr.address[5]);
 
+                // 打印device_name
+                APP_LOG_DBG(0, "ux_app_module_handle_set_device_connect_state delete %s\n", device_name);
+
                 ux_app_protocol_manager_delete_device_record_by_mac(&target_addr.address[0]);
-                g_device_connect_state.state_type = UX_APP_STATETYPE_DISCONNECTED_SUCCESS;
+                g_device_connect_state.state_type = UX_APP_STATETYPE_SUCCESS;
+                g_device_connect_state.need_reply = true; // 删除操作需要立即回复
                 ret = true;
                 break;
 
             case UX_APP_DEVICE_DELETE_ALL: // 删除全部蓝牙设备
                 APP_LOG_DBG(0, "ux_app_module_handle_set_device_connect_state delete all devices \n");
                 ux_bt_clear_mobile_device_record();
-                g_device_connect_state.state_type = UX_APP_STATETYPE_DISCONNECTED_SUCCESS;
+                g_device_connect_state.state_type = UX_APP_STATETYPE_SUCCESS;
+                g_device_connect_state.need_reply = true; // 删除全部操作需要立即回复
                 ret = true;
                 break;
 
             default:
                 APP_LOG_DBG(0, "ux_app_module_handle_set_device_connect_state Unknown operation type: %d\n",
                             device_connect_state->operation_type);
-                g_device_connect_state.state_type = UX_APP_STATETYPE_DISCONNECTED_SUCCESS;
+                g_device_connect_state.state_type = UX_APP_STATETYPE_SUCCESS;
+                g_device_connect_state.need_reply = true; // 未知操作需要立即回复
                 ret = true;
                 break;
         }

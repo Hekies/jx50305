@@ -580,6 +580,24 @@ bool ux_app_common_handle_business(bt_bdaddr_t remote, common_packet_format *pkt
             }
         }
 
+        // 对于SET_DEVICE_CONNECT_STATE_EVENT，根据need_reply字段判断是否需要回复
+        if (pkt->blocks[i].target == SET_DEVICE_CONNECT_STATE_EVENT)
+        {
+            ux_app_device_connect_state_t *device_connect_state = (ux_app_device_connect_state_t *)ux_app_module_data.module_data;
+
+            if (!device_connect_state->need_reply)
+            {
+                APP_LOG_DBG(0, "ux_app_common_handle_business skip reply for SET_DEVICE_CONNECT_STATE %d",
+                            device_connect_state->operation_type);
+                return true;
+            }
+            else
+            {
+                APP_LOG_DBG(0, "ux_app_common_handle_business need reply for SET_DEVICE_CONNECT_STATE %d",
+                            device_connect_state->operation_type);
+            }
+        }
+
         // 从module handler获取数据后，回到协议进行组包，这里可能存在多个块或者一个块
         handled = false;
         for (size_t j = 0; j < ux_app_common_build_func_handle_size; j++)
@@ -750,6 +768,17 @@ void ux_app_common_parse_packet(bt_bdaddr_t remote, const uint8_t *ptrData, uint
             if (!g_ota_info.need_reply_app)
             {
                 APP_LOG_DBG(0, "ux_app_common_parse_packet Skipping reply for OTA packet=%d", (g_ota_info.packet_num_h << 8) | g_ota_info.packet_num_l);
+                continue;
+            }
+        }
+
+        // 检查是否是SET_DEVICE_CONNECT_STATE事件且不需要回复
+        if (pkt.blocks[0].target == SET_DEVICE_CONNECT_STATE_EVENT)
+        {
+            if (!g_device_connect_state.need_reply)
+            {
+                APP_LOG_DBG(0, "ux_app_common_parse_packet Skipping reply for SET_DEVICE_CONNECT_STATE %d",
+                            g_device_connect_state.operation_type);
                 continue;
             }
         }
@@ -1055,7 +1084,7 @@ bool ux_app_common_notify_paired_list(void)
     }
 }
 
-bool ux_app_common_notify_device_connected_state(bt_bdaddr_t *addr)
+bool ux_app_common_notify_device_connected_state(bt_bdaddr_t *addr, bool is_success)
 {
     APP_LOG_DBG(0, "ux_app_common_notify_device_connected_state with addr %02x:%02x:%02x:%02x:%02x:%02x",
                 addr->address[0], addr->address[1], addr->address[2],
@@ -1095,8 +1124,9 @@ bool ux_app_common_notify_device_connected_state(bt_bdaddr_t *addr)
         ux_app_device_connect_state_t device_connect_state = {0};
         device_connect_state.operation_type = UX_APP_DEVICE_CONNECT;
         memcpy(device_connect_state.mac_addr, addr->address, sizeof(device_connect_state.mac_addr));
-        device_connect_state.state_type = UX_APP_STATETYPE_CONNECTED_SUCCESS;
+        device_connect_state.state_type = is_success ? UX_APP_STATETYPE_SUCCESS : UX_APP_STATETYPE_FAILED;
         device_connect_state.is_operation_success = true;
+        device_connect_state.need_reply = true; // 主动上报需要发送
 
         memcpy(ux_app_module_data.module_data, &device_connect_state, sizeof(device_connect_state));
         ux_app_module_data.len = sizeof(device_connect_state);
@@ -1115,7 +1145,7 @@ bool ux_app_common_notify_device_connected_state(bt_bdaddr_t *addr)
     return false;
 }
 
-bool ux_app_common_notify_device_disconnected_state(bt_bdaddr_t *addr)
+bool ux_app_common_notify_device_disconnected_state(bt_bdaddr_t *addr, bool is_success)
 {
     APP_LOG_DBG(0, "ux_app_common_notify_device_disconnected_state with addr %02x:%02x:%02x:%02x:%02x:%02x",
                 addr->address[0], addr->address[1], addr->address[2],
@@ -1155,8 +1185,9 @@ bool ux_app_common_notify_device_disconnected_state(bt_bdaddr_t *addr)
         ux_app_device_connect_state_t device_connect_state = {0};
         device_connect_state.operation_type = UX_APP_DEVICE_DISCONNECT;
         memcpy(device_connect_state.mac_addr, addr->address, sizeof(device_connect_state.mac_addr));
-        device_connect_state.state_type = UX_APP_STATETYPE_DISCONNECTED_SUCCESS;
+        device_connect_state.state_type = is_success ? UX_APP_STATETYPE_SUCCESS : UX_APP_STATETYPE_FAILED;
         device_connect_state.is_operation_success = true;
+        device_connect_state.need_reply = true; // 主动上报需要发送
 
         memcpy(ux_app_module_data.module_data, &device_connect_state, sizeof(device_connect_state));
         ux_app_module_data.len = sizeof(device_connect_state);

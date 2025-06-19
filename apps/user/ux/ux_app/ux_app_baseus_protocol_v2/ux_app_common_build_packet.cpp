@@ -1417,7 +1417,7 @@ void ux_app_common_build_get_paired_list(bt_bdaddr_t remote, common_packet_forma
         uint8_t data_total_len = 12 + name_len; // 6字节基本数据 + 6字节MAC + name_len字节名称
         pkt->blocks[block_index].value[index++] = data_total_len;
         pkt->blocks[block_index].value[index++] = paired_list->total_count;                               // 连接列表总个数
-        pkt->blocks[block_index].value[index++] = paired_list->device_list[i].index;                      // 设备序号
+        pkt->blocks[block_index].value[index++] = paired_list->device_list[i].index + 1;                  // 设备序号 从01开始计算
         pkt->blocks[block_index].value[index++] = paired_list->device_list[i].is_connected ? 0x01 : 0x00; // 连接状态
         pkt->blocks[block_index].value[index++] = paired_list->device_list[i].device_type;                // 主机类型
 

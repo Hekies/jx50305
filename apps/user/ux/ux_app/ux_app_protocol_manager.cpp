@@ -52,6 +52,7 @@
 #include "bts_core_if.h"
 
 static ux_app_protocol_interface_t current_protocol_interface;
+static device_connect_timer_ctx_t g_device_connect_timer_ctx = {0};
 bool g_ux_app_gatt_sync_enabled = true;
 
 void ux_app_protocol_manager_init()
@@ -78,6 +79,7 @@ void ux_app_protocol_manager_init()
     }
     
     ux_app_protocol_manager_start_timer_print_info();
+    app_bt_mobile_connection_status_callback_register(ux_app_protocol_manager_mobile_connection_cb);
 }
 
 bool ux_app_protocol_manager_send_data(bt_bdaddr_t remote, const uint8_t *ptrData, uint16_t length)
@@ -413,14 +415,14 @@ bool ux_app_protocol_manager_notify_device_mac(void)
     return ux_app_common_notify_device_mac();
 }
 
-bool ux_app_protocol_manager_notify_device_connected_state(bt_bdaddr_t *addr)
+bool ux_app_protocol_manager_notify_device_connected_state(bt_bdaddr_t *addr, bool is_success)
 {
-    return ux_app_common_notify_device_connected_state(addr);
+    return ux_app_common_notify_device_connected_state(addr, is_success);
 }
 
-bool ux_app_protocol_manager_notify_device_disconnected_state(bt_bdaddr_t *addr)
+bool ux_app_protocol_manager_notify_device_disconnected_state(bt_bdaddr_t *addr, bool is_success)
 {
-    return ux_app_common_notify_device_disconnected_state(addr);
+    return ux_app_common_notify_device_disconnected_state(addr, is_success);
 }
 
 // 是否在通话中
@@ -675,7 +677,7 @@ int ux_app_protocol_manager_get_build_date(uint8_t *buildDate, uint32_t maxLen)
     return 0;
 }
 
-static void ux_app_protocol_manager_mobile_connect_callback(bt_bdaddr_t *addr, bt_mobile_connect_result_t result, uint8_t profile_mask)
+POSSIBLY_UNUSED static void ux_app_protocol_manager_mobile_connect_callback(bt_bdaddr_t *addr, bt_mobile_connect_result_t result, uint8_t profile_mask)
 {
     APP_LOG_DBG(0, "ux_app_protocol_manager_mobile_connect_callback: result=%d, profile_mask=0x%02x\n", result, profile_mask);
 
@@ -731,7 +733,7 @@ bool ux_app_protocol_manager_connect_mobile(bt_bdaddr_t *addr, uint8_t retry_cou
     }
 
     // 直接开始连接
-    bt_mobile_connect_result_t result = app_bt_connect_mobile(addr, retry_count, ux_app_protocol_manager_mobile_connect_callback);
+    bt_mobile_connect_result_t result = app_bt_connect_mobile(addr, retry_count, NULL); // 不传回调
 
     if (result != BT_MOBILE_CONNECT_SUCCESS && result != BT_MOBILE_CONNECT_IN_PROGRESS)
     {
@@ -794,4 +796,108 @@ void ux_app_protocol_manager_delete_device_record_by_mac(uint8_t *mac_address)
     APP_LOG_DUMP(mac_address, BTIF_BD_ADDR_SIZE);
 
     bt_delete_device_record_by_mac_with_disconnect(mac_address);
+}
+
+void ux_app_protocol_manager_mobile_connection_cb(bt_bdaddr_t *addr, bool is_connected, uint8_t profile_mask)
+{
+    APP_LOG_DBG(0, "ux_app_protocol_manager_mobile_connection_cb is_connected=%d, profile_mask=0x%02x",
+                is_connected, profile_mask);
+
+    // app下发耳机发起回连 需要停止定时器
+    if (g_device_connect_timer_ctx.timer_active &&
+        memcmp(addr, &g_device_connect_timer_ctx.target_addr, sizeof(bt_bdaddr_t)) == 0)
+    {
+        // 检查是否是预期的状态变化
+        bool is_expected_state = (is_connected && g_device_connect_timer_ctx.is_connect_operation) ||
+                                 (!is_connected && !g_device_connect_timer_ctx.is_connect_operation);
+
+        if (is_expected_state)
+        {
+            APP_LOG_DBG(0, "ux_app_protocol_manager_mobile_connection_cb stop connect timer \n");
+            ux_app_protocol_manager_stop_device_connect_timer();
+        }
+    }
+
+    // 无论是手机/耳机 发起连接/断连 均需耳机通知app
+    if (is_connected)
+    {
+        APP_LOG_DBG(0, "ux_app_protocol_manager_mobile_connection_cb connected %02x:%02x:%02x:%02x:%02x:%02x",
+                    addr->address[0], addr->address[1], addr->address[2],
+                    addr->address[3], addr->address[4], addr->address[5]);
+
+        ux_app_protocol_manager_notify_device_connected_state(addr, true);
+    }
+    else
+    {
+        APP_LOG_DBG(0, "ux_app_protocol_manager_mobile_connection_cb disconnected %02x:%02x:%02x:%02x:%02x:%02x",
+                    addr->address[0], addr->address[1], addr->address[2],
+                    addr->address[3], addr->address[4], addr->address[5]);
+
+        ux_app_protocol_manager_notify_device_disconnected_state(addr, true);
+    }
+}
+
+void ux_app_protocol_manager_start_device_connect_timer(bt_bdaddr_t *addr, bool is_connect)
+{
+    if (addr == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_protocol_manager_start_device_connect_timer invalid addr\n");
+        return;
+    }
+
+    // 停止之前的定时器
+    ux_app_protocol_manager_stop_device_connect_timer();
+
+    memcpy(&g_device_connect_timer_ctx.target_addr, addr, sizeof(bt_bdaddr_t));
+    g_device_connect_timer_ctx.is_connect_operation = is_connect;
+    g_device_connect_timer_ctx.timer_active = true;
+
+    APP_LOG_DBG(0, "ux_app_protocol_manager_start_device_connect_timer start %dms timer for %s \n",
+                DEVICE_CONNECT_TIMEOUT, is_connect ? "connect" : "disconnect");
+
+    user_timer_ctrl_start((uint32_t)DEVICE_CONNECT_TIMEOUT,
+                          (uint32_t)ux_app_protocol_manager_device_connect_timeout_handler,
+                          0, 0, 0);
+}
+
+void ux_app_protocol_manager_stop_device_connect_timer(void)
+{
+    if (g_device_connect_timer_ctx.timer_active)
+    {
+        APP_LOG_DBG(0, "ux_app_protocol_manager_stop_device_connect_timer stopping timer\n");
+        user_timer_ctrl_stop((uint32_t)ux_app_protocol_manager_device_connect_timeout_handler);
+        g_device_connect_timer_ctx.timer_active = false;
+    }
+}
+
+void ux_app_protocol_manager_device_connect_timeout_handler(void)
+{
+    APP_LOG_DBG(0, "ux_app_protocol_manager_device_connect_timeout_handler timeout reached\n");
+
+    if (!g_device_connect_timer_ctx.timer_active)
+    {
+        APP_LOG_DBG(0, "ux_app_protocol_manager_device_connect_timeout_handler timer not active\n");
+        return;
+    }
+
+    g_device_connect_timer_ctx.timer_active = false;
+
+    // 检查设备最终的连接状态并通知APP
+    uint8_t profile_mask = app_bt_check_mobile_profile_connected(&g_device_connect_timer_ctx.target_addr);
+    bool is_connected = BT_PROFILE_IS_CORE_CONNECTED(profile_mask);
+
+    if (g_device_connect_timer_ctx.is_connect_operation)
+    {
+        // 连接操作超时
+        APP_LOG_DBG(0, "ux_app_protocol_manager_device_connect_timeout_handler connect %s timeout\n",
+                    is_connected ? "success" : "failed");
+        ux_app_protocol_manager_notify_device_connected_state(&g_device_connect_timer_ctx.target_addr, is_connected);
+    }
+    else
+    {
+        // 断连操作超时
+        APP_LOG_DBG(0, "ux_app_protocol_manager_device_connect_timeout_handler disconnect %s timeout\n",
+                    !is_connected ? "success" : "failed");
+        ux_app_protocol_manager_notify_device_disconnected_state(&g_device_connect_timer_ctx.target_addr, !is_connected);
+    }
 }

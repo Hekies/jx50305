@@ -33,6 +33,7 @@ extern "C" {
 #define MAX_DATA_SIZE (350)
 #define OTA_BUFFER_SIZE_MAX 512 // ota包raw_data大小
 #define DYNAMIC_LEVEL_DEFAULT (0x06)
+#define DEVICE_CONNECT_TIMEOUT 12000 // 连接/断连超时时间 12秒
 
 #define MODULE_MAP_TABLE_SPATIAL_SOUND "spatial_sound"
 
@@ -139,12 +140,9 @@ typedef enum
 
 typedef enum
 {
-    UX_APP_STATETYPE_CONNECTING = 0x01,           // 连接中
-    UX_APP_STATETYPE_CONNECTED_SUCCESS = 0x02,    // 连接成功
-    UX_APP_STATETYPE_CONNECT_FAILED = 0x03,       // 连接失败
-    UX_APP_STATETYPE_DISCONNECTING = 0x04,        // 断开中
-    UX_APP_STATETYPE_DISCONNECTED_SUCCESS = 0x05, // 断开成功
-    UX_APP_STATETYPE_DISCONNECT_FAILED = 0x06,    // 断开失败
+    UX_APP_STATETYPE_IN_PROGRESS = 0x01, // 进行中
+    UX_APP_STATETYPE_SUCCESS = 0x02,     // 成功
+    UX_APP_STATETYPE_FAILED = 0x03,      // 失败
 } ux_app_state_type_e;
 
 typedef enum
@@ -375,8 +373,9 @@ typedef struct
 {
     uint8_t operation_type;    // 操作类型：1连接、2断开、3删除单个、4删除全部
     uint8_t mac_addr[6];       // 目标设备MAC地址
-    uint8_t state_type;        // 状态类型：1回连中、2回连成功、3回连失败、4断开中、5断开成功、6断开失败
+    uint8_t state_type;        // 状态类型：1进行中 2成功 3失败
     bool is_operation_success; // 操作是否成功
+    bool need_reply;           // 是否需要回复APP
 } ux_app_device_connect_state_t;
 
 // 连接列表中的设备信息
@@ -498,6 +497,7 @@ extern ux_app_module_func_handle_t ux_app_module_func_handle[];
 extern const size_t ux_app_module_func_handle_size;
 extern const ux_app_module_map_table_t g_module_map_table_groups[];
 extern const size_t g_module_map_table_count;
+extern ux_app_device_connect_state_t g_device_connect_state;
 #ifdef __cplusplus
 }
 #endif
