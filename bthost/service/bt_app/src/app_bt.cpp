@@ -8253,4 +8253,17 @@ uint8_t app_bt_check_mobile_profile_connected(bt_bdaddr_t *mobile_addr)
 
     return connected_mask;
 }
+
+#if defined(PRODUCT_PM136)
+void app_ibrt_hfp_disconnect(void)
+{
+    struct BT_DEVICE_T *curr_device = NULL;
+    for (uint8_t i = 0; i < BT_DEVICE_NUM; ++i)
+    {
+        curr_device = app_bt_get_device(i);
+        TRACE(0, "app_ibrt_hfp_disconnect");
+        app_bt_disconnect_hfp_profile(curr_device->hf_channel);
+    }
+}
+#endif
 #endif

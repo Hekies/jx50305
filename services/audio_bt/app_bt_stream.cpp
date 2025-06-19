@@ -205,6 +205,9 @@ int sidetone_opened=0;
 #include "gsensor.h"
 #include "system.h"
 #include "ux_bt.h"
+#if defined(PRODUCT_PM136)
+#include "ux_app_module_handler.h"
+#endif
 #endif
 // #define A2DP_STREAM_AUDIO_DUMP      (16)
 
@@ -2840,8 +2843,16 @@ enum APP_SYSFREQ_FREQ_T sbc_player_reselect_freq(
 #ifdef CODEC_VCM_CHECK
 uint8_t vcm_sta = 0;
 #endif
+
 static int bt_a2dp_player(enum PLAYER_OPER_T on, enum APP_SYSFREQ_FREQ_T freq)
 {
+#if defined(PRODUCT_PM136)
+    if(g_ota_info.is_ota_transfer)
+    {
+        AUDIO_BT_TRACE(0,"[bt_a2dp_player] ota_stop_player\n");
+        return 0;
+    }
+#endif
 #ifdef BT_A2DP_SUPPORT
     struct AF_STREAM_CONFIG_T stream_cfg;
 #ifdef AUDIO_ANC_FB_ADJ_MC
@@ -6469,6 +6480,13 @@ bool app_is_in_multipoint_timer(void)
 
 static int bt_sco_player(bool on, enum APP_SYSFREQ_FREQ_T freq)
 {
+#if defined(PRODUCT_PM136)
+    if(g_ota_info.is_ota_transfer)
+    {
+        AUDIO_BT_TRACE(0,"[bt_sco_player] ota_stop_player\n");
+        return 0;
+    }
+#endif
     struct AF_STREAM_CONFIG_T stream_cfg;
     static bool isRun =  false;
     uint8_t * bt_audio_buff = NULL;

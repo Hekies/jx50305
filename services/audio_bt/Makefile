@@ -408,5 +408,6 @@ ccflags-y += \
 	-Iapps/user/at\
 	-Iapps/user/adapter/bt\
 	-Iapps/user/device/sensor/gsensor\
-	-Iapps/user/adapter/system
+	-Iapps/user/adapter/system \
+	-Iapps/user/ux/ux_app
 endif

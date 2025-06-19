@@ -2006,7 +2006,9 @@ void ux_app_module_handle_send_firmware_size_version(bt_bdaddr_t remote, cmd_par
     memset(&g_ota_info, 0, sizeof(ux_app_ota_info_t));
     ux_app_protocol_manager_ota_reset_env();
     ux_app_common_queue_clear();
-
+#if defined(PRODUCT_PM136)
+    app_ibrt_hfp_disconnect();
+#endif
     // 启动ota升级流程
     if (ux_app_protocol_manager_ota_start(ota_info->file_total_size))
     {

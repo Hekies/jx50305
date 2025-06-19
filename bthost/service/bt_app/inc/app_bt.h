@@ -673,6 +673,9 @@ uint8_t app_bt_check_mobile_profile_connected(bt_bdaddr_t *mobile_addr); // æ£€æ
 void app_bt_mobile_connect_retry_handler(void const *param);
 void app_bt_mobile_connect_profile_callback(uint8_t device_id, uint64_t profile, void *param1, void *param2, void *param3);
 void app_bt_mobile_connect_acl_failed_callback(bt_bdaddr_t *addr, uint8_t error_code);
+#if defined(PRODUCT_PM136)
+void app_ibrt_hfp_disconnect(void);
+#endif
 #endif
 
 #ifdef __cplusplus

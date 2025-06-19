@@ -24,6 +24,10 @@
 #include "bluetooth_bt_api.h"
 #include "app_user.h"
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 // 宏区域
 /****************************************************************************/
 #define MAX_DATA_SIZE (350)
@@ -494,4 +498,7 @@ extern ux_app_module_func_handle_t ux_app_module_func_handle[];
 extern const size_t ux_app_module_func_handle_size;
 extern const ux_app_module_map_table_t g_module_map_table_groups[];
 extern const size_t g_module_map_table_count;
+#ifdef __cplusplus
+}
+#endif
 #endif //__UX_APP_MODULE_HANDLER_H__
