@@ -1268,9 +1268,11 @@ const SpeechConfig WEAK speech_cfg_default = {
     .tx_eq = {
         .bypass     = 0,
         .gain       = 10.0f,
-        .num        = 1,
+        .num        = 3,
         .params = {
 			{IIR_BIQUARD_HPF, {{100, 0, 0.7}}},
+			{IIR_BIQUARD_PEAKINGEQ, {{600, -3, 2.0}}},
+			{IIR_BIQUARD_PEAKINGEQ, {{3200, 3, 2.0}}},
 			//{IIR_BIQUARD_PEAKINGEQ, {{3100, 8, 5}}},
         },
     },
@@ -1468,6 +1470,7 @@ const SpeechConfig WEAK speech_cfg_default = {
  * Note:
  *     None
 ****************************************************************************************************/
+#ifdef PRODUCT_PM136
     .rx_eq = {
         .bypass = 0,
         .gain   = 0.f,
@@ -1476,6 +1479,16 @@ const SpeechConfig WEAK speech_cfg_default = {
             {IIR_BIQUARD_HPF, {{60, 0, 0.707f}}},
         },
     },
+#else //!PRODUCT_PM136
+    .rx_eq = {
+        .bypass = 0,
+        .gain   = 5.0f,
+        .num    = 1,
+        .params = {
+            {IIR_BIQUARD_HPF, {{80, 0, 0.7f}}},
+        },
+    },
+#endif //!PRODUCT_PM136
 #endif
 
 #if defined(SPEECH_RX_HW_EQ)

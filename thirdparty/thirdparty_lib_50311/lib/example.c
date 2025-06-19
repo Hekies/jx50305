@@ -118,7 +118,7 @@ static void dolby_audio_process(uint8_t *pcm_in, uint8_t *pcm_out, uint32_t pcm_
 	channel_pointers[1] = pcm_in+4;
 	
 	lwh_process(lwh, BLOCK_NUM, &input, &output, LWH_OUTPUT_FORMAT_LEFT, scratch_memory);
-	TRACE(0, "[LWH_process] slave");//测试用，正式版本关闭
+	TRACE(0, "[LWH_process] slave");//娴嬭瘯鐢紝姝ｅ紡鐗堟湰鍏抽棴
 }
 
 static void inline spatial_audio_convert_24bit_to_32bit(int32_t* dst, const int32_t* src, size_t count)
@@ -167,17 +167,17 @@ void example_set_dolby_mode_cfg(uint8_t mode)
 		case AUDIO_DOLBY_MODE_MUSIC:
 			dolby_lwh_onoff(1);
 			lwh_virtualizer_mode_set(lwh, 1);
-			lwh_reverb_amount_set(lwh, 8);
+			lwh_reverb_amount_set(lwh, 12);
 			lwh_center_reverb_amount_set(lwh, 8);
-			lwh_virtual_speaker_angle_set(lwh, 45);
+			lwh_virtual_speaker_angle_set(lwh, 60);
 		break;
 
 		case AUDIO_DOLBY_MODE_MOVIE:
 			dolby_lwh_onoff(1);
 			lwh_virtualizer_mode_set(lwh, 1);
-			lwh_reverb_amount_set(lwh, 9);
-			lwh_center_reverb_amount_set(lwh, 4);
-			lwh_virtual_speaker_angle_set(lwh, 60);
+			lwh_reverb_amount_set(lwh, 16);
+			lwh_center_reverb_amount_set(lwh, 12);
+			lwh_virtual_speaker_angle_set(lwh, 80);
 		break;
 
 		default:

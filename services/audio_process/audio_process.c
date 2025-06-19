@@ -1687,6 +1687,7 @@ int audio_process_open(enum AUD_SAMPRATE_T sample_rate, enum AUD_BITS_T sample_b
 
 #ifdef __AUDIO_DRC__
 #ifdef SDK_WITH_USER_PROGRAM
+#ifdef PRODUCT_PM136
     DrcConfig drc_cfg = audio_drc_cfg;
     uint8_t dynamic_audio_mode = audio_a2dp_get_dynamic_audio_mode();
     if (dynamic_audio_mode == AUDIO_DYNAMIC_MODE_BASS) {
@@ -1696,8 +1697,10 @@ int audio_process_open(enum AUD_SAMPRATE_T sample_rate, enum AUD_BITS_T sample_b
     } else {
         drc_cfg = audio_drc_cfg_bypass;
     }
+#endif /*PRODUCT_PM136*/
 #endif
     audio_process.drc_st = drc_create(sample_rate, sample_bits, sw_ch_num,
+#ifdef PRODUCT_PM136
 #ifdef AUDIO_DRC_UPDATE_CFG
         &audio_process.drc_cfg
 #else
@@ -1706,6 +1709,9 @@ int audio_process_open(enum AUD_SAMPRATE_T sample_rate, enum AUD_BITS_T sample_b
 #else
         &audio_drc_cfg
 #endif
+#endif
+#else
+        &audio_drc_cfg
 #endif
         );
 #ifdef AUDIO_DRC_UPDATE_CFG

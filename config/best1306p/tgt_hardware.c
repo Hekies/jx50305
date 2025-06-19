@@ -1611,6 +1611,67 @@ const IIR_CFG_T audio_eq_sw_dac_iir_dolby_movie_cfg = {
 };
 #endif
 
+#ifdef PRODUCT_BO1165
+static const IIR_CFG_T audio_eq_cfg_volume_level_0 = {
+    .gain0 = -6.5,
+    .gain1 = -6.5,
+    .num = 10,
+    .param = {
+        {IIR_TYPE_PEAK, 8.0, 80, 1.0},
+        {IIR_TYPE_PEAK, -0.9, 2000, 1.0},
+        {IIR_TYPE_PEAK, -4.8, 250, 1.4},
+        {IIR_TYPE_PEAK, -1.0, 600, 1.0},
+        {IIR_TYPE_PEAK, -10.0, 2580, 0.8},
+        {IIR_TYPE_PEAK, -10.0, 6200, 2.5},
+        {IIR_TYPE_PEAK, -12.0, 7830, 2.8},
+        {IIR_TYPE_PEAK, 2.5, 1550, 1.5},
+        {IIR_TYPE_PEAK, 1.0, 11500, 3.0},
+        {IIR_TYPE_LOW_SHELF, 3.0, 54, 0.7},
+    }
+};
+
+static const IIR_CFG_T audio_eq_cfg_volume_level_1 = {
+    .gain0 = -5,
+    .gain1 = -5,
+    .num = 10,
+    .param = {
+        {IIR_TYPE_PEAK, 12.0, 80, 1.0},
+        {IIR_TYPE_PEAK, -0.9, 2000, 1.0},
+        {IIR_TYPE_PEAK, -4.8, 250, 1.4},
+        {IIR_TYPE_PEAK, -1.0, 600, 1.0},
+        {IIR_TYPE_PEAK, -9.0, 2580, 0.8},
+        {IIR_TYPE_PEAK, -6.0, 6200, 2.5},
+        {IIR_TYPE_PEAK, -8.0, 7830, 2.8},
+        {IIR_TYPE_PEAK, 2.5, 1550, 1.5},
+        {IIR_TYPE_PEAK, 1.0, 11500, 3.0},
+        {IIR_TYPE_LOW_SHELF, 7.0, 54, 0.7},
+    }
+};
+
+static const IIR_CFG_T audio_eq_cfg_volume_level_2 = {
+    .gain0 = -4,
+    .gain1 = -4,
+    .num = 10,
+    .param = {
+        {IIR_TYPE_PEAK, 20.0, 80, 1.0},
+        {IIR_TYPE_PEAK, -0.9, 2000, 1.0},
+        {IIR_TYPE_PEAK, -4.8, 250, 1.4},
+        {IIR_TYPE_PEAK, -1.0, 600, 1.0},
+        {IIR_TYPE_PEAK, -8.0, 2580, 0.8},
+        {IIR_TYPE_PEAK, -5.0, 6200, 2.5},
+        {IIR_TYPE_PEAK, -7.0, 7830, 2.8},
+        {IIR_TYPE_PEAK, 2.5, 1550, 1.5},
+        {IIR_TYPE_PEAK, 1.0, 11500, 3.0},
+        {IIR_TYPE_LOW_SHELF, 14.0, 54, 0.7},
+    }
+};
+const IIR_CFG_T *const POSSIBLY_UNUSED audio_eq_cfg_list_volume[3] = {
+    &audio_eq_cfg_volume_level_0,
+    &audio_eq_cfg_volume_level_1,
+    &audio_eq_cfg_volume_level_2,
+};
+#endif
+
 const IIR_CFG_T * const audio_eq_sw_iir_cfg_list[EQ_SW_IIR_LIST_NUM]={
     &audio_eq_sw_iir_normal_cfg,
     &audio_eq_sw_iir_bass_cfg,
@@ -1868,6 +1929,7 @@ const IIR_CFG_T * const POSSIBLY_UNUSED audio_eq_hw_iir_cfg_list[EQ_HW_IIR_LIST_
     &audio_eq_hw_iir_cfg,
 };
 
+#ifdef PRODUCT_PM136
 const DrcConfig audio_drc_cfg = {
     .knee = 0,
     .filter_type = {6, -1},
@@ -1878,6 +1940,18 @@ const DrcConfig audio_drc_cfg = {
         {0, 0, 1, 20, 1000, 0.125},
     }
 };
+#else
+const DrcConfig audio_drc_cfg = {
+    .knee = 0,
+    .filter_type = {7, -1},
+    .band_num = 2,
+    .look_ahead_time = 10,
+    .band_settings = {
+        {-8, 0, 20, 20, 1000, 0.125},
+        {-4, 0, 20, 1, 100, 0.125},
+    }
+};
+#endif
 
 #ifdef SDK_WITH_USER_PROGRAM
 const DrcConfig audio_drc_cfg_bypass = {
