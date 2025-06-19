@@ -632,8 +632,8 @@ void app_ibrt_customif_on_mobile_acl_state_changed(const bt_bdaddr_t *addr, ibrt
 #endif
 #ifdef SDK_WITH_USER_PROGRAM
         //如果是0X13断连,并且没有其他设备连接，断连进配对
-        if (((reason_code == BTIF_BEC_USER_TERMINATED) && !bts_bt_if_is_dev_link_connected(NULL)) \
-            || (reason_code == BTIF_BEC_LOCAL_TERMINATED)) {
+        if (((reason_code == BTIF_BEC_USER_TERMINATED) || (reason_code == BTIF_BEC_LOCAL_TERMINATED)) \
+            && (!bts_bt_if_is_dev_link_connected(NULL))) {
             ux_bt_enter_bt_pair_event();
         }
 #endif
