@@ -313,6 +313,86 @@ void ux_app_common_build_set_find_earbuds(bt_bdaddr_t remote, common_packet_form
 {
 }
 
+void ux_app_common_build_get_find_left_earbuds(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data)
+{
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_common_build_get_find_left_earbuds module_data is NULL\n");
+        return;
+    }
+
+    ux_app_find_earbuds_t *find_earbuds = (ux_app_find_earbuds_t *)ux_app_module_data->module_data;
+
+    int index = 0;
+    pkt->payload[index++] = 0x00;
+    pkt->command = GET_FIND_LEFT_EARBUDS_EVENT;
+    pkt->payload[index++] = find_earbuds->is_left_start;
+    pkt->payload_len = index;
+
+    APP_LOG_DBG(0, "ux_app_common_build_get_find_left_earbuds is_left_start: %d\n", find_earbuds->is_left_start);
+    APP_LOG_DUMP((uint8_t *)pkt->payload, pkt->payload_len);
+}
+
+void ux_app_common_build_set_find_left_earbuds(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data)
+{
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_common_build_set_find_left_earbuds module_data is NULL\n");
+        return;
+    }
+
+    ux_app_find_earbuds_t *find_earbuds = (ux_app_find_earbuds_t *)ux_app_module_data->module_data;
+
+    int index = 0;
+    pkt->command = SET_FIND_LEFT_EARBUDS_EVENT;
+    pkt->payload[index++] = find_earbuds->is_set_success;
+
+    pkt->payload_len = index;
+
+    APP_LOG_DBG(0, "ux_app_common_build_set_find_left_earbuds is_set_success:%d\n", find_earbuds->is_set_success);
+    APP_LOG_DUMP((uint8_t *)pkt->payload, pkt->payload_len);
+}
+
+void ux_app_common_build_get_find_right_earbuds(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data)
+{
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_common_build_get_find_right_earbuds module_data is NULL\n");
+        return;
+    }
+
+    ux_app_find_earbuds_t *find_earbuds = (ux_app_find_earbuds_t *)ux_app_module_data->module_data;
+
+    int index = 0;
+    pkt->payload[index++] = 0x00;
+    pkt->command = GET_FIND_RIGHT_EARBUDS_EVENT;
+    pkt->payload[index++] = find_earbuds->is_right_start;
+    pkt->payload_len = index;
+
+    APP_LOG_DBG(0, "ux_app_common_build_get_find_right_earbuds is_left_start: %d\n", find_earbuds->is_right_start);
+    APP_LOG_DUMP((uint8_t *)pkt->payload, pkt->payload_len);
+}
+
+void ux_app_common_build_set_find_right_earbuds(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data)
+{
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_common_build_set_find_right_earbuds module_data is NULL\n");
+        return;
+    }
+
+    ux_app_find_earbuds_t *find_earbuds = (ux_app_find_earbuds_t *)ux_app_module_data->module_data;
+
+    int index = 0;
+    pkt->command = SET_FIND_RIGHT_EARBUDS_EVENT;
+    pkt->payload[index++] = find_earbuds->is_set_success;
+
+    pkt->payload_len = index;
+
+    APP_LOG_DBG(0, "ux_app_common_build_set_find_right_earbuds is_set_success:%d\n", find_earbuds->is_set_success);
+    APP_LOG_DUMP((uint8_t *)pkt->payload, pkt->payload_len);
+}
+
 void ux_app_common_build_get_multipoint_switch(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data)
 {
 }
@@ -484,6 +564,11 @@ const ux_app_common_build_func_handle_t ux_app_common_build_func_handle[] = {
     {ux_app_common_build_get_low_latency_switch, GET_LOW_LATENCY_SWITCH_EVENT},       // 获取低延时开关状态
     {ux_app_common_build_set_low_latency_switch, SET_LOW_LATENCY_SWITCH_EVENT},       // 设置低延时开关状态
     {ux_app_common_build_set_find_earbuds, SET_FIND_EARBUDS_EVENT},                   // 设置查找耳机
+
+    {ux_app_common_build_get_find_left_earbuds, GET_FIND_LEFT_EARBUDS_EVENT},          // 获取左耳机响铃状态
+    {ux_app_common_build_set_find_left_earbuds, SET_FIND_LEFT_EARBUDS_EVENT},          // 设置左耳机响铃开关
+    {ux_app_common_build_get_find_right_earbuds,  GET_FIND_RIGHT_EARBUDS_EVENT},       // 获取右耳机响铃状态
+    {ux_app_common_build_set_find_right_earbuds,  SET_FIND_RIGHT_EARBUDS_EVENT},       // 设置右耳机响铃开关
 
     {ux_app_common_build_get_multipoint_switch, GET_MULTIPOINT_SWITCH_EVENT},           // 获取双连接开关状态
     {ux_app_common_build_set_multipoint_switch, SET_MULTIPOINT_SWITCH_EVENT},           // 设置双连接开关状态

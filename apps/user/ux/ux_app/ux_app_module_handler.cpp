@@ -1791,22 +1791,26 @@ void ux_app_module_handle_set_find_earbuds(bt_bdaddr_t remote, cmd_params *param
         {
             // TODO 调用耳机查找功能接口
             ux_tone_sound_where_play(find_earbuds->is_start);
+            g_find_earbuds.is_left_start = find_earbuds->is_start;
         }
         else if (ear_side == UX_EAR_SIDE_RIGHT)
         {
-            // 右耳对接收到左耳指令不作处理
+            // 右耳对接收到左耳指令不作处理，但记录状态
+            g_find_earbuds.is_left_start = find_earbuds->is_start;
         }
     }
     else if (find_earbuds->ear_side == UX_APP_EAR_SIDE_RIGHT)
     {
         if (ear_side == UX_EAR_SIDE_LEFT)
         {
-            // 左耳对接收到右耳指令不作处理
+            // 左耳对接收到右耳指令不作处理,但记录状态
+            g_find_earbuds.is_right_start = find_earbuds->is_start;
         }
         else if (ear_side == UX_EAR_SIDE_RIGHT)
         {
             // TODO 调用耳机查找功能接口
             ux_tone_sound_where_play(find_earbuds->is_start);
+            g_find_earbuds.is_right_start = find_earbuds->is_start;
         }
     }
     else if (find_earbuds->ear_side == UX_APP_EAR_SIDE_BOTH)
@@ -1819,6 +1823,66 @@ void ux_app_module_handle_set_find_earbuds(bt_bdaddr_t remote, cmd_params *param
     memcpy(ux_app_module_data->module_data, &g_find_earbuds, ux_app_module_data->len);
     APP_LOG_DBG(0, "ux_app_module_handle_set_find_earbuds ear_side:%d is_start:%d\n", find_earbuds->ear_side, find_earbuds->is_start);
     APP_LOG_DUMP(ux_app_module_data->module_data, ux_app_module_data->len);
+}
+
+// 读取左耳响铃状态
+void ux_app_module_handle_get_find_left_earbuds(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
+{
+    POSSIBLY_UNUSED ux_app_find_earbuds_t *find_earbuds = (ux_app_find_earbuds_t *)params;
+
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_get_find_left_earbuds module_data is NULL\n");
+        return;
+    }
+
+    ux_app_module_data->len = sizeof(ux_app_find_earbuds_t);
+    if (ux_app_module_data->len > sizeof(ux_app_module_data->module_data))
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_get_find_left_earbuds: Data length (%d) exceeds module_data buffer size (%zu)\n",
+                    ux_app_module_data->len, sizeof(ux_app_module_data->module_data));
+        return;
+    }
+
+    memcpy(ux_app_module_data->module_data, &g_find_earbuds, ux_app_module_data->len);
+    APP_LOG_DBG(0, "ux_app_module_handle_get_find_left_earbuds is_left_start:%d\n", g_find_earbuds.is_left_start);
+    APP_LOG_DUMP(ux_app_module_data->module_data, ux_app_module_data->len);
+}
+
+// 设置左耳响铃开关
+void ux_app_module_handle_set_find_left_earbuds(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
+{
+    ux_app_module_handle_set_find_earbuds(remote,params,ux_app_module_data);
+}
+
+// 读取右耳响铃状态
+void ux_app_module_handle_get_find_right_earbuds(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
+{
+    POSSIBLY_UNUSED ux_app_find_earbuds_t *find_earbuds = (ux_app_find_earbuds_t *)params;
+
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_get_find_right_earbuds module_data is NULL\n");
+        return;
+    }
+
+    ux_app_module_data->len = sizeof(ux_app_find_earbuds_t);
+    if (ux_app_module_data->len > sizeof(ux_app_module_data->module_data))
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_get_find_right_earbuds: Data length (%d) exceeds module_data buffer size (%zu)\n",
+                    ux_app_module_data->len, sizeof(ux_app_module_data->module_data));
+        return;
+    }
+
+    memcpy(ux_app_module_data->module_data, &g_find_earbuds, ux_app_module_data->len);
+    APP_LOG_DBG(0, "ux_app_module_handle_get_find_right_earbuds is_right_start:%d\n", g_find_earbuds.is_right_start);
+    APP_LOG_DUMP(ux_app_module_data->module_data, ux_app_module_data->len);
+}
+
+// 设置右耳响铃开关
+void ux_app_module_handle_set_find_right_earbuds(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
+{
+    ux_app_module_handle_set_find_earbuds(remote,params,ux_app_module_data);
 }
 
 // 设置耳道泄漏检测功能开关 开始/停止
@@ -2693,6 +2757,11 @@ ux_app_module_func_handle_t ux_app_module_func_handle[] = {
     {ux_app_module_handle_get_low_latency_switch, GET_LOW_LATENCY_SWITCH_EVENT},       // 获取低延时开关状态
     {ux_app_module_handle_set_low_latency_switch, SET_LOW_LATENCY_SWITCH_EVENT},       // 设置低延时开关状态
     {ux_app_module_handle_set_find_earbuds, SET_FIND_EARBUDS_EVENT},                   // 设置查找耳机
+
+    {ux_app_module_handle_get_find_left_earbuds, GET_FIND_LEFT_EARBUDS_EVENT},         // 获取左耳机响铃状态
+    {ux_app_module_handle_set_find_left_earbuds, SET_FIND_LEFT_EARBUDS_EVENT},         // 设置左耳机响铃开关
+    {ux_app_module_handle_get_find_right_earbuds, GET_FIND_RIGHT_EARBUDS_EVENT},       // 获取右耳机响铃状态
+    {ux_app_module_handle_set_find_right_earbuds, SET_FIND_RIGHT_EARBUDS_EVENT},       // 设置右耳机响铃开关
 
     {ux_app_module_handle_get_multipoint_switch, GET_MULTIPOINT_SWITCH_EVENT},           // 获取双连接开关状态
     {ux_app_module_handle_set_multipoint_switch, SET_MULTIPOINT_SWITCH_EVENT},           // 设置双连接开关状态

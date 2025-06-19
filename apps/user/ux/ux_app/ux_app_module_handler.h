@@ -223,6 +223,8 @@ typedef struct
     uint8_t ear_side; // see ux_app_ear_side_e
     bool is_start;
     bool is_set_success;
+    bool is_left_start;
+    bool is_right_start;
 } ux_app_find_earbuds_t;
 
 // 低音增强

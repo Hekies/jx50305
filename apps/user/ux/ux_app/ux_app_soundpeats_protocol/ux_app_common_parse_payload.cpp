@@ -466,6 +466,108 @@ bool ux_app_parse_payload_set_find_earbuds(uint8_t *payload, uint16_t payload_le
     return true;
 }
 
+bool ux_app_parse_payload_get_find_left_earbuds(uint8_t *payload, uint16_t payload_len, cmd_params *params)
+{
+    if (payload == NULL || params == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_parse_payload_get_find_left_earbuds invalid parameters \n");
+        return false;
+    }
+
+    if (payload_len < 1)
+    {
+        APP_LOG_DBG(0, "ux_app_parse_payload_get_find_left_earbuds no need to parse payload \n");
+    }
+
+    return true;
+}
+
+bool ux_app_parse_payload_set_find_left_earbuds(uint8_t *payload, uint16_t payload_len, cmd_params *params)
+{
+    if (payload == NULL || params == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_parse_payload_set_find_left_earbuds invalid parameters \n");
+        return false;
+    }
+
+    if (payload_len < 1)
+    {
+        APP_LOG_DBG(0, "ux_app_parse_payload_set_find_left_earbuds payload_len < 1 \n");
+        return false;
+    }
+
+    ux_app_find_earbuds_t *find_earbuds = (ux_app_find_earbuds_t *)params;
+    find_earbuds->ear_side = UX_APP_EAR_SIDE_LEFT;
+
+    if (payload[0] == 0x00)
+    {
+        find_earbuds->is_start = false;
+    }
+    else if (payload[0] == 0x01)
+    {
+        find_earbuds->is_start = true;
+    }
+    else
+    {
+        APP_LOG_DBG(0, "ux_app_parse_payload_set_find_left_earbuds invalid payload[1] \n");
+        return false;
+    }
+
+    APP_LOG_DBG(0, "ux_app_parse_payload_set_find_left_earbuds is_start:%d ear_side:%d\n", find_earbuds->is_start, find_earbuds->ear_side);
+    return true;
+}
+
+bool ux_app_parse_payload_get_find_right_earbuds(uint8_t *payload, uint16_t payload_len, cmd_params *params)
+{
+    if (payload == NULL || params == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_parse_payload_get_find_right_earbuds invalid parameters \n");
+        return false;
+    }
+
+    if (payload_len < 1)
+    {
+        APP_LOG_DBG(0, "ux_app_parse_payload_get_find_right_earbuds no need to parse payload \n");
+    }
+
+    return true;
+}
+
+bool ux_app_parse_payload_set_find_right_earbuds(uint8_t *payload, uint16_t payload_len, cmd_params *params)
+{
+    if (payload == NULL || params == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_parse_payload_set_find_right_earbuds invalid parameters \n");
+        return false;
+    }
+
+    if (payload_len < 1)
+    {
+        APP_LOG_DBG(0, "ux_app_parse_payload_set_find_right_earbuds payload_len < 1 \n");
+        return false;
+    }
+
+    ux_app_find_earbuds_t *find_earbuds = (ux_app_find_earbuds_t *)params;
+    find_earbuds->ear_side = UX_APP_EAR_SIDE_RIGHT;
+
+    if (payload[0] == 0x00)
+    {
+        find_earbuds->is_start = false;
+    }
+    else if (payload[0] == 0x01)
+    {
+        find_earbuds->is_start = true;
+    }
+    else
+    {
+        APP_LOG_DBG(0, "ux_app_parse_payload_set_find_right_earbuds invalid payload[1] \n");
+        return false;
+    }
+
+    APP_LOG_DBG(0, "ux_app_parse_payload_set_find_right_earbuds is_start:%d ear_side:%d\n", find_earbuds->is_start, find_earbuds->ear_side);
+    return true;
+}
+
 bool ux_app_parse_payload_get_multipoint_switch(uint8_t *payload, uint16_t payload_len, cmd_params *params)
 {
     return true;
@@ -601,6 +703,11 @@ ux_app_parse_payload_func_handle_t ux_app_parse_payload_func_handle[] = {
     {ux_app_parse_payload_get_low_latency_switch, GET_LOW_LATENCY_SWITCH_EVENT},       // 获取低延时开关状态
     {ux_app_parse_payload_set_low_latency_switch, SET_LOW_LATENCY_SWITCH_EVENT},       // 设置低延时开关状态
     {ux_app_parse_payload_set_find_earbuds, SET_FIND_EARBUDS_EVENT},                   // 设置查找耳机
+
+    {ux_app_parse_payload_get_find_left_earbuds, GET_FIND_LEFT_EARBUDS_EVENT},         // 获取左耳机响铃状态
+    {ux_app_parse_payload_set_find_left_earbuds, SET_FIND_LEFT_EARBUDS_EVENT},         // 设置左耳机响铃开关
+    {ux_app_parse_payload_get_find_right_earbuds, GET_FIND_RIGHT_EARBUDS_EVENT},       // 获取右耳机响铃状态
+    {ux_app_parse_payload_set_find_right_earbuds, SET_FIND_RIGHT_EARBUDS_EVENT},       // 设置右耳机响铃开关
 
     {ux_app_parse_payload_get_multipoint_switch, GET_MULTIPOINT_SWITCH_EVENT},           // 获取双连接开关状态
     {ux_app_parse_payload_set_multipoint_switch, SET_MULTIPOINT_SWITCH_EVENT},           // 设置双连接开关状态

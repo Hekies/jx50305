@@ -94,6 +94,11 @@ typedef enum
     SET_LOW_LATENCY_SWITCH_EVENT = 0X030F,    // 设置低延时开关状态
     SET_FIND_EARBUDS_EVENT = 0X0310,          // 设置查找耳机
 
+    GET_FIND_LEFT_EARBUDS_EVENT = 0X034A,     // 获取左耳机响铃状态
+    SET_FIND_LEFT_EARBUDS_EVENT = 0X033A,     // 设置左耳机响铃开关
+    GET_FIND_RIGHT_EARBUDS_EVENT = 0X034B,    // 获取右耳机响铃状态
+    SET_FIND_RIGHT_EARBUDS_EVENT = 0X033B,    // 设置右耳机响铃开关
+
     GET_MULTIPOINT_SWITCH_EVENT = 0X0396,      // 获取双连接开关状态
     SET_MULTIPOINT_SWITCH_EVENT = 0X0397,      // 设置双连接开关状态
     GET_DEVICE_CONNECTED_COUNT_EVENT = 0X033B, // 查询耳机已连接设备数量
