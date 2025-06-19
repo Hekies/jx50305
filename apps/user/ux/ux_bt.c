@@ -294,7 +294,7 @@ void ux_bt_clear_mobile_reset_event(void)
 {
     bt_clear_all_device_record(ONLY_BT_CLEAR_RECORD);
     app_user_clear_all_data();
-    ux_power_reset(NORMAL_RESET);
+    ux_power_reset(TWS_PAIRING_RESET);
 }
 
 #ifdef PRODUCT_PM136
