@@ -45,7 +45,9 @@
 
 #include "ux_app_common_init.h"
 #include "ux_app_common_public.h"
-
+#if defined(PRODUCT_PM136)
+#include "ux_main.h"
+#endif
 static bool g_validator_inited = false;
 static common_receive_queue_t common_receive_queue = {0};
 static uint8_t g_response_temp_buf[PAYLOAD_MAX_SIZE];
@@ -1428,6 +1430,10 @@ void ux_app_common_ota_timeout_handler(void)
     ux_app_protocol_manager_gatt_sync_restore(); // 恢复GATT同步
 
     APP_LOG_DBG(0, "ux_app_common_ota_timeout_handler: OTA transfer has been aborted");
+#if defined(PRODUCT_PM136)
+    //ota 升级失败，双耳复位
+    ux_sync_power_reset(NORMAL_RESET);
+#endif  
 }
 
 // OTA从耳失败 主耳主动通知APP
