@@ -497,14 +497,9 @@ void ux_fac_process(uint32_t event)
     }
 }
 
-
-
-
-
 void ux_cywee_init(void)
 {
     TRACE(0, "ux_cywee_init");
-    //system_event_send(UX_CYWEE_EVENT_INIT);
     device_msg_send(UX_CYWEE_EVENT_INIT, NULL, 0);
 }
 

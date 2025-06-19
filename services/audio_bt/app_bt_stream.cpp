@@ -204,6 +204,7 @@ int sidetone_opened=0;
 #include "bt.h"
 #include "gsensor.h"
 #include "system.h"
+#include "ux_bt.h"
 #endif
 // #define A2DP_STREAM_AUDIO_DUMP      (16)
 
@@ -4052,7 +4053,7 @@ static int bt_a2dp_player(enum PLAYER_OPER_T on, enum APP_SYSFREQ_FREQ_T freq)
                     if (bt_get_ibrt_tws_link_connected()) {
                         a2dp_audio_channel_sel = A2DP_AUDIO_CHANNEL_SELECT_LCHNL;
                     } else {
-                        a2dp_audio_channel_sel = A2DP_AUDIO_CHANNEL_SELECT_STEREO;
+                        a2dp_audio_channel_sel = A2DP_AUDIO_CHANNEL_SELECT_LRMERGE;
                     }
                     break;
                 
@@ -4060,12 +4061,12 @@ static int bt_a2dp_player(enum PLAYER_OPER_T on, enum APP_SYSFREQ_FREQ_T freq)
                     if (bt_get_ibrt_tws_link_connected()) {
                         a2dp_audio_channel_sel = A2DP_AUDIO_CHANNEL_SELECT_RCHNL;
                     } else {
-                        a2dp_audio_channel_sel = A2DP_AUDIO_CHANNEL_SELECT_STEREO;
+                        a2dp_audio_channel_sel = A2DP_AUDIO_CHANNEL_SELECT_LRMERGE;
                     }
                     break;
                     
                 default:
-                    a2dp_audio_channel_sel = A2DP_AUDIO_CHANNEL_SELECT_STEREO;
+                    a2dp_audio_channel_sel = A2DP_AUDIO_CHANNEL_SELECT_LRMERGE;
                     break;
             }
 #endif

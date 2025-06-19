@@ -68,7 +68,6 @@ static void gsensor_status_get_start(bool enable)
 return;
     if (enable) {
         gsensor_get_status.process_status = 1;
-        // device_msg_send(GSR_TIME_OUT, NULL, 0);
     } else {
         gsensor_get_status.process_status = 0;
         TRACE(0, "[gsensor_status_get_start]DEVICE_TIMER_GSENSOR STOP");
@@ -77,11 +76,7 @@ return;
     gsensor_get_status.data_num = 0;
 }
 
-//lwy 0509 testing
-// static void gsensor_irq_handler(void)
-// {
-//     device_msg_send(GSR_INTERRUPT, NULL, 0);
-// }
+
 
 int32_t gsensor_init(void)
 {

@@ -90,6 +90,7 @@
 #include "ux_tone.h"
 #include "ux_app_protocol_manager.h"
 #include "system.h"
+#include "ux_wear.h"
 #endif
 
 extern ibrt_link_status_changed_cb_t* ibrt_link_status_changed_client_cb;
@@ -569,6 +570,9 @@ void app_ibrt_customif_tws_on_acl_state_changed(ibrt_conn_tws_conn_state_event *
 #ifndef USER_STEREO_CFG
             user_tws_msg_sync_tws_disconnected();
             ux_app_protocol_manager_notify_device_mac(); // tws断连主动上报信息更新查找位置
+#endif
+#if defined(CYWEE_ALGO)
+            ux_channel_set(2);
 #endif
 #endif
             break;
