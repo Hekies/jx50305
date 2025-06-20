@@ -43,6 +43,7 @@
 #include "tgt_hardware.h"
 #include "apps.h"
 #include "gpio_config.h"
+#include "ux_app_protocol_manager.h"
 
 #ifdef MASS_DATA_DOT_ENABLED
 #include "mass_data_dot.h"
@@ -232,6 +233,7 @@ void ux_bt_close_box_event(void)
     }
     UX_BT_TRACE(0,"ux_bt_close_box_event--->g_ear_event:[%d]",g_ear_event);
     audio_set_dolby_mode(AUDIO_DOLBY_MODE_CLOSE);
+    ux_app_protocol_manager_ota_reset_all_env();
     audio_control_a2dp_resume_init();
     ux_bt_proactively_reconnect_timer_stop();
     g_ear_event = UX_CLOSE_BOX_EVENT;

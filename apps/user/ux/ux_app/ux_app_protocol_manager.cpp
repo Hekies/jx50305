@@ -582,6 +582,11 @@ void ux_app_protocol_manager_ota_data_recv(uint8_t *buf, uint16_t len)
     ux_app_common_ota_data_recv(buf, len);
 }
 
+void ux_app_protocol_manager_ota_reset_all_env(void)
+{
+    ux_app_common_ota_reset_all_env();
+}
+
 void ux_app_protocol_manager_queue_clear(void)
 {
     ux_app_common_queue_clear();

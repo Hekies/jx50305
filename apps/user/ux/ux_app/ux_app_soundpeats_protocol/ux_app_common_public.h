@@ -309,6 +309,7 @@ bool ux_app_common_notify_device_mac(void);
 void ux_app_common_ota_transfer_fail(void);
 void ux_app_common_ota_retransmit_timeout(void);
 void ux_app_common_ota_timeout_handler(void);
+void ux_app_common_ota_reset_all_env(void);
 
 void ux_app_common_queue_clear(void);
 void ux_app_common_ota_data_recv(uint8_t *buf, uint16_t len);

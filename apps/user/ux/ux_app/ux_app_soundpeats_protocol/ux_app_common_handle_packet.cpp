@@ -533,6 +533,11 @@ void ux_app_common_ota_data_recv(uint8_t *buf, uint16_t len)
 {
 }
 
+void ux_app_common_ota_reset_all_env(void)
+{
+}
+
+
 module_validate_result_e ux_app_common_module_validator(ux_app_event_id_t event_id, const cmd_params *params)
 {
     switch (event_id)

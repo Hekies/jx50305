@@ -1782,6 +1782,15 @@ void ux_app_common_ota_data_recv(uint8_t *buf, uint16_t len)
         }
 }
 
+void ux_app_common_ota_reset_all_env(void)
+{
+    APP_LOG_DBG(0, "ux_app_common_ota_reset_all_env Resetting OTA environment");
+    memset(&g_ota_info, 0, sizeof(ux_app_ota_info_t));
+    ux_app_protocol_manager_ota_reset_env();
+    ux_app_common_queue_clear();
+    ux_app_protocol_manager_gatt_sync_restore(); // 恢复GATT同步
+}
+
 module_validate_result_e ux_app_common_module_validator(ux_app_event_id_t event_id, const cmd_params *params)
 {
     switch (event_id)
