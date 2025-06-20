@@ -238,7 +238,7 @@ void cwm_algo_init(void)
     // cwm_algo_open(E_ALGO_IDX_EARSIDE_SYNC);
     // cwm_algo_open(E_ALGO_IDX_TAP);
     cwm_algo_open(E_ALGO_IDX_FALL);
-    cwm_dml_disable(IDX_ACCEL);
+    //cwm_dml_disable(IDX_ACCEL);
 #endif
 }
 
@@ -282,6 +282,7 @@ typedef enum{
 */
 void cwm_algo_open(uint32_t id)
 {
+TRACE(0,"%s %d",__func__,id);
     message_to_algo(E_ALGO_MSG_ALGO_OPEN,id);
 }
 
@@ -304,6 +305,7 @@ typedef enum{
 */
 void cwm_algo_close(uint32_t id)
 {
+TRACE(0,"%s %d",__func__,id);
     message_to_algo(E_ALGO_MSG_ALGO_CLOSE,id);
 }
 

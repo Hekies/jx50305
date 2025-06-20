@@ -42,7 +42,7 @@ static CWM_LICENSE_DATA_T cwm_license_data __attribute__((used, section(".__cwm_
 #ifndef PRODUCT_BO1165
 unsigned char SEC_FILE_KEY[95];
 #else
-unsigned char SEC_FILE_KEY[78];
+unsigned char SEC_FILE_KEY[95];
 #endif
 int cm__be1__mac_ux1_init(void);
 int cm__be1__mac_deinit(void);
