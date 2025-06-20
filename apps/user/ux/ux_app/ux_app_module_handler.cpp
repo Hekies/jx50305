@@ -1513,6 +1513,30 @@ void ux_app_module_handle_get_paired_list(bt_bdaddr_t remote, cmd_params *params
     memcpy(ux_app_module_data->module_data, &paired_list, ux_app_module_data->len);
 }
 
+// 设置设备重启
+void ux_app_module_handle_set_restart(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
+{
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_set_restart module_data is NULL\n");
+        return;
+    }
+
+    ux_app_module_data->len = sizeof(ux_app_device_mac_t);
+    if (ux_app_module_data->len > sizeof(ux_app_module_data->module_data))
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_set_restart: Data length (%d) exceeds module_data buffer size (%zu)\n",
+                    ux_app_module_data->len, sizeof(ux_app_module_data->module_data));
+        return;
+    }
+
+    //重启
+    ux_power_reset(APP_RESET);
+
+    APP_LOG_DBG(0, "ux_app_module_handle_set_restart reset_success\n");
+    APP_LOG_DUMP(ux_app_module_data->module_data, ux_app_module_data->len);
+}
+
 // 设置指定设备连接
 void ux_app_module_handle_set_device_connect(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
 {
@@ -2769,6 +2793,8 @@ ux_app_module_func_handle_t ux_app_module_func_handle[] = {
     {ux_app_module_handle_set_pairing_mode, SET_PAIRING_MODE_EVENT},                     // 设置耳机配对模式
     {ux_app_module_handle_set_device_connect_state, SET_DEVICE_CONNECT_STATE_EVENT},     // 设置指定设备的连接状态
     {ux_app_module_handle_get_paired_list, GET_PAIRED_LIST_EVENT},                       // 获取耳机连接列表
+
+    {ux_app_module_handle_set_restart, SET_RESTART_EVENT},                               // 设置重启
 
     //------------------- 助眠功能 -------------------
     // {ux_app_module_handle_get_sleep_mode, GET_SLEEP_MODE_EVENT}, // 获取助眠模式

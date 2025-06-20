@@ -110,6 +110,8 @@ typedef enum
     SET_DEVICE_CONNECT_STATE_EVENT = 0X3D,   // 设置耳机与经典蓝牙连接的状态
     GET_PAIRED_LIST_EVENT = 0X3E,            // 获取连接列表数据
 
+    SET_RESTART_EVENT = 0XF1,                // 设置重启,no use
+
     //------------------- 助眠功能 -------------------
     GET_SLEEP_MODE_EVENT = 0X78, // 获取助眠模式
     SET_SLEEP_MODE_EVENT = 0X79, // 设置助眠模式

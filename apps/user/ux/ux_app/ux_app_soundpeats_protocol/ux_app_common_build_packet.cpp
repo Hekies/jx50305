@@ -417,6 +417,24 @@ void ux_app_common_build_get_paired_list(bt_bdaddr_t remote, common_packet_forma
 {
 }
 
+void ux_app_common_build_set_restart(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data)
+{
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_common_build_set_restart module_data is NULL\n");
+        return;
+    }
+
+    int index = 0;
+    pkt->command = SET_RESTART_EVENT;
+    pkt->payload[index++] = 1;
+
+    pkt->payload_len = index;
+
+    APP_LOG_DBG(0, "ux_app_common_build_set_restart success\n");
+    APP_LOG_DUMP((uint8_t *)pkt->payload, pkt->payload_len);
+}
+
 void ux_app_common_build_get_sleep_mode(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data)
 {
 }
@@ -576,6 +594,8 @@ const ux_app_common_build_func_handle_t ux_app_common_build_func_handle[] = {
     {ux_app_common_build_set_pairing_mode, SET_PAIRING_MODE_EVENT},                     // 设置耳机配对模式
     {ux_app_common_build_set_device_connect_state, SET_DEVICE_CONNECT_STATE_EVENT},     // 设置指定设备的连接状态
     {ux_app_common_build_get_paired_list, GET_PAIRED_LIST_EVENT},                       // 获取耳机连接列表
+
+    {ux_app_common_build_set_restart, SET_RESTART_EVENT},                               // 设置重启
 
     //------------------- 助眠功能 -------------------
     {ux_app_common_build_get_sleep_mode, GET_SLEEP_MODE_EVENT}, // 获取助眠模式

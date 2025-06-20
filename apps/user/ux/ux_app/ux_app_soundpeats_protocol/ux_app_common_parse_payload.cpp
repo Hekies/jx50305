@@ -598,6 +598,22 @@ bool ux_app_parse_payload_get_paired_list(uint8_t *payload, uint16_t payload_len
     return true;
 }
 
+bool ux_app_parse_payload_set_restart(uint8_t *payload, uint16_t payload_len, cmd_params *params)
+{
+    if (payload == NULL || params == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_parse_payload_set_restart invalid parameters \n");
+        return false;
+    }
+
+    if (payload_len < 1)
+    {
+        APP_LOG_DBG(0, "ux_app_parse_payload_set_restart no need to parse payload \n");
+    }
+
+    return true;
+}
+
 bool ux_app_parse_payload_get_sleep_mode(uint8_t *payload, uint16_t payload_len, cmd_params *params)
 {
     return true;
@@ -715,6 +731,8 @@ ux_app_parse_payload_func_handle_t ux_app_parse_payload_func_handle[] = {
     {ux_app_parse_payload_set_pairing_mode, SET_PAIRING_MODE_EVENT},                     // 设置耳机配对模式
     {ux_app_parse_payload_set_device_connect_state, SET_DEVICE_CONNECT_STATE_EVENT},     // 设置指定设备的连接状态
     {ux_app_parse_payload_get_paired_list, GET_PAIRED_LIST_EVENT},                       // 获取耳机连接列表
+
+    {ux_app_parse_payload_set_restart, SET_RESTART_EVENT},                               // 设置重启
 
     //------------------- 助眠功能 -------------------
     {ux_app_parse_payload_get_sleep_mode, GET_SLEEP_MODE_EVENT}, // 获取助眠模式
