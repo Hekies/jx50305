@@ -886,7 +886,15 @@ SECTIONS
 #endif
 		*:fftwrap.o(.text*)
 #if defined(GLOBAL_SRAM_CMSIS_FFT)
-
+#ifndef SNDP_TX_AI_ENABLE
+		*:cmsis_dsp.o(.text.arm_radix8_butterfly_f32)
+		*:cmsis_dsp.o(.text.arm_cfft_radix8by2_f32)
+		*:cmsis_dsp.o(.text.arm_cfft_radix8by4_f32)
+		*:cmsis_dsp.o(.text.arm_cfft_f32)
+		*:cmsis_dsp.o(.text.stage_rfft_f32)
+		*:cmsis_dsp.o(.text.merge_rfft_f32)
+		*:cmsis_dsp.o(.text.arm_rfft_fast_f32)
+#endif
 #endif
 		*:speech_win.o(.text*)
 

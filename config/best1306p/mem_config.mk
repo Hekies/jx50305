@@ -23,7 +23,7 @@ endif
 ifeq ($(PRODUCT_PM136),1)
 export FAST_XRAM_SECTION_SIZE ?= 0x5c00
 else
-export FAST_XRAM_SECTION_SIZE ?= 0x6000
+export FAST_XRAM_SECTION_SIZE ?= 0x4000
 endif
 ifeq ($(USE_BASIC_THREADS),1)
 ifeq ($(TOTA_v2),1)
