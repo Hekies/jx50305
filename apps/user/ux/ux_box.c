@@ -173,6 +173,7 @@ static bool box_cmd_handle(BOX_ANALYSIS_TYPE_T receive_cmd, uint8_t *data, uint8
             break;
 
         case BOX_UART_VHOUSE_CMD_CLOSE_WINDOW:
+            BOX_TRACE(0, "BOX_UART_VHOUSE_CMD_CLOSE_WINDOW");
             if (ux_box_lowbattery_poweroff) {
                 BOX_TRACE(0, "ux_box_lowbattery_poweroff %d", ux_box_lowbattery_poweroff);
                 ux_box_lowbattery_openbox = false;
@@ -185,18 +186,9 @@ static bool box_cmd_handle(BOX_ANALYSIS_TYPE_T receive_cmd, uint8_t *data, uint8
                 ux_set_battery_level_box_local(*(receive_cmd.data + 1));
             }
 #endif
-            if (0) { //(bt_tws_is_connected()) {
-                *(data + BOX_ACK_DATA_POS) = receive_cmd.side;
-                *(data + BOX_ACK_DATA_POS + 1) = receive_cmd.data[1];
-                *(data + BOX_ACK_DATA_POS + 2) = ux_get_battery_level_local();
-                *(data + BOX_ACK_DATA_POS + 3) = 0x12;//TWS连接状态
-
-                *len = 4;
-            } else {
-                user_best_ibrt_struct.baseus_box_tws_pair = true;
+            {
                 *(data + BOX_ACK_DATA_POS) = receive_cmd.side;
                 bt_get_local_mac_address(data + 1);
-                //bt_get_local_mac_address(data + 7);
                 memcpy(data + 7, nv_record_get_ibrt_peer_addr(), BT_ADDR_OUTPUT_PRINT_NUM);
                 *(data + BOX_ACK_DATA_POS + 13) = ux_get_battery_level_local();//电量
                 *(data + BOX_ACK_DATA_POS + 14) = 0x00;//未连接过TWS

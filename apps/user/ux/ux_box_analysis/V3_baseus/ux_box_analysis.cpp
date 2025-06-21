@@ -174,7 +174,7 @@ void ux_box_data_code_handle(uint8_t *buf, uint8_t *lenth, BOX_ANALYSIS_TYPE_T b
     buf[1] = 0xAA;
     buf[2] = box.id;
 
-    if (box.cmd == BOX_UART_VHOUSE_CMD_GET_PAIR) {
+    if (box.cmd == BOX_UART_VHOUSE_CMD_GET_PAIR || box.cmd == BOX_UART_VHOUSE_CMD_CLOSE_WINDOW) {
         buf[3] = BOX_UART_VHOUSE_CMD_GET_TWS_BTADDR;
     } else if (box.cmd == BOX_UART_VHOUSE_CMD_GET_TWS_BTADDR) {
         buf[3] = BOX_UART_VHOUSE_CMD_SUCCESS;
@@ -182,9 +182,7 @@ void ux_box_data_code_handle(uint8_t *buf, uint8_t *lenth, BOX_ANALYSIS_TYPE_T b
         buf[3] = box.cmd;
     }
 
-    if (user_best_ibrt_struct.baseus_box_tws_pair == true) {
-        buf[3] = BOX_UART_VHOUSE_CMD_GET_TWS_BTADDR;
-    }
+    TRACE(0, "[ux_box_data_code_handle] box.cmd:%d", box.cmd);
 
     buf[4] = box.len;
 
@@ -201,15 +199,12 @@ void ux_box_data_code_handle(uint8_t *buf, uint8_t *lenth, BOX_ANALYSIS_TYPE_T b
             memcpy((buf + 5), box.data, box.len);
         }
     }
-
-    TRACE(0, "[ux_box_data_code_handle] [0]");
-    DUMP8("%02x ", buf, (5 + box.len));
-
+    
     uint8_t rsp_crc = CRC8(buf, (5 + box.len));
     buf[(5 + box.len)] = rsp_crc;
     *lenth = 5 + box.len + 1;
 
-    TRACE(0, "[ux_box_data_code_handle] [1]");
+    TRACE(0, "[ux_box_data_code_handle]");
     DUMP8("%02x ", buf, *lenth);
 }
 #endif

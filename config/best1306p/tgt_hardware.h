@@ -206,9 +206,7 @@ extern const struct HAL_IOMUX_PIN_FUNCTION_MAP app_battery_ext_charger_indicator
 typedef struct
 {
     bool repeat_event_no_keep_voice_assist;
-#ifdef BOX_V3_BASEUS
-    bool baseus_box_tws_pair;
-#endif /*BOX_V3_BASEUS*/
+
 #ifdef CYWEE_ALGO
     int cywee_security_state;
 #endif
