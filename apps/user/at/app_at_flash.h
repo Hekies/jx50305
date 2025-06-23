@@ -48,21 +48,23 @@ typedef struct
 }odm_factory_record_type_t;
 
 #ifdef SDK_WITH_USER_PROGRAM
-// ╤З╩Зяуи╚ йй╨о╠╤к╪п╜рИ
+// О©╫О©╫О©╫О©╫О©╫О©╫и╚ О©╫й╨о╠О©╫к╪п╜О©╫О©╫
 typedef enum
 {
-    ERA_COLOR_INVALID = 0,  // нчп╖
-    EAR_COLOR_BLACK = 1,    // ╨зи╚
-    EAR_COLOR_WHITE = 2,    // ╟ви╚
-    EAR_COLOR_GRAY = 3,     // ╩ри╚
-    EAR_COLOR_BLUE = 4,     // ю╤и╚
-    EAR_COLOR_PINK = 5,     // ╥ши╚
-    EAR_COLOR_GREEN = 6,    // бли╚
-    EAR_COLOR_PURPLE = 7,   // вои╚
-    EAR_COLOR_RED = 8,      // ╨Ли╚
-    EAR_COLOR_GOLD = 9,     // ╫Пи╚
-    EAR_COLOR_SILVER = 10,  // рЬи╚
-    EAR_COLOR_GRADIENT = 11 // ╫╔╠Ди╚
+    ERA_COLOR_INVALID = 0,              // Ф≈═Ф∙┬
+    EAR_COLOR_BLACK = 1,                // И╩▒Х┴╡
+    EAR_COLOR_WHITE = 2,                // Г≥╫Х┴╡
+    EAR_COLOR_GRAY = 3,                 // Г│╟Х┴╡
+    EAR_COLOR_BLUE = 4,                 // Х⌠²Х┴╡
+    EAR_COLOR_PINK = 5,                 // Г╡┴Х┴╡
+    EAR_COLOR_GREEN = 6,                // Г╩©Х┴╡
+    EAR_COLOR_PURPLE = 7,               // Г╢╚Х┴╡ 
+    EAR_COLOR_RED = 8,                  // Г╨╒Х┴╡
+    EAR_COLOR_GOLD = 9,                 // И┤▒Х┴╡
+    EAR_COLOR_SILVER = 10,              // И⌠╤Х┴╡
+    EAR_COLOR_GRADIENT = 11,            // Ф╦░Е▐≤Х┴╡
+    EAR_COLOR_TRANSPARENT_GRAY = 12,    // И─▐Ф≤▌Г│╟Х┴╡
+    EAR_COLOR_TRANSLUCENT_WHITE = 13    // И─▐Г≥╫Х┴╡
 } ear_color_enum_t;
 #endif
 typedef struct

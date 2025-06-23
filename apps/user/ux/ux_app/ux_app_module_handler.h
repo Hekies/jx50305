@@ -36,6 +36,7 @@ extern "C" {
 #define DEVICE_CONNECT_TIMEOUT 12000 // 连接/断连超时时间 12秒
 
 #define MODULE_MAP_TABLE_SPATIAL_SOUND "spatial_sound"
+#define MODULE_MAP_TABLE_EAR_COLOR "ear_color"
 
 #if defined(__SOUNDPEATS_APP_PROTOCOL__) || defined(__NOTHING_APP_PROTOCOL__)
 typedef uint16_t ux_app_event_id_t; // 16位command id
@@ -161,6 +162,25 @@ typedef enum
     UX_APP_DEVICE_DELETE = 0x03,     // 删除单个蓝牙
     UX_APP_DEVICE_DELETE_ALL = 0x04, // 删除全部蓝牙
 } ux_app_device_connect_enum_e;
+
+// 耳机颜色
+typedef enum
+{
+    UX_APP_EAR_COLOR_INVALID = 0,               // 无效
+    UX_APP_EAR_COLOR_BLACK = 1,                 // 黑色
+    UX_APP_EAR_COLOR_WHITE = 2,                 // 白色
+    UX_APP_EAR_COLOR_GRAY = 3,                  // 灰色
+    UX_APP_EAR_COLOR_BLUE = 4,                  // 蓝色
+    UX_APP_EAR_COLOR_PINK = 5,                  // 粉色
+    UX_APP_EAR_COLOR_GREEN = 6,                 // 绿色
+    UX_APP_EAR_COLOR_PURPLE = 7,                // 紫色
+    UX_APP_EAR_COLOR_RED = 8,                   // 红色
+    UX_APP_EAR_COLOR_GOLD = 9,                  // 金色
+    UX_APP_EAR_COLOR_SILVER = 10,               // 银色
+    UX_APP_EAR_COLOR_GRADIENT = 11,             // 渐变色
+    UX_APP_EAR_COLOR_TRANSPARENT_GRAY = 12,     // 透明灰色
+    UX_APP_EAR_COLOR_TRANSLUCENT_WHITE = 13,    // 透白色
+} ux_app_ear_color_enum_t;
 
 // 结构体区域
 /****************************************************************************/

@@ -48,6 +48,8 @@
 #define OTA_RETRANSMIT_TIMEOUT 3000 // ota重传超时时间
 #define OTA_MIN_BATTERY_LEVEL 20    // ota升级最低电量要求
 
+#define PAYLOAD_MAP_TABLE_EAR_COLOR "ear_color"
+
 // 枚举区域
 /****************************************************************************/
 typedef enum
@@ -201,6 +203,23 @@ typedef enum
     COMMON_EQ_MODE_CUSTOM = 101  // 自定义 0x65
 } common_eq_mode_e;
 
+// 耳机颜色
+typedef enum
+{
+    COMMON_EAR_COLOR_INVALID = 0,            // 无效
+    COMMON_EAR_COLOR_BLACK = 1,              // 黑色
+    COMMON_EAR_COLOR_WHITE = 2,              // 白色
+    COMMON_EAR_COLOR_GRAY = 3,               // 灰色
+    COMMON_EAR_COLOR_BLUE = 4,               // 蓝色
+    COMMON_EAR_COLOR_PINK = 5,               // 粉色
+    COMMON_EAR_COLOR_GREEN = 6,              // 绿色
+    COMMON_EAR_COLOR_PURPLE = 7,             // 紫色
+    COMMON_EAR_COLOR_RED = 8,                // 红色
+    COMMON_EAR_COLOR_GOLD = 9,               // 金色
+    COMMON_EAR_COLOR_SILVER = 10,            // 银色
+    COMMON_EAR_COLOR_GRADIENT = 11           // 渐变色
+} common_ear_color_enum_t;
+
 typedef enum
 {
     COMMON_KEY_GESTURE_DOUBLE_CLICK = 0, // 双击
@@ -265,6 +284,20 @@ typedef struct
     common_eq_mode_e common_eq_mode;
 } common_eq_mode_map_entry_t;
 
+typedef struct
+{
+    const void *map_table;
+    size_t table_size;
+    const char *table_name;
+    size_t entry_size;
+} ux_app_payload_map_table_t;
+
+// 双向转换表用于 协议层与功能层之间的枚举值转换
+typedef struct
+{
+    int src_value;
+    int dst_value;
+} ux_app_payload_table_value_t;
 // 函数原型区域
 /****************************************************************************/
 void ux_app_common_parse_packet(bt_bdaddr_t remote, const uint8_t *ptrData, uint16_t length);
@@ -306,6 +339,9 @@ void ux_app_common_deinit_validator(void);
 
 const char *ux_app_parse_payload_convert_common_eq_mode_to_string(common_eq_mode_e eq_mode);
 const char *ux_app_parse_payload_convert_audio_eq_mode_to_string(EQ_MODE_E eq_mode);
+
+int ux_app_parse_payload_convert_from_payload_to_module_by_table(int src_value, int default_value, const char *table_name);
+int ux_app_parse_payload_convert_from_module_to_payload_by_table(int dst_value, int default_value, const char *table_name);
 
 // 外部变量区域
 /****************************************************************************/

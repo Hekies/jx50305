@@ -84,10 +84,32 @@ const ux_app_module_table_value_t ux_app_spatial_sound_map[] = {
     {UX_APP_SPATIAL_SOUND_CINEMA, AUDIO_DOLBY_MODE_MOVIE},
 };
 
+const ux_app_module_table_value_t ux_app_ear_color_map[] = {
+    {UX_APP_EAR_COLOR_INVALID,              ERA_COLOR_INVALID},
+    {UX_APP_EAR_COLOR_BLACK,                EAR_COLOR_BLACK},
+    {UX_APP_EAR_COLOR_WHITE,                EAR_COLOR_WHITE},
+    {UX_APP_EAR_COLOR_GRAY,                 EAR_COLOR_GRAY},
+    {UX_APP_EAR_COLOR_BLUE,                 EAR_COLOR_BLUE},
+    {UX_APP_EAR_COLOR_PINK,                 EAR_COLOR_PINK},
+    {UX_APP_EAR_COLOR_GREEN,                EAR_COLOR_GREEN},
+    {UX_APP_EAR_COLOR_PURPLE,               EAR_COLOR_PURPLE},
+    {UX_APP_EAR_COLOR_RED,                  EAR_COLOR_RED},
+    {UX_APP_EAR_COLOR_GOLD,                 EAR_COLOR_GOLD},
+    {UX_APP_EAR_COLOR_SILVER,               EAR_COLOR_SILVER},
+    {UX_APP_EAR_COLOR_GRADIENT,             EAR_COLOR_GRADIENT},
+    {UX_APP_EAR_COLOR_TRANSPARENT_GRAY,     EAR_COLOR_TRANSPARENT_GRAY},
+    {UX_APP_EAR_COLOR_TRANSLUCENT_WHITE,    EAR_COLOR_TRANSLUCENT_WHITE},
+};
+
 const ux_app_module_map_table_t g_module_map_table_groups[] = {
     {.map_table = ux_app_spatial_sound_map,
      .table_size = sizeof(ux_app_spatial_sound_map) / sizeof(ux_app_spatial_sound_map[0]),
      .table_name = MODULE_MAP_TABLE_SPATIAL_SOUND,
+     .entry_size = sizeof(ux_app_module_table_value_t)},
+     
+     {.map_table = ux_app_ear_color_map,
+     .table_size = sizeof(ux_app_ear_color_map) / sizeof(ux_app_ear_color_map[0]),
+     .table_name = MODULE_MAP_TABLE_EAR_COLOR,
      .entry_size = sizeof(ux_app_module_table_value_t)},
 };
 
@@ -2493,7 +2515,7 @@ void ux_app_module_handle_get_device_color_id(bt_bdaddr_t remote, cmd_params *pa
         APP_LOG_DBG(0, "ux_app_module_handle_get_device_color_id new falsh has not write \n");
     }
 
-    g_device_color_id.color_id = color_id;
+    g_device_color_id.color_id = ux_app_module_convert_from_extern_to_module_by_table(color_id,UX_APP_EAR_COLOR_BLACK,MODULE_MAP_TABLE_EAR_COLOR);
     memcpy(ux_app_module_data->module_data, &g_device_color_id, ux_app_module_data->len);
 
     APP_LOG_DBG(0, "ux_app_module_handle_get_device_color_id color_id:%d nv_color_id:%d\n", g_device_color_id.color_id, nv_color_id);

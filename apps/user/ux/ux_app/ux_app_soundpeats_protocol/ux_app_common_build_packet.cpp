@@ -532,6 +532,25 @@ void ux_app_common_build_get_bt_state(bt_bdaddr_t remote, common_packet_format *
 
 void ux_app_common_build_get_device_color_id(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data)
 {
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_common_build_get_device_color_id module_data is NULL\n");
+        return;
+    }
+
+    ux_app_device_color_id_t *device_color_id = (ux_app_device_color_id_t *)ux_app_module_data->module_data;
+    uint8_t color_id = COMMON_EAR_COLOR_BLACK; // 默认颜色
+
+    color_id = ux_app_parse_payload_convert_from_module_to_payload_by_table(device_color_id->color_id, COMMON_EAR_COLOR_BLACK, PAYLOAD_MAP_TABLE_EAR_COLOR);
+
+    int index = 0;
+    pkt->payload[index++] = 0x00;
+    pkt->command = GET_DEVICE_COLOR_ID_EVENT;
+    pkt->payload[index++] = color_id;
+    pkt->payload_len = index;
+
+    APP_LOG_DBG(0, "ux_app_common_build_get_device_color_id color_id: %d\n", color_id);
+    APP_LOG_DUMP((uint8_t *)pkt->payload, pkt->payload_len);
 }
 
 void ux_app_common_build_get_all_features(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data)

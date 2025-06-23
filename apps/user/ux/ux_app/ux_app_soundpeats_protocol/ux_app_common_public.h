@@ -43,6 +43,7 @@
 #define OTA_RETRANSMIT_TIMEOUT 3000 // ota重传超时时间
 
 #define PAYLOAD_MAP_TABLE_SPATIAL_SOUND "spatial_sound"
+#define PAYLOAD_MAP_TABLE_EAR_COLOR "ear_color"
 
 // 枚举区域
 /****************************************************************************/
@@ -122,7 +123,7 @@ typedef enum
     GET_DEVICE_VERSION_EVENT = 0X0309,  // 获取耳机版本号
     GET_BT_STATE_EVENT = 0X0380,        // 获取经典蓝牙状态
     GET_ALL_FEATURES_EVENT = 0X03FF,    // 查询耳机支持的所有功能
-    GET_DEVICE_COLOR_ID_EVENT = 0X033A, // 获取耳机颜色
+    GET_DEVICE_COLOR_ID_EVENT = 0X0326, // 获取耳机颜色
 } common_event_id_e;
 
 typedef enum
@@ -196,6 +197,24 @@ typedef enum
     COMMON_SPATIAL_SOUND_CINEMA = 0x02, // 影院模式
 } common_spatial_sound_mode_e;
 
+// 耳机颜色color_id 0xF1`~`FF`代表需求文档中不存在颜色
+typedef enum
+{
+    COMMON_EAR_COLOR_INVALID = 0xFF,             // 无效
+    COMMON_EAR_COLOR_BLACK = 0,                  // 黑色
+    COMMON_EAR_COLOR_WHITE = 1,                  // 白色
+    COMMON_EAR_COLOR_GRAY = 8,                   // 灰色
+    COMMON_EAR_COLOR_BLUE = 7,                   // 蓝色
+    COMMON_EAR_COLOR_PINK = 3,                   // 粉色
+    COMMON_EAR_COLOR_GREEN = 0xF1,               // 绿色
+    COMMON_EAR_COLOR_PURPLE = 2,                 // 紫色 
+    COMMON_EAR_COLOR_RED = 0xF2,                 // 红色
+    COMMON_EAR_COLOR_GOLD = 4,                   // 金色
+    COMMON_EAR_COLOR_SILVER = 0xF3,              // 银色
+    COMMON_EAR_COLOR_GRADIENT = 0xF4,            // 渐变色
+    COMMON_EAR_COLOR_TRANSPARENT_GRAY = 0x05,    // 透明灰色
+    COMMON_EAR_COLOR_TRANSLUCENT_WHITE = 0x06,   // 透白色
+} common_ear_color_enum_e;
 // 结构体区域
 /****************************************************************************/
 typedef struct

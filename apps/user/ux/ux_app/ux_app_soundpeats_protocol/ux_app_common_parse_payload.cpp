@@ -76,10 +76,32 @@ const ux_app_payload_table_value_t common_spatial_sound_mode_map[] = {
     {COMMON_SPATIAL_SOUND_CINEMA, UX_APP_SPATIAL_SOUND_CINEMA},
 };
 
+const ux_app_payload_table_value_t common_ear_color_map[] = {
+    {COMMON_EAR_COLOR_INVALID,              UX_APP_EAR_COLOR_INVALID},
+    {COMMON_EAR_COLOR_BLACK,                UX_APP_EAR_COLOR_BLACK},
+    {COMMON_EAR_COLOR_WHITE,                UX_APP_EAR_COLOR_WHITE},
+    {COMMON_EAR_COLOR_GRAY,                 UX_APP_EAR_COLOR_GRAY},
+    {COMMON_EAR_COLOR_BLUE,                 UX_APP_EAR_COLOR_BLUE},
+    {COMMON_EAR_COLOR_PINK,                 UX_APP_EAR_COLOR_PINK},
+    {COMMON_EAR_COLOR_GREEN,                UX_APP_EAR_COLOR_GREEN},
+    {COMMON_EAR_COLOR_PURPLE,               UX_APP_EAR_COLOR_PURPLE},
+    {COMMON_EAR_COLOR_RED,                  UX_APP_EAR_COLOR_RED},
+    {COMMON_EAR_COLOR_GOLD,                 UX_APP_EAR_COLOR_GOLD},
+    {COMMON_EAR_COLOR_SILVER,               UX_APP_EAR_COLOR_SILVER},
+    {COMMON_EAR_COLOR_GRADIENT,             UX_APP_EAR_COLOR_GRADIENT},
+    {COMMON_EAR_COLOR_TRANSPARENT_GRAY ,    UX_APP_EAR_COLOR_TRANSPARENT_GRAY },
+    {COMMON_EAR_COLOR_TRANSLUCENT_WHITE,    UX_APP_EAR_COLOR_TRANSLUCENT_WHITE},
+};
+
 const ux_app_payload_map_table_t g_payload_map_table_groups[] = {
     {.map_table = common_spatial_sound_mode_map,
      .table_size = sizeof(common_spatial_sound_mode_map) / sizeof(common_spatial_sound_mode_map[0]),
      .table_name = PAYLOAD_MAP_TABLE_SPATIAL_SOUND,
+     .entry_size = sizeof(ux_app_payload_table_value_t)},
+     
+    {.map_table = common_ear_color_map,
+     .table_size = sizeof(common_ear_color_map) / sizeof(common_ear_color_map[0]),
+     .table_name = PAYLOAD_MAP_TABLE_EAR_COLOR,
      .entry_size = sizeof(ux_app_payload_table_value_t)},
 };
 
@@ -667,6 +689,17 @@ bool ux_app_parse_payload_get_bt_state(uint8_t *payload, uint16_t payload_len, c
 
 bool ux_app_parse_payload_get_device_color_id(uint8_t *payload, uint16_t payload_len, cmd_params *params)
 {
+    if (payload == NULL || params == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_parse_payload_get_device_color_id invalid parameters \n");
+        return false;
+    }
+
+    if (payload_len < 1)
+    {
+        APP_LOG_DBG(0, "ux_app_parse_payload_get_device_color_id no need to parse payload \n");
+    }
+
     return true;
 }
 
