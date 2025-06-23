@@ -452,5 +452,6 @@ endif
 
 ifeq ($(SDK_WITH_USER_PROGRAM), 1)
 ccflags-y += \
-	-Iapps/user/audio
+	-Iapps/user/audio \
+	-Iapps/user/adapter/system
 endif
