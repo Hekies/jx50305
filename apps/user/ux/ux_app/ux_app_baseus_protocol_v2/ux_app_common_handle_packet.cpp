@@ -1797,19 +1797,39 @@ module_validate_result_e ux_app_common_module_validator(ux_app_event_id_t event_
     {
         case SET_EQ_MODE_EVENT:
         case SET_BASS_BOOST_SWITCH_EVENT:
-        case SET_SPATIAL_SOUND_EVENT:
         case SET_DYNAMIC_SOUND_EVENT:
         case SET_ANC_MODE_EVENT:
         case SET_BUTTON_EVENT:
         case SET_LOW_LATENCY_SWITCH_EVENT:
         case SET_SLEEP_MODE_EVENT:
         case SET_FACTORY_RESET_EVENT:
+        {
             if (ux_app_protocol_manager_is_in_call())
             {
                 APP_LOG_DBG(0, "ux_app_common_module_validator event 0x%02x blocked during call\n", event_id);
                 return VALIDATE_FAIL_IN_CALL;
             }
             break;
+        }
+
+        case SET_SPATIAL_SOUND_EVENT:
+        {
+            if (ux_app_protocol_manager_is_in_call())
+            {
+                APP_LOG_DBG(0, "ux_app_common_module_validator event 0x%02x blocked during call\n", event_id);
+                return VALIDATE_FAIL_IN_CALL;
+            }
+
+            HIRSE_CODE_MODE_E hires_codec_mode = (HIRSE_CODE_MODE_E)app_user_nv_get_audio_cfg(APP_AUDIO_HIRSE, NULL, 0);
+
+            if (hires_codec_mode == HIRSE_CODE_LDAC) // 0 AAC 1 LHDC 2 LDAC
+            {
+                APP_LOG_DBG(0, "ux_app_common_module_validator event 0x%02x blocked, LDAC on \n", event_id);
+                return VALIDATE_FAIL_LDAC_IS_ON;
+            }
+
+            break;
+        }
 
         case SEND_FIRMWARE_SIZE_VERSION_EVENT:
         {
@@ -1849,8 +1869,9 @@ module_validate_result_e ux_app_common_module_validator(ux_app_event_id_t event_
                 APP_LOG_DBG(0, "ux_app_common_module_validator OTA blocked, low battery\n");
                 return VALIDATE_FAIL_LOW_BATTERY;
             }
-        }
+
             break;
+        }
 
         default:
             break;

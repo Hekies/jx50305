@@ -153,12 +153,17 @@ typedef enum
 
 typedef enum
 {
-    COMMON_RET_CODE_NORMAL_FAIL = 0X00, // 普通失败
-    COMMON_RET_CODE_SUCCESS = 0X01,     // 成功
-    COMMON_RET_CODE_LHDC_FAIL = 0X0A,   // 因为LHDC导致失败
-    COMMON_RET_CODE_LDAC_FAIL = 0X0B,   // 因为LDAC导致失败
-    COMMON_RET_CODE_MONO_FAIL = 0X0C,   // 单耳连接导致失败
-    COMMON_RET_CODE_CALL_FAIL = 0X0D,   // 手机通话中导致失败
+    COMMON_RET_CODE_NORMAL_FAIL = 0X00,        // 普通失败
+    COMMON_RET_CODE_SUCCESS = 0X01,            // 成功
+    COMMON_RET_CODE_LHDC_FAIL = 0X0A,          // 因为LHDC导致失败
+    COMMON_RET_CODE_LDAC_FAIL = 0X0B,          // 因为LDAC导致失败
+    COMMON_RET_CODE_MONO_FAIL = 0X0C,          // 单耳连接导致失败
+    COMMON_RET_CODE_CALL_FAIL = 0X0D,          // 手机通话中导致失败
+    COMMON_RET_CODE_SPATIAL_SOUND_FAIL = 0X0E, // 与空间音频功能失败
+    COMMON_RET_CODE_BASS_BOOST_FAIL = 0X0F,    // 与低音增强功能冲突
+    COMMON_RET_CODE_LOW_LATENCY_FAIL = 0X10,   // 与低延迟功能冲突
+    COMMON_RET_CODE_MULTIPOINT_FAIL = 0X11,    // 与双设备直连功能冲突
+    COMMON_RET_CODE_MUSIC_FAIL = 0X12,         // 因为正在播放音乐导致的失败
 } common_ret_code;
 
 typedef enum

@@ -54,6 +54,7 @@ typedef enum module_validate_result
     VALIDATE_FAIL_IN_MUSIC,
     VALIDATE_FAIL_TWS_NOT_CONNECTED,
     VALIDATE_FAIL_LOW_BATTERY,
+    VALIDATE_FAIL_LDAC_IS_ON,
     VALIDATE_FAIL_OTHER
 } module_validate_result_e;
 

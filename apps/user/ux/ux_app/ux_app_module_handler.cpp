@@ -499,7 +499,6 @@ void ux_app_module_handle_set_hires_codec(bt_bdaddr_t remote, cmd_params *params
 void ux_app_module_handle_get_ldac_switch(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
 {
     POSSIBLY_UNUSED ux_app_ldac_switch_t *ldac_switch = (ux_app_ldac_switch_t *)params;
-    HIRSE_CODE_MODE_E hires_codec_mode = (HIRSE_CODE_MODE_E)app_user_nv_get_audio_cfg(APP_AUDIO_HIRSE, NULL, 0);
     memset(&g_ldac_switch, 0, sizeof(ux_app_ldac_switch_t));
 
     if (ux_app_module_data->module_data == NULL)
@@ -515,6 +514,8 @@ void ux_app_module_handle_get_ldac_switch(bt_bdaddr_t remote, cmd_params *params
                     ux_app_module_data->len, sizeof(ux_app_module_data->module_data));
         return;
     }
+
+    HIRSE_CODE_MODE_E hires_codec_mode = (HIRSE_CODE_MODE_E)app_user_nv_get_audio_cfg(APP_AUDIO_HIRSE, NULL, 0);
 
     if (hires_codec_mode == HIRSE_CODE_LDAC) // 0 AAC 1 LHDC 2 LDAC
     {
@@ -559,9 +560,9 @@ void ux_app_module_handle_set_ldac_switch(bt_bdaddr_t remote, cmd_params *params
         app_user_nv_set_audio_cfg(APP_AUDIO_HIRSE, &hires_codec_mode, 1);
         // TODO 需要Audio提供切换ldac接口
         g_ldac_switch.is_ldac_switch_success = true;
-		#if defined(A2DP_LDAC_ON)
+#if defined(A2DP_LDAC_ON)
         audio_ldac_codec_switch(hires_codec_mode);
-		#endif
+#endif
     }
     else
     {
@@ -570,9 +571,9 @@ void ux_app_module_handle_set_ldac_switch(bt_bdaddr_t remote, cmd_params *params
         app_user_nv_set_audio_cfg(APP_AUDIO_HIRSE, &hires_codec_mode, 1);
         // TODO 需要Audio提供切换ldac接口
         g_ldac_switch.is_ldac_switch_success = true;
-		#if defined(A2DP_LDAC_ON)
+#if defined(A2DP_LDAC_ON)
         audio_ldac_codec_switch(hires_codec_mode);
-		#endif
+#endif
     }
 
     memcpy(ux_app_module_data->module_data, &g_ldac_switch, ux_app_module_data->len);
