@@ -23,7 +23,12 @@ endif
 
 ifeq ($(DLB_SEC_LOAD_DEMO),1)
 KBUILD_CFLAGS += -DDLB_SEC_LOAD_DEMO
+ifeq ($(PRODUCT_PM136),1)
 obj-y := ../../thirdparty/thirdparty_lib/lib/dlb_sec_boot.a
+endif
+ifeq ($(PRODUCT_BO1165),1)
+obj-y := ../../thirdparty/thirdparty_lib_50311/lib/dlb_sec_boot.a
+endif
 obj-y += tz_context.o tz_interface.o tz_trace.o tz_trace_ns.o tz_otp_handler_demo.o
 endif
 

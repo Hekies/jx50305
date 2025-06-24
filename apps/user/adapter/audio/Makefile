@@ -28,6 +28,12 @@ subdir-ccflags-y += \
 	-Iservices/audio_manager/audio_policy/bredr_policy/inc
 
 ifeq ($(DOLBY_AUDIO_ENABLE), 1)
+ifeq ($(PRODUCT_PM136),1)
 subdir-ccflags-y += \
 	-Ithirdparty/thirdparty_lib/inc
+endif
+ifeq ($(PRODUCT_BO1165),1)
+subdir-ccflags-y += \
+	-Ithirdparty/thirdparty_lib_50311/inc
+endif
 endif

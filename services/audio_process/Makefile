@@ -189,9 +189,18 @@ endif
 ifeq ($(DOLBY_AUDIO_ENABLE),1)
 ccflags-y += \
         -Ithirdparty/userapi/spa_dummy_app/inc \
-        -Ithirdparty/userapi/spa_dummy_app/sec \
+        -Ithirdparty/userapi/spa_dummy_app/sec
+
+ifeq ($(PRODUCT_PM136),1)
+ccflags-y += \
 	    -Ithirdparty/thirdparty_lib \
         -Ithirdparty/thirdparty_lib/inc
+endif
+ifeq ($(PRODUCT_BO1165),1)
+ccflags-y += \
+	    -Ithirdparty/thirdparty_lib_50311 \
+        -Ithirdparty/thirdparty_lib_50311/inc
+endif
 endif
 
 ifeq ($(SDK_WITH_USER_PROGRAM),1)

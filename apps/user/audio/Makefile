@@ -39,6 +39,15 @@ endif
 ifeq ($(SDK_WITH_USER_PROGRAM),1)
 ccflags-y += \
 		-Iapps/audioplayers/a2dp_decoder\
-		-Ithirdparty/thirdparty_lib/inc\
 		-Iapps/user/adapter/ux
+ifeq ($(DOLBY_AUDIO_ENABLE),1)
+ifeq ($(PRODUCT_PM136),1)
+ccflags-y += \
+		-Ithirdparty/thirdparty_lib/inc
+endif
+ifeq ($(PRODUCT_BO1165),1)
+ccflags-y += \
+		-Ithirdparty/thirdparty_lib_50311/inc
+endif
+endif
 endif
