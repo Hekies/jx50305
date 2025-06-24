@@ -2089,24 +2089,6 @@ void ux_app_module_handle_send_firmware_size_version(bt_bdaddr_t remote, cmd_par
         return;
     }
 
-    // 是否处于通话或者音乐中
-    APP_LOG_DBG(0, "ux_app_module_handle_send_firmware_size_version in_call:%d music_play:%d\n", ux_app_protocol_manager_is_in_call(), adapter_audio_is_a2dp_mode());
-    if (ux_app_protocol_manager_is_in_call() || adapter_audio_is_a2dp_mode())
-    {
-        g_ota_info.is_success = false;
-        memcpy(ux_app_module_data->module_data, &g_ota_info, ux_app_module_data->len);
-        APP_LOG_DBG(0, "ux_app_module_handle_send_firmware_size_version is in call or music, can't start ota\n");
-
-        g_ota_info.ota_status = OTA_STATUS_BUSY;
-        if (bt_get_tws_role() == TWS_MASTER_ROLE)
-        {
-            size_t size_without_buffer = offsetof(ux_app_ota_info_t, ota_buffer);
-            app_ibrt_ota_data_send((uint8_t *)&g_ota_info, size_without_buffer);
-            APP_LOG_DBG(0, "ux_app_module_handle_send_firmware_size_version master notify slave call or music \n");
-        }
-        return;
-    }
-
     // 检测到某只耳机电量低于20%时 停止发起ota升级
     APP_LOG_DBG(0, "ux_app_module_handle_send_firmware_size_version local battery level:%d \n", ux_get_battery_level_local());
     APP_LOG_DBG(0, "ux_app_module_handle_send_firmware_size_version peer battery level:%d \n", ux_get_battery_level_peer());
