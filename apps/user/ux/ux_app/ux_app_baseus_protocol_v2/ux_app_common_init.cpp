@@ -122,6 +122,7 @@ void ux_app_common_gatt_recv_data(bt_bdaddr_t remote, const uint8_t *ptrData, ui
 void ux_app_common_gatt_connect_callback(bt_bdaddr_t remote, const uint8_t *ptrData, uint16_t length)
 {
     APP_LOG_DBG(0, "ux_app_common_gatt_connect_callback cur_ble_count:%d \n", app_ble_connection_count());
+    ux_app_spp_client_remove_listen();  // gatt连接成功 移除spp监听
     ux_app_protocol_manager_stop_adv(); // 已连接gatt 则停止广播减小功耗
     ux_app_protocol_manager_notify_battery_level();
     ux_app_common_init_validator();
@@ -130,6 +131,7 @@ void ux_app_common_gatt_connect_callback(bt_bdaddr_t remote, const uint8_t *ptrD
 void ux_app_common_gatt_disconnect_callback(bt_bdaddr_t remote, const uint8_t *ptrData, uint16_t length)
 {
     APP_LOG_DBG(0, "ux_app_common_gatt_disconnect_callback \n");
+    ux_app_spp_client_listen();                     // gatt断开连接后恢复spp监听
     ux_app_protocol_manager_notify_battery_level(); // gatt断开尝试上报电量（如果存在spp连接）
     ux_app_common_deinit_validator();
 

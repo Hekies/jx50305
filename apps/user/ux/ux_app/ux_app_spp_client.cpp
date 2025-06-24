@@ -102,11 +102,13 @@ bool ux_app_spp_client_init(const spp_client_config_t *config)
     spp_channels[0].receive_cb = config->receive_cb;
     spp_channels[0].connect_cb = config->connect_cb;
     spp_channels[0].disconnect_cb = config->disconnect_cb;
+    spp_channels[0].rfcomm_channel = RFCOMM_CHANNEL_TOTA; // TOTA_v2使用RFCOMM_CHANNEL_TOTA作为channel
 
     spp_channels[1].is_connected = false;
     spp_channels[1].receive_cb = config->receive_cb;
     spp_channels[1].connect_cb = config->connect_cb;
     spp_channels[1].disconnect_cb = config->disconnect_cb;
+    spp_channels[1].rfcomm_channel = RFCOMM_CHANNEL_TOTA;
 
     // recv data from tota:spp_tota_callback
     if (ux_app_spp_client_register_recv_callback(ux_app_spp_client_recv_callback) != 0)
@@ -124,11 +126,13 @@ bool ux_app_spp_client_init(const spp_client_config_t *config)
     spp_channels[0].receive_cb = config->receive_cb;
     spp_channels[0].connect_cb = config->connect_cb;
     spp_channels[0].disconnect_cb = config->disconnect_cb;
+    spp_channels[0].rfcomm_channel = config->rfcomm_channel[0];
 
     spp_channels[1].is_connected = false;
     spp_channels[1].receive_cb = config->receive_cb;
     spp_channels[1].connect_cb = config->connect_cb;
-    spp_channels[1].disconnect_cb = config->disconnect_cb;  
+    spp_channels[1].disconnect_cb = config->disconnect_cb;
+    spp_channels[1].rfcomm_channel = config->rfcomm_channel[1];
 #endif
 
 #if SUPPORT_TWO_APP
@@ -277,5 +281,23 @@ bool ux_app_spp_client_send_data(bt_bdaddr_t remote, const uint8_t *ptrData, uin
     {
         APP_LOG_DBG(0, "SPP_CLIENT send data: write success");
         return true;
+    }
+}
+
+void ux_app_spp_client_listen(void)
+{
+    APP_LOG_DBG(0, "SPP_CLIENT listen start \n");
+    for (int i = 0; i < SPP_CLIENT_MAX_CHANNELS; i++)
+    {
+        bta_spp_listen(spp_channels[i].rfcomm_channel, true, NULL);
+    }
+}
+
+void ux_app_spp_client_remove_listen(void)
+{
+    APP_LOG_DBG(0, "SPP_CLIENT remove listen \n");
+    for (int i = 0; i < SPP_CLIENT_MAX_CHANNELS; i++)
+    {
+        bta_spp_remove_listen(spp_channels[i].rfcomm_channel);
     }
 }

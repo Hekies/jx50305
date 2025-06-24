@@ -32,6 +32,7 @@ typedef struct
 {
     bool is_connected;
     bt_spp_channel_t *channel;
+    uint8_t rfcomm_channel;
     ux_app_spp_client_callback_t receive_cb;
     ux_app_spp_client_callback_t connect_cb;
     ux_app_spp_client_callback_t disconnect_cb;
@@ -54,5 +55,6 @@ int ux_app_spp_client_register_factory_callback(spp_client_factory_callback_t ca
 bool ux_app_spp_client_init(const spp_client_config_t *config);
 int ux_app_spp_client_recv_callback(const bt_bdaddr_t *remote, bt_spp_event_t event, bt_spp_callback_param_t *param);
 bool ux_app_spp_client_send_data(bt_bdaddr_t remote, const uint8_t *ptrData, uint16_t length);
-
+void ux_app_spp_client_listen(void);
+void ux_app_spp_client_remove_listen(void);
 #endif //__UX_APP_SPP_CLIENT_H__
