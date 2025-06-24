@@ -44,6 +44,7 @@
 #include "besbt.h"
 #if defined(PRODUCT_PM136)
 #include "ux_tone.h"
+#include "ux_app_protocol_manager.h"
 #endif
 #include "audio_policy.h"
 #if defined(BT_SOURCE)
@@ -1016,6 +1017,14 @@ static bool media_playAudio_forward_playing_request_to_peer_dev(uint16_t promptI
 
 void media_PlayAudio(AUD_ID_ENUM id,uint8_t device_id)
 {
+#if defined(PRODUCT_PM136)
+    // ota过程中不播放提示音
+    if(ux_app_protocol_manager_ota_is_in_progress())
+    {
+        AUDIO_BT_TRACE(0,"%s OTA prohibition prompt sound",__func__);
+        return;
+    }
+#endif
     osMutexWait(promptMutexId, osWaitForever);
 #ifdef IBRT
     bool isToBeProcessed = media_playAudio_pre_processing(id, device_id, media_PlayAudio);

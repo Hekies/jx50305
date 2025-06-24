@@ -34,7 +34,9 @@
 #ifdef BOX_V3_BASEUS
 #include "ux_box.h"
 #endif
-
+#if defined(PRODUCT_PM136)
+#include "ux_app_protocol_manager.h"
+#endif
 #include "system.h"
 #include "cwm_port.h"
 // #include "gsensor.h"
@@ -1091,11 +1093,18 @@ void user_key_ibrt_normal_ui_handle(APP_KEY_STATUS *status, void *param)
     struct BT_DEVICE_T *curr_device = ux_bt_get_device(device_id);
     TRACE(0,"%s %d,%d,%d",__func__, status->code, status->event,ux_tws_get_ibrt_role(&curr_device->remote));
     status->param = (ux_get_ear_side() == UX_EAR_SIDE_RIGHT) ? true : false;
-    
+
 #if defined(PRODUCT_PM136)
+    //产测按键测试
     if(touch_test_isRun)
     {
         factory_touch_test(status->event);
+    }    
+    // ota过程中禁止按键功能
+    if(ux_app_protocol_manager_ota_is_in_progress())
+    {
+        TRACE(0,"%s OTA prohibits buttons",__func__);
+        return;
     }
 #endif
 

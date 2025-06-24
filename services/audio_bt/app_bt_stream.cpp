@@ -206,7 +206,7 @@ int sidetone_opened=0;
 #include "system.h"
 #include "ux_bt.h"
 #if defined(PRODUCT_PM136)
-#include "ux_app_module_handler.h"
+#include "ux_app_protocol_manager.h"
 #endif
 #endif
 // #define A2DP_STREAM_AUDIO_DUMP      (16)
@@ -2994,7 +2994,7 @@ uint8_t vcm_sta = 0;
 static int bt_a2dp_player(enum PLAYER_OPER_T on, enum APP_SYSFREQ_FREQ_T freq)
 {
 #if defined(PRODUCT_PM136)
-    if(g_ota_info.is_ota_transfer)
+    if(ux_app_protocol_manager_ota_is_in_progress())
     {
         AUDIO_BT_TRACE(0,"[bt_a2dp_player] ota_stop_player\n");
         return 0;
@@ -6628,7 +6628,7 @@ bool app_is_in_multipoint_timer(void)
 static int bt_sco_player(bool on, enum APP_SYSFREQ_FREQ_T freq)
 {
 #if defined(PRODUCT_PM136)
-    if(g_ota_info.is_ota_transfer)
+    if(ux_app_protocol_manager_ota_is_in_progress())
     {
         AUDIO_BT_TRACE(0,"[bt_sco_player] ota_stop_player\n");
         return 0;
