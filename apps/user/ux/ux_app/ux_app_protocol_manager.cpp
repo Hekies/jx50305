@@ -587,6 +587,12 @@ void ux_app_protocol_manager_ota_reset_all_env(void)
     ux_app_common_ota_reset_all_env();
 }
 
+// 当前是否处于ota升级状态(分包传输状态) 用于外部判断当前的ota升级状态 执行某些操作 如提频/限制某些业务等
+bool ux_app_protocol_manager_ota_is_in_progress(void)
+{
+    return g_ota_info.is_ota_transfer;
+}
+
 void ux_app_protocol_manager_queue_clear(void)
 {
     ux_app_common_queue_clear();
