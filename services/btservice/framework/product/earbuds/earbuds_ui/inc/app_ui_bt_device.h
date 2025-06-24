@@ -135,6 +135,7 @@ bool app_ui_btmob_sm_state_is_connected(app_ui_btmob_sm_t* mobile_link_sm);
 bool app_ui_btmob_sm_state_is_disconnected(app_ui_btmob_sm_t* mobile_link_sm);
 void app_ui_btmob_sm_update_priority(app_ui_btmob_sm_t* device, prio_state_t prio_state);
 void app_ui_btmob_sm_update_connect_param(app_ui_btmob_sm_t* mobile_link_sm, uint8_t try_count);
+void app_ui_btmob_sm_init_connect_param(app_ui_btmob_sm_t *mobile_link_sm, const app_ui_btmob_conn_type_t conect_type, uint8_t max_try_times);
 const char* btmob_sm_state_to_string(btmob_sm_state_e state);
 
 
