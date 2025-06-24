@@ -1163,3 +1163,11 @@ void app_ble_audio_register_stop_single_stream_callback(app_ble_audio_callback_t
 {
     g_app_ble_audio_stop_single_stream_cb = cb;
 }
+
+#ifdef SDK_WITH_USER_PROGRAM
+bool app_audio_is_init(void)
+{
+    return app_audio_init;
+}
+#endif
+

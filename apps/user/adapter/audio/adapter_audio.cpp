@@ -40,6 +40,10 @@ extern "C" int32_t stereo_surround_status;
 extern "C" int32_t audio_process_stereo_surround_onoff(int32_t onoff);
 #endif
 
+#ifdef SDK_WITH_USER_PROGRAM
+extern bool app_audio_is_init(void);
+#endif
+
 extern "C" uint8_t is_sco_mode (void);
 extern "C" uint8_t is_a2dp_mode(void);
 extern "C" void user_af_codec_dac1_set_algo_gain(float coef);
@@ -199,11 +203,17 @@ uint8_t adapter_audio_count_straming_mobile_links(void)
 
 void adapter_audio_tone_play(uint32_t id, uint8_t device_id)
 {
+#ifdef SDK_WITH_USER_PROGRAM
+if(app_audio_is_init())
+#endif
     media_PlayAudio((AUD_ID_ENUM)id, device_id);
 }
 
 void adapter_audio_tone_play_local(uint32_t id, uint8_t device_id)
 {
+#ifdef SDK_WITH_USER_PROGRAM
+if(app_audio_is_init())
+#endif
     media_PlayAudio_locally((AUD_ID_ENUM)id, device_id);
 }
 
