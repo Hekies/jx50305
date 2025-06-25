@@ -323,6 +323,7 @@ const SpeechConfig WEAK speech_cfg_default = {
  * Note:
  *     This is the recommended AEC
 ****************************************************************************************************/
+#ifdef PRODUCT_PM136
     .tx_aec2float = {
         .bypass         = 0,
         .hpf_enabled    = false,
@@ -363,6 +364,48 @@ const SpeechConfig WEAK speech_cfg_default = {
         .ref_thd        = 1000,
         .reset_ec_thd   = 1.03,
     },
+#else
+    .tx_aec2float = {
+        .bypass         = 0,
+        .hpf_enabled    = false,
+        .af_enabled     = false,
+        .adprop_enabled    = false,
+        .varistep_enabled    = false,
+        .nlp_enabled    = true,
+        .clip_enabled   = false,
+        .stsupp_enabled = false,
+        .hfsupp_enabled = false,
+        .constrain_enabled = false,
+#if defined(SPEECH_TX_NS3) || defined(SPEECH_TX_NS4) || defined(SPEECH_TX_NS5) || defined(SPEECH_TX_DTLN) || defined(SPEECH_TX_1MIC_NS)
+        .ns_enabled     = false,
+#else
+        .ns_enabled     = true,
+#endif
+        .cng_enabled    = false,
+        .blocks         = 1,
+#if defined(SPEECH_TX_AEC_CODEC_REF)
+        .delay          = 70,
+#else
+        .delay          = 139,
+#endif
+        .error_threshold = 1.5e-5f,
+        .gamma          = 0.7,
+        .echo_band_start = 300,
+        .echo_band_end  = 3800,
+        .min_ovrd       = 2,
+        .target_supp    = -40,
+        .highfre_band_start = 4000,
+        .highfre_supp   = 8.f,
+        .noise_supp     = -15,
+        .cng_type       = 1,
+        .cng_level      = -60,
+        .clip_threshold = -20.f,
+        .banks          = 64,
+		.filter_len     = 32,
+        .ref_thd        = 1000,
+        .reset_ec_thd   = 1.03,
+    },
+#endif 
 #endif
 
 #if defined(SPEECH_TX_AEC3)
@@ -1267,13 +1310,13 @@ const SpeechConfig WEAK speech_cfg_default = {
 #else //!PRODUCT_PM136
     .tx_eq = {
         .bypass     = 0,
-        .gain       = 10.0f,
-        .num        = 3,
+        .gain       = 6.0f,
+        .num        = 4,
         .params = {
 			{IIR_BIQUARD_HPF, {{100, 0, 0.7}}},
-			{IIR_BIQUARD_PEAKINGEQ, {{600, -3, 2.0}}},
-			{IIR_BIQUARD_PEAKINGEQ, {{3200, 3, 2.0}}},
-			//{IIR_BIQUARD_PEAKINGEQ, {{3100, 8, 5}}},
+			{IIR_BIQUARD_PEAKINGEQ, {{600, -2, 2.0}}},
+			{IIR_BIQUARD_PEAKINGEQ, {{2500, 2, 2.0}}},
+			{IIR_BIQUARD_PEAKINGEQ, {{4000, 2, 2.0}}},
         },
     },
 #endif //!PRODUCT_PM136
@@ -1482,10 +1525,11 @@ const SpeechConfig WEAK speech_cfg_default = {
 #else //!PRODUCT_PM136
     .rx_eq = {
         .bypass = 0,
-        .gain   = 5.0f,
-        .num    = 1,
+        .gain   = 4.0f,
+        .num    = 2,
         .params = {
-            {IIR_BIQUARD_HPF, {{80, 0, 0.7f}}},
+            {IIR_BIQUARD_HPF, {{100, 0, 0.7f}}},
+            {IIR_BIQUARD_PEAKINGEQ, {{7830, -5, 2.8}}},
         },
     },
 #endif //!PRODUCT_PM136

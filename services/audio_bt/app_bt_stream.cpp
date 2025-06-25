@@ -224,7 +224,7 @@ static int16_t g_a2dp_pcm_dump_buf[A2DP_PCM_DUMP_BUFFER_MAX_SIZE];
 #if defined(__SW_IIR_EQ_PROCESS__)
 static uint8_t audio_eq_sw_iir_index = 0;
 extern const IIR_CFG_T * const audio_eq_sw_iir_cfg_list[];
-#ifdef PRODUCT_BO1165
+#if defined(AUDIO_DENGXIANG_WEE) && defined(PRODUCT_BO1165)
 #ifdef SDK_WITH_USER_PROGRAM
 extern const IIR_CFG_T *const audio_eq_cfg_list_volume[];
 #endif /**/
@@ -321,7 +321,7 @@ hw_filter_codec_iir_state *hw_filter_codec_iir_st;
 extern uint8_t bt_audio_get_eq_index(AUDIO_EQ_TYPE_T audio_eq_type,uint8_t anc_status);
 extern uint32_t bt_audio_set_eq(AUDIO_EQ_TYPE_T audio_eq_type,uint8_t index);
 extern uint8_t bt_audio_updata_eq_for_anc(uint8_t anc_status);
-#ifdef PRODUCT_BO1165
+#if defined(AUDIO_DENGXIANG_WEE) && defined(PRODUCT_BO1165)
 extern uint8_t bt_audio_updata_eq_for_user(void);
 #endif
 #include "app_bt_media_manager.h"
@@ -1556,7 +1556,7 @@ if (stream_route_info.output_route_info)
 #endif
 
 #ifdef SDK_WITH_USER_PROGRAM
-#ifdef PRODUCT_BO1165
+#if defined(AUDIO_DENGXIANG_WEE) && defined(PRODUCT_BO1165)
     bt_audio_updata_eq_for_user();
 #endif
     audio_mute_process(buf, len, MUTE_TYPE_MUSIC);
@@ -2161,7 +2161,7 @@ void app_le_set_dac_eq(void)
 #endif
 }
 
-#ifdef PRODUCT_BO1165
+#if defined(AUDIO_DENGXIANG_WEE) && defined(PRODUCT_BO1165)
 #ifdef SDK_WITH_USER_PROGRAM
 uint8_t bt_audio_updata_eq_for_user(void)
 {
@@ -2334,7 +2334,7 @@ uint8_t bt_audio_get_eq_index(AUDIO_EQ_TYPE_T audio_eq_type,uint8_t anc_status)
 }
 
 #ifdef SDK_WITH_USER_PROGRAM
-#ifdef PRODUCT_PM136
+#if !(defined(AUDIO_DENGXIANG_WEE) && defined(PRODUCT_BO1165))
 #ifdef SW_IIR_EQ_PROCESS
 IIR_CFG_T user_eq_all_cfg = {0};
 
@@ -2538,7 +2538,7 @@ uint32_t bt_audio_set_eq(AUDIO_EQ_TYPE_T audio_eq_type, uint8_t index)
                 AUDIO_BT_TRACE(0,"[EQ] SET index %u > EQ_SW_IIR_LIST_NUM", index);
                 return 1;
             }
-#ifdef PRODUCT_PM136
+#if !(defined(AUDIO_DENGXIANG_WEE) && defined(PRODUCT_BO1165))
             iir_cfg=audio_eq_sw_iir_cfg_list[index];
 #else
 #ifdef SDK_WITH_USER_PROGRAM
@@ -8695,7 +8695,7 @@ int app_bt_stream_volumeset(int8_t vol)
     {
         app_bt_stream_volumeset_handler(vol);
     }
-#ifdef PRODUCT_BO1165
+#if defined(AUDIO_DENGXIANG_WEE) && defined(PRODUCT_BO1165)
 #ifdef SDK_WITH_USER_PROGRAM
     bt_audio_update_eq_by_volume(stream_local_volume);
 #endif
@@ -8780,7 +8780,7 @@ void app_bt_stream_volume_ptr_update(uint8_t *bdAddr)
     }
     current_btdevice_volume.a2dp_vol=btdevice_volume_p->a2dp_vol;
     current_btdevice_volume.hfp_vol=btdevice_volume_p->hfp_vol;
-#ifdef PRODUCT_BO1165
+#if defined(AUDIO_DENGXIANG_WEE) && defined(PRODUCT_BO1165)
 #ifdef SDK_WITH_USER_PROGRAM
     bt_audio_update_eq_by_volume(current_btdevice_volume.a2dp_vol);
 #endif

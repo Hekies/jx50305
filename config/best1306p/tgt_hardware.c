@@ -1748,19 +1748,20 @@ const IIR_CFG_T audio_eq_hw_dac_iir_cfg = {
         {IIR_TYPE_LOW_PASS, 0,   4000.0,   0.7},
     }
 #else /*PRODUCT_BO1165*/
-    .gain0 = -2,
-    .gain1 = -2,
-    .num = 9,
+    .gain0 = -3,
+    .gain1 = -3,
+    .num = 10,
     .param = {
         {IIR_TYPE_PEAK, 2.0,   80.0,     1.0},
         {IIR_TYPE_PEAK, -0.9,   2000.0,     1.0},
-        {IIR_TYPE_PEAK, -2.8,   250.0,      0.8},
-        {IIR_TYPE_PEAK, -5.3,   5300,       3.0},
-        {IIR_TYPE_PEAK, -6.0,   3350,       2.0},
-        {IIR_TYPE_PEAK, -15.0,    8000.0,     4.0},
-        {IIR_TYPE_PEAK, 2.0,    11500.0,    3.0},
-        {IIR_TYPE_PEAK, -2.0,   1000.0,     1.0},
-        {IIR_TYPE_PEAK, -7.0,     8500.0,     3.0},
+        {IIR_TYPE_PEAK, -4.8,   250.0,      1.4},
+        {IIR_TYPE_PEAK, -1.0,   600,       1.0},
+        {IIR_TYPE_PEAK, -9.0,   2580,       0.8},
+        {IIR_TYPE_PEAK, -8.0,    6200.0,     2.5},
+        {IIR_TYPE_PEAK, -11.0,    7830.0,    2.8},
+        {IIR_TYPE_PEAK, 2.5,   1550.0,     1.5},
+        {IIR_TYPE_PEAK, 1.0,     11500.0,     3.0},
+        {IIR_TYPE_HIGH_PASS, 0.0,     40.0,     1.0},
     }
 #endif
 };
@@ -2103,9 +2104,9 @@ const BassEnhancerConfig audio_bass_enhancer_cfg =
 const DynamicEqConfig audio_dynamic_eq_cfg = {
     .switch_on = 1,
     .debug = 0,
-    .offset = 3.9,
-    .gain   = 0.f,
-    .eq_num = 6,
+    .offset = 4.0,
+    .gain   = 0.0f,
+    .eq_num = 1,
     .dyeq_param_cfg = {
         /*
             {
@@ -2114,8 +2115,8 @@ const DynamicEqConfig audio_dynamic_eq_cfg = {
             }
         */
         {
-            .dyeq_eq_cfg = {IIR_BIQUARD_PEAKINGEQ, 6.0,   100.0,   1.0},
-            .dyeq_drc_cfg = {-50.0,   20.0,   200.0},
+            .dyeq_eq_cfg = {IIR_BIQUARD_LOWSHELF, 13.0,   150.0,   1.0},
+            .dyeq_drc_cfg = {-25.0,   10.0,   200.0},
         },
         {
             .dyeq_eq_cfg = {IIR_BIQUARD_PEAKINGEQ, 0.0,   500.0,   1.0},

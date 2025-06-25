@@ -49,7 +49,19 @@ typedef enum
 
 // Customized warning tone volume should be defined in tgt_hardware.h
 #ifndef MEDIA_VOLUME_LEVEL_WARNINGTONE
+
+#ifndef SDK_WITH_USER_PROGRAM
 #define MEDIA_VOLUME_LEVEL_WARNINGTONE TGT_VOLUME_LEVEL_8
+#else
+
+#ifdef PRODUCT_PM136
+#define MEDIA_VOLUME_LEVEL_WARNINGTONE TGT_VOLUME_LEVEL_8
+#else
+#define MEDIA_VOLUME_LEVEL_WARNINGTONE TGT_VOLUME_LEVEL_7
+#endif
+
+#endif
+
 #endif
 
 #define MAX_PHB_NUMBER 20
