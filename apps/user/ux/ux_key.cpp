@@ -115,9 +115,9 @@ const user_key_cfg g_user_key_default_cfg = {
     0, 0, // repeat press
 
     //right val, rsp
-    KEY_PLAY_PAUSE | KEY_ANSWER | KEY_HUNG_UP | KEY_DIAL_HUNG_UP, 1, // click
-    KEY_NEXT_MUSIC | KEY_ANSWER | KEY_HUNG_UP | KEY_DIAL_HUNG_UP, 1, // double click
-    0, 0, // triple click
+    0, 0, // click
+    KEY_PLAY_PAUSE | KEY_ANSWER | KEY_HUNG_UP | KEY_DIAL_HUNG_UP, 1, // double click
+    KEY_NEXT_MUSIC | KEY_ANSWER | KEY_HUNG_UP | KEY_DIAL_HUNG_UP, 1, // triple click
     0, 0, // ultra click
     0, 0, // five click
     0, 0, // long press
@@ -1085,6 +1085,12 @@ void at_user_key_handle(key_event key_value)
     }
     user_key_ibrt_normal_ui_handle(&key_status, NULL);
 }
+#ifdef CYWEE_ALGO
+#ifdef PRODUCT_BO1165
+#define KEY_FOLLOW_SENSOR //按键跟随声道自适应
+#include "gsensor.h" 
+#endif
+#endif
 
 //按键功能回调函数
 void user_key_ibrt_normal_ui_handle(APP_KEY_STATUS *status, void *param)
@@ -1093,6 +1099,11 @@ void user_key_ibrt_normal_ui_handle(APP_KEY_STATUS *status, void *param)
     struct BT_DEVICE_T *curr_device = ux_bt_get_device(device_id);
     TRACE(0,"%s %d,%d,%d",__func__, status->code, status->event,ux_tws_get_ibrt_role(&curr_device->remote));
     status->param = (ux_get_ear_side() == UX_EAR_SIDE_RIGHT) ? true : false;
+#if defined(CYWEE_ALGO) && defined(KEY_FOLLOW_SENSOR)
+    u8 gside = gsensor_side_local_get();
+    if(CYWEE_SIDE_LEFT == gside || CYWEE_SIDE_RIGHT == gside)
+        status->param = (gside == CYWEE_SIDE_RIGHT) ? true : false;
+#endif
 
 #if defined(PRODUCT_PM136)
     //产测按键测试
