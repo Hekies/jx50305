@@ -68,7 +68,7 @@
 #ifdef PRODUCT_PM136
 #define AUTO_PLAY_TIMEOUT                           180000
 #else
-#define AUTO_PLAY_TIMEOUT                           30000
+#define AUTO_PLAY_TIMEOUT                           1800000
 #endif
 #define AUTO_PLAY_WAIT_TINE                         100
 #define AUTO_PLAY_DELAY_CNT                         100
