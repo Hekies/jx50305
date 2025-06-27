@@ -175,3 +175,5 @@ endif
 ifeq ($(SPP_TEST_ENABLE),1)
 obj-y += spp_test/
 endif
+
+subdir-ccflags-y += -Ithirdparty/cywee/inc

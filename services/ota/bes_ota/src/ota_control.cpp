@@ -2283,6 +2283,9 @@ static void _calcute_segment_crc32(uint32_t offset)
     }
 }
 
+#ifdef CYWEE_ALGO
+#include "cwm_port.h"
+#endif
 static void _handle_received_data(uint8_t *otaBuf, bool isViaBle,uint16_t dataLenth)
 {
     #define MAX_SET_VERIFY_RETRY    3
@@ -2525,6 +2528,15 @@ static void _handle_received_data(uint8_t *otaBuf, bool isViaBle,uint16_t dataLe
         }
         case OTA_COMMAND_START:
         {
+#ifdef SDK_WITH_USER_PROGRAM
+#ifdef CYWEE_ALGO
+#ifdef PRODUCT_BO1165
+        cwm_algo_close(E_ALGO_IDX_TAP);
+        cwm_algo_close(E_ALGO_IDX_EARSIDE_SYNC);
+        cwm_algo_close(E_ALGO_IDX_FALL);
+#endif
+#endif
+#endif
 #ifdef IBRT
             ibrt_ota_cmd_type = 0;
 #endif
