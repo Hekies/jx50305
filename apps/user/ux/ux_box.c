@@ -48,6 +48,7 @@
 #include "app_at_flash.h"
 #include "app_user.h"
 #include "spp.h"
+#include "bts_core_if.h"
 #endif
 #define BOX_DEBUG_OPEN
 
@@ -143,7 +144,14 @@ void factory_touch_test(uint8_t key_event)
 #if defined(PRODUCT_PM136)
 static bool box_cmd_handle(BOX_ANALYSIS_TYPE_T receive_cmd, uint8_t *data, uint8_t *len)
 {
+    uint8_t address[6] ={0};
     uint8_t state = 0;
+    // 获取存储的蓝牙地址并转换为const char*类型
+    ibrt_ctrl_t *p_ibrt_ctrl = app_tws_ibrt_get_bt_ctrl_ctx();
+    const char *nv_peer_addr = (const char *)nv_record_get_ibrt_peer_addr();
+    const char *peer_addr = (const char *)p_ibrt_ctrl->peer_addr.address;
+    const char *local_addr = (const char *)bt_get_local_address();
+
     switch(receive_cmd.cmd) {
         case BOX_UART_VHOUSE_CMD_OPEN_WINDOW:
             if (ux_box_lowbattery_poweroff) {
@@ -189,7 +197,21 @@ static bool box_cmd_handle(BOX_ANALYSIS_TYPE_T receive_cmd, uint8_t *data, uint8
             {
                 *(data + BOX_ACK_DATA_POS) = receive_cmd.side;
                 bt_get_local_mac_address(data + 1);
-                memcpy(data + 7, nv_record_get_ibrt_peer_addr(), BT_ADDR_OUTPUT_PRINT_NUM);
+                TRACE(0,"nv_record_get_ibrt_peer_addr:");
+                DUMP8("%02x ", nv_record_get_ibrt_peer_addr(), BT_ADDR_OUTPUT_PRINT_NUM);
+                TRACE(0,"p_ibrt_ctrl->peer_addr.address");
+                DUMP8("%02x ",p_ibrt_ctrl->peer_addr.address, BT_ADDR_OUTPUT_PRINT_NUM);
+                TRACE(0,"bt_get_local_address");
+                DUMP8("%02x ",bt_get_local_address(), BT_ADDR_OUTPUT_PRINT_NUM);
+                // TWS连接请求地址与对耳设备地址或本地地址比较
+                if (!strncmp(nv_peer_addr, peer_addr, sizeof(bt_bdaddr_t)) || 
+                    !strncmp(peer_addr, local_addr, sizeof(bt_bdaddr_t))) {
+                    BOX_TRACE(0, "peer addr is same");
+                    memcpy(data + 7, nv_peer_addr, BT_ADDR_OUTPUT_PRINT_NUM);
+                } else {
+                    memcpy(data + 7, address, BT_ADDR_OUTPUT_PRINT_NUM);
+                }
+
                 *(data + BOX_ACK_DATA_POS + 13) = ux_get_battery_level_local();//电量
                 *(data + BOX_ACK_DATA_POS + 14) = 0x00;//未连接过TWS
                 *len = 15;
@@ -272,7 +294,7 @@ static bool box_cmd_handle(BOX_ANALYSIS_TYPE_T receive_cmd, uint8_t *data, uint8
             data = NULL;
             *len = 0;
 
-            system_event_send(UX_TWS_PAIRING_EVENT);
+            ux_power_reset(TWS_PAIRING_RESET);
             //system_event_send(UX_BT_PAIRING_EVENT);
             break;
 
