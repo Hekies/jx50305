@@ -2081,13 +2081,13 @@ void ux_app_common_build_get_all_features(bt_bdaddr_t remote, common_packet_form
         uint8_t block_index = pkt->block_count++;
         pkt->blocks[block_index].target = GET_DEVICE_VERSION_EVENT;
 
-        uint8_t fw0 = all_features->device_version.version[0];
-        uint8_t fw1 = all_features->device_version.version[1];
-        uint8_t fw2 = all_features->device_version.version[2];
-        uint8_t fw3 = all_features->device_version.version[3];
+        uint8_t a = all_features->device_version.version[0];
+        uint8_t b = all_features->device_version.version[1];
+        uint8_t c = all_features->device_version.version[2];
+        uint8_t d = all_features->device_version.version[3];
 
-        uint8_t major = fw0 * 16 + fw1; // 1*16+0
-        uint8_t minor = fw2 * 16 + fw3; // 9*16+0
+        uint8_t byte0 = ((a & 0x0F) << 4) | (b & 0x0F);
+        uint8_t byte1 = (uint8_t)((c * 10) + d);
 
         int index = 0;
         bool is_tws_connected = bts_tws_if_is_tws_link_connected();
@@ -2102,10 +2102,10 @@ void ux_app_common_build_get_all_features(bt_bdaddr_t remote, common_packet_form
             pkt->blocks[block_index].value[index++] = 0x02; // 单耳连接传0x02
         }
 
-        pkt->blocks[block_index].value[index++] = major;
-        pkt->blocks[block_index].value[index++] = minor;
-        pkt->blocks[block_index].value[index++] = major;
-        pkt->blocks[block_index].value[index++] = minor;
+        pkt->blocks[block_index].value[index++] = byte0;
+        pkt->blocks[block_index].value[index++] = byte1;
+        pkt->blocks[block_index].value[index++] = byte0;
+        pkt->blocks[block_index].value[index++] = byte1;
 
         pkt->blocks[block_index].value_len = index;
         pkt->blocks[block_index].block_len = index + 1;
