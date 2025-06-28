@@ -267,9 +267,10 @@ void ux_bt_put_in_event(void)
 
 	bt_enter_put_in_event();
     g_ear_event = UX_PUT_IN_EVENT;
-// #ifdef PRODUCT_PM136
+#ifdef PRODUCT_PM136
 // 	ux_bt_proactively_reconnect_send_state(2);
-// #endif
+    ux_reconn_mobile();
+#endif
 }
 
 void ux_bt_wear_on_event(void)
@@ -1096,3 +1097,42 @@ bool ux_bt_refresh_adv_is_allowed(void)
     return true;
 }
 
+#ifdef PRODUCT_PM136
+void ux_reconn_mobile(void)
+{
+    bt_status_t            retStatus;
+    btif_device_record_t   record;
+    ibrt_ctrl_t *p_ibrt_ctrl = app_tws_ibrt_get_bt_ctrl_ctx();
+    int                    paired_dev_count = nv_record_get_paired_dev_count();
+    uint8_t current_max_links = app_ui_support_max_links();
+
+    TRACE(0,"Master addr:");
+    EARBUDS_DUMP8("%02x ",p_ibrt_ctrl->local_addr.address, 6);
+    TRACE(0,"Slave addr:");
+    EARBUDS_DUMP8("%02x ",p_ibrt_ctrl->peer_addr.address, 6);
+
+    bool sdk_is_multipoint = (current_max_links > 1);
+    if (sdk_is_multipoint) {
+        paired_dev_count = 2;
+    } else {
+        paired_dev_count = 1;
+    }
+
+    TRACE(0, "[ux_reconn_mobile][sdk_is_multipoint:%d] paired_dev_count:%d", sdk_is_multipoint, paired_dev_count);
+    TRACE(0, "[ux_reconn_mobile][app_ibrt_if_is_any_mobile_connected:%d]", app_ibrt_if_is_any_mobile_connected());
+    
+    for (int32_t index = paired_dev_count - 1; index >= 0; index--) {
+        retStatus = nv_record_enum_dev_records(index, &record);
+        if (BT_STS_SUCCESS == retStatus) {
+            TRACE(1,"The index %d of nv records:", index);
+            EARBUDS_DUMP8("%02x ", record.bdAddr.address, 6);
+            if (memcmp(record.bdAddr.address, p_ibrt_ctrl->local_addr.address, BTIF_BD_ADDR_SIZE) != 0 ||
+                memcmp(record.bdAddr.address, p_ibrt_ctrl->peer_addr.address, BTIF_BD_ADDR_SIZE) != 0) {
+                TRACE(0, "reconn the nv record entry %d", index);
+                EARBUDS_DUMP8("%02x ", record.bdAddr.address, 6);
+                app_ibrt_if_connect_mobile_device(&record.bdAddr, 6);
+            }
+        }
+    }
+}
+#endif
