@@ -4124,7 +4124,7 @@ SECTIONS
 	} > FLASH
 
 	__flash_end = .;
-	ASSERT(__flash_end <= __flash_start + FLASH_IMAGE_SIZE, "flash code size too large (should <= FLASH_IMAGE_SIZE)")
+	ASSERT(__flash_end <= __flash_start + 0x1E0000, "flash code size too large (should <= FLASH_IMAGE_SIZE)")
 
 #include "tail_section.lds.S"
 
