@@ -274,7 +274,7 @@ static const media_sound_map_t * get_sound_media_map(int language);
 #define SOUND_ID(l, r) CONCAT(l, r)
 
 enum sound_id {
-    SOUND_ZERO = 0,
+/*    SOUND_ZERO = 0,
     SOUND_ONE,
     SOUND_TWO,
     SOUND_THREE,
@@ -306,7 +306,7 @@ enum sound_id {
     BT_DIS_CONNECT,
     BT_WARNING,
     BT_ALEXA_START,
-    BT_ALEXA_STOP,
+    BT_ALEXA_STOP,*/
 #if defined(PRODUCT_PM136) || defined(PRODUCT_BO1165)
     POWER_ON_DU,
     CONNECTED_DU,
@@ -405,7 +405,7 @@ static const media_sound_map_t media_sound_map_cn[] =
 
 #if MEDIA_SUPPORT_LANG & SUPPORT_ENGLISH
 static const media_sound_map_t media_sound_map_en[] =
-{
+{/*
     SOUND_ITEM_DEF(EN_, SOUND_ZERO),
     SOUND_ITEM_DEF(EN_, SOUND_ONE),
     SOUND_ITEM_DEF(EN_, SOUND_TWO),
@@ -438,7 +438,7 @@ static const media_sound_map_t media_sound_map_en[] =
     SOUND_ITEM_DEF(EN_, BT_DIS_CONNECT),
     SOUND_ITEM_DEF(EN_, BT_WARNING),
     SOUND_ITEM_DEF(EN_, BT_ALEXA_START),
-    SOUND_ITEM_DEF(EN_, BT_ALEXA_STOP),
+    SOUND_ITEM_DEF(EN_, BT_ALEXA_STOP),*/
 
 #if defined(PRODUCT_PM136) || defined(PRODUCT_BO1165)
     SOUND_ITEM_DEF(EN_, POWER_ON_DU),
@@ -1528,6 +1528,7 @@ void media_runtime_audio_prompt_update(uint16_t id, uint8_t** ptr, uint32_t* len
     uint32_t length = 0;
 
     switch (id) {
+        /*
     case AUD_ID_POWER_ON:
         get_sound_id_info(POWER_ON, &sound_data, &length);
         break;
@@ -1604,7 +1605,8 @@ void media_runtime_audio_prompt_update(uint16_t id, uint8_t** ptr, uint32_t* len
     case AUDIO_ID_BT_MUTE:
         get_sound_id_info(BT_MUTE, &sound_data, &length);
         break;
-    case AUD_ID_NUM_0:
+        */
+/*    case AUD_ID_NUM_0:
         get_sound_id_info(SOUND_ZERO, &sound_data, &length);
         break;
     case AUD_ID_NUM_1:
@@ -1651,7 +1653,7 @@ void media_runtime_audio_prompt_update(uint16_t id, uint8_t** ptr, uint32_t* len
     case AUD_ID_BT_FINDME:
         get_sound_id_info(BT_FINDME, &sound_data, &length);
         break;
-#endif
+#endif*/
 #if defined(PRODUCT_PM136) || defined(PRODUCT_BO1165)
     case AUD_ID_POWER_ON_DU:
         get_sound_id_info(POWER_ON_DU, &sound_data, &length);
