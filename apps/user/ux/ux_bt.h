@@ -142,6 +142,7 @@ void ux_bt_proactively_reconnect_init(void);
 void ux_update_enter_pairing_on_reconnect_mobile_failed_config(bool enter_pairing);
 void ux_set_in_box(bool is_in_box);
 bool ux_get_in_box(void);
+void ux_reconn_mobile(void);
 #endif
 #ifdef __cplusplus
 }

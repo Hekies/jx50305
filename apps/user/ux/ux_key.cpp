@@ -991,7 +991,9 @@ void user_key_connected_Master_handle(APP_KEY_STATUS *status, void *param)
     u32 key_func_info = 0;
 
     TRACE(3,"%s %d,%d",__func__, status->code, status->event);
-
+#ifdef PRODUCT_PM136
+    ux_reconn_mobile();
+#endif
     key_reg_event = user_key_convert_event(status->event);
     key_func_info = user_key_get_register_info(status->param, ux_app_tws_ibrt_tws_link_connected(), key_reg_event);
     user_key_func_proc(status->param, key_reg_event, key_func_info);
