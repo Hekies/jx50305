@@ -36,12 +36,17 @@
 void app_user_data_default_cfg(void);
 
 const APP_IIR_CFG_CUSTOM_T audio_eq_hw_dac_iir_cfg_custom = {
-    .num = 3,
+    .num = 8,
     .gain = 0,
     .param = {
-        {1,  0.0,   980, 0.66},
-        {2,  0.0,  3500,  1.0},
-        {0,  0.0,   140,  0.8},
+        {1,  0.0,   100, 1.0},
+        {1,  0.0,  200,  1.0},
+        {1,  0.0,   400,  1.0},
+        {1,  0.0,   800, 1.0},
+        {1,  0.0,  1000,  1.0},
+        {1,  0.0,   3000,  1.0},
+        {1,  0.0,   6000, 1.0},
+        {1,  0.0,  10000,  1.0},
     }
 };
 
@@ -518,6 +523,7 @@ void app_user_nv_set_audio_cfg(APP_AUDIO_CFG_E cfg, uint8_t *data, uint16_t leng
             break;
 #endif
         case APP_AUDIO_CUSTOM_EQ:
+            user_data.eq_mode = EQ_MODE_CUSTOM;
             memcpy(&user_data.custom_eq.num, data, sizeof(APP_IIR_CFG_CUSTOM_T));
 #ifdef CUSTOM_EQ_DEBUG_LOG
             USER_TRACE(2,"EQ--:num:%d, gain:%d", user_data.custom_eq.num, (int32_t)(user_data.custom_eq.gain * 10));

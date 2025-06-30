@@ -8,7 +8,7 @@
 extern "C" {
 #endif
 
-#define IIR_PARAM_CUSTOM_NUM    (3)
+#define IIR_PARAM_CUSTOM_NUM    (8)
 
 typedef enum {
     APP_AUDIO_INTI = 0,

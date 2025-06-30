@@ -321,7 +321,7 @@ hw_filter_codec_iir_state *hw_filter_codec_iir_st;
 extern uint8_t bt_audio_get_eq_index(AUDIO_EQ_TYPE_T audio_eq_type,uint8_t anc_status);
 extern uint32_t bt_audio_set_eq(AUDIO_EQ_TYPE_T audio_eq_type,uint8_t index);
 extern uint8_t bt_audio_updata_eq_for_anc(uint8_t anc_status);
-#if defined(AUDIO_DENGXIANG_WEE) && defined(PRODUCT_BO1165)
+#if defined(PRODUCT_PM136) || (defined(AUDIO_DENGXIANG_WEE) && defined(PRODUCT_BO1165))
 extern uint8_t bt_audio_updata_eq_for_user(void);
 #endif
 #include "app_bt_media_manager.h"
@@ -1556,7 +1556,7 @@ if (stream_route_info.output_route_info)
 #endif
 
 #ifdef SDK_WITH_USER_PROGRAM
-#if defined(AUDIO_DENGXIANG_WEE) && defined(PRODUCT_BO1165)
+#if defined(PRODUCT_PM136) || (defined(AUDIO_DENGXIANG_WEE) && defined(PRODUCT_BO1165))
     bt_audio_updata_eq_for_user();
 #endif
     audio_mute_process(buf, len, MUTE_TYPE_MUSIC);
@@ -2161,7 +2161,7 @@ void app_le_set_dac_eq(void)
 #endif
 }
 
-#if defined(AUDIO_DENGXIANG_WEE) && defined(PRODUCT_BO1165)
+#if defined(PRODUCT_PM136) || (defined(AUDIO_DENGXIANG_WEE) && defined(PRODUCT_BO1165))
 #ifdef SDK_WITH_USER_PROGRAM
 uint8_t bt_audio_updata_eq_for_user(void)
 {
@@ -2335,7 +2335,7 @@ uint8_t bt_audio_get_eq_index(AUDIO_EQ_TYPE_T audio_eq_type,uint8_t anc_status)
 
 #ifdef SDK_WITH_USER_PROGRAM
 #if !(defined(AUDIO_DENGXIANG_WEE) && defined(PRODUCT_BO1165))
-#ifdef SW_IIR_EQ_PROCESS
+#if defined(PRODUCT_PM136)
 IIR_CFG_T user_eq_all_cfg = {0};
 
 void bt_audio_update_eq_config(void)
@@ -2344,7 +2344,6 @@ void bt_audio_update_eq_config(void)
     AUDIO_BT_TRACE(0, "audio_factory_eq_bypass:%d", audio_factory_eq_bypass_get());
     const IIR_CFG_T *iir_cfg = NULL;
     APP_IIR_CFG_CUSTOM_T p_record_eq = {0};
-    FACTORY_IIR_CFG_T factory_eq = {0};
     uint8_t index = 0;
 
     if (FACTORY_EQ_BYPASS_OPEN == audio_factory_eq_bypass_get()) {
@@ -2359,42 +2358,33 @@ void bt_audio_update_eq_config(void)
 
     AUDIO_BT_TRACE(0, "index:%d", index);
 
-    iir_cfg = audio_eq_sw_iir_cfg_list[index];
-
-    memcpy(&user_eq_all_cfg.gain0, iir_cfg, sizeof(IIR_CFG_T));
-    at_eq_read_to_flash((FACTORY_IIR_CFG_T *)&factory_eq.gain0);
-    if (factory_eq.num >= 0 && factory_eq.num <= 6) {
-        user_eq_all_cfg.gain0 += factory_eq.gain0;
-        user_eq_all_cfg.gain1 += factory_eq.gain1;
-        for (int i = 0; i < factory_eq.num; i++) {
-            user_eq_all_cfg.param[i + user_eq_all_cfg.num].type = (IIR_TYPE_T)factory_eq.param[i].type;
-            user_eq_all_cfg.param[i + user_eq_all_cfg.num].gain = factory_eq.param[i].gain;
-            user_eq_all_cfg.param[i + user_eq_all_cfg.num].fc = factory_eq.param[i].fc;
-            user_eq_all_cfg.param[i + user_eq_all_cfg.num].Q = factory_eq.param[i].Q; 
-        }
-        user_eq_all_cfg.num += factory_eq.num;
-        AUDIO_BT_TRACE(0, "[EQ_CALIB] gain0:%d/10 gain1:%d/10 total num:%d", 
-                            (int32_t)(factory_eq.gain0 * 10), (int32_t)(factory_eq.gain1 * 10), factory_eq.num);
-        for (uint8_t i = 0; i< factory_eq.num; i++) {
-            AUDIO_BT_TRACE(0, "[EQ_CALIB] %d,t:%d,g:%d/10,f:%d,Q:%d/1000", i,
-            (uint32_t)(factory_eq.param[i].type),
-            (int32_t)(factory_eq.param[i].gain * 10),
-            (uint32_t)(factory_eq.param[i].fc),
-            (uint32_t)(factory_eq.param[i].Q * 1000));
-        }
+    if(audio_get_nv_eq_mode() != EQ_MODE_CUSTOM){
+        iir_cfg = audio_eq_sw_iir_cfg_list[index];
+        memcpy(&user_eq_all_cfg.gain0, iir_cfg, sizeof(IIR_CFG_T));
     }
-
     if (audio_get_nv_eq_mode() == EQ_MODE_CUSTOM) {
+        user_eq_all_cfg = {0};
         app_user_nv_get_audio_cfg(APP_AUDIO_CUSTOM_EQ, (uint8_t *)&p_record_eq.num, sizeof(APP_IIR_CFG_CUSTOM_T));
         user_eq_all_cfg.gain0 += p_record_eq.gain;
         user_eq_all_cfg.gain1 = user_eq_all_cfg.gain0;
-
+        p_record_eq.num = 8;
         for (int i = 0; i < p_record_eq.num; i++) {
             user_eq_all_cfg.param[i + user_eq_all_cfg.num].type = (IIR_TYPE_T)p_record_eq.param[i].type;
             user_eq_all_cfg.param[i + user_eq_all_cfg.num].gain = p_record_eq.param[i].gain;
             user_eq_all_cfg.param[i + user_eq_all_cfg.num].fc = p_record_eq.param[i].fc;
             user_eq_all_cfg.param[i + user_eq_all_cfg.num].Q = p_record_eq.param[i].Q;
-            
+            if(user_eq_all_cfg.param[i + user_eq_all_cfg.num].type >= 5) 
+            {
+                user_eq_all_cfg.param[i + user_eq_all_cfg.num].type = IIR_TYPE_PEAK;
+            }
+            if(user_eq_all_cfg.param[i + user_eq_all_cfg.num].Q != 1)
+            {
+                user_eq_all_cfg.param[i + user_eq_all_cfg.num].Q = 1;
+            }
+            if(user_eq_all_cfg.param[i + user_eq_all_cfg.num].gain >6 || user_eq_all_cfg.param[i + user_eq_all_cfg.num].gain < -6 )
+            {
+                user_eq_all_cfg.param[i + user_eq_all_cfg.num].gain = 0;
+            }
         }
         user_eq_all_cfg.num += p_record_eq.num;
     }
@@ -2539,7 +2529,7 @@ uint32_t bt_audio_set_eq(AUDIO_EQ_TYPE_T audio_eq_type, uint8_t index)
                 return 1;
             }
 #if !(defined(AUDIO_DENGXIANG_WEE) && defined(PRODUCT_BO1165))
-            iir_cfg=audio_eq_sw_iir_cfg_list[index];
+            iir_cfg=&user_eq_all_cfg;
 #else
 #ifdef SDK_WITH_USER_PROGRAM
             iir_cfg = &user_eq_all_cfg;
