@@ -14,6 +14,7 @@
 #include "bts_core_if.h"
 #include "bts_tws_if.h"
 #include "bts_bt_conn.h"
+#include "earbud_ux_api.h"
 
 // Function to get the IBR-T role of the device
 ibrt_role_e ux_tws_get_ibrt_role(const bt_bdaddr_t *p_bd_addr)
@@ -73,7 +74,7 @@ void ux_app_bt_volumedown()
 
 void ux_app_ui_role_switch(uint8_t reason)
 {
-    app_ui_user_role_switch(false);
+    app_ibrt_if_customer_role_switch();
 }
 
 uint8_t ux_app_get_bes_ota_state()
