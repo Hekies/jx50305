@@ -290,13 +290,23 @@ static void app_bt_init_config(struct app_bt_config *config)
 
     config->hid_capture_non_invade_mode = false;
 
+#ifdef SDK_WITH_USER_PROGRAM
+    config->music_preempt_play_mode = true;//允许通话音频优先抢占音乐播放通道
+
+    config->call_preempt_play_mode = true;//启用通话抢占播放模式。
+#else
     config->music_preempt_play_mode = false;
 
     config->call_preempt_play_mode = false;
+#endif
 
     config->dont_auto_play_bg_a2dp = false;
 
+#ifdef SDK_WITH_USER_PROGRAM
+    config->second_sco_handle_mode = IBRT_HOST_DECIDE_SECONED_SCO;//设置第二个SCO连接的处理模式。
+#else
     config->second_sco_handle_mode = IBRT_REJECT_SECOND_SCO;
+#endif
 
     config->a2dp_prompt_play_only_when_avrcp_play_received = false;
 
@@ -312,17 +322,31 @@ static void app_bt_init_config(struct app_bt_config *config)
 
     config->keep_only_one_stream_close_connected_a2dp = false;
 
+#ifdef SDK_WITH_USER_PROGRAM
+    config->pause_a2dp_when_call_exist = true;//检测到通话存在时暂停音乐播放
+
+    config->reconn_sco_if_fast_disc_after_call_active_for_iphone_auto_mode = true;//iPhone在接听电话瞬间主动断开SCO链路（音频连接），导致耳机无音频。
+
+    config->reject_sco_req_within_a_certain_time_after_it_be_preempted = true;//耳机在指定时间内拒绝新的SCO请求，避免反复切换。
+#else
     config->pause_a2dp_when_call_exist = false;
 
     config->reconn_sco_if_fast_disc_after_call_active_for_iphone_auto_mode = false;
 
     config->reject_sco_req_within_a_certain_time_after_it_be_preempted = false;
+#endif
 
     config->host_reject_unexcept_sco_packet = false;
 
+#ifdef SDK_WITH_USER_PROGRAM
+    config->second_sco_bg_action = IBRT_ACTION_ROUTE_SCO_TO_PHONE;//通话被抢占并转入后台时，其音频会被路由到手机端.
+
+    config->allow_duck_ringtone = false;//禁用铃声闪避（ducking）功能
+#else
     config->second_sco_bg_action = IBRT_ACTION_ROUTE_SCO_TO_PHONE;
 
     config->allow_duck_ringtone = true;
+#endif
 
     config->virtual_call_handle = VIRTUAL_HANDLE_NORMAL_WAY;
 
