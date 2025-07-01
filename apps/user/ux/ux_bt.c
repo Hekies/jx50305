@@ -130,12 +130,18 @@ void ux_bt_close_delay_15s(void)
 #endif
 }
 
+static uint8 open_tone_once = 1;
+#define OPEN_BOX_DELAY_TIME 1000
 void ux_bt_open_box_event(void)
 {
 	UX_BT_TRACE(0,"ux_bt_open_box_event--->g_ear_event:[%d]",g_ear_event);
     user_timer_ctrl_stop((uint32_t)ux_bt_close_delay_1s);
     user_timer_ctrl_stop((uint32_t)ux_bt_close_delay_15s);
 	bt_enter_open_box_event();
+    if(open_tone_once == 1){
+        user_timer_ctrl_start(OPEN_BOX_DELAY_TIME, (uint32_t)ux_tone_power_on_process, 0, 0, 0);
+        open_tone_once = 0;
+    }
     ux_update_enter_pairing_on_reconnect_mobile_failed_config(true);
     g_ear_event = UX_OPEN_BOX_EVENT;
 }
@@ -232,6 +238,7 @@ void ux_bt_close_box_event(void)
         return;
     }
     UX_BT_TRACE(0,"ux_bt_close_box_event--->g_ear_event:[%d]",g_ear_event);
+    open_tone_once = 1;
     audio_set_dolby_mode(AUDIO_DOLBY_MODE_CLOSE);
     ux_app_protocol_manager_ota_reset_all_env();
     audio_control_a2dp_resume_init();
@@ -581,7 +588,6 @@ void ux_ear_bt_status_process(uint32_t event)
             return;
         case UX_OPEN_BOX_EVENT:
             if (g_ear_event == UX_CLOSE_BOX_EVENT || g_ear_event == UX_INVALID_EVENT) {
-                ux_tone_power_on_process();//PM136客户需求
                 memset(bt_event_callback_tab, 0, BT_EVENT_NUM * sizeof(bt_event_callback));
                 bt_event_callback_tab[0] = ux_bt_open_box_event;
                 g_ear_event = UX_OPEN_BOX_EVENT;
