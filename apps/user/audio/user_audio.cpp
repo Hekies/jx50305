@@ -75,8 +75,8 @@
 #define AUTO_PLAY_DELAY_TIME                        220
 #define AUTO_PLAY_DELAY_TIME_TWS                    520
 
-#define ABS_VOLUME_DEFAULT                          56
-#define LOCAL_VOLUME_DEFAULT                        7
+#define ABS_VOLUME_DEFAULT                          64
+#define LOCAL_VOLUME_DEFAULT                        8
 
 static factory_mic_code_e factory_mic = MIC_TEST_NORMAl;
 #if defined(SPEECH_TX_THIRDPARTY_SNDP)
