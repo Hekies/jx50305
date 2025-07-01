@@ -119,7 +119,7 @@ bool ux_app_spp_client_init(const spp_client_config_t *config)
 #else
     bta_spp_create_port(config->rfcomm_channel[0], sdp_attributes, ARRAY_SIZE(sdp_attributes));
     bta_spp_set_callback(config->rfcomm_channel[0], (config->max_packet_size) * (config->max_packet_num), ux_app_spp_client_recv_callback, NULL);
-    bta_spp_listen(config->rfcomm_channel[0], true, NULL);
+    bta_spp_listen(config->rfcomm_channel[0], false, NULL);
 
     spp_channels[0].is_connected = false;
     spp_channels[0].channel = bta_spp_create_channel(BT_DEVICE_ID_1, config->rfcomm_channel[0]);
