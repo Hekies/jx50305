@@ -1213,16 +1213,6 @@ static const char * const aud_id_str[] =
     "[BT_GSOUND_NC]",
     "[BT_MUTE]",
     "[RING_WARNING]",
-#if defined(PRODUCT_PM136) || defined(PRODUCT_BO1165)
-    "[POWER_ON_DU]",
-    "[CONNECTED_DU}",
-    "[DIS_CONNECT_DU]",
-    "[LOW_LATENCY_ON_DU]",
-    "[LOW_LATENCY_OFF_DU]",
-    "[BASS_ENHANCER_DU]",
-    "[BAT_LOW_DI]",
-    "[POWER_OFF_DU]",
-#endif
 #ifdef __INTERACTION__
     "[BT_FINDME]",
 #else
@@ -1236,6 +1226,37 @@ static const char * const aud_id_str[] =
     "[LE_AUD_INCOMING_CALL]",
 #else
     "[UNKNOWN]",
+#endif
+#ifdef SLT_AUTO_TEST
+    "[TONE_1K]",
+#else
+    "[UNKNOWN]",
+#endif
+#ifdef SDK_WITH_USER_PROGRAM
+    "[CUSTOM_LEAK_DETECT]",
+    "[MAX_RECORD_NUM]",
+    "[BT_VOL_UP]",
+    "[BT_VOL_DOWN]",
+    "[BT_VOL_MIN]",
+    "[BT_VOL_MAX]",
+    "[BT_BT_BAT_LOW]",
+    "[BT_WHERE_AM_I]",
+    "[BT_ANC_ON]",
+    "[BT_ANC_OFF]",
+    "[BT_ON_EAR]",
+    "[BT_DIRAC]",
+    "[BT_DOUBLEKEY]",
+    "[BT_TRIPLEKEY]",
+#if defined(PRODUCT_PM136) || defined(PRODUCT_BO1165)
+    "[POWER_ON_DU]",	 
+    "[CONNECTED_DU]",
+    "[DIS_CONNECT_DI]",
+    "[LOW_LATENCY_ON_DU]",
+    "[LOW_LATENCY_OFF_DU]",
+    "[BASS_ENHANCER_DU]",
+    "[BAT_LOW_DI]",
+    "[POWER_OFF_DU]",
+#endif
 #endif
 };
 
