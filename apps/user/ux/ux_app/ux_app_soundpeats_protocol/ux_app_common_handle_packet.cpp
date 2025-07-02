@@ -499,6 +499,11 @@ bool ux_app_common_notify_device_mac(void)
     return true;
 }
 
+bool ux_app_common_notify_low_latency_switch(void)
+{
+    return true;
+}
+
 bool ux_app_common_notify_device_connected_state(bt_bdaddr_t *addr, bool is_success)
 {
     return true;

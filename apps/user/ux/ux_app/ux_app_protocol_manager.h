@@ -90,6 +90,7 @@ bool ux_app_protocol_manager_notify_device_disconnected_state(bt_bdaddr_t *addr,
 bool ux_app_protocol_manager_notify_multipoint_switch(void);
 bool ux_app_protocol_manager_notify_device_mac(void);
 void ux_app_protocol_manager_notify_ota_failed(void);
+bool ux_app_protocol_manager_notify_low_latency_switch(void);
 
 bool ux_app_protocol_manager_ota_start(uint32_t total_size);
 bool ux_app_protocol_manager_ota_data(uint8_t *data, uint32_t length);

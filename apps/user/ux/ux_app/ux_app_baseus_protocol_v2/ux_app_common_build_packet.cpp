@@ -1125,12 +1125,15 @@ void ux_app_common_build_get_low_latency_switch(bt_bdaddr_t remote, common_packe
     }
 
     ux_app_low_latency_switch_t *low_latency_switch = (ux_app_low_latency_switch_t *)ux_app_module_data->module_data;
+    bool is_in_blocks = false; // app下发查询则包含在blocks中，否则需要自己组包
 
     for (uint8_t i = 0; i < pkt->block_count; i++)
     {
         if (pkt->blocks[i].target == GET_LOW_LATENCY_SWITCH_EVENT)
         {
+            is_in_blocks = true;
             int index = 0;
+
             pkt->blocks[i].value[index++] = low_latency_switch->is_low_latency;
             pkt->blocks[i].value_len = index;
             pkt->blocks[i].block_len = index + 1;
@@ -1140,6 +1143,23 @@ void ux_app_common_build_get_low_latency_switch(bt_bdaddr_t remote, common_packe
             APP_LOG_DUMP((uint8_t *)&pkt->blocks[i], pkt->blocks[i].block_len + 1);
             break;
         }
+    }
+
+    if (!is_in_blocks)
+    {
+        int index = 0;
+        pkt->blocks[0].target = GET_LOW_LATENCY_SWITCH_EVENT;
+
+        pkt->blocks[0].value[index++] = low_latency_switch->is_low_latency;
+        pkt->blocks[0].value_len = index;
+        pkt->blocks[0].block_len = index + 1;
+
+        pkt->feature = FEATURE_VALUE;
+        pkt->func_code = FUNC_CODE_GET;
+        pkt->block_count = 1;
+
+        APP_LOG_DBG(0, "ux_app_common_build_get_low_latency_switch \n");
+        APP_LOG_DUMP((uint8_t *)&pkt->blocks[0], pkt->blocks[0].block_len + 1);
     }
 }
 
@@ -1191,6 +1211,8 @@ void ux_app_common_build_set_low_latency_switch(bt_bdaddr_t remote, common_packe
             break;
         }
     }
+
+    ux_app_protocol_manager_notify_low_latency_switch();
 }
 
 void ux_app_common_build_set_find_earbuds(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data)
