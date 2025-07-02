@@ -294,6 +294,18 @@ bool audio_get_ldac_is_switching(void);
 #endif /*A2DP_LDAC_ON*/
 void user_app_clear_reset(void);
 
+#if defined(PRODUCT_PM136)
+typedef enum {
+    UX_AVRCP_PLAYBACK_UNKNOW = 0x00,
+    UX_AVRCP_PLAYBACK_PLAYING = 0x01,
+    UX_AVRCP_PLAYBACK_PAUSE = 0x02,
+}UX_AVRCP_PLAYBACK_STATUS;
+
+void ux_set_avrcp_playback_status(uint8_t status);
+uint8_t ux_get_avrcp_playback_status(void);
+void ux_set_resume_music_flag(bool need_resume);
+bool ux_get_resume_music_flag(void);
+#endif
 #ifdef __cplusplus
 }
 #endif

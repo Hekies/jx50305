@@ -3342,6 +3342,12 @@ void app_bt_global_handle(const btif_event_t *Event)
 
             if (diconnect_reason == 0x08) {
                 ux_update_enter_pairing_on_reconnect_mobile_failed_config(false);
+#if defined(PRODUCT_PM136)
+                if ((ux_get_avrcp_playback_status() == UX_AVRCP_PLAYBACK_PLAYING) && (ux_get_resume_music_flag() == false)) {
+                    ux_set_avrcp_playback_status(UX_AVRCP_PLAYBACK_UNKNOW);
+                    ux_set_resume_music_flag(true);
+                }
+#endif
             }
 #endif
 

@@ -91,6 +91,8 @@
 #include "ux_app_protocol_manager.h"
 #include "system.h"
 #include "ux_wear.h"
+#include "user_audio.h"
+#include "ux_sdk_adapt.h"
 #endif
 
 extern ibrt_link_status_changed_cb_t* ibrt_link_status_changed_client_cb;
@@ -480,6 +482,13 @@ void app_ibrt_customif_avrcp_callback(const bt_bdaddr_t* addr, ibrt_conn_avrcp_s
         case IBRT_CONN_AVRCP_DISCONNECTED:
             break;
         case IBRT_CONN_AVRCP_CONNECTED:
+#if defined(PRODUCT_PM136)
+            if (ux_get_resume_music_flag() == true) {
+                ux_set_avrcp_playback_status(UX_AVRCP_PLAYBACK_UNKNOW);
+                ux_set_resume_music_flag(false);
+                ux_a2dp_handleKey(AVRCP_KEY_PLAY);
+            }
+#endif
             break;
         case IBRT_CONN_AVRCP_VOLUME_UPDATED:
             EARBUDS_TRACE(0,"custom_ui volume %d %d%%", state->volume, state->volume*100/128);

@@ -1269,3 +1269,27 @@ void user_app_clear_reset(void)
     }
 }
 #endif
+
+#if defined(PRODUCT_PM136)
+static uint8_t ux_avrcp_playback_status = UX_AVRCP_PLAYBACK_UNKNOW;
+static bool ux_need_resume_music_flag = false;
+void ux_set_avrcp_playback_status(uint8_t status)
+{
+    ux_avrcp_playback_status = status;
+}
+
+uint8_t ux_get_avrcp_playback_status(void)
+{
+    return ux_avrcp_playback_status;
+}
+
+void ux_set_resume_music_flag(bool need_resume)
+{
+    ux_need_resume_music_flag = need_resume;
+}
+
+bool ux_get_resume_music_flag(void)
+{
+    return ux_need_resume_music_flag;
+}
+#endif

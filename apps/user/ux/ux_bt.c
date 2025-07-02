@@ -243,6 +243,10 @@ void ux_bt_close_box_event(void)
     ux_app_protocol_manager_ota_reset_all_env();
     audio_control_a2dp_resume_init();
     ux_bt_proactively_reconnect_timer_stop();
+#if defined(PRODUCT_PM136)
+    ux_set_avrcp_playback_status(UX_AVRCP_PLAYBACK_UNKNOW);
+    ux_set_resume_music_flag(false);
+#endif
     g_ear_event = UX_CLOSE_BOX_EVENT;
     user_timer_ctrl_start(CLOSE_BOX_DELAY_1s, (uint32_t)ux_bt_close_delay_1s, 0, 0, 0);
     user_timer_ctrl_start(CLOSE_BOX_DELAY_15s, (uint32_t)ux_bt_close_delay_15s, 0, 0, 0);

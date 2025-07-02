@@ -43,6 +43,9 @@
 #include "app_audio_active_device_manager.h"
 #include "system_utils.h"
 
+#if defined(PRODUCT_PM136)
+#include "user_audio.h"
+#endif
 
 typedef enum
 {
@@ -607,6 +610,13 @@ static void avrcp_event_adv_notify(uint8_t device_id, btif_avrcp_channel_t *chan
         curr_device->avrcp_playback_status = notify->p.mediaStatus;
         curr_device->a2dp_play_pause_flag = (curr_device->avrcp_playback_status == 0x01) ? 1 : 0;
 
+#if defined(PRODUCT_PM136)
+        if ((curr_device->avrcp_playback_status == 0x01) && (ux_get_avrcp_playback_status() != UX_AVRCP_PLAYBACK_PLAYING)) {
+            ux_set_avrcp_playback_status(UX_AVRCP_PLAYBACK_PLAYING);
+        } else {
+            ux_set_avrcp_playback_status(UX_AVRCP_PLAYBACK_UNKNOW);
+        }
+#endif
         btif_avrcp_ct_register_media_status_notification(channel, 0);
         bt_audio_event_handler(device_id, APP_BT_AUDIO_EVENT_AVRCP_PLAY_STATUS_CHANGED,
                                     curr_device->avrcp_playback_status);
