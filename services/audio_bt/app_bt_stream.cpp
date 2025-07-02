@@ -224,11 +224,6 @@ static int16_t g_a2dp_pcm_dump_buf[A2DP_PCM_DUMP_BUFFER_MAX_SIZE];
 #if defined(__SW_IIR_EQ_PROCESS__)
 static uint8_t audio_eq_sw_iir_index = 0;
 extern const IIR_CFG_T * const audio_eq_sw_iir_cfg_list[];
-#if defined(AUDIO_DENGXIANG_WEE) && defined(PRODUCT_BO1165)
-#ifdef SDK_WITH_USER_PROGRAM
-extern const IIR_CFG_T *const audio_eq_cfg_list_volume[];
-#endif /**/
-#endif /**/
 #endif
 
 #if defined(__HW_FIR_EQ_PROCESS__)
@@ -321,7 +316,7 @@ hw_filter_codec_iir_state *hw_filter_codec_iir_st;
 extern uint8_t bt_audio_get_eq_index(AUDIO_EQ_TYPE_T audio_eq_type,uint8_t anc_status);
 extern uint32_t bt_audio_set_eq(AUDIO_EQ_TYPE_T audio_eq_type,uint8_t index);
 extern uint8_t bt_audio_updata_eq_for_anc(uint8_t anc_status);
-#if defined(PRODUCT_PM136) || (defined(AUDIO_DENGXIANG_WEE) && defined(PRODUCT_BO1165))
+#if defined(PRODUCT_PM136)
 extern uint8_t bt_audio_updata_eq_for_user(void);
 #endif
 #include "app_bt_media_manager.h"
@@ -1556,7 +1551,7 @@ if (stream_route_info.output_route_info)
 #endif
 
 #ifdef SDK_WITH_USER_PROGRAM
-#if defined(PRODUCT_PM136) || (defined(AUDIO_DENGXIANG_WEE) && defined(PRODUCT_BO1165))
+#if defined(PRODUCT_PM136)
     bt_audio_updata_eq_for_user();
 #endif
     audio_mute_process(buf, len, MUTE_TYPE_MUSIC);
@@ -2161,7 +2156,7 @@ void app_le_set_dac_eq(void)
 #endif
 }
 
-#if defined(PRODUCT_PM136) || (defined(AUDIO_DENGXIANG_WEE) && defined(PRODUCT_BO1165))
+#if defined(PRODUCT_PM136)
 #ifdef SDK_WITH_USER_PROGRAM
 uint8_t bt_audio_updata_eq_for_user(void)
 {
@@ -2334,7 +2329,6 @@ uint8_t bt_audio_get_eq_index(AUDIO_EQ_TYPE_T audio_eq_type,uint8_t anc_status)
 }
 
 #ifdef SDK_WITH_USER_PROGRAM
-#if !(defined(AUDIO_DENGXIANG_WEE) && defined(PRODUCT_BO1165))
 #if defined(PRODUCT_PM136)
 IIR_CFG_T user_eq_all_cfg = {0};
 
@@ -2398,21 +2392,24 @@ void bt_audio_update_eq_config(void)
         (uint32_t)(user_eq_all_cfg.param[i].Q * 1000));
     }
 }
-#endif
 #else //!PRODUCT_PM136
+#ifdef __SW_IIR_EQ_PROCESS__
 IIR_CFG_T user_eq_all_cfg = {0};
-static uint8_t eq_volume_level = 0;
 
 void bt_audio_update_eq_config(void)
 {
     AUDIO_BT_TRACE(0, "%s index:%d area:%d", __func__, audio_get_nv_eq_mode(), app_odm_facotry_get_market_region_is_india());
     AUDIO_BT_TRACE(0, "audio_factory_eq_bypass:%d", audio_factory_eq_bypass_get());
-    // const IIR_CFG_T *iir_cfg = NULL;
-    // APP_IIR_CFG_CUSTOM_T p_record_eq = {0};
-    IIR_CFG_T volume_iir_cfg = {0};
+    const IIR_CFG_T *iir_cfg = NULL;
+    APP_IIR_CFG_CUSTOM_T p_record_eq = {0};
+    FACTORY_IIR_CFG_T factory_eq = {0};
     uint8_t index = 0;
 
-    index = (audio_get_nv_eq_mode() == EQ_MODE_CUSTOM) ? EQ_CUSTOM_MODE_DEFAULT : audio_get_nv_eq_mode();
+    if (FACTORY_EQ_BYPASS_OPEN == audio_factory_eq_bypass_get()) {
+        index = EQ_MODE_BYPASS;
+    } else {
+        index = (audio_get_nv_eq_mode() == EQ_MODE_CUSTOM) ? EQ_CUSTOM_MODE_DEFAULT : audio_get_nv_eq_mode();
+    }
 
     if (index >= EQ_SW_IIR_LIST_APP_CUSTOM_NUM) {
         index = EQ_CUSTOM_MODE_DEFAULT;
@@ -2420,51 +2417,45 @@ void bt_audio_update_eq_config(void)
 
     AUDIO_BT_TRACE(0, "index:%d", index);
 
-    // iir_cfg = audio_eq_sw_iir_cfg_list[index];
+    iir_cfg = audio_eq_sw_iir_cfg_list[index];
 
-    // memcpy(&user_eq_all_cfg.gain0, iir_cfg, sizeof(IIR_CFG_T));
-    memset(&user_eq_all_cfg.gain0, 0, sizeof(IIR_CFG_T));
-    AUDIO_BT_TRACE(0,"EQ_TOTAL1-----------------------------");
-    AUDIO_BT_TRACE(0, "[EQ_TOTAL] gain0:%d/10 gain1:%d/10 total num:%d", 
-                        (int32_t)(user_eq_all_cfg.gain0 * 10), (int32_t)(user_eq_all_cfg.gain1 * 10), user_eq_all_cfg.num);
-    for (uint8_t i = 0; i< user_eq_all_cfg.num; i++) {
-    AUDIO_BT_TRACE(0, "[EQ_TOTAL] %d,t:%d,g:%d/10,f:%d,Q:%d/1000", i,
-        (uint32_t)(user_eq_all_cfg.param[i].type),
-        (int32_t)(user_eq_all_cfg.param[i].gain * 10),
-        (uint32_t)(user_eq_all_cfg.param[i].fc),
-        (uint32_t)(user_eq_all_cfg.param[i].Q * 1000));
-    }
-    AUDIO_BT_TRACE(0,"EQ_TOTAL1-----------------------------");
-
-    if (eq_volume_level >= 0 && eq_volume_level <= 2) {
-        AUDIO_BT_TRACE(0,"bt_audio_update_eq_config eq_volume_level:%d",eq_volume_level);
-        memcpy(&volume_iir_cfg.gain0, audio_eq_cfg_list_volume[eq_volume_level], sizeof(IIR_CFG_T));
-        user_eq_all_cfg.gain0 = volume_iir_cfg.gain0;
-        user_eq_all_cfg.gain1 = volume_iir_cfg.gain1;
-        for (int i = 0; i < volume_iir_cfg.num; i++) {
-            user_eq_all_cfg.param[i + user_eq_all_cfg.num].type = volume_iir_cfg.param[i].type;
-            user_eq_all_cfg.param[i + user_eq_all_cfg.num].gain = volume_iir_cfg.param[i].gain;
-            user_eq_all_cfg.param[i + user_eq_all_cfg.num].fc = volume_iir_cfg.param[i].fc;
-            user_eq_all_cfg.param[i + user_eq_all_cfg.num].Q = volume_iir_cfg.param[i].Q;
-         }
-        user_eq_all_cfg.num += volume_iir_cfg.num;
+    memcpy(&user_eq_all_cfg.gain0, iir_cfg, sizeof(IIR_CFG_T));
+    at_eq_read_to_flash((FACTORY_IIR_CFG_T *)&factory_eq.gain0);
+    if (factory_eq.num >= 0 && factory_eq.num <= 6) {
+        user_eq_all_cfg.gain0 += factory_eq.gain0;
+        user_eq_all_cfg.gain1 += factory_eq.gain1;
+        for (int i = 0; i < factory_eq.num; i++) {
+            user_eq_all_cfg.param[i + user_eq_all_cfg.num].type = (IIR_TYPE_T)factory_eq.param[i].type;
+            user_eq_all_cfg.param[i + user_eq_all_cfg.num].gain = factory_eq.param[i].gain;
+            user_eq_all_cfg.param[i + user_eq_all_cfg.num].fc = factory_eq.param[i].fc;
+            user_eq_all_cfg.param[i + user_eq_all_cfg.num].Q = factory_eq.param[i].Q; 
+        }
+        user_eq_all_cfg.num += factory_eq.num;
+        AUDIO_BT_TRACE(0, "[EQ_CALIB] gain0:%d/10 gain1:%d/10 total num:%d", 
+                            (int32_t)(factory_eq.gain0 * 10), (int32_t)(factory_eq.gain1 * 10), factory_eq.num);
+        for (uint8_t i = 0; i< factory_eq.num; i++) {
+            AUDIO_BT_TRACE(0, "[EQ_CALIB] %d,t:%d,g:%d/10,f:%d,Q:%d/1000", i,
+            (uint32_t)(factory_eq.param[i].type),
+            (int32_t)(factory_eq.param[i].gain * 10),
+            (uint32_t)(factory_eq.param[i].fc),
+            (uint32_t)(factory_eq.param[i].Q * 1000));
+        }
     }
 
-    // if (audio_get_nv_eq_mode() == EQ_MODE_CUSTOM) {
-    //     app_user_nv_get_audio_cfg(APP_AUDIO_CUSTOM_EQ, (uint8_t *)&p_record_eq.num, sizeof(APP_IIR_CFG_CUSTOM_T));
-    //     user_eq_all_cfg.gain0 += p_record_eq.gain;
-    //     user_eq_all_cfg.gain1 = user_eq_all_cfg.gain0;
+    if (audio_get_nv_eq_mode() == EQ_MODE_CUSTOM) {
+        app_user_nv_get_audio_cfg(APP_AUDIO_CUSTOM_EQ, (uint8_t *)&p_record_eq.num, sizeof(APP_IIR_CFG_CUSTOM_T));
+        user_eq_all_cfg.gain0 += p_record_eq.gain;
+        user_eq_all_cfg.gain1 = user_eq_all_cfg.gain0;
 
-    //     for (int i = 0; i < p_record_eq.num; i++) {
-    //         user_eq_all_cfg.param[i + user_eq_all_cfg.num].type = (IIR_TYPE_T)p_record_eq.param[i].type;
-    //         user_eq_all_cfg.param[i + user_eq_all_cfg.num].gain = p_record_eq.param[i].gain;
-    //         user_eq_all_cfg.param[i + user_eq_all_cfg.num].fc = p_record_eq.param[i].fc;
-    //         user_eq_all_cfg.param[i + user_eq_all_cfg.num].Q = p_record_eq.param[i].Q;
+        for (int i = 0; i < p_record_eq.num; i++) {
+            user_eq_all_cfg.param[i + user_eq_all_cfg.num].type = (IIR_TYPE_T)p_record_eq.param[i].type;
+            user_eq_all_cfg.param[i + user_eq_all_cfg.num].gain = p_record_eq.param[i].gain;
+            user_eq_all_cfg.param[i + user_eq_all_cfg.num].fc = p_record_eq.param[i].fc;
+            user_eq_all_cfg.param[i + user_eq_all_cfg.num].Q = p_record_eq.param[i].Q;
             
-    //     }
-    //     user_eq_all_cfg.num += p_record_eq.num;
-    // }
-    AUDIO_BT_TRACE(0,"EQ_TOTAL2-----------------------------");
+        }
+        user_eq_all_cfg.num += p_record_eq.num;
+    }
     AUDIO_BT_TRACE(0, "[EQ_TOTAL] gain0:%d/10 gain1:%d/10 total num:%d", 
                         (int32_t)(user_eq_all_cfg.gain0 * 10), (int32_t)(user_eq_all_cfg.gain1 * 10), user_eq_all_cfg.num);
     for (uint8_t i = 0; i< user_eq_all_cfg.num; i++) {
@@ -2474,29 +2465,10 @@ void bt_audio_update_eq_config(void)
         (uint32_t)(user_eq_all_cfg.param[i].fc),
         (uint32_t)(user_eq_all_cfg.param[i].Q * 1000));
     }
-    AUDIO_BT_TRACE(0,"EQ_TOTAL2-----------------------------");
 }
-static void bt_audio_update_eq_by_volume(uint8_t level)
-{
-    static uint8_t lastlev = 0xff;
-    // level = level -1;
-    TRACE(0, "[%s] :%d %d", __func__, eq_volume_level, level);
-    if (lastlev == level) {
-        TRACE(0, "[%s] not change", __func__);
-        return;
-    }
-    lastlev = level;
-    if(level < 7)
-        eq_volume_level = 2;
-    else if(level > 11)
-        eq_volume_level = 0;
-    else
-        eq_volume_level = 1;
-    bt_audio_update_eq_config();
-    audio_set_eq_mode_change(true);
-}
-#endif //!PRODUCT_PM136
-#endif
+#endif //__SW_IIR_EQ_PROCESS__
+#endif //PRODUCT_PM136
+#endif //SDK_WITH_USER_PROGRAM
 
 uint32_t bt_audio_set_eq(AUDIO_EQ_TYPE_T audio_eq_type, uint8_t index)
 {
@@ -2528,14 +2500,10 @@ uint32_t bt_audio_set_eq(AUDIO_EQ_TYPE_T audio_eq_type, uint8_t index)
                 AUDIO_BT_TRACE(0,"[EQ] SET index %u > EQ_SW_IIR_LIST_NUM", index);
                 return 1;
             }
-#if !(defined(AUDIO_DENGXIANG_WEE) && defined(PRODUCT_BO1165))
+#ifdef PRODUCT_PM136
             iir_cfg=&user_eq_all_cfg;
 #else
-#ifdef SDK_WITH_USER_PROGRAM
-            iir_cfg = &user_eq_all_cfg;
-#else
-             iir_cfg=audio_eq_sw_iir_cfg_list[index];
-#endif
+            iir_cfg=audio_eq_sw_iir_cfg_list[index];
 #endif
         }
         break;
@@ -8685,11 +8653,6 @@ int app_bt_stream_volumeset(int8_t vol)
     {
         app_bt_stream_volumeset_handler(vol);
     }
-#if defined(AUDIO_DENGXIANG_WEE) && defined(PRODUCT_BO1165)
-#ifdef SDK_WITH_USER_PROGRAM
-    bt_audio_update_eq_by_volume(stream_local_volume);
-#endif
-#endif
     return 0;
 }
 
@@ -8770,11 +8733,6 @@ void app_bt_stream_volume_ptr_update(uint8_t *bdAddr)
     }
     current_btdevice_volume.a2dp_vol=btdevice_volume_p->a2dp_vol;
     current_btdevice_volume.hfp_vol=btdevice_volume_p->hfp_vol;
-#if defined(AUDIO_DENGXIANG_WEE) && defined(PRODUCT_BO1165)
-#ifdef SDK_WITH_USER_PROGRAM
-    bt_audio_update_eq_by_volume(current_btdevice_volume.a2dp_vol);
-#endif
-#endif
 }
 
 struct btdevice_volume * app_bt_stream_volume_get_ptr(void)
