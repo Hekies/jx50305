@@ -86,6 +86,7 @@ void adapter_audio_a2dp_pause(void);
 bool adapter_audio_get_media_is_play(uint8_t status);
 bool adapter_audio_get_pc_is_pause(uint8_t status);
 bool adapter_audio_get_is_device(void);
+void ota_a2dp_pause(void);
 
 int32_t adapter_audio_leak_detect_close(void);
 int32_t adapter_audio_leak_detect_get_energy(void);

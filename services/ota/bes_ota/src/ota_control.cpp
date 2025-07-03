@@ -257,8 +257,11 @@ static POSSIBLY_UNUSED void Bes_enter_ota_state(void)
     }
 
     // 1. switch to the highest freq
+#ifdef SDK_WITH_USER_PROGRAM
+    app_sysfreq_req(APP_SYSFREQ_USER_OTA, APP_SYSFREQ_208M);
+#else
     app_sysfreq_req(APP_SYSFREQ_USER_OTA, APP_SYSFREQ_104M);
-
+#endif
     // 2. exit bt sniff mode
 #if defined(IBRT) && !defined(FREEMAN_OTA_ENABLED)
     if(DATA_PATH_SPP != ota_control_get_datapath_type()){

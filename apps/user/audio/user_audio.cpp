@@ -838,6 +838,13 @@ void audio_mute_process(uint8_t *buf, uint32_t len, uint8_t type)
                     data_cnt = 0;
                 }
             }
+
+            if(ux_app_protocol_manager_ota_is_in_progress() )
+            {
+                USER_TRACE(0,"ota mute....................");
+                ota_a2dp_pause();
+                is_mute = true;
+            }
             break;
         case AUTO_PLAY_SCO:
             if (ux_get_ear_inbox_local_state()

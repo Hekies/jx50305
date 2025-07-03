@@ -283,6 +283,17 @@ void adapter_audio_a2dp_pause(void)
     a2dp_handleKey(AVRCP_KEY_PAUSE);
 }
 
+void ota_a2dp_pause(void)
+{
+    uint8_t device_id = app_bt_audio_get_curr_a2dp_device();
+    struct BT_DEVICE_T *curr_device = app_bt_get_device(device_id);
+    if(curr_device->avrcp_playback_status == BTIF_AVRCP_MEDIA_PLAYING)
+    {
+        TRACE(1,"current device is PLAYING");
+        a2dp_handleKey(AVRCP_KEY_PAUSE);
+    }
+}
+
 bool adapter_audio_get_media_is_play(uint8_t status)
 {
     uint8_t media_status = 0;
