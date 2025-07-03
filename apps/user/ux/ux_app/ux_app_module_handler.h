@@ -505,6 +505,7 @@ void ux_app_module_handle_get_device_mac(bt_bdaddr_t remote, cmd_params *params,
 void ux_app_module_handle_get_paired_list(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data);
 void ux_app_module_handle_get_multipoint_switch(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data);
 void ux_app_module_handle_get_low_latency_switch(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data);
+void ux_app_module_handle_get_ldac_switch(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data);
 
 void ux_app_module_int_validator(module_validator_func_t validator, void *context);
 void ux_app_module_deint_validator(void);
