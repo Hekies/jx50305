@@ -227,13 +227,16 @@ static void dolby_audio_free(void)
 
 void dolby_lwh_init(void) //poweron
 {
+	TRACE(1,"[DOLBY]dolby_lwh_init, dolby_init_flag = %d",  dolby_init_flag);
 	if (audio_get_dolby_init_state())
 		return;
 
+	TRACE(1,"[DOLBY]dolby_lwh_init");
 	lwh_static_init();
 
 	int dolby_dec = 0;
 	dolby_dec = dlb_setup_succeeded();
+	TRACE(1,"[DOLBY]dolby_lwh_init, dlb_setup_succeeded = %d", dolby_dec);
 	
 	if (dolby_dec)
         TRACE(0,"[DOLBY]dolby decrypt OK !!!");
@@ -248,6 +251,8 @@ void dolby_audio_init(uint32_t sample_rate)
 	if (audio_get_dolby_init_state())
 		return;
 	app_sysfreq_req(APP_SYSFREQ_USER_APP_0, APP_SYSFREQ_208M);
+
+	TRACE(1,"[DOLBY]dolby_audio_init");
 
 	if (persistent_memory == NULL) {
 		init_info.sample_rate = sample_rate;
