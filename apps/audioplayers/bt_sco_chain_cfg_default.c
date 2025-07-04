@@ -1311,12 +1311,13 @@ const SpeechConfig WEAK speech_cfg_default = {
     .tx_eq = {
         .bypass     = 0,
         .gain       = 6.0f,
-        .num        = 4,
+        .num        = 5,
         .params = {
 			{IIR_BIQUARD_HPF, {{100, 0, 0.7}}},
 			{IIR_BIQUARD_PEAKINGEQ, {{600, -2, 2.0}}},
-			{IIR_BIQUARD_PEAKINGEQ, {{2500, 2, 2.0}}},
-			{IIR_BIQUARD_PEAKINGEQ, {{4000, 2, 2.0}}},
+			{IIR_BIQUARD_PEAKINGEQ, {{2500, 4, 2.0}}},
+			{IIR_BIQUARD_PEAKINGEQ, {{4000, 4, 2.0}}},
+			{IIR_BIQUARD_PEAKINGEQ, {{200, -3, 2.5}}},
         },
     },
 #endif //!PRODUCT_PM136
