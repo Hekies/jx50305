@@ -27,6 +27,7 @@ void ux_wear_process(uint32_t event);
 void ux_wear_handle(bool type, uint8_t wear_state);
 void ux_audio_channel_select(void);
 void ux_channel_set(uint8_t cfg);
+void ux_wear_init(void);
 
 #ifdef __cplusplus
 }

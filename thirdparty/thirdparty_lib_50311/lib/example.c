@@ -10,6 +10,7 @@
 #include "a2dp_decoder.h"
 #include "adapter_audio.h"
 #include "user_audio.h"
+#include "audio_process.h"
 
 #ifdef BOATUI_TWS_EN
 #include "twsui_comm.h"
@@ -22,6 +23,9 @@
 
 #if defined(SDK_WITH_USER_PROGRAM)
 #include "app_user.h"
+#include "ux_main.h"
+#include "gsensor.h"
+#include "system.h"
 #endif
 
 #define INPUT_CHANNELS (2u)
@@ -83,7 +87,40 @@ static void dolby_lwh_onoff(uint8_t sta)
 	TRACE(0, "[dolby_lwh_onoff] = %d", sta);
 	// TRACE(0,"please check all sections sizes and heads is correct ........");
 	lwh_enable_set(lwh,sta); //dolby open only call
+}
 
+
+#define AUDIO_SW_DOLBY_MUSIC 10
+#define AUDIO_SW_DOLBY_MOVIE 11
+AUDIO_DOLBY_MODE_T g_mode = 0;
+static void dolby_set_cfg(uint8_t mode)
+{
+    if (!audio_get_dolby_init_state())
+		return;
+
+	switch (mode) {
+		case AUDIO_DOLBY_MODE_MUSIC:
+			dolby_lwh_onoff(1);
+			bt_audio_set_eq((AUDIO_EQ_TYPE_T)AUDIO_EQ_TYPE_SW_IIR, AUDIO_SW_DOLBY_MUSIC);
+			lwh_virtualizer_mode_set(lwh, 1);
+			lwh_reverb_amount_set(lwh, 8);
+			lwh_center_reverb_amount_set(lwh, 8);
+			lwh_virtual_speaker_angle_set(lwh, 90);
+		break;
+
+		case AUDIO_DOLBY_MODE_MOVIE:
+			dolby_lwh_onoff(1);
+			bt_audio_set_eq((AUDIO_EQ_TYPE_T)AUDIO_EQ_TYPE_SW_IIR, AUDIO_SW_DOLBY_MOVIE);
+			lwh_virtualizer_mode_set(lwh, 1);
+			lwh_reverb_amount_set(lwh, 9);
+			lwh_center_reverb_amount_set(lwh, 4);
+			lwh_virtual_speaker_angle_set(lwh, 60);
+		break;
+
+		default:
+			dolby_lwh_onoff(0);
+		break;
+	}
 }
 
 static void dolby_audio_process(uint8_t *pcm_in, uint8_t *pcm_out, uint32_t pcm_in_length, uint32_t pcm_out_length)
@@ -116,9 +153,17 @@ static void dolby_audio_process(uint8_t *pcm_in, uint8_t *pcm_out, uint32_t pcm_
 
 	channel_pointers[0] = pcm_in;
 	channel_pointers[1] = pcm_in+4;
+
+    dolby_set_cfg(g_mode);
+
+	if (gsensor_side_local_get() == CYWEE_SIDE_RIGHT) {
+        lwh_process(lwh, BLOCK_NUM, &input, &output, LWH_OUTPUT_FORMAT_RIGHT, scratch_memory);
+    } else {
+        lwh_process(lwh, BLOCK_NUM, &input, &output, LWH_OUTPUT_FORMAT_LEFT, scratch_memory);
+    }
 	
-	lwh_process(lwh, BLOCK_NUM, &input, &output, LWH_OUTPUT_FORMAT_LEFT, scratch_memory);
-	TRACE(0, "[LWH_process] slave");//测试用，正式版本关闭
+    
+	// TRACE(0, "[LWH_process] slave");//测试用，正式版本关闭
 }
 
 static void inline spatial_audio_convert_24bit_to_32bit(int32_t* dst, const int32_t* src, size_t count)
@@ -163,27 +208,8 @@ void example_set_dolby_mode_cfg(uint8_t mode)
 	if (!audio_get_dolby_init_state())
 		return;
 
-	switch (mode) {
-		case AUDIO_DOLBY_MODE_MUSIC:
-			dolby_lwh_onoff(1);
-			lwh_virtualizer_mode_set(lwh, 1);
-			lwh_reverb_amount_set(lwh, 10);
-			lwh_center_reverb_amount_set(lwh, 8);
-			lwh_virtual_speaker_angle_set(lwh, 45);
-		break;
-
-		case AUDIO_DOLBY_MODE_MOVIE:
-			dolby_lwh_onoff(1);
-			lwh_virtualizer_mode_set(lwh, 1);
-			lwh_reverb_amount_set(lwh, 12);
-			lwh_center_reverb_amount_set(lwh, 6);
-			lwh_virtual_speaker_angle_set(lwh, 70);
-		break;
-
-		default:
-			dolby_lwh_onoff(0);
-		break;
-	}
+	
+    g_mode = mode;
 }
 #endif
 

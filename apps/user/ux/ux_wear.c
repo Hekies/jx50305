@@ -118,6 +118,10 @@ extern EAR_STATUS_T ear_status;
 #ifdef CYWEE_ALGO
 void ux_audio_channel_select(void)
 {
+    if (dolby_get_current_mode() != AUDIO_DOLBY_MODE_CLOSE) {
+        ux_channel_set(2);
+        return;
+    }
     if (ux_get_ear_wear_local_state() && ux_get_ear_wear_peer_state()) { //根据检测状态设置声道
         TRACE(0, "[ux_audio_channel_select]local:%d", ear_status.local.gs_side);
         TRACE(0, "[ux_audio_channel_select]peer:%d", ear_status.peer.gs_side);
@@ -211,5 +215,6 @@ void ux_wear_handle(bool type, uint8_t wear_state)
 void ux_wear_init(void)
 {
     // TODO: add your code here
+    ux_audio_channel_select();
 }
 

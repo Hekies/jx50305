@@ -46,6 +46,7 @@
 
 #include "ux_sdk_adapt.h"
 #include "ux_key.h"
+#include "ux_wear.h"
 
 #define USER_AUDIO_BUFF_SBC_44P1K_SIZE_NORMAL       (128*5*2*2*2)
 #define USER_AUDIO_BUFF_SBC_48K_SIZE_NORMAL         (128*6*2*2*2)
@@ -1179,7 +1180,9 @@ void audio_set_dolby_mode(AUDIO_DOLBY_MODE_T mode)
     app_user_nv_set_audio_cfg(APP_AUDIO_DOLBY, (uint8_t *)&mode, sizeof(mode)); // soundpeats设置模式后均要记忆
     APP_LOG_DBG(0, "audio_set_dolby_mode dolby_mode:%d", mode);
 #endif
-
+#ifdef CYWEE_ALGO
+    ux_audio_channel_select();
+#endif
     if (mode != AUDIO_DOLBY_MODE_CLOSE) {
         if (audio_a2dp_get_dynamic_audio_mode() != AUDIO_DYNAMIC_MODE_CLOSE) {// 检查dynamic audio 是否打开
             app_user_nv_set_audio_cfg(APP_AUDIO_DYNAMIC, &dynamic_audio_mode, 1);// dynamic audio 模式设置为关闭

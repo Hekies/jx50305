@@ -41,6 +41,9 @@ subdir-ccflags-y +=  \
     -Iapps/user/app_user\
     -Iservices/multimedia/audio/process/common/include\
     -Iservices/audio_process\
-    -Imultimedia/inc/audio/process/filters/include
+    -Imultimedia/inc/audio/process/filters/include \
+	-Iapps/user/ux \
+	-Iapps/user/device/sensor/gsensor \
+	-Iapps/user/adapter/system
 
 subdir-ccflags-y += -Ithirdparty/thirdparty_lib/inc

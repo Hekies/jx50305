@@ -325,6 +325,15 @@ void ux_ear_status_init(void)
     ear_status.box_level = 0xFF;
     ear_status.local_battery_low = 0;
     ear_status.reset_reason = 0;
+#ifdef CYWEE_ALGO
+    if (ux_get_ear_side() == UX_EAR_SIDE_RIGHT) {
+        ear_status.local.gs_side = CYWEE_SIDE_RIGHT;
+        ear_status.peer.gs_side = CYWEE_SIDE_LEFT;
+    } else {
+        ear_status.local.gs_side = CYWEE_SIDE_LEFT;
+        ear_status.peer.gs_side = CYWEE_SIDE_RIGHT;
+    }
+#endif
 }
 
 void ux_side_config(void)
@@ -724,8 +733,8 @@ void ux_power_dut(void)
 
 void ux_main_init()
 {
-    ux_ear_status_init();
     ux_side_config();
+    ux_ear_status_init();
     system_init(ux_msg_handle);
 #ifndef USER_STEREO_CFG
     user_tws_msg_sync_init();
@@ -741,4 +750,5 @@ void ux_main_init()
 #if (defined PRODUCT_PM136) || (defined PRODUCT_BO1165)
 	// ux_bt_proactively_reconnect_init();
 #endif
+    ux_wear_init();
 }
