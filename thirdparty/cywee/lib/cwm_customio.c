@@ -82,7 +82,7 @@ const cwm_headset_mode_t headset_mode = CWM_PAIRS_MODE;             /*单耳配�
 
 /*****************************以下参数需要结合客户选用的方案进行配置***************************************************/
 #define SENSOR_DEFAULT_ODR     100
-#define ALGO_RESAMPLE_ODR      50
+#define ALGO_RESAMPLE_ODR      100
 const uint16_t sensor_defautl_odr = SENSOR_DEFAULT_ODR;
 const uint16_t algo_resample_odr = ALGO_RESAMPLE_ODR;
 const int dml_vendor_config[16] = {1,11130200};                                                       /*CID(17)*/
