@@ -970,11 +970,13 @@ void ux_app_common_build_get_button(bt_bdaddr_t remote, common_packet_format *pk
     }
 
     ux_app_custom_key_t *custom_key = (ux_app_custom_key_t *)ux_app_module_data->module_data;
+    bool is_in_blocks = false; // app下发查询则包含在blocks中，否则需要自己组包
 
     for (uint8_t i = 0; i < pkt->block_count; i++)
     {
         if (pkt->blocks[i].target == GET_BUTTON_EVENT)
         {
+            is_in_blocks = true;
             int index = 0;
 
             // 获取按键 左右耳下发都是相同的event 所以直接取左耳或者右耳即可 返回payload 格式 1字节Event + 1字节左耳func + 1字节右耳func
@@ -1005,6 +1007,42 @@ void ux_app_common_build_get_button(bt_bdaddr_t remote, common_packet_format *pk
             APP_LOG_DUMP((uint8_t *)&pkt->blocks[i], pkt->blocks[i].block_len + 1);
             break;
         }
+    }
+
+    if (!is_in_blocks)
+    {
+        int index = 0;
+        pkt->blocks[0].target = GET_BUTTON_EVENT;
+
+        // 获取按键 左右耳下发都是相同的event 所以直接取左耳或者右耳即可 返回payload 格式 1字节Event + 1字节左耳func + 1字节右耳func
+        if (custom_key->ear_configs[LEFT_KEY].gesture == KEY_DOUBLECLICK_EVENT)
+        {
+            pkt->blocks[0].value[index++] = COMMON_KEY_GESTURE_DOUBLE_CLICK;
+        }
+        else if (custom_key->ear_configs[LEFT_KEY].gesture == KEY_TRIPLECLICK_EVENT)
+        {
+            pkt->blocks[0].value[index++] = COMMON_KEY_GESTURE_TRIPLE_CLICK;
+        }
+        else if (custom_key->ear_configs[LEFT_KEY].gesture == KEY_LONGPRESS_EVENT)
+        {
+            pkt->blocks[0].value[index++] = COMMON_KEY_GESTURE_LONG_PRESS;
+        }
+        else if (custom_key->ear_configs[LEFT_KEY].gesture == KEY_CLICK_EVENT)
+        {
+            pkt->blocks[0].value[index++] = COMMON_KEY_GESTURE_SINGLE_CLICK;
+        }
+
+        pkt->blocks[0].value[index++] = ux_app_common_build_convert_wear_operation_to_key_operation((WearSdkKeyOperation)custom_key->ear_configs[LEFT_KEY].operation);
+        pkt->blocks[0].value[index++] = ux_app_common_build_convert_wear_operation_to_key_operation((WearSdkKeyOperation)custom_key->ear_configs[RIGHT_KEY].operation);
+        pkt->blocks[0].value_len = index;
+        pkt->blocks[0].block_len = index + 1;
+
+        pkt->feature = FEATURE_VALUE;
+        pkt->func_code = FUNC_CODE_GET;
+        pkt->block_count = 1;
+
+        APP_LOG_DBG(0, "ux_app_common_build_get_button \n");
+        APP_LOG_DUMP((uint8_t *)&pkt->blocks[0], pkt->blocks[0].block_len + 1);
     }
 }
 
@@ -1057,6 +1095,10 @@ void ux_app_common_build_set_button(bt_bdaddr_t remote, common_packet_format *pk
             break;
         }
     }
+
+    key_event gesture = (key_event)custom_key->ear_configs[LEFT_KEY].gesture;
+    APP_LOG_DBG(0, "ux_app_common_build_set_button notify button for gesture:%d\n", gesture);
+    ux_app_protocol_manager_notify_button(gesture);
 }
 
 void ux_app_common_build_get_factory_reset_support(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data)

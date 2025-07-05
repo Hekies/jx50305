@@ -425,6 +425,11 @@ bool ux_app_protocol_manager_notify_ldac_switch(void)
     return ux_app_common_notify_ldac_switch();
 }
 
+bool ux_app_protocol_manager_notify_button(key_event gesture)
+{
+    return ux_app_common_notify_button(gesture);
+}
+
 bool ux_app_protocol_manager_notify_device_connected_state(bt_bdaddr_t *addr, bool is_success)
 {
     return ux_app_common_notify_device_connected_state(addr, is_success);

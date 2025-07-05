@@ -90,3 +90,7 @@ subdir-ccflags-y += -Iservices/ota/ai_ota
 
 subdir-ccflags-y += \
     -Iapps/user/ux/ux_app
+
+ifeq ($(SDK_WITH_USER_PROGRAM), 1)
+subdir-ccflags-y += -Iapps/user/ux/
+endif

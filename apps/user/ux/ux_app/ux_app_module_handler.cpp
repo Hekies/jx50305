@@ -1718,6 +1718,8 @@ void ux_app_module_handle_set_button(bt_bdaddr_t remote, cmd_params *params, ux_
         }
     }
 
+    g_custom_key.ear_configs[LEFT_KEY].gesture = custom_key->ear_configs[LEFT_KEY].gesture;
+    g_custom_key.ear_configs[RIGHT_KEY].gesture = custom_key->ear_configs[RIGHT_KEY].gesture;
     g_custom_key.is_set_success = true;
     memcpy(ux_app_module_data->module_data, &g_custom_key, ux_app_module_data->len);
     APP_LOG_DUMP(ux_app_module_data->module_data, ux_app_module_data->len);

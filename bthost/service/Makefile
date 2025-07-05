@@ -107,3 +107,7 @@ ccflags-y += \
 	-Iservices/ai_voice/protocol/bixbyvoice \
 	-Iservices/ai_voice/protocol/bixbyvoice/bixbyvoice_manager \
 	-Iservices/bt_watch_service/inc
+
+ifeq ($(SDK_WITH_USER_PROGRAM), 1)
+subdir-ccflags-y += -Iapps/user/ux/
+endif

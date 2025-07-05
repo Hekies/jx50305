@@ -22,6 +22,7 @@
 #define UX_APP_PROTOCOL_MANAGER_H
 
 #include "hal_trace.h"
+#include "ux_key.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -92,6 +93,7 @@ bool ux_app_protocol_manager_notify_device_mac(void);
 void ux_app_protocol_manager_notify_ota_failed(void);
 bool ux_app_protocol_manager_notify_low_latency_switch(void);
 bool ux_app_protocol_manager_notify_ldac_switch(void);
+bool ux_app_protocol_manager_notify_button(key_event gesture);
 
 bool ux_app_protocol_manager_ota_start(uint32_t total_size);
 bool ux_app_protocol_manager_ota_data(uint8_t *data, uint32_t length);
