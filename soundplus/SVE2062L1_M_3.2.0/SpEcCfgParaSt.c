@@ -343,8 +343,8 @@ const g_Cfg_SpEc_TxEnc gc_Para_TxEncCfg = {
 /*	AEC nonliear Postfiltering Parameters Configuration 	*/
 /************************************************************/
 #if AEC_NonLP_Enable == 1
-    .gc_AecPfMinGain = { 0.1f, 0.1f },  // the max Residual Echo Supress
-    .gc_AecPfRefPwrWeight = { 1.0f, 8.0f },  // Typical value is 0.01f~2.0f, bigger means more Residual Echo Suppress
+    .gc_AecPfMinGain = { 0.1f, 0.1778f },  // the max Residual Echo Supress
+    .gc_AecPfRefPwrWeight = { 1.0f, 1.0f },  // Typical value is 0.01f~2.0f, bigger means more Residual Echo Suppress
     .gc_AecPfUppBin = { 48, 80 },    // BQ Bin: 32/48/64/80 (1000/2000/4000/8000Hz)
     .gc_AecPfLowBin = { 3, 48 },    // BQ Bin:250Hz
 #endif
