@@ -31,13 +31,7 @@ typedef enum {
     AUDIO_EQ_TYPE_HW_IIR,
 } AUDIO_EQ_TYPE_T;
 
-#ifdef SDK_WITH_USER_PROGRAM
-typedef enum {
-    AUDIO_SW_EQ_NORMAL = 0,
-    AUDIO_SW_EQ_BASS,
-    AUDIO_SW_EQ_BALANCE,
-}AUDIO_EQ_CUSTOM_TYPE_T;
-#endif
+
 
 int audio_process_init(void);
 uint32_t audio_process_need_audio_buf_size(void);

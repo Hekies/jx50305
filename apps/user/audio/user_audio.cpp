@@ -731,9 +731,7 @@ void audio_sound_algorithms_init(void)
 {
     uint8_t virtual_onoff = app_user_nv_get_audio_cfg(APP_AUDIO_VIRTUAL, NULL, 0);
     uint8_t dynamic_onoff = app_user_nv_get_audio_cfg(APP_AUDIO_DYNAMIC_ONOFF, NULL, 0);
-#if defined(PRODUCT_PM136) || defined(PRODUCT_BO1165)
-    uint8_t ldac_codec_mode = audio_a2dp_get_is_ldac_mode();
-    uint8_t dynamic_audio_mode = audio_a2dp_get_dynamic_audio_mode();
+
 #ifdef PRODUCT_PM136
     audio_set_dolby_mode(AUDIO_DOLBY_MODE_CLOSE);
 #elif defined(PRODUCT_BO1165)
@@ -751,21 +749,7 @@ void audio_sound_algorithms_init(void)
         audio_set_dolby_mode(AUDIO_DOLBY_MODE_CLOSE);
     }
 #endif
-    USER_TRACE(TR_LEVEL_DEBUG, "[%s] ldac %d, dynamic_audio %d", __func__, ldac_codec_mode, dynamic_audio_mode);
-    if ((ldac_codec_mode == HIRSE_CODE_LDAC) && dynamic_audio_mode != AUDIO_DYNAMIC_MODE_CLOSE) {
-        dynamic_audio_set_running(false);
-        USER_TRACE(TR_LEVEL_DEBUG, "ldac and drc is open , drc no bypass");
-    } else {
-        if (ldac_codec_mode == HIRSE_CODE_LDAC && dynamic_audio_mode == AUDIO_DYNAMIC_MODE_CLOSE) {
-            USER_TRACE(TR_LEVEL_DEBUG, "[audio_sound_algorithms_init]ldac is open , drc bypass!");
-        } else if (ldac_codec_mode != HIRSE_CODE_LDAC && dynamic_audio_mode != AUDIO_DYNAMIC_MODE_CLOSE) {
-            dynamic_audio_set_running(false);
-            USER_TRACE(TR_LEVEL_DEBUG, "[audio_sound_algorithms_init]ldac is close , drc no bypass!");
-        } else {
-            USER_TRACE(TR_LEVEL_DEBUG, "[audio_sound_algorithms_init]ldac is close , drc bypass!");
-        }
-    }
-#endif 
+    dynamic_audio_set_running(false);
 
 #ifdef PRODUCT_NT24232
     if (0 == audio_get_nv_eq_mode() || 6 == audio_get_nv_eq_mode()) {
@@ -1304,3 +1288,45 @@ bool ux_get_resume_music_flag(void)
     return ux_need_resume_music_flag;
 }
 #endif
+
+void ux_set_dynamic_audio_eq(uint8_t mode)
+{
+    uint8_t dynamic_audio_eq = 0;
+    switch (mode) {
+        case AUDIO_DYNAMIC_MODE_BASS:
+            dynamic_audio_eq = AUDIO_SW_EQ_BASS;
+            break;
+
+        case AUDIO_DYNAMIC_MODE_BALANCE:
+            dynamic_audio_eq = AUDIO_SW_EQ_BALANCE;
+            break;
+
+        default:
+            dynamic_audio_eq = AUDIO_SW_EQ_NORMAL;
+            break;
+    }
+    app_user_nv_set_audio_cfg(APP_AUDIO_EQ, &dynamic_audio_eq, 1);
+    adapter_audio_update_eq_cfg();
+}
+
+#define AUDIO_SW_DOLBY_MUSIC 10
+#define AUDIO_SW_DOLBY_MOVIE 11
+void ux_set_dolby_audio_eq(uint8_t mode)
+{
+    uint8_t dolby_audio_eq = 0;
+    switch (mode) {
+        case AUDIO_DOLBY_MODE_MUSIC:
+            dolby_audio_eq = AUDIO_SW_DOLBY_MUSIC;
+            break;
+
+        case AUDIO_DOLBY_MODE_MOVIE:
+            dolby_audio_eq = AUDIO_SW_DOLBY_MOVIE;
+            break;
+
+        default:
+            dolby_audio_eq = AUDIO_SW_EQ_NORMAL;
+            break;
+    }
+    app_user_nv_set_audio_cfg(APP_AUDIO_EQ, &dolby_audio_eq, 1);
+    adapter_audio_update_eq_cfg();
+}

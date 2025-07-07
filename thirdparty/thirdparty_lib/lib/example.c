@@ -90,8 +90,6 @@ static void dolby_lwh_onoff(uint8_t sta)
 }
 
 
-#define AUDIO_SW_DOLBY_MUSIC 10
-#define AUDIO_SW_DOLBY_MOVIE 11
 AUDIO_DOLBY_MODE_T g_mode = 0;
 static void dolby_set_cfg(uint8_t mode)
 {
@@ -101,7 +99,7 @@ static void dolby_set_cfg(uint8_t mode)
 	switch (mode) {
 		case AUDIO_DOLBY_MODE_MUSIC:
 			dolby_lwh_onoff(1);
-			bt_audio_set_eq((AUDIO_EQ_TYPE_T)AUDIO_EQ_TYPE_SW_IIR, AUDIO_SW_DOLBY_MUSIC);
+			ux_set_dolby_audio_eq(AUDIO_DOLBY_MODE_MUSIC);
 			lwh_virtualizer_mode_set(lwh, 1);
 			lwh_reverb_amount_set(lwh, 8);
 			lwh_center_reverb_amount_set(lwh, 8);
@@ -110,7 +108,7 @@ static void dolby_set_cfg(uint8_t mode)
 
 		case AUDIO_DOLBY_MODE_MOVIE:
 			dolby_lwh_onoff(1);
-			bt_audio_set_eq((AUDIO_EQ_TYPE_T)AUDIO_EQ_TYPE_SW_IIR, AUDIO_SW_DOLBY_MOVIE);
+			ux_set_dolby_audio_eq(AUDIO_DOLBY_MODE_MOVIE);
 			lwh_virtualizer_mode_set(lwh, 1);
 			lwh_reverb_amount_set(lwh, 9);
 			lwh_center_reverb_amount_set(lwh, 4);

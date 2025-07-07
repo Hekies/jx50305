@@ -148,6 +148,14 @@ typedef enum {
 } AUDIO_DRC_MODE_T;
 #endif
 
+#ifdef SDK_WITH_USER_PROGRAM
+typedef enum {
+    AUDIO_SW_EQ_NORMAL = 0,
+    AUDIO_SW_EQ_BASS,
+    AUDIO_SW_EQ_BALANCE,
+}AUDIO_EQ_CUSTOM_TYPE_T;
+#endif
+
 typedef struct {
     float gain0;
     float gain1;
@@ -305,6 +313,8 @@ void ux_set_avrcp_playback_status(uint8_t status);
 uint8_t ux_get_avrcp_playback_status(void);
 void ux_set_resume_music_flag(bool need_resume);
 bool ux_get_resume_music_flag(void);
+void ux_set_dynamic_audio_eq(uint8_t mode);
+void ux_set_dolby_audio_eq(uint8_t mode);
 #endif
 #ifdef __cplusplus
 }

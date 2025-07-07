@@ -1318,21 +1318,21 @@ int SRAM_TEXT_LOC audio_process_run(uint8_t *buf, uint32_t len)
         switch (dynamic_audio_mode) {
             case AUDIO_DYNAMIC_MODE_BASS:
                     drc_set_config(audio_process.drc_st, &audio_drc_bass_cfg);
-                    bt_audio_set_eq((AUDIO_EQ_TYPE_T)AUDIO_EQ_TYPE_SW_IIR, AUDIO_SW_EQ_BASS);
+                    ux_set_dynamic_audio_eq(AUDIO_DYNAMIC_MODE_BASS);
                     dynamic_audio_set_running(true);
                     // TRACE(0, "[%s---%d]", __func__, __LINE__);
             break;
 
             case AUDIO_DYNAMIC_MODE_BALANCE:
                 drc_set_config(audio_process.drc_st, &audio_drc_balance_cfg);
-                bt_audio_set_eq((AUDIO_EQ_TYPE_T)AUDIO_EQ_TYPE_SW_IIR, AUDIO_SW_EQ_BALANCE);
+                ux_set_dynamic_audio_eq(AUDIO_DYNAMIC_MODE_BALANCE);
                 dynamic_audio_set_running(true);
                 // TRACE(0, "[%s---%d]", __func__, __LINE__);
             break;
 
             default:
                 drc_set_config(audio_process.drc_st, &audio_drc_cfg_bypass);// DRC bypass
-                bt_audio_set_eq((AUDIO_EQ_TYPE_T)AUDIO_EQ_TYPE_SW_IIR, AUDIO_SW_EQ_NORMAL);
+                ux_set_dynamic_audio_eq(AUDIO_DYNAMIC_MODE_CLOSE);
                 dynamic_audio_set_running(true);
                 // TRACE(0, "[%s---%d]", __func__, __LINE__);
             break;
