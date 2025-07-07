@@ -653,6 +653,7 @@ void ux_ear_bt_status_process(uint32_t event)
                 bt_event_callback_tab[0] = ux_bt_put_in_event;
                 g_ear_event = UX_PUT_IN_EVENT;
             } else {
+                ux_ear_state_tws_update_handle(UX_PUT_IN_EVENT);
                 return;
             }
             
