@@ -241,7 +241,9 @@ void ux_bt_close_box_event(void)
     open_tone_once = 1;
     audio_set_dolby_mode(AUDIO_DOLBY_MODE_CLOSE);
     ux_app_protocol_manager_ota_reset_all_env();
+#if !defined(PRODUCT_PM136)
     audio_control_a2dp_resume_init();
+#endif
     ux_bt_proactively_reconnect_timer_stop();
 #if defined(PRODUCT_PM136)
     ux_set_avrcp_playback_status(UX_AVRCP_PLAYBACK_UNKNOW);
