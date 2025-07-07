@@ -1440,12 +1440,11 @@ const struct_psap_cfg *psap_coef_list_44p1k[PSAP_COEF_LIST_NUM] = {
 const IIR_CFG_T audio_eq_sw_iir_normal_cfg = {
     .gain0 = -8,
     .gain1 = -8,
-    .num = 5,
+    .num = 4,
     .param = {
         {IIR_TYPE_PEAK, -11,   4500,   1.5},
         {IIR_TYPE_PEAK, -5,   5500,  2},
         {IIR_TYPE_HIGH_PASS, 0,   50.0, 0.7},
-        {IIR_TYPE_LOW_SHELF, 8,  150, 1.2},
         {IIR_TYPE_PEAK, 8,   8000,   2},
     }
 };
@@ -1969,8 +1968,8 @@ const DrcConfig audio_drc_bass_cfg = {
     .band_num = 2,
     .look_ahead_time = 10,
     .band_settings = {
-        {-10, 0, 100, 20, 1000, 0.125},
-        {-8, 0, 1, 20, 1000, 0.125},
+        {-10, 0, 100, 1, 3000, 0.125},
+        {0, 0, 1, 1, 3000, 0.125},
     }
 };
 
@@ -1980,8 +1979,8 @@ const DrcConfig audio_drc_balance_cfg = {
     .band_num = 2,
     .look_ahead_time = 10,
     .band_settings = {
-        {-10, 0, 100, 20, 1000, 0.125},
-        {-8, 0, 1, 20, 1000, 0.125},
+        {-10, 0, 100, 1, 3000, 0.125},
+        {-8, 0, 100, 1, 3000, 0.125},
     }
 };
 #endif
