@@ -324,7 +324,6 @@ bool bt_get_ibrt_conn_is_slave_for_a2dp(void)
     uint8_t device_id = app_bt_audio_get_curr_a2dp_device();
     struct BT_DEVICE_T *curr_device = app_bt_get_device(device_id);
 
-    // 需要测试验证是否需要修改
     if (bts_ibrt_if_is_ibrt_link_connected(&curr_device->remote)) {
         return true;
     }
@@ -427,7 +426,6 @@ void bt_clear_all_device_record(uint8_t mode)
 	for (int i = 0; i < BT_DEVICE_NUM; ++i) {
 		curr_device = app_bt_get_device(i);
 		if (curr_device->acl_is_connected) {
-            //需要测试验证是否需要修改
 			bts_bt_sink_conn_disconnect_connection(app_bt_get_remote_dev_by_handle(curr_device->acl_conn_hdl));
 		}
 	}
@@ -484,7 +482,6 @@ uint8_t bt_get_local_volume(void)
     return local_volume;
 }
 
-//需要测试验证是否需要修改
 void bt_ibrt_middleware_set_side(bool is_right)
 {
     if (is_right) {

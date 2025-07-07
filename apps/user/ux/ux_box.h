@@ -31,7 +31,16 @@ extern "C" {
 #define UX_BOX_TRACE(...)
 #endif
 
-
+#if defined(PRODUCT_PM136)
+typedef enum {
+    EARBUD_CONN_STATUS_INIT = 0x00,
+    EARBUD_CONN_STATUS_TWS_CONNECTED = 0x12,
+    EARBUD_CONN_STATUS_TWS_DISCONNECTED = 0x13,
+    EARBUD_CONN_STATUS_MOBILE_CONNECTED = 0x14,
+    EARBUD_CONN_STATUS_MOBILE_DISCONNECTED = 0x15,
+    EARBUD_CONN_STATUS_PAIRING = 0x16,
+}EARBUD_CONN_STATUS_T;
+#endif
 
 void ux_box_init(void);
 void ux_send_to_box(uint8_t *data, uint16_t lenth);

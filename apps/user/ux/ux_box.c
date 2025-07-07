@@ -173,9 +173,9 @@ static bool box_cmd_handle(BOX_ANALYSIS_TYPE_T receive_cmd, uint8_t *data, uint8
             *(data + BOX_ACK_DATA_POS + 1) = receive_cmd.data[1];
             *(data + BOX_ACK_DATA_POS + 2) = ux_get_battery_level_local();
             if (bt_tws_is_connected()) {
-                *(data + BOX_ACK_DATA_POS + 3) = 0x12;//TWS连接状态
+                *(data + BOX_ACK_DATA_POS + 3) = EARBUD_CONN_STATUS_TWS_CONNECTED;
             } else {
-                *(data + BOX_ACK_DATA_POS + 3) = 0x13;//TWS未连接状态
+                *(data + BOX_ACK_DATA_POS + 3) = EARBUD_CONN_STATUS_TWS_DISCONNECTED;
             }
             *len = 4;
             break;
@@ -213,7 +213,7 @@ static bool box_cmd_handle(BOX_ANALYSIS_TYPE_T receive_cmd, uint8_t *data, uint8
                 }
 
                 *(data + BOX_ACK_DATA_POS + 13) = ux_get_battery_level_local();//电量
-                *(data + BOX_ACK_DATA_POS + 14) = 0x00;//未连接过TWS
+                *(data + BOX_ACK_DATA_POS + 14) = EARBUD_CONN_STATUS_INIT;
                 *len = 15;
                 DUMP8("%02x ", data, 15);
             }
@@ -225,14 +225,17 @@ static bool box_cmd_handle(BOX_ANALYSIS_TYPE_T receive_cmd, uint8_t *data, uint8
             *(data + BOX_ACK_DATA_POS + 1) = receive_cmd.data[1];
             *(data + BOX_ACK_DATA_POS + 2) = ux_get_battery_level_local();
             if (bt_tws_is_connected()) {
-                *(data + BOX_ACK_DATA_POS + 3) = 0x12;//TWS连接状态
+                *(data + BOX_ACK_DATA_POS + 3) = EARBUD_CONN_STATUS_TWS_CONNECTED;
             } else {
-                *(data + BOX_ACK_DATA_POS + 3) = 0x13;//TWS未连接状态
+                *(data + BOX_ACK_DATA_POS + 3) = EARBUD_CONN_STATUS_TWS_DISCONNECTED;
             }
             if (bt_get_bt_connect_status()) {
-                *(data + BOX_ACK_DATA_POS + 4) = 0x14;//蓝牙连接状态
+                *(data + BOX_ACK_DATA_POS + 4) = EARBUD_CONN_STATUS_MOBILE_CONNECTED;
             } else {
-                *(data + BOX_ACK_DATA_POS + 4) = 0x15;//蓝牙未连接状态
+                *(data + BOX_ACK_DATA_POS + 4) = EARBUD_CONN_STATUS_MOBILE_DISCONNECTED;
+            }
+            if (bt_get_bt_status() == BT_PAIRING_STATUS) {
+                *(data + BOX_ACK_DATA_POS + 4) = EARBUD_CONN_STATUS_PAIRING;
             }
 #ifndef USER_STEREO_CFG
             if (receive_cmd.len > 0) {
