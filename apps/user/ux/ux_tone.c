@@ -146,10 +146,10 @@ static uint8_t ux_tone_dirac_get_dirac_mode(void)
 
 static void ux_tone_lowbat_wear_process(void)
 {
-    TONE_TRACE(1, "[%s]", __func__);
+    TONE_TRACE(1, "[%s] is low:%d", __func__,ux_get_battery_low_local());
     //添加低电条件
     if (ux_get_battery_low_local()) {
-        adapter_audio_tone_play(USER_AUD_ID_BT_BAT_LOW, 0);
+        ux_tone_lowbat_play();
     }
 }
 
@@ -654,12 +654,6 @@ void ux_tone_connect_play(void)
 {
     TONE_TRACE(1,"%s",__func__);
     adapter_audio_tone_play(USER_AUD_ID_BT_CONNECTED_DU, 0);
-
-    if (ux_get_battery_low_local()){
-        user_timer_ctrl_stop((uint32_t)ux_tone_lowbat_play);
-        user_timer_ctrl_start(UX_TONE_LOW_BAT_WEAR_MS, (uint32_t)ux_tone_lowbat_play, 0, 0, 0);
-    }    
-    
 }
 
 //播放低延时开启提示音
