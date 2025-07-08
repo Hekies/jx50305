@@ -440,6 +440,11 @@ bool ux_app_protocol_manager_notify_device_disconnected_state(bt_bdaddr_t *addr,
     return ux_app_common_notify_device_disconnected_state(addr, is_success);
 }
 
+bool ux_app_protocol_manager_notify_factory_reset(void)
+{
+    return ux_app_common_notify_factory_reset();
+}
+
 // 是否在通话中
 bool ux_app_protocol_manager_is_in_call(void)
 {

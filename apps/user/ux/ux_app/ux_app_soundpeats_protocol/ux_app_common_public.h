@@ -330,6 +330,7 @@ bool ux_app_common_notify_device_mac(void);
 bool ux_app_common_notify_low_latency_switch(void);
 bool ux_app_common_notify_ldac_switch(void);
 bool ux_app_common_notify_button(key_event gesture);
+bool ux_app_common_notify_factory_reset(void);
 
 void ux_app_common_ota_transfer_fail(void);
 void ux_app_common_ota_retransmit_timeout(void);

@@ -1439,6 +1439,74 @@ bool ux_app_common_notify_button(key_event gesture)
     }
 }
 
+bool ux_app_common_notify_factory_reset(void)
+{
+    if (!app_user_get_factory_rest_need_notify())
+    {
+        APP_LOG_DBG(0, "ux_app_common_notify_factory_reset no need to notify \n");
+        return false;
+    }
+
+    APP_LOG_DBG(0, "ux_app_common_notify_factory_reset \n");
+    bt_bdaddr_t remote;
+
+    if (ux_app_protocol_manager_is_app_connected(&remote))
+    {
+        typedef struct
+        {
+            uint8_t header[2];
+            uint16_t total_len;
+            uint8_t feature;
+            uint8_t func_code;
+            uint8_t block_count;
+            struct
+            {
+                uint8_t block_len;
+                uint8_t target;
+                uint8_t value[128];
+                uint8_t value_len;
+            } blocks[1];
+        } slim_common_packet_format_t;
+
+        slim_common_packet_format_t slim_common_packet_format;
+        memset(&slim_common_packet_format, 0, sizeof(slim_common_packet_format_t));
+
+        common_packet_format *pkt = (common_packet_format *)&slim_common_packet_format;
+        ux_app_module_data_t ux_app_module_data;
+        memset(&ux_app_module_data, 0, sizeof(ux_app_module_data_t));
+
+        pkt->block_count = 0;
+        uint16_t full_packet_len = 0;
+        uint8_t response_packet[PAYLOAD_MIN_SIZE];
+
+        ux_app_factory_reset_t factory_reset = {0};
+        factory_reset.is_reset_success = true;
+
+        memcpy(ux_app_module_data.module_data, &factory_reset, sizeof(factory_reset));
+        ux_app_module_data.len = sizeof(factory_reset);
+
+        ux_app_common_build_set_factory_reset(remote, pkt, &ux_app_module_data);
+        ux_app_common_build_rsp(pkt, response_packet, &full_packet_len);
+
+        bool send_result = ux_app_protocol_manager_send_data(remote, response_packet, full_packet_len);
+        if (send_result)
+        {
+            app_user_set_factory_rest_need_notify(false); // 发送成功才清除
+            APP_LOG_DBG(0, "ux_app_common_notify_factory_reset sent successfully");
+        }
+        else
+        {
+            APP_LOG_DBG(0, "ux_app_common_notify_factory_reset failed, will retry on next connection");
+        }
+
+        return send_result;
+    }
+    else
+    {
+        return false;
+    }
+}
+
 // OTA传输失败组包
 void ux_app_common_ota_transfer_fail(void)
 {

@@ -519,6 +519,11 @@ bool ux_app_common_notify_device_disconnected_state(bt_bdaddr_t *addr, bool is_s
     return true;
 }
 
+bool ux_app_common_notify_factory_reset(void)
+{
+    return true;
+}
+
 // OTA传输失败组包
 void ux_app_common_ota_transfer_fail(void)
 {

@@ -315,6 +315,7 @@ void ux_app_common_build_get_device_mac(bt_bdaddr_t remote, common_packet_format
 void ux_app_common_build_get_low_latency_switch(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data);
 void ux_app_common_build_get_ldac_switch(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data);
 void ux_app_common_build_get_button(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data);
+void ux_app_common_build_set_factory_reset(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data);
 
 bool ux_app_common_notify_battery_level(void);
 bool ux_app_common_notify_left_battery_level(void);
@@ -332,6 +333,7 @@ void ux_app_common_notify_ota_failed(void);
 bool ux_app_common_notify_low_latency_switch(void);
 bool ux_app_common_notify_ldac_switch(void);
 bool ux_app_common_notify_button(key_event gesture);
+bool ux_app_common_notify_factory_reset(void);
 
 void ux_app_common_ota_transfer_fail(void);
 void ux_app_common_ota_retransmit_timeout(void);

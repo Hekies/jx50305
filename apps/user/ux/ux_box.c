@@ -303,6 +303,7 @@ static bool box_cmd_handle(BOX_ANALYSIS_TYPE_T receive_cmd, uint8_t *data, uint8
 
         case BOX_UART_VHOUSE_CMD_CLEAR_PAIR:
             BOX_TRACE(0, "BOX_UART_VHOUSE_CMD_CLEAR_PAIR");
+            app_user_set_factory_rest_need_notify(true);
             *(data + BOX_ACK_DATA_POS) = receive_cmd.side;
             bt_get_local_mac_address(data + 1);
             *len = 7;

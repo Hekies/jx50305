@@ -164,6 +164,7 @@ typedef struct
     uint8_t dobly_mode;     // 记忆杜比模式 包含关闭/音乐/电影等
     uint8_t dolby_sub_mode; // 记忆杜比子模式 包含除了关闭外的其他模式 用于打开杜比时自动恢复至上一次的音乐或者电影模式
 #endif
+    uint8_t factory_rest_need_notify; // 恢厂后是否需要通知app
 }userdata_record_type_t;
 
 //同步结构体,仅保留需要的参数
@@ -210,6 +211,7 @@ typedef struct
     uint8_t dobly_mode;     // 记忆杜比模式 包含关闭/音乐/电影等
     uint8_t dolby_sub_mode; // 记忆杜比子模式 包含除了关闭外的其他模式 用于打开杜比时自动恢复至上一次的音乐或者电影模式
 #endif
+    uint8_t factory_rest_need_notify; // 恢厂后是否需要通知app
 }userdata_sync_type_t;
 
 typedef enum {
@@ -292,6 +294,9 @@ void user_apps_process_timer_close(void);
 void app_user_flash_faclog_set(bool mode);
 bool app_user_flash_faclog_get(void);
 uint8_t user_audio_get_default_cfg_eq(void);
+
+bool app_user_get_factory_rest_need_notify(void);
+void app_user_set_factory_rest_need_notify(bool notify);
 
 #ifdef __cplusplus
 }

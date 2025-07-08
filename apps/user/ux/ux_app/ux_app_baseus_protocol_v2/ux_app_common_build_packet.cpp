@@ -1137,12 +1137,15 @@ void ux_app_common_build_set_factory_reset(bt_bdaddr_t remote, common_packet_for
     }
 
     ux_app_factory_reset_t *factory_reset = (ux_app_factory_reset_t *)ux_app_module_data->module_data;
+    bool is_in_blocks = false;
 
     for (uint8_t i = 0; i < pkt->block_count; i++)
     {
         if (pkt->blocks[i].target == SET_FACTORY_RESET_EVENT)
         {
+            is_in_blocks = true;
             int index = 0;
+
             module_validate_result_e validate_result = ux_app_module_get_last_validate_result();
 
             switch (validate_result)
@@ -1172,10 +1175,35 @@ void ux_app_common_build_set_factory_reset(bt_bdaddr_t remote, common_packet_for
             pkt->blocks[i].block_len = index + 1;
 
             APP_LOG_DBG(0, "ux_app_common_build_set_factory_reset block_len:%d value_len:%d \n", pkt->blocks[i].block_len, pkt->blocks[i].value_len);
-            // 完整块数据 = 1字节block_len + 1字节value_len + block_len字节(value + target)
             APP_LOG_DUMP((uint8_t *)&pkt->blocks[i], pkt->blocks[i].block_len + 1);
             break;
         }
+    }
+
+    if (!is_in_blocks)
+    {
+        int index = 0;
+        pkt->blocks[0].target = SET_FACTORY_RESET_EVENT;
+        
+        // 主动上报时直接使用成功值
+        if (factory_reset->is_reset_success)
+        {
+            pkt->blocks[0].value[index++] = COMMON_RET_CODE_SUCCESS;
+        }
+        else
+        {
+            pkt->blocks[0].value[index++] = COMMON_RET_CODE_NORMAL_FAIL;
+        }
+        
+        pkt->blocks[0].value_len = index;
+        pkt->blocks[0].block_len = index + 1;
+
+        pkt->feature = FEATURE_VALUE;
+        pkt->func_code = FUNC_CODE_SET;
+        pkt->block_count = 1;
+
+        APP_LOG_DBG(0, "ux_app_common_build_set_factory_reset active notify\n");
+        APP_LOG_DUMP((uint8_t *)&pkt->blocks[0], pkt->blocks[0].block_len + 1);
     }
 }
 

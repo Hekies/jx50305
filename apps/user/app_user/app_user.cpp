@@ -32,6 +32,7 @@
 #define AUDIO_DOLBY_MODE_DEFAULT (AUDIO_DOLBY_MODE_CLOSE)     // 初始默认的杜比模式
 #define AUDIO_DOLBY_SUB_MODE_DEFAULT (AUDIO_DOLBY_MODE_MUSIC) // 初始默认的杜比子模式
 #endif
+#define NOTIFY_APP_DEFAULT SWITCH_OFF
 
 void app_user_data_default_cfg(void);
 
@@ -262,11 +263,14 @@ void app_user_clear_all_data(void)
 {
     CAPSENSOR_OFFSET_DATA_T capsensor_offset;
     uint8_t factory_log;
+    uint8_t factory_rest_need_notify;
     memcpy(&capsensor_offset, &user_data.capsensor_offset, sizeof(user_data.capsensor_offset));
     memcpy(&factory_log, &user_data.factory_log, sizeof(user_data.factory_log));
+    factory_rest_need_notify = user_data.factory_rest_need_notify;
     memset(&user_data, 0xFF, sizeof(user_data));
     memcpy(&user_data.capsensor_offset, &capsensor_offset, sizeof(user_data.capsensor_offset));
     memcpy(&user_data.factory_log, &factory_log, sizeof(user_data.factory_log));
+    user_data.factory_rest_need_notify = factory_rest_need_notify; // 保留这个标志位
 
     app_user_flash_refresh();
     clear_data_flag = 1;
@@ -658,6 +662,9 @@ void app_user_audio_default_cfg(void)
     user_data.dolby_sub_mode = (0xFF == user_data.dolby_sub_mode) ? AUDIO_DOLBY_SUB_MODE_DEFAULT : user_data.dolby_sub_mode;
     APP_LOG_DBG(0, "app_user_audio_default_cfg, dobly_mode:%d, dolby_sub_mode:%d", user_data.dobly_mode, user_data.dolby_sub_mode);
 #endif
+
+    user_data.factory_rest_need_notify = (0xFF == user_data.factory_rest_need_notify) ? NOTIFY_APP_DEFAULT : user_data.factory_rest_need_notify;
+
 }
 
 void app_user_connect_default_cfg(void)
@@ -892,6 +899,7 @@ void copy_sync_to_peer(void)
     userdata_sync_p.dolby_sub_mode = user_data.dolby_sub_mode;
     APP_LOG_DBG(0, "copy_sync_to_peer dobly_mode:%d, dolby_sub_mode:%d", userdata_sync_p.dobly_mode, userdata_sync_p.dolby_sub_mode);
 #endif
+    userdata_sync_p.factory_rest_need_notify = user_data.factory_rest_need_notify;
 }
 
 //同步数据到Local
@@ -925,6 +933,7 @@ void copy_sync_to_local(void)
     user_data.dolby_sub_mode = userdata_sync_p.dolby_sub_mode;
     APP_LOG_DBG(0, "copy_sync_to_local dobly_mode:%d, dolby_sub_mode:%d", user_data.dobly_mode, user_data.dolby_sub_mode);
 #endif
+    user_data.factory_rest_need_notify = userdata_sync_p.factory_rest_need_notify;
     // ux_app_protocol_manager_printf_user_key_info();
 }
 
@@ -985,3 +994,16 @@ uint8 user_audio_get_default_cfg_eq(void)
     return EQ_MODE_DEFAULT;
 }
 
+bool app_user_get_factory_rest_need_notify(void)
+{
+    return user_data.factory_rest_need_notify;
+}
+
+void app_user_set_factory_rest_need_notify(bool notify)
+{
+    if (notify != user_data.factory_rest_need_notify)
+    {
+        user_data.factory_rest_need_notify = notify;
+        APP_LOG_DBG(0, "app_user_set_factory_rest_need_notify %d", user_data.factory_rest_need_notify);
+    }
+}
