@@ -99,7 +99,7 @@ static uint8_t aps_enable = 0;
 static uint8_t sco_to_a2dp_mute_flag = 0;
 static uint8_t mute_cnt = 0;
 static uint8_t data_cnt = 0;
-
+static bool latency_tone = true;
 #if defined(SDK_WITH_USER_PROGRAM) && (defined(PRODUCT_PM136) || defined(PRODUCT_BO1165))
 static bool dynamic_audio_run = false;
 AUDIO_DOLBY_MODE_T current_dolby_mode = AUDIO_DOLBY_MODE_CLOSE;
@@ -483,6 +483,27 @@ void audio_set_nt_game_mode(bool enable, uint8_t device_id)
 uint8_t audio_get_nt_game_mode_device_id(void)
 {
     return nt_game_mode_device_id;
+}
+
+void ux_sync_close_latency(void)
+{
+    if (bt_get_ibrt_tws_link_connected()) {
+        ux_bt_state_tws_send_handle(NULL, SYNC_CLOSE_LATENCY);
+        osDelay(50);
+    }
+    audio_set_latency_play_tone(false);
+    audio_set_app_latency_mode(false);
+    TRACE(0, "ux_sync_close_latency");
+}
+
+bool audio_get_latency_play_tone(void)
+{
+    return latency_tone;
+}
+
+void audio_set_latency_play_tone(bool status)
+{
+    latency_tone = status;
 }
 
 void audio_set_app_latency_mode(bool status)
@@ -1246,6 +1267,7 @@ void user_app_clear_reset(void)
 
     //低延时
     if (audio_get_latency_mode()) {
+        audio_set_latency_play_tone(false);
         audio_set_app_latency_mode(false);
     }
 

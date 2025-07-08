@@ -55,6 +55,7 @@ typedef enum{
     SYNC_MAX_INCOMING_CONN_FLAG = 0,
     SYNC_POWER_OFF,
     SYNC_POWER_RESET,
+    SYNC_CLOSE_LATENCY,
 }tws_msg_bt_status_action_cmd_t;
 
 void user_tws_msg_send(uint8_t type, uint8_t len, uint8_t *data);

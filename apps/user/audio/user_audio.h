@@ -209,6 +209,9 @@ void audio_set_nt_game_mode(bool enable, uint8_t device_id);
 uint8_t audio_get_nt_game_mode_device_id(void);
 void audio_set_app_latency_mode(bool status);
 bool audio_get_latency_mode(void);
+void audio_set_latency_play_tone(bool status);
+bool audio_get_latency_play_tone(void);
+void ux_sync_close_latency(void);
 
 void audio_set_eq_mode_change(bool is_allow);
 bool audio_get_eq_mode_change(void);

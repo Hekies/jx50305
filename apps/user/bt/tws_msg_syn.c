@@ -177,7 +177,11 @@ void ux_bt_state_tws_send_handle(uint8_t *p_buff, uint8_t cmd)
                 bt_status_buff[0] = SYNC_POWER_RESET;
             }
             break;
-            
+            case SYNC_CLOSE_LATENCY:
+            {
+                bt_status_buff[0] = SYNC_CLOSE_LATENCY;
+            }
+            break;            
             default:
             break;
         }
@@ -210,6 +214,13 @@ void ux_bt_state_tws_recv_handle(uint8_t* p_buff, uint16_t length)
         {
             TRACE(0, "peer ux_sync_power_reset");
             ux_power_reset(APP_RESET);
+        }
+        break;
+        case SYNC_CLOSE_LATENCY:
+        {
+            TRACE(0, "peer ux_sync_latency");
+            audio_set_latency_play_tone(false);
+            audio_set_app_latency_mode(false);
         }
         break;
 

@@ -671,7 +671,12 @@ void ux_tone_low_latency_off_play(void)
 {
     if(TWS_MASTER_ROLE == bt_get_tws_role())
     {
-        TONE_TRACE(1,"%s",__func__);
+        TONE_TRACE(1,"%s is need play:%d",__func__,audio_get_latency_play_tone());
+        if(!audio_get_latency_play_tone())
+        {
+            audio_set_latency_play_tone(true);
+            return;
+        }
         adapter_audio_tone_play(USER_AUD_ID_LOW_LATENCY_OFF_DU, 0);
     }
 }
