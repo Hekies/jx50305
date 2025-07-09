@@ -81,6 +81,7 @@ EAR_STATUS_T ear_status;
 
 uint8_t ux_get_power_off_reason_local(void)
 {
+    TRACE(0,"ux_get_power_off_reason_local :%d",ear_status.local.power_off_reason);
     return ear_status.local.power_off_reason;
 }
 
@@ -588,12 +589,18 @@ void ux_inout_handle(bool type, uint8_t inout_state)
     ux_tws_role_switch_check_handle();
 #endif
     if (true == ux_get_ear_inbox_local_state() && true == ux_get_ear_inbox_peer_state()) {
-        audio_control_a2dp_status(type);
+        if (ux_get_power_off_reason_peer() == 0)
+        {
+            audio_control_a2dp_status(type);
+        }
     }
 #if defined(PRODUCT_PM136) || defined(PRODUCT_BO1165)
     if (ux_get_ear_inbox_local_state() == true && ux_get_ear_inbox_peer_state() == false \
         && bt_get_ibrt_tws_link_connected() == true && TWS_SLAVE_ROLE == bt_get_tws_role()) {
-            audio_control_a2dp_status(type);
+            if (ux_get_power_off_reason_peer() == 0)
+            {    
+                audio_control_a2dp_status(type);
+            }
     }
 #endif
 }
