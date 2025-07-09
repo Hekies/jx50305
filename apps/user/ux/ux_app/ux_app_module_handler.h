@@ -37,6 +37,9 @@ extern "C" {
 
 #define MODULE_MAP_TABLE_SPATIAL_SOUND "spatial_sound"
 #define MODULE_MAP_TABLE_EAR_COLOR "ear_color"
+#define MODULE_MAP_TABLE_OPERATION "operation"
+
+#define MAX_GESTURE_PER_EAR (9) //按键事件数量
 
 #if defined(__SOUNDPEATS_APP_PROTOCOL__) || defined(__NOTHING_APP_PROTOCOL__)
 typedef uint16_t ux_app_event_id_t; // 16位command id
@@ -180,7 +183,31 @@ typedef enum
     UX_APP_EAR_COLOR_GRADIENT = 11,             // 渐变色
     UX_APP_EAR_COLOR_TRANSPARENT_GRAY = 12,     // 透明灰色
     UX_APP_EAR_COLOR_TRANSLUCENT_WHITE = 13,    // 透白色
-} ux_app_ear_color_enum_t;
+} ux_app_ear_color_enum_e;
+
+//功能操作
+typedef enum
+{
+    UX_APP_OPERATION_NONE = 0,             // 无功能
+    UX_APP_OPERATION_VOLUME_UP,            // 增大音量
+    UX_APP_OPERATION_VOLUME_DOWN,          // 降低音量
+    UX_APP_OPERATION_PLAY_PAUSE,           // 播放/暂停
+    UX_APP_OPERATION_LOW_LATENCY,          // 普通模式/低延时模式切换
+    UX_APP_OPERATION_PREVIOUS_TRACK,       // 上一曲
+    UX_APP_OPERATION_NEXT_TRACK,           // 下一曲
+    UX_APP_OPERATION_OFF_NOISE_REDUCTION,  // 降噪切换(关闭-降噪) 
+    UX_APP_OPERATION_VOICE_ASSISTANT,      // 激活语音助手
+    UX_APP_OPERATION_SURROUND_SOUND,       // 全景声
+    UX_APP_OPERATION_AMBIENT_SOUND,        // 环境音
+    UX_APP_OPERATION_GAME_EFFECT,          // 游戏音效
+    UX_APP_OPERATION_FAST_MODE,            // 极速模式
+    UX_APP_OPERATION_LIGHT_EFFECT,         // 灯效切换
+    UX_APP_OPERATION_BASS_BOOST,           // 低音增强
+    UX_APP_OPERATION_SLEEP_MODE,           // 助眠模式
+    UX_APP_OPERATION_ONE_CLICK_LISTEN,     // 小雅键（一键唤听）
+    UX_APP_OPERATION_DYNAMIC_SOUND,        // 动态音效
+    UX_APP_OPERATION_WAKE_UP_AI,           // 唤醒AI对话
+} ux_app_key_operation_enum_e;
 
 // 结构体区域
 /****************************************************************************/
@@ -300,6 +327,34 @@ typedef struct
     uint8_t music_index;
     bool is_switch_success;
 } ux_app_sleep_mode_t;
+
+
+
+
+#if defined(__SOUNDPEATS_APP_PROTOCOL__) || defined(__NOTHING_APP_PROTOCOL__)
+typedef struct
+{
+    uint8_t device_type; // ux_app_device_type_e
+    uint8_t gesture;     // ux_key.h key_event
+    uint8_t button;      // ux_app_button_e
+    uint8_t operation;   // ux_key.h WearSdkKeyOperation
+} ux_app_gesture_config_t;
+
+//按键配置
+typedef struct
+{
+    ux_app_gesture_config_t gesture_configs[MAX_GESTURE_PER_EAR]; // 每种手势的配置
+    uint8_t gesture_count;                                        // 实际的手势数量
+} ux_app_ear_config_t;
+
+// 按键
+typedef struct
+{
+    ux_app_ear_config_t ear_configs[2]; // 0:左耳 1:右耳
+    uint8_t is_set_success;
+    uint8_t is_reset;                   //是否是重置，这个决定设置按键时是否走双向转换表
+} ux_app_custom_key_t;
+#else
 typedef struct
 {
     uint8_t device_type; // ux_app_device_type_e
@@ -314,6 +369,8 @@ typedef struct
     ux_app_ear_config_t ear_configs[2]; // 0:左耳 1:右耳
     bool is_set_success;
 } ux_app_custom_key_t;
+#endif
+
 
 // 耳机颜色
 typedef struct

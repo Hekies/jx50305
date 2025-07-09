@@ -43,6 +43,7 @@ typedef enum {
     KEY_NEWS_WIDGET   = 0x00080000,   // 新闻小窗口             1<<19
     KEY_DYNAMIC_SOUND = 0x00100000,   // 动态音效               1<<20
     KEY_WAKE_UP_AI    = 0x00200000,   // 唤醒AI对话             1<<21
+    KEY_SYRROND_SWITCH = 0x00400000,  // 空间音频切换           1<<22
     KEY_FUNC_NONE = 0x00000000,                                 
     KEY_FUNC_INVALID  = 0x10000000,
 } key_fun_value;

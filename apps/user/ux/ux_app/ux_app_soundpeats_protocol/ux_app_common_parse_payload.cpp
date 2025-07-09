@@ -42,32 +42,43 @@
 #include "ux_app_common_init.h"
 #include "ux_app_common_public.h"
 
-common_operation_map_entry_t common_operation_map_entry[] = {
-    { WEARSDK_NONE,                             KEY_OPERATION_NONE},
-    { WEARSDK_PLAY_PAUSE,                       KEY_OPERATION_PLAY_PAUSE},
-    { WEARSDK_BACK_SONG,                        KEY_OPERATION_PREVIOUS_TRACK},
-    { WEARSDK_FORWARD_SONG,                     KEY_OPERATION_NEXT_TRACK},
-    { WEARSDK_SIRI,                             KEY_OPERATION_VOICE_ASSISTANT},
-    { WEARSDK_GAME_MODE,                        KEY_OPERATION_LOW_LATENCY},
-    { WEARSDK_PASSTHROUGH_OFF_NOISE_REDUCTION,  KEY_OPERATION_AMBIENT_SOUND},
-    { WEARSDK_SYRROND_SWITCH,                   KEY_OPERATION_SURROUND_SOUND},
-    { WEARSDK_VOLUME_UP,                        KEY_OPERATION_VOLUME_UP},
-    { WEARSDK_VOLUME_DOWN,                      KEY_OPERATION_VOLUME_DOWN},
-    { WEARSDK_BASS_ENHANCEMENT,                 KEY_OPERATION_BASS_BOOST},
-    { WEARSDK_DYNAMIC_SOUND,                    KEY_OPERATION_DYNAMIC_SOUND},
-    { WEARSDK_WAKE_UP_AI,                       KEY_OPERATION_WAKE_UP_AI}
+const ux_app_payload_table_value_t common_operation_map[] = {
+    {KEY_OPERATION_NONE,                UX_APP_OPERATION_NONE},
+    {KEY_OPERATION_PLAY_PAUSE,          UX_APP_OPERATION_PLAY_PAUSE},
+    {KEY_OPERATION_PREVIOUS_TRACK,      UX_APP_OPERATION_PREVIOUS_TRACK},
+    {KEY_OPERATION_NEXT_TRACK,          UX_APP_OPERATION_NEXT_TRACK},
+    {KEY_OPERATION_VOICE_ASSISTANT,     UX_APP_OPERATION_VOICE_ASSISTANT},
+    {KEY_OPERATION_LOW_LATENCY,         UX_APP_OPERATION_LOW_LATENCY},
+    {KEY_OPERATION_AMBIENT_SOUND,       UX_APP_OPERATION_AMBIENT_SOUND},
+    {KEY_OPERATION_SURROUND_SOUND,      UX_APP_OPERATION_SURROUND_SOUND},
+    {KEY_OPERATION_VOLUME_UP,           UX_APP_OPERATION_VOLUME_UP},     
+    {KEY_OPERATION_VOLUME_DOWN,         UX_APP_OPERATION_VOLUME_DOWN},
+    {KEY_OPERATION_BASS_BOOST,          UX_APP_OPERATION_BASS_BOOST},
+    {KEY_OPERATION_DYNAMIC_SOUND,       UX_APP_OPERATION_DYNAMIC_SOUND},
+    {KEY_OPERATION_WAKE_UP_AI,          UX_APP_OPERATION_WAKE_UP_AI},
+    {KEY_OPERATION_OFF_NOISE_REDUCTION, UX_APP_OPERATION_OFF_NOISE_REDUCTION},
 };
 
+common_ear_gesture_map_entry_t common_ear_gesture_map_entry[] = {
+    {COMMON_LEFT_CLICK_EVENT,           LEFT_KEY,   KEY_CLICK_EVENT},
+    {COMMON_RIGHT_CLICK_EVENT,          RIGHT_KEY,  KEY_CLICK_EVENT},
+    {COMMON_LEFT_DOUBLECLICK_EVENT,     LEFT_KEY,   KEY_DOUBLECLICK_EVENT},
+    {COMMON_RIGHT_DOUBLECLICK_EVENT,    RIGHT_KEY,  KEY_DOUBLECLICK_EVENT},
+    {COMMON_LEFT_TRIPLECLICK_EVENT,     LEFT_KEY,   KEY_TRIPLECLICK_EVENT},
+    {COMMON_RIGHT_TRIPLECLICK_EVENT,    RIGHT_KEY,  KEY_TRIPLECLICK_EVENT},
+    {COMMON_LEFT_LONGPRESS_EVENT,       LEFT_KEY,   KEY_LONGPRESS_EVENT},
+    {COMMON_RIGHT_LONGPRESS_EVENT,      RIGHT_KEY,  KEY_LONGPRESS_EVENT},
+};
 
 common_eq_mode_map_entry_t common_eq_mode_map_entry[] = {
-    { EQ_MODE_DIRAC,                            COMMON_EQ_MODE_CINEMA},             //空间音频
-    { EQ_MODE_ROCK,                             COMMON_EQ_MODE_ROCK},               //摇滚
-    { EQ_MODE_ELECTRONIC,                       COMMON_EQ_MODE_DJ},                 //电音
-    { EQ_MODE_POP,                              COMMON_EQ_MODE_POP},                //流行
-    { EQ_MODE_ENHANCE_VOCALS,                   COMMON_EQ_MODE_CLEAR_VOICE},        //清晰人声
-    { EQ_MODE_CLASSICAL,                        COMMON_EQ_MODE_CLASSICAL},          //古典
-    { EQ_MODE_CUSTOM,                           COMMON_EQ_MODE_CUSTOM},             //自定义
-    { EQ_MODE_BYPASS,                           COMMON_EQ_MODE_DEFAULT}             //默认
+    {EQ_MODE_DIRAC,                            COMMON_EQ_MODE_CINEMA},           // 空间音频
+    {EQ_MODE_ROCK,                             COMMON_EQ_MODE_ROCK},             // 摇滚
+    {EQ_MODE_ELECTRONIC,                       COMMON_EQ_MODE_DJ},               // 电音
+    {EQ_MODE_POP,                              COMMON_EQ_MODE_POP},              // 流行
+    {EQ_MODE_ENHANCE_VOCALS,                   COMMON_EQ_MODE_CLEAR_VOICE},      // 清晰人声
+    {EQ_MODE_CLASSICAL,                        COMMON_EQ_MODE_CLASSICAL},        // 古典
+    {EQ_MODE_CUSTOM,                           COMMON_EQ_MODE_CUSTOM},           // 自定义
+    {EQ_MODE_BYPASS,                           COMMON_EQ_MODE_DEFAULT}           // 默认
 };
 
 const ux_app_payload_table_value_t common_spatial_sound_mode_map[] = {
@@ -103,6 +114,12 @@ const ux_app_payload_map_table_t g_payload_map_table_groups[] = {
      .table_size = sizeof(common_ear_color_map) / sizeof(common_ear_color_map[0]),
      .table_name = PAYLOAD_MAP_TABLE_EAR_COLOR,
      .entry_size = sizeof(ux_app_payload_table_value_t)},
+
+    {.map_table = common_operation_map,
+    .table_size = sizeof(common_operation_map) / sizeof(common_operation_map[0]),
+    .table_name = PAYLOAD_MAP_TABLE_OPERATION,
+    .entry_size = sizeof(ux_app_payload_table_value_t)},
+
 };
 
 const size_t g_payload_map_table_count = sizeof(g_payload_map_table_groups) / sizeof(g_payload_map_table_groups[0]);
@@ -180,16 +197,17 @@ int ux_app_parse_payload_convert_from_module_to_payload_by_table(int dst_value, 
     return default_value;
 }
 
-const size_t ux_app_parse_payload_key_operation_map_size = sizeof(common_operation_map_entry) / sizeof(common_operation_map_entry_t);
+const size_t ux_app_parse_payload_key_operation_map_size = sizeof(common_operation_map) / sizeof(ux_app_payload_table_value_t);
 const size_t ux_app_parse_payload_eq_mode_map_size = sizeof(common_eq_mode_map_entry) / sizeof(common_eq_mode_map_entry_t);
+const size_t ux_app_parse_payload_ear_gesture_map_size = sizeof(common_ear_gesture_map_entry) / sizeof(common_ear_gesture_map_entry[0]);
 
 WearSdkKeyOperation ux_app_parse_payload_convert_key_operation_to_wear_operation(common_key_operation_e key_operation)
 {
     for (size_t i = 0; i < ux_app_parse_payload_key_operation_map_size; i++)
     {
-        if (common_operation_map_entry[i].key_operation == key_operation)
+        if (common_operation_map[i].src_value == key_operation)
         {
-            return common_operation_map_entry[i].wear_operation;
+            return (WearSdkKeyOperation)common_operation_map[i].dst_value;
         }
     }
     return WEARSDK_NONE;
@@ -205,6 +223,34 @@ EQ_MODE_E ux_app_parse_payload_convert_common_eq_mode_to_audio_eq_mode(common_eq
         }
     }
     return EQ_MODE_BYPASS;
+}
+
+common_key_event_enum_e ux_app_parse_payload_convert_ear_key_event_to_common_key_event(user_key_ear_type ear, key_event gesture)
+{
+    for (size_t i = 0; i < ux_app_parse_payload_ear_gesture_map_size; i++)
+    {
+        if (common_ear_gesture_map_entry[i].ear == ear && common_ear_gesture_map_entry[i].gesture == gesture)
+        {
+            return common_ear_gesture_map_entry[i].common_key_event;
+        }
+    }
+    return COMMON_KEY_EVENT_NONE;
+}
+
+bool ux_app_parse_payload_convert_common_key_event_to_ear_key_event(common_key_event_enum_e common_event,user_key_ear_type* ear,key_event* gesture)
+{
+    for (size_t i = 0; i < ux_app_parse_payload_ear_gesture_map_size; i++)
+    {
+        if (common_ear_gesture_map_entry[i].common_key_event == common_event)
+        {
+            *ear = common_ear_gesture_map_entry[i].ear;
+            *gesture = common_ear_gesture_map_entry[i].gesture;
+            return true;
+        }
+    }
+    *ear = LEFT_KEY;
+    *gesture = KEY_CLICK_EVENT;
+    return false;
 }
 
 const char* ux_app_parse_payload_convert_common_eq_mode_to_string(common_eq_mode_e eq_mode)
@@ -429,11 +475,64 @@ bool ux_app_parse_payload_set_wind_noise_switch(uint8_t *payload, uint16_t paylo
 
 bool ux_app_parse_payload_get_button(uint8_t *payload, uint16_t payload_len, cmd_params *params)
 {
+    if (payload == NULL || params == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_parse_payload_get_button invalid parameters \n");
+        return false;
+    }
+
+    if (payload_len < 1)
+    {
+        APP_LOG_DBG(0, "ux_app_parse_payload_get_button no need to parse payload \n");
+    }
+
     return true;
 }
 
 bool ux_app_parse_payload_set_button(uint8_t *payload, uint16_t payload_len, cmd_params *params)
 {
+    if (payload == NULL || params == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_parse_payload_set_button invalid parameters \n");
+        return false;
+    }
+
+    if (payload_len < 1)
+    {
+        APP_LOG_DBG(0, "ux_app_parse_payload_set_button payload_len < 1 \n");
+        return false;
+    }
+
+    ux_app_custom_key_t *custom_key = (ux_app_custom_key_t *)params;
+    memset(custom_key, 0, sizeof(ux_app_custom_key_t));
+
+    user_key_ear_type ear;
+    key_event gesture;
+    uint8_t operation = ux_app_parse_payload_convert_from_payload_to_module_by_table(payload[1], UX_APP_OPERATION_NONE, PAYLOAD_MAP_TABLE_OPERATION);
+    //填充按键操作设置
+    ux_app_parse_payload_convert_common_key_event_to_ear_key_event((common_key_event_enum_e)payload[0], &ear, &gesture);
+    custom_key->ear_configs[ear].gesture_configs[0].gesture = gesture;
+    custom_key->ear_configs[ear].gesture_configs[0].operation = operation;
+    custom_key->ear_configs[ear].gesture_count++;
+    custom_key->is_reset = false;//决定module层方法钟是否使用双向转化表
+
+    APP_LOG_DBG(0, "ux_app_parse_payload_set_button ear:%d gesture:%d operation:%d\n",ear, gesture, operation);
+    return true;
+}
+
+bool ux_app_parse_payload_set_reset_buttons(uint8_t *payload, uint16_t payload_len, cmd_params *params)
+{
+    if (payload == NULL || params == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_parse_payload_set_reset_buttons invalid parameters \n");
+        return false;
+    }
+
+    if (payload_len < 1)
+    {
+        APP_LOG_DBG(0, "ux_app_parse_payload_set_reset_buttons no need to parse payload \n");
+    }
+
     return true;
 }
 
@@ -747,6 +846,7 @@ ux_app_parse_payload_func_handle_t ux_app_parse_payload_func_handle[] = {
     //------------------- 设备功能配置 -------------------
     {ux_app_parse_payload_get_button, GET_BUTTON_EVENT},                               // 获取按键事件
     {ux_app_parse_payload_set_button, SET_BUTTON_EVENT},                               // 设置按键事件
+    {ux_app_parse_payload_set_reset_buttons, SET_RESET_BUTTONS_EVENT},                 // 重置按键事件
     {ux_app_parse_payload_get_factory_reset_support, GET_FACTORY_RESET_SUPPORT_EVENT}, // 查询耳机是否支持"恢复出厂设置"功能
     {ux_app_parse_payload_set_factory_reset, SET_FACTORY_RESET_EVENT},                 // 恢复出厂设置
     {ux_app_parse_payload_get_low_latency_switch, GET_LOW_LATENCY_SWITCH_EVENT},       // 获取低延时开关状态

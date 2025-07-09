@@ -563,7 +563,7 @@ void user_key_func_voice_mass_data_dot_add_item(bool is_right_ear, key_event key
 #endif
 
 #define KEY_FUNC_INFO_MASK (KEY_PLAY_PAUSE | KEY_VOLUME_UP | KEY_VOLUME_DOWN | KEY_NEXT_MUSIC | KEY_LAST_MUSIC | KEY_VOICE_ASSIST  \
-                            | KEY_EQ_SWITCH | KEY_ANC | KEY_MUSIC_GAME | KEY_SWITCH_DEVICE | KEY_NEWS_WIDGET | KEY_DYNAMIC_SOUND | KEY_WAKE_UP_AI)
+                            | KEY_EQ_SWITCH | KEY_ANC | KEY_MUSIC_GAME | KEY_SWITCH_DEVICE | KEY_NEWS_WIDGET | KEY_DYNAMIC_SOUND | KEY_WAKE_UP_AI | KEY_SYRROND_SWITCH)
 
 static int user_key_func_play_proc(bool is_right_side,key_event key_reg_event, u32 key_func_info)
 {
@@ -600,6 +600,11 @@ static int user_key_func_play_proc(bool is_right_side,key_event key_reg_event, u
 
             break;
 		case KEY_MUSIC_GAME:
+        {
+            bool is_open_latency = audio_get_latency_mode();
+            is_open_latency = !is_open_latency;
+            audio_set_app_latency_mode(is_open_latency);
+        }
             break;
         case KEY_VOLUME_UP:
         case KEY_VOLUME_DOWN:
@@ -612,10 +617,21 @@ static int user_key_func_play_proc(bool is_right_side,key_event key_reg_event, u
 #endif
             break;
         case KEY_DYNAMIC_SOUND:
-            TRACE(0, "KEY_DYNAMIC_SOUND");
+            TRACE(0, "KEY_DYNAMIC_SOUND"); 
             break;
         case KEY_WAKE_UP_AI:
             TRACE(0, "KEY_WAKE_UP_AI");
+            break;
+        case KEY_SYRROND_SWITCH:
+        {
+            AUDIO_DOLBY_MODE_T audio_mode = (AUDIO_DOLBY_MODE_T)dolby_get_current_mode();
+            if(audio_mode == AUDIO_DOLBY_MODE_CLOSE){
+                app_user_set_dolby_switch(true);
+            }else{
+                app_user_set_dolby_switch(false);
+            }
+            TRACE(0, "KEY_SYRROND_SWITCH");
+        }
             break;
         default:
             TRACE(0, "PLAY FUNC NOT FOUND!");
@@ -1245,6 +1261,12 @@ key_fun_value user_key_userdata_val_to_key_val(uint8_t val)
             break;
         case WEARSDK_WAKE_UP_AI:
             key_val |= KEY_WAKE_UP_AI;
+            break;
+        case WEARSDK_GAME_MODE:
+            key_val |= KEY_MUSIC_GAME;
+            break;
+        case WEARSDK_SYRROND_SWITCH:
+            key_val |= KEY_SYRROND_SWITCH;
             break;
 		default:
 			TRACE(1,"keyvalerr");

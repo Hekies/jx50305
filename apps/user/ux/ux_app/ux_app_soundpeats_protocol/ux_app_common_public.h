@@ -44,6 +44,7 @@
 
 #define PAYLOAD_MAP_TABLE_SPATIAL_SOUND "spatial_sound"
 #define PAYLOAD_MAP_TABLE_EAR_COLOR "ear_color"
+#define PAYLOAD_MAP_TABLE_OPERATION "operation"
 
 // 枚举区域
 /****************************************************************************/
@@ -87,8 +88,9 @@ typedef enum
     SET_WIND_NOISE_SWITCH_EVENT = 0X0352, // 设置抗风噪开关状态
 
     //------------------- 设备功能配置 -------------------
-    GET_BUTTON_EVENT = 0X0321,                // 获取按键事件
-    SET_BUTTON_EVENT = 0X0322,                // 设置按键事件
+    GET_BUTTON_EVENT = 0X03AA,                // 获取按键事件
+    SET_BUTTON_EVENT = 0X03AB,                // 设置按键事件
+    SET_RESET_BUTTONS_EVENT = 0X03AC,         // 重置按键事件
     GET_FACTORY_RESET_SUPPORT_EVENT = 0X0336, // 查询耳机是否支持"恢复出厂设置"功能
     SET_FACTORY_RESET_EVENT = 0X0337,         // 恢复出厂设置
     GET_LOW_LATENCY_SWITCH_EVENT = 0X030E,    // 获取低延时开关状态
@@ -128,24 +130,25 @@ typedef enum
 
 typedef enum
 {
-    KEY_OPERATION_NONE = 0,         // 无功能
-    KEY_OPERATION_PLAY_PAUSE,       // 播放/暂停
-    KEY_OPERATION_PREVIOUS_TRACK,   // 上一曲
-    KEY_OPERATION_NEXT_TRACK,       // 下一曲
-    KEY_OPERATION_VOICE_ASSISTANT,  // 激活语音助手
-    KEY_OPERATION_LOW_LATENCY,      // 普通模式/低延时模式切换
-    KEY_OPERATION_AMBIENT_SOUND,    // 环境音
-    KEY_OPERATION_SURROUND_SOUND,   // 全景声
-    KEY_OPERATION_GAME_EFFECT,      // 游戏音效
-    KEY_OPERATION_FAST_MODE,        // 极速模式
-    KEY_OPERATION_LIGHT_EFFECT,     // 灯效切换
-    KEY_OPERATION_VOLUME_UP,        // 增大音量
-    KEY_OPERATION_VOLUME_DOWN,      // 降低音量
-    KEY_OPERATION_BASS_BOOST,       // 低音增强
-    KEY_OPERATION_SLEEP_MODE,       // 助眠模式
-    KEY_OPERATION_ONE_CLICK_LISTEN, // 小雅键（一键唤听）
-    KEY_OPERATION_DYNAMIC_SOUND,    // 动态音效
-    KEY_OPERATION_WAKE_UP_AI,       // 唤醒AI对话
+    KEY_OPERATION_NONE = 0,             // 无功能
+    KEY_OPERATION_VOLUME_UP,            // 增大音量
+    KEY_OPERATION_VOLUME_DOWN,          // 降低音量
+    KEY_OPERATION_PLAY_PAUSE,           // 播放/暂停
+    KEY_OPERATION_LOW_LATENCY,          // 普通模式/低延时模式切换
+    KEY_OPERATION_PREVIOUS_TRACK,       // 上一曲
+    KEY_OPERATION_NEXT_TRACK,           // 下一曲
+    KEY_OPERATION_OFF_NOISE_REDUCTION,  // 降噪切换(关闭-降噪) 
+    KEY_OPERATION_VOICE_ASSISTANT,      // 激活语音助手
+    KEY_OPERATION_SURROUND_SOUND,       // 全景声
+    KEY_OPERATION_AMBIENT_SOUND,        // 环境音
+    KEY_OPERATION_GAME_EFFECT,          // 游戏音效
+    KEY_OPERATION_FAST_MODE,            // 极速模式
+    KEY_OPERATION_LIGHT_EFFECT,         // 灯效切换
+    KEY_OPERATION_BASS_BOOST,           // 低音增强
+    KEY_OPERATION_SLEEP_MODE,           // 助眠模式
+    KEY_OPERATION_ONE_CLICK_LISTEN,     // 小雅键（一键唤听）
+    KEY_OPERATION_DYNAMIC_SOUND,        // 动态音效
+    KEY_OPERATION_WAKE_UP_AI,           // 唤醒AI对话
 } common_key_operation_e;
 
 typedef enum
@@ -215,6 +218,21 @@ typedef enum
     COMMON_EAR_COLOR_TRANSPARENT_GRAY = 0x05,    // 透明灰色
     COMMON_EAR_COLOR_TRANSLUCENT_WHITE = 0x06,   // 透白色
 } common_ear_color_enum_e;
+
+//soundpeats协议的按键手势
+typedef enum
+{
+    COMMON_KEY_EVENT_NONE = 0,               // 无事件
+    COMMON_LEFT_CLICK_EVENT = 1,             // 左单击
+    COMMON_RIGHT_CLICK_EVENT,                // 右单击
+    COMMON_LEFT_DOUBLECLICK_EVENT,           // 左双击
+    COMMON_RIGHT_DOUBLECLICK_EVENT,          // 右双击
+    COMMON_LEFT_TRIPLECLICK_EVENT,           // 左三击
+    COMMON_RIGHT_TRIPLECLICK_EVENT,          // 右三击
+    COMMON_LEFT_LONGPRESS_EVENT,             // 左长按
+    COMMON_RIGHT_LONGPRESS_EVENT,            // 右长按
+} common_key_event_enum_e;
+
 // 结构体区域
 /****************************************************************************/
 typedef struct
@@ -292,6 +310,13 @@ typedef struct
     size_t entry_size;
 } ux_app_payload_map_table_t;
 
+typedef struct
+{
+    common_key_event_enum_e common_key_event;
+    user_key_ear_type ear;     
+    key_event gesture;
+} common_ear_gesture_map_entry_t;
+
 extern const ux_app_payload_map_table_t g_payload_map_table_groups[];
 extern const size_t g_payload_map_table_count;
 
@@ -350,6 +375,9 @@ const char *ux_app_parse_payload_convert_audio_eq_mode_to_string(EQ_MODE_E eq_mo
 int ux_app_parse_payload_convert_from_payload_to_module_by_table(int src_value, int default_value, const char* table_name);
 int ux_app_parse_payload_convert_from_module_to_payload_by_table(int dst_value, int default_value, const char* table_name);
 
+common_key_event_enum_e ux_app_parse_payload_convert_ear_key_event_to_common_key_event(user_key_ear_type ear, key_event gesture);
+bool ux_app_parse_payload_convert_common_key_event_to_ear_key_event(common_key_event_enum_e common_event,user_key_ear_type* ear,key_event* gesture);
+
 // 外部变量区域
 /****************************************************************************/
 extern const ux_app_common_build_func_handle_t ux_app_common_build_func_handle[];
@@ -360,5 +388,7 @@ extern common_operation_map_entry_t common_operation_map_entry[];
 extern const size_t ux_app_parse_payload_key_operation_map_size;
 extern common_eq_mode_map_entry_t common_eq_mode_map_entry[];
 extern const size_t ux_app_parse_payload_eq_mode_map_size;
+extern common_ear_gesture_map_entry_t common_ear_gesture_map_entry[];
+extern const size_t ux_app_parse_payload_ear_gesture_map_size;
 
 #endif //__UX_APP_COMMON_PUBLIC_H__

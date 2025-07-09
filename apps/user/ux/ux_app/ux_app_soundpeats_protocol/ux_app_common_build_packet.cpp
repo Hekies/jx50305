@@ -256,10 +256,118 @@ void ux_app_common_build_set_wind_noise_switch(bt_bdaddr_t remote, common_packet
 
 void ux_app_common_build_get_button(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data)
 {
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_common_build_get_button module_data is NULL\n");
+        return;
+    }
+
+    ux_app_custom_key_t *custom_key = (ux_app_custom_key_t *)ux_app_module_data->module_data;
+    ux_app_ear_config_t left_ear_config = custom_key->ear_configs[LEFT_KEY];
+    ux_app_ear_config_t right_ear_config = custom_key->ear_configs[RIGHT_KEY];
+    uint8_t left_gesture_size = left_ear_config.gesture_count;
+    uint8_t right_gesture_size = right_ear_config.gesture_count;
+    uint8_t operation_temp = KEY_OPERATION_NONE;
+    uint8_t gesture_temp = KEY_CLICK_EVENT;
+    user_key_ear_type ear_key = LEFT_KEY;
+
+    int index = 0;
+    pkt->command = GET_BUTTON_EVENT;
+    //左耳按键
+    for (int i = 0; i < left_gesture_size; i++)
+    {
+        if(left_gesture_size == 0){
+            APP_LOG_DBG(0, "ux_app_common_build_get_button left_gesture_size is 0\n");
+            break;
+        }
+        ear_key = LEFT_KEY;
+        gesture_temp = left_ear_config.gesture_configs[i].gesture;
+        operation_temp = left_ear_config.gesture_configs[i].operation;
+        gesture_temp = ux_app_parse_payload_convert_ear_key_event_to_common_key_event(ear_key,(key_event)gesture_temp);
+        operation_temp = ux_app_parse_payload_convert_from_module_to_payload_by_table(operation_temp,KEY_OPERATION_NONE,PAYLOAD_MAP_TABLE_OPERATION);
+        //赋值按键指令
+        pkt->payload[index++] = gesture_temp;
+        //赋值功能
+        pkt->payload[index++] = operation_temp;
+    }
+    //右耳按键
+    for (int j = 0; j < right_gesture_size; j++)
+    {
+        if(right_gesture_size == 0){
+            APP_LOG_DBG(0, "ux_app_common_build_get_button right_gesture_size is 0\n");
+            break;
+        }
+        ear_key = RIGHT_KEY;
+        gesture_temp = right_ear_config.gesture_configs[j].gesture;
+        operation_temp = right_ear_config.gesture_configs[j].operation;
+        gesture_temp = ux_app_parse_payload_convert_ear_key_event_to_common_key_event(ear_key,(key_event)gesture_temp);
+        operation_temp = ux_app_parse_payload_convert_from_module_to_payload_by_table(operation_temp,KEY_OPERATION_NONE,PAYLOAD_MAP_TABLE_OPERATION);
+        //赋值按键指令
+        pkt->payload[index++] = gesture_temp;
+        //赋值功能
+        pkt->payload[index++] = operation_temp;
+    }
+    pkt->payload_len = index;
+
+    APP_LOG_DBG(0, "ux_app_common_build_get_button success\n");
+    APP_LOG_DUMP((uint8_t *)pkt->payload, pkt->payload_len);
 }
 
 void ux_app_common_build_set_button(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data)
 {
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_common_build_set_button module_data is NULL\n");
+        return;
+    }
+
+    ux_app_custom_key_t *custom_key = (ux_app_custom_key_t *)ux_app_module_data->module_data;
+
+    int index = 0;
+    pkt->payload[index++] = 0x00;
+    pkt->command = SET_BUTTON_EVENT;
+
+    module_validate_result_e validate_result = ux_app_module_get_last_validate_result();
+    switch (validate_result)
+    {
+    case VALIDATE_FAIL_IN_MUSIC:
+        pkt->payload[index++] = false;
+        break;
+    case VALIDATE_FAIL_IN_CALL:
+        pkt->payload[index++] = false;
+        break;
+    case VALIDATE_PASS:
+        pkt->payload[index++] = custom_key->is_set_success;
+        break;
+    default:
+        pkt->payload[index++] = false;
+        break;
+    }
+    pkt->payload_len = index;
+
+    APP_LOG_DBG(0, "ux_app_common_build_set_button validate_result:%d,is_set_success:%d\n",validate_result,custom_key->is_set_success);
+    APP_LOG_DUMP((uint8_t *)pkt->payload, pkt->payload_len);
+}
+
+void ux_app_common_build_set_reset_buttons(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data)
+{
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_common_build_set_reset_buttons module_data is NULL\n");
+        return;
+    }
+    //重置和查询按键返回信息是相同的
+    ux_app_common_build_get_button(remote, pkt, ux_app_module_data);
+
+    int index = 0;
+    pkt->command = SET_RESET_BUTTONS_EVENT;
+    if(pkt->payload_len == 0){
+        APP_LOG_DBG(0, "ux_app_common_build_set_reset_buttons Setting failed\n");
+        pkt->payload[index++] = 0x00;
+        pkt->payload[index++] = 0x00;
+        pkt->payload_len = index;
+        APP_LOG_DUMP((uint8_t *)pkt->payload, pkt->payload_len);
+    }
 }
 
 void ux_app_common_build_get_factory_reset_support(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data)
@@ -596,6 +704,7 @@ const ux_app_common_build_func_handle_t ux_app_common_build_func_handle[] = {
     //------------------- 设备功能配置 -------------------
     {ux_app_common_build_get_button, GET_BUTTON_EVENT},                               // 获取按键事件
     {ux_app_common_build_set_button, SET_BUTTON_EVENT},                               // 设置按键事件
+    {ux_app_common_build_set_reset_buttons, SET_RESET_BUTTONS_EVENT},                 // 重置按键事件
     {ux_app_common_build_get_factory_reset_support, GET_FACTORY_RESET_SUPPORT_EVENT}, // 查询耳机是否支持"恢复出厂设置"功能
     {ux_app_common_build_set_factory_reset, SET_FACTORY_RESET_EVENT},                 // 恢复出厂设置
     {ux_app_common_build_get_low_latency_switch, GET_LOW_LATENCY_SWITCH_EVENT},       // 获取低延时开关状态

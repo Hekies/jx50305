@@ -101,6 +101,23 @@ const ux_app_module_table_value_t ux_app_ear_color_map[] = {
     {UX_APP_EAR_COLOR_TRANSLUCENT_WHITE,    EAR_COLOR_TRANSLUCENT_WHITE},
 };
 
+const ux_app_module_table_value_t ux_app_operation_map[] = {
+    {UX_APP_OPERATION_NONE,                WEARSDK_NONE},
+    {UX_APP_OPERATION_PLAY_PAUSE,          WEARSDK_PLAY_PAUSE},
+    {UX_APP_OPERATION_PREVIOUS_TRACK,      WEARSDK_BACK_SONG},
+    {UX_APP_OPERATION_NEXT_TRACK,          WEARSDK_FORWARD_SONG},
+    {UX_APP_OPERATION_VOICE_ASSISTANT,     WEARSDK_SIRI},
+    {UX_APP_OPERATION_LOW_LATENCY,         WEARSDK_GAME_MODE},
+    {UX_APP_OPERATION_AMBIENT_SOUND,       WEARSDK_PASSTHROUGH_OFF_NOISE_REDUCTION},
+    {UX_APP_OPERATION_SURROUND_SOUND,      WEARSDK_SYRROND_SWITCH},
+    {UX_APP_OPERATION_VOLUME_UP,           WEARSDK_VOLUME_UP},     
+    {UX_APP_OPERATION_VOLUME_DOWN,         WEARSDK_VOLUME_DOWN},
+    {UX_APP_OPERATION_BASS_BOOST,          WEARSDK_BASS_ENHANCEMENT},
+    {UX_APP_OPERATION_DYNAMIC_SOUND,       WEARSDK_DYNAMIC_SOUND},
+    {UX_APP_OPERATION_WAKE_UP_AI,          WEARSDK_WAKE_UP_AI},
+    {UX_APP_OPERATION_OFF_NOISE_REDUCTION, WEARSDK_OFF_NOISE_REDUCTION},
+};
+
 const ux_app_module_map_table_t g_module_map_table_groups[] = {
     {.map_table = ux_app_spatial_sound_map,
      .table_size = sizeof(ux_app_spatial_sound_map) / sizeof(ux_app_spatial_sound_map[0]),
@@ -111,6 +128,12 @@ const ux_app_module_map_table_t g_module_map_table_groups[] = {
      .table_size = sizeof(ux_app_ear_color_map) / sizeof(ux_app_ear_color_map[0]),
      .table_name = MODULE_MAP_TABLE_EAR_COLOR,
      .entry_size = sizeof(ux_app_module_table_value_t)},
+
+     {.map_table = ux_app_operation_map,
+     .table_size = sizeof(ux_app_operation_map) / sizeof(ux_app_operation_map[0]),
+     .table_name = MODULE_MAP_TABLE_OPERATION,
+     .entry_size = sizeof(ux_app_module_table_value_t)},
+
 };
 
 const size_t g_module_map_table_count = sizeof(g_module_map_table_groups) / sizeof(g_module_map_table_groups[0]);
@@ -1626,6 +1649,100 @@ void ux_app_module_handle_set_extra_feature_status(bt_bdaddr_t remote, cmd_param
 {
 }
 
+#if defined(__SOUNDPEATS_APP_PROTOCOL__) || defined(__NOTHING_APP_PROTOCOL__)
+// 获取指定按键当前对应的功能配置 单击/双击/三击/长按
+void ux_app_module_handle_get_button(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
+{
+    
+    POSSIBLY_UNUSED ux_app_custom_key_t *custom_key = (ux_app_custom_key_t *)params;
+    memset(&g_custom_key, 0, sizeof(ux_app_custom_key_t));
+
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_get_button module_data is NULL\n");
+        return;
+    }
+
+    ux_app_module_data->len = sizeof(ux_app_custom_key_t);
+    if (ux_app_module_data->len > sizeof(ux_app_module_data->module_data))
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_get_button: Data length (%d) exceeds module_data buffer size (%zu)\n",
+                    ux_app_module_data->len, sizeof(ux_app_module_data->module_data));
+        return;
+    }
+
+    ux_app_protocol_manager_printf_user_key_info();
+
+    uint8_t Operation = UX_APP_OPERATION_NONE;
+    //有参数的条件下，根据请求参数获取单个按键对应的功能配置，否则查询所有按键的功能配置
+    if (params != NULL && (custom_key->ear_configs[LEFT_KEY].gesture_count > 0 || custom_key->ear_configs[RIGHT_KEY].gesture_count > 0))
+    {
+        uint8_t gesture_temp = KEY_CLICK_EVENT;
+        if (custom_key->ear_configs[LEFT_KEY].gesture_count > 0)
+        {
+            // 根据下发的单击/双击/三击/长按的值，获取当前左耳对应的功能
+            gesture_temp = custom_key->ear_configs[LEFT_KEY].gesture_configs[0].gesture;
+            Operation = nv_userdata_get_key_val(LEFT_KEY, (key_event)gesture_temp);
+            g_custom_key.ear_configs[LEFT_KEY].gesture_configs[0].operation = ux_app_module_convert_from_extern_to_module_by_table(Operation,UX_APP_OPERATION_NONE,MODULE_MAP_TABLE_OPERATION);
+            g_custom_key.ear_configs[LEFT_KEY].gesture_configs[0].gesture = (key_event)gesture_temp;
+            g_custom_key.ear_configs[LEFT_KEY].gesture_count = 1;
+        }
+
+        if (custom_key->ear_configs[RIGHT_KEY].gesture_count > 0)
+        {
+            // 根据下发的单击/双击/三击/长按的值，获取当前右耳对应的功能
+            gesture_temp = custom_key->ear_configs[RIGHT_KEY].gesture_configs[0].gesture;
+            Operation = nv_userdata_get_key_val(RIGHT_KEY, (key_event)gesture_temp);
+            g_custom_key.ear_configs[RIGHT_KEY].gesture_configs[0].operation = ux_app_module_convert_from_extern_to_module_by_table(Operation,UX_APP_OPERATION_NONE,MODULE_MAP_TABLE_OPERATION);
+            g_custom_key.ear_configs[RIGHT_KEY].gesture_configs[0].gesture = (key_event)gesture_temp;
+            g_custom_key.ear_configs[RIGHT_KEY].gesture_count = 1;
+        }
+        memcpy(ux_app_module_data->module_data, &g_custom_key, ux_app_module_data->len);
+        APP_LOG_DBG(0, "ux_app_module_handle_get_button left_gesture:%d left_operation:%d\n", g_custom_key.ear_configs[LEFT_KEY].gesture_configs[0].gesture, g_custom_key.ear_configs[LEFT_KEY].gesture_configs[0].operation);
+        APP_LOG_DBG(0, "ux_app_module_handle_get_button right_gesture:%d right_operation:%d\n", g_custom_key.ear_configs[RIGHT_KEY].gesture_configs[0].gesture, g_custom_key.ear_configs[RIGHT_KEY].gesture_configs[0].operation);
+        APP_LOG_DUMP(ux_app_module_data->module_data, ux_app_module_data->len);
+        return;
+    }
+
+    //下面是没有参数时默认查询所有按键的功能配置
+    const key_event gesture_types[] = {
+        KEY_CLICK_EVENT,       // 单击
+        KEY_DOUBLECLICK_EVENT, // 双击
+        KEY_TRIPLECLICK_EVENT, //三击
+        KEY_LONGPRESS_EVENT,   // 长按
+    };
+
+    const uint8_t gesture_types_size = sizeof(gesture_types) / sizeof(gesture_types[0]);
+
+    //获取左耳按键对应的功能配置
+    g_custom_key.ear_configs[LEFT_KEY].gesture_count = 0;
+    for(int i = 0; i < gesture_types_size; i++){
+        Operation = nv_userdata_get_key_val(LEFT_KEY,  gesture_types[i]);
+        Operation = ux_app_module_convert_from_extern_to_module_by_table(Operation,UX_APP_OPERATION_NONE,MODULE_MAP_TABLE_OPERATION);
+        g_custom_key.ear_configs[LEFT_KEY].gesture_configs[i].operation = Operation;
+        g_custom_key.ear_configs[LEFT_KEY].gesture_configs[i].gesture = gesture_types[i];
+        g_custom_key.ear_configs[LEFT_KEY].gesture_count++;
+    }
+
+    //获取右耳按键对应的功能配置
+    g_custom_key.ear_configs[RIGHT_KEY].gesture_count = 0;
+    for(int j = 0; j < gesture_types_size; j++){
+        Operation = nv_userdata_get_key_val(RIGHT_KEY,  gesture_types[j]);
+        Operation = ux_app_module_convert_from_extern_to_module_by_table(Operation,UX_APP_OPERATION_NONE,MODULE_MAP_TABLE_OPERATION);
+        g_custom_key.ear_configs[RIGHT_KEY].gesture_configs[j].operation = Operation;
+        g_custom_key.ear_configs[RIGHT_KEY].gesture_configs[j].gesture = gesture_types[j];
+        g_custom_key.ear_configs[RIGHT_KEY].gesture_count++;
+    }
+
+    memcpy(ux_app_module_data->module_data, &g_custom_key, ux_app_module_data->len);
+
+    APP_LOG_DBG(0, "ux_app_module_handle_get_button left_gesture_count:%d right_gesture_count:%d \n", 
+        g_custom_key.ear_configs[LEFT_KEY].gesture_count, g_custom_key.ear_configs[RIGHT_KEY].gesture_count);
+    
+    APP_LOG_DUMP(ux_app_module_data->module_data, ux_app_module_data->len);
+}
+#else
+
 // 获取指定按键当前对应的功能配置 单击/双击/三击/长按
 void ux_app_module_handle_get_button(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
 {
@@ -1670,9 +1787,91 @@ void ux_app_module_handle_get_button(bt_bdaddr_t remote, cmd_params *params, ux_
     {
         ux_app_protocol_manager_printf_user_key_info();
     }
-    
+
     APP_LOG_DUMP(ux_app_module_data->module_data, ux_app_module_data->len);
 }
+#endif
+
+#if defined(__SOUNDPEATS_APP_PROTOCOL__) || defined(__NOTHING_APP_PROTOCOL__)
+// 设置指定按键的功能配置 单击/双击/三击/长按
+void ux_app_module_handle_set_button(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
+{
+    POSSIBLY_UNUSED ux_app_custom_key_t *custom_key = (ux_app_custom_key_t *)params;
+    memset(&g_custom_key, 0, sizeof(ux_app_custom_key_t));
+
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_set_button module_data is NULL\n");
+        return;
+    }
+
+    ux_app_module_data->len = sizeof(ux_app_custom_key_t);
+    if (ux_app_module_data->len > sizeof(ux_app_module_data->module_data))
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_set_button: Data length (%d) exceeds module_data buffer size (%zu)\n",
+                    ux_app_module_data->len, sizeof(ux_app_module_data->module_data));
+        return;
+    }
+
+    if (!ux_app_module_validate(SET_BUTTON_EVENT, params))
+    {
+        g_custom_key.is_set_success = false;
+        memcpy(ux_app_module_data->module_data, &g_custom_key, ux_app_module_data->len);
+        APP_LOG_DBG(0, "ux_app_module_handle_set_button validate failed\n");
+        return;
+    }
+
+    APP_LOG_DBG(0, "ux_app_module_handle_set_button before setting left_gesture_count=%d right_gesture_count=%d\n",
+                custom_key->ear_configs[LEFT_KEY].gesture_count, custom_key->ear_configs[RIGHT_KEY].gesture_count);
+
+    for (uint8_t i = 0; i < 2; i++) // i=0: 左耳, i=1: 右耳
+    {
+        uint8_t gesture_count = custom_key->ear_configs[i].gesture_count;
+        if (gesture_count == 0)
+            continue; // 没有按键设置跳过
+        for (uint8_t j = 0; j < gesture_count; j++)
+        {
+            user_key_ear_type ear = (user_key_ear_type)i;
+            key_event gesture = (key_event)custom_key->ear_configs[i].gesture_configs[j].gesture;
+            uint8_t operation = custom_key->ear_configs[i].gesture_configs[j].operation;
+            if (custom_key->is_reset == false)//重置按键不需要再走一次双向转换表
+            {
+                operation = ux_app_module_convert_from_module_to_extern_by_table(operation, WEARSDK_NONE, MODULE_MAP_TABLE_OPERATION);
+            }
+
+            // 检查operation是否为0xFF（255），如果是则保持该耳机的设置不变
+            if (operation == 0xFF)
+            {
+                APP_LOG_DBG(0, "ux_app_module_handle_set_button ear=%d gesture=%d operation=0xFF keep setting", ear, gesture);
+                continue;
+            }
+
+            if (gesture == KEY_CLICK_EVENT || gesture == KEY_DOUBLECLICK_EVENT || gesture == KEY_TRIPLECLICK_EVENT)
+            {
+                APP_LOG_DBG(0, "ux_app_module_handle_set_button ear=%d gesture=%d operation=%d click mode", ear, gesture, operation);
+                user_key_set_click_mode(ear, gesture, operation);
+            }
+            else if (gesture == KEY_LONGPRESS_EVENT)
+            {
+                APP_LOG_DBG(0, "ux_app_module_handle_set_button ear=%d gesture=%d operation=%d long press mode", ear, gesture, operation);
+                user_key_set_long_mode(ear, gesture, operation);
+            }
+            else
+            {
+                APP_LOG_DBG(0, "ux_app_module_handle_set_button ear=%d gesture=%d operation=%d special mode", ear, gesture, operation);
+                // user_key_set_special_mode(ear, gesture, operation);
+            }
+        }
+    }
+
+    g_custom_key.is_set_success = true;
+    memcpy(ux_app_module_data->module_data, &g_custom_key, ux_app_module_data->len);
+    APP_LOG_DUMP(ux_app_module_data->module_data, ux_app_module_data->len);
+
+    ux_app_protocol_manager_printf_user_key_info();
+    // app_user_flash_refresh();//for test
+}
+#else
 
 // 设置指定按键的功能配置 单击/双击/三击/长按
 void ux_app_module_handle_set_button(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
@@ -1716,7 +1915,7 @@ void ux_app_module_handle_set_button(bt_bdaddr_t remote, cmd_params *params, ux_
         if (operation == 0xFF)
         {
             APP_LOG_DBG(0, "ux_app_module_handle_set_button ear=%d gesture=%d operation=0xFF keep setting", ear, gesture);
-            continue; 
+            continue;
         }
 
         if (gesture == KEY_CLICK_EVENT || gesture == KEY_DOUBLECLICK_EVENT || gesture == KEY_TRIPLECLICK_EVENT)
@@ -1745,6 +1944,71 @@ void ux_app_module_handle_set_button(bt_bdaddr_t remote, cmd_params *params, ux_
     ux_app_protocol_manager_printf_user_key_info();
     // app_user_flash_refresh();//for test
 }
+#endif
+
+#if defined(__SOUNDPEATS_APP_PROTOCOL__) || defined(__NOTHING_APP_PROTOCOL__)
+void ux_app_module_handle_set_reset_buttons(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
+{
+    POSSIBLY_UNUSED ux_app_custom_key_t *custom_key = (ux_app_custom_key_t *)params;
+    memset(custom_key, 0, sizeof(ux_app_custom_key_t));
+
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_set_reset_buttons module_data is NULL\n");
+        return;
+    }
+
+    ux_app_module_data->len = sizeof(ux_app_custom_key_t);
+    if (ux_app_module_data->len > sizeof(ux_app_module_data->module_data))
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_set_reset_buttons: Data length (%d) exceeds module_data buffer size (%zu)\n",
+                    ux_app_module_data->len, sizeof(ux_app_module_data->module_data));
+        return;
+    }
+
+    //按键默认值
+    const uint8_t gesture_Operation_types[][2] = {
+        {KEY_CLICK_EVENT,       WEARSDK_NONE},                  // 左单击,当前项目无功能
+        {KEY_DOUBLECLICK_EVENT, WEARSDK_PLAY_PAUSE},            // 左双击  
+        {KEY_TRIPLECLICK_EVENT, WEARSDK_BACK_SONG},             // 左三击 
+        {KEY_LONGPRESS_EVENT,   WEARSDK_NONE},                  // 左长按,当前项目无功能
+        {KEY_CLICK_EVENT,       WEARSDK_NONE},                  // 右单击,当前项目无功能
+        {KEY_DOUBLECLICK_EVENT, WEARSDK_PLAY_PAUSE},            // 右双击
+        {KEY_TRIPLECLICK_EVENT, WEARSDK_FORWARD_SONG},          // 右三击
+        {KEY_LONGPRESS_EVENT,   WEARSDK_NONE},                  // 右长按,当前项目无功能
+    };
+
+    const uint8_t types_size = sizeof(gesture_Operation_types) / sizeof(gesture_Operation_types[0]);
+    const uint8_t left_types_size = types_size / 2;//左耳按键默认设置个数
+    custom_key->is_reset = true;
+
+    APP_LOG_DBG(0, "ux_app_module_handle_set_reset_buttons type_size=:%d,left_type_size=:%d\n",types_size,left_types_size);
+
+    //重置按键
+    //获取左耳按键对应的功能配置
+    custom_key->ear_configs[LEFT_KEY].gesture_count = 0;
+    for(uint8_t i = 0; i < left_types_size; i++){
+        custom_key->ear_configs[LEFT_KEY].gesture_configs[i].gesture = gesture_Operation_types[i][0];
+        custom_key->ear_configs[LEFT_KEY].gesture_configs[i].operation = (WearSdkKeyOperation)gesture_Operation_types[i][1];
+        custom_key->ear_configs[LEFT_KEY].gesture_count++;
+    }
+
+    //获取右耳按键对应的功能配置
+    custom_key->ear_configs[RIGHT_KEY].gesture_count = 0;
+    for(uint8_t j = left_types_size; j < types_size; j++){
+        //操作和功能是按二维数组对应的，但每只耳朵配置的结构体数组索引是从0开始的
+        custom_key->ear_configs[RIGHT_KEY].gesture_configs[j-left_types_size].gesture = gesture_Operation_types[j][0];
+        custom_key->ear_configs[RIGHT_KEY].gesture_configs[j-left_types_size].operation = (WearSdkKeyOperation)gesture_Operation_types[j][1];
+        custom_key->ear_configs[RIGHT_KEY].gesture_count++;
+    }
+
+    //把默认功能设置到按键中
+    ux_app_module_handle_set_button(remote,params,ux_app_module_data);
+    //获取按键设置结果,因为是返回查询所有按键值，params得清空
+    memset(custom_key, 0, sizeof(ux_app_custom_key_t));
+    ux_app_module_handle_get_button(remote,params, ux_app_module_data);
+}
+#endif
 
 // 获取低延迟开关状态
 void ux_app_module_handle_get_low_latency_switch(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
@@ -2805,6 +3069,9 @@ ux_app_module_func_handle_t ux_app_module_func_handle[] = {
     //------------------- 设备功能配置 -------------------
     {ux_app_module_handle_get_button, GET_BUTTON_EVENT},                               // 获取按键事件
     {ux_app_module_handle_set_button, SET_BUTTON_EVENT},                               // 设置按键事件
+#if defined(__SOUNDPEATS_APP_PROTOCOL__) || defined(__NOTHING_APP_PROTOCOL__)    
+    {ux_app_module_handle_set_reset_buttons, SET_RESET_BUTTONS_EVENT},                 // 重置按键事件
+#endif    
     {ux_app_module_handle_get_factory_reset_support, GET_FACTORY_RESET_SUPPORT_EVENT}, // 查询耳机是否支持"恢复出厂设置"功能
     {ux_app_module_handle_set_factory_reset, SET_FACTORY_RESET_EVENT},                 // 恢复出厂设置
     {ux_app_module_handle_get_low_latency_switch, GET_LOW_LATENCY_SWITCH_EVENT},       // 获取低延时开关状态
