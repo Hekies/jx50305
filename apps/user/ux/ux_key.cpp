@@ -1119,6 +1119,10 @@ void user_key_ibrt_normal_ui_handle(APP_KEY_STATUS *status, void *param)
         TRACE(0,"%s OTA prohibits buttons",__func__);
         return;
     }
+    if(ux_get_ear_inbox_local_state()) {
+        TRACE(0, "[%s]ear in box", __func__);
+        return;
+    }
 #endif
 
 #if (!defined(PRODUCT_PM136) && !defined(PRODUCT_BO1165))
