@@ -2158,6 +2158,9 @@ uint32_t app_play_sbc_more_data(uint8_t *buf, uint32_t len)
             memset(buf, 0, len);
         }
     }
+#if defined(SDK_WITH_USER_PROGRAM) && defined(PRODUCT_PM136)
+    audio_mute_process(buf, len, AUTO_PLAY_TONE);
+#endif
 #if defined(__SW_IIR_PROMPT_EQ_PROCESS__)
 #if defined(MEDIA_PLAY_24BIT)
     iir_run(buf, len/sizeof(int32_t));
