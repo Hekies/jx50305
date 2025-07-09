@@ -154,6 +154,9 @@ const APP_KEY_HANDLE user_app_ibrt_key_handle_cfg[] = {
     {{APP_KEY_CODE_FN1,APP_KEY_EVENT_INITLONGLONGPRESS},"user_app_ibrt_ui_test_key",user_key_ibrt_normal_ui_handle, NULL},
     {{APP_KEY_CODE_FN1,APP_KEY_EVENT_REPEAT},"user_app_ibrt_ui_test_key",user_key_ibrt_normal_ui_handle, NULL},
 #endif
+#if defined(PRODUCT_PM136)
+    {{APP_KEY_CODE_FN1,APP_KEY_EVENT_REPEAT},"user_app_ibrt_ui_test_key",user_key_ibrt_normal_ui_handle, NULL},
+#endif
 };
 #else
 const APP_KEY_HANDLE user_app_key_handle_cfg[] = { //todo
@@ -1287,6 +1290,14 @@ void user_key_set_long_mode(user_key_ear_type role, key_event key, uint8_t app_k
 
     g_user_key_cfg.ear_role[role].key_attr[key].key_val |= key_val;
     nv_userdata_set_key_val(role, key, app_key_val);
+
+#if defined(PRODUCT_PM136)
+    if ((key == KEY_LONGPRESS_EVENT) && (key_val == KEY_VOLUME_UP || key_val == KEY_VOLUME_DOWN)) {
+        g_user_key_cfg.ear_role[role].key_attr[KEY_EVENT_REPEAT_EVNET].key_val |= key_val;
+    } else {
+        g_user_key_cfg.ear_role[role].key_attr[KEY_EVENT_REPEAT_EVNET].key_val = KEY_FUNC_INVALID;
+    }
+#endif
 }
 
 void user_key_set_special_mode(user_key_ear_type role, key_event key, uint8_t app_key_val)
@@ -1454,11 +1465,25 @@ static void user_key_baseus_params_load(void)
     key_val = user_key_userdata_val_to_key_val(nv_userdata_get_key_val(LEFT_KEY, KEY_LONGPRESS_EVENT));
     g_user_key_cfg.ear_role[LEFT_KEY].key_attr[KEY_LONGPRESS_EVENT].key_val &= KEY_RESIST_ANSWER;
     g_user_key_cfg.ear_role[LEFT_KEY].key_attr[KEY_LONGPRESS_EVENT].key_val |= key_val;
+#if defined(PRODUCT_PM136)
+    if ((key_val == KEY_VOLUME_UP) || (key_val == KEY_VOLUME_DOWN)) {
+        g_user_key_cfg.ear_role[LEFT_KEY].key_attr[KEY_EVENT_REPEAT_EVNET].key_val |= key_val;
+    } else {
+        g_user_key_cfg.ear_role[LEFT_KEY].key_attr[KEY_EVENT_REPEAT_EVNET].key_val = KEY_FUNC_INVALID;
+    }
+#endif
 
     // 右长按
     key_val = user_key_userdata_val_to_key_val(nv_userdata_get_key_val(RIGHT_KEY, KEY_LONGPRESS_EVENT));
     g_user_key_cfg.ear_role[RIGHT_KEY].key_attr[KEY_LONGPRESS_EVENT].key_val &= KEY_RESIST_ANSWER;
     g_user_key_cfg.ear_role[RIGHT_KEY].key_attr[KEY_LONGPRESS_EVENT].key_val |= key_val;
+#if defined(PRODUCT_PM136)
+    if ((key_val == KEY_VOLUME_UP) || (key_val == KEY_VOLUME_DOWN)) {
+        g_user_key_cfg.ear_role[RIGHT_KEY].key_attr[KEY_EVENT_REPEAT_EVNET].key_val |= key_val;
+    } else {
+        g_user_key_cfg.ear_role[RIGHT_KEY].key_attr[KEY_EVENT_REPEAT_EVNET].key_val = KEY_FUNC_INVALID;
+    }
+#endif
 #else
     // 左单击
     key_val = user_key_userdata_val_to_key_val(nv_userdata_get_key_val(LEFT_KEY, KEY_CLICK_EVENT));
