@@ -195,6 +195,9 @@ void dolby_audio_alog_process(uint8_t* buf, uint32_t len)
 	} else {
 		lwh_enable_set(lwh, 1);
 	}
+
+	app_dolby_sysfreq_set(APP_SYSFREQ_208M);
+
 	spatial_audio_convert_24bit_to_32bit((int32_t*)buf, (int32_t*)buf, len);
 	dolby_audio_process((uint8_t*)buf, (uint8_t*)buf, 0, 0);
 	spatial_audio_convert_32bit_to_24bit((int32_t*)buf, (int32_t*)buf, len);

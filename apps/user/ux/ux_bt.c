@@ -239,7 +239,6 @@ void ux_bt_close_box_event(void)
     }
     UX_BT_TRACE(0,"ux_bt_close_box_event--->g_ear_event:[%d]",g_ear_event);
     open_tone_once = 1;
-    audio_set_dolby_mode(AUDIO_DOLBY_MODE_CLOSE);
     ux_app_protocol_manager_ota_reset_all_env();
 #if !defined(PRODUCT_PM136)
     audio_control_a2dp_resume_init();

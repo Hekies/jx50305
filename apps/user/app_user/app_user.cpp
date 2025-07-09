@@ -28,7 +28,7 @@
 #endif
 
 #define DYNAMIC_LEVEL_DEFAULT   (0x02)
-#ifdef PRODUCT_BO1165
+#if defined(PRODUCT_BO1165) || defined(PRODUCT_PM136)
 #define AUDIO_DOLBY_MODE_DEFAULT (AUDIO_DOLBY_MODE_CLOSE)     // 初始默认的杜比模式
 #define AUDIO_DOLBY_SUB_MODE_DEFAULT (AUDIO_DOLBY_MODE_MUSIC) // 初始默认的杜比子模式
 #endif
@@ -475,7 +475,7 @@ void app_user_capsensor_offset1_save(int offset1)
 void app_user_nv_set_audio_cfg(APP_AUDIO_CFG_E cfg, uint8_t *data, uint16_t length)
 {
     switch (cfg) {
-#ifdef PRODUCT_BO1165
+#if defined(PRODUCT_BO1165) || defined(PRODUCT_PM136)
         case APP_AUDIO_DOLBY:
         {
             user_data.dobly_mode = (uint8_t)*data;
@@ -558,7 +558,7 @@ void app_user_nv_set_audio_cfg(APP_AUDIO_CFG_E cfg, uint8_t *data, uint16_t leng
 uint8_t app_user_nv_get_audio_cfg(APP_AUDIO_CFG_E cfg, uint8_t *data, uint16_t length)
 {
     switch (cfg) {
-#ifdef PRODUCT_BO1165
+#if defined(PRODUCT_BO1165) || defined(PRODUCT_PM136)
         case APP_AUDIO_DOLBY:               return user_data.dobly_mode;
 #endif
         case APP_AUDIO_CHECK_EAR:           return user_data.check_in_out_flag;
@@ -657,7 +657,7 @@ void app_user_audio_default_cfg(void)
 #endif
 #endif
 
-#ifdef PRODUCT_BO1165
+#if defined(PRODUCT_BO1165) || defined(PRODUCT_PM136)
     user_data.dobly_mode = (0xFF == user_data.dobly_mode) ? AUDIO_DOLBY_MODE_DEFAULT : user_data.dobly_mode;
     user_data.dolby_sub_mode = (0xFF == user_data.dolby_sub_mode) ? AUDIO_DOLBY_SUB_MODE_DEFAULT : user_data.dolby_sub_mode;
     APP_LOG_DBG(0, "app_user_audio_default_cfg, dobly_mode:%d, dolby_sub_mode:%d", user_data.dobly_mode, user_data.dolby_sub_mode);
@@ -894,7 +894,7 @@ void copy_sync_to_peer(void)
 	userdata_sync_p.anc_on_mode_level = user_data.anc_on_mode_level;
 	userdata_sync_p.anc_mode_list = user_data.anc_mode_list;
 #endif
-#ifdef PRODUCT_BO1165
+#if defined(PRODUCT_BO1165) || defined(PRODUCT_PM136)
 	userdata_sync_p.dobly_mode = user_data.dobly_mode;
     userdata_sync_p.dolby_sub_mode = user_data.dolby_sub_mode;
     APP_LOG_DBG(0, "copy_sync_to_peer dobly_mode:%d, dolby_sub_mode:%d", userdata_sync_p.dobly_mode, userdata_sync_p.dolby_sub_mode);
@@ -928,7 +928,7 @@ void copy_sync_to_local(void)
 	//nv_userdata_check_ladc_mode();
 #endif
 
-#ifdef PRODUCT_BO1165
+#if defined(PRODUCT_BO1165) || defined(PRODUCT_PM136)
 	user_data.dobly_mode = userdata_sync_p.dobly_mode;
     user_data.dolby_sub_mode = userdata_sync_p.dolby_sub_mode;
     APP_LOG_DBG(0, "copy_sync_to_local dobly_mode:%d, dolby_sub_mode:%d", user_data.dobly_mode, user_data.dolby_sub_mode);
@@ -958,7 +958,7 @@ uint8 app_user_nv_get_box_level(void)
 
 void app_user_set_dolby_switch(bool is_switch)
 {
-#ifdef PRODUCT_BO1165
+#if defined(PRODUCT_BO1165) || defined(PRODUCT_PM136)
     APP_LOG_DBG(0, "app_user_set_dolby_switch: is_switch=%d, current_mode=%d, last_mode=%d",
                 is_switch, user_data.dobly_mode, user_data.dolby_sub_mode);
 
@@ -977,7 +977,7 @@ void app_user_set_dolby_switch(bool is_switch)
 #endif
 }
 
-#ifdef PRODUCT_BO1165
+#if defined(PRODUCT_BO1165) || defined(PRODUCT_PM136)
 bool app_user_get_dolby_switch(void)
 {
     return (user_data.dobly_mode != AUDIO_DOLBY_MODE_CLOSE);

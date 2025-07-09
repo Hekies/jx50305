@@ -732,9 +732,7 @@ void audio_sound_algorithms_init(void)
     uint8_t virtual_onoff = app_user_nv_get_audio_cfg(APP_AUDIO_VIRTUAL, NULL, 0);
     uint8_t dynamic_onoff = app_user_nv_get_audio_cfg(APP_AUDIO_DYNAMIC_ONOFF, NULL, 0);
 
-#ifdef PRODUCT_PM136
-    audio_set_dolby_mode(AUDIO_DOLBY_MODE_CLOSE);
-#elif defined(PRODUCT_BO1165)
+#if defined(PRODUCT_BO1165) || defined(PRODUCT_PM136)
     // soundpeats开机恢复为之前的dolby模式
     AUDIO_DOLBY_MODE_T nv_dobly_mode = (AUDIO_DOLBY_MODE_T)app_user_nv_get_audio_cfg(APP_AUDIO_DOLBY, NULL, 0);
     APP_LOG_DBG(0, "audio_sound_algorithms_init: restore dolby mode %d", nv_dobly_mode);
@@ -1114,10 +1112,7 @@ void dolby_set_current_mode(AUDIO_DOLBY_MODE_T mode)
 
 AUDIO_DOLBY_MODE_T dolby_get_current_mode(void)
 {
-#if defined(PRODUCT_PM136)
-    return current_dolby_mode;
-#elif defined(PRODUCT_BO1165)
-
+#if defined(PRODUCT_BO1165) || defined(PRODUCT_PM136)
     AUDIO_DOLBY_MODE_T nv_dobly_mode = (AUDIO_DOLBY_MODE_T)app_user_nv_get_audio_cfg(APP_AUDIO_DOLBY, NULL, 0);
     // APP_LOG_DBG(0, "dolby_get_current_mode nv_dobly_mode:%d \n", nv_dobly_mode);
     return nv_dobly_mode;
@@ -1157,10 +1152,7 @@ void audio_set_dolby_mode(AUDIO_DOLBY_MODE_T mode)
     uint8_t ldac_codec_mode = HIRSE_CODE_AAC;
 #endif
 
-
-#if defined(PRODUCT_PM136)
-    dolby_set_current_mode(mode);
-#elif defined(PRODUCT_BO1165)
+#if defined(PRODUCT_BO1165) || defined(PRODUCT_PM136)
     app_user_nv_set_audio_cfg(APP_AUDIO_DOLBY, (uint8_t *)&mode, sizeof(mode)); // soundpeats设置模式后均要记忆
     APP_LOG_DBG(0, "audio_set_dolby_mode dolby_mode:%d", mode);
 #endif
