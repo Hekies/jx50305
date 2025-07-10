@@ -47,6 +47,7 @@
 #include "ux_sdk_adapt.h"
 #include "ux_key.h"
 #include "ux_wear.h"
+#include "app_bt.h"
 
 #define USER_AUDIO_BUFF_SBC_44P1K_SIZE_NORMAL       (128*5*2*2*2)
 #define USER_AUDIO_BUFF_SBC_48K_SIZE_NORMAL         (128*6*2*2*2)
@@ -1017,6 +1018,7 @@ uint8_t audio_get_spatial_audio_device(void)
 void user_audio_mode_print_log(void)
 {
     USER_TRACE(1, "nt_game_mode:%d \n", nt_game_mode);
+    USER_TRACE(0, "[user_audio_mode_print_log][app_bt_get_curr_access_mode:%d]", app_bt_get_curr_access_mode());
 }
 
 void user_audio_set_aps_enable(uint8_t is_enable)

@@ -143,6 +143,7 @@ void ux_update_enter_pairing_on_reconnect_mobile_failed_config(bool enter_pairin
 void ux_set_in_box(bool is_in_box);
 bool ux_get_in_box(void);
 void ux_reconn_mobile(void);
+void ux_enter_pairing_on_mobile_disconnect(uint8_t reason);
 #endif
 #ifdef __cplusplus
 }

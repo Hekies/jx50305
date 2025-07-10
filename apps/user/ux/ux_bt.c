@@ -1148,3 +1148,25 @@ void ux_reconn_mobile(void)
     }
 }
 #endif
+
+void ux_enter_pairing_on_mobile_disconnect(uint8_t reason)
+{
+    switch (reason) {
+        case BTIF_BEC_USER_TERMINATED://安卓手机断开连接，主动关闭蓝牙；iphone主动关闭蓝牙
+        case BTIF_BEC_POWER_OFF://电脑主动关闭蓝牙
+        case BTIF_BEC_LOCAL_TERMINATED://iphone断开连接
+            if (ux_external_get_g_ear_event() != UX_CLOSE_BOX_EVENT) {
+                TRACE(0, "[ux_enter_pairing_on_mobile_disconnect]");
+                if (nv_userdata_get_connect_type()) {
+                    bt_disconnect_inactive_device();
+                } else {
+                    app_bt_disconnect_all_acl_link();
+                }
+                bt_enter_bt_pair_event();
+            }
+            break;
+        
+        default:
+            break;
+    }
+}
