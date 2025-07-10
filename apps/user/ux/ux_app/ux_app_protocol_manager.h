@@ -61,6 +61,7 @@ bool ux_app_protocol_manager_send_data(bt_bdaddr_t remote, const uint8_t *ptrDat
 bool ux_app_protocol_manager_print_bt_addr(const bt_bdaddr_t *addr, char *buffer, size_t buffer_size);
 void ux_app_protocol_manager_print_all_device_info(void);
 void ux_app_protocol_manager_start_timer_print_info(void);
+bool ux_app_protocol_manager_is_mobile_link_connected(void);
 
 bool ux_app_protocol_manager_is_spp_connected_by_addr(bt_bdaddr_t *addr);
 bool ux_app_protocol_manager_is_gatt_connected_by_addr(bt_bdaddr_t *addr);
@@ -95,6 +96,7 @@ bool ux_app_protocol_manager_notify_low_latency_switch(void);
 bool ux_app_protocol_manager_notify_ldac_switch(void);
 bool ux_app_protocol_manager_notify_button(key_event gesture);
 bool ux_app_protocol_manager_notify_factory_reset(void);
+bool ux_app_protocol_manager_notify_bt_state(bool is_connected);
 
 bool ux_app_protocol_manager_ota_start(uint32_t total_size);
 bool ux_app_protocol_manager_ota_data(uint8_t *data, uint32_t length);

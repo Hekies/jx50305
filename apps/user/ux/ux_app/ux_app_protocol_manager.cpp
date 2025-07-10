@@ -217,6 +217,54 @@ void ux_app_protocol_manager_print_all_device_info(void)
     }
 }
 
+bool ux_app_protocol_manager_is_mobile_link_connected(void)
+{
+    int mobile_record_cnt = 0;
+    uint8_t connected = 0;
+    ibrt_link_type_e link_type = NO_LINK_TYPE;
+    btif_device_record_t record = {0};
+    int paired_dev_count = bt_ibrt_nvrecord_get_mobile_record();
+
+    APP_LOG_DBG(0, "ux_app_protocol_manager_is_mobile_link_connected paired_dev_count:%d", paired_dev_count);
+
+    if (paired_dev_count == 0)
+    {
+        APP_LOG_DBG(0, "ux_app_protocol_manager_is_mobile_link_connected no paired mobile device");
+        return false;
+    }
+
+    for (int i = 0; i < 8; i++)
+    {
+        if (nv_record_enum_dev_records(i, &record) == BT_STS_SUCCESS)
+        {
+            link_type = app_tws_ibrt_get_link_type_by_addr(&record.bdAddr);
+
+            if (link_type == MOBILE_LINK)
+            {
+
+                connected = bt_is_hfp_connected_byaddr(&record.bdAddr) || bt_is_a2dp_connected_byaddr(&record.bdAddr);
+
+                if (connected)
+                {
+                    APP_LOG_DBG(0, "ux_app_protocol_manager_is_mobile_link_connected found connected mobile %02x:%02x:%02x:%02x:%02x:%02x",
+                                record.bdAddr.address[0], record.bdAddr.address[1], record.bdAddr.address[2],
+                                record.bdAddr.address[3], record.bdAddr.address[4], record.bdAddr.address[5]);
+                    return true;
+                }
+
+                mobile_record_cnt++;
+                if (mobile_record_cnt == paired_dev_count)
+                {
+                    break;
+                }
+            }
+        }
+    }
+
+    APP_LOG_DBG(0, "ux_app_protocol_manager_is_mobile_link_connected no connected mobile link");
+    return false;
+}
+
 // 指定地址的SPP是否连接
 bool ux_app_protocol_manager_is_spp_connected_by_addr(bt_bdaddr_t *addr)
 {
@@ -444,6 +492,11 @@ bool ux_app_protocol_manager_notify_device_disconnected_state(bt_bdaddr_t *addr,
 bool ux_app_protocol_manager_notify_factory_reset(void)
 {
     return ux_app_common_notify_factory_reset();
+}
+
+bool ux_app_protocol_manager_notify_bt_state(bool is_connected)
+{
+    return ux_app_common_notify_bt_state(is_connected);
 }
 
 // 是否在通话中
@@ -852,6 +905,11 @@ void ux_app_protocol_manager_mobile_connection_cb(bt_bdaddr_t *addr, bool is_con
         }
     }
 
+    uint8_t connected_count = app_bt_count_connected_device();                                          // 获取当前已连接的设备数量
+    bool is_mobile_connected = ux_app_protocol_manager_is_mobile_link_connected();                      // 检查是否有mobile link连接
+    APP_LOG_DBG(0, "ux_app_protocol_manager_mobile_connection_cb connected_count=%d", connected_count); // 与实际不符
+    APP_LOG_DBG(0, "ux_app_protocol_manager_mobile_connection_cb is_mobile_connected=%d", is_mobile_connected);
+
     // 无论是手机/耳机 发起连接/断连 均需耳机通知app
     if (is_connected)
     {
@@ -860,6 +918,7 @@ void ux_app_protocol_manager_mobile_connection_cb(bt_bdaddr_t *addr, bool is_con
                     addr->address[3], addr->address[4], addr->address[5]);
 
         ux_app_protocol_manager_notify_device_connected_state(addr, true);
+        ux_app_protocol_manager_notify_bt_state(true);
     }
     else
     {
@@ -868,6 +927,11 @@ void ux_app_protocol_manager_mobile_connection_cb(bt_bdaddr_t *addr, bool is_con
                     addr->address[3], addr->address[4], addr->address[5]);
 
         ux_app_protocol_manager_notify_device_disconnected_state(addr, true);
+
+        if (!is_mobile_connected) // 当前没有任何的br/edr连接
+        {
+            ux_app_protocol_manager_notify_bt_state(false);
+        }
     }
 }
 

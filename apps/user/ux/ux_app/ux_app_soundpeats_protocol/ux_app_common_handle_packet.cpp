@@ -524,6 +524,11 @@ bool ux_app_common_notify_factory_reset(void)
     return true;
 }
 
+bool ux_app_common_notify_bt_state(bool is_connected)
+{
+    return true;
+}
+
 // OTA传输失败组包
 void ux_app_common_ota_transfer_fail(void)
 {
