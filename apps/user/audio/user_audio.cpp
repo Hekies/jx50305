@@ -642,7 +642,7 @@ void audio_control_a2dp_status(uint8_t type)
                 user_timer_ctrl_start(AUTO_PLAY_DELAY_TIME, (uint32_t)audio_control_a2dp_process, type, 0, 0);
             }
         }
-#if defined(PRODUCT_PM136) || defined(PRODUCT_BO1165)
+#if defined(PRODUCT_PM136)
         if (TWS_SLAVE_ROLE == bt_get_tws_role()) {
             if (bt_get_ibrt_tws_link_connected() && !ux_tone_wear_status_is_played()) {
                 user_timer_ctrl_start(AUTO_PLAY_DELAY_TIME_TWS, (uint32_t)audio_control_a2dp_process, type, 0, 0);   
