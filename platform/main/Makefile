@@ -964,6 +964,7 @@ ccflags-y +=  \
 	-Iservices/norflash_api  \
 	-Iservices/norflash_api/cmse  \
 	-Iservices/nv_section/log_section \
+	-Iapps/user/ux \
 	-Iinclude/
 
 ifeq ($(BOOT_LOADER_ENTRY_HOOK),1)

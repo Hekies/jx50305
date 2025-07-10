@@ -71,6 +71,10 @@ extern "C" {
 #include "parser.h"
 #endif
 
+#ifdef SDK_WITH_USER_PROGRAM
+#include "ux_box.h"
+#endif
+
 extern "C" void log_dump_init(void);
 extern "C" void crash_dump_init(void);
 #ifdef USER_SECURE_BOOT
@@ -557,6 +561,13 @@ int main(void)
     app_deinit_btc(ret);
 #else
     app_deinit(ret);
+#endif
+#ifdef SDK_WITH_USER_PROGRAM
+    if(ux_get_lowbattery_openbox_status())
+    {
+        TR_INFO(TR_MOD(MAIN), "lowbattery_openbox %d\n", ux_get_lowbattery_openbox_status());
+        sys_case = 2;
+    }
 #endif
     system_power_off_callback(sys_case);
     TR_INFO(TR_MOD(MAIN), "byebye~~~ %d\n", sys_case);
