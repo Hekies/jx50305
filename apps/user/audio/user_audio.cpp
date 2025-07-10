@@ -1090,6 +1090,9 @@ void audio_ldac_codec_switch(uint8_t ldac_codec_mode)
 #ifdef DOLBY_AUDIO_DAW_ENABLE
 static void audio_set_dolby_mode_process(AUDIO_DOLBY_MODE_T mode)
 {
+#if defined(PRODUCT_PM136)
+    ux_set_dolby_audio_eq(mode);
+#endif
     example_set_dolby_mode_cfg(mode);
 }
 
@@ -1301,6 +1304,7 @@ void ux_set_dynamic_audio_eq(uint8_t mode)
     }
     app_user_nv_set_audio_cfg(APP_AUDIO_EQ, &dynamic_audio_eq, 1);
     adapter_audio_update_eq_cfg();
+    audio_set_eq_mode_change(true);
 }
 
 #define AUDIO_SW_DOLBY_MUSIC 10
@@ -1323,4 +1327,5 @@ void ux_set_dolby_audio_eq(uint8_t mode)
     }
     app_user_nv_set_audio_cfg(APP_AUDIO_EQ, &dolby_audio_eq, 1);
     adapter_audio_update_eq_cfg();
+    audio_set_eq_mode_change(true);
 }

@@ -99,7 +99,6 @@ static void dolby_set_cfg(uint8_t mode)
 	switch (mode) {
 		case AUDIO_DOLBY_MODE_MUSIC:
 			dolby_lwh_onoff(1);
-			ux_set_dolby_audio_eq(AUDIO_DOLBY_MODE_MUSIC);
 			lwh_virtualizer_mode_set(lwh, 1);
 			lwh_reverb_amount_set(lwh, 8);
 			lwh_center_reverb_amount_set(lwh, 8);
@@ -108,7 +107,6 @@ static void dolby_set_cfg(uint8_t mode)
 
 		case AUDIO_DOLBY_MODE_MOVIE:
 			dolby_lwh_onoff(1);
-			ux_set_dolby_audio_eq(AUDIO_DOLBY_MODE_MOVIE);
 			lwh_virtualizer_mode_set(lwh, 1);
 			lwh_reverb_amount_set(lwh, 9);
 			lwh_center_reverb_amount_set(lwh, 4);
