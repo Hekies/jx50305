@@ -243,6 +243,7 @@ static bool box_cmd_handle(BOX_ANALYSIS_TYPE_T receive_cmd, uint8_t *data, uint8
             }
 #endif
             *len = 5;
+            system_event_send(UX_OPEN_BOX_EVENT);
             break;
 
         case BOX_UART_VHOUSE_CMD_CLOSE_WIN_GET_VBAT:
