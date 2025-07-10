@@ -109,7 +109,7 @@ void ux_channel_set(uint8_t cfg)
             a2dp_audio_set_channel_select(A2DP_AUDIO_CHANNEL_SELECT_LCHNL);
         }
     } else if (cfg == 2) {
-        a2dp_audio_set_channel_select(A2DP_AUDIO_CHANNEL_SELECT_LRMERGE);
+        a2dp_audio_set_channel_select(A2DP_AUDIO_CHANNEL_SELECT_STEREO);
     }
 }
 

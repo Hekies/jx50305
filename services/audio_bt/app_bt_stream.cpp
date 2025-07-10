@@ -4169,7 +4169,7 @@ static int bt_a2dp_player(enum PLAYER_OPER_T on, enum APP_SYSFREQ_FREQ_T freq)
                     if (bt_get_ibrt_tws_link_connected()) {
                         a2dp_audio_channel_sel = A2DP_AUDIO_CHANNEL_SELECT_LCHNL;
                     } else {
-                        a2dp_audio_channel_sel = A2DP_AUDIO_CHANNEL_SELECT_LRMERGE;
+                        a2dp_audio_channel_sel = A2DP_AUDIO_CHANNEL_SELECT_STEREO;
                     }
                     break;
                 
@@ -4177,16 +4177,16 @@ static int bt_a2dp_player(enum PLAYER_OPER_T on, enum APP_SYSFREQ_FREQ_T freq)
                     if (bt_get_ibrt_tws_link_connected()) {
                         a2dp_audio_channel_sel = A2DP_AUDIO_CHANNEL_SELECT_RCHNL;
                     } else {
-                        a2dp_audio_channel_sel = A2DP_AUDIO_CHANNEL_SELECT_LRMERGE;
+                        a2dp_audio_channel_sel = A2DP_AUDIO_CHANNEL_SELECT_STEREO;
                     }
                     break;
                     
                 default:
-                    a2dp_audio_channel_sel = A2DP_AUDIO_CHANNEL_SELECT_LRMERGE;
+                    a2dp_audio_channel_sel = A2DP_AUDIO_CHANNEL_SELECT_STEREO;
                     break;
             }
             if (dolby_get_current_mode() != AUDIO_DOLBY_MODE_CLOSE) {
-                a2dp_audio_channel_sel = A2DP_AUDIO_CHANNEL_SELECT_LRMERGE;
+                a2dp_audio_channel_sel = A2DP_AUDIO_CHANNEL_SELECT_STEREO;
             }
 #endif
 #endif
