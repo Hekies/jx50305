@@ -2004,6 +2004,7 @@ void ux_app_common_ota_reset_all_env(void)
 
 module_validate_result_e ux_app_common_module_validator(ux_app_event_id_t event_id, const cmd_params *params)
 {
+    APP_LOG_DBG(0, "ux_app_common_module_validator event_id:0x%02x\n", event_id);
     switch (event_id)
     {
         case SET_EQ_MODE_EVENT:
@@ -2013,7 +2014,6 @@ module_validate_result_e ux_app_common_module_validator(ux_app_event_id_t event_
         case SET_BUTTON_EVENT:
         case SET_LOW_LATENCY_SWITCH_EVENT:
         case SET_SLEEP_MODE_EVENT:
-        case SET_FACTORY_RESET_EVENT:
         {
             if (ux_app_protocol_manager_is_in_call())
             {
@@ -2084,6 +2084,33 @@ module_validate_result_e ux_app_common_module_validator(ux_app_event_id_t event_
             break;
         }
 
+        case SET_LDAC_SWITCH_EVENT:
+        case SET_MULTIPOINT_SWITCH_EVENT:
+        {
+            if (!bts_tws_if_is_tws_link_connected())
+            {
+                APP_LOG_DBG(0, "ux_app_common_module_validator event:%02x TWS not connected\n", event_id);
+                return VALIDATE_FAIL_TWS_NOT_CONNECTED;
+            }
+            break;
+        }
+
+        case SET_FACTORY_RESET_EVENT:
+        {
+            if (!bts_tws_if_is_tws_link_connected())
+            {
+                APP_LOG_DBG(0, "ux_app_common_module_validator event:%02x TWS not connected\n", event_id);
+                return VALIDATE_FAIL_TWS_NOT_CONNECTED;
+            }
+
+            if (ux_app_protocol_manager_is_in_call())
+            {
+                APP_LOG_DBG(0, "ux_app_common_module_validator event 0x%02x blocked during call\n", event_id);
+                return VALIDATE_FAIL_IN_CALL;
+            }
+            break;
+        }
+
         default:
             break;
     }
@@ -2108,4 +2135,5 @@ void ux_app_common_deinit_validator(void)
 {
     APP_LOG_DBG(0, "ux_app_common_deinit_validator \n");
     ux_app_module_deint_validator();
+    g_validator_inited = false;
 }

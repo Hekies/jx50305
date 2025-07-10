@@ -365,7 +365,34 @@ void ux_app_common_build_set_ldac_switch(bt_bdaddr_t remote, common_packet_forma
         if (pkt->blocks[i].target == SET_LDAC_SWITCH_EVENT)
         {
             int index = 0;
-            pkt->blocks[i].value[index++] = ldac_switch->is_ldac_switch_success;
+            module_validate_result_e validate_result = ux_app_module_get_last_validate_result();
+
+            switch (validate_result)
+            {
+                case VALIDATE_FAIL_IN_MUSIC:
+                    pkt->blocks[i].value[index++] = COMMON_RET_CODE_NORMAL_FAIL;
+                    break;
+                case VALIDATE_FAIL_IN_CALL:
+                    pkt->blocks[i].value[index++] = COMMON_RET_CODE_CALL_FAIL;
+                    break;
+                case VALIDATE_FAIL_TWS_NOT_CONNECTED:
+                    pkt->blocks[i].value[index++] = COMMON_RET_CODE_MONO_FAIL;
+                    break;
+                case VALIDATE_PASS:
+                    if (ldac_switch->is_ldac_switch_success)
+                    {
+                        pkt->blocks[i].value[index++] = COMMON_RET_CODE_SUCCESS;
+                    }
+                    else
+                    {
+                        pkt->blocks[i].value[index++] = COMMON_RET_CODE_NORMAL_FAIL;
+                    }
+                    break;
+                default:
+                    pkt->blocks[i].value[index++] = COMMON_RET_CODE_NORMAL_FAIL;
+                    break;
+            }
+
             pkt->blocks[i].value_len = index;
             pkt->blocks[i].block_len = index + 1;
 
@@ -1156,6 +1183,9 @@ void ux_app_common_build_set_factory_reset(bt_bdaddr_t remote, common_packet_for
                 case VALIDATE_FAIL_IN_CALL:
                     pkt->blocks[i].value[index++] = COMMON_RET_CODE_CALL_FAIL;
                     break;
+                case VALIDATE_FAIL_TWS_NOT_CONNECTED:
+                    pkt->blocks[i].value[index++] = COMMON_RET_CODE_MONO_FAIL;
+                    break;
                 case VALIDATE_PASS:
                     if (factory_reset->is_reset_success)
                     {
@@ -1393,6 +1423,33 @@ void ux_app_common_build_set_multipoint_switch(bt_bdaddr_t remote, common_packet
         if (pkt->blocks[i].target == SET_MULTIPOINT_SWITCH_EVENT)
         {
             int index = 0;
+            module_validate_result_e validate_result = ux_app_module_get_last_validate_result();
+
+            switch (validate_result)
+            {
+                case VALIDATE_FAIL_IN_MUSIC:
+                    pkt->blocks[i].value[index++] = COMMON_RET_CODE_NORMAL_FAIL;
+                    break;
+                case VALIDATE_FAIL_IN_CALL:
+                    pkt->blocks[i].value[index++] = COMMON_RET_CODE_CALL_FAIL;
+                    break;
+                case VALIDATE_FAIL_TWS_NOT_CONNECTED:
+                    pkt->blocks[i].value[index++] = COMMON_RET_CODE_MONO_FAIL;
+                    break;
+                case VALIDATE_PASS:
+                    if (multipoint_switch->is_switch_success)
+                    {
+                        pkt->blocks[i].value[index++] = COMMON_RET_CODE_SUCCESS;
+                    }
+                    else
+                    {
+                        pkt->blocks[i].value[index++] = COMMON_RET_CODE_NORMAL_FAIL;
+                    }
+                    break;
+                default:
+                    pkt->blocks[i].value[index++] = COMMON_RET_CODE_NORMAL_FAIL;
+                    break;
+            }
 
             pkt->blocks[i].value[index++] = multipoint_switch->is_switch_success;
             pkt->blocks[i].value_len = index;

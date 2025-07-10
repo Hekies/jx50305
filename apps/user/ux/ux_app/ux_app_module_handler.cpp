@@ -212,9 +212,11 @@ bool ux_app_module_validate(ux_app_event_id_t event_id, const cmd_params *params
     if (g_module_validator.validator)
     {
         g_last_validate_result = g_module_validator.validator(event_id, params);
+        APP_LOG_DBG(0, "ux_app_module_validate has validator checker result: %d\n", g_last_validate_result);
         return (g_last_validate_result == VALIDATE_PASS);
     }
     g_last_validate_result = VALIDATE_PASS;
+    APP_LOG_DBG(0, "ux_app_module_validate no validator checker, default to VALIDATE_PASS\n");
     return true;
 }
 
@@ -573,6 +575,14 @@ void ux_app_module_handle_set_ldac_switch(bt_bdaddr_t remote, cmd_params *params
     {
         APP_LOG_DBG(0, "ux_app_module_handle_set_ldac_switch: Data length (%d) exceeds module_data buffer size (%zu)\n",
                     ux_app_module_data->len, sizeof(ux_app_module_data->module_data));
+        return;
+    }
+
+    if (!ux_app_module_validate(SET_LDAC_SWITCH_EVENT, params))
+    {
+        g_ldac_switch.is_ldac_switch_success = false;
+        memcpy(ux_app_module_data->module_data, &g_ldac_switch, ux_app_module_data->len);
+        APP_LOG_DBG(0, "ux_app_module_handle_set_ldac_switch validation failed\n");
         return;
     }
 
@@ -1176,6 +1186,14 @@ void ux_app_module_handle_set_multipoint_switch(bt_bdaddr_t remote, cmd_params *
     {
         APP_LOG_DBG(0, "ux_app_module_handle_set_multipoint_switch: Data length (%d) exceeds module_data buffer size (%zu)\n",
                     ux_app_module_data->len, sizeof(ux_app_module_data->module_data));
+        return;
+    }
+
+    if (!ux_app_module_validate(SET_MULTIPOINT_SWITCH_EVENT, params))
+    {
+        g_multipoint_switch.is_switch_success = false;
+        memcpy(ux_app_module_data->module_data, &g_multipoint_switch, ux_app_module_data->len);
+        APP_LOG_DBG(0, "ux_app_module_handle_set_multipoint_switch validation failed\n");
         return;
     }
 
@@ -2107,6 +2125,7 @@ void ux_app_module_handle_send_firmware_size_version(bt_bdaddr_t remote, cmd_par
     APP_LOG_DBG(0, "ux_app_module_handle_send_firmware_size_version is_tws_connected:%d \n", bts_tws_if_is_tws_link_connected());
     if (!bts_tws_if_is_tws_link_connected())
     {
+        g_last_validate_result = VALIDATE_FAIL_TWS_NOT_CONNECTED;
         g_ota_info.is_success = false;
         memcpy(ux_app_module_data->module_data, &g_ota_info, ux_app_module_data->len);
         APP_LOG_DBG(0, "ux_app_module_handle_send_firmware_size_version TWS not connected \n");
@@ -2130,6 +2149,8 @@ void ux_app_module_handle_send_firmware_size_version(bt_bdaddr_t remote, cmd_par
             app_ibrt_ota_data_send((uint8_t *)&g_ota_info, size_without_buffer);
             APP_LOG_DBG(0, "ux_app_module_handle_send_firmware_size_version master notify slave low battery \n");
         }
+
+        g_last_validate_result = VALIDATE_FAIL_LOW_BATTERY;
         return;
     }
 

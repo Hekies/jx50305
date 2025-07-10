@@ -39,6 +39,7 @@
 #include "bes_gap_api.h"
 #include "app_tws_ibrt.h"
 #include "ux_main.h"
+#include "app_hfp.h"
 
 #include "ux_app_protocol_manager.h"
 #include "ux_app_spp_client.h"
@@ -449,6 +450,8 @@ bool ux_app_protocol_manager_notify_factory_reset(void)
 bool ux_app_protocol_manager_is_in_call(void)
 {
     HFCALL_MACHINE_ENUM hfcall_machine = bt_get_hfcall_machine();
+    APP_LOG_DBG(0, "APP_MNG ux_app_protocol_manager_is_in_call hfcall_machine:%d \n", hfcall_machine);
+    APP_LOG_DBG(0, "APP_MNG ux_app_protocol_manager_is_in_call is_call_active:%d \n", btapp_hfp_is_call_active());
     if (hfcall_machine != HFCALL_MACHINE_CURRENT_IDLE && hfcall_machine != HFCALL_MACHINE_CURRENT_IDLE_ANOTHER_IDLE)
     {
         return true;
