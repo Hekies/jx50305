@@ -152,10 +152,10 @@ static void dolby_audio_process(uint8_t *pcm_in, uint8_t *pcm_out, uint32_t pcm_
 
     dolby_set_cfg(g_mode);
 
-	if (gsensor_side_local_get() == CYWEE_SIDE_RIGHT) {
-        lwh_process(lwh, BLOCK_NUM, &input, &output, LWH_OUTPUT_FORMAT_RIGHT, scratch_memory);
-    } else {
+	if ((gsensor_side_local_get() == CYWEE_SIDE_RIGHT) != ux_get_ear_side()) {
         lwh_process(lwh, BLOCK_NUM, &input, &output, LWH_OUTPUT_FORMAT_LEFT, scratch_memory);
+    } else {
+        lwh_process(lwh, BLOCK_NUM, &input, &output, LWH_OUTPUT_FORMAT_RIGHT, scratch_memory);
     }
 	
     
@@ -205,10 +205,6 @@ void dolby_audio_alog_process(uint8_t* buf, uint32_t len)
 
 void example_set_dolby_mode_cfg(uint8_t mode)
 {
-	if (!audio_get_dolby_init_state())
-		return;
-
-	
     g_mode = mode;
 }
 #endif

@@ -156,10 +156,10 @@ static void dolby_audio_process(uint8_t *pcm_in, uint8_t *pcm_out, uint32_t pcm_
 
     dolby_set_cfg(g_mode);
 
-	if (gsensor_side_local_get() == CYWEE_SIDE_RIGHT) {
-        lwh_process(lwh, BLOCK_NUM, &input, &output, LWH_OUTPUT_FORMAT_RIGHT, scratch_memory);
-    } else {
+	if ((gsensor_side_local_get() == CYWEE_SIDE_RIGHT) != ux_get_ear_side()) {
         lwh_process(lwh, BLOCK_NUM, &input, &output, LWH_OUTPUT_FORMAT_LEFT, scratch_memory);
+    } else {
+        lwh_process(lwh, BLOCK_NUM, &input, &output, LWH_OUTPUT_FORMAT_RIGHT, scratch_memory);
     }
 	
     
@@ -191,12 +191,16 @@ void app_dolby_sysfreq_set(enum APP_SYSFREQ_FREQ_T freq)
 
 void dolby_audio_alog_process(uint8_t* buf, uint32_t len)
 {
+
 	if (!audio_get_delay_open_flag()) {
 		app_sysfreq_req(APP_SYSFREQ_USER_APP_0, APP_SYSFREQ_32K);
 		lwh_enable_set(lwh, 0);
 	} else {
 		lwh_enable_set(lwh, 1);
 	}
+
+	app_dolby_sysfreq_set(APP_SYSFREQ_208M);
+
 	spatial_audio_convert_24bit_to_32bit((int32_t*)buf, (int32_t*)buf, len);
 	dolby_audio_process((uint8_t*)buf, (uint8_t*)buf, 0, 0);
 	spatial_audio_convert_32bit_to_24bit((int32_t*)buf, (int32_t*)buf, len);
@@ -205,10 +209,6 @@ void dolby_audio_alog_process(uint8_t* buf, uint32_t len)
 #if defined(SDK_WITH_USER_PROGRAM) && (defined(PRODUCT_PM136) || defined(PRODUCT_BO1165))
 void example_set_dolby_mode_cfg(uint8_t mode)
 {
-	if (!audio_get_dolby_init_state())
-		return;
-
-	
     g_mode = mode;
 }
 #endif
