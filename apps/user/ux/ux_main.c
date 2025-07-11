@@ -313,12 +313,12 @@ uint8_t ux_get_battery_low_local(void)
 void ux_ear_status_init(void)
 {
     ear_status.local.battery_level = 0xFF;
-    ear_status.local.box_level = 0xFF;
+    ear_status.local.box_level = app_user_nv_get_box_level();
     ear_status.local.in_box = 0;
     ear_status.local.wear_on = 0;
     ear_status.local.power_off_reason = 0;
     ear_status.peer.battery_level = 0xFF;
-    ear_status.peer.box_level = 0xFF;
+    ear_status.peer.box_level = app_user_nv_get_box_level();
     ear_status.peer.in_box = 0;
     ear_status.peer.wear_on = 0;
     ear_status.peer.power_off_reason = 0;
