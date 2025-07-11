@@ -350,9 +350,7 @@ uint8_t ux_get_tws_role_switch_condition(void)
     uint8_t cur_in_box_local, cur_in_box_peer;
     uint8_t cur_battery_local, cur_battery_peer;
     uint8_t cur_on_ear_local, cur_on_ear_peer;
-#if !defined(PRODUCT_PM136) && !defined(PRODUCT_BO1165)
     HFCALL_MACHINE_ENUM hfcall_machine = ux_app_get_hfcall_machine();
-#endif
     cur_in_box_local = ux_get_ear_inbox_local_state();
     cur_in_box_peer = ux_get_ear_inbox_peer_state();
     cur_battery_local = ux_get_battery_level_local();
@@ -389,10 +387,7 @@ uint8_t ux_get_tws_role_switch_condition(void)
     } else if (cur_in_box_local == true && cur_in_box_peer == true) {
         return DONOT_NEED_SWITCH;
     } else if (cur_in_box_local == false && cur_in_box_peer == false) {
-#if !defined(PRODUCT_PM136) && !defined(PRODUCT_BO1165)
-        if(((hfcall_machine != HFCALL_MACHINE_CURRENT_IDLE && hfcall_machine != HFCALL_MACHINE_CURRENT_IDLE_ANOTHER_IDLE) \
-            || ux_btapp_hfp_is_call_active()))
-#endif
+        if(((hfcall_machine != HFCALL_MACHINE_CURRENT_IDLE && hfcall_machine != HFCALL_MACHINE_CURRENT_IDLE_ANOTHER_IDLE) || ux_btapp_hfp_is_call_active()))
         {
             if (cur_on_ear_local == false && cur_on_ear_peer == true) {
 #if defined(PRODUCT_PM136) || defined(PRODUCT_BO1165)
