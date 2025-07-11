@@ -114,7 +114,6 @@
 #include "user_audio.h"
 #include "bt.h"
 #include "app_at.h"
-#include "system.h"
 #endif
 #ifdef SDK_WITH_USER_PROGRAM
 #define APP_HFP_CONTROL_CMD_1 1
@@ -955,18 +954,7 @@ static void hfp_audio_data_handler(uint8_t device_id, btif_hf_channel_t* chan, s
     }
 #endif
 }
-//接通电话200ms后，检测是否有SCO连接，无连接：耳机端发起连接
-void ux_app_callsetup_set_sco_connect_handle(uint8_t device_id)
-{
-    TRACE(2,"%s d%x",__func__, device_id);
-    if(!btapp_hfp_is_sco_active())
-    {
-        char at_cmd[8] = {'\0'};
-        sprintf(at_cmd,"%s\r","AT+BCC");
-        TRACE(0,"send_customer_AT_command:%s",at_cmd);
-        btif_hf_send_at_cmd((btif_hf_channel_t*)app_bt_get_device(device_id)->hf_channel,at_cmd);
-    }
-}
+
 static void hfp_call_ind_handler(uint8_t device_id, btif_hf_channel_t* chan, struct hfp_context *ctx)
 {
     uint8_t prev_hf_call = 0;
@@ -1003,11 +991,6 @@ static void hfp_call_ind_handler(uint8_t device_id, btif_hf_channel_t* chan, str
     }
 
     bt_audio_event_handler(device_id, APP_BT_AUDIO_EVENT_HFP_CALL_IND, prev_hf_call);
-   // 只有在从无通话变成接通状态时才发送 AT+BCC
-    if (prev_hf_call == BT_HFP_CALL_NONE && ctx->call == BT_HFP_CALL_ACTIVE) {
-        TRACE(1, "(d%x) Call active, now sending AT+BCC", device_id);
-        user_timer_ctrl_start(200, (uint32_t)ux_app_callsetup_set_sco_connect_handle, device_id, 0, 0);
-    }
     if(prev_hf_call == BT_HFP_CALL_ACTIVE && hfp_current_is_idle_state(device_id))
     {
         DEBUG_INFO(2,"d%x%s hungup call", device_id, __func__);
