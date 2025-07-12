@@ -853,7 +853,7 @@ void audio_mute_process(uint8_t *buf, uint32_t len, uint8_t type)
             }
             break;
         case AUTO_PLAY_TONE:
-            if((ux_get_ear_inbox_local_state() || !ux_get_ear_wear_local_state()) &&
+            if((ux_get_ear_inbox_local_state()) &&
                 !ux_tone_is_find_me() && !ux_tone_power_off_flag() && !(ux_tone_wear_is_playing() && !ux_get_ear_inbox_local_state()))
             {
                 USER_TRACE(0,"prompt mute....................");

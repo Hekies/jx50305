@@ -131,7 +131,7 @@ void ux_bt_close_delay_15s(void)
 }
 
 static uint8 open_tone_once = 1;
-#define OPEN_BOX_DELAY_TIME 600
+#define OPEN_BOX_DELAY_TIME 200
 void ux_bt_open_box_event(void)
 {
 	UX_BT_TRACE(0,"ux_bt_open_box_event--->g_ear_event:[%d]",g_ear_event);

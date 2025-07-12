@@ -543,7 +543,7 @@ uint8_t ux_tone_get_volume(uint8_t aud_id)
 #if defined(PRODUCT_PM136)
     if (aud_id == USER_AUD_ID_POWER_ON_DU)
     {
-        tone_volume = TONE_VOLUME_LEVEL_3;
+        tone_volume = TONE_VOLUME_LEVEL_1;
     }
 #else
     if (aud_id == USER_AUD_ID_BT_WHERE_AM_I 
