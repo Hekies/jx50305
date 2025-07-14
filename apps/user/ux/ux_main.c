@@ -598,8 +598,11 @@ void ux_inout_handle(bool type, uint8_t inout_state)
 
 void ux_tws_role_switch_check_handle(void)
 {
-    UX_TRACE(0, "ux_tws_role_switch_check_handle");
-    system_event_send(UX_TWS_ROLE_SWITCH_CHECK_EVENT);
+    UX_TRACE(0, "ux_tws_role_switch_check_handle curr role:%d",ux_app_ui_get_current_role());
+    if (IBRT_MASTER == ux_app_ui_get_current_role())
+    {
+        system_event_send(UX_TWS_ROLE_SWITCH_CHECK_EVENT);
+    }
 }
 
 void ux_ear_state_change_handle(uint8_t type, UX_EAR_STATUS_TYPE_T ear_state)

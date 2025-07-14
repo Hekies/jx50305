@@ -380,7 +380,10 @@ uint8_t ux_get_tws_role_switch_condition(void)
 
     if (cur_in_box_local == true && cur_in_box_peer == false) {
 #if defined(PRODUCT_PM136) || defined(PRODUCT_BO1165)
-        return IN_OUT_BOX;
+        if(((hfcall_machine != HFCALL_MACHINE_CURRENT_IDLE && hfcall_machine != HFCALL_MACHINE_CURRENT_IDLE_ANOTHER_IDLE) || ux_btapp_hfp_is_call_active()))
+        {
+            return IN_OUT_BOX;
+        }
 #else
         return DONOT_NEED_SWITCH; // Not handled by the user, handled by the bes
 #endif
