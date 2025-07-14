@@ -1082,6 +1082,7 @@ static void audio_puase_music(void)
 static void audio_ldac_set_process(void)
 {
     audio_puase_music();
+    audio_set_dolby_mode(AUDIO_DOLBY_MODE_CLOSE);
     ux_user_sync_tws_data();
     //主耳发送重启同步指令
     if(bt_get_tws_role() == TWS_MASTER_ROLE) {
