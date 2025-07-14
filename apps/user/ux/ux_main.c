@@ -594,15 +594,6 @@ void ux_inout_handle(bool type, uint8_t inout_state)
             audio_control_a2dp_status(type);
         }
     }
-#if defined(PRODUCT_PM136) || defined(PRODUCT_BO1165)
-    if (ux_get_ear_inbox_local_state() == true && ux_get_ear_inbox_peer_state() == false \
-        && bt_get_ibrt_tws_link_connected() == true && TWS_SLAVE_ROLE == bt_get_tws_role()) {
-            if (ux_get_power_off_reason_peer() == 0)
-            {    
-                audio_control_a2dp_status(type);
-            }
-    }
-#endif
 }
 
 void ux_tws_role_switch_check_handle(void)
