@@ -57,13 +57,13 @@ typedef uint32_t                            GPIO_MAP_T[GPIO_MAP_WORD_CNT];
 #define CFG_SW_KEY_LPRESS_THRESH_MS         1500
 #endif
 #ifndef CFG_SW_KEY_REPEAT_THRESH_MS
-#define CFG_SW_KEY_REPEAT_THRESH_MS         500
+#define CFG_SW_KEY_REPEAT_THRESH_MS         600
 #endif
 #ifndef CFG_SW_KEY_DBLCLICK_THRESH_MS
-#define CFG_SW_KEY_DBLCLICK_THRESH_MS       400
+#define CFG_SW_KEY_DBLCLICK_THRESH_MS       500
 #endif
 #ifndef CFG_SW_KEY_INIT_DOWN_THRESH_MS
-#define CFG_SW_KEY_INIT_DOWN_THRESH_MS      200
+#define CFG_SW_KEY_INIT_DOWN_THRESH_MS      150
 #endif
 #ifndef CFG_SW_KEY_INIT_LPRESS_THRESH_MS
 #define CFG_SW_KEY_INIT_LPRESS_THRESH_MS    3000
@@ -72,7 +72,7 @@ typedef uint32_t                            GPIO_MAP_T[GPIO_MAP_WORD_CNT];
 #define CFG_SW_KEY_INIT_LLPRESS_THRESH_MS   10000
 #endif
 #ifndef CFG_SW_KEY_CHECK_INTERVAL_MS
-#define CFG_SW_KEY_CHECK_INTERVAL_MS        40
+#define CFG_SW_KEY_CHECK_INTERVAL_MS        20
 #endif
 
 //common key define
