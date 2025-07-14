@@ -93,6 +93,8 @@
 #include "ux_wear.h"
 #include "user_audio.h"
 #include "ux_sdk_adapt.h"
+#include "ux_box.h"
+#include "app_at_flash.h"
 #endif
 
 extern ibrt_link_status_changed_cb_t* ibrt_link_status_changed_client_cb;
@@ -677,6 +679,9 @@ void app_ibrt_customif_on_mobile_acl_state_changed(const bt_bdaddr_t *addr, ibrt
 #endif
 #ifdef FINDMY_ENABLED
             findmy_bt_connected_handler((bt_bdaddr_t *)addr);
+#endif
+#if defined(PRODUCT_PM136)
+            at_market_region_write_to_flash(UX_BAUSE_INVAILD);
 #endif
         }
             break;

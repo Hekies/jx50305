@@ -34,7 +34,7 @@ typedef struct
 
 typedef struct
 {
-    uint8_t market_region;
+    uint8_t market_region;//jx503-05项目，用于船运的标志
     uint8_t ear_color;
     uint16_t factory_wear_offset0_no_use;
 	uint16_t factory_wear_offset1_no_use;

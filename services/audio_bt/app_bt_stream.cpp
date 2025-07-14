@@ -2334,7 +2334,7 @@ IIR_CFG_T user_eq_all_cfg = {0};
 
 void bt_audio_update_eq_config(void)
 {
-    AUDIO_BT_TRACE(0, "%s index:%d area:%d", __func__, audio_get_nv_eq_mode(), app_odm_facotry_get_market_region_is_india());
+    AUDIO_BT_TRACE(0, "%s index:%d ", __func__, audio_get_nv_eq_mode());
     AUDIO_BT_TRACE(0, "audio_factory_eq_bypass:%d", audio_factory_eq_bypass_get());
     const IIR_CFG_T *iir_cfg = NULL;
     APP_IIR_CFG_CUSTOM_T p_record_eq = {0};
@@ -2398,7 +2398,7 @@ IIR_CFG_T user_eq_all_cfg = {0};
 
 void bt_audio_update_eq_config(void)
 {
-    AUDIO_BT_TRACE(0, "%s index:%d area:%d", __func__, audio_get_nv_eq_mode(), app_odm_facotry_get_market_region_is_india());
+    AUDIO_BT_TRACE(0, "%s index:%d ", __func__, audio_get_nv_eq_mode());
     AUDIO_BT_TRACE(0, "audio_factory_eq_bypass:%d", audio_factory_eq_bypass_get());
     const IIR_CFG_T *iir_cfg = NULL;
     APP_IIR_CFG_CUSTOM_T p_record_eq = {0};
