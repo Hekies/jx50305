@@ -1206,6 +1206,10 @@ void audio_set_dolby_mode(AUDIO_DOLBY_MODE_T mode)
 //设置动态音效模式
 void audio_set_dynamic_mode_process(AUDIO_DRC_MODE_T mode)
 {
+    if (dolby_get_current_mode() != AUDIO_DOLBY_MODE_CLOSE) {
+        audio_set_dolby_mode(AUDIO_DOLBY_MODE_CLOSE);
+    }
+    ux_app_protocol_manager_notify_spatial_sound();
     app_user_nv_set_audio_cfg(APP_AUDIO_DYNAMIC, (uint8_t *)&mode, 1);// change nv data
     dynamic_audio_set_running(false);//设置为false，让audio_process_run 重新设置一次 DRC 参数
 }
