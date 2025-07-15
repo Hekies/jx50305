@@ -1112,6 +1112,11 @@ bool ux_bt_refresh_adv_is_allowed(void)
 #ifdef PRODUCT_PM136
 void ux_sync_reconn_mobile(void)
 {
+    TRACE(0, "[ux_reconn_mobile][app_ibrt_if_is_any_mobile_connected:%d]", app_ibrt_if_is_any_mobile_connected());
+    if (app_ibrt_if_is_any_mobile_connected()) {
+        TRACE(0, "[mobile_connected][return]");
+        return;
+    }
     uint8_t send_buf[1] = {0};
     send_buf[0] = 0x01;
     if (bt_get_ibrt_tws_link_connected()) {
@@ -1120,7 +1125,6 @@ void ux_sync_reconn_mobile(void)
             //给同步消息到主耳处理回连
             user_tws_msg_send(TWS_MSG_SYNC_UX_RECONN_MOBILE, (uint8_t)sizeof(send_buf), send_buf);
         } else {
-            TRACE(0, "[%s][%d]", __func__, __LINE__);
             ux_reconn_mobile();
         }
     }
@@ -1147,8 +1151,7 @@ void ux_reconn_mobile(void)
     }
 
     TRACE(0, "[ux_reconn_mobile][sdk_is_multipoint:%d] paired_dev_count:%d", sdk_is_multipoint, paired_dev_count);
-    TRACE(0, "[ux_reconn_mobile][app_ibrt_if_is_any_mobile_connected:%d]", app_ibrt_if_is_any_mobile_connected());
-    
+
     for (int32_t index = paired_dev_count - 1; index >= 0; index--) {
         retStatus = nv_record_enum_dev_records(index, &record);
         if (BT_STS_SUCCESS == retStatus) {
