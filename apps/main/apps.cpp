@@ -1591,6 +1591,9 @@ void app_user_bt_volume_up(void)
         }
 #endif
 	} else {
+#if defined(PRODUCT_PM136)
+        return;
+#else
 		MAIN_TRACE(0,"set hfp volume up");
 		uint8_t hfp_local_vol = hfp_volume_local_get(device_id);
 		hfp_local_vol ++;
@@ -1602,6 +1605,7 @@ void app_user_bt_volume_up(void)
 		}
         hfp_update_local_volume(device_id, hfp_local_vol);
 		btapp_hfp_report_speak_gain();
+#endif
 	}
 }
 
@@ -1642,6 +1646,9 @@ void app_user_bt_volume_down(void)
         }
 #endif
 	} else {
+#if defined(PRODUCT_PM136)
+        return;
+#else
 		MAIN_TRACE(0,"set hfp volume down");
 		uint8_t hfp_local_vol = hfp_volume_local_get(device_id);
 		MAIN_TRACE(0,"set hfp volume down hfp_volume_local_get %d", hfp_local_vol);
@@ -1657,6 +1664,7 @@ void app_user_bt_volume_down(void)
 		MAIN_TRACE(0,"set hfp volume down %d", hfp_local_vol);
         hfp_update_local_volume(device_id, hfp_local_vol);
 		btapp_hfp_report_speak_gain();
+#endif
 	}
 }
 

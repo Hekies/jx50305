@@ -91,7 +91,7 @@ const user_key_cfg g_user_key_default_cfg = {
     KEY_LAST_MUSIC, 1, // triple click
     0, 0, // ultra click
     0, 0, // five click
-    KEY_RESIST_ANSWER | KEY_VOICE_ASSIST, 1, // long press
+    KEY_RESIST_ANSWER | KEY_VOLUME_DOWN, 1, // long press
     0, 0, // long long press
     0, 0, // repeat press
 
@@ -101,7 +101,7 @@ const user_key_cfg g_user_key_default_cfg = {
     KEY_LAST_MUSIC, 1, // triple click
     0, 0, // ultra click
     0, 0, // five click
-    KEY_RESIST_ANSWER | KEY_VOICE_ASSIST, 1, // long press
+    KEY_RESIST_ANSWER | KEY_VOLUME_UP, 1, // long press
     0, 0, // long long press
     0, 0, // repeat press
 #else
