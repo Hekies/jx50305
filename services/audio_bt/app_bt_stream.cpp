@@ -3291,11 +3291,16 @@ static int bt_a2dp_player(enum PLAYER_OPER_T on, enum APP_SYSFREQ_FREQ_T freq)
             freq = APP_SYSFREQ_208M;
         }
 #endif
+#if defined(PRODUCT_PM136)
+        if (audio_a2dp_get_dynamic_audio_mode() == AUDIO_DYNAMIC_MODE_BALANCE) {
+            freq = APP_SYSFREQ_208M;
+        }
+#endif
         app_audio_set_a2dp_freq(freq);
 
         AUDIO_BT_TRACE(0,"[A2DP_PLAYER] sysfreq %d", freq);
 
-#if defined(ENABLE_CALCU_CPU_FREQ_LOG)
+#if 1//defined(ENABLE_CALCU_CPU_FREQ_LOG)
         AUDIO_BT_TRACE(0,"[A2DP_PLAYER] sysfreq calc : %d\n", hal_sys_timer_calc_cpu_freq(5, 0));
 #endif
 
