@@ -42,6 +42,9 @@ typedef enum{
 #ifdef CYWEE_ALGO
     TWS_CYWEE_MSG_SYNC,
 #endif
+#ifdef PRODUCT_PM136
+    TWS_MSG_SYNC_UX_RECONN_MOBILE,
+#endif
     TWS_MSG_MAX
 }tws_msg_type_t;
 

@@ -65,6 +65,8 @@
 #include "bts_bt_if.h"
 #include "app_ui_api.h"
 #include "earbud_ux_api.h"
+#include "tws_msg_sync.h"
+
 static uint32_t g_ear_event = UX_INVALID_EVENT;
 static tws_role_change_state role_change_state = TWS_ROLE_IDLE;
 
@@ -280,10 +282,6 @@ void ux_bt_put_in_event(void)
 
 	bt_enter_put_in_event();
     g_ear_event = UX_PUT_IN_EVENT;
-#ifdef PRODUCT_PM136
-// 	ux_bt_proactively_reconnect_send_state(2);
-    ux_reconn_mobile();
-#endif
 }
 
 void ux_bt_wear_on_event(void)
@@ -639,6 +637,9 @@ void ux_ear_bt_status_process(uint32_t event)
                 memset(bt_event_callback_tab, 0, BT_EVENT_NUM * sizeof(bt_event_callback));
                 bt_event_callback_tab[0] = ux_bt_put_in_event;
                 g_ear_event = UX_PUT_IN_EVENT;
+#ifdef PRODUCT_PM136
+                ux_sync_reconn_mobile();
+#endif
             } else if (g_ear_event == UX_WEAR_OFF_EVENT) {
                 memset(bt_event_callback_tab, 0, BT_EVENT_NUM * sizeof(bt_event_callback));
                 bt_event_callback_tab[0] = ux_bt_put_in_event;
@@ -1109,6 +1110,22 @@ bool ux_bt_refresh_adv_is_allowed(void)
 }
 
 #ifdef PRODUCT_PM136
+void ux_sync_reconn_mobile(void)
+{
+    uint8_t send_buf[1] = {0};
+    send_buf[0] = 0x01;
+    if (bt_get_ibrt_tws_link_connected()) {
+        if (app_ibrt_if_get_ui_role() != TWS_UI_MASTER) {
+            TRACE(0, "[%d][ux_reconn][sync_msg_to_master]ROLE:%d", __LINE__, app_ibrt_if_get_ui_role());
+            //给同步消息到主耳处理回连
+            user_tws_msg_send(TWS_MSG_SYNC_UX_RECONN_MOBILE, (uint8_t)sizeof(send_buf), send_buf);
+        } else {
+            TRACE(0, "[%s][%d]", __func__, __LINE__);
+            ux_reconn_mobile();
+        }
+    }
+}
+
 void ux_reconn_mobile(void)
 {
     bt_status_t            retStatus;

@@ -144,6 +144,7 @@ void ux_set_in_box(bool is_in_box);
 bool ux_get_in_box(void);
 void ux_reconn_mobile(void);
 void ux_enter_pairing_on_mobile_disconnect(uint8_t reason);
+void ux_sync_reconn_mobile(void);
 #endif
 #ifdef __cplusplus
 }

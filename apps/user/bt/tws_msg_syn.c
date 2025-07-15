@@ -340,6 +340,16 @@ void ux_cywee_msg_sync_rev_handler(uint8_t* p_buff, uint16_t length)
 }
 #endif
 
+#ifdef PRODUCT_PM136
+void ux_reconn_mobile_msg_sync_rev_handler(uint8_t* p_buff, uint16_t length)
+{
+    if (p_buff == NULL) {
+        return;
+    }
+    ux_reconn_mobile();
+}
+#endif
+
 const tws_receive_msg_type_t tws_receive_msg_process[] = {
     {TWS_MSG_BATTERY, ux_battery_tws_recv_handle, ux_battery_tws_send_handle, ux_battery_tws_init_handle},
     {TWS_MSG_EAR_STATUS, ux_ear_state_tws_recv_handle, ux_ear_state_tws_send_handle, ux_ear_state_tws_init_handle},
@@ -373,6 +383,9 @@ const tws_receive_msg_type_t tws_receive_msg_process[] = {
 #endif
 #ifdef CYWEE_ALGO
     {TWS_CYWEE_MSG_SYNC, ux_cywee_msg_sync_rev_handler, NULL, NULL},
+#endif
+#ifdef PRODUCT_PM136
+    {TWS_MSG_SYNC_UX_RECONN_MOBILE, ux_reconn_mobile_msg_sync_rev_handler, NULL, NULL},
 #endif
 };
 
