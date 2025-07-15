@@ -35,7 +35,7 @@ extern "C" {
 #define EQ_HW_IIR_LIST_NUM                  1
 #ifdef SDK_WITH_USER_PROGRAM
 #define EQ_SW_IIR_LIST_NUM                  12
-#define EQ_SW_IIR_LIST_APP_CUSTOM_NUM       7
+#define EQ_SW_IIR_LIST_APP_CUSTOM_NUM       (12)
 #else
 #define EQ_SW_IIR_LIST_NUM                  1
 #endif
