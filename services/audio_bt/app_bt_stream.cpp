@@ -224,6 +224,11 @@ static int16_t g_a2dp_pcm_dump_buf[A2DP_PCM_DUMP_BUFFER_MAX_SIZE];
 #if defined(__SW_IIR_EQ_PROCESS__)
 static uint8_t audio_eq_sw_iir_index = 0;
 extern const IIR_CFG_T * const audio_eq_sw_iir_cfg_list[];
+#ifdef SDK_WITH_USER_PROGRAM
+#if defined(PRODUCT_PM136)
+extern const IIR_CFG_T *const audio_eq_cfg_list_volume[];
+#endif
+#endif
 #endif
 
 #if defined(__HW_FIR_EQ_PROCESS__)
@@ -2331,6 +2336,7 @@ uint8_t bt_audio_get_eq_index(AUDIO_EQ_TYPE_T audio_eq_type,uint8_t anc_status)
 #ifdef SDK_WITH_USER_PROGRAM
 #if defined(PRODUCT_PM136)
 IIR_CFG_T user_eq_all_cfg = {0};
+static uint8_t eq_volume_level = 0;
 
 void bt_audio_update_eq_config(void)
 {
@@ -2339,7 +2345,9 @@ void bt_audio_update_eq_config(void)
     const IIR_CFG_T *iir_cfg = NULL;
     APP_IIR_CFG_CUSTOM_T p_record_eq = {0};
     uint8_t index = 0;
-
+    IIR_CFG_T volume_iir_cfg = {0};
+    int8_t volume_level = 0;
+    
     if (FACTORY_EQ_BYPASS_OPEN == audio_factory_eq_bypass_get()) {
         index = EQ_MODE_BYPASS;
     } else {
@@ -2356,6 +2364,29 @@ void bt_audio_update_eq_config(void)
         iir_cfg = audio_eq_sw_iir_cfg_list[index];
         memcpy(&user_eq_all_cfg.gain0, iir_cfg, sizeof(IIR_CFG_T));
     }
+    
+    if (index != EQ_MODE_BYPASS) { 
+        AUDIO_BT_TRACE(0,"bt_audio_update_eq_config eq_volume_level:%d",eq_volume_level);
+        volume_level = eq_volume_level -1;
+        if(volume_level>=15)
+        {
+            volume_level = 15;
+        }
+        if(volume_level <= 0)
+        {
+            volume_level = 0;
+        }
+        AUDIO_BT_TRACE(0,"bt_audio_update_eq_config volume_level:%d",volume_level);
+        memcpy(&volume_iir_cfg.gain0, audio_eq_cfg_list_volume[volume_level], sizeof(IIR_CFG_T));
+        for (int i = 0; i < volume_iir_cfg.num; i++) {
+            user_eq_all_cfg.param[i + user_eq_all_cfg.num].type = volume_iir_cfg.param[i].type;
+            user_eq_all_cfg.param[i + user_eq_all_cfg.num].gain = volume_iir_cfg.param[i].gain;
+            user_eq_all_cfg.param[i + user_eq_all_cfg.num].fc = volume_iir_cfg.param[i].fc;
+            user_eq_all_cfg.param[i + user_eq_all_cfg.num].Q = volume_iir_cfg.param[i].Q;
+        }
+        user_eq_all_cfg.num += volume_iir_cfg.num;
+    }
+    
     if (audio_get_nv_eq_mode() == EQ_MODE_CUSTOM) {
         user_eq_all_cfg = {0};
         app_user_nv_get_audio_cfg(APP_AUDIO_CUSTOM_EQ, (uint8_t *)&p_record_eq.num, sizeof(APP_IIR_CFG_CUSTOM_T));
@@ -2392,6 +2423,20 @@ void bt_audio_update_eq_config(void)
         (uint32_t)(user_eq_all_cfg.param[i].Q * 1000));
     }
 }
+
+void bt_audio_update_eq_by_volume(uint8_t level)
+{
+    TRACE(0, "[%s] :%d %d", __func__, eq_volume_level, level);
+    if (eq_volume_level == level) {
+        TRACE(0, "[%s] not change", __func__);
+        return;
+    }
+    eq_volume_level = level;
+
+    bt_audio_update_eq_config();
+    audio_set_eq_mode_change(true);
+}
+
 #else //!PRODUCT_PM136
 #ifdef __SW_IIR_EQ_PROCESS__
 IIR_CFG_T user_eq_all_cfg = {0};
@@ -8656,6 +8701,11 @@ int app_bt_stream_volumeset(int8_t vol)
     {
         app_bt_stream_volumeset_handler(vol);
     }
+#ifdef SDK_WITH_USER_PROGRAM
+#if defined(PRODUCT_PM136)
+    bt_audio_update_eq_by_volume(stream_local_volume);
+#endif
+#endif
     return 0;
 }
 
@@ -8736,6 +8786,11 @@ void app_bt_stream_volume_ptr_update(uint8_t *bdAddr)
     }
     current_btdevice_volume.a2dp_vol=btdevice_volume_p->a2dp_vol;
     current_btdevice_volume.hfp_vol=btdevice_volume_p->hfp_vol;
+#ifdef SDK_WITH_USER_PROGRAM
+#if defined(PRODUCT_PM136)
+    bt_audio_update_eq_by_volume(current_btdevice_volume.a2dp_vol);
+#endif
+#endif
 }
 
 struct btdevice_volume * app_bt_stream_volume_get_ptr(void)
