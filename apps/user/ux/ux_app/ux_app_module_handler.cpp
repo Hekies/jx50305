@@ -619,6 +619,26 @@ void ux_app_module_handle_set_ldac_switch(bt_bdaddr_t remote, cmd_params *params
         // TODO 需要Audio提供切换ldac接口
         g_ldac_switch.is_ldac_switch_success = true;
 #if defined(A2DP_LDAC_ON)
+//503-11项目要求LDAC开启时，双连接状态必须是关闭
+#if defined(__SOUNDPEATS_APP_PROTOCOL__) || defined(__NOTHING_APP_PROTOCOL__)
+        uint8_t current_max_links = app_ui_support_max_links();
+        bool is_currently_multipoint = (current_max_links > 1);
+
+        // 开启就要关闭
+        if (is_currently_multipoint && (TWS_SLAVE_ROLE != bt_get_tws_role()))
+        {
+            bool change_success = false;
+            // 关闭双连接，传入当前连接的设备地址作为保留设备
+            change_success = app_ui_change_support_max_links_ext(SINGLE_POINT_MODE, &remote, 1);
+            current_max_links = app_ui_support_max_links();
+            is_currently_multipoint = (current_max_links > 1);
+            if (change_success)
+            {
+                nv_userdata_set_connect_type(is_currently_multipoint); // 保存设置到NV存储
+                ux_user_sync_tws_data();                               // 同步设置到从耳
+            }
+        }
+#endif
         audio_ldac_codec_switch(hires_codec_mode);
 #endif
     }

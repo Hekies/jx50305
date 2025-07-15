@@ -63,8 +63,8 @@ typedef enum
 #ifdef A2DP_LDAC_ON
 
     // 音频编码
-    GET_LDAC_SWITCH_EVENT = 0X0374, // 获取LDAC开关状态
-    SET_LDAC_SWITCH_EVENT = 0X0375, // 设置LDAC开关状态
+    GET_LDAC_SWITCH_EVENT = 0X0338, // 获取LDAC开关状态
+    SET_LDAC_SWITCH_EVENT = 0X0339, // 设置LDAC开关状态
 #endif
 
     // 音效增强
