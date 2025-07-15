@@ -543,6 +543,45 @@ void ux_app_common_build_set_restart(bt_bdaddr_t remote, common_packet_format *p
     APP_LOG_DUMP((uint8_t *)pkt->payload, pkt->payload_len);
 }
 
+void ux_app_common_build_get_disable_touch_switch(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data)
+{
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_common_build_get_disable_touch_switch module_data is NULL\n");
+        return;
+    }
+
+    ux_app_disable_touch_switch_t *disable_touch_switch = (ux_app_disable_touch_switch_t *)ux_app_module_data->module_data;
+
+    int index = 0;
+    pkt->payload[index++] = 0x00;
+    pkt->command = GET_DISABLE_TOUCH_SWITCH_EVENT;
+    pkt->payload[index++] = disable_touch_switch->is_disable_touch;
+    pkt->payload_len = index;
+
+    APP_LOG_DBG(0, "ux_app_common_build_get_disable_touch_switch is_disable_touch_switch: %d\n", disable_touch_switch->is_disable_touch);
+    APP_LOG_DUMP((uint8_t *)pkt->payload, pkt->payload_len);
+}
+
+void ux_app_common_build_set_disable_touch_switch(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data)
+{
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_common_build_set_disable_touch_switch module_data is NULL\n");
+        return;
+    }
+
+    ux_app_disable_touch_switch_t *disable_touch_switch = (ux_app_disable_touch_switch_t *)ux_app_module_data->module_data;
+
+    int index = 0;
+    pkt->command = SET_DISABLE_TOUCH_SWITCH_EVENT;
+    pkt->payload[index++] = disable_touch_switch->is_disable_touch_success;
+    pkt->payload_len = index;
+
+    APP_LOG_DBG(0, "ux_app_common_build_set_disable_touch_switch is_disable_touch_success:%d\n", disable_touch_switch->is_disable_touch_success);
+    APP_LOG_DUMP((uint8_t *)pkt->payload, pkt->payload_len);
+}
+
 void ux_app_common_build_get_sleep_mode(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data)
 {
 }
@@ -705,6 +744,8 @@ const ux_app_common_build_func_handle_t ux_app_common_build_func_handle[] = {
     {ux_app_common_build_get_button, GET_BUTTON_EVENT},                               // 获取按键事件
     {ux_app_common_build_set_button, SET_BUTTON_EVENT},                               // 设置按键事件
     {ux_app_common_build_set_reset_buttons, SET_RESET_BUTTONS_EVENT},                 // 重置按键事件
+    {ux_app_common_build_get_disable_touch_switch, GET_DISABLE_TOUCH_SWITCH_EVENT},   // 获取[禁用全部触摸功能]开关状态
+    {ux_app_common_build_set_disable_touch_switch, SET_DISABLE_TOUCH_SWITCH_EVENT},   // 设置[禁用全部触摸功能]开关状态
     {ux_app_common_build_get_factory_reset_support, GET_FACTORY_RESET_SUPPORT_EVENT}, // 查询耳机是否支持"恢复出厂设置"功能
     {ux_app_common_build_set_factory_reset, SET_FACTORY_RESET_EVENT},                 // 恢复出厂设置
     {ux_app_common_build_get_low_latency_switch, GET_LOW_LATENCY_SWITCH_EVENT},       // 获取低延时开关状态

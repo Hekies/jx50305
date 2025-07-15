@@ -71,7 +71,7 @@ typedef enum
     GET_BASS_BOOST_SWITCH_EVENT = 0X0353, // 获取低音增强开关状态
     SET_BASS_BOOST_SWITCH_EVENT = 0X0354, // 设置低音增强开关状态
     GET_SPATIAL_SOUND_EVENT = 0X0348,     // 获取空间音效
-    SET_SPATIAL_SOUND_EVENT = 0X0351,     // 设置空间音效
+    SET_SPATIAL_SOUND_EVENT = 0X03F2,     // 设置空间音效
     SWITCH_SPATIAL_SOUND_EVENT = 0X0349,  // 切换空间音效模式
 
     GET_DYNAMIC_SOUND_EVENT = 0X0391, // 获取动态音效状态
@@ -84,13 +84,15 @@ typedef enum
     //------------------- 降噪功能 -------------------
     GET_ANC_MODE_EVENT = 0X0333,          // 获取ANC模式
     SET_ANC_MODE_EVENT = 0X0334,          // 设置ANC模式
-    GET_WIND_NOISE_SWITCH_EVENT = 0X0351, // 获取抗风噪开关状态
+    GET_WIND_NOISE_SWITCH_EVENT = 0X03F1, // 获取抗风噪开关状态
     SET_WIND_NOISE_SWITCH_EVENT = 0X0352, // 设置抗风噪开关状态
 
     //------------------- 设备功能配置 -------------------
     GET_BUTTON_EVENT = 0X03AA,                // 获取按键事件
     SET_BUTTON_EVENT = 0X03AB,                // 设置按键事件
     SET_RESET_BUTTONS_EVENT = 0X03AC,         // 重置按键事件
+    GET_DISABLE_TOUCH_SWITCH_EVENT = 0X0312,  // 获取[禁用全部触摸功能]开关状态
+    SET_DISABLE_TOUCH_SWITCH_EVENT = 0X0313,  // 设置[禁用全部触摸功能]开关状态
     GET_FACTORY_RESET_SUPPORT_EVENT = 0X0336, // 查询耳机是否支持"恢复出厂设置"功能
     SET_FACTORY_RESET_EVENT = 0X0337,         // 恢复出厂设置
     GET_LOW_LATENCY_SWITCH_EVENT = 0X030E,    // 获取低延时开关状态
@@ -121,7 +123,7 @@ typedef enum
     FIRMWARE_TRANSFER_FINISH_EVENT = 0X031C,   // 固件传输完成
 
     //------------------- 基础设备信息 -------------------
-    GET_DEVICE_MAC_EVENT = 0X0312,      // 获取耳机地址
+    GET_DEVICE_MAC_EVENT = 0X0351,      // 获取耳机地址
     GET_DEVICE_VERSION_EVENT = 0X0309,  // 获取耳机版本号
     GET_BT_STATE_EVENT = 0X0380,        // 获取经典蓝牙状态
     GET_ALL_FEATURES_EVENT = 0X03FF,    // 查询耳机支持的所有功能

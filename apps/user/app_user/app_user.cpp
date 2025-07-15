@@ -396,6 +396,117 @@ void nv_userdata_set_key_val(uint8_t role, uint8_t key, uint8_t app_key_val)
     return;
 }
 
+#if defined(PRODUCT_BO1165)
+uint8_t nv_userdata_get_key_rsp(uint8_t role, uint8_t key)
+{
+    if (role == LEFT_KEY)
+    {
+        switch (key)
+        {
+            case KEY_CLICK_EVENT:
+                APP_LOG_DBG(0, "nv_userdata_get_key_rsp left_click_rsp:%d", user_data.left_click_rsp);
+                return user_data.left_click_rsp;
+                break;
+            case KEY_DOUBLECLICK_EVENT:
+                APP_LOG_DBG(0, "nv_userdata_get_key_rsp left_double_rsp:%d", user_data.left_double_rsp);
+                return user_data.left_double_rsp;
+                break;
+            case KEY_TRIPLECLICK_EVENT:
+                APP_LOG_DBG(0, "nv_userdata_get_key_rsp left_triple_rsp:%d", user_data.left_triple_rsp);
+                return user_data.left_triple_rsp;
+                break;
+            case KEY_LONGPRESS_EVENT:
+                APP_LOG_DBG(0, "nv_userdata_get_key_rsp left_longpress_rsp:%d", user_data.left_longpress_rsp);
+                return user_data.left_longpress_rsp;
+                break;
+            default:
+                APP_LOG_DBG(0, "nv_userdata_get_key_rsp left keyvalerr");
+                break;
+        }
+    }
+    else if (role == RIGHT_KEY)
+    {
+        switch (key)
+        {
+            case KEY_CLICK_EVENT:
+                APP_LOG_DBG(0, "nv_userdata_get_key_rsp right_click_rsp:%d", user_data.right_click_rsp);
+                return user_data.right_click_rsp;
+                break;
+            case KEY_DOUBLECLICK_EVENT:
+                APP_LOG_DBG(0, "nv_userdata_get_key_rsp right_double_rsp:%d", user_data.right_double_rsp);
+                return user_data.right_double_rsp;
+                break;
+            case KEY_TRIPLECLICK_EVENT:
+                APP_LOG_DBG(0, "nv_userdata_get_key_rsp right_triple_rsp:%d", user_data.right_triple_rsp);
+                return user_data.right_triple_rsp;
+                break;
+            case KEY_LONGPRESS_EVENT:
+                APP_LOG_DBG(0, "nv_userdata_get_key_rsp right_longpress_rsp:%d", user_data.right_longpress_rsp);
+                return user_data.right_longpress_rsp;
+                break;
+            default:
+                APP_LOG_DBG(0, "nv_userdata_get_key_rsp right keyvalerr");
+                break;
+        }
+    }
+    return NOT_RESPONDED;
+}
+
+void nv_userdata_set_key_rsp(uint8_t role, uint8_t key, uint8_t app_key_rsp)
+{
+    if (role == LEFT_KEY)
+    {
+        switch (key)
+        {
+            case KEY_CLICK_EVENT:
+                APP_LOG_DBG(0, "nv_userdata_set_key_rsp left_click_rsp:%d", app_key_rsp);
+                user_data.left_click_rsp = app_key_rsp;
+                break;
+            case KEY_DOUBLECLICK_EVENT:
+                APP_LOG_DBG(0, "nv_userdata_set_key_rsp left_double_rsp:%d", app_key_rsp);
+                user_data.left_double_rsp = app_key_rsp;
+                break;
+            case KEY_TRIPLECLICK_EVENT:
+                APP_LOG_DBG(0, "nv_userdata_set_key_rsp left_triple_rsp:%d", app_key_rsp);
+                user_data.left_triple_rsp = app_key_rsp;
+                break;
+            case KEY_LONGPRESS_EVENT:
+                APP_LOG_DBG(0, "nv_userdata_set_key_rsp left_longpress_rsp:%d", app_key_rsp);
+                user_data.left_longpress_rsp = app_key_rsp;
+                break;
+            default:
+                APP_LOG_DBG(0, "nv_userdata_set_key_rsp left keyvaler invalid");
+                break;
+        }
+    }
+    else if (role == RIGHT_KEY)
+    {
+        switch (key)
+        {
+            case KEY_CLICK_EVENT:
+                APP_LOG_DBG(0, "nv_userdata_set_key_rsp right_click_rsp:%d", app_key_rsp);
+                user_data.right_click_rsp = app_key_rsp;
+                break;
+            case KEY_DOUBLECLICK_EVENT:
+                APP_LOG_DBG(0, "nv_userdata_set_key_rsp right_double_rsp:%d", app_key_rsp);
+                user_data.right_double_rsp = app_key_rsp;
+                break;
+            case KEY_TRIPLECLICK_EVENT:
+                APP_LOG_DBG(0, "nv_userdata_set_key_rsp right_triple_rsp:%d", app_key_rsp);
+                user_data.right_triple_rsp = app_key_rsp;
+                break;
+            case KEY_LONGPRESS_EVENT:
+                APP_LOG_DBG(0, "nv_userdata_set_key_rsp right_longpress_rsp:%d", app_key_rsp);
+                user_data.right_longpress_rsp = app_key_rsp;
+                break;
+            default:
+                APP_LOG_DBG(0, "nv_userdata_set_key_rsp right keyvaler invalid");
+                break;
+        }
+    }
+}
+#endif
+
 /*按键键值默认值设置*/
 void app_user_key_default_cfg(void)
 {
@@ -431,6 +542,16 @@ void app_user_key_default_cfg(void)
         user_data.right_double = WEARSDK_PLAY_PAUSE;
         user_data.right_triple = WEARSDK_FORWARD_SONG;
         user_data.right_longpress = WEARSDK_NONE;
+
+        user_data.left_click_rsp = RESPONDED;
+        user_data.left_double_rsp = RESPONDED;
+        user_data.left_triple_rsp = RESPONDED;
+        user_data.left_longpress_rsp = RESPONDED;
+
+        user_data.right_click_rsp = RESPONDED;
+        user_data.right_double_rsp = RESPONDED;
+        user_data.right_triple_rsp = RESPONDED;
+        user_data.right_longpress_rsp = RESPONDED;
 #endif
     }
 }
@@ -840,6 +961,53 @@ void nv_userdata_sync_key_param(void)
 		user_data.right_click_and_press = userdata_sync_p.right_click_and_press;
 		user_key_set_special_mode(RIGHT_KEY, KEY_EVENT_REPEAT_EVNET, user_data.right_click_and_press);
 	}
+
+#if defined(PRODUCT_BO1165)
+    //同步单击是否响应生效
+    if(user_data.left_click_rsp != userdata_sync_p.left_click_rsp)
+    {
+        user_data.left_click_rsp = userdata_sync_p.left_click_rsp;
+        user_key_set_key_rsp(LEFT_KEY, KEY_CLICK_EVENT,(user_key_rsp_type)user_data.left_click_rsp);
+    }
+    if(user_data.right_click_rsp != userdata_sync_p.right_click_rsp)
+    {
+        user_data.right_click_rsp = userdata_sync_p.right_click_rsp;
+        user_key_set_key_rsp(RIGHT_KEY, KEY_CLICK_EVENT,(user_key_rsp_type)user_data.right_click_rsp);
+    }
+    //同步双击是否响应生效
+	if(user_data.left_double_rsp != userdata_sync_p.left_double_rsp)
+	{
+		user_data.left_double_rsp = userdata_sync_p.left_double_rsp;
+		user_key_set_key_rsp(LEFT_KEY, KEY_DOUBLECLICK_EVENT,(user_key_rsp_type)user_data.left_double_rsp);
+	}
+	if(user_data.right_double_rsp != userdata_sync_p.right_double_rsp)
+	{
+		user_data.right_double_rsp = userdata_sync_p.right_double_rsp;
+		user_key_set_key_rsp(RIGHT_KEY, KEY_DOUBLECLICK_EVENT,(user_key_rsp_type)user_data.right_double_rsp);
+	}
+    //同步三击是否响应生效
+	if(user_data.left_triple_rsp != userdata_sync_p.left_triple_rsp)
+	{
+		user_data.left_triple_rsp = userdata_sync_p.left_triple_rsp;
+		user_key_set_key_rsp(LEFT_KEY, KEY_TRIPLECLICK_EVENT,(user_key_rsp_type)user_data.left_triple_rsp);
+	}
+	if(user_data.right_triple_rsp != userdata_sync_p.right_triple_rsp)
+	{
+		user_data.right_triple_rsp = userdata_sync_p.right_triple_rsp;
+		user_key_set_key_rsp(RIGHT_KEY, KEY_TRIPLECLICK_EVENT,(user_key_rsp_type)user_data.right_triple_rsp);
+	}
+    //同步长按是否响应生效
+	if(user_data.left_longpress_rsp != userdata_sync_p.left_longpress_rsp)
+	{
+		user_data.left_longpress_rsp = userdata_sync_p.left_longpress_rsp;
+		user_key_set_key_rsp(LEFT_KEY, KEY_LONGPRESS_EVENT,(user_key_rsp_type)user_data.left_longpress_rsp);
+	}
+	if(user_data.right_longpress_rsp != userdata_sync_p.right_longpress_rsp)
+	{
+		user_data.right_longpress_rsp = userdata_sync_p.right_longpress_rsp;
+		user_key_set_key_rsp(RIGHT_KEY, KEY_LONGPRESS_EVENT,(user_key_rsp_type)user_data.right_longpress_rsp);
+	}
+#endif
 }
 
 static void nv_userdata_sync_multipoint_mode(void)
@@ -876,7 +1044,16 @@ void copy_sync_to_peer(void)
 	userdata_sync_p.right_longpress = user_data.right_longpress;
 	userdata_sync_p.left_click_and_press = user_data.left_click_and_press;
 	userdata_sync_p.right_click_and_press = user_data.right_click_and_press;
-	
+#if defined(PRODUCT_BO1165)
+    userdata_sync_p.left_click_rsp = user_data.left_click_rsp;
+    userdata_sync_p.right_click_rsp = user_data.right_click_rsp;
+    userdata_sync_p.left_double_rsp = user_data.left_double_rsp;
+    userdata_sync_p.right_double_rsp = user_data.right_double_rsp;
+    userdata_sync_p.left_triple_rsp = user_data.left_triple_rsp;
+    userdata_sync_p.right_triple_rsp = user_data.right_triple_rsp;
+    userdata_sync_p.left_longpress_rsp = user_data.left_longpress_rsp;
+    userdata_sync_p.right_longpress_rsp = user_data.right_longpress_rsp;
+#endif
 	userdata_sync_p.connect_type = user_data.connect_type;
 	userdata_sync_p.check_in_out_flag = user_data.check_in_out_flag;
 	userdata_sync_p.eq_mode = user_data.eq_mode;

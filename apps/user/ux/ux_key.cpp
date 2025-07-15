@@ -878,6 +878,15 @@ static void  user_key_func_proc(bool is_right_ear, key_event key_reg_event, u32 
 
     if(hfcall_machine == HFCALL_MACHINE_CURRENT_IDLE || hfcall_machine == HFCALL_MACHINE_CURRENT_IDLE_ANOTHER_IDLE)
     {
+#if defined(PRODUCT_BO1165)
+        int rsp = 1;//默认有效
+        //禁用按键触摸
+        rsp = g_user_key_cfg.ear_role[is_right_ear].key_attr[key_reg_event].key_rsp;
+        if(!rsp){
+            TRACE(0, "user_key_func_proc ear=%d,key_event=%d,rsp=%d invalid", is_right_ear, key_reg_event, rsp);
+            return;
+        }
+#endif
         ret = user_key_func_play_proc(is_right_ear, key_reg_event, key_func_info); //音乐场景
         if ((ret != 0) && (key_func_info & KEY_VOICE_ASSIST) && (user_best_ibrt_struct.repeat_event_no_keep_voice_assist == false))
         {
@@ -1328,6 +1337,14 @@ void user_key_set_special_mode(user_key_ear_type role, key_event key, uint8_t ap
 	g_user_key_cfg.ear_role[role].key_attr[key].key_val |= user_key_userdata_val_to_key_val(app_key_val);
     nv_userdata_set_key_val(role, key, app_key_val);
 }
+
+void user_key_set_key_rsp(user_key_ear_type role, key_event key,user_key_rsp_type rsp){
+    g_user_key_cfg.ear_role[role].key_attr[key].key_rsp = rsp;
+#if defined(PRODUCT_BO1165)
+    nv_userdata_set_key_rsp(role, key, rsp);
+#endif
+}
+
 #if (!defined(PRODUCT_PM136) && !defined(PRODUCT_BO1165))
 static void user_key_honor_params_load(void)
 {
@@ -1507,41 +1524,67 @@ static void user_key_baseus_params_load(void)
     }
 #endif
 #else
+    user_key_rsp_type key_rsp = NOT_RESPONDED;
+
     // 左单击
     key_val = user_key_userdata_val_to_key_val(nv_userdata_get_key_val(LEFT_KEY, KEY_CLICK_EVENT));
     g_user_key_cfg.ear_role[LEFT_KEY].key_attr[KEY_CLICK_EVENT].key_val &= 0;
 
+    key_rsp = (user_key_rsp_type)nv_userdata_get_key_rsp(LEFT_KEY, KEY_CLICK_EVENT);
+    g_user_key_cfg.ear_role[LEFT_KEY].key_attr[KEY_CLICK_EVENT].key_rsp = key_rsp;
+
     // 右单击
     key_val = user_key_userdata_val_to_key_val(nv_userdata_get_key_val(RIGHT_KEY, KEY_CLICK_EVENT));
     g_user_key_cfg.ear_role[RIGHT_KEY].key_attr[KEY_CLICK_EVENT].key_val &= 0;
+
+    key_rsp = (user_key_rsp_type)nv_userdata_get_key_rsp(RIGHT_KEY, KEY_CLICK_EVENT);
+    g_user_key_cfg.ear_role[RIGHT_KEY].key_attr[KEY_CLICK_EVENT].key_rsp = key_rsp;
 
     // 左双击
     key_val = user_key_userdata_val_to_key_val(nv_userdata_get_key_val(LEFT_KEY, KEY_DOUBLECLICK_EVENT));
     g_user_key_cfg.ear_role[LEFT_KEY].key_attr[KEY_DOUBLECLICK_EVENT].key_val &= KEY_ANSWER|KEY_HUNG_UP|KEY_DIAL_HUNG_UP;
     g_user_key_cfg.ear_role[LEFT_KEY].key_attr[KEY_DOUBLECLICK_EVENT].key_val |= key_val;
 
+    key_rsp = (user_key_rsp_type)nv_userdata_get_key_rsp(LEFT_KEY, KEY_DOUBLECLICK_EVENT);
+    g_user_key_cfg.ear_role[LEFT_KEY].key_attr[KEY_DOUBLECLICK_EVENT].key_rsp = key_rsp;
+
     // 右双击
     key_val = user_key_userdata_val_to_key_val(nv_userdata_get_key_val(RIGHT_KEY, KEY_DOUBLECLICK_EVENT));
     g_user_key_cfg.ear_role[RIGHT_KEY].key_attr[KEY_DOUBLECLICK_EVENT].key_val &= KEY_ANSWER|KEY_HUNG_UP|KEY_DIAL_HUNG_UP;;
     g_user_key_cfg.ear_role[RIGHT_KEY].key_attr[KEY_DOUBLECLICK_EVENT].key_val |= key_val;
+
+    key_rsp = (user_key_rsp_type)nv_userdata_get_key_rsp(RIGHT_KEY, KEY_DOUBLECLICK_EVENT);
+    g_user_key_cfg.ear_role[RIGHT_KEY].key_attr[KEY_DOUBLECLICK_EVENT].key_rsp = key_rsp;
 
     // 左三击
     key_val = user_key_userdata_val_to_key_val(nv_userdata_get_key_val(LEFT_KEY, KEY_TRIPLECLICK_EVENT));
     g_user_key_cfg.ear_role[LEFT_KEY].key_attr[KEY_TRIPLECLICK_EVENT].key_val &= KEY_ANSWER|KEY_HUNG_UP|KEY_DIAL_HUNG_UP;;
     g_user_key_cfg.ear_role[LEFT_KEY].key_attr[KEY_TRIPLECLICK_EVENT].key_val |= key_val;
 
+    key_rsp = (user_key_rsp_type)nv_userdata_get_key_rsp(LEFT_KEY, KEY_TRIPLECLICK_EVENT);
+    g_user_key_cfg.ear_role[LEFT_KEY].key_attr[KEY_TRIPLECLICK_EVENT].key_rsp = key_rsp;
+
     // 右三击
     key_val = user_key_userdata_val_to_key_val(nv_userdata_get_key_val(RIGHT_KEY, KEY_TRIPLECLICK_EVENT));
     g_user_key_cfg.ear_role[RIGHT_KEY].key_attr[KEY_TRIPLECLICK_EVENT].key_val &= KEY_ANSWER|KEY_HUNG_UP|KEY_DIAL_HUNG_UP;;
     g_user_key_cfg.ear_role[RIGHT_KEY].key_attr[KEY_TRIPLECLICK_EVENT].key_val |= key_val;
 
+    key_rsp = (user_key_rsp_type)nv_userdata_get_key_rsp(RIGHT_KEY, KEY_TRIPLECLICK_EVENT);
+    g_user_key_cfg.ear_role[RIGHT_KEY].key_attr[KEY_TRIPLECLICK_EVENT].key_rsp = key_rsp;
+
     // 左长按
     key_val = user_key_userdata_val_to_key_val(nv_userdata_get_key_val(LEFT_KEY, KEY_LONGPRESS_EVENT));
     g_user_key_cfg.ear_role[LEFT_KEY].key_attr[KEY_LONGPRESS_EVENT].key_val &= 0;
 
+    key_rsp = (user_key_rsp_type)nv_userdata_get_key_rsp(LEFT_KEY, KEY_LONGPRESS_EVENT);
+    g_user_key_cfg.ear_role[LEFT_KEY].key_attr[KEY_LONGPRESS_EVENT].key_rsp = key_rsp;
+
     // 右长按
     key_val = user_key_userdata_val_to_key_val(nv_userdata_get_key_val(RIGHT_KEY, KEY_LONGPRESS_EVENT));
     g_user_key_cfg.ear_role[RIGHT_KEY].key_attr[KEY_LONGPRESS_EVENT].key_val &= 0;
+
+    key_rsp = (user_key_rsp_type)nv_userdata_get_key_rsp(RIGHT_KEY, KEY_LONGPRESS_EVENT);
+    g_user_key_cfg.ear_role[RIGHT_KEY].key_attr[KEY_LONGPRESS_EVENT].key_rsp = key_rsp;
 #endif
 }
 

@@ -95,6 +95,8 @@ typedef enum
     GET_BUTTON_EVENT = 0X21,                // 获取按键事件
     SET_BUTTON_EVENT = 0X22,                // 设置按键事件
     SET_RESET_BUTTONS_EVENT = 0XF1,         // 重置按键事件，no use
+    GET_DISABLE_TOUCH_SWITCH_EVENT = 0XF1,  // 获取[禁用全部触摸功能]开关状态,no use
+    SET_DISABLE_TOUCH_SWITCH_EVENT = 0XF1,  // 设置[禁用全部触摸功能]开关状态,no use
     GET_FACTORY_RESET_SUPPORT_EVENT = 0X36, // 查询耳机是否支持"恢复出厂设置"功能
     SET_FACTORY_RESET_EVENT = 0X37,         // 恢复出厂设置
     GET_LOW_LATENCY_SWITCH_EVENT = 0X23,    // 获取低延时开关状态

@@ -98,6 +98,11 @@ typedef enum {
     RIGHT_KEY,        // 右耳
 } user_key_ear_type;
 
+typedef enum {
+    NOT_RESPONDED = 0,   //不响应
+    RESPONDED = 1,       //响应
+} user_key_rsp_type;
+
 typedef struct {
     uint32_t key_val;       //功能数值
     uint16_t key_rsp;       //按键是否响应,0x00：不响应；0x01：响应。不响应时，用户触发按键无功能；响应时，用户触发按键执行对应功能。
@@ -188,6 +193,8 @@ void user_key_set_right_click_and_press(uint8_t val);
 void user_key_set_click_mode(user_key_ear_type role, key_event key, uint8_t key_val);
 void user_key_set_long_mode(user_key_ear_type role, key_event key, uint8_t key_val);
 void user_key_set_special_mode(user_key_ear_type role, key_event key, uint8_t key_val);
+
+void user_key_set_key_rsp(user_key_ear_type role, key_event key,user_key_rsp_type rsp);
 
 void user_key_at_volume_up(void);
 void user_key_at_volume_down(void);

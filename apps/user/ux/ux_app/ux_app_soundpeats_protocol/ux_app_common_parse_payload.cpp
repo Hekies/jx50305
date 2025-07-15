@@ -735,6 +735,56 @@ bool ux_app_parse_payload_set_restart(uint8_t *payload, uint16_t payload_len, cm
     return true;
 }
 
+bool ux_app_parse_payload_get_disable_touch_switch(uint8_t *payload, uint16_t payload_len, cmd_params *params)
+{
+    if (payload == NULL || params == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_parse_payload_get_disable_touch_switch invalid parameters \n");
+        return false;
+    }
+
+    if (payload_len < 1)
+    {
+        APP_LOG_DBG(0, "ux_app_parse_payload_get_disable_touch_switch no need to parse payload \n");
+    }
+
+    return true;
+}
+
+bool ux_app_parse_payload_set_disable_touch_switch(uint8_t *payload, uint16_t payload_len, cmd_params *params)
+{
+    if (payload == NULL || params == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_parse_payload_set_disable_touch_switch invalid parameters \n");
+        return false;
+    }
+
+    if (payload_len < 1)
+    {
+        APP_LOG_DBG(0, "ux_app_parse_payload_set_disable_touch_switch payload_len < 1 \n");
+        return false;
+    }
+
+    ux_app_disable_touch_switch_t *disable_touch_switch = (ux_app_disable_touch_switch_t *)params;
+
+    if (payload[0] == 0x00)
+    {
+        disable_touch_switch->is_disable_touch = false;
+    }
+    else if (payload[0] == 0x01)
+    {
+        disable_touch_switch->is_disable_touch = true;
+    }
+    else
+    {
+        APP_LOG_DBG(0, "ux_app_parse_payload_set_disable_touch_switch invalid payload[1] \n");
+        return false;
+    }
+
+    APP_LOG_DBG(0, "ux_app_parse_payload_set_disable_touch_switch is_disable_touch:%d\n", disable_touch_switch->is_disable_touch);
+    return true;
+}
+
 bool ux_app_parse_payload_get_sleep_mode(uint8_t *payload, uint16_t payload_len, cmd_params *params)
 {
     return true;
@@ -847,6 +897,8 @@ ux_app_parse_payload_func_handle_t ux_app_parse_payload_func_handle[] = {
     {ux_app_parse_payload_get_button, GET_BUTTON_EVENT},                               // 获取按键事件
     {ux_app_parse_payload_set_button, SET_BUTTON_EVENT},                               // 设置按键事件
     {ux_app_parse_payload_set_reset_buttons, SET_RESET_BUTTONS_EVENT},                 // 重置按键事件
+    {ux_app_parse_payload_get_disable_touch_switch, GET_DISABLE_TOUCH_SWITCH_EVENT},   // 获取[禁用全部触摸功能]开关状态
+    {ux_app_parse_payload_set_disable_touch_switch, SET_DISABLE_TOUCH_SWITCH_EVENT},   // 设置[禁用全部触摸功能]开关状态
     {ux_app_parse_payload_get_factory_reset_support, GET_FACTORY_RESET_SUPPORT_EVENT}, // 查询耳机是否支持"恢复出厂设置"功能
     {ux_app_parse_payload_set_factory_reset, SET_FACTORY_RESET_EVENT},                 // 恢复出厂设置
     {ux_app_parse_payload_get_low_latency_switch, GET_LOW_LATENCY_SWITCH_EVENT},       // 获取低延时开关状态

@@ -110,6 +110,20 @@ typedef struct
     uint8_t left_click_and_press;	//保存app设置的左耳单击后长按
     uint8_t right_click_and_press;
     uint8_t case_click_and_press;
+
+#if defined(PRODUCT_BO1165)
+    uint8_t left_click_rsp;	//保存app设置的左耳单击是否有效响应
+    uint8_t right_click_rsp;
+
+    uint8_t left_double_rsp;	//保存app设置的左耳双击是否有效响应
+    uint8_t right_double_rsp;
+
+    uint8_t left_triple_rsp;	//保存app设置的左耳三击是否有效响应
+    uint8_t right_triple_rsp;
+
+    uint8_t left_longpress_rsp;	//保存app设置的左耳长按是否有效响应
+    uint8_t right_longpress_rsp;
+#endif
     /**********************************************/
     // Huangjh 
     // unsigned int last_mode;
@@ -185,6 +199,20 @@ typedef struct
     uint8_t left_click_and_press;	//保存app设置的左耳单击后长按
     uint8_t right_click_and_press;
 
+#if defined(PRODUCT_BO1165)
+    uint8_t left_click_rsp;	//保存app设置的左耳单击是否有效响应
+    uint8_t right_click_rsp;
+
+    uint8_t left_double_rsp;	//保存app设置的左耳双击是否有效响应
+    uint8_t right_double_rsp;
+
+    uint8_t left_triple_rsp;	//保存app设置的左耳三击是否有效响应
+    uint8_t right_triple_rsp;
+
+    uint8_t left_longpress_rsp;	//保存app设置的左耳长按是否有效响应
+    uint8_t right_longpress_rsp;
+#endif
+
     uint8_t	connect_type;		//连接模式,0单连接,1双连接
     uint8_t check_in_out_flag; 		//自动检测入耳功能标志位 0关闭 1打开
     uint8_t eq_mode;				//多EQ模式
@@ -246,6 +274,10 @@ void app_capsensor_offset_init(void);
 void app_user_10s_handle(void);
 uint8_t nv_userdata_get_key_val(uint8_t role, uint8_t key);
 void nv_userdata_set_key_val(uint8_t role, uint8_t key, uint8_t app_key_val);
+#if defined(PRODUCT_BO1165)
+uint8_t nv_userdata_get_key_rsp(uint8_t role, uint8_t key);
+void nv_userdata_set_key_rsp(uint8_t role, uint8_t key, uint8_t app_key_rsp);
+#endif
 bool nv_userdata_get_connect_type(void);
 void nv_userdata_set_connect_type(uint8_t en);
 uint8_t nv_userdata_get_restory_factory(void);

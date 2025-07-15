@@ -75,6 +75,9 @@ static ux_app_find_earbuds_t g_find_earbuds = {0};
 static ux_app_device_color_id_t g_device_color_id = {0};
 static ux_app_multipoint_switch_t g_multipoint_switch = {0};
 static ux_app_set_pairing_mode_t g_set_pairing_mode = {0};
+#if defined(__SOUNDPEATS_APP_PROTOCOL__) || defined(__NOTHING_APP_PROTOCOL__) 
+static ux_app_disable_touch_switch_t g_disable_touch_switch = {0};
+#endif
 ux_app_device_connect_state_t g_device_connect_state = {0};
 ux_app_ota_info_t g_ota_info = {0};
 
@@ -1601,6 +1604,122 @@ void ux_app_module_handle_set_restart(bt_bdaddr_t remote, cmd_params *params, ux
     APP_LOG_DUMP(ux_app_module_data->module_data, ux_app_module_data->len);
 }
 
+#if defined(__SOUNDPEATS_APP_PROTOCOL__) || defined(__NOTHING_APP_PROTOCOL__) 
+// 获取禁用全部触摸开关状态
+void ux_app_module_handle_get_disable_touch_switch(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
+{
+    memset(&g_disable_touch_switch, 0, sizeof(ux_app_disable_touch_switch_t));
+
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_get_disable_touch_switch module_data is NULL\n");
+        return;
+    }
+
+    ux_app_module_data->len = sizeof(ux_app_disable_touch_switch_t);
+    if (ux_app_module_data->len > sizeof(ux_app_module_data->module_data))
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_get_disable_touch_switch: Data length (%d) exceeds module_data buffer size (%zu)\n",
+                    ux_app_module_data->len, sizeof(ux_app_module_data->module_data));
+        return;
+    }
+
+    ux_app_protocol_manager_printf_user_key_info();
+
+    const key_event gesture_types[] = {
+        KEY_CLICK_EVENT,       // 单击
+        KEY_DOUBLECLICK_EVENT, // 双击
+        KEY_TRIPLECLICK_EVENT, //三击
+        KEY_LONGPRESS_EVENT,   // 长按
+    };
+
+    uint8_t ear = LEFT_KEY;
+    const uint8_t gesture_type_count = sizeof(gesture_types) / sizeof(gesture_types[0]);
+    g_disable_touch_switch.is_disable_touch = true;
+    //只要有按键都能响应，则禁用触摸没有开启
+    for(uint8_t i = 0; i < gesture_type_count; i++){
+        //左耳
+        uint8_t rsp = NOT_RESPONDED;
+        ear = LEFT_KEY;
+        rsp = nv_userdata_get_key_rsp(ear, gesture_types[i]);
+        if(rsp == RESPONDED){
+            g_disable_touch_switch.is_disable_touch = false;
+            break;
+        }
+
+        //右耳
+        ear = RIGHT_KEY;
+        rsp = nv_userdata_get_key_rsp(ear, gesture_types[i]);
+        if(rsp == RESPONDED){
+            g_disable_touch_switch.is_disable_touch = false;
+            break;
+        }
+    }
+
+    memcpy(ux_app_module_data->module_data, &g_disable_touch_switch, ux_app_module_data->len);
+    APP_LOG_DBG(0, "ux_app_module_handle_get_disable_touch_switch is_disable_touch:%d\n", g_disable_touch_switch.is_disable_touch);
+    APP_LOG_DUMP(ux_app_module_data->module_data, ux_app_module_data->len);
+}
+
+// 设置禁用全部触摸开关状态
+void ux_app_module_handle_set_disable_touch_switch(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
+{
+    POSSIBLY_UNUSED ux_app_disable_touch_switch_t *disable_touch_switch = (ux_app_disable_touch_switch_t *)params;
+    memset(&g_disable_touch_switch, 0, sizeof(ux_app_disable_touch_switch_t));
+
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_set_disable_touch_switch module_data is NULL\n");
+        return;
+    }
+
+    ux_app_module_data->len = sizeof(ux_app_disable_touch_switch_t);
+    if (ux_app_module_data->len > sizeof(ux_app_module_data->module_data))
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_set_disable_touch_switch: Data length (%d) exceeds module_data buffer size (%zu)\n",
+                    ux_app_module_data->len, sizeof(ux_app_module_data->module_data));
+        return;
+    }
+
+    //禁用触摸
+    if (disable_touch_switch->is_disable_touch == true)
+    {
+        // 禁用
+        user_key_set_key_rsp(LEFT_KEY,  KEY_CLICK_EVENT,        NOT_RESPONDED);
+        user_key_set_key_rsp(LEFT_KEY,  KEY_DOUBLECLICK_EVENT,  NOT_RESPONDED);
+        user_key_set_key_rsp(LEFT_KEY,  KEY_TRIPLECLICK_EVENT,  NOT_RESPONDED);
+        user_key_set_key_rsp(LEFT_KEY,  KEY_LONGPRESS_EVENT,    NOT_RESPONDED);
+        user_key_set_key_rsp(RIGHT_KEY, KEY_CLICK_EVENT,        NOT_RESPONDED);
+        user_key_set_key_rsp(RIGHT_KEY, KEY_DOUBLECLICK_EVENT,  NOT_RESPONDED);
+        user_key_set_key_rsp(RIGHT_KEY, KEY_TRIPLECLICK_EVENT,  NOT_RESPONDED);
+        user_key_set_key_rsp(RIGHT_KEY, KEY_LONGPRESS_EVENT,    NOT_RESPONDED);
+    }
+    else if (disable_touch_switch->is_disable_touch == false)// 取消禁用
+    {
+        // 取消禁用
+        user_key_set_key_rsp(LEFT_KEY,  KEY_CLICK_EVENT,        RESPONDED);
+        user_key_set_key_rsp(LEFT_KEY,  KEY_DOUBLECLICK_EVENT,  RESPONDED);
+        user_key_set_key_rsp(LEFT_KEY,  KEY_TRIPLECLICK_EVENT,  RESPONDED);
+        user_key_set_key_rsp(LEFT_KEY,  KEY_LONGPRESS_EVENT,    RESPONDED);
+        user_key_set_key_rsp(RIGHT_KEY, KEY_CLICK_EVENT,        RESPONDED);
+        user_key_set_key_rsp(RIGHT_KEY, KEY_DOUBLECLICK_EVENT,  RESPONDED);
+        user_key_set_key_rsp(RIGHT_KEY, KEY_TRIPLECLICK_EVENT,  RESPONDED);
+        user_key_set_key_rsp(RIGHT_KEY, KEY_LONGPRESS_EVENT,    RESPONDED);
+    }
+
+    //同步数据到对耳
+    ux_user_sync_tws_data();
+
+    ux_app_protocol_manager_printf_user_key_info();
+
+    g_disable_touch_switch.is_disable_touch_success = true;
+    memcpy(ux_app_module_data->module_data, &g_disable_touch_switch, ux_app_module_data->len);
+
+    APP_LOG_DBG(0, "ux_app_module_handle_set_disable_touch_switch is_disable_touch%d \n", disable_touch_switch->is_disable_touch);
+    APP_LOG_DUMP(ux_app_module_data->module_data, ux_app_module_data->len);
+}
+#endif
+
 // 设置指定设备连接
 void ux_app_module_handle_set_device_connect(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
 {
@@ -2001,6 +2120,18 @@ void ux_app_module_handle_set_reset_buttons(bt_bdaddr_t remote, cmd_params *para
         custom_key->ear_configs[RIGHT_KEY].gesture_configs[j-left_types_size].operation = (WearSdkKeyOperation)gesture_Operation_types[j][1];
         custom_key->ear_configs[RIGHT_KEY].gesture_count++;
     }
+
+    // 取消触摸禁用
+    user_key_set_key_rsp(LEFT_KEY,  KEY_CLICK_EVENT,        RESPONDED);
+    user_key_set_key_rsp(LEFT_KEY,  KEY_DOUBLECLICK_EVENT,  RESPONDED);
+    user_key_set_key_rsp(LEFT_KEY,  KEY_TRIPLECLICK_EVENT,  RESPONDED);
+    user_key_set_key_rsp(LEFT_KEY,  KEY_LONGPRESS_EVENT,    RESPONDED);
+    user_key_set_key_rsp(RIGHT_KEY, KEY_CLICK_EVENT,        RESPONDED);
+    user_key_set_key_rsp(RIGHT_KEY, KEY_DOUBLECLICK_EVENT,  RESPONDED);
+    user_key_set_key_rsp(RIGHT_KEY, KEY_TRIPLECLICK_EVENT,  RESPONDED);
+    user_key_set_key_rsp(RIGHT_KEY, KEY_LONGPRESS_EVENT,    RESPONDED);
+    //同步数据到对耳
+    ux_user_sync_tws_data();
 
     //把默认功能设置到按键中
     ux_app_module_handle_set_button(remote,params,ux_app_module_data);
@@ -3071,7 +3202,9 @@ ux_app_module_func_handle_t ux_app_module_func_handle[] = {
     {ux_app_module_handle_set_button, SET_BUTTON_EVENT},                               // 设置按键事件
 #if defined(__SOUNDPEATS_APP_PROTOCOL__) || defined(__NOTHING_APP_PROTOCOL__)    
     {ux_app_module_handle_set_reset_buttons, SET_RESET_BUTTONS_EVENT},                 // 重置按键事件
-#endif    
+    {ux_app_module_handle_get_disable_touch_switch, GET_DISABLE_TOUCH_SWITCH_EVENT},   // 获取[禁用全部触摸功能]开关状态
+    {ux_app_module_handle_set_disable_touch_switch, SET_DISABLE_TOUCH_SWITCH_EVENT},   // 设置[禁用全部触摸功能]开关状态
+#endif
     {ux_app_module_handle_get_factory_reset_support, GET_FACTORY_RESET_SUPPORT_EVENT}, // 查询耳机是否支持"恢复出厂设置"功能
     {ux_app_module_handle_set_factory_reset, SET_FACTORY_RESET_EVENT},                 // 恢复出厂设置
     {ux_app_module_handle_get_low_latency_switch, GET_LOW_LATENCY_SWITCH_EVENT},       // 获取低延时开关状态

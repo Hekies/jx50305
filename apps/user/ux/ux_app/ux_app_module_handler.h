@@ -548,6 +548,13 @@ typedef struct
     size_t entry_size;
 } ux_app_module_map_table_t;
 
+//禁用触摸开关
+typedef struct
+{
+    bool is_disable_touch;
+    bool is_disable_touch_success;
+} ux_app_disable_touch_switch_t;
+
 // 函数原型区域
 /****************************************************************************/
 void ux_app_module_handle_get_battery_level(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data);
