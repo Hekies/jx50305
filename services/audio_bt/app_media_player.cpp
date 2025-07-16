@@ -307,6 +307,7 @@ enum sound_id {
     BT_WARNING,
     BT_ALEXA_START,
     BT_ALEXA_STOP,*/
+    BT_INCOMING_CALL,
 #if defined(PRODUCT_PM136) || defined(PRODUCT_BO1165)
     POWER_ON_DU,
     CONNECTED_DU,
@@ -439,7 +440,7 @@ static const media_sound_map_t media_sound_map_en[] =
     SOUND_ITEM_DEF(EN_, BT_WARNING),
     SOUND_ITEM_DEF(EN_, BT_ALEXA_START),
     SOUND_ITEM_DEF(EN_, BT_ALEXA_STOP),*/
-
+    SOUND_ITEM_DEF(EN_, BT_INCOMING_CALL),
 #if defined(PRODUCT_PM136) || defined(PRODUCT_BO1165)
     SOUND_ITEM_DEF(EN_, POWER_ON_DU),
     SOUND_ITEM_DEF(EN_, CONNECTED_DU),
@@ -1559,12 +1560,7 @@ void media_runtime_audio_prompt_update(uint16_t id, uint8_t** ptr, uint32_t* len
     case AUD_ID_BT_CALL_HUNG_UP:
         get_sound_id_info(BT_HUNG_UP, &sound_data, &length);
         break;
-    case AUD_ID_BT_CALL_INCOMING_CALL:
-#if BLE_AUDIO_ENABLED
-    case AUD_ID_LE_AUD_INCOMING_CALL:
-#endif
-        get_sound_id_info(BT_INCOMING_CALL, &sound_data, &length);
-        break;
+
     case AUD_ID_BT_CHARGE_PLEASE:
         get_sound_id_info(CHARGE_PLEASE, &sound_data, &length);
         break;
@@ -1654,6 +1650,12 @@ void media_runtime_audio_prompt_update(uint16_t id, uint8_t** ptr, uint32_t* len
         get_sound_id_info(BT_FINDME, &sound_data, &length);
         break;
 #endif*/
+    case AUD_ID_BT_CALL_INCOMING_CALL:
+#if BLE_AUDIO_ENABLED
+    case AUD_ID_LE_AUD_INCOMING_CALL:
+#endif
+        get_sound_id_info(BT_INCOMING_CALL, &sound_data, &length);
+        break;
 #if defined(PRODUCT_PM136) || defined(PRODUCT_BO1165)
     case AUD_ID_POWER_ON_DU:
         get_sound_id_info(POWER_ON_DU, &sound_data, &length);
