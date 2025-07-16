@@ -869,6 +869,17 @@ bool ux_app_parse_payload_get_device_version(uint8_t *payload, uint16_t payload_
 
 bool ux_app_parse_payload_get_bt_state(uint8_t *payload, uint16_t payload_len, cmd_params *params)
 {
+    if (payload == NULL || params == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_parse_payload_get_bt_state invalid parameters \n");
+        return false;
+    }
+
+    if (payload_len < 1)
+    {
+        APP_LOG_DBG(0, "ux_app_parse_payload_get_bt_state no need to parse payload \n");
+    }
+
     return true;
 }
 

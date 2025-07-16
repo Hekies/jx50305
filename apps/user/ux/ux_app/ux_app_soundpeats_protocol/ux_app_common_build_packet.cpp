@@ -707,6 +707,22 @@ void ux_app_common_build_get_device_version(bt_bdaddr_t remote, common_packet_fo
 
 void ux_app_common_build_get_bt_state(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data)
 {
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_common_build_get_bt_state module_data is NULL\n");
+        return;
+    }
+
+    ux_app_device_mac_t *device_mac = (ux_app_device_mac_t *)ux_app_module_data->module_data;
+
+    int index = 0;
+    pkt->payload[index++] = 0x00;
+    pkt->command = GET_BT_STATE_EVENT;
+    pkt->payload[index++] = device_mac->is_bt_connected;
+    pkt->payload_len = index;
+
+    APP_LOG_DBG(0, "ux_app_common_build_get_bt_state is_bt_connected: %d\n", device_mac->is_bt_connected);
+    APP_LOG_DUMP((uint8_t *)pkt->payload, pkt->payload_len);
 }
 
 void ux_app_common_build_get_device_color_id(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data)

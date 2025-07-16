@@ -125,7 +125,7 @@ typedef enum
     //------------------- 基础设备信息 -------------------
     GET_DEVICE_MAC_EVENT = 0X0351,      // 获取耳机地址
     GET_DEVICE_VERSION_EVENT = 0X0309,  // 获取耳机版本号
-    GET_BT_STATE_EVENT = 0X0380,        // 获取经典蓝牙状态
+    GET_BT_STATE_EVENT = 0X0317,        // 获取经典蓝牙状态
     GET_ALL_FEATURES_EVENT = 0X03FF,    // 查询耳机支持的所有功能
     GET_DEVICE_COLOR_ID_EVENT = 0X0326, // 获取耳机颜色
 } common_event_id_e;
