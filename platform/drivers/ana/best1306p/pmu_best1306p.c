@@ -2715,18 +2715,6 @@ static void pmu_sar_adc_vref_sw_pu(bool pu)
     pmu_write(PMU_REG_SAR_VREF_CFG_E6, val);
 }
 
-#if defined(ARM_CMSE) || defined(ARM_CMNS)
-uint32_t TZ_pmu_get_vcore_req_S(void);
-
-#ifdef ARM_CMSE
-CMSE_API
-uint32_t TZ_pmu_get_vcore_req_S(void)
-{
-    return pmu_vcore_req;
-}
-#endif
-#endif
-
 POSSIBLY_UNUSED static BOOT_BSS_LOC bool pmu_opened = false;
 
 int BOOT_TEXT_FLASH_LOC pmu_open(void)
@@ -2741,10 +2729,6 @@ int BOOT_TEXT_FLASH_LOC pmu_open(void)
     }
 
     pmu_opened = true;
-
-#ifdef ARM_CMNS
-    pmu_vcore_req = TZ_pmu_get_vcore_req_S();
-#endif
 
     ASSERT(vcodec_mv == 1400 || vcodec_mv == 1450 || vcodec_mv == 1500 || vcodec_mv == 1550 || vcodec_mv == 1600 || vcodec_mv == 1650 ||
         vcodec_mv == 1700 || vcodec_mv == 1750 || vcodec_mv == 1800 || vcodec_mv == 1900,
@@ -3444,10 +3428,6 @@ void BOOT_TEXT_SRAM_LOC pmu_sys_freq_config(enum HAL_CMU_FREQ_T freq)
     uint32_t lock;
     enum PMU_VCORE_REQ_T old_req;
     bool update = false;
-
-#ifdef ARM_CMSE
-    ASSERT(!hal_cmu_ns_running(), "pmu_sys_freq_config: NS is running");
-#endif
 
     lock = int_lock();
     old_req = pmu_vcore_req;

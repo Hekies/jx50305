@@ -1601,32 +1601,14 @@ void TZ_hal_cmu_get_sys_pll_sel(enum HAL_CMU_PLL_T *sel)
     }
     *sel = sys_pll_sel;
 }
-
-BOOT_BSS_LOC
-static bool cmu_ns_running;
-
-BOOT_TEXT_SRAM_LOC
-int hal_cmu_ns_running(void)
-{
-    return cmu_ns_running;
-}
-void hal_cmu_set_ns_boot_param(void)
-{
-    cmu_ns_running = true;
-}
-
-#elif defined(ARM_CMNS)
-BOOT_TEXT_FLASH_LOC
-void hal_cmu_get_ns_boot_param(void)
-{
-    TZ_hal_cmu_get_sys_pll_sel(&sys_pll_sel);
-}
-
 #endif
 #endif
 
 void BOOT_TEXT_FLASH_LOC hal_cmu_init_pll_selection(void)
 {
+#ifdef ARM_CMNS
+    TZ_hal_cmu_get_sys_pll_sel(&sys_pll_sel);
+#else // !ARM_CMNS
     enum HAL_CMU_PLL_T sys;
 
     // Disable the PLL which might be enabled in ROM
@@ -1677,6 +1659,7 @@ void BOOT_TEXT_FLASH_LOC hal_cmu_init_pll_selection(void)
         !(defined(FLASH_LOW_SPEED) || defined(OSC_26M_X4_AUD2BB))
     hal_cmu_pll_enable(flash, HAL_CMU_PLL_USER_FLASH);
 #endif
+#endif // !ARM_CMNS
 }
 
 void hal_cmu_i2s_clock_out_enable(enum HAL_I2S_ID_T id)

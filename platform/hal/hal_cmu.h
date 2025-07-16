@@ -477,13 +477,7 @@ void hal_cmu_write_unlock(void);
 
 void hal_cmu_sys_reboot(void);
 
-#if defined(ARM_CMSE)
-int hal_cmu_ns_running(void);
-
-void hal_cmu_set_ns_boot_param(void);
-
-#elif defined(ARM_CMNS)
-void hal_cmu_get_ns_boot_param(void);
+#if defined(ARM_CMNS)
 void hal_cmu_sys_reboot_se(void);
 #endif
 

@@ -182,6 +182,11 @@ int MAIN_ENTRY(void)
     }
 #endif
 
+    hal_sysfreq_req(HAL_SYSFREQ_USER_INIT, HAL_CMU_FREQ_32K);
+    TR_INFO(TR_MOD(MAIN), "Release CPU freq for sleep");
+
+    funcptr_void NonSecure_ResetHandler;
+
     /* Add user setup code for secure part here*/
 
     /* Set non-secure main stack (MSP_NS) */
@@ -205,16 +210,6 @@ int MAIN_ENTRY(void)
     __ISB();
 #endif
 
-    hal_sysfreq_req(HAL_SYSFREQ_USER_INIT, HAL_CMU_FREQ_32K);
-    TR_INFO(TR_MOD(MAIN), "Release CPU freq before running NS image");
- 
-    /* Set non-secure main stack (MSP_NS) */
-    //__TZ_set_MSP_NS(*((uint32_t *)(ns_app_start_addr)));
-
-    funcptr_void NonSecure_ResetHandler;
-
-    /* Get non-secure reset handler */
-
 #ifdef SECURE_BOOT
     NonSecure_ResetHandler = (funcptr_void)((uint32_t)ns_app_start_addr + sizeof(struct boot_struct_t) + sizeof(struct code_sig_struct_t) +
                                             sizeof(struct norflash_cfg_struct_t) + sizeof(struct code_ver_struct_t));
@@ -226,7 +221,6 @@ int MAIN_ENTRY(void)
     } else {
         MAIN_TRACE(0, "Call nonsec App. start addr:0x%08x", ns_app_start_addr);
         /* Start non-secure state software application */
-        hal_cmu_set_ns_boot_param();
 #ifdef DEBUG
         cmse_set_ns_start_flag(true);
 #endif

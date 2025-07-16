@@ -598,9 +598,7 @@ void BOOT_TEXT_FLASH_LOC hal_cmu_setup(void)
     hal_sys_timer_open();
     hal_hw_bootmode_init();
 
-#if defined(ARM_CMNS)
-    hal_cmu_get_ns_boot_param();
-#else // !ARM_CMNS
+#if !defined(ARM_CMNS)
     // Set system/flash/memory clocks to 26M before disabling faster clocks (X2/X4/PLL)
     // in hal_cmu_module_init_state() or hal_cmu_init_pll_selection()
 #ifndef NO_FLASH_INIT
@@ -610,7 +608,7 @@ void BOOT_TEXT_FLASH_LOC hal_cmu_setup(void)
     hal_cmu_mem_set_freq(HAL_CMU_FREQ_26M);
 #endif
     hal_cmu_sys_set_freq(HAL_CMU_FREQ_26M);
-#endif //!ARM_CMNS
+#endif
 
     // arm_cmns: Init ram map and ram retention map
     hal_cmu_module_init_state();
@@ -647,12 +645,11 @@ void BOOT_TEXT_FLASH_LOC hal_cmu_setup(void)
 #ifdef NO_LPU_26M
    hal_sys_timer_delay(MS_TO_TICKS(20));
 #endif
-//#endif // !ARM_CMNS
+#endif // !ARM_CMNS
 
     // arm_cmns: Get sys pll sel
     // Init PLL selection
     hal_cmu_init_pll_selection();
-#endif // !ARM_CMNS
 
 #ifdef CALIB_SLOW_TIMER
     // Calib slow timer after determining the crystal freq
