@@ -104,8 +104,8 @@ typedef enum
     GET_FIND_RIGHT_EARBUDS_EVENT = 0X034B,    // 获取右耳机响铃状态
     SET_FIND_RIGHT_EARBUDS_EVENT = 0X033B,    // 设置右耳机响铃开关
 
-    GET_MULTIPOINT_SWITCH_EVENT = 0X0396,      // 获取双连接开关状态
-    SET_MULTIPOINT_SWITCH_EVENT = 0X0397,      // 设置双连接开关状态
+    GET_MULTIPOINT_SWITCH_EVENT = 0X0314,      // 获取双连接开关状态
+    SET_MULTIPOINT_SWITCH_EVENT = 0X0315,      // 设置双连接开关状态
     GET_DEVICE_CONNECTED_COUNT_EVENT = 0X033B, // 查询耳机已连接设备数量
     SET_PAIRING_MODE_EVENT = 0X033C,           // 设置耳机进入配对状态
     SET_DEVICE_CONNECT_STATE_EVENT = 0X033D,   // 设置耳机与经典蓝牙连接的状态

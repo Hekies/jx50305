@@ -620,7 +620,7 @@ void ux_app_module_handle_set_ldac_switch(bt_bdaddr_t remote, cmd_params *params
         g_ldac_switch.is_ldac_switch_success = true;
 #if defined(A2DP_LDAC_ON)
 //503-11项目要求LDAC开启时，双连接状态必须是关闭
-#if defined(__SOUNDPEATS_APP_PROTOCOL__) || defined(__NOTHING_APP_PROTOCOL__)
+#if defined(__SOUNDPEATS_APP_PROTOCOL__)
         uint8_t current_max_links = app_ui_support_max_links();
         bool is_currently_multipoint = (current_max_links > 1);
 
@@ -632,7 +632,8 @@ void ux_app_module_handle_set_ldac_switch(bt_bdaddr_t remote, cmd_params *params
             change_success = app_ui_change_support_max_links_ext(SINGLE_POINT_MODE, &remote, 1);
             current_max_links = app_ui_support_max_links();
             is_currently_multipoint = (current_max_links > 1);
-            if (change_success)
+
+            if (change_success && is_currently_multipoint == false)
             {
                 nv_userdata_set_connect_type(is_currently_multipoint); // 保存设置到NV存储
                 ux_user_sync_tws_data();                               // 同步设置到从耳
@@ -1269,6 +1270,21 @@ void ux_app_module_handle_set_multipoint_switch(bt_bdaddr_t remote, cmd_params *
 
         if (multipoint_switch->is_multipoint)
         {
+#if defined(__SOUNDPEATS_APP_PROTOCOL__)
+#ifdef A2DP_LDAC_ON
+            // 打开双连接前要确保LDAC关闭
+            uint8_t hires_codec_mode = HIRSE_CODE_AAC;
+            hires_codec_mode = app_user_nv_get_audio_cfg(APP_AUDIO_HIRSE, &hires_codec_mode, 1);
+
+            if (hires_codec_mode == HIRSE_CODE_LDAC)
+            {
+                // 关闭ldac暂时默认设置为AAC
+                hires_codec_mode = HIRSE_CODE_AAC;
+                app_user_nv_set_audio_cfg(APP_AUDIO_HIRSE, &hires_codec_mode, 1);
+                audio_ldac_codec_switch(hires_codec_mode);
+            }
+#endif
+#endif
             APP_LOG_DBG(0, "ux_app_module_handle_set_multipoint_switch master/unknown turn on\n");
             change_success = app_ui_change_support_max_links_ext(DOUBLE_POINT_MODE, &remote, 1); // 打开双连接，传入当前连接的设备地址作为保留设备
         }
@@ -1788,7 +1804,7 @@ void ux_app_module_handle_set_extra_feature_status(bt_bdaddr_t remote, cmd_param
 {
 }
 
-#if defined(__SOUNDPEATS_APP_PROTOCOL__) || defined(__NOTHING_APP_PROTOCOL__)
+#if defined(__SOUNDPEATS_APP_PROTOCOL__)
 // 获取指定按键当前对应的功能配置 单击/双击/三击/长按
 void ux_app_module_handle_get_button(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
 {
@@ -1931,7 +1947,7 @@ void ux_app_module_handle_get_button(bt_bdaddr_t remote, cmd_params *params, ux_
 }
 #endif
 
-#if defined(__SOUNDPEATS_APP_PROTOCOL__) || defined(__NOTHING_APP_PROTOCOL__)
+#if defined(__SOUNDPEATS_APP_PROTOCOL__)
 // 设置指定按键的功能配置 单击/双击/三击/长按
 void ux_app_module_handle_set_button(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
 {
@@ -2085,7 +2101,7 @@ void ux_app_module_handle_set_button(bt_bdaddr_t remote, cmd_params *params, ux_
 }
 #endif
 
-#if defined(__SOUNDPEATS_APP_PROTOCOL__) || defined(__NOTHING_APP_PROTOCOL__)
+#if defined(__SOUNDPEATS_APP_PROTOCOL__)
 void ux_app_module_handle_set_reset_buttons(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
 {
     POSSIBLY_UNUSED ux_app_custom_key_t *custom_key = (ux_app_custom_key_t *)params;
@@ -3220,7 +3236,7 @@ ux_app_module_func_handle_t ux_app_module_func_handle[] = {
     //------------------- 设备功能配置 -------------------
     {ux_app_module_handle_get_button, GET_BUTTON_EVENT},                               // 获取按键事件
     {ux_app_module_handle_set_button, SET_BUTTON_EVENT},                               // 设置按键事件
-#if defined(__SOUNDPEATS_APP_PROTOCOL__) || defined(__NOTHING_APP_PROTOCOL__)    
+#if defined(__SOUNDPEATS_APP_PROTOCOL__)  
     {ux_app_module_handle_set_reset_buttons, SET_RESET_BUTTONS_EVENT},                 // 重置按键事件
     {ux_app_module_handle_get_disable_touch_switch, GET_DISABLE_TOUCH_SWITCH_EVENT},   // 获取[禁用全部触摸功能]开关状态
     {ux_app_module_handle_set_disable_touch_switch, SET_DISABLE_TOUCH_SWITCH_EVENT},   // 设置[禁用全部触摸功能]开关状态

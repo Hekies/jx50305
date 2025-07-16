@@ -371,7 +371,7 @@ bool ux_app_parse_payload_get_ldac_switch(uint8_t *payload, uint16_t payload_len
 
 bool ux_app_parse_payload_set_ldac_switch(uint8_t *payload, uint16_t payload_len, cmd_params *params)
 {
-        if (payload == NULL || params == NULL)
+    if (payload == NULL || params == NULL)
     {
         APP_LOG_DBG(0, "ux_app_parse_payload_set_ldac_switch invalid parameters \n");
         return false;
@@ -727,11 +727,46 @@ bool ux_app_parse_payload_set_find_right_earbuds(uint8_t *payload, uint16_t payl
 
 bool ux_app_parse_payload_get_multipoint_switch(uint8_t *payload, uint16_t payload_len, cmd_params *params)
 {
+    if (payload == NULL || params == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_parse_payload_get_multipoint_switch invalid parameters \n");
+        return false;
+    }
+
+    if (payload_len < 1)
+    {
+        APP_LOG_DBG(0, "ux_app_parse_payload_get_multipoint_switch no need to parse payload \n");
+    }
+
     return true;
 }
 
 bool ux_app_parse_payload_set_multipoint_switch(uint8_t *payload, uint16_t payload_len, cmd_params *params)
 {
+    if (payload == NULL || params == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_parse_payload_set_multipoint_switch invalid parameters \n");
+        return false;
+    }
+
+    if (payload_len < 1)
+    {
+        APP_LOG_DBG(0, "ux_app_parse_payload_set_multipoint_switch payload_len < 1 \n");
+        return false;
+    }
+
+    ux_app_multipoint_switch_t *multipoint_switch = (ux_app_multipoint_switch_t *)params;
+
+    if (payload[0] == 0x00)
+    {
+        multipoint_switch->is_multipoint = false;
+    }
+    else
+    {
+        multipoint_switch->is_multipoint = true;
+    }
+
+    APP_LOG_DBG(0, "ux_app_parse_payload_set_multipoint_switch is_multipoint:%d\n", multipoint_switch->is_multipoint);
     return true;
 }
 

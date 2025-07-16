@@ -535,10 +535,42 @@ void ux_app_common_build_set_find_right_earbuds(bt_bdaddr_t remote, common_packe
 
 void ux_app_common_build_get_multipoint_switch(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data)
 {
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_common_build_get_multipoint_switch module_data is NULL\n");
+        return;
+    }
+
+    ux_app_multipoint_switch_t *multipoint_switch = (ux_app_multipoint_switch_t *)ux_app_module_data->module_data;
+
+    int index = 0;
+    pkt->payload[index++] = 0x00;
+    pkt->command = GET_MULTIPOINT_SWITCH_EVENT;
+    pkt->payload[index++] = multipoint_switch->is_multipoint;
+    pkt->payload_len = index;
+
+    APP_LOG_DBG(0, "ux_app_common_build_get_multipoint_switch is_multipoint: %d\n", multipoint_switch->is_multipoint);
+    APP_LOG_DUMP((uint8_t *)pkt->payload, pkt->payload_len);
 }
 
 void ux_app_common_build_set_multipoint_switch(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data)
 {
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_common_build_set_multipoint_switch module_data is NULL\n");
+        return;
+    }
+
+    ux_app_multipoint_switch_t *multipoint_switch = (ux_app_multipoint_switch_t *)ux_app_module_data->module_data;
+
+    int index = 0;
+    pkt->command = SET_MULTIPOINT_SWITCH_EVENT;
+    pkt->payload[index++] = multipoint_switch->is_switch_success;
+
+    pkt->payload_len = index;
+
+    APP_LOG_DBG(0, "ux_app_common_build_set_multipoint_switch is_switch_success:%d\n", multipoint_switch->is_switch_success);
+    APP_LOG_DUMP((uint8_t *)pkt->payload, pkt->payload_len);
 }
 
 void ux_app_common_build_get_device_connected_count(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data)
