@@ -677,6 +677,7 @@ typedef enum {
     AUDIO_ID_BASS_ENHANCER_DU = 0x41,
     AUD_ID_BAT_LOW_DI = 0x42,
     AUD_ID_POWER_OFF_DU = 0x43,
+    AUD_ID_PUMPWATER_DU = 0x44,
 #else
     AUD_ID_WT_FIND_DIVICE = 0x32,//walkie build process find divce
     AUD_ID_WT_ERROR = 0x3f,//walkie build process error

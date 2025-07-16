@@ -384,6 +384,9 @@ const uint8_t EN_BT_WEAR_ON[] = {
 const uint8_t EN_BT_SM_TONE[] = {
 #include "res/en/Tone_16000.txt"
 };
+const uint8_t EN_PUMP_WATER[] = {
+#include "res/en/pumpWater_16000.txt"
+};
 
 
 

@@ -321,6 +321,7 @@ enum sound_id {
 #ifdef PRODUCT_BO1165
     BT_WEAR_ON,
     BT_SM_TONE,
+    PUMP_WATER,
 #endif
 #endif
 
@@ -454,6 +455,7 @@ static const media_sound_map_t media_sound_map_en[] =
 #ifdef PRODUCT_BO1165
     SOUND_ITEM_DEF(EN_, BT_WEAR_ON),
     SOUND_ITEM_DEF(EN_, BT_SM_TONE),
+    SOUND_ITEM_DEF(EN_, PUMP_WATER),
 #endif
 #endif
 #if defined(BISTO_ENABLED) || defined(__AI_VOICE__)
@@ -1690,6 +1692,9 @@ void media_runtime_audio_prompt_update(uint16_t id, uint8_t** ptr, uint32_t* len
         break;
     case AUD_ID_BT_ON_EAR:
         get_sound_id_info(BT_WEAR_ON, &sound_data, &length);
+        break;
+    case AUD_ID_PUMPWATER_DU:
+        get_sound_id_info(PUMP_WATER, &sound_data, &length);
         break;
 #endif
 #endif /*PRODUCT_PM136*/
