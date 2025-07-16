@@ -1669,6 +1669,12 @@ __STATIC_FORCEINLINE void besmdm_gsg_dphi_nom_bt_setf(uint8_t gsgdphinombt)
     REG_RPL_WR(BESMDM_GSG_DPHI_NOM_ADDR, BESMDM_GSG_DPHI_NOM_BT_MASK, BESMDM_GSG_DPHI_NOM_BT_LSB, gsgdphinombt);
 }
 
+__STATIC_FORCEINLINE void besmdm_gsg_dphi_nom_ble_setf(uint8_t gsgdphinomble)
+{
+    ASSERT_ERR((((uint32_t)gsgdphinomble << 16) & ~((uint32_t)0x007F0000)) == 0);
+    REG_RPL_WR(BESMDM_GSG_DPHI_NOM_ADDR, BESMDM_GSG_DPHI_NOM_BLE_MASK, BESMDM_GSG_DPHI_NOM_BLE_LSB, gsgdphinomble);
+}
+
 /**
  * @brief REG_58 register definition
  */
