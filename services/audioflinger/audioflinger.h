@@ -243,6 +243,9 @@ void af_pre_fill_handler(enum AUD_STREAM_ID_T id, enum AUD_STREAM_T stream, uint
 #ifdef AUDIO_OUTPUT_SW_GAIN
 void af_codec_dac1_set_algo_gain(float coef);
 void af_codec_dac1_set_custom_eq_peak(float peak);
+#ifdef SDK_WITH_USER_PROGRAM
+void user_af_codec_dac1_set_algo_gain(float coef);
+#endif
 #endif
 
 #ifdef __cplusplus

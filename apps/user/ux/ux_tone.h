@@ -70,6 +70,11 @@ void ux_tone_at_loop_tone(void);
 void ux_factory_reset_tone_play(void);
 void ux_tone_enter_pairing_play(void);
 #endif
+bool ux_app_reboot_get_tone_flag(void);
+void ux_app_reboot_tone_timer_start(void);
+void ux_tone_timer_start(bool need_start);
+bool ux_tone_get_timer(void);
+
 #ifdef __cplusplus
 }
 #endif

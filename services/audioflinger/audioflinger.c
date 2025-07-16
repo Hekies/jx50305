@@ -756,6 +756,17 @@ void af_codec_dac1_set_custom_eq_peak(float peak)
     AUDIOFLINGER_TRACE(1, "eq_master_gain:%08d", (int32_t)(peak * 10000000));
     custom_eq_peak = peak;
 }
+
+#ifdef SDK_WITH_USER_PROGRAM
+void user_af_codec_dac1_set_algo_gain(float coef)
+{
+    TRACE(1, "[USR] algo_gain_dirac da1:%08d", (int32_t)(coef * 10000000));
+    dac1_algo_gain = coef;
+    dac1_fade.new_gain = dac1_algo_gain;
+    dac1_fade.step = (dac1_fade.new_gain - dac1_fade.curr_gain) / dac1_fade.samples;
+    dac1_fade.finished = false;
+}
+#endif
 #endif /* AUDIO_OUTPUT_SW_GAIN */
 
 #ifdef AUDIO_OUTPUT_DAC2_SW_GAIN

@@ -48,6 +48,7 @@
 #include "ux_key.h"
 #include "ux_wear.h"
 #include "app_bt.h"
+#include "hal_bootmode.h"
 
 #define USER_AUDIO_BUFF_SBC_44P1K_SIZE_NORMAL       (128*5*2*2*2)
 #define USER_AUDIO_BUFF_SBC_48K_SIZE_NORMAL         (128*6*2*2*2)
@@ -106,9 +107,21 @@ bool dynamic_eq_audio_switch = false;
 AUDIO_DOLBY_MODE_T current_dolby_mode = AUDIO_DOLBY_MODE_CLOSE;
 static bool delay_open_dolby_flag = false;
 bool ldac_switch_onging = LDAC_SWITCH_NOT_ONGOING;
+static bool ear_reboot_flag = false; //APP重启耳机标志，用于限制重启断连提示音的播放
 #endif
 
 #define AUDIO_SCO_TO_A2DP_MUTE_TIME_MS 2500
+
+void iot_ctrl_app_set_ear_reboot_flag(bool reboot_flag)
+{
+    ear_reboot_flag = reboot_flag;
+}
+
+bool iot_ctrl_app_get_ear_reboot_flag(void)
+{
+    return ear_reboot_flag;
+}
+
 void audio_set_sco_to_a2dp_mute_flag(uint8_t flag)
 {
     sco_to_a2dp_mute_flag = flag;
@@ -875,7 +888,7 @@ void audio_mute_process(uint8_t *buf, uint32_t len, uint8_t type)
         is_mute = false;   
     }
 #endif
-#if !defined(PRODUCT_PM136) && !defined(PRODUCT_BO1165)
+#if defined(PRODUCT_PM136) || defined(PRODUCT_BO1165)
     if (iot_ctrl_app_get_ear_reboot_flag()) {
         adapter_audio_ldac_mute();
     }
@@ -1087,6 +1100,8 @@ static void audio_puase_music(void)
 
 static void audio_ldac_set_process(void)
 {
+    hal_sw_bootmode_set(HAL_SW_BOOTMODE_REBOOT_UX_APP);
+    iot_ctrl_app_set_ear_reboot_flag(true);
     audio_puase_music();
     audio_set_dolby_mode(AUDIO_DOLBY_MODE_CLOSE);
     ux_user_sync_tws_data();
@@ -1400,5 +1415,29 @@ void ux_dynamic_eq_mode(void)
             dynamic_eq_mode = DEFAULT_EQ_MODE;
             break;
     }
+
     app_user_nv_set_audio_cfg(APP_AUDIO_EQ, &dynamic_eq_mode, 1);
+}
+
+
+static bool connected_tone_play_flag = false;
+static bool openbox_tone_play_flag = false;
+void ux_app_reboot_connected_tone_handle(bool need_play)
+{
+    connected_tone_play_flag = need_play;
+}
+
+bool ux_app_reboot_get_connected_tone_flag(void)
+{
+    return connected_tone_play_flag;
+}
+
+void ux_app_reboot_openbox_tone_handle(bool need_play)
+{
+    openbox_tone_play_flag = need_play;
+}
+
+bool ux_app_reboot_get_openbox_tone_flag(void)
+{
+    return openbox_tone_play_flag;
 }

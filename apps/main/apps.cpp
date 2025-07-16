@@ -2529,6 +2529,12 @@ osPriority formerPriority = osThreadGetPriority(app_thread_id);
         app_bt_start_custom_function_in_bt_thread((uint32_t)0,
             0, (uint32_t)ux_bt_open_box_event);
     }
+
+    if (hal_sw_bootmode_get() & HAL_SW_BOOTMODE_REBOOT_UX_APP) {
+        MAIN_TRACE(0, "%s [HAL_SW_BOOTMODE_REBOOT_UX_APP]", __func__);
+        hal_sw_bootmode_clear(HAL_SW_BOOTMODE_REBOOT_UX_APP);
+        ux_tone_timer_start(true);
+    }
 #endif
     if (pwron_case == APP_POWERON_CASE_REBOOT){
 

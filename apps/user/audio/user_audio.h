@@ -340,6 +340,7 @@ void ux_set_dynamic_audio_eq(void);
 void ux_dolby_eq_mode(void);
 void ux_dynamic_eq_mode(void);
 #endif
+bool iot_ctrl_app_get_ear_reboot_flag(void);
 #ifdef __cplusplus
 }
 #endif

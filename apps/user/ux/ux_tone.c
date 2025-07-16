@@ -306,6 +306,13 @@ void ux_tone_power_off_process(void)
 
 void ux_tone_power_on_process(void)
 {
+    if (ux_tone_get_timer()) {
+        ux_tone_timer_start(false);
+        ux_app_reboot_tone_timer_start();
+    }
+    if (ux_app_reboot_get_tone_flag()) {
+        return;
+    }
     TONE_TRACE(1,"%s",__func__);
     adapter_audio_tone_play(USER_AUD_ID_POWER_ON_DU, 0);
 }
@@ -510,13 +517,8 @@ void ux_tone_disconnect_process(uint8_t id, uint8_t discReason)
 #endif
 
     if (ux_tone_disconnect_play_is_allowed()) {
-#if defined(PRODUCT_PM136) || defined(PRODUCT_BO1165)
-        if ((false == ux_tone_power_off_flag()) && !ux_tone_get_bt_status_max_incoming_conn_flag()
-            && !bt_device_record_linkKey_is_null(id)) {
-#else
         if ((false == ux_tone_power_off_flag()) && (false == iot_ctrl_app_get_ear_reboot_flag()) 
             && !ux_tone_get_bt_status_max_incoming_conn_flag() && !bt_device_record_linkKey_is_null(id)) {
-#endif
             if (discReason != 0x08) {
                 adapter_audio_tone_play(USER_AUD_ID_BT_DIS_CONNECT_DI, id);
             } else {
@@ -653,7 +655,10 @@ void ux_tone_incoming_call_delay_click_tone(void)
 //播放连接提示音
 void ux_tone_connect_play(void)
 {
-    TONE_TRACE(1,"%s",__func__);
+    if (ux_app_reboot_get_tone_flag()) {
+        return;
+    }
+    TONE_TRACE(0, "%s", __func__);
     adapter_audio_tone_play(USER_AUD_ID_BT_CONNECTED_DU, 0);
 }
 
@@ -775,3 +780,41 @@ void ux_tone_at_loop_tone(void)
     adapter_audio_tone_play_local(USER_AUD_ID_BT_PINK_NOISE, 0);
 }
 #endif
+
+static bool tone_play_flag = false;
+static bool tone_timer_start = false;
+
+#define UX_APP_TONE_RESUME_TIME_S (15000)
+static void ux_app_reboot_set_tone_flag(bool need_play)
+{
+    tone_play_flag = need_play;
+}
+
+bool ux_app_reboot_get_tone_flag(void)
+{
+    return tone_play_flag;
+}
+
+static void ux_app_reboot_tone_handle(void)
+{
+    user_timer_ctrl_stop((uint32_t)ux_app_reboot_tone_handle);
+    ux_app_reboot_set_tone_flag(false);
+    TRACE(0, "ux_app_reboot_set_tone_flag...\n");
+}
+
+void ux_app_reboot_tone_timer_start(void)
+{
+    user_timer_ctrl_stop((uint32_t)ux_app_reboot_tone_handle);
+    user_timer_ctrl_start(UX_APP_TONE_RESUME_TIME_S, (uint32_t)ux_app_reboot_tone_handle, 0, 0, 0);
+    ux_app_reboot_set_tone_flag(true);
+}
+
+void ux_tone_timer_start(bool need_start)
+{
+    tone_timer_start = need_start;
+}
+
+bool ux_tone_get_timer(void)
+{
+    return tone_timer_start;
+}
