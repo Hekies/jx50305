@@ -86,6 +86,13 @@ typedef enum {
     EQ_MODE_CLASSICAL,
     EQ_MODE_CUSTOM,
     EQ_MODE_BYPASS,
+#ifdef PRODUCT_BO1165
+    EQ_MODE_BASS_BOOST,
+    EQ_MODE_BASS_IS_ATTENUATED,
+    EQ_MODE_BALLAD,
+    EQ_MODE_TREBLE_BOOST,
+    EQ_MODE_DEFAULT,
+#endif
 } EQ_MODE_E;
 	
 typedef enum {

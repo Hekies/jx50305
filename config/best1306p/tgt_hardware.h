@@ -25,11 +25,27 @@ extern "C" {
 #include "hal_key.h"
 #include "hal_aud.h"
 
+#ifdef PRODUCT_BO1165
+#define HW_EQ_CFG_NUM (18)
+typedef enum {
+    HW_EQ_DEFAULT_MODE = 0,
+    HW_EQ_BASS_BOOST_MODE,
+    HW_EQ_BASS_IS_ATTENUATED_MODE,
+    HW_EQ_ELECTRONIC_MODE,
+    HW_EQ_POP_MODE,
+    HW_EQ_CLASSICAL_MODE,
+    HW_EQ_ROCK_MODE,
+    HW_EQ_BALLAD_MODE,
+    HW_EQ_TREBLE_BOOST_MODE,
+    HW_EQ_CUSTOM_MODE,
+} AUDIO_HW_EQ_MODE;
+#endif
+
 //config hwardware codec iir.
 #ifndef PRODUCT_BO1165
 #define EQ_HW_DAC_IIR_LIST_NUM              2
 #else
-#define EQ_HW_DAC_IIR_LIST_NUM              1
+#define EQ_HW_DAC_IIR_LIST_NUM              10
 #endif
 #define EQ_HW_ADC_IIR_LIST_NUM              1
 #define EQ_HW_IIR_LIST_NUM                  1

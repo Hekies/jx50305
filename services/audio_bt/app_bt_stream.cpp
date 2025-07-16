@@ -244,7 +244,9 @@ extern FIR_CFG_T audio_eq_hw_fir_adaptive_eq_cfg;
 #endif
 
 #if defined(__HW_DAC_IIR_EQ_PROCESS__)
+#ifndef PRODUCT_BO1165
 static uint8_t audio_eq_hw_dac_iir_index = 0;
+#endif
 extern const IIR_CFG_T * const audio_eq_hw_dac_iir_cfg_list[];
 #if defined(__IIR_EQ_PROCESS_LR_2CH__)
 extern const IIR_CFG_T * const audio_eq_hw_dac_iir_cfg_list2[];
@@ -321,7 +323,7 @@ hw_filter_codec_iir_state *hw_filter_codec_iir_st;
 extern uint8_t bt_audio_get_eq_index(AUDIO_EQ_TYPE_T audio_eq_type,uint8_t anc_status);
 extern uint32_t bt_audio_set_eq(AUDIO_EQ_TYPE_T audio_eq_type,uint8_t index);
 extern uint8_t bt_audio_updata_eq_for_anc(uint8_t anc_status);
-#if defined(PRODUCT_PM136)
+#if defined(PRODUCT_PM136) || defined(PRODUCT_BO1165)
 extern uint8_t bt_audio_updata_eq_for_user(void);
 #endif
 #include "app_bt_media_manager.h"
@@ -1341,6 +1343,48 @@ extern int get_ibrt_ch(void);
 extern int32_t g_adj_eq;
 #endif
 
+#if defined(PRODUCT_BO1165)
+static uint8_t bt_audio_eq_mode_change(uint8_t mode)
+{
+    uint8_t hw_eq_mode = 0;
+    switch (mode) {
+        case EQ_MODE_DEFAULT:
+            hw_eq_mode = HW_EQ_DEFAULT_MODE;
+            break;
+        case EQ_MODE_BASS_BOOST:
+            hw_eq_mode = HW_EQ_BASS_BOOST_MODE;
+            break;
+        case EQ_MODE_BASS_IS_ATTENUATED:
+            hw_eq_mode = HW_EQ_BASS_IS_ATTENUATED_MODE;
+            break;
+        case EQ_MODE_ELECTRONIC:
+            hw_eq_mode = HW_EQ_ELECTRONIC_MODE;
+            break;
+        case EQ_MODE_POP:
+            hw_eq_mode = HW_EQ_POP_MODE;
+            break;
+        case EQ_MODE_CLASSICAL:
+            hw_eq_mode = HW_EQ_CLASSICAL_MODE;
+            break;
+        case EQ_MODE_ROCK:
+            hw_eq_mode = HW_EQ_ROCK_MODE;
+            break;
+        case EQ_MODE_BALLAD:
+            hw_eq_mode = HW_EQ_BALLAD_MODE;
+            break;
+        case EQ_MODE_TREBLE_BOOST:
+            hw_eq_mode = HW_EQ_TREBLE_BOOST_MODE;
+            break;
+        case EQ_MODE_CUSTOM:
+            hw_eq_mode = HW_EQ_CUSTOM_MODE;
+            break;
+        default:
+            break;
+    }
+    return hw_eq_mode;
+}
+#endif
+
 FRAM_TEXT_LOC uint32_t bt_a2dp_player_more_data(uint8_t *buf, uint32_t len)
 {
     POSSIBLY_UNUSED uint8_t nonType = bta_get_curr_a2dp_vender_codec_type();
@@ -1556,7 +1600,7 @@ if (stream_route_info.output_route_info)
 #endif
 
 #ifdef SDK_WITH_USER_PROGRAM
-#if defined(PRODUCT_PM136)
+#if defined(PRODUCT_PM136) || defined(PRODUCT_BO1165)
     bt_audio_updata_eq_for_user();
 #endif
     audio_mute_process(buf, len, MUTE_TYPE_MUSIC);
@@ -2161,7 +2205,7 @@ void app_le_set_dac_eq(void)
 #endif
 }
 
-#if defined(PRODUCT_PM136)
+#if defined(PRODUCT_PM136) || defined(PRODUCT_BO1165)
 #ifdef SDK_WITH_USER_PROGRAM
 uint8_t bt_audio_updata_eq_for_user(void)
 {
@@ -2298,6 +2342,9 @@ uint8_t bt_audio_get_eq_index(AUDIO_EQ_TYPE_T audio_eq_type,uint8_t anc_status)
 #if defined(__HW_DAC_IIR_EQ_PROCESS__)
         case AUDIO_EQ_TYPE_HW_DAC_IIR:
         {
+#if defined(PRODUCT_BO1165)
+            index_eq = bt_audio_eq_mode_change(audio_get_nv_eq_mode());
+#else
             if (anc_status) {
                 index_eq=audio_eq_hw_dac_iir_index+1;
                 if (index_eq >= EQ_HW_DAC_IIR_LIST_NUM) {
@@ -2306,6 +2353,7 @@ uint8_t bt_audio_get_eq_index(AUDIO_EQ_TYPE_T audio_eq_type,uint8_t anc_status)
             } else {
                 index_eq=audio_eq_hw_dac_iir_index;
             }
+#endif
         }
         break;
 #endif
@@ -2513,6 +2561,68 @@ void bt_audio_update_eq_config(void)
 }
 #endif //__SW_IIR_EQ_PROCESS__
 #endif //PRODUCT_PM136
+#if defined(PRODUCT_BO1165)
+IIR_CFG_T user_eq_all_cfg = {0};
+
+void bt_audio_update_eq_config(void)
+{
+    AUDIO_BT_TRACE(0, "%s index:%d ", __func__, audio_get_nv_eq_mode());
+    AUDIO_BT_TRACE(0, "audio_factory_eq_bypass:%d", audio_factory_eq_bypass_get());
+    const IIR_CFG_T *iir_cfg = NULL;
+    APP_IIR_CFG_CUSTOM_T p_record_eq = {0};
+    uint8_t index = 0;
+
+    if (FACTORY_EQ_BYPASS_OPEN == audio_factory_eq_bypass_get()) {
+        index = HW_EQ_DEFAULT_MODE;
+    } else {
+        index = bt_audio_eq_mode_change(audio_get_nv_eq_mode());
+    }
+
+    if (index >= EQ_HW_DAC_IIR_LIST_NUM) {
+        index = HW_EQ_DEFAULT_MODE;
+    }
+
+    AUDIO_BT_TRACE(0, "1165 hw_eq_mode index:%d", index);
+    if(audio_get_nv_eq_mode() != EQ_MODE_CUSTOM){
+        iir_cfg = audio_eq_hw_dac_iir_cfg_list[index];
+        memcpy(&user_eq_all_cfg.gain0, iir_cfg, sizeof(IIR_CFG_T));
+    } else {
+        user_eq_all_cfg = {0};
+        app_user_nv_get_audio_cfg(APP_AUDIO_CUSTOM_EQ, (uint8_t *)&p_record_eq.num, sizeof(APP_IIR_CFG_CUSTOM_T));
+        user_eq_all_cfg.gain0 = p_record_eq.gain;
+        user_eq_all_cfg.gain1 = user_eq_all_cfg.gain0;
+        uint8_t num = HW_EQ_CFG_NUM - IIR_PARAM_CUSTOM_NUM;
+        for (int i = 0; i < p_record_eq.num; i++) {
+            user_eq_all_cfg.param[i + num].type = (IIR_TYPE_T)p_record_eq.param[i].type;
+            user_eq_all_cfg.param[i + num].gain = p_record_eq.param[i].gain;
+            user_eq_all_cfg.param[i + num].fc = p_record_eq.param[i].fc;
+            user_eq_all_cfg.param[i + num].Q = p_record_eq.param[i].Q;
+            if(user_eq_all_cfg.param[i + num].type >= 5) 
+            {
+                user_eq_all_cfg.param[i + num].type = IIR_TYPE_PEAK;
+            }
+            if(user_eq_all_cfg.param[i + num].Q != 1)
+            {
+                user_eq_all_cfg.param[i + num].Q = 1;
+            }
+            if(user_eq_all_cfg.param[i + num].gain >6 || user_eq_all_cfg.param[i + num].gain < -6 )
+            {
+                user_eq_all_cfg.param[i + num].gain = 0;
+            }
+        }
+        user_eq_all_cfg.num = HW_EQ_CFG_NUM;
+    }
+    AUDIO_BT_TRACE(0, "[EQ_TOTAL] 1165 gain0:%d/10 gain1:%d/10 total num:%d", 
+                        (int32_t)(user_eq_all_cfg.gain0 * 10), (int32_t)(user_eq_all_cfg.gain1 * 10), user_eq_all_cfg.num);
+    for (uint8_t i = 0; i< user_eq_all_cfg.num; i++) {
+    AUDIO_BT_TRACE(0, "[EQ_TOTAL] %d,t:%d,g:%d/10,f:%d,Q:%d/1000", i,
+        (uint32_t)(user_eq_all_cfg.param[i].type),
+        (int32_t)(user_eq_all_cfg.param[i].gain * 10),
+        (uint32_t)(user_eq_all_cfg.param[i].fc),
+        (uint32_t)(user_eq_all_cfg.param[i].Q * 1000));
+    }
+}
+#endif
 #endif //SDK_WITH_USER_PROGRAM
 
 uint32_t bt_audio_set_eq(AUDIO_EQ_TYPE_T audio_eq_type, uint8_t index)
@@ -2581,8 +2691,11 @@ uint32_t bt_audio_set_eq(AUDIO_EQ_TYPE_T audio_eq_type, uint8_t index)
                 AUDIO_BT_TRACE(0,"[EQ] SET index %u > EQ_HW_DAC_IIR_LIST_NUM", index);
                 return 1;
             }
-
+#if defined(PRODUCT_BO1165)
+            iir_cfg=&user_eq_all_cfg;
+#else
             iir_cfg=audio_eq_hw_dac_iir_cfg_list[index];
+#endif
 #if defined(__IIR_EQ_PROCESS_LR_2CH__)
             iir_cfg_2=audio_eq_hw_dac_iir_cfg_list2[index];
 #endif
