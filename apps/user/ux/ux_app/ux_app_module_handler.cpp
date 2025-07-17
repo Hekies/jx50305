@@ -1466,6 +1466,13 @@ void ux_app_module_handle_set_device_connect_state(bt_bdaddr_t remote, cmd_param
 
                 g_device_connect_state.state_type = UX_APP_STATETYPE_IN_PROGRESS; // 即使设置也不会立即返回
                 g_device_connect_state.need_reply = false;                        // 连接操作不立即回复
+
+                // bes回连接口不允许在配对中发起 所以先停止配对
+                if (bt_is_in_pairing_mode())
+                {
+                    app_ui_exit_pairing_mode(true);
+                }
+
                 ret = ux_app_protocol_manager_connect_mobile(&target_addr, 5);
 
                 // 连接发起成功才启动12秒定时器

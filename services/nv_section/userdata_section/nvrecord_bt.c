@@ -1579,8 +1579,7 @@ void bt_delete_device_record_by_mac_with_disconnect(uint8_t *mac_address)
             if (memcmp(curr_device->remote.address, bdaddr.address, BTIF_BD_ADDR_SIZE) == 0)
             {
                 TRACE(0, "bt_delete_device_record_by_mac_with_disconnect: found connected device, disconnecting");
-                // bts_bt_sink_conn_disconnect_connection(app_bt_get_remote_dev_by_handle(curr_device->acl_conn_hdl));//此接口也可行
-                app_bt_disconnect_mobile(&(curr_device->remote)); // 自定义封装接口
+                bts_bt_sink_conn_disconnect_connection(app_bt_get_remote_dev_by_handle(curr_device->acl_conn_hdl)); // 此接口也可行
                 device_found = true;
                 break;
             }

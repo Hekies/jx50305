@@ -234,25 +234,6 @@ void app_bt_calibration_event_handler(uint16_t opcode, uint8_t *data);
 static mobile_connect_context_t g_mobile_connect_context[BT_DEVICE_NUM];
 static bt_mobile_connection_status_cb_t g_bt_mobile_connection_status_callback = NULL;
 static bt_mobile_connection_state_t g_mobile_connection_states[BT_DEVICE_NUM] = {0};
-
-// 连接重试定时器 // 无法复用sdk原本的定时器资源
-osTimerDef(MOBILE_CONNECT_RETRY_TIMER0, app_bt_mobile_connect_retry_handler);
-#if BT_DEVICE_NUM > 1
-osTimerDef(MOBILE_CONNECT_RETRY_TIMER1, app_bt_mobile_connect_retry_handler);
-#endif
-#if BT_DEVICE_NUM > 2
-osTimerDef(MOBILE_CONNECT_RETRY_TIMER2, app_bt_mobile_connect_retry_handler);
-#endif
-
-// Profile超时定时器 // 无法复用sdk原本的定时器资源
-static void app_bt_mobile_connect_profile_timeout_handler(void const *param);
-osTimerDef(MOBILE_CONNECT_PROFILE_TIMER0, app_bt_mobile_connect_profile_timeout_handler);
-#if BT_DEVICE_NUM > 1
-osTimerDef(MOBILE_CONNECT_PROFILE_TIMER1, app_bt_mobile_connect_profile_timeout_handler);
-#endif
-#if BT_DEVICE_NUM > 2
-osTimerDef(MOBILE_CONNECT_PROFILE_TIMER2, app_bt_mobile_connect_profile_timeout_handler);
-#endif
 #endif
 
 void app_bt_reset_profile_manager(struct app_bt_profile_manager *mgr)
@@ -492,30 +473,7 @@ void app_bt_manager_init(void)
     {
         g_mobile_connect_context[i].connected_profiles = 0;
         g_mobile_connect_context[i].is_connecting = false;
-        // 初始化默认选项
-        g_mobile_connect_context[i].options.wait_for_all_profiles = false;
-        g_mobile_connect_context[i].options.required_profiles = BT_PROFILE_MASK_CORE_AUDIO;
-        g_mobile_connect_context[i].options.profile_timeout_ms = 10000;
     }
-
-    // 创建重试定时器
-    g_mobile_connect_context[0].retry_timer = osTimerCreate(osTimer(MOBILE_CONNECT_RETRY_TIMER0),
-                                                            osTimerOnce, &g_mobile_connect_context[0]);
-    // 创建Profile超时定时器
-    g_mobile_connect_context[0].profile_timer = osTimerCreate(osTimer(MOBILE_CONNECT_PROFILE_TIMER0),
-                                                              osTimerOnce, &g_mobile_connect_context[0]);
-#if BT_DEVICE_NUM > 1
-    g_mobile_connect_context[1].retry_timer = osTimerCreate(osTimer(MOBILE_CONNECT_RETRY_TIMER1),
-                                                            osTimerOnce, &g_mobile_connect_context[1]);
-    g_mobile_connect_context[1].profile_timer = osTimerCreate(osTimer(MOBILE_CONNECT_PROFILE_TIMER1),
-                                                              osTimerOnce, &g_mobile_connect_context[1]);
-#endif
-#if BT_DEVICE_NUM > 2
-    g_mobile_connect_context[2].retry_timer = osTimerCreate(osTimer(MOBILE_CONNECT_RETRY_TIMER2),
-                                                            osTimerOnce, &g_mobile_connect_context[2]);
-    g_mobile_connect_context[2].profile_timer = osTimerCreate(osTimer(MOBILE_CONNECT_PROFILE_TIMER2),
-                                                              osTimerOnce, &g_mobile_connect_context[2]);
-#endif
 #endif
 
     memset(&app_bt_manager, 0, sizeof(app_bt_manager));
@@ -3260,12 +3218,6 @@ void app_bt_global_handle(const btif_event_t *Event)
             btm_conn = btif_me_get_callback_event_rem_dev(Event);
 
             app_bt_device_report_acl_connected(error_code, btm_conn);
-#ifdef SDK_WITH_USER_PROGRAM
-            if (BTIF_BEC_NO_ERROR != error_code)
-            {
-                app_bt_mobile_connect_acl_failed_callback(btif_me_get_callback_event_address(Event), error_code);
-            }
-#endif
 
             if (BTIF_BEC_NO_ERROR == error_code)
             {
@@ -4380,9 +4332,7 @@ void app_bt_profile_connect_manager_hf(int id, btif_hf_channel_t* Chan, struct h
                 break;
             case BTIF_HF_EVENT_SERVICE_CONNECTED:
                 DEBUG_INFO(1,"%s HF_EVENT_SERVICE_CONNECTED",__func__);
-#ifdef SDK_WITH_USER_PROGRAM
-                app_bt_mobile_connect_profile_callback(id, BT_PROFILE_MASK_HFP, NULL, NULL, NULL);
-#endif
+
                 nv_record_btdevicerecord_set_hfp_profile_active_state(btdevice_plf_p, true);
 #ifndef FPGA
                 nv_record_touch_cause_flush();
@@ -4691,9 +4641,6 @@ void app_bt_profile_connect_manager_a2dp(int id, a2dp_stream_t *Stream, const   
                       __func__, Info->p.configReq->codec.codecType,
                       profile_mgr->a2dp_connect,
                       profile_mgr->reconnect_mode);
-#ifdef SDK_WITH_USER_PROGRAM
-                app_bt_mobile_connect_profile_callback(id, BT_PROFILE_MASK_A2DP, NULL, NULL, NULL);
-#endif
 
                 nv_record_btdevicerecord_set_a2dp_profile_active_state(btdevice_plf_p, true);
                 nv_record_btdevicerecord_set_a2dp_profile_codec(btdevice_plf_p, Info->p.configReq->codec.codecType);
@@ -4956,9 +4903,7 @@ void app_bt_profile_connect_manager_avrcp(uint8_t device_id, btif_avctp_event_t 
     switch(event)
     {
         case BTIF_AVRCP_EVENT_CONNECT:
-#ifdef SDK_WITH_USER_PROGRAM
-            app_bt_mobile_connect_profile_callback(device_id, BT_PROFILE_MASK_AVRCP, NULL, NULL, NULL);
-#endif
+
             profile_mgr->avrcp_connect = bt_profile_connect_status_success;
             profile_mgr->reconnect_cnt = 0;
             break;
@@ -7839,459 +7784,7 @@ void app_bt_calibration_event_handler(uint16_t opcode, uint8_t *data)
 }
 
 #ifdef SDK_WITH_USER_PROGRAM
-static mobile_connect_context_t *app_bt_find_or_create_connect_context(bt_bdaddr_t *addr)
-{
-    // 先查找是否已存在
-    for (int i = 0; i < BT_DEVICE_NUM; i++)
-    {
-        if (g_mobile_connect_context[i].is_connecting &&
-            memcmp(&g_mobile_connect_context[i].addr, addr, sizeof(bt_bdaddr_t)) == 0)
-        {
-            DEBUG_INFO(0, "app_bt_find_or_create_connect_context: found existing context");
-            return &g_mobile_connect_context[i];
-        }
-    }
-
-    // 创建新的上下文
-    for (int i = 0; i < BT_DEVICE_NUM; i++)
-    {
-        if (!g_mobile_connect_context[i].is_connecting)
-        {
-            g_mobile_connect_context[i].addr = *addr;
-            g_mobile_connect_context[i].is_connecting = true;
-            g_mobile_connect_context[i].connected_profiles = 0;
-            g_mobile_connect_context[i].connect_start_time = hal_sys_timer_get();
-            DEBUG_INFO(1, "app_bt_find_or_create_connect_context: created new context at index %d", i);
-            return &g_mobile_connect_context[i];
-        }
-    }
-
-    DEBUG_INFO(0, "app_bt_find_or_create_connect_context: no available context slot");
-    return NULL;
-}
-
-static void app_bt_clear_connect_context(bt_bdaddr_t *addr)
-{
-    for (int i = 0; i < BT_DEVICE_NUM; i++)
-    {
-        if (memcmp(&g_mobile_connect_context[i].addr, addr, sizeof(bt_bdaddr_t)) == 0)
-        {
-            // 停止所有连接定时器
-            if (g_mobile_connect_context[i].retry_timer)
-            {
-                osTimerStop(g_mobile_connect_context[i].retry_timer);
-            }
-            // 停止Profile超时定时器
-            if (g_mobile_connect_context[i].profile_timer)
-            {
-                osTimerStop(g_mobile_connect_context[i].profile_timer);
-            }
-
-            // 清除所有状态
-            g_mobile_connect_context[i].is_connecting = false;
-            g_mobile_connect_context[i].callback = NULL;
-            g_mobile_connect_context[i].retry_count = 0;
-            g_mobile_connect_context[i].max_retry_count = 0;
-            g_mobile_connect_context[i].connected_profiles = 0;
-            g_mobile_connect_context[i].target_profiles = 0;
-            g_mobile_connect_context[i].connect_start_time = 0;
-
-            DEBUG_INFO(1, "app_bt_clear_connect_context: cleared context at index %d", i);
-            break;
-        }
-    }
-}
-
-static void app_bt_mobile_connect_profile_timeout_handler(void const *param)
-{
-    mobile_connect_context_t *context = (mobile_connect_context_t *)param;
-
-    if (!context || !context->is_connecting)
-    {
-        return;
-    }
-
-    DEBUG_INFO(2, "app_bt_mobile_connect_profile_timeout_handler: timeout, connected_profiles=0x%02x, required=0x%02x",
-               context->connected_profiles, context->options.required_profiles);
-
-    // 检查是否已经连接了必需的profile
-    if ((context->connected_profiles & context->options.required_profiles) == context->options.required_profiles)
-    {
-        // 已经连接了必需的profile，通知成功
-        if (context->callback)
-        {
-            context->callback(&context->addr, BT_MOBILE_CONNECT_SUCCESS, context->connected_profiles);
-        }
-    }
-    else
-    {
-        // 超时且未连接必需的profile，通知失败
-        if (context->callback)
-        {
-            context->callback(&context->addr, BT_MOBILE_CONNECT_FAILED, context->connected_profiles);
-        }
-    }
-
-    app_bt_clear_connect_context(&context->addr);
-}
-
-void app_bt_mobile_connect_retry_handler(void const *param)
-{
-    mobile_connect_context_t *context = (mobile_connect_context_t *)param;
-
-    if (!context || !context->is_connecting)
-    {
-        return;
-    }
-
-    DEBUG_INFO(2, "app_bt_mobile_connect_retry_handler: retry %d/%d", context->retry_count, context->max_retry_count);
-
-    app_bt_start_mobile_connection(context);
-}
-
-bt_mobile_connect_result_t app_bt_start_mobile_connection(mobile_connect_context_t *context)
-{
-    DEBUG_INFO(0, "app_bt_start_mobile_connection: starting connection");
-    const bt_bdaddr_t *mobile_addr = &context->addr;
-
-    // 根据配置决定是否同时连接所有profile
-    bthost_cfg_t *bt_host_cfg = bt_host_get_cfg();
-    bool profile_concurrency_supported = true;
-
-    context->target_profiles = 0;
-    if (bt_host_cfg->a2dp_sink_enable)
-    {
-        context->target_profiles |= BT_PROFILE_MASK_A2DP;
-    }
-    if (bt_host_cfg->hfp_ag_enable)
-    {
-        context->target_profiles |= BT_PROFILE_MASK_HFP;
-    }
-#ifdef BT_AVRCP_SUPPORT
-    context->target_profiles |= BT_PROFILE_MASK_AVRCP;
-#endif
-
-    DEBUG_INFO(1, "app_bt_start_mobile_connection: target_profiles=0x%02x", context->target_profiles);
-
-#if defined(IBRT) && defined(IBRT_UI)
-    ibrt_core_param_t *p_ibrt_core_config = app_tws_ibrt_get_custom_config();
-    profile_concurrency_supported = p_ibrt_core_config->profile_concurrency_supported;
-#endif
-
-    if (profile_concurrency_supported)
-    {
-        // 同时连接所有profile
-        if (bt_host_cfg->a2dp_sink_enable)
-        {
-            DEBUG_INFO(0, "app_bt_start_mobile_connection: connecting A2DP");
-            app_bt_reconnect_a2dp_profile(mobile_addr, A2DP_ROLE_SNK);
-        }
-
-        if (bt_host_cfg->hfp_ag_enable)
-        {
-            DEBUG_INFO(0, "app_bt_start_mobile_connection: connecting HFP");
-            app_bt_reconnect_hfp_profile(mobile_addr);
-        }
-
-#ifdef BT_AVRCP_SUPPORT
-        DEBUG_INFO(0, "app_bt_start_mobile_connection: connecting AVRCP");
-        app_bt_reconnect_avrcp_profile(mobile_addr);
-#endif
-    }
-    else
-    {
-        // 按顺序连接profile
-#ifdef BT_A2DP_SUPPORT
-        if (bt_host_cfg->a2dp_sink_enable)
-        {
-            DEBUG_INFO(0, "app_bt_start_mobile_connection: connecting A2DP first");
-            app_bt_reconnect_a2dp_profile(mobile_addr, A2DP_ROLE_SNK); // 只是设置pending标记
-        }
-        else
-#endif
-        {
-            DEBUG_INFO(0, "app_bt_start_mobile_connection: connecting HFP first");
-            app_bt_reconnect_hfp_profile(mobile_addr); // 只是设置pending标记
-        }
-    }
-
-    // 先触发acl连接
-    if (!app_bt_is_acl_connected_byaddr(mobile_addr))
-    {
-        // 将设备添加到重连列表
-        app_bt_append_to_reconnect_list(bt_profile_reconnect_reconnecting, (bt_bdaddr_t *)mobile_addr, false);
-    }
-    else
-    {
-        // ACL已连接，启动Profile超时定时器
-        if (context->options.profile_timeout_ms > 0 && context->profile_timer)
-        {
-            osTimerStart(context->profile_timer, context->options.profile_timeout_ms);
-            DEBUG_INFO(1, "app_bt_start_mobile_connection: started profile timer %dms",
-                       context->options.profile_timeout_ms);
-        }
-    }
-
-    return BT_MOBILE_CONNECT_SUCCESS;
-}
-
-void app_bt_mobile_connect_profile_callback(uint8_t device_id, uint64_t profile, void *param1, void *param2, void *param3)
-{
-    struct BT_DEVICE_T *device = app_bt_get_device(device_id);
-    if (!device)
-    {
-        DEBUG_INFO(0, "app_bt_mobile_connect_profile_callback: invalid device");
-        return;
-    }
-
-    mobile_connect_context_t *context = NULL;
-    for (int i = 0; i < BT_DEVICE_NUM; i++)
-    {
-        if (g_mobile_connect_context[i].is_connecting &&
-            memcmp(&g_mobile_connect_context[i].addr, &device->remote, sizeof(bt_bdaddr_t)) == 0)
-        {
-            context = &g_mobile_connect_context[i];
-            break;
-        }
-    }
-
-    if (!context)
-    {
-        DEBUG_INFO(0, "app_bt_mobile_connect_profile_callback: no matching context found");
-        return;
-    }
-
-    uint8_t old_mask = context->connected_profiles;
-
-    if (profile == BT_PROFILE_MASK_HFP)
-    {
-        context->connected_profiles |= BT_PROFILE_MASK_HFP;
-        DEBUG_INFO(2, "app_bt_mobile_connect_profile_callback: HFP connected, mask 0x%02x->0x%02x",
-                   old_mask, context->connected_profiles);
-    }
-    else if (profile == BT_PROFILE_MASK_A2DP)
-    {
-        context->connected_profiles |= BT_PROFILE_MASK_A2DP;
-        DEBUG_INFO(2, "app_bt_mobile_connect_profile_callback: A2DP connected, mask 0x%02x->0x%02x",
-                   old_mask, context->connected_profiles);
-    }
-    else if (profile == BT_PROFILE_MASK_AVRCP)
-    {
-        context->connected_profiles |= BT_PROFILE_MASK_AVRCP;
-        DEBUG_INFO(2, "app_bt_mobile_connect_profile_callback: AVRCP connected, mask 0x%02x->0x%02x",
-                   old_mask, context->connected_profiles);
-    }
-
-    // 通知上层回调
-    if (context->callback)
-    {
-        context->callback(&device->remote, BT_MOBILE_CONNECT_SUCCESS, context->connected_profiles);
-    }
-
-    bool required_profiles_connected = (context->connected_profiles & context->options.required_profiles) == context->options.required_profiles;
-    bool all_profiles_connected = (context->connected_profiles & context->target_profiles) == context->target_profiles;
-    bool should_clear_context = false;
-
-    DEBUG_INFO(3, "app_bt_mobile_connect_profile_callback: required=%d, all=%d, wait_all=%d",
-               required_profiles_connected, all_profiles_connected, context->options.wait_for_all_profiles);
-
-    if (context->options.wait_for_all_profiles)
-    {
-        // 如果需要等待所有profile，则等到所有目标profile都连接
-        should_clear_context = all_profiles_connected;
-    }
-    else
-    {
-        // 否则只要必需的profile连接就可以
-        should_clear_context = required_profiles_connected;
-    }
-
-    if (should_clear_context)
-    {
-        DEBUG_INFO(1, "app_bt_mobile_connect_profile_callback: connection completed, clearing context (mask=0x%02x)",
-                   context->connected_profiles);
-        app_bt_clear_connect_context(&device->remote);
-    }
-}
-
-void app_bt_mobile_connect_acl_failed_callback(bt_bdaddr_t *addr, uint8_t error_code)
-{
-    mobile_connect_context_t *context = NULL;
-    for (int i = 0; i < BT_DEVICE_NUM; i++)
-    {
-        if (g_mobile_connect_context[i].is_connecting &&
-            memcmp(&g_mobile_connect_context[i].addr, addr, sizeof(bt_bdaddr_t)) == 0)
-        {
-            context = &g_mobile_connect_context[i];
-            break;
-        }
-    }
-
-    if (!context)
-    {
-        DEBUG_INFO(0, "app_bt_mobile_connect_acl_failed_callback: no matching context");
-        return;
-    }
-
-    DEBUG_INFO(3, "app_bt_mobile_connect_acl_failed_callback: error=0x%02x, retry %d/%d",
-               error_code, context->retry_count, context->max_retry_count);
-
-    // 检查是否需要重试
-    if (context->retry_count > 0)
-    {
-        context->retry_count--;
-
-        // 通知回调 - 连接失败但会重试
-        if (context->callback)
-        {
-            context->callback(addr, BT_MOBILE_CONNECT_IN_PROGRESS, context->connected_profiles);
-        }
-
-        // 启动重试定时器（延迟3秒后重试）
-        osTimerStart(context->retry_timer, 3000);
-        DEBUG_INFO(1, "app_bt_mobile_connect_acl_failed_callback: will retry after 3s, remaining=%d",
-                   context->retry_count);
-    }
-    else
-    {
-        // 所有重试都失败
-        DEBUG_INFO(0, "app_bt_mobile_connect_acl_failed_callback: all retries exhausted");
-        if (context->callback)
-        {
-            context->callback(addr, BT_MOBILE_CONNECT_FAILED, context->connected_profiles);
-        }
-
-        // 连接失败时确保触发断连回调（如果之前有连接）
-        uint8_t device_id = app_bt_get_device_id_byaddr(addr);
-        if (device_id < BT_DEVICE_NUM && g_mobile_connection_states[device_id].core_audio_connected)
-        {
-            if (g_bt_mobile_connection_status_callback)
-            {
-                g_bt_mobile_connection_status_callback(addr, false, 0);
-            }
-            g_mobile_connection_states[device_id].core_audio_connected = false;
-            g_mobile_connection_states[device_id].connected_profiles = 0;
-        }
-
-        app_bt_clear_connect_context(addr);
-    }
-}
-
-bt_mobile_connect_result_t app_bt_connect_mobile_with_options(bt_bdaddr_t *mobile_addr, uint8_t retry_count, bt_mobile_connect_callback_t callback, bt_mobile_connect_options_t *options)
-{
-    if (mobile_addr == NULL)
-    {
-        DEBUG_INFO(0, "app_bt_connect_mobile_with_options: invalid parameter");
-        return BT_MOBILE_CONNECT_INVALID_PARAM;
-    }
-
-    DEBUG_INFO(7, "app_bt_connect_mobile_with_options: connecting to %02x:%02x:%02x:%02x:%02x:%02x, retry=%d",
-               mobile_addr->address[0], mobile_addr->address[1], mobile_addr->address[2],
-               mobile_addr->address[3], mobile_addr->address[4], mobile_addr->address[5], retry_count);
-
-    // 检查是否已经连接
-    if (app_bt_is_acl_connected_byaddr(mobile_addr))
-    {
-        DEBUG_INFO(0, "app_bt_connect_mobile_with_options: device already connected");
-
-        uint8_t connected_profiles = app_bt_check_mobile_profile_connected(mobile_addr);
-        if (BT_PROFILE_IS_CORE_CONNECTED(connected_profiles))
-        {
-            if (callback)
-            {
-                callback(mobile_addr, BT_MOBILE_CONNECT_ALREADY_CONNECTED, connected_profiles);
-            }
-            return BT_MOBILE_CONNECT_ALREADY_CONNECTED;
-        }
-        else
-        {
-            DEBUG_INFO(1, "app_bt_connect_mobile_with_options: ACL connected but profiles missing, mask=0x%02x", connected_profiles);
-        }
-    }
-
-    // 检查设备数限制
-    if (app_bt_count_connected_device() >= BT_DEVICE_NUM)
-    {
-        DEBUG_INFO(0, "app_bt_connect_mobile_with_options: max device count reached");
-        return BT_MOBILE_CONNECT_MAX_DEVICE;
-    }
-
-    // 创建或查找连接上下文
-    mobile_connect_context_t *context = app_bt_find_or_create_connect_context(mobile_addr);
-    if (!context)
-    {
-        DEBUG_INFO(0, "app_bt_connect_mobile_with_options: no available context");
-        return BT_MOBILE_CONNECT_MAX_DEVICE;
-    }
-
-    // 设置连接参数
-    context->callback = callback;
-    context->retry_count = retry_count;
-    context->max_retry_count = retry_count;
-
-    // 应用连接选项
-    if (options)
-    {
-        context->options = *options;
-    }
-    else
-    {
-        // 使用默认选项
-        context->options.wait_for_all_profiles = false;
-        context->options.required_profiles = BT_PROFILE_MASK_CORE_AUDIO;
-        context->options.profile_timeout_ms = 10000;
-    }
-
-    DEBUG_INFO(3, "app_bt_connect_mobile_with_options: wait_all=%d, required=0x%02x, timeout=%dms",
-               context->options.wait_for_all_profiles,
-               context->options.required_profiles,
-               context->options.profile_timeout_ms);
-
-    // 检查是否正在连接中
-    uint8_t device_id = app_bt_get_device_id_byaddr(mobile_addr);
-    if (device_id != BT_DEVICE_INVALID_ID)
-    {
-        struct BT_DEVICE_T *device = app_bt_get_device(device_id);
-        if (device && device->profile_mgr.reconnect_mode != bt_profile_reconnect_null)
-        {
-            DEBUG_INFO(0, "app_bt_connect_mobile_with_options: connection already in progress");
-            return BT_MOBILE_CONNECT_IN_PROGRESS;
-        }
-    }
-
-    // 启动连接
-    return app_bt_start_mobile_connection(context);
-}
-
-bt_mobile_connect_result_t app_bt_connect_mobile(bt_bdaddr_t *mobile_addr, uint8_t retry_count, bt_mobile_connect_callback_t callback)
-{
-    return app_bt_connect_mobile_with_options(mobile_addr, retry_count, callback, NULL);
-}
-
-bt_mobile_connect_result_t app_bt_disconnect_mobile(bt_bdaddr_t *mobile_addr)
-{
-    if (mobile_addr == NULL)
-    {
-        DEBUG_INFO(0, "app_bt_disconnect_mobile: invalid parameter");
-        return BT_MOBILE_CONNECT_INVALID_PARAM;
-    }
-
-    DEBUG_INFO(6, "app_bt_disconnect_mobile: disconnecting %02x:%02x:%02x:%02x:%02x:%02x",
-               mobile_addr->address[0], mobile_addr->address[1], mobile_addr->address[2],
-               mobile_addr->address[3], mobile_addr->address[4], mobile_addr->address[5]);
-
-    app_bt_clear_connect_context(mobile_addr);
-
-    if (!app_bt_is_acl_connected_byaddr(mobile_addr))
-    {
-        DEBUG_INFO(0, "app_bt_disconnect_mobile: device not connected");
-        return BT_MOBILE_CONNECT_SUCCESS;
-    }
-
-    app_bt_disconnect_link_byaddr((bt_bdaddr_t *)mobile_addr);
-    return BT_MOBILE_CONNECT_SUCCESS;
-}
-
+// 检查当前连接的profile
 uint8_t app_bt_check_mobile_profile_connected(bt_bdaddr_t *mobile_addr)
 {
     uint8_t connected_mask = 0;
@@ -8340,6 +7833,7 @@ void app_bt_mobile_connection_status_callback_deregister(void)
     g_bt_mobile_connection_status_callback = NULL;
 }
 
+// 更新手机/设备连接状态
 void app_bt_update_mobile_connection_state(uint8_t device_id)
 {
     if (device_id >= BT_DEVICE_NUM)

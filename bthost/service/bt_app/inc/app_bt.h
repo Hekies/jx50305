@@ -632,26 +632,8 @@ void app_bt_rs_profile_protect_ind(uint8_t device_id, int profile_id, uint8_t en
 #define BT_PROFILE_MASK_ALL (BT_PROFILE_MASK_HFP | BT_PROFILE_MASK_A2DP | BT_PROFILE_MASK_AVRCP)
 #define BT_PROFILE_MASK_CORE_AUDIO (BT_PROFILE_MASK_HFP | BT_PROFILE_MASK_A2DP)
 #define BT_PROFILE_IS_CORE_CONNECTED(mask) ((mask) & BT_PROFILE_MASK_CORE_AUDIO)
-typedef enum
-{
-    BT_MOBILE_CONNECT_SUCCESS = 0,            // 连接成功
-    BT_MOBILE_CONNECT_INVALID_PARAM = -1,     // 无效参数
-    BT_MOBILE_CONNECT_ALREADY_CONNECTED = -2, // 已经连接
-    BT_MOBILE_CONNECT_MAX_DEVICE = -3,        // 达到最大设备数
-    BT_MOBILE_CONNECT_IN_PROGRESS = -4,       // 正在连接中
-    BT_MOBILE_CONNECT_FAILED = -5,            // 连接失败
-} bt_mobile_connect_result_t;
 
-typedef void (*bt_mobile_connect_callback_t)(bt_bdaddr_t *addr, bt_mobile_connect_result_t result, uint8_t profile_mask);
 typedef void (*bt_mobile_connection_status_cb_t)(bt_bdaddr_t *addr, bool is_connected, uint8_t profile_mask);
-
-typedef struct
-{
-    bool wait_for_all_profiles;  // 是否等待所有profile连接完成
-    uint8_t required_profiles;   // 必需连接的profile掩码
-    uint32_t profile_timeout_ms; // profile连接超时时间（毫秒）
-} bt_mobile_connect_options_t;
-
 typedef struct
 {
     bool core_audio_connected;  // 核心音频profile是否已连接
@@ -661,26 +643,11 @@ typedef struct
 typedef struct
 {
     bt_bdaddr_t addr;
-    bt_mobile_connect_callback_t callback;
-    uint8_t retry_count;     // 剩余重试次数
-    uint8_t max_retry_count; // 最大重试次数
-    bool is_connecting;
-    osTimerId retry_timer;               // ACL重试定时器
-    osTimerId profile_timer;             // Profile连接超时定时器
-    uint8_t connected_profiles;          // 已连接的profile掩码
-    uint8_t target_profiles;             // 目标要连接的profiles
-    uint32_t connect_start_time;         // 连接开始时间（新增）
-    bt_mobile_connect_options_t options; // 连接选项
+    bool is_connecting;         // 是否正在连接
+    uint8_t connected_profiles; // 已连接的profile掩码
 } mobile_connect_context_t;
 
-bt_mobile_connect_result_t app_bt_connect_mobile_with_options(bt_bdaddr_t *mobile_addr, uint8_t retry_count, bt_mobile_connect_callback_t callback, bt_mobile_connect_options_t *options);
-bt_mobile_connect_result_t app_bt_connect_mobile(bt_bdaddr_t *mobile_addr, uint8_t retry_count, bt_mobile_connect_callback_t callback); // 连接指定地址手机 retryl_count: 重试次数 callback可为null
-bt_mobile_connect_result_t app_bt_disconnect_mobile(bt_bdaddr_t *mobile_addr);                                                          // 断开指定地址的手机连接
-bt_mobile_connect_result_t app_bt_start_mobile_connection(mobile_connect_context_t *context);
 uint8_t app_bt_check_mobile_profile_connected(bt_bdaddr_t *mobile_addr); // 检查手机是否已连接核心profile(a2dp或者hfp) 不包括avrcp
-void app_bt_mobile_connect_retry_handler(void const *param);
-void app_bt_mobile_connect_profile_callback(uint8_t device_id, uint64_t profile, void *param1, void *param2, void *param3);
-void app_bt_mobile_connect_acl_failed_callback(bt_bdaddr_t *addr, uint8_t error_code);
 void app_bt_mobile_connection_status_callback_register(bt_mobile_connection_status_cb_t cb);
 void app_bt_mobile_connection_status_callback_deregister(void);
 void app_bt_update_mobile_connection_state(uint8_t device_id);
