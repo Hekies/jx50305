@@ -344,6 +344,7 @@ void ux_app_common_build_get_button(bt_bdaddr_t remote, common_packet_format *pk
 bool ux_app_common_notify_battery_level(void);
 bool ux_app_common_notify_left_battery_level(void);
 bool ux_app_common_notify_right_battery_level(void);
+bool ux_app_common_notify_box_battery_level(void);
 bool ux_app_common_notify_anc_mode(void);
 bool ux_app_common_notify_spatial_sound(void);
 bool ux_app_common_notify_eq_mode(void);

@@ -463,6 +463,11 @@ bool ux_app_common_notify_right_battery_level(void)
     }
 }
 
+bool ux_app_common_notify_box_battery_level(void)
+{
+    return true;
+}
+
 bool ux_app_common_notify_anc_mode(void)
 {
     return true;

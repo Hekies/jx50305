@@ -76,9 +76,10 @@ void ux_app_common_spp_connect_callback(bt_bdaddr_t remote, const uint8_t *ptrDa
     }
 
     APP_LOG_DBG(0, "ux_app_common_spp_connect_callback \n");
-    ux_app_protocol_manager_stop_adv(); // 未连gatt 已连spp 则停止广播防止ios app搜索连接到
-    ux_app_protocol_manager_notify_battery_level();
-    ux_app_protocol_manager_notify_factory_reset(); // 连接app后判断是否需要上报恢复出厂
+    ux_app_protocol_manager_stop_adv();                 // 未连gatt 已连spp 则停止广播防止ios app搜索连接到
+    ux_app_protocol_manager_notify_battery_level();     // 耳机电量
+    ux_app_protocol_manager_notify_box_battery_level(); // 充电盒电量
+    ux_app_protocol_manager_notify_factory_reset();     // 连接app后判断是否需要上报恢复出厂
 }
 
 void ux_app_common_spp_disconnect_callback(bt_bdaddr_t remote, const uint8_t *ptrData, uint16_t length)
@@ -123,10 +124,11 @@ void ux_app_common_gatt_recv_data(bt_bdaddr_t remote, const uint8_t *ptrData, ui
 void ux_app_common_gatt_connect_callback(bt_bdaddr_t remote, const uint8_t *ptrData, uint16_t length)
 {
     APP_LOG_DBG(0, "ux_app_common_gatt_connect_callback cur_ble_count:%d \n", app_ble_connection_count());
-    ux_app_spp_client_remove_listen();  // gatt连接成功 移除spp监听
-    ux_app_protocol_manager_stop_adv(); // 已连接gatt 则停止广播减小功耗
-    ux_app_protocol_manager_notify_battery_level();
-    ux_app_protocol_manager_notify_factory_reset(); // 连接app后判断是否需要上报恢复出厂
+    ux_app_spp_client_remove_listen();                  // gatt连接成功 移除spp监听
+    ux_app_protocol_manager_stop_adv();                 // 已连接gatt 则停止广播减小功耗
+    ux_app_protocol_manager_notify_battery_level();     // 耳机电量
+    ux_app_protocol_manager_notify_box_battery_level(); // 充电盒电量
+    ux_app_protocol_manager_notify_factory_reset();     // 连接app后判断是否需要上报恢复出厂
     ux_app_common_init_validator();
 }
 
