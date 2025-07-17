@@ -787,6 +787,17 @@ bool ux_app_parse_payload_set_device_connect_state(uint8_t *payload, uint16_t pa
 
 bool ux_app_parse_payload_get_paired_list(uint8_t *payload, uint16_t payload_len, cmd_params *params)
 {
+    if (payload == NULL || params == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_parse_payload_get_paired_list invalid parameters \n");
+        return false;
+    }
+
+    if (payload_len < 1)
+    {
+        APP_LOG_DBG(0, "ux_app_parse_payload_get_paired_list no need to parse payload \n");
+    }
+
     return true;
 }
 

@@ -68,10 +68,10 @@ typedef enum
 #endif
 
     // 音效增强
-    GET_BASS_BOOST_SWITCH_EVENT = 0X0353, // 获取低音增强开关状态
-    SET_BASS_BOOST_SWITCH_EVENT = 0X0354, // 设置低音增强开关状态
+    GET_BASS_BOOST_SWITCH_EVENT = 0X033C, // 获取低音增强开关状态
+    SET_BASS_BOOST_SWITCH_EVENT = 0X033D, // 设置低音增强开关状态
     GET_SPATIAL_SOUND_EVENT = 0X0348,     // 获取空间音效
-    SET_SPATIAL_SOUND_EVENT = 0X03F2,     // 设置空间音效
+    SET_SPATIAL_SOUND_EVENT = 0X0354,     // 设置空间音效
     SWITCH_SPATIAL_SOUND_EVENT = 0X0349,  // 切换空间音效模式
 
     GET_DYNAMIC_SOUND_EVENT = 0X0391, // 获取动态音效状态
@@ -84,8 +84,8 @@ typedef enum
     //------------------- 降噪功能 -------------------
     GET_ANC_MODE_EVENT = 0X0333,          // 获取ANC模式
     SET_ANC_MODE_EVENT = 0X0334,          // 设置ANC模式
-    GET_WIND_NOISE_SWITCH_EVENT = 0X03F1, // 获取抗风噪开关状态
-    SET_WIND_NOISE_SWITCH_EVENT = 0X0352, // 设置抗风噪开关状态
+    GET_WIND_NOISE_SWITCH_EVENT = 0X0310, // 获取抗风噪开关状态
+    SET_WIND_NOISE_SWITCH_EVENT = 0X0311, // 设置抗风噪开关状态
 
     //------------------- 设备功能配置 -------------------
     GET_BUTTON_EVENT = 0X03AA,                // 获取按键事件
@@ -97,7 +97,7 @@ typedef enum
     SET_FACTORY_RESET_EVENT = 0X0337,         // 恢复出厂设置
     GET_LOW_LATENCY_SWITCH_EVENT = 0X030E,    // 获取低延时开关状态
     SET_LOW_LATENCY_SWITCH_EVENT = 0X030F,    // 设置低延时开关状态
-    SET_FIND_EARBUDS_EVENT = 0X0310,          // 设置查找耳机
+    SET_FIND_EARBUDS_EVENT = 0X03F1,          // 设置查找耳机
 
     GET_FIND_LEFT_EARBUDS_EVENT = 0X034A,     // 获取左耳机响铃状态
     SET_FIND_LEFT_EARBUDS_EVENT = 0X033A,     // 设置左耳机响铃开关
@@ -107,9 +107,9 @@ typedef enum
     GET_MULTIPOINT_SWITCH_EVENT = 0X0314,      // 获取双连接开关状态
     SET_MULTIPOINT_SWITCH_EVENT = 0X0315,      // 设置双连接开关状态
     GET_DEVICE_CONNECTED_COUNT_EVENT = 0X033B, // 查询耳机已连接设备数量
-    SET_PAIRING_MODE_EVENT = 0X033C,           // 设置耳机进入配对状态
-    SET_DEVICE_CONNECT_STATE_EVENT = 0X033D,   // 设置耳机与经典蓝牙连接的状态
-    GET_PAIRED_LIST_EVENT = 0X033E,            // 获取连接列表数据
+    SET_PAIRING_MODE_EVENT = 0X03F2,           // 设置耳机进入配对状态
+    SET_DEVICE_CONNECT_STATE_EVENT = 0X03F3,   // 设置耳机与经典蓝牙连接的状态
+    GET_PAIRED_LIST_EVENT = 0X0352,            // 获取连接列表数据
 
     SET_RESTART_EVENT = 0X0316,                // 设置重启
 
@@ -393,5 +393,6 @@ extern common_eq_mode_map_entry_t common_eq_mode_map_entry[];
 extern const size_t ux_app_parse_payload_eq_mode_map_size;
 extern common_ear_gesture_map_entry_t common_ear_gesture_map_entry[];
 extern const size_t ux_app_parse_payload_ear_gesture_map_size;
+extern ux_app_paired_list_t g_paired_list;
 
 #endif //__UX_APP_COMMON_PUBLIC_H__

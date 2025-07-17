@@ -254,6 +254,18 @@ bool ux_app_common_handle_business(bt_bdaddr_t remote, common_packet_format *pkt
         return false;
     }
 
+    // 因为查询设备历史连接记录要求多条回复包，比较特殊，需要单独处理
+    if (pkt->command == GET_PAIRED_LIST_EVENT && g_paired_list.total_count > 0)
+    {
+        if (g_paired_list.send_index < g_paired_list.total_count)
+        {
+            ux_app_common_notify_paired_list();
+        }
+
+        APP_LOG_DBG(0, "ux_app_common_parse_packet: send paired list");
+        return false;
+    }
+
     bool handled = false;
     cmd_params params = {0};
     ux_app_module_data_t ux_app_module_data = {0};
@@ -491,7 +503,56 @@ bool ux_app_common_notify_dynamic_sound(void)
 // 主动上报pdl
 bool ux_app_common_notify_paired_list(void)
 {
-    return true;
+    APP_LOG_DBG(0, "ux_app_common_notify_paired_list \n");
+    bt_bdaddr_t remote;
+
+    if (ux_app_protocol_manager_is_app_connected(&remote))
+    {
+        slim_common_packet_format_t slim_packet;
+        memset(&slim_packet, 0, sizeof(slim_common_packet_format_t));
+        common_packet_format *pkt = (common_packet_format *)&slim_packet;
+
+        ux_app_module_data_t ux_app_module_data;
+        memset(&ux_app_module_data, 0, sizeof(ux_app_module_data_t));
+
+        uint8_t send_index = g_paired_list.send_index;
+        uint16_t full_packet_len = 0;
+        uint8_t response_packet[PAYLOAD_MIN_SIZE];
+        memset(response_packet, 0, PAYLOAD_MIN_SIZE);
+
+        // 当索引为0时，证明是第一次发送，需要先获取配对列表
+        if (send_index == 0)
+        {
+            ux_app_module_handle_get_paired_list(remote, NULL, &ux_app_module_data);
+        }
+
+        // 当索引大于等于配对列表总数时，证明已经发送完毕，需要重置索引
+        if (send_index >= g_paired_list.total_count)
+        {
+            g_paired_list.send_index = 0;
+            return true;
+        }
+
+        bool send_result = true;
+        uint8_t total_count = g_paired_list.total_count;
+
+        for (uint8_t i = send_index; i < total_count; i++)
+        {
+            g_paired_list.send_index = i;
+
+            ux_app_common_build_get_paired_list(remote, pkt, &ux_app_module_data);
+            ux_app_common_build_rsp(pkt, response_packet, &full_packet_len);
+            send_result = ux_app_protocol_manager_send_data(remote, response_packet, full_packet_len);
+        }
+
+        g_paired_list.send_index = 0; // 重置发送索引
+
+        return send_result;
+    }
+    else
+    {
+        return false;
+    }
 }
 
 bool ux_app_common_notify_multipoint_switch(void)
@@ -516,12 +577,75 @@ bool ux_app_common_notify_ldac_switch(void)
 
 bool ux_app_common_notify_device_connected_state(bt_bdaddr_t *addr, bool is_success)
 {
-    return true;
+    APP_LOG_DBG(0, "ux_app_common_notify_device_connected_state \n");
+
+    if (!addr)
+    {
+        APP_LOG_DBG(0, "ux_app_common_notify_device_connected_state addr is NULL\n");
+        return false;
+    }
+
+    bt_bdaddr_t remote;
+
+    if (ux_app_protocol_manager_is_app_connected(&remote))
+    {
+        slim_common_packet_format_t slim_packet;
+        memset(&slim_packet, 0, sizeof(slim_common_packet_format_t));
+        common_packet_format *pkt = (common_packet_format *)&slim_packet;
+
+        ux_app_module_data_t ux_app_module_data;
+        memset(&ux_app_module_data, 0, sizeof(ux_app_module_data_t));
+
+        uint16_t full_packet_len = 0;
+        uint8_t response_packet[PAYLOAD_MIN_SIZE];
+        memset(response_packet, 0, PAYLOAD_MIN_SIZE);
+
+        // 获取耳机连接记录
+        ux_app_module_handle_get_paired_list(remote, NULL, &ux_app_module_data);
+
+        int found_index = -1; // 使用-1表示未找到
+
+        // 查询是那个设备连接记录
+        for (uint8_t i = 0; i < g_paired_list.total_count; i++)
+        {
+            if (memcmp(g_paired_list.device_list[i].mac_addr, addr->address, 6) == 0)
+            {
+                found_index = i;
+                APP_LOG_DBG(0, "ux_app_common_notify_device_connected_state found device at index %d\n", i);
+                break;
+            }
+        }
+
+        if (found_index < 0)
+        {
+            APP_LOG_DBG(0, "ux_app_common_notify_device_connected_state device not found in paired list\n");
+            return false;
+        }
+
+        g_paired_list.send_index = found_index;
+
+        ux_app_common_build_get_paired_list(remote, pkt, &ux_app_module_data);
+        ux_app_common_build_rsp(pkt, response_packet, &full_packet_len);
+
+        bool send_result = ux_app_protocol_manager_send_data(remote, response_packet, full_packet_len);
+
+        g_paired_list.send_index = 0; // 重置发送索引
+
+        APP_LOG_DBG(0, "ux_app_common_notify_device_connected_state send result: %d, operation success: %d\n",
+                    send_result, is_success);
+
+        return send_result;
+    }
+    else
+    {
+        return false;
+    }
 }
 
 bool ux_app_common_notify_device_disconnected_state(bt_bdaddr_t *addr, bool is_success)
 {
-    return true;
+    //复用设备连接上的处理，因为都是查询一次连接记录，然后发送设备的信息
+    return ux_app_common_notify_device_connected_state(addr, is_success);
 }
 
 bool ux_app_common_notify_factory_reset(void)

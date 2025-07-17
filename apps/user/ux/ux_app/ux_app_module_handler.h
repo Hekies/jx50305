@@ -471,6 +471,7 @@ typedef struct
 // 连接列表数据
 typedef struct
 {
+    uint8_t send_index;                     // 当前发送数据的序号
     uint8_t total_count;                    // 连接列表的总个数
     ux_app_bt_device_info_t device_list[8]; // 最多支持8个设备
 } ux_app_paired_list_t;

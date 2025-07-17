@@ -587,6 +587,47 @@ void ux_app_common_build_set_device_connect_state(bt_bdaddr_t remote, common_pac
 
 void ux_app_common_build_get_paired_list(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data)
 {
+    uint8_t send_index = g_paired_list.send_index;   // 当前要发送数据的索引
+    uint8_t total_count = g_paired_list.total_count; // 总共的设备数量
+
+    if (send_index >= total_count)
+    {
+        APP_LOG_DBG(0, "ux_app_common_build_get_paired_list send_index >= total_count\n");
+        return;
+    }
+
+    ux_app_bt_device_info_t bt_device_info = g_paired_list.device_list[send_index];
+
+    int index = 0;
+    pkt->command = GET_PAIRED_LIST_EVENT;
+    pkt->payload[index++] = bt_device_info.index + 1;
+    pkt->payload[index++] = bt_device_info.is_connected;
+
+    // 填充蓝牙地址
+    for (uint8_t i = 0; i < 6; i++)
+    {
+        pkt->payload[index++] = bt_device_info.mac_addr[i];
+    }
+
+    // 填充设备名称
+    const int MAX_NAME_BYTES = PAYLOAD_MAX_SIZE - index - 1; // 留1字节余量
+    int name_bytes_copied = 0;
+
+    for (uint8_t j = 0; j < 32 && name_bytes_copied < MAX_NAME_BYTES; j++)
+    {
+        if (bt_device_info.device_name[j] == '\0')
+        {
+            break;
+        }
+
+        pkt->payload[index++] = bt_device_info.device_name[j];
+        name_bytes_copied++;
+    }
+
+    pkt->payload_len = index;
+
+    APP_LOG_DBG(0, "ux_app_common_build_get_paired_list send_index: %d\n", g_paired_list.send_index);
+    APP_LOG_DUMP((uint8_t *)pkt->payload, pkt->payload_len);
 }
 
 void ux_app_common_build_set_restart(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data)

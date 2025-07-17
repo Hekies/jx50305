@@ -75,8 +75,9 @@ static ux_app_find_earbuds_t g_find_earbuds = {0};
 static ux_app_device_color_id_t g_device_color_id = {0};
 static ux_app_multipoint_switch_t g_multipoint_switch = {0};
 static ux_app_set_pairing_mode_t g_set_pairing_mode = {0};
-#if defined(__SOUNDPEATS_APP_PROTOCOL__) || defined(__NOTHING_APP_PROTOCOL__) 
+#if defined(__SOUNDPEATS_APP_PROTOCOL__)
 static ux_app_disable_touch_switch_t g_disable_touch_switch = {0};
+ux_app_paired_list_t g_paired_list = {0};
 #endif
 ux_app_device_connect_state_t g_device_connect_state = {0};
 ux_app_ota_info_t g_ota_info = {0};
@@ -1619,6 +1620,11 @@ void ux_app_module_handle_get_paired_list(bt_bdaddr_t remote, cmd_params *params
     }
 
     paired_list.total_count = mobile_record_cnt;
+#if defined(__SOUNDPEATS_APP_PROTOCOL__)
+    //每次查询，就把当前发送的索引值清空
+    paired_list.send_index = 0;
+    memcpy(&g_paired_list, &paired_list, sizeof(ux_app_paired_list_t));
+#endif
     APP_LOG_DBG(0, "ux_app_module_handle_get_paired_list: Total %d devices found\n", mobile_record_cnt);
     memcpy(ux_app_module_data->module_data, &paired_list, ux_app_module_data->len);
 }
