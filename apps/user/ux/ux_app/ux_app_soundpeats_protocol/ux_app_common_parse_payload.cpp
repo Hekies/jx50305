@@ -782,6 +782,24 @@ bool ux_app_parse_payload_set_pairing_mode(uint8_t *payload, uint16_t payload_le
 
 bool ux_app_parse_payload_set_device_connect_state(uint8_t *payload, uint16_t payload_len, cmd_params *params)
 {
+    if (payload == NULL || params == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_parse_payload_set_device_connect_state invalid parameters \n");
+        return false;
+    }
+
+    if (payload_len < 7)
+    {
+        APP_LOG_DBG(0, "ux_app_parse_payload_set_device_connect_state payload_len < 7 \n");
+        return false;
+    }
+
+    ux_app_device_connect_state_t *device_connect_state = (ux_app_device_connect_state_t *)params;
+
+    memcpy(device_connect_state->mac_addr, payload, 6);
+    device_connect_state->operation_type = (payload[6] == 0x00) ? UX_APP_DEVICE_DISCONNECT : UX_APP_DEVICE_CONNECT;
+
+    APP_LOG_DBG(0, "ux_app_parse_payload_set_device_connect_state operation_type:%d\n", device_connect_state->operation_type);
     return true;
 }
 

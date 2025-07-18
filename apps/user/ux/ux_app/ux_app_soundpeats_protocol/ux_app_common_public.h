@@ -58,8 +58,8 @@ typedef enum
 
     //------------------- 音频功能相关 -------------------
     // EQ设置
-    GET_EQ_MODE_EVENT = 0X0330, // 获取当前EQ模式
-    SET_EQ_MODE_EVENT = 0X0331, // 设置EQ模式
+    GET_EQ_MODE_EVENT = 0X0331, // 获取当前EQ模式 no use
+    SET_EQ_MODE_EVENT = 0X0332, // 设置EQ模式 no use
 #ifdef A2DP_LDAC_ON
 
     // 音频编码
@@ -68,24 +68,24 @@ typedef enum
 #endif
 
     // 音效增强
-    GET_BASS_BOOST_SWITCH_EVENT = 0X033C, // 获取低音增强开关状态
-    SET_BASS_BOOST_SWITCH_EVENT = 0X033D, // 设置低音增强开关状态
+    GET_BASS_BOOST_SWITCH_EVENT = 0X03FF, // 获取低音增强开关状态 no use
+    SET_BASS_BOOST_SWITCH_EVENT = 0X03F1, // 设置低音增强开关状态 no use
     GET_SPATIAL_SOUND_EVENT = 0X0348,     // 获取空间音效
     SET_SPATIAL_SOUND_EVENT = 0X0354,     // 设置空间音效
     SWITCH_SPATIAL_SOUND_EVENT = 0X0349,  // 切换空间音效模式
 
-    GET_DYNAMIC_SOUND_EVENT = 0X0391, // 获取动态音效状态
-    SET_DYNAMIC_SOUND_EVENT = 0X0392, // 设置动态音效状态
+    GET_DYNAMIC_SOUND_EVENT = 0X03FF, // 获取动态音效状态 no use
+    SET_DYNAMIC_SOUND_EVENT = 0X03F2, // 设置动态音效状态 no use
 
     // 听力保护
-    GET_HEARING_PROTECTION_EVENT = 0X0393, // 获取听力保护状态
-    SET_HEARING_PROTECTION_EVENT = 0X0394, // 设置听力保护状态
+    GET_HEARING_PROTECTION_EVENT = 0X03FF, // 获取听力保护状态 no use
+    SET_HEARING_PROTECTION_EVENT = 0X03FF, // 设置听力保护状态 no use
 
     //------------------- 降噪功能 -------------------
-    GET_ANC_MODE_EVENT = 0X0333,          // 获取ANC模式
-    SET_ANC_MODE_EVENT = 0X0334,          // 设置ANC模式
-    GET_WIND_NOISE_SWITCH_EVENT = 0X0310, // 获取抗风噪开关状态
-    SET_WIND_NOISE_SWITCH_EVENT = 0X0311, // 设置抗风噪开关状态
+    GET_ANC_MODE_EVENT = 0X03FF,          // 获取ANC模式 no use
+    SET_ANC_MODE_EVENT = 0X03F3,          // 设置ANC模式 no use
+    GET_WIND_NOISE_SWITCH_EVENT = 0X03FF, // 获取抗风噪开关状态 no use
+    SET_WIND_NOISE_SWITCH_EVENT = 0X03FF, // 设置抗风噪开关状态 no use
 
     //------------------- 设备功能配置 -------------------
     GET_BUTTON_EVENT = 0X03AA,                // 获取按键事件
@@ -93,11 +93,11 @@ typedef enum
     SET_RESET_BUTTONS_EVENT = 0X03AC,         // 重置按键事件
     GET_DISABLE_TOUCH_SWITCH_EVENT = 0X0312,  // 获取[禁用全部触摸功能]开关状态
     SET_DISABLE_TOUCH_SWITCH_EVENT = 0X0313,  // 设置[禁用全部触摸功能]开关状态
-    GET_FACTORY_RESET_SUPPORT_EVENT = 0X0336, // 查询耳机是否支持"恢复出厂设置"功能
-    SET_FACTORY_RESET_EVENT = 0X0337,         // 恢复出厂设置
+    GET_FACTORY_RESET_SUPPORT_EVENT = 0X03FF, // 查询耳机是否支持"恢复出厂设置"功能 no use
+    SET_FACTORY_RESET_EVENT = 0X03F4,         // 恢复出厂设置 no use
     GET_LOW_LATENCY_SWITCH_EVENT = 0X030E,    // 获取低延时开关状态
     SET_LOW_LATENCY_SWITCH_EVENT = 0X030F,    // 设置低延时开关状态
-    SET_FIND_EARBUDS_EVENT = 0X03F1,          // 设置查找耳机
+    SET_FIND_EARBUDS_EVENT = 0X03FF,          // 设置查找耳机 no use
 
     GET_FIND_LEFT_EARBUDS_EVENT = 0X034A,     // 获取左耳机响铃状态
     SET_FIND_LEFT_EARBUDS_EVENT = 0X033A,     // 设置左耳机响铃开关
@@ -106,27 +106,27 @@ typedef enum
 
     GET_MULTIPOINT_SWITCH_EVENT = 0X0314,      // 获取双连接开关状态
     SET_MULTIPOINT_SWITCH_EVENT = 0X0315,      // 设置双连接开关状态
-    GET_DEVICE_CONNECTED_COUNT_EVENT = 0X033B, // 查询耳机已连接设备数量
-    SET_PAIRING_MODE_EVENT = 0X03F2,           // 设置耳机进入配对状态
-    SET_DEVICE_CONNECT_STATE_EVENT = 0X03F3,   // 设置耳机与经典蓝牙连接的状态
+    GET_DEVICE_CONNECTED_COUNT_EVENT = 0X03FF, // 查询耳机已连接设备数量 no use
+    SET_PAIRING_MODE_EVENT = 0X03FF,           // 设置耳机进入配对状态 no use
+    SET_DEVICE_CONNECT_STATE_EVENT = 0X0353,   // 设置耳机与经典蓝牙连接的状态
     GET_PAIRED_LIST_EVENT = 0X0352,            // 获取连接列表数据
 
     SET_RESTART_EVENT = 0X0316,                // 设置重启
 
     //------------------- 助眠功能 -------------------
-    GET_SLEEP_MODE_EVENT = 0X0378, // 获取助眠模式
-    SET_SLEEP_MODE_EVENT = 0X0379, // 设置助眠模式
+    GET_SLEEP_MODE_EVENT = 0X03FF, // 获取助眠模式 no use
+    SET_SLEEP_MODE_EVENT = 0X03F5, // 设置助眠模式 no use
 
     //------------------- OTA升级 -------------------
-    SEND_FIRMWARE_SIZE_VERSION_EVENT = 0X031A, // 发固件大小和版本号
-    FIRMWARE_TRANSFER_PROGRESS_EVENT = 0X031B, // 固件数据传输
-    FIRMWARE_TRANSFER_FINISH_EVENT = 0X031C,   // 固件传输完成
+    SEND_FIRMWARE_SIZE_VERSION_EVENT = 0X031A, // 发固件大小和版本号 no use
+    FIRMWARE_TRANSFER_PROGRESS_EVENT = 0X031B, // 固件数据传输 no use
+    FIRMWARE_TRANSFER_FINISH_EVENT = 0X031C,   // 固件传输完成 no use
 
     //------------------- 基础设备信息 -------------------
     GET_DEVICE_MAC_EVENT = 0X0351,      // 获取耳机地址
     GET_DEVICE_VERSION_EVENT = 0X0309,  // 获取耳机版本号
     GET_BT_STATE_EVENT = 0X0317,        // 获取经典蓝牙状态
-    GET_ALL_FEATURES_EVENT = 0X03FF,    // 查询耳机支持的所有功能
+    GET_ALL_FEATURES_EVENT = 0X03FF,    // 查询耳机支持的所有功能 no use
     GET_DEVICE_COLOR_ID_EVENT = 0X0326, // 获取耳机颜色
 } common_event_id_e;
 
