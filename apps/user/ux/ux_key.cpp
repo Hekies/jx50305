@@ -250,11 +250,24 @@ void user_reset_plug_out_time(uint32_t time)
     plug_out_time = time;
 }
 
+static void user_key_func_voice_proc(void)
+{
+	uint8_t device_id = ux_bt_audio_get_device_for_user_action();
+	struct BT_DEVICE_T* curr_device = ux_bt_get_device(device_id);
+	TRACE(1, "user_key_func_voice_proc %d", curr_device->hf_audio_state);
+	if (curr_device->hf_audio_state == BT_HFP_AUDIO_DISCON) {
+        ux_set_open_siri_flag(0);
+        ux_app_hfp_siri_voice(true);
+    } else {
+        ux_set_open_siri_flag(1);
+        ux_app_hfp_siri_voice(false);
+    }
+}
+
 
 /******************************************************************/
 
 
-/******************************************************************/
 //处理按键single click事件逻辑，根据具体UI制定
 
 void user_key_handle_bt_func_click(APP_KEY_STATUS *status)
@@ -451,6 +464,9 @@ static void user_key_play_call_common_func(bool is_right_side, u32 play_call_fun
 	        audio_anc_switch(USER_ANC_SWITCH_KEY);
 	        break;
 #endif
+        case KEY_VOICE_ASSIST:
+            user_key_func_voice_proc();
+            break;
 	    default:
 	        break;
     }
@@ -852,21 +868,10 @@ static void  user_key_func_call_proc(bool is_right_side, HFCALL_MACHINE_ENUM hfc
             break;
 
         default:
+            if (key_func_info & KEY_VOICE_ASSIST) {
+                user_key_play_call_common_func(is_right_side, play_func, hfcall_machine);
+            }
             break;
-    }
-}
-
-static void user_key_func_voice_proc(void)
-{
-	uint8_t device_id = ux_bt_audio_get_device_for_user_action();
-	struct BT_DEVICE_T* curr_device = ux_bt_get_device(device_id);
-	TRACE(1, "user_key_func_voice_proc %d", curr_device->hf_audio_state);
-	if (curr_device->hf_audio_state == BT_HFP_AUDIO_DISCON) {
-        ux_set_open_siri_flag(0);
-        ux_app_hfp_siri_voice(true);
-    } else {
-        ux_set_open_siri_flag(1);
-        ux_app_hfp_siri_voice(false);
     }
 }
 

@@ -639,8 +639,18 @@ int app_hfp_siri_voice(bool en)
     {
         if((btif_get_hf_chan_state(curr_device->hf_channel) == BT_HFP_CHAN_STATE_OPEN)) 
         {
+            DEBUG_INFO(0,"voice BT_HFP_CHAN_STATE_OPEN:%d",en);
             btif_hf_enable_voice_recognition(curr_device->hf_channel, en);
         }
+    }
+    if(open_siri_flag == 1)
+    {
+        if((btif_get_hf_chan_state(curr_device->hf_channel) == BT_HFP_CHAN_STATE_OPEN)) 
+        {
+            DEBUG_INFO(0,"voice BT_HFP_CHAN_STATE_OPEN1:%d",en);
+            btif_hf_enable_voice_recognition(curr_device->hf_channel, en);
+        }
+
     }
 
     DEBUG_INFO(4,"[%s]id =%d/%d/%d",__func__,device_id,open_siri_flag,en);
