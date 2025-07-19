@@ -3082,7 +3082,11 @@ enum APP_SYSFREQ_FREQ_T sbc_player_reselect_freq(
 #endif
 
 #ifdef SPA_AUDIO_ENABLE
+#ifdef SDK_WITH_USER_PROGRAM
+#ifdef PRODUCT_PM136
         freq = (freq < APP_SYSFREQ_104M) ? APP_SYSFREQ_104M : freq;
+#endif 
+#endif 
 #endif
 
     if (freq < APP_SYSFREQ_52M)
@@ -3098,7 +3102,8 @@ enum APP_SYSFREQ_FREQ_T sbc_player_reselect_freq(
 #endif
 
 #ifdef PRODUCT_BO1165
-    freq = APP_SYSFREQ_208M;
+    if(freq < APP_SYSFREQ_78M)
+        freq = APP_SYSFREQ_78M;
 #endif
     return freq;
 }
