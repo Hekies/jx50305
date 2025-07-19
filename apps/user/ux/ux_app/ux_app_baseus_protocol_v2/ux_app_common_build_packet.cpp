@@ -1436,6 +1436,9 @@ void ux_app_common_build_set_multipoint_switch(bt_bdaddr_t remote, common_packet
                 case VALIDATE_FAIL_TWS_NOT_CONNECTED:
                     pkt->blocks[i].value[index++] = COMMON_RET_CODE_MONO_FAIL;
                     break;
+                case VALIDATE_FAIL_LDAC_IS_ON:
+                    pkt->blocks[i].value[index++] = COMMON_RET_CODE_LDAC_FAIL;
+                    break;
                 case VALIDATE_PASS:
                     if (multipoint_switch->is_switch_success)
                     {

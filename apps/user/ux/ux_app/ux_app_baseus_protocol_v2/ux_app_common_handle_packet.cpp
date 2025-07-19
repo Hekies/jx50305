@@ -2190,13 +2190,37 @@ module_validate_result_e ux_app_common_module_validator(ux_app_event_id_t event_
         }
 
         case SET_LDAC_SWITCH_EVENT:
-        case SET_MULTIPOINT_SWITCH_EVENT:
         {
             if (!bts_tws_if_is_tws_link_connected())
             {
                 APP_LOG_DBG(0, "ux_app_common_module_validator event:%02x TWS not connected\n", event_id);
                 return VALIDATE_FAIL_TWS_NOT_CONNECTED;
             }
+            break;
+        }
+
+        case SET_MULTIPOINT_SWITCH_EVENT:
+        {
+            ux_app_multipoint_switch_t *multipoint_switch = (ux_app_multipoint_switch_t *)params;
+
+            if (!bts_tws_if_is_tws_link_connected())
+            {
+                APP_LOG_DBG(0, "ux_app_common_module_validator event:%02x TWS not connected\n", event_id);
+                return VALIDATE_FAIL_TWS_NOT_CONNECTED;
+            }
+
+            // 设置双连接打开 如果当前LDAC打开则不允许设置双连接
+            if (multipoint_switch->is_multipoint)
+            {
+                HIRSE_CODE_MODE_E hires_codec_mode = (HIRSE_CODE_MODE_E)app_user_nv_get_audio_cfg(APP_AUDIO_HIRSE, NULL, 0);
+
+                if (hires_codec_mode == HIRSE_CODE_LDAC) // 0 AAC 1 LHDC 2 LDAC
+                {
+                    APP_LOG_DBG(0, "ux_app_common_module_validator event 0x%02x blocked, LDAC on \n", event_id);
+                    return VALIDATE_FAIL_LDAC_IS_ON;
+                }
+            }
+
             break;
         }
 

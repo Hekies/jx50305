@@ -624,8 +624,8 @@ void ux_app_module_handle_set_ldac_switch(bt_bdaddr_t remote, cmd_params *params
         // TODO 需要Audio提供切换ldac接口
         g_ldac_switch.is_ldac_switch_success = true;
 #if defined(A2DP_LDAC_ON)
-//503-11项目要求LDAC开启时，双连接状态必须是关闭
-#if defined(__SOUNDPEATS_APP_PROTOCOL__)
+// 两个项目要求LDAC开启时，双连接状态必须是关闭
+#if defined(__SOUNDPEATS_APP_PROTOCOL__) || defined(__BASEUS_APP_PROTOCOL_V2__)
         uint8_t current_max_links = app_ui_support_max_links();
         bool is_currently_multipoint = (current_max_links > 1);
 
