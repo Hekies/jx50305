@@ -1309,6 +1309,9 @@ void ux_app_common_build_set_low_latency_switch(bt_bdaddr_t remote, common_packe
                 case VALIDATE_FAIL_IN_CALL:
                     pkt->blocks[i].value[index++] = COMMON_RET_CODE_CALL_FAIL;
                     break;
+                case VALIDATE_FAIL_LDAC_IS_ON:
+                    pkt->blocks[i].value[index++] = COMMON_RET_CODE_LDAC_FAIL;
+                    break;
                 case VALIDATE_PASS:
                     if (low_latency_switch->is_low_latency_switch_success)
                     {

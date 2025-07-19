@@ -2117,7 +2117,6 @@ module_validate_result_e ux_app_common_module_validator(ux_app_event_id_t event_
         case SET_DYNAMIC_SOUND_EVENT:
         case SET_ANC_MODE_EVENT:
         case SET_BUTTON_EVENT:
-        case SET_LOW_LATENCY_SWITCH_EVENT:
         case SET_SLEEP_MODE_EVENT:
         {
             if (ux_app_protocol_manager_is_in_call())
@@ -2125,6 +2124,31 @@ module_validate_result_e ux_app_common_module_validator(ux_app_event_id_t event_
                 APP_LOG_DBG(0, "ux_app_common_module_validator event 0x%02x blocked during call\n", event_id);
                 return VALIDATE_FAIL_IN_CALL;
             }
+            break;
+        }
+
+        case SET_LOW_LATENCY_SWITCH_EVENT:
+        {
+            if (ux_app_protocol_manager_is_in_call())
+            {
+                APP_LOG_DBG(0, "ux_app_common_module_validator event 0x%02x blocked during call\n", event_id);
+                return VALIDATE_FAIL_IN_CALL;
+            }
+
+            ux_app_low_latency_switch_t *low_latency_switch = (ux_app_low_latency_switch_t *)params;
+
+            // 已开LDAC 打开低延时返回错误码
+            if (low_latency_switch->is_low_latency)
+            {
+                HIRSE_CODE_MODE_E hires_codec_mode = (HIRSE_CODE_MODE_E)app_user_nv_get_audio_cfg(APP_AUDIO_HIRSE, NULL, 0);
+
+                if (hires_codec_mode == HIRSE_CODE_LDAC) // 0 AAC 1 LHDC 2 LDAC
+                {
+                    APP_LOG_DBG(0, "ux_app_common_module_validator event 0x%02x blocked, LDAC on \n", event_id);
+                    return VALIDATE_FAIL_LDAC_IS_ON;
+                }
+            }
+
             break;
         }
 
@@ -2196,6 +2220,16 @@ module_validate_result_e ux_app_common_module_validator(ux_app_event_id_t event_
                 APP_LOG_DBG(0, "ux_app_common_module_validator event:%02x TWS not connected\n", event_id);
                 return VALIDATE_FAIL_TWS_NOT_CONNECTED;
             }
+
+            bool is_low_latency = audio_get_latency_mode();
+
+            // 已开低延时 打开LDAC需要将低延时关闭
+            if (is_low_latency)
+            {
+                // 是否关闭意义不大 开LDAC会重启 重启低延时默认就是关闭 低延时在此项目中不记忆
+                audio_set_app_latency_mode(false);
+            }
+
             break;
         }
 
