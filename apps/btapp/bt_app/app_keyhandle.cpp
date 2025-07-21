@@ -621,6 +621,10 @@ void hfp_handle_key(uint8_t hfp_key)
             break;
         case HFP_KEY_DUAL_HF_HANGUP_ANOTHER:
             BTAPP_TRACE(0,"avrcp_key = HFP_KEY_DUAL_HF_HANGUP_ANOTHER\n");
+            btif_hf_hang_up_call(hf_channel_another);
+            break;
+        case HFP_KEY_DUAL_HF_HANGUP_CURR:
+            BTAPP_TRACE(0,"avrcp_key = HFP_KEY_DUAL_HF_HANGUP_CURR\n");
             btif_hf_hang_up_call(hf_channel_curr);
             break;
         case HFP_KEY_DUAL_HF_HANGUP_CURR_ANSWER_ANOTHER:
