@@ -1988,6 +1988,8 @@ const IIR_CFG_T audio_eq_hw_dac_iir_cfg = {
         {IIR_TYPE_PEAK, 0,    6200.0,     2.5},
         {IIR_TYPE_PEAK, 0,    7830.0,    2.8},
         {IIR_TYPE_PEAK, 0,   1550.0,     1.5},
+        {IIR_TYPE_PEAK, 0,    7830.0,    2.8},
+        {IIR_TYPE_PEAK, 0,   1550.0,     1.5},
     }
 #endif
 };
@@ -2016,6 +2018,8 @@ const IIR_CFG_T audio_eq_bass_boost_hw_dac_iir_cfg = {
         {IIR_TYPE_PEAK, 0,    6200.0,     2.5},
         {IIR_TYPE_PEAK, 0,    7830.0,    2.8},
         {IIR_TYPE_PEAK, 0,   1550.0,     1.5},
+        {IIR_TYPE_PEAK, 0,    7830.0,    2.8},
+        {IIR_TYPE_PEAK, 0,   1550.0,     1.5},
     }
 };
 
@@ -2040,6 +2044,8 @@ const IIR_CFG_T audio_eq_bass_is_attenuated_hw_dac_iir_cfg = {
         {IIR_TYPE_PEAK, 0,   600,       1.0},
         {IIR_TYPE_PEAK, 0,   2580,       0.8},
         {IIR_TYPE_PEAK, 0,    6200.0,     2.5},
+        {IIR_TYPE_PEAK, 0,    7830.0,    2.8},
+        {IIR_TYPE_PEAK, 0,   1550.0,     1.5},
         {IIR_TYPE_PEAK, 0,    7830.0,    2.8},
         {IIR_TYPE_PEAK, 0,   1550.0,     1.5},
     }
@@ -2068,6 +2074,8 @@ const IIR_CFG_T audio_eq_electronic_hw_dac_iir_cfg = {
         {IIR_TYPE_PEAK, 0,    6200.0,     2.5},
         {IIR_TYPE_PEAK, 0,    7830.0,    2.8},
         {IIR_TYPE_PEAK, 0,   1550.0,     1.5},
+        {IIR_TYPE_PEAK, 0,    7830.0,    2.8},
+        {IIR_TYPE_PEAK, 0,   1550.0,     1.5},
     }
 };
 
@@ -2092,6 +2100,8 @@ const IIR_CFG_T audio_eq_pop_hw_dac_iir_cfg = {
         {IIR_TYPE_PEAK, 0,   600,       1.0},
         {IIR_TYPE_PEAK, 0,   2580,       0.8},
         {IIR_TYPE_PEAK, 0,    6200.0,     2.5},
+        {IIR_TYPE_PEAK, 0,    7830.0,    2.8},
+        {IIR_TYPE_PEAK, 0,   1550.0,     1.5},
         {IIR_TYPE_PEAK, 0,    7830.0,    2.8},
         {IIR_TYPE_PEAK, 0,   1550.0,     1.5},
     }
@@ -2120,6 +2130,8 @@ const IIR_CFG_T audio_eq_classical_hw_dac_iir_cfg = {
         {IIR_TYPE_PEAK, 0,    6200.0,     2.5},
         {IIR_TYPE_PEAK, 0,    7830.0,    2.8},
         {IIR_TYPE_PEAK, 0,   1550.0,     1.5},
+        {IIR_TYPE_PEAK, 0,    7830.0,    2.8},
+        {IIR_TYPE_PEAK, 0,   1550.0,     1.5},
     }
 };
 
@@ -2144,6 +2156,8 @@ const IIR_CFG_T audio_eq_rock_hw_dac_iir_cfg = {
         {IIR_TYPE_PEAK, 0,   600,       1.0},
         {IIR_TYPE_PEAK, 0,   2580,       0.8},
         {IIR_TYPE_PEAK, 0,    6200.0,     2.5},
+        {IIR_TYPE_PEAK, 0,    7830.0,    2.8},
+        {IIR_TYPE_PEAK, 0,   1550.0,     1.5},
         {IIR_TYPE_PEAK, 0,    7830.0,    2.8},
         {IIR_TYPE_PEAK, 0,   1550.0,     1.5},
     }
@@ -2172,6 +2186,8 @@ const IIR_CFG_T audio_eq_ballad_hw_dac_iir_cfg = {
         {IIR_TYPE_PEAK, 0,    6200.0,     2.5},
         {IIR_TYPE_PEAK, 0,    7830.0,    2.8},
         {IIR_TYPE_PEAK, 0,   1550.0,     1.5},
+        {IIR_TYPE_PEAK, 0,    7830.0,    2.8},
+        {IIR_TYPE_PEAK, 0,   1550.0,     1.5},
     }
 };
 
@@ -2198,6 +2214,8 @@ const IIR_CFG_T audio_eq_treble_hw_dac_iir_cfg = {
         {IIR_TYPE_PEAK, 0,    6200.0,     2.5},
         {IIR_TYPE_PEAK, 0,    7830.0,    2.8},
         {IIR_TYPE_PEAK, 0,   1550.0,     1.5},
+        {IIR_TYPE_PEAK, 0,    7830.0,    2.8},
+        {IIR_TYPE_PEAK, 0,   1550.0,     1.5},
     }
 };
 
@@ -2222,6 +2240,8 @@ IIR_CFG_T audio_eq_custom_hw_dac_iir_cfg = {
         {IIR_TYPE_PEAK, 0,   600,       1.0},
         {IIR_TYPE_PEAK, 0,   2580,       0.8},
         {IIR_TYPE_PEAK, 0,    6200.0,     2.5},
+        {IIR_TYPE_PEAK, 0,    7830.0,    2.8},
+        {IIR_TYPE_PEAK, 0,   1550.0,     1.5},
         {IIR_TYPE_PEAK, 0,    7830.0,    2.8},
         {IIR_TYPE_PEAK, 0,   1550.0,     1.5},
     }

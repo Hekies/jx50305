@@ -647,6 +647,10 @@ void app_user_nv_set_audio_cfg(APP_AUDIO_CFG_E cfg, uint8_t *data, uint16_t leng
             user_data.anc_mode_list = (uint8_t)*data;
             break;
 #endif
+        /*
+        1165项目客户特殊要求，所有eq类型都要传递数据，所以把所有eq都当做自定义eq来传递
+        并且其不需要获取当前eq类型，所以直接将所有eq模式都设置为自定义模式
+        */
         case APP_AUDIO_CUSTOM_EQ:
             user_data.eq_mode = EQ_MODE_CUSTOM;
             memcpy(&user_data.custom_eq.num, data, sizeof(APP_IIR_CFG_CUSTOM_T));

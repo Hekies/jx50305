@@ -2591,28 +2591,19 @@ void bt_audio_update_eq_config(void)
         app_user_nv_get_audio_cfg(APP_AUDIO_CUSTOM_EQ, (uint8_t *)&p_record_eq.num, sizeof(APP_IIR_CFG_CUSTOM_T));
         user_eq_all_cfg.gain0 = p_record_eq.gain;
         user_eq_all_cfg.gain1 = user_eq_all_cfg.gain0;
-        uint8_t num = HW_EQ_CFG_NUM - IIR_PARAM_CUSTOM_NUM;
-        for (int i = 0; i < p_record_eq.num; i++) {
-            user_eq_all_cfg.param[i + num].type = (IIR_TYPE_T)p_record_eq.param[i].type;
-            user_eq_all_cfg.param[i + num].gain = p_record_eq.param[i].gain;
-            user_eq_all_cfg.param[i + num].fc = p_record_eq.param[i].fc;
-            user_eq_all_cfg.param[i + num].Q = p_record_eq.param[i].Q;
-            if(user_eq_all_cfg.param[i + num].type >= 5) 
+        for (int i = 0; i < HW_EQ_CFG_NUM; i++) {
+            user_eq_all_cfg.param[i].type = (IIR_TYPE_T)p_record_eq.param[i].type;
+            user_eq_all_cfg.param[i].gain = p_record_eq.param[i].gain;
+            user_eq_all_cfg.param[i].fc = p_record_eq.param[i].fc;
+            user_eq_all_cfg.param[i].Q = p_record_eq.param[i].Q;
+            if(user_eq_all_cfg.param[i].type >= 5)
             {
-                user_eq_all_cfg.param[i + num].type = IIR_TYPE_PEAK;
-            }
-            if(user_eq_all_cfg.param[i + num].Q != 1)
-            {
-                user_eq_all_cfg.param[i + num].Q = 1;
-            }
-            if(user_eq_all_cfg.param[i + num].gain >6 || user_eq_all_cfg.param[i + num].gain < -6 )
-            {
-                user_eq_all_cfg.param[i + num].gain = 0;
+                user_eq_all_cfg.param[i].type = IIR_TYPE_PEAK;
             }
         }
         user_eq_all_cfg.num = HW_EQ_CFG_NUM;
     }
-    AUDIO_BT_TRACE(0, "[EQ_TOTAL] 1165 gain0:%d/10 gain1:%d/10 total num:%d", 
+    AUDIO_BT_TRACE(0, "[EQ_TOTAL] 1165 gain0:%d/10 gain1:%d/10 total num:%d",
                         (int32_t)(user_eq_all_cfg.gain0 * 10), (int32_t)(user_eq_all_cfg.gain1 * 10), user_eq_all_cfg.num);
     for (uint8_t i = 0; i< user_eq_all_cfg.num; i++) {
     AUDIO_BT_TRACE(0, "[EQ_TOTAL] %d,t:%d,g:%d/10,f:%d,Q:%d/1000", i,

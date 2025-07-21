@@ -26,7 +26,7 @@ extern "C" {
 #include "hal_aud.h"
 
 #ifdef PRODUCT_BO1165
-#define HW_EQ_CFG_NUM (18)
+#define HW_EQ_CFG_NUM (20) // 无论app传多少段，协议层都会补齐20段下发
 typedef enum {
     HW_EQ_DEFAULT_MODE = 0,
     HW_EQ_BASS_BOOST_MODE,
