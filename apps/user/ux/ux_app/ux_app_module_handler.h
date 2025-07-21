@@ -328,9 +328,6 @@ typedef struct
     bool is_switch_success;
 } ux_app_sleep_mode_t;
 
-
-
-
 #if defined(__SOUNDPEATS_APP_PROTOCOL__) || defined(__NOTHING_APP_PROTOCOL__)
 typedef struct
 {
@@ -555,6 +552,13 @@ typedef struct
     bool is_disable_touch;
     bool is_disable_touch_success;
 } ux_app_disable_touch_switch_t;
+
+// 入耳检测开关
+typedef struct
+{
+    bool is_open; // 是否是开启入耳检测，false 关闭，true-开启
+    bool is_success;
+} ux_app_ear_detection_t;
 
 // 函数原型区域
 /****************************************************************************/

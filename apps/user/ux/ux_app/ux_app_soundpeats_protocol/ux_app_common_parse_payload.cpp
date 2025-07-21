@@ -835,6 +835,56 @@ bool ux_app_parse_payload_set_restart(uint8_t *payload, uint16_t payload_len, cm
     return true;
 }
 
+bool ux_app_parse_payload_get_wear_check_switch(uint8_t *payload, uint16_t payload_len, cmd_params *params)
+{
+    if (payload == NULL || params == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_parse_payload_get_wear_check_switch invalid parameters \n");
+        return false;
+    }
+
+    if (payload_len < 1)
+    {
+        APP_LOG_DBG(0, "ux_app_parse_payload_get_wear_check_switch no need to parse payload \n");
+    }
+
+    return true;
+}
+
+bool ux_app_parse_payload_set_wear_check_switch(uint8_t *payload, uint16_t payload_len, cmd_params *params)
+{
+    if (payload == NULL || params == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_parse_payload_set_wear_check_switch invalid parameters \n");
+        return false;
+    }
+
+    if (payload_len < 1)
+    {
+        APP_LOG_DBG(0, "ux_app_parse_payload_set_wear_check_switch payload_len < 1 \n");
+        return false;
+    }
+
+    ux_app_ear_detection_t *ear_detection = (ux_app_ear_detection_t *)params;
+
+    if (payload[0] == 0x00)
+    {
+        ear_detection->is_open = false;
+    }
+    else if (payload[0] == 0x01)
+    {
+        ear_detection->is_open = true;
+    }
+    else
+    {
+        APP_LOG_DBG(0, "ux_app_parse_payload_set_wear_check_switch invalid payload[1] \n");
+        return false;
+    }
+
+    APP_LOG_DBG(0, "ux_app_parse_payload_set_wear_check_switch is_open:%d\n", ear_detection->is_open);
+    return true;
+}
+
 bool ux_app_parse_payload_get_disable_touch_switch(uint8_t *payload, uint16_t payload_len, cmd_params *params)
 {
     if (payload == NULL || params == NULL)
@@ -1029,6 +1079,8 @@ ux_app_parse_payload_func_handle_t ux_app_parse_payload_func_handle[] = {
     {ux_app_parse_payload_get_paired_list, GET_PAIRED_LIST_EVENT},                       // 获取耳机连接列表
 
     {ux_app_parse_payload_set_restart, SET_RESTART_EVENT},                               // 设置重启
+    {ux_app_parse_payload_get_wear_check_switch, GET_WEAR_CHECK_SWITCH_EVENT},           // 获取入耳检测开关状态 
+    {ux_app_parse_payload_set_wear_check_switch, SET_WEAR_CHECK_SWITCH_EVENT},           // 设置入耳检测开关 
 
     //------------------- 助眠功能 -------------------
     {ux_app_parse_payload_get_sleep_mode, GET_SLEEP_MODE_EVENT}, // 获取助眠模式

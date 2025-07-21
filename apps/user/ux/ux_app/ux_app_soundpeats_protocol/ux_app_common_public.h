@@ -112,6 +112,8 @@ typedef enum
     GET_PAIRED_LIST_EVENT = 0X0352,            // 获取连接列表数据
 
     SET_RESTART_EVENT = 0X0316,                // 设置重启
+    GET_WEAR_CHECK_SWITCH_EVENT = 0X030C,      // 获取入耳检测开关状态 
+    SET_WEAR_CHECK_SWITCH_EVENT = 0X030D,      // 设置入耳检测开关    
 
     //------------------- 助眠功能 -------------------
     GET_SLEEP_MODE_EVENT = 0X03FF, // 获取助眠模式 no use

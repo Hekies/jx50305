@@ -75,6 +75,7 @@ static ux_app_find_earbuds_t g_find_earbuds = {0};
 static ux_app_device_color_id_t g_device_color_id = {0};
 static ux_app_multipoint_switch_t g_multipoint_switch = {0};
 static ux_app_set_pairing_mode_t g_set_pairing_mode = {0};
+static ux_app_ear_detection_t g_ear_detection = {0};
 #if defined(__SOUNDPEATS_APP_PROTOCOL__)
 static ux_app_disable_touch_switch_t g_disable_touch_switch = {0};
 ux_app_paired_list_t g_paired_list = {0};
@@ -1779,6 +1780,64 @@ void ux_app_module_handle_set_disable_touch_switch(bt_bdaddr_t remote, cmd_param
 }
 #endif
 
+// 查询入耳检测开关状态
+void ux_app_module_handle_get_wear_check_switch(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
+{
+    memset(&g_ear_detection, 0, sizeof(ux_app_ear_detection_t));
+
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_get_wear_check_switch module_data is NULL\n");
+        return;
+    }
+
+    ux_app_module_data->len = sizeof(ux_app_ear_detection_t);
+    if (ux_app_module_data->len > sizeof(ux_app_module_data->module_data))
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_get_wear_check_switch: Data length (%d) exceeds module_data buffer size (%zu)\n",
+                    ux_app_module_data->len, sizeof(ux_app_module_data->module_data));
+        return;
+    }
+
+    g_ear_detection.is_open = audio_get_app_wear_check();
+
+    memcpy(ux_app_module_data->module_data, &g_ear_detection, ux_app_module_data->len);
+
+    APP_LOG_DBG(0, "ux_app_module_handle_get_wear_check_switch is_open:%d\n", g_ear_detection.is_open);
+    APP_LOG_DUMP(ux_app_module_data->module_data, ux_app_module_data->len);
+}
+
+// 设置入耳检测开关状态
+void ux_app_module_handle_set_wear_check_switch(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
+{
+    POSSIBLY_UNUSED ux_app_ear_detection_t *ear_detection = (ux_app_ear_detection_t *)params;
+    memset(&g_ear_detection, 0, sizeof(ux_app_ear_detection_t));
+
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_set_wear_check_switch module_data is NULL\n");
+        return;
+    }
+
+    ux_app_module_data->len = sizeof(ux_app_ear_detection_t);
+    if (ux_app_module_data->len > sizeof(ux_app_module_data->module_data))
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_set_wear_check_switch: Data length (%d) exceeds module_data buffer size (%zu)\n",
+                    ux_app_module_data->len, sizeof(ux_app_module_data->module_data));
+        return;
+    }
+
+    uint8_t is_open = ear_detection->is_open;
+
+    app_user_nv_set_audio_cfg(APP_AUDIO_CHECK_EAR, &is_open, 1);
+
+    g_ear_detection.is_success = true;
+    memcpy(ux_app_module_data->module_data, &g_ear_detection, ux_app_module_data->len);
+    APP_LOG_DBG(0, "ux_app_module_handle_set_wear_check_switch is_open:%d\n", ear_detection->is_open);
+
+    APP_LOG_DUMP(ux_app_module_data->module_data, ux_app_module_data->len);
+}
+
 // 设置指定设备连接
 void ux_app_module_handle_set_device_connect(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
 {
@@ -3283,6 +3342,8 @@ ux_app_module_func_handle_t ux_app_module_func_handle[] = {
     {ux_app_module_handle_get_paired_list, GET_PAIRED_LIST_EVENT},                       // 获取耳机连接列表
 
     {ux_app_module_handle_set_restart, SET_RESTART_EVENT},                               // 设置重启
+    {ux_app_module_handle_get_wear_check_switch, GET_WEAR_CHECK_SWITCH_EVENT},           // 获取入耳检测开关状态 
+    {ux_app_module_handle_set_wear_check_switch, SET_WEAR_CHECK_SWITCH_EVENT},           // 设置入耳检测开关    
 
     //------------------- 助眠功能 -------------------
     // {ux_app_module_handle_get_sleep_mode, GET_SLEEP_MODE_EVENT}, // 获取助眠模式
