@@ -1110,7 +1110,8 @@ void audio_ldac_codec_switch(uint8_t ldac_codec_mode)
 static void audio_set_dolby_mode_process(AUDIO_DOLBY_MODE_T mode)
 {
 #if defined(PRODUCT_PM136)
-    ux_set_dolby_audio_eq(mode);
+    ux_dolby_eq_mode();
+    ux_set_dynamic_audio_eq();
 #endif
     example_set_dolby_mode_cfg(mode);
 }
@@ -1260,6 +1261,8 @@ void audio_set_dynamic_mode_process(AUDIO_DRC_MODE_T mode)
     ux_app_protocol_manager_notify_spatial_sound();
     app_user_nv_set_audio_cfg(APP_AUDIO_DYNAMIC, (uint8_t *)&mode, 1);// change nv data
     dynamic_audio_set_running(false);//设置为false，让audio_process_run 重新设置一次 DRC 参数
+    ux_dynamic_eq_mode();
+    ux_set_dynamic_audio_eq();
 }
 
 //动态音效模式同步处理
@@ -1355,46 +1358,47 @@ bool ux_get_resume_music_flag(void)
 }
 #endif
 
-void ux_set_dynamic_audio_eq(uint8_t mode)
+void ux_set_dynamic_audio_eq(void)
 {
-    uint8_t dynamic_audio_eq = 0;
-    switch (mode) {
-        case AUDIO_DYNAMIC_MODE_BASS:
-            dynamic_audio_eq = AUDIO_SW_EQ_BASS;
-            break;
-
-        case AUDIO_DYNAMIC_MODE_BALANCE:
-            dynamic_audio_eq = AUDIO_SW_EQ_BALANCE;
-            break;
-
-        default:
-            dynamic_audio_eq = AUDIO_SW_EQ_NORMAL;
-            break;
-    }
-    app_user_nv_set_audio_cfg(APP_AUDIO_EQ, &dynamic_audio_eq, 1);
     adapter_audio_update_eq_cfg();
     audio_set_eq_mode_change(true);
 }
 
-#define AUDIO_SW_DOLBY_MUSIC 10
-#define AUDIO_SW_DOLBY_MOVIE 11
-void ux_set_dolby_audio_eq(uint8_t mode)
+#define DEFAULT_EQ_MODE (7)
+void ux_dolby_eq_mode(void)
 {
-    uint8_t dolby_audio_eq = 0;
-    switch (mode) {
+    uint8_t dolby_eq_mode = DEFAULT_EQ_MODE;
+    switch (dolby_get_current_mode()) {
         case AUDIO_DOLBY_MODE_MUSIC:
-            dolby_audio_eq = AUDIO_SW_DOLBY_MUSIC;
+            dolby_eq_mode = 10;
             break;
 
         case AUDIO_DOLBY_MODE_MOVIE:
-            dolby_audio_eq = AUDIO_SW_DOLBY_MOVIE;
+            dolby_eq_mode = 11;
+            break;
+        
+        default:
+            dolby_eq_mode = DEFAULT_EQ_MODE;
+            break;
+    }
+    app_user_nv_set_audio_cfg(APP_AUDIO_EQ, &dolby_eq_mode, 1);
+}
+
+void ux_dynamic_eq_mode(void)
+{
+    uint8_t dynamic_eq_mode = DEFAULT_EQ_MODE;
+    switch (audio_a2dp_get_dynamic_audio_mode()) {
+        case AUDIO_DYNAMIC_MODE_BASS:
+            dynamic_eq_mode = 1;
+            break;
+
+        case AUDIO_DYNAMIC_MODE_BALANCE:
+            dynamic_eq_mode = 2;
             break;
 
         default:
-            dolby_audio_eq = AUDIO_SW_EQ_NORMAL;
+            dynamic_eq_mode = DEFAULT_EQ_MODE;
             break;
     }
-    app_user_nv_set_audio_cfg(APP_AUDIO_EQ, &dolby_audio_eq, 1);
-    adapter_audio_update_eq_cfg();
-    audio_set_eq_mode_change(true);
+    app_user_nv_set_audio_cfg(APP_AUDIO_EQ, &dynamic_eq_mode, 1);
 }

@@ -1344,24 +1344,18 @@ int SRAM_TEXT_LOC audio_process_run(uint8_t *buf, uint32_t len)
     if (dynamic_audio_get_running() == false) {
         switch (dynamic_audio_mode) {
             case AUDIO_DYNAMIC_MODE_BASS:
-                    drc_set_config(audio_process.drc_st, &audio_drc_bass_cfg);
-                    ux_set_dynamic_audio_eq(AUDIO_DYNAMIC_MODE_BASS);
-                    dynamic_audio_set_running(true);
-                    // TRACE(0, "[%s---%d]", __func__, __LINE__);
+                drc_set_config(audio_process.drc_st, &audio_drc_bass_cfg);
+                dynamic_audio_set_running(true);
             break;
 
             case AUDIO_DYNAMIC_MODE_BALANCE:
                 drc_set_config(audio_process.drc_st, &audio_drc_balance_cfg);
-                ux_set_dynamic_audio_eq(AUDIO_DYNAMIC_MODE_BALANCE);
                 dynamic_audio_set_running(true);
-                // TRACE(0, "[%s---%d]", __func__, __LINE__);
             break;
 
             default:
                 drc_set_config(audio_process.drc_st, &audio_drc_cfg_bypass);// DRC bypass
-                ux_set_dynamic_audio_eq(AUDIO_DYNAMIC_MODE_CLOSE);
                 dynamic_audio_set_running(true);
-                // TRACE(0, "[%s---%d]", __func__, __LINE__);
             break;
         }
     }

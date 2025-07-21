@@ -336,8 +336,9 @@ void ux_set_avrcp_playback_status(uint8_t status);
 uint8_t ux_get_avrcp_playback_status(void);
 void ux_set_resume_music_flag(bool need_resume);
 bool ux_get_resume_music_flag(void);
-void ux_set_dynamic_audio_eq(uint8_t mode);
-void ux_set_dolby_audio_eq(uint8_t mode);
+void ux_set_dynamic_audio_eq(void);
+void ux_dolby_eq_mode(void);
+void ux_dynamic_eq_mode(void);
 #endif
 #ifdef __cplusplus
 }

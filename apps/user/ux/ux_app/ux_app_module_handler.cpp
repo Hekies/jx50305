@@ -507,6 +507,12 @@ void ux_app_module_handle_set_eq_mode(bt_bdaddr_t remote, cmd_params *params, ux
         return;
     }
 
+    //关闭杜比
+    if (dolby_get_current_mode() != AUDIO_DOLBY_MODE_CLOSE) {
+        audio_set_dolby_mode(AUDIO_DOLBY_MODE_CLOSE);
+    }
+    ux_app_protocol_manager_notify_spatial_sound();
+
     APP_LOG_DBG(0, "ux_app_module_handle_set_eq_mode:eq_mode:%d", eq_mode->eq_mode);
 
     if (eq_mode->eq_mode != EQ_MODE_CUSTOM)

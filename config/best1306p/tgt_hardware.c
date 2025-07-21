@@ -1748,6 +1748,23 @@ const IIR_CFG_T audio_eq_sw_dac_iir_popular_cfg = {
     }
 };
 
+const IIR_CFG_T audio_eq_sw_iir_default_cfg = {
+    .gain0 = 20.0,
+    .gain1 = 20.0,
+    .num = 8,
+    .param = {
+        {IIR_TYPE_HIGH_PASS, 0.0, 75, 0.707},
+        {IIR_TYPE_HIGH_SHELF, -22.5, 145, 0.67},
+        {IIR_TYPE_PEAK, 1.3, 1800, 1.3},
+        {IIR_TYPE_PEAK, -1.8, 2350, 2.6},
+        {IIR_TYPE_PEAK, 1.0, 3250, 1.8},
+        {IIR_TYPE_PEAK, -11.5, 4700, 2.5},
+        {IIR_TYPE_HIGH_SHELF, 4.0, 6400, 2.1},
+        {IIR_TYPE_PEAK, 10.0, 7650, 4.3},
+    }
+};
+
+
 const IIR_CFG_T audio_eq_sw_dac_iir_treble_cfg = {
     .gain0 = 20.0,
     .gain1 = 20.0,
@@ -1878,6 +1895,7 @@ const IIR_CFG_T * const audio_eq_sw_iir_cfg_list[EQ_SW_IIR_LIST_NUM]={
     &audio_eq_sw_dac_iir_hifi_cfg,
     &audio_eq_sw_dac_iir_jazz_cfg,
     &audio_eq_sw_dac_iir_popular_cfg,
+    &audio_eq_sw_iir_default_cfg,
     &audio_eq_sw_dac_iir_treble_cfg,
     &audio_eq_sw_dac_iir_original_cfg,
     &audio_eq_sw_dac_iir_dolby_music_cfg,
