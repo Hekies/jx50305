@@ -1224,6 +1224,24 @@ void audio_dynamic_audio_set_mute_handle(void)
     TRACE(0,"%s ",__func__);
     dynamic_audio_set_mute_flag(false);
 }
+//新增一个杜比模式标志，用于延时打开/开关杜比
+static AUDIO_DOLBY_MODE_T dolby_process_delay_set_mode = AUDIO_DOLBY_MODE_CLOSE;
+
+void audio_dolby_process_delay_set_mode(AUDIO_DOLBY_MODE_T mode)
+{
+    TRACE(0,"%s mode = %d",__func__, mode);
+    dolby_process_delay_set_mode = mode;
+}
+
+uint8_t audio_dolby_process_delay_get_mode(void)
+{
+    return dolby_process_delay_set_mode;
+}
+
+static void audio_process_delay_set_mode_handle(AUDIO_DOLBY_MODE_T mode)
+{
+    audio_dolby_process_delay_set_mode(mode);
+}
 
 //设置dolby模式
 void audio_set_dolby_mode(AUDIO_DOLBY_MODE_T mode)
@@ -1236,6 +1254,16 @@ void audio_set_dolby_mode(AUDIO_DOLBY_MODE_T mode)
     uint8_t ldac_codec_mode = HIRSE_CODE_AAC;
 #endif
 
+    if (((dolby_get_current_mode() == AUDIO_DOLBY_MODE_CLOSE) && (mode != AUDIO_DOLBY_MODE_CLOSE))
+        || ((dolby_get_current_mode() != AUDIO_DOLBY_MODE_CLOSE) && (mode == AUDIO_DOLBY_MODE_CLOSE)))
+    {
+        dynamic_audio_set_mute_flag(true);
+        user_timer_ctrl_stop((uint32_t)audio_dynamic_audio_set_mute_handle);
+        user_timer_ctrl_start(800, (uint32_t)audio_dynamic_audio_set_mute_handle, 0, 0, 0);
+
+        user_timer_ctrl_stop((uint32_t)audio_process_delay_set_mode_handle);
+        user_timer_ctrl_start(400, (uint32_t)audio_process_delay_set_mode_handle, mode, 0, 0);
+    }
 #if defined(PRODUCT_BO1165) || defined(PRODUCT_PM136)
     app_user_nv_set_audio_cfg(APP_AUDIO_DOLBY, (uint8_t *)&mode, sizeof(mode)); // soundpeats设置模式后均要记忆
     APP_LOG_DBG(0, "audio_set_dolby_mode dolby_mode:%d", mode);

@@ -345,6 +345,9 @@ uint8_t dynamic_audio_get_flag(void);
 
 void dynamic_audio_set_mute_flag(uint8_t is_running);
 uint8_t dynamic_audio_get_mute_flag(void);
+
+void audio_dolby_process_delay_set_mode(AUDIO_DOLBY_MODE_T mode);
+uint8_t audio_dolby_process_delay_get_mode(void);
 #endif
 bool iot_ctrl_app_get_ear_reboot_flag(void);
 #ifdef __cplusplus

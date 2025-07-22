@@ -1437,9 +1437,8 @@ int SRAM_TEXT_LOC audio_process_run(uint8_t *buf, uint32_t len)
 
 #ifdef DOLBY_AUDIO_ENABLE
     if (!audio_a2dp_get_is_ldac_mode() \
-        && audio_a2dp_get_dynamic_audio_mode() == AUDIO_DYNAMIC_MODE_CLOSE \
         && audio_get_dolby_init_state() \
-        && dolby_get_current_mode() != AUDIO_DOLBY_MODE_CLOSE)
+        && audio_dolby_process_delay_get_mode() != AUDIO_DOLBY_MODE_CLOSE)
         dolby_audio_alog_process(buf, pcm_len);
 #endif
 
