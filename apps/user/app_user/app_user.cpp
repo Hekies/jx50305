@@ -23,6 +23,7 @@
 #define EQ_MODE_DEFAULT     (7)
 #elif PRODUCT_BO1165
 #define EQ_MODE_DEFAULT     (7)
+#define AUDIO_DYNAMIC_EQ_DEFAULT_SWITCH (AUDIO_DYNAMIC_EQ_SWITCH_OFF) //初始默认动态eq开关
 #else
 #define EQ_MODE_DEFAULT     (3)
 #endif
@@ -610,6 +611,11 @@ void app_user_nv_set_audio_cfg(APP_AUDIO_CFG_E cfg, uint8_t *data, uint16_t leng
             break;
         }
 #endif
+#ifdef PRODUCT_BO1165
+        case APP_AUDIO_DYNAMIC_EQ:
+            user_data.dynamic_eq_switch = (uint8_t)*data;
+            break;
+#endif
         case APP_AUDIO_CHECK_EAR:
             user_data.check_in_out_flag = (uint8_t)*data;
             break;
@@ -685,6 +691,9 @@ uint8_t app_user_nv_get_audio_cfg(APP_AUDIO_CFG_E cfg, uint8_t *data, uint16_t l
     switch (cfg) {
 #if defined(PRODUCT_BO1165) || defined(PRODUCT_PM136)
         case APP_AUDIO_DOLBY:               return user_data.dobly_mode;
+#endif
+#ifdef PRODUCT_BO1165
+        case APP_AUDIO_DYNAMIC_EQ:          return user_data.dynamic_eq_switch;
 #endif
         case APP_AUDIO_CHECK_EAR:           return user_data.check_in_out_flag;
         case APP_AUDIO_EQ:                  return user_data.eq_mode;
@@ -787,7 +796,9 @@ void app_user_audio_default_cfg(void)
     user_data.dolby_sub_mode = (0xFF == user_data.dolby_sub_mode) ? AUDIO_DOLBY_SUB_MODE_DEFAULT : user_data.dolby_sub_mode;
     APP_LOG_DBG(0, "app_user_audio_default_cfg, dobly_mode:%d, dolby_sub_mode:%d", user_data.dobly_mode, user_data.dolby_sub_mode);
 #endif
-
+#ifdef PRODUCT_BO1165
+    user_data.dynamic_eq_switch = (0xFF == user_data.dynamic_eq_switch) ? AUDIO_DYNAMIC_EQ_DEFAULT_SWITCH : user_data.dynamic_eq_switch;
+#endif
     user_data.factory_rest_need_notify = (0xFF == user_data.factory_rest_need_notify) ? NOTIFY_APP_DEFAULT : user_data.factory_rest_need_notify;
 
 }
@@ -1080,6 +1091,9 @@ void copy_sync_to_peer(void)
     userdata_sync_p.dolby_sub_mode = user_data.dolby_sub_mode;
     APP_LOG_DBG(0, "copy_sync_to_peer dobly_mode:%d, dolby_sub_mode:%d", userdata_sync_p.dobly_mode, userdata_sync_p.dolby_sub_mode);
 #endif
+#ifdef PRODUCT_BO1165
+    userdata_sync_p.dynamic_eq_switch = user_data.dynamic_eq_switch;
+#endif
     userdata_sync_p.factory_rest_need_notify = user_data.factory_rest_need_notify;
 }
 
@@ -1113,6 +1127,9 @@ void copy_sync_to_local(void)
 	user_data.dobly_mode = userdata_sync_p.dobly_mode;
     user_data.dolby_sub_mode = userdata_sync_p.dolby_sub_mode;
     APP_LOG_DBG(0, "copy_sync_to_local dobly_mode:%d, dolby_sub_mode:%d", user_data.dobly_mode, user_data.dolby_sub_mode);
+#endif
+#ifdef PRODUCT_BO1165
+    user_data.dynamic_eq_switch = userdata_sync_p.dynamic_eq_switch;
 #endif
     user_data.factory_rest_need_notify = userdata_sync_p.factory_rest_need_notify;
     // ux_app_protocol_manager_printf_user_key_info();

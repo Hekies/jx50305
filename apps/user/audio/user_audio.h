@@ -149,6 +149,11 @@ typedef enum {
 } AUDIO_DOLBY_MODE_T;
 
 typedef enum {
+    AUDIO_DYNAMIC_EQ_SWITCH_OFF = 0,
+    AUDIO_DYNAMIC_EQ_SWITCH_ON,
+} AUDIO_DYNAMIC_EQ_SWITCH_T;
+
+typedef enum {
     AUDIO_DYNAMIC_MODE_CLOSE,
     AUDIO_DYNAMIC_MODE_BASS,
     AUDIO_DYNAMIC_MODE_BALANCE,
@@ -299,6 +304,14 @@ bool audio_get_delay_open_flag(void);
 //设置dolby模式
 void audio_set_dolby_mode(AUDIO_DOLBY_MODE_T mode);
 void audio_dolby_mode_sync_process(uint8_t* p_buff, uint16_t length);
+
+#if defined(PRODUCT_BO1165)
+//设置动态eq开关
+void audio_set_dynamic_eq_switch(bool is_switch);
+bool audio_get_dynamic_eq_switch(void);
+void audio_dynamic_eq_sync_process(uint8_t* p_buff, uint16_t length);
+bool dynamic_eq_audio_get_switch(void);
+#endif
 
 //设置动态音效模式
 void audio_set_dynamic_audio_mode(AUDIO_DRC_MODE_T mode);

@@ -3088,7 +3088,7 @@ enum APP_SYSFREQ_FREQ_T sbc_player_reselect_freq(
         }
     }
 
-#ifdef DIRAC_AUDIO_ENABLE 
+#ifdef DIRAC_AUDIO_ENABLE
     freq = APP_SYSFREQ_208M;
 #endif
 

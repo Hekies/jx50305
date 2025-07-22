@@ -615,6 +615,10 @@ void ux_app_module_handle_set_ldac_switch(bt_bdaddr_t remote, cmd_params *params
 
     if (ldac_switch->is_ldac)
     {
+#ifdef PRODUCT_BO1165
+        bool is_switch = false;
+        app_user_nv_set_audio_cfg(APP_AUDIO_DYNAMIC_EQ, (uint8_t *)&is_switch, sizeof(is_switch));
+#endif
         hires_codec_mode = HIRSE_CODE_LDAC;
         app_user_nv_set_audio_cfg(APP_AUDIO_HIRSE, &hires_codec_mode, 1);
         // TODO 需要Audio提供切换ldac接口

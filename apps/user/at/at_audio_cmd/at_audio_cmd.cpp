@@ -62,6 +62,7 @@ static void app_at_cmd_dac_calibration(uint8_t *buf, uint8_t len);
 #ifdef PRODUCT_BO1165
 static void app_at_cmd_openEnc(uint8_t *buf, uint8_t len);
 static void app_at_cmd_closeEnc(uint8_t *buf, uint8_t len);
+static void app_at_cmd_switch_dynamic_eq(uint8_t *buf, uint8_t len);
 #ifdef DOLBY_AUDIO_ENABLE
 static void app_at_cmd_ctrl_dolby(uint8_t *buf, uint8_t len);
 #endif
@@ -115,6 +116,9 @@ const factory_at_handle_t_p factory_at_audio_cmd_handle_p[]=
     {"+B_OPENENC",                      app_at_cmd_openEnc},
 #ifdef DOLBY_AUDIO_ENABLE
     {"+B_TDOLBY",                      app_at_cmd_ctrl_dolby},
+#endif
+#ifdef PRODUCT_BO1165
+    {"+B_DYEQSW",                      app_at_cmd_switch_dynamic_eq},
 #endif
 #endif
 
@@ -959,4 +963,31 @@ static void app_at_cmd_ctrl_dolby(uint8_t *buf, uint8_t len)
     }
 }
 #endif
+
+static void app_at_cmd_switch_dynamic_eq(uint8_t *buf, uint8_t len)
+{
+    AT_TRACE(1, "%s enter", __func__);
+    AT_TRACE(1, "rx buff:%s", buf);
+    switch(app_at_cmd_get_write_read()){
+        default:{
+            APP_AT_CMD_RSP(AT_REPLY_ERROR);
+            AT_TRACE(0, "%s error", __func__);
+        }
+            break;
+        case AT_CMD_READ:{
+            APP_AT_CMD_RSP("\r\neq switch:%d\r\n",(uint8_t)audio_get_dynamic_eq_switch());
+        }
+        break;
+        case AT_CMD_WRITE:{
+            int is_switch = app_at_atoi((char *)buf);
+            if(is_switch < AUDIO_DYNAMIC_EQ_SWITCH_OFF || is_switch > AUDIO_DYNAMIC_EQ_SWITCH_ON){
+                APP_AT_CMD_RSP(AT_REPLY_ERROR);
+                break;
+            }
+            audio_set_dynamic_eq_switch((bool)is_switch);
+            APP_AT_CMD_RSP("\r\neq switch ok\r\n");
+        }
+        break;
+    }
+}
 #endif

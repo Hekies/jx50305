@@ -102,6 +102,7 @@ static uint8_t data_cnt = 0;
 static bool latency_tone = true;
 #if defined(SDK_WITH_USER_PROGRAM) && (defined(PRODUCT_PM136) || defined(PRODUCT_BO1165))
 static bool dynamic_audio_run = false;
+bool dynamic_eq_audio_switch = false;
 AUDIO_DOLBY_MODE_T current_dolby_mode = AUDIO_DOLBY_MODE_CLOSE;
 static bool delay_open_dolby_flag = false;
 bool ldac_switch_onging = LDAC_SWITCH_NOT_ONGOING;
@@ -548,6 +549,11 @@ void dynamic_audio_set_running(bool set_one_time)
 bool dynamic_audio_get_running(void)
 {
     return dynamic_audio_run;
+}
+
+bool dynamic_eq_audio_get_switch(void)
+{
+    return dynamic_eq_audio_switch;
 }
 #endif
 
@@ -1204,6 +1210,47 @@ void audio_set_dolby_mode(AUDIO_DOLBY_MODE_T mode)
 }
 #endif
 
+#if defined(PRODUCT_BO1165)
+//动态eq同步处理
+void audio_dynamic_eq_sync_process(uint8_t* p_buff, uint16_t length)
+{
+    bool is_switch = (bool)p_buff[0];
+    app_user_nv_set_audio_cfg(APP_AUDIO_DYNAMIC_EQ, (uint8_t *)&is_switch, sizeof(is_switch));
+    dynamic_eq_audio_switch = is_switch;
+}
+
+//动态eq同步发送
+static void dynamic_eq_switch_sync_send(bool is_switch)
+{
+    if (bt_get_ibrt_tws_link_connected() && bt_get_tws_role() == TWS_MASTER_ROLE) {
+        user_tws_msg_send(TWS_MSG_AUDIO_DYNAMIC_EQ, 1, (uint8_t *)&is_switch);
+    }
+}
+
+//设置动态eq
+void audio_set_dynamic_eq_switch(bool is_switch)
+{
+    if (is_switch) {
+#ifdef A2DP_LDAC_ON
+        if (audio_a2dp_get_is_ldac_mode()) {
+            APP_LOG_DBG(0, "audio_set_dynamic_eq_switch open fail, LDAC is open");
+            return;
+        }
+#endif
+    }
+    app_user_nv_set_audio_cfg(APP_AUDIO_DYNAMIC_EQ, (uint8_t *)&is_switch, sizeof(is_switch)); // soundpeats设置模式后均要记忆
+    APP_LOG_DBG(0, "audio_set_dynamic_eq_switch is_switch:%d", is_switch);
+    dynamic_eq_switch_sync_send(is_switch);
+    dynamic_eq_audio_switch = is_switch;
+}
+
+bool audio_get_dynamic_eq_switch(void)
+{
+    uint8_t is_switch = app_user_nv_get_audio_cfg(APP_AUDIO_DYNAMIC_EQ, NULL, 0);
+    return (bool)is_switch;
+}
+#endif
+
 //设置动态音效模式
 void audio_set_dynamic_mode_process(AUDIO_DRC_MODE_T mode)
 {
@@ -1248,7 +1295,11 @@ void user_app_clear_reset(void)
     if(dolby_get_current_mode() != AUDIO_DOLBY_MODE_CLOSE){
         audio_set_dolby_mode(AUDIO_DOLBY_MODE_CLOSE); 
     }
-
+#ifdef PRODUCT_BO1165
+    if(audio_get_dynamic_eq_switch() != AUDIO_DYNAMIC_EQ_SWITCH_OFF){
+        audio_set_dynamic_eq_switch(AUDIO_DYNAMIC_EQ_SWITCH_OFF);
+    }
+#endif
     // 动态音效
     uint8_t default_app_audio_dynamic = AUDIO_DYNAMIC_MODE_BASS;
     if (default_app_audio_dynamic != app_user_nv_get_audio_cfg(APP_AUDIO_DYNAMIC, NULL, 0)) {

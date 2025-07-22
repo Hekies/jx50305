@@ -268,6 +268,12 @@ extern const BassEnhancerConfig audio_bass_enhancer_cfg;
 #define AUDIO_UPDATE_CFG
 #endif
 
+#ifdef PRODUCT_BO1165
+bool last_dynamic_eq_switch = false;
+bool dynamic_eq_mute_flag = false; // 保证开一关一
+bool dynamic_eq_mute_count = false; // 开机第一次关闭mute
+#endif
+
 #ifdef __AUDIO_DRC__
 #define AUDIO_DRC_NEEDED_SIZE (1024*13)
 #else
@@ -1107,6 +1113,14 @@ static int32_t next_surround_status = 0xff;
 #endif
 int SRAM_TEXT_LOC audio_process_run(uint8_t *buf, uint32_t len)
 {
+#ifdef PRODUCT_BO1165
+    if(dynamic_eq_mute_flag || !dynamic_eq_mute_count)
+    {
+        hal_codec_dac_mute(false);
+        dynamic_eq_mute_flag = false;
+        dynamic_eq_mute_count = true;
+    }
+#endif
     int POSSIBLY_UNUSED pcm_len = 0;
 
     if(audio_process.sample_bits == AUD_BITS_16)
@@ -1255,25 +1269,38 @@ int SRAM_TEXT_LOC audio_process_run(uint8_t *buf, uint32_t len)
 #endif
 
 #ifdef __AUDIO_DYNAMIC_EQ__
+#ifdef PRODUCT_BO1165
+    if (dynamic_eq_audio_get_switch()) {
+#endif
 #ifdef AUDIO_DYNAMIC_EQ_UPDATE_CFG
-    if(audio_process.dynamic_eq_update)
-    {
-        AUDIO_PROCESS_TRACE(1,"[%s] dynamic_eq_update: %d", __func__, audio_process.dynamic_eq_update);
-        dynamic_eq_set_config(audio_process.dynamic_eq_st, &audio_process.dynamic_eq_cfg);
-        audio_process.dynamic_eq_update =false;
-    }
+        if(audio_process.dynamic_eq_update)
+        {
+            AUDIO_PROCESS_TRACE(1,"[%s] dynamic_eq_update: %d", __func__, audio_process.dynamic_eq_update);
+            dynamic_eq_set_config(audio_process.dynamic_eq_st, &audio_process.dynamic_eq_cfg);
+            audio_process.dynamic_eq_update =false;
+        }
 #endif
 
-    if (next_dynamic_eq_status != curr_dynamic_eq_status) {
-        if(audio_process.dynamic_eq_st != NULL){
-            dynamic_eq_switch(audio_process.dynamic_eq_st, next_dynamic_eq_status);
-            curr_dynamic_eq_status = next_dynamic_eq_status;
-        }else{
-            AUDIO_PROCESS_TRACE(0,"%s warning, DYNAMIC EQ is not created",__func__);
+        if (next_dynamic_eq_status != curr_dynamic_eq_status) {
+            if(audio_process.dynamic_eq_st != NULL){
+                dynamic_eq_switch(audio_process.dynamic_eq_st, next_dynamic_eq_status);
+                curr_dynamic_eq_status = next_dynamic_eq_status;
+            }else{
+                AUDIO_PROCESS_TRACE(0,"%s warning, DYNAMIC EQ is not created",__func__);
+            }
         }
+#ifdef  PRODUCT_BO1165
+        if (last_dynamic_eq_switch != dynamic_eq_audio_get_switch()) {
+            dynamic_eq_mute_flag = true;
+            hal_codec_dac_mute(true);
+            last_dynamic_eq_switch = dynamic_eq_audio_get_switch();
+            osDelay(10);
+        }
+#endif
+        dynamic_eq_process(audio_process.dynamic_eq_st, buf, pcm_len);
+#ifdef PRODUCT_BO1165
     }
-
-    dynamic_eq_process(audio_process.dynamic_eq_st, buf, pcm_len);
+#endif
 #endif
 
     //int32_t s_time,e_time;

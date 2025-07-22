@@ -33,6 +33,9 @@ typedef enum {
 #if defined(PRODUCT_BO1165) || defined(PRODUCT_PM136)
 	APP_AUDIO_DOLBY,
 #endif
+#ifdef PRODUCT_BO1165
+    APP_AUDIO_DYNAMIC_EQ,
+#endif
     APP_AUDIO_MAX,
 }APP_AUDIO_CFG_E;
 
@@ -164,7 +167,7 @@ typedef struct
     uint8_t factory_log;
     uint8_t resever0;
     uint8_t resever1;
-    uint8_t resever2;
+    uint8_t dynamic_eq_switch; // 动态eq开关
 
     uint8_t restore_factory;
 
@@ -211,6 +214,7 @@ typedef struct
 
     uint8_t left_longpress_rsp;	//保存app设置的左耳长按是否有效响应
     uint8_t right_longpress_rsp;
+    uint8_t dynamic_eq_switch; // 同步数据中的动态eq开关
 #endif
 
     uint8_t	connect_type;		//连接模式,0单连接,1双连接
