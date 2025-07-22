@@ -1187,6 +1187,9 @@ bool audio_get_ldac_is_switching(void)
 //设置dolby模式
 void audio_set_dolby_mode(AUDIO_DOLBY_MODE_T mode)
 {
+#ifdef PROVISIONAL_SYSFREQ_BOOST
+    audio_freq_frequency_run_timer_start(HOLDFREQ_208M, 3);
+#endif
     uint8_t dynamic_audio_mode = AUDIO_DYNAMIC_MODE_CLOSE;
 #ifdef A2DP_LDAC_ON
     uint8_t ldac_codec_mode = HIRSE_CODE_AAC;
