@@ -1341,7 +1341,7 @@ int SRAM_TEXT_LOC audio_process_run(uint8_t *buf, uint32_t len)
 #endif
 #if defined(SDK_WITH_USER_PROGRAM) && (defined(PRODUCT_PM136) || defined(PRODUCT_BO1165))
     uint8_t dynamic_audio_mode = audio_a2dp_get_dynamic_audio_mode();
-    if (dynamic_audio_get_running() == false) {
+    if (dynamic_audio_get_running() == false && dynamic_audio_get_flag()) {
         switch (dynamic_audio_mode) {
             case AUDIO_DYNAMIC_MODE_BASS:
                 drc_set_config(audio_process.drc_st, &audio_drc_bass_cfg);
@@ -1358,6 +1358,7 @@ int SRAM_TEXT_LOC audio_process_run(uint8_t *buf, uint32_t len)
                 dynamic_audio_set_running(true);
             break;
         }
+        dynamic_audio_set_flag(false);
     }
     drc_process(audio_process.drc_st, buf, pcm_len);
 #else

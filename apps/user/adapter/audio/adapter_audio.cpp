@@ -432,3 +432,8 @@ void adapter_audio_ldac_mute(void)
 {
     user_af_codec_dac1_set_algo_gain(0);
 }
+
+void adapter_audio_ldac_mute_resume(void)
+{
+    user_af_codec_dac1_set_algo_gain(1.0);
+}

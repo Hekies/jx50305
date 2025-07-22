@@ -102,6 +102,7 @@ void adapter_audio_set_a2dp_current_abs_volume(int device_id, uint8_t volume);
 void adapter_audio_update_eq_cfg(void);
 void adapter_audio_anc_voice_open_close_wind(bool is_open);
 void adapter_audio_ldac_mute(void);
+void adapter_audio_ldac_mute_resume(void);
 #ifdef __cplusplus
 }
 #endif

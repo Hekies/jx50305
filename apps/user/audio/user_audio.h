@@ -339,6 +339,12 @@ bool ux_get_resume_music_flag(void);
 void ux_set_dynamic_audio_eq(void);
 void ux_dolby_eq_mode(void);
 void ux_dynamic_eq_mode(void);
+
+void dynamic_audio_set_flag(uint8_t is_running);
+uint8_t dynamic_audio_get_flag(void);
+
+void dynamic_audio_set_mute_flag(uint8_t is_running);
+uint8_t dynamic_audio_get_mute_flag(void);
 #endif
 bool iot_ctrl_app_get_ear_reboot_flag(void);
 #ifdef __cplusplus

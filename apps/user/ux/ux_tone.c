@@ -548,6 +548,10 @@ uint8_t ux_tone_get_volume(uint8_t aud_id)
     {
         tone_volume = TONE_VOLUME_LEVEL_1;
     }
+    if (aud_id == USER_AUD_ID_BASS_ENHANCER_DU)
+    {
+        tone_volume = TONE_VOLUME_LEVEL_7;
+    }
 #else
     if (aud_id == USER_AUD_ID_BT_WHERE_AM_I 
 #ifdef AGING_TEST

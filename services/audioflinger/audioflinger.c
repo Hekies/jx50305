@@ -760,7 +760,7 @@ void af_codec_dac1_set_custom_eq_peak(float peak)
 #ifdef SDK_WITH_USER_PROGRAM
 void user_af_codec_dac1_set_algo_gain(float coef)
 {
-    TRACE(1, "[USR] algo_gain_dirac da1:%08d", (int32_t)(coef * 10000000));
+    //TRACE(1, "[USR] algo_gain_dirac da1:%08d", (int32_t)(coef * 10000000));
     dac1_algo_gain = coef;
     dac1_fade.new_gain = dac1_algo_gain;
     dac1_fade.step = (dac1_fade.new_gain - dac1_fade.curr_gain) / dac1_fade.samples;

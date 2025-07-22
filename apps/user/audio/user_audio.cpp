@@ -888,6 +888,13 @@ void audio_mute_process(uint8_t *buf, uint32_t len, uint8_t type)
         is_mute = false;   
     }
 #endif
+    if (dynamic_audio_get_mute_flag())
+    {
+        USER_TRACE(0,"drc switch mute....................");
+        adapter_audio_ldac_mute();
+    } else {
+        adapter_audio_ldac_mute_resume();
+    }
 #if defined(PRODUCT_PM136) || defined(PRODUCT_BO1165)
     if (iot_ctrl_app_get_ear_reboot_flag()) {
         adapter_audio_ldac_mute();
@@ -1184,6 +1191,40 @@ bool audio_get_ldac_is_switching(void)
     return ldac_switch_onging;
 }
 
+static uint8_t  dynamic_audio_flag = 0;// drc参数切换 flag
+void dynamic_audio_set_flag(uint8_t is_running)
+{
+    dynamic_audio_flag = is_running;
+}
+
+uint8_t dynamic_audio_get_flag(void)
+{
+    return dynamic_audio_flag;
+}
+
+void audio_dynamic_audio_set_running_delay_handle(void)
+{
+    dynamic_audio_set_flag(true);
+}
+
+static uint8_t audio_data_mute_flag = 0; //dolby,drc切换mute音乐flag
+void dynamic_audio_set_mute_flag(uint8_t is_running)
+{
+    TRACE(0,"%s  %d",__func__, is_running);
+    audio_data_mute_flag = is_running;
+}
+
+uint8_t dynamic_audio_get_mute_flag(void)
+{
+    return audio_data_mute_flag;
+}
+
+void audio_dynamic_audio_set_mute_handle(void)
+{
+    TRACE(0,"%s ",__func__);
+    dynamic_audio_set_mute_flag(false);
+}
+
 //设置dolby模式
 void audio_set_dolby_mode(AUDIO_DOLBY_MODE_T mode)
 {
@@ -1206,6 +1247,7 @@ void audio_set_dolby_mode(AUDIO_DOLBY_MODE_T mode)
         if (audio_a2dp_get_dynamic_audio_mode() != AUDIO_DYNAMIC_MODE_CLOSE) {// 检查dynamic audio 是否打开
             app_user_nv_set_audio_cfg(APP_AUDIO_DYNAMIC, &dynamic_audio_mode, 1);// dynamic audio 模式设置为关闭
             dynamic_audio_set_running(false);//设置为false，让audio_process_run 重新设置一次 DRC 参数
+            dynamic_audio_set_flag(true);
             ux_app_protocol_manager_notify_dynamic_sound();
             user_timer_ctrl_stop((uint32_t)app_dolby_process_handle);
             user_timer_ctrl_start(300, (uint32_t)app_dolby_process_handle, 0, 0, 0);
@@ -1301,11 +1343,22 @@ void dynamic_audio_mode_sync_send(AUDIO_DRC_MODE_T mode)
 //设置drc模式
 void audio_set_dynamic_audio_mode(AUDIO_DRC_MODE_T mode)
 {
+#ifdef PROVISIONAL_SYSFREQ_BOOST
+    audio_freq_frequency_run_timer_start(HOLDFREQ_208M, 3);
+#endif
     if(mode == AUDIO_DYNAMIC_MODE_CLOSE || mode == AUDIO_DYNAMIC_MODE_BASS)
     {
         ux_tone_bass_enhancer_play();
     }
     dynamic_audio_mode_sync_send(mode);
+
+    dynamic_audio_set_mute_flag(true);
+    user_timer_ctrl_stop((uint32_t)audio_dynamic_audio_set_mute_handle);
+    user_timer_ctrl_start(800, (uint32_t)audio_dynamic_audio_set_mute_handle, 0, 0, 0);
+
+    user_timer_ctrl_stop((uint32_t)audio_dynamic_audio_set_running_delay_handle);
+    user_timer_ctrl_start(400, (uint32_t)audio_dynamic_audio_set_running_delay_handle, 0, 0, 0);
+
     audio_set_dynamic_mode_process(mode);
 }
 
