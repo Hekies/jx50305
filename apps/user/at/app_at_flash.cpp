@@ -67,7 +67,6 @@ uint8_t at_market_region_read_to_flash(void)
 void at_market_region_write_to_flash(uint8_t region)
 {
     odm_factory_flash_read((uint8_t *)(&odm_factory_data), sizeof(odm_factory_record_type_t));
-    TRACE(0, "[at_market_region_write_to_flash][region:%d]", region);
     odm_factory_data.market_region = region;
     odm_factory_flash_write((uint8_t *)(&odm_factory_data), sizeof(odm_factory_record_type_t));
     return;

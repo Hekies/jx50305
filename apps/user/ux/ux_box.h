@@ -40,11 +40,6 @@ typedef enum {
     EARBUD_CONN_STATUS_MOBILE_DISCONNECTED = 0x15,
     EARBUD_CONN_STATUS_PAIRING = 0x16,
 }EARBUD_CONN_STATUS_T;
-
-typedef enum {
-    UX_BAUSE_INVAILD = 0x00,
-    UX_BAUSE_ENTER_SHIP_MODE = 0x01,
-}UX_SHIP_MODE_CMD;
 #endif
 
 void ux_box_init(void);

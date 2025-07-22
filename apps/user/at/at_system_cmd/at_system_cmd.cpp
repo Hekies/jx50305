@@ -325,9 +325,8 @@ static void app_at_cmd_market(uint8_t *buf, uint8_t len)
     else if(app_at_cmd_get_write_read() == AT_CMD_WRITE)
     {
         mode = app_at_atoi((char *)buf);
-#ifndef PRODUCT_PM136
         at_market_region_write_to_flash(mode);
-#endif
+
         if(mode == at_market_region_read_to_flash())
         {
             app_at_write_cmd_reply(AT_CMD_REPLY_OK);
@@ -363,9 +362,7 @@ static void app_at_cmd_market(uint8_t *buf, uint8_t len)
         break;
         case AT_CMD_WRITE:{
             region = app_at_atoi((char *)buf);
-#ifndef PRODUCT_PM136
             at_market_region_write_to_flash(region);
-#endif
             if(region != at_market_region_read_to_flash()){
                 APP_AT_CMD_RSP(AT_REPLY_ERROR);
             }
