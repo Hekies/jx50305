@@ -2724,7 +2724,7 @@ void ux_app_module_handle_firmware_transfer_progress(bt_bdaddr_t remote, cmd_par
         g_ota_info.is_ota_transfer = false;
         g_ota_info.is_transfer_success = false; // 结束ota升级
         g_ota_info.need_reply_app = true;
-        g_ota_info.ota_status = OTA_STATUS_PACKET_DISORDER;
+        g_ota_info.ota_status = OTA_STATUS_PACKET_DISORDER; // 主耳入盒因为重置了ota环境 last_processed_num被重置为0 所以这里以乱序状态结束
 
         if (bt_get_tws_role() == TWS_MASTER_ROLE)
         {

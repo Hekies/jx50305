@@ -669,6 +669,12 @@ void ux_app_protocol_manager_ota_reset_all_env(void)
     ux_app_common_ota_reset_all_env();
 }
 
+void ux_app_protocol_manager_reset(void)
+{
+    APP_LOG_DBG(0, "APP_MNG ux_app_protocol_manager_reset");
+    ux_sync_power_reset(NORMAL_RESET);
+}
+
 // 当前是否处于ota升级状态(分包传输状态) 用于外部判断当前的ota升级状态 执行某些操作 如提频/限制某些业务等
 bool ux_app_protocol_manager_ota_is_in_progress(void)
 {

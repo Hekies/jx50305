@@ -1715,16 +1715,14 @@ void ux_app_common_ota_retransmit_timeout(void)
         ux_app_protocol_manager_send_data(remote, response_packet, full_packet_len);
     }
 
-    memset(&g_ota_info, 0, sizeof(ux_app_ota_info_t));
-    ux_app_protocol_manager_ota_reset_env();
-    ux_app_common_queue_clear();
+    ux_app_protocol_manager_ota_reset_all_env();
+    ux_app_protocol_manager_reset();
 }
 
 // 实时检测是否持续收到ota数据包
 void ux_app_common_ota_timeout_handler(void)
 {
     APP_LOG_DBG(0, "ux_app_common_ota_timeout_handler OTA transfer timeout detected after %d ms", OTA_TRANSMIT_TIMEOUT);
-
     if (g_ota_info.is_ota_transfer)
     {
         APP_LOG_DBG(0, "ux_app_common_ota_timeout_handler Resetting OTA transfer state due to timeout");
@@ -1771,16 +1769,9 @@ void ux_app_common_ota_timeout_handler(void)
         }
     }
 
-    memset(&g_ota_info, 0, sizeof(ux_app_ota_info_t));
-    ux_app_protocol_manager_ota_reset_env();
-    ux_app_protocol_manager_queue_clear();
-    ux_app_protocol_manager_gatt_sync_restore(); // 恢复GATT同步
-
+    ux_app_protocol_manager_ota_reset_all_env();
+    ux_app_protocol_manager_reset();
     APP_LOG_DBG(0, "ux_app_common_ota_timeout_handler: OTA transfer has been aborted");
-#if defined(PRODUCT_PM136)
-    //ota 升级失败，双耳复位
-    ux_sync_power_reset(NORMAL_RESET);
-#endif  
 }
 
 // OTA从耳失败 主耳主动通知APP
@@ -1828,10 +1819,8 @@ void ux_app_common_notify_ota_failed(void)
         ux_app_protocol_manager_send_data(remote, response_packet, full_packet_len);
     }
 
-    memset(&g_ota_info, 0, sizeof(ux_app_ota_info_t));
-    ux_app_protocol_manager_ota_reset_env();
-    ux_app_common_queue_clear();
-    ux_app_protocol_manager_gatt_sync_restore(); // 恢复GATT同步
+    ux_app_protocol_manager_ota_reset_all_env();
+    ux_app_protocol_manager_reset();
 }
 
 void ux_app_common_ota_data_recv(uint8_t *buf, uint16_t len)
@@ -1878,6 +1867,10 @@ void ux_app_common_ota_data_recv(uint8_t *buf, uint16_t len)
                     g_ota_info.ota_status = OTA_STATUS_START_FAILED;
                     size_t size_without_buffer = offsetof(ux_app_ota_info_t, ota_buffer);
                     app_ibrt_ota_data_send((uint8_t *)&g_ota_info, size_without_buffer);
+
+                    //清除从耳ota环境
+                    ux_app_protocol_manager_ota_reset_all_env();
+                    ux_app_protocol_manager_reset();
                 }
             }
             else
@@ -1893,17 +1886,15 @@ void ux_app_common_ota_data_recv(uint8_t *buf, uint16_t len)
                 ux_app_protocol_manager_notify_ota_failed();
             }
 
-            // 无论主从都要重置OTA状态
-            g_ota_info.ota_status = recv_ota_info->ota_status;
-            g_ota_info.is_success = false;
-            ux_app_protocol_manager_ota_reset_env();
-            ux_app_common_queue_clear();
+            // 清除双耳ota环境
+            ux_app_protocol_manager_ota_reset_all_env();
+            ux_app_protocol_manager_reset();
             break;
 
         case OTA_STATUS_BUSY:
         case OTA_STATUS_LOW_BATTERY:
         case OTA_STATUS_PACKET_DISORDER:
-        case OTA_STATUS_DATA_PROCESS_FAILED:
+        case OTA_STATUS_DATA_PROCESS_FAILED: // 从耳入盒关盖事重置了ota环境导致处理ota包失败 主耳收到上报结束ota升级
         case OTA_STATUS_TIMEOUT:
             if (is_master)
             {
@@ -1916,12 +1907,9 @@ void ux_app_common_ota_data_recv(uint8_t *buf, uint16_t len)
                 APP_LOG_DBG(0, "ux_app_common_ota_data_recv Slave received error status %d from master", recv_ota_info->ota_status);
             }
 
-            // 无论主从都要重置OTA状态
-            g_ota_info.ota_status = recv_ota_info->ota_status;
-            g_ota_info.is_success = false;
-            ux_app_protocol_manager_ota_reset_env();
-            ux_app_common_queue_clear();
-            ux_app_protocol_manager_gatt_sync_restore(); // 恢复GATT同步
+            // 清除双耳ota环境
+            ux_app_protocol_manager_ota_reset_all_env();
+            ux_app_protocol_manager_reset();
             break;
 
         case OTA_STATUS_DATA_PROCESS_SUCCESS:
@@ -2033,13 +2021,11 @@ void ux_app_common_ota_data_recv(uint8_t *buf, uint16_t len)
                 APP_LOG_DBG(0, "ux_app_common_ota_data_recv Master received VERIFY_FAILED from slave");
                 // 主耳向APP通知失败
                 ux_app_protocol_manager_notify_ota_failed();
-
-                // 重置OTA状态
-                g_ota_info.ota_status = recv_ota_info->ota_status;
-                g_ota_info.is_success = false;
-                ux_app_protocol_manager_ota_reset_env();
-                ux_app_common_queue_clear();
             }
+
+            // 清除双耳OTA环境
+            ux_app_protocol_manager_ota_reset_all_env();
+            ux_app_protocol_manager_reset();
             break;
 
         case OTA_STATUS_APPLY_SUCCESS:
@@ -2084,13 +2070,11 @@ void ux_app_common_ota_data_recv(uint8_t *buf, uint16_t len)
                 APP_LOG_DBG(0, "ux_app_common_ota_data_recv Master received APPLY_FAILED from slave");
                 // 主耳向APP通知失败
                 ux_app_protocol_manager_notify_ota_failed();
-
-                // 重置OTA状态
-                g_ota_info.ota_status = recv_ota_info->ota_status;
-                g_ota_info.is_success = false;
-                ux_app_protocol_manager_ota_reset_env();
-                ux_app_common_queue_clear();
             }
+
+            // 清除双耳OTA环境
+            ux_app_protocol_manager_ota_reset_all_env();
+            ux_app_protocol_manager_reset();
             break;
 
         default:
@@ -2101,6 +2085,8 @@ void ux_app_common_ota_data_recv(uint8_t *buf, uint16_t len)
 void ux_app_common_ota_reset_all_env(void)
 {
     APP_LOG_DBG(0, "ux_app_common_ota_reset_all_env Resetting OTA environment");
+    user_timer_ctrl_stop((uint32_t)ux_app_protocol_manager_ota_timeout_handler);
+    user_timer_ctrl_stop((uint32_t)ux_app_common_ota_retransmit_timeout);
     memset(&g_ota_info, 0, sizeof(ux_app_ota_info_t));
     ux_app_protocol_manager_ota_reset_env();
     ux_app_common_queue_clear();
