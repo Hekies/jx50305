@@ -97,7 +97,7 @@ typedef struct
 } FIRMWARE_REV_INFO_T;
 
 #ifdef PRODUCT_PM136
-static FIRMWARE_REV_INFO_T fwRevInfoInFlash __attribute((section(".fw_rev"))) = {1, 0, 3, 3};
+static FIRMWARE_REV_INFO_T fwRevInfoInFlash __attribute((section(".fw_rev"))) = {1, 0, 3, 4};
 #else
 static FIRMWARE_REV_INFO_T fwRevInfoInFlash __attribute((section(".fw_rev"))) = {0, 0, 0, 14};
 #endif
