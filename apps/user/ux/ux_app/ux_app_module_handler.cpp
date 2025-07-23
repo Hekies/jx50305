@@ -75,7 +75,7 @@ static ux_app_find_earbuds_t g_find_earbuds = {0};
 static ux_app_device_color_id_t g_device_color_id = {0};
 static ux_app_multipoint_switch_t g_multipoint_switch = {0};
 static ux_app_set_pairing_mode_t g_set_pairing_mode = {0};
-static ux_app_ear_detection_t g_ear_detection = {0};
+static ux_app_wear_check_switch_t g_wear_check_switch = {0};
 #if defined(__SOUNDPEATS_APP_PROTOCOL__)
 static ux_app_disable_touch_switch_t g_disable_touch_switch = {0};
 ux_app_paired_list_t g_paired_list = {0};
@@ -1783,7 +1783,7 @@ void ux_app_module_handle_set_disable_touch_switch(bt_bdaddr_t remote, cmd_param
 // 查询入耳检测开关状态
 void ux_app_module_handle_get_wear_check_switch(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
 {
-    memset(&g_ear_detection, 0, sizeof(ux_app_ear_detection_t));
+    memset(&g_wear_check_switch, 0, sizeof(ux_app_wear_check_switch_t));
 
     if (ux_app_module_data->module_data == NULL)
     {
@@ -1791,7 +1791,7 @@ void ux_app_module_handle_get_wear_check_switch(bt_bdaddr_t remote, cmd_params *
         return;
     }
 
-    ux_app_module_data->len = sizeof(ux_app_ear_detection_t);
+    ux_app_module_data->len = sizeof(ux_app_wear_check_switch_t);
     if (ux_app_module_data->len > sizeof(ux_app_module_data->module_data))
     {
         APP_LOG_DBG(0, "ux_app_module_handle_get_wear_check_switch: Data length (%d) exceeds module_data buffer size (%zu)\n",
@@ -1799,19 +1799,18 @@ void ux_app_module_handle_get_wear_check_switch(bt_bdaddr_t remote, cmd_params *
         return;
     }
 
-    g_ear_detection.is_open = audio_get_app_wear_check();
+    g_wear_check_switch.is_open = audio_get_app_wear_check();
+    memcpy(ux_app_module_data->module_data, &g_wear_check_switch, ux_app_module_data->len);
 
-    memcpy(ux_app_module_data->module_data, &g_ear_detection, ux_app_module_data->len);
-
-    APP_LOG_DBG(0, "ux_app_module_handle_get_wear_check_switch is_open:%d\n", g_ear_detection.is_open);
+    APP_LOG_DBG(0, "ux_app_module_handle_get_wear_check_switch is_open:%d\n", g_wear_check_switch.is_open);
     APP_LOG_DUMP(ux_app_module_data->module_data, ux_app_module_data->len);
 }
 
 // 设置入耳检测开关状态
 void ux_app_module_handle_set_wear_check_switch(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
 {
-    POSSIBLY_UNUSED ux_app_ear_detection_t *ear_detection = (ux_app_ear_detection_t *)params;
-    memset(&g_ear_detection, 0, sizeof(ux_app_ear_detection_t));
+    POSSIBLY_UNUSED ux_app_wear_check_switch_t *wear_check_switch = (ux_app_wear_check_switch_t *)params;
+    memset(&g_wear_check_switch, 0, sizeof(ux_app_wear_check_switch_t));
 
     if (ux_app_module_data->module_data == NULL)
     {
@@ -1819,7 +1818,7 @@ void ux_app_module_handle_set_wear_check_switch(bt_bdaddr_t remote, cmd_params *
         return;
     }
 
-    ux_app_module_data->len = sizeof(ux_app_ear_detection_t);
+    ux_app_module_data->len = sizeof(ux_app_wear_check_switch_t);
     if (ux_app_module_data->len > sizeof(ux_app_module_data->module_data))
     {
         APP_LOG_DBG(0, "ux_app_module_handle_set_wear_check_switch: Data length (%d) exceeds module_data buffer size (%zu)\n",
@@ -1827,14 +1826,12 @@ void ux_app_module_handle_set_wear_check_switch(bt_bdaddr_t remote, cmd_params *
         return;
     }
 
-    uint8_t is_open = ear_detection->is_open;
-
+    uint8_t is_open = wear_check_switch->is_open;
     app_user_nv_set_audio_cfg(APP_AUDIO_CHECK_EAR, &is_open, 1);
+    g_wear_check_switch.is_success = true;
+    memcpy(ux_app_module_data->module_data, &g_wear_check_switch, ux_app_module_data->len);
 
-    g_ear_detection.is_success = true;
-    memcpy(ux_app_module_data->module_data, &g_ear_detection, ux_app_module_data->len);
-    APP_LOG_DBG(0, "ux_app_module_handle_set_wear_check_switch is_open:%d\n", ear_detection->is_open);
-
+    APP_LOG_DBG(0, "ux_app_module_handle_set_wear_check_switch is_open:%d\n", wear_check_switch->is_open);
     APP_LOG_DUMP(ux_app_module_data->module_data, ux_app_module_data->len);
 }
 
@@ -3267,6 +3264,19 @@ void ux_app_module_handle_get_all_features(bt_bdaddr_t remote, cmd_params *param
     else
     {
         APP_LOG_DBG(0, "ux_app_module_handle_get_all_features: Get multipoint switch data length error\n");
+    }
+
+    // block 10 入耳检测开关
+    memset(&tempData, 0, sizeof(tempData));
+    ux_app_module_handle_get_wear_check_switch(remote, NULL, &tempData);
+
+    if (tempData.len == sizeof(ux_app_wear_check_switch_t))
+    {
+        memcpy(&g_all_features.wear_check_switch, tempData.module_data, sizeof(ux_app_wear_check_switch_t));
+    }
+    else
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_get_all_features: Get wear check switch data length error\n");
     }
 
     ux_app_module_data->len = sizeof(g_all_features);

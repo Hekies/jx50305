@@ -473,6 +473,20 @@ typedef struct
     ux_app_bt_device_info_t device_list[8]; // 最多支持8个设备
 } ux_app_paired_list_t;
 
+// 禁用触摸开关
+typedef struct
+{
+    bool is_disable_touch;
+    bool is_disable_touch_success;
+} ux_app_disable_touch_switch_t;
+
+// 入耳检测开关
+typedef struct
+{
+    bool is_open; // 是否是开启入耳检测，false 关闭，true-开启
+    bool is_success;
+} ux_app_wear_check_switch_t;
+
 // 支持的功能 根据需要添加
 typedef struct
 {
@@ -486,6 +500,7 @@ typedef struct
     ux_app_dynamic_sound_switch_t dynamic_sound;
     ux_app_device_color_id_t device_color_id;
     ux_app_multipoint_switch_t multipoint_switch;
+    ux_app_wear_check_switch_t wear_check_switch;
 } ux_app_all_features_t;
 
 // 模块数据用于功能层与业务层传输
@@ -514,6 +529,15 @@ typedef union
     ux_app_ota_info_t ota_info;
     ux_app_hearing_protection_switch_t hearing_protection;
     ux_app_multipoint_switch_t multipoint_switch;
+    ux_app_wear_check_switch_t wear_check_switch;
+    ux_app_find_earbuds_t find_earbuds;
+    ux_app_device_color_id_t device_color_id;
+    ux_app_dynamic_sound_switch_t dynamic_sound_switch;
+    ux_app_paired_list_t paired_list;
+    ux_app_device_connection_state_t device_connection_state;
+    ux_app_set_pairing_mode_t set_pairing_mode;
+    ux_app_device_connect_state_t device_connect_state;
+    ux_app_disable_touch_switch_t disable_touch_switch;
     ux_app_all_features_t all_features;
 } cmd_params;
 
@@ -546,20 +570,6 @@ typedef struct
     size_t entry_size;
 } ux_app_module_map_table_t;
 
-//禁用触摸开关
-typedef struct
-{
-    bool is_disable_touch;
-    bool is_disable_touch_success;
-} ux_app_disable_touch_switch_t;
-
-// 入耳检测开关
-typedef struct
-{
-    bool is_open; // 是否是开启入耳检测，false 关闭，true-开启
-    bool is_success;
-} ux_app_ear_detection_t;
-
 // 函数原型区域
 /****************************************************************************/
 void ux_app_module_handle_get_battery_level(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data);
@@ -578,6 +588,7 @@ void ux_app_module_handle_get_low_latency_switch(bt_bdaddr_t remote, cmd_params 
 void ux_app_module_handle_get_ldac_switch(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data);
 void ux_app_module_handle_get_button(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data);
 void ux_app_module_handle_get_bt_state(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data);
+void ux_app_module_handle_get_wear_check_switch(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data);
 
 void ux_app_module_int_validator(module_validator_func_t validator, void *context);
 void ux_app_module_deint_validator(void);

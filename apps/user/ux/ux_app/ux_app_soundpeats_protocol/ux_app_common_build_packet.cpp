@@ -672,15 +672,15 @@ void ux_app_common_build_get_wear_check_switch(bt_bdaddr_t remote, common_packet
         return;
     }
 
-    ux_app_ear_detection_t *ear_detection = (ux_app_ear_detection_t *)ux_app_module_data->module_data;
+    ux_app_wear_check_switch_t *wear_check_switch = (ux_app_wear_check_switch_t *)ux_app_module_data->module_data;
 
     int index = 0;
     pkt->payload[index++] = 0x00;
     pkt->command = GET_WEAR_CHECK_SWITCH_EVENT;
-    pkt->payload[index++] = ear_detection->is_open;
+    pkt->payload[index++] = wear_check_switch->is_open;
     pkt->payload_len = index;
 
-    APP_LOG_DBG(0, "ux_app_common_build_get_wear_check_switch is_open: %d\n", ear_detection->is_open);
+    APP_LOG_DBG(0, "ux_app_common_build_get_wear_check_switch is_open: %d\n", wear_check_switch->is_open);
     APP_LOG_DUMP((uint8_t *)pkt->payload, pkt->payload_len);
 }
 
@@ -692,14 +692,14 @@ void ux_app_common_build_set_wear_check_switch(bt_bdaddr_t remote, common_packet
         return;
     }
 
-    ux_app_ear_detection_t *ear_detection = (ux_app_ear_detection_t *)ux_app_module_data->module_data;
+    ux_app_wear_check_switch_t *wear_check_switch = (ux_app_wear_check_switch_t *)ux_app_module_data->module_data;
 
     int index = 0;
     pkt->command = SET_WEAR_CHECK_SWITCH_EVENT;
-    pkt->payload[index++] = ear_detection->is_success;
+    pkt->payload[index++] = wear_check_switch->is_success;
     pkt->payload_len = index;
 
-    APP_LOG_DBG(0, "ux_app_common_build_set_wear_check_switch is_success:%d\n", ear_detection->is_success);
+    APP_LOG_DBG(0, "ux_app_common_build_set_wear_check_switch is_success:%d\n", wear_check_switch->is_success);
     APP_LOG_DUMP((uint8_t *)pkt->payload, pkt->payload_len);
 }
 

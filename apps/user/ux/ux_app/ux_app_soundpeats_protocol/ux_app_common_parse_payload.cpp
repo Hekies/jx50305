@@ -865,15 +865,15 @@ bool ux_app_parse_payload_set_wear_check_switch(uint8_t *payload, uint16_t paylo
         return false;
     }
 
-    ux_app_ear_detection_t *ear_detection = (ux_app_ear_detection_t *)params;
+    ux_app_wear_check_switch_t *wear_check_switch = (ux_app_wear_check_switch_t *)params;
 
     if (payload[0] == 0x00)
     {
-        ear_detection->is_open = false;
+        wear_check_switch->is_open = false;
     }
     else if (payload[0] == 0x01)
     {
-        ear_detection->is_open = true;
+        wear_check_switch->is_open = true;
     }
     else
     {
@@ -881,7 +881,7 @@ bool ux_app_parse_payload_set_wear_check_switch(uint8_t *payload, uint16_t paylo
         return false;
     }
 
-    APP_LOG_DBG(0, "ux_app_parse_payload_set_wear_check_switch is_open:%d\n", ear_detection->is_open);
+    APP_LOG_DBG(0, "ux_app_parse_payload_set_wear_check_switch is_open:%d\n", wear_check_switch->is_open);
     return true;
 }
 

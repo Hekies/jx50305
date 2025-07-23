@@ -1612,6 +1612,52 @@ bool ux_app_common_notify_bt_state(bool is_connected)
     }
 }
 
+bool ux_app_common_notify_wear_check_switch(void)
+{
+    APP_LOG_DBG(0, "ux_app_common_notify_wear_check_switch \n");
+    bt_bdaddr_t remote;
+
+    if (ux_app_protocol_manager_is_app_connected(&remote))
+    {
+        typedef struct
+        {
+            uint8_t header[2];
+            uint16_t total_len;
+            uint8_t feature;
+            uint8_t func_code;
+            uint8_t block_count;
+            struct
+            {
+                uint8_t block_len;
+                uint8_t target;
+                uint8_t value[128];
+                uint8_t value_len;
+            } blocks[1];
+        } slim_common_packet_format_t;
+
+        slim_common_packet_format_t slim_common_packet_format;
+        memset(&slim_common_packet_format, 0, sizeof(slim_common_packet_format_t));
+
+        common_packet_format *pkt = (common_packet_format *)&slim_common_packet_format;
+        ux_app_module_data_t ux_app_module_data;
+        memset(&ux_app_module_data, 0, sizeof(ux_app_module_data_t));
+
+        pkt->block_count = 1;
+        uint16_t full_packet_len = 0;
+        uint8_t response_packet[PAYLOAD_MIN_SIZE];
+
+        ux_app_module_handle_get_wear_check_switch(remote, NULL, &ux_app_module_data);
+        ux_app_common_build_get_wear_check_switch(remote, pkt, &ux_app_module_data);
+        ux_app_common_build_rsp(pkt, response_packet, &full_packet_len);
+
+        return ux_app_protocol_manager_send_data(remote, response_packet, full_packet_len);
+    }
+    else
+    {
+        return false;
+    }
+}
+
 // OTA传输失败组包
 void ux_app_common_ota_transfer_fail(void)
 {
