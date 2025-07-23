@@ -47,6 +47,7 @@ typedef enum{
 #endif
 #ifdef PRODUCT_PM136
     TWS_MSG_SYNC_UX_RECONN_MOBILE,
+    TWS_MSG_SYNC_UX_SHIPMODE,
 #endif
     TWS_MSG_MAX
 }tws_msg_type_t;
@@ -87,7 +88,9 @@ void ux_power_off_reason_send(void);
 #endif
 
 void ux_userdata_ibrt_send(void);
-
+#if defined(PRODUCT_PM136)
+void ux_master_sync_shipmode(void);
+#endif
 
 #ifdef __cplusplus
 }

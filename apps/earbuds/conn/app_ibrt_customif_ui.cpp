@@ -93,6 +93,7 @@
 #include "ux_wear.h"
 #include "user_audio.h"
 #include "ux_sdk_adapt.h"
+#include "app_user.h"
 #endif
 
 extern ibrt_link_status_changed_cb_t* ibrt_link_status_changed_client_cb;
@@ -677,6 +678,21 @@ void app_ibrt_customif_on_mobile_acl_state_changed(const bt_bdaddr_t *addr, ibrt
 #endif
 #ifdef FINDMY_ENABLED
             findmy_bt_connected_handler((bt_bdaddr_t *)addr);
+#endif
+#if defined(PRODUCT_PM136)
+            if (app_user_get_ux_enter_shipmode() == UX_ENTER_SHIP_MODE) {
+                if (bt_get_ibrt_tws_link_connected()) {
+                    if (app_ibrt_if_get_ui_role() == TWS_UI_MASTER) {
+                        //主耳退出船运
+                        app_user_set_ux_enter_shipmode(INVAILD_VALUE);
+
+                        //主耳把船运退出标志同步给peer
+                        ux_master_sync_shipmode();
+                    }
+                } else {
+                    app_user_set_ux_enter_shipmode(INVAILD_VALUE);
+                }
+            }
 #endif
         }
             break;

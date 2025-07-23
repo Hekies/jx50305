@@ -262,13 +262,16 @@ void app_user_deinit(void)
 
 void app_user_clear_all_data(void)
 {
+    uint8_t shipmode_value = 0;
     CAPSENSOR_OFFSET_DATA_T capsensor_offset;
     uint8_t factory_log;
     uint8_t factory_rest_need_notify;
+    memcpy(&shipmode_value, &user_data.ux_enter_shipmode, sizeof(user_data.ux_enter_shipmode));
     memcpy(&capsensor_offset, &user_data.capsensor_offset, sizeof(user_data.capsensor_offset));
     memcpy(&factory_log, &user_data.factory_log, sizeof(user_data.factory_log));
     factory_rest_need_notify = user_data.factory_rest_need_notify;
     memset(&user_data, 0xFF, sizeof(user_data));
+    memcpy(&user_data.ux_enter_shipmode, &shipmode_value, sizeof(user_data.ux_enter_shipmode));
     memcpy(&user_data.capsensor_offset, &capsensor_offset, sizeof(user_data.capsensor_offset));
     memcpy(&user_data.factory_log, &factory_log, sizeof(user_data.factory_log));
     user_data.factory_rest_need_notify = factory_rest_need_notify; // 保留这个标志位
@@ -1204,4 +1207,17 @@ void app_user_set_factory_rest_need_notify(bool notify)
         user_data.factory_rest_need_notify = notify;
         APP_LOG_DBG(0, "app_user_set_factory_rest_need_notify %d", user_data.factory_rest_need_notify);
     }
+}
+
+void app_user_set_ux_enter_shipmode(bool need_shipmode)
+{
+    if (need_shipmode != user_data.ux_enter_shipmode) {
+        user_data.ux_enter_shipmode = need_shipmode;
+        APP_LOG_DBG(0, "app_user_ux_enter_shipmode %d", user_data.ux_enter_shipmode);
+    }
+}
+
+uint8_t app_user_get_ux_enter_shipmode(void)
+{
+    return user_data.ux_enter_shipmode;
 }

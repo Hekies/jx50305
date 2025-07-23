@@ -348,6 +348,16 @@ void ux_reconn_mobile_msg_sync_rev_handler(uint8_t* p_buff, uint16_t length)
     }
     ux_reconn_mobile();
 }
+
+#if defined(PRODUCT_PM136)
+void ux_shipmode_msg_sync_rev_handler(uint8_t* p_buff, uint16_t length)
+{
+    if (p_buff == NULL) {
+        return;
+    }
+    app_user_set_ux_enter_shipmode(INVAILD_VALUE);
+}
+#endif
 #endif
 
 const tws_receive_msg_type_t tws_receive_msg_process[] = {
@@ -389,6 +399,7 @@ const tws_receive_msg_type_t tws_receive_msg_process[] = {
 #endif
 #ifdef PRODUCT_PM136
     {TWS_MSG_SYNC_UX_RECONN_MOBILE, ux_reconn_mobile_msg_sync_rev_handler, NULL, NULL},
+    {TWS_MSG_SYNC_UX_SHIPMODE, ux_shipmode_msg_sync_rev_handler, NULL, NULL},
 #endif
 };
 
@@ -436,3 +447,11 @@ void user_tws_msg_sync_tws_disconnected(void)
 
 #endif
 
+#if defined(PRODUCT_PM136)
+void ux_master_sync_shipmode(void)
+{
+    uint8_t send_buf[1] = {0};
+    send_buf[0] = app_user_get_ux_enter_shipmode();
+    user_tws_msg_send(TWS_MSG_SYNC_UX_SHIPMODE, (uint8_t)sizeof(send_buf), send_buf);
+}
+#endif

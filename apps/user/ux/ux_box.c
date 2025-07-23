@@ -256,7 +256,11 @@ static bool box_cmd_handle(BOX_ANALYSIS_TYPE_T receive_cmd, uint8_t *data, uint8
 
         case BOX_UART_VHOUSE_CMD_PWROFF:
             ux_box_lowbattery_poweroff = true;
-            ux_power_off(BOX_CMD_POWER_OFF);
+            if (app_user_get_ux_enter_shipmode() == UX_ENTER_SHIP_MODE) {
+                power_cmd_tmode(POWER_ENTER_SHIPMODE);
+            } else {
+                ux_power_off(BOX_CMD_POWER_OFF);
+            }
             break;
 
         case BOX_UART_VHOUSE_CMD_GET_PAIR:
@@ -576,6 +580,8 @@ static bool fac_cmd_handle(BOX_ANALYSIS_TYPE_T receive_cmd, uint8_t *data, uint8
             break;
 
         case FACTORY_UART_SHIP_MODE_ENABLE:
+            app_user_set_ux_enter_shipmode(UX_ENTER_SHIP_MODE);
+            app_user_flash_refresh();
             power_cmd_tmode(POWER_ENTER_SHIPMODE);
             *(data + BOX_ACK_DATA_POS) = receive_cmd.side;
             *len = 1;

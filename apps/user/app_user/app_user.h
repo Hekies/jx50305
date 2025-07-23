@@ -165,7 +165,7 @@ typedef struct
     uint8_t ldac_switch;            //LDAC开关
 #endif
     uint8_t factory_log;
-    uint8_t resever0;
+    uint8_t ux_enter_shipmode;  //倍思需求，船运标志位
     uint8_t resever1;
     uint8_t dynamic_eq_switch; // 动态eq开关
 
@@ -258,6 +258,11 @@ typedef enum {
     RRESERVED_COLOUR,		//保留
 }COMMU_COLOUR_T;
 
+typedef enum {
+    INVAILD_VALUE = 0x00,
+    UX_ENTER_SHIP_MODE = 0x01,
+}UX_SHIPMODE_CMD;
+
 extern userdata_record_type_t user_data;
 void app_user_set_dolby_switch(bool is_switch);
 #ifdef PRODUCT_BO1165
@@ -333,6 +338,9 @@ uint8_t user_audio_get_default_cfg_eq(void);
 
 bool app_user_get_factory_rest_need_notify(void);
 void app_user_set_factory_rest_need_notify(bool notify);
+
+void app_user_set_ux_enter_shipmode(bool need_shipmode);
+uint8_t app_user_get_ux_enter_shipmode(void);
 
 #ifdef __cplusplus
 }
