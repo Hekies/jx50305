@@ -690,20 +690,19 @@ void ux_app_module_handle_set_ldac_switch(bt_bdaddr_t remote, cmd_params *params
 #endif
         hires_codec_mode = HIRSE_CODE_LDAC;
         app_user_nv_set_audio_cfg(APP_AUDIO_HIRSE, &hires_codec_mode, 1);
-        // TODO 需要Audio提供切换ldac接口
         g_ldac_switch.is_ldac_switch_success = true;
+
 #if defined(A2DP_LDAC_ON)
-// 两个项目要求LDAC开启时，双连接状态必须是关闭
-#if defined(__SOUNDPEATS_APP_PROTOCOL__) || defined(__BASEUS_APP_PROTOCOL_V2__)
+#if defined(__SOUNDPEATS_APP_PROTOCOL__) || defined(__BASEUS_APP_PROTOCOL_V2__)// 两个项目要求LDAC开启时，双连接状态必须是关闭
+
         uint8_t current_max_links = app_ui_support_max_links();
         bool is_currently_multipoint = (current_max_links > 1);
 
-        // 开启就要关闭
         if (is_currently_multipoint && (TWS_SLAVE_ROLE != bt_get_tws_role()))
         {
             bool change_success = false;
-            // 关闭双连接，传入当前连接的设备地址作为保留设备
-            change_success = app_ui_change_support_max_links_ext(SINGLE_POINT_MODE, &remote, 1);
+
+            change_success = app_ui_change_support_max_links_ext(SINGLE_POINT_MODE, &remote, 1);//关闭双连接
             current_max_links = app_ui_support_max_links();
             is_currently_multipoint = (current_max_links > 1);
 
@@ -719,13 +718,34 @@ void ux_app_module_handle_set_ldac_switch(bt_bdaddr_t remote, cmd_params *params
     }
     else
     {
-        // 关闭ldac暂时默认设置为AAC
-        hires_codec_mode = HIRSE_CODE_AAC;
+        hires_codec_mode = HIRSE_CODE_AAC;// 关闭ldac暂时默认设置为AAC
         app_user_nv_set_audio_cfg(APP_AUDIO_HIRSE, &hires_codec_mode, 1);
-        // TODO 需要Audio提供切换ldac接口
         g_ldac_switch.is_ldac_switch_success = true;
+
 #if defined(A2DP_LDAC_ON)
         audio_ldac_codec_switch(hires_codec_mode);
+
+#if defined(__SOUNDPEATS_APP_PROTOCOL__) // 503-11项目要求关闭ldac后要自动开启双连接
+
+        uint8_t max_links = app_ui_support_max_links();
+        bool is_multipoint = (max_links > 1);
+
+        if (!is_multipoint && (TWS_SLAVE_ROLE != bt_get_tws_role()))
+        {
+            bool change_success = false;
+
+            change_success = app_ui_change_support_max_links_ext(DOUBLE_POINT_MODE, &remote, 1); //开启双连接
+            max_links = app_ui_support_max_links();
+            is_multipoint = (max_links > 1);
+
+            if (change_success && is_multipoint == true) //成功开启双连接
+            {
+                nv_userdata_set_connect_type(is_multipoint); // 保存设置到NV存储
+                ux_user_sync_tws_data();                     // 同步设置到从耳
+            }
+        }
+#endif
+
 #endif
     }
 
@@ -1344,21 +1364,22 @@ void ux_app_module_handle_set_multipoint_switch(bt_bdaddr_t remote, cmd_params *
 
         if (multipoint_switch->is_multipoint)
         {
-#if defined(__SOUNDPEATS_APP_PROTOCOL__)
+
+#if defined(__SOUNDPEATS_APP_PROTOCOL__) // 打开双连接前要确保LDAC关闭
 #ifdef A2DP_LDAC_ON
-            // 打开双连接前要确保LDAC关闭
+
             uint8_t hires_codec_mode = HIRSE_CODE_AAC;
             hires_codec_mode = app_user_nv_get_audio_cfg(APP_AUDIO_HIRSE, &hires_codec_mode, 1);
 
             if (hires_codec_mode == HIRSE_CODE_LDAC)
             {
-                // 关闭ldac暂时默认设置为AAC
                 hires_codec_mode = HIRSE_CODE_AAC;
                 app_user_nv_set_audio_cfg(APP_AUDIO_HIRSE, &hires_codec_mode, 1);
                 audio_ldac_codec_switch(hires_codec_mode);
             }
 #endif
 #endif
+
             APP_LOG_DBG(0, "ux_app_module_handle_set_multipoint_switch master/unknown turn on\n");
             change_success = app_ui_change_support_max_links_ext(DOUBLE_POINT_MODE, &remote, 1); // 打开双连接，传入当前连接的设备地址作为保留设备
         }
@@ -1370,16 +1391,29 @@ void ux_app_module_handle_set_multipoint_switch(bt_bdaddr_t remote, cmd_params *
 
         APP_LOG_DBG(0, "ux_app_module_handle_set_multipoint_switch after max_links:%d change_success:%d\n", app_ui_support_max_links(), change_success);
 
-        // 获取切换后的状态
-        current_max_links = app_ui_support_max_links();
+        current_max_links = app_ui_support_max_links(); // 获取切换后的状态
         bool is_now_multipoint = (current_max_links > 1);
 
-        // 检查状态是否真的改变
-        if (is_now_multipoint == multipoint_switch->is_multipoint && change_success)
+        if (is_now_multipoint == multipoint_switch->is_multipoint && change_success) // 检查状态是否真的改变
         {
             APP_LOG_DBG(0, "ux_app_module_handle_set_multipoint_switch multipoint switch success\n");
             g_multipoint_switch.is_switch_success = true;
             g_multipoint_switch.is_multipoint = multipoint_switch->is_multipoint;
+
+#if defined(__SOUNDPEATS_APP_PROTOCOL__) // 503-11项目关闭双连接后需要开启LDAC
+#ifdef A2DP_LDAC_ON
+
+            if (is_now_multipoint == false)
+            {
+                bool is_switch = false;
+                app_user_nv_set_audio_cfg(APP_AUDIO_DYNAMIC_EQ, (uint8_t *)&is_switch, sizeof(is_switch));
+                uint8_t hires_codec_mode = HIRSE_CODE_LDAC;
+                app_user_nv_set_audio_cfg(APP_AUDIO_HIRSE, &hires_codec_mode, 1);
+                audio_ldac_codec_switch(hires_codec_mode);
+            }
+
+#endif
+#endif
 
             nv_userdata_set_connect_type(is_now_multipoint); // 保存设置到NV存储
             ux_user_sync_tws_data();                         // 同步设置到从耳
