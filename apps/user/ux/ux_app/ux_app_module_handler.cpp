@@ -77,6 +77,7 @@ static ux_app_multipoint_switch_t g_multipoint_switch = {0};
 static ux_app_set_pairing_mode_t g_set_pairing_mode = {0};
 static ux_app_wear_check_switch_t g_wear_check_switch = {0};
 #if defined(__SOUNDPEATS_APP_PROTOCOL__)
+static ux_app_dynamic_eq_switch_t g_dynamic_eq_switch = {0};
 static ux_app_disable_touch_switch_t g_disable_touch_switch = {0};
 ux_app_paired_list_t g_paired_list = {0};
 #endif
@@ -532,6 +533,67 @@ void ux_app_module_handle_set_eq_mode(bt_bdaddr_t remote, cmd_params *params, ux
     g_eq_mode.is_switch_success = true;
     memcpy(ux_app_module_data->module_data, &g_eq_mode, ux_app_module_data->len);
 }
+
+#if defined(PRODUCT_BO1165)
+// 获取动态EQ开关状态
+void ux_app_module_handle_get_dynamic_eq_switch(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
+{
+    memset(&g_dynamic_eq_switch, 0, sizeof(ux_app_dynamic_eq_switch_t));
+
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_get_dynamic_eq_switch module_data is NULL\n");
+        return;
+    }
+
+    ux_app_module_data->len = sizeof(ux_app_dynamic_eq_switch_t);
+    if (ux_app_module_data->len > sizeof(ux_app_module_data->module_data))
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_get_dynamic_eq_switch: Data length (%d) exceeds module_data buffer size (%zu)\n",
+                    ux_app_module_data->len, sizeof(ux_app_module_data->module_data));
+        return;
+    }
+
+    g_dynamic_eq_switch.is_open = audio_get_dynamic_eq_switch();
+    memcpy(ux_app_module_data->module_data, &g_dynamic_eq_switch, ux_app_module_data->len);
+
+    APP_LOG_DBG(0, "ux_app_module_handle_get_dynamic_eq_switch is_open:%d\n", g_dynamic_eq_switch.is_open);
+    APP_LOG_DUMP(ux_app_module_data->module_data, ux_app_module_data->len);
+}
+
+// 设置动态EQ开关状态
+void ux_app_module_handle_set_dynamic_eq_switch(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
+{
+    POSSIBLY_UNUSED ux_app_dynamic_eq_switch_t *dynamic_eq_switch = (ux_app_dynamic_eq_switch_t *)params;
+    memset(&g_dynamic_eq_switch, 0, sizeof(ux_app_dynamic_eq_switch_t));
+
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_set_dynamic_eq_switch module_data is NULL\n");
+        return;
+    }
+
+    ux_app_module_data->len = sizeof(ux_app_dynamic_eq_switch_t);
+    if (ux_app_module_data->len > sizeof(ux_app_module_data->module_data))
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_set_dynamic_eq_switch: Data length (%d) exceeds module_data buffer size (%zu)\n",
+                    ux_app_module_data->len, sizeof(ux_app_module_data->module_data));
+        return;
+    }
+
+    uint8_t switch_state = audio_get_dynamic_eq_switch();
+    if (dynamic_eq_switch->is_open != switch_state){
+        audio_set_dynamic_eq_switch(dynamic_eq_switch->is_open);
+    }
+
+    switch_state = audio_get_dynamic_eq_switch();
+    g_dynamic_eq_switch.is_success = true;
+
+    memcpy(ux_app_module_data->module_data, &g_dynamic_eq_switch, ux_app_module_data->len);
+    APP_LOG_DBG(0, "ux_app_module_handle_set_dynamic_eq_switch set_state:%d switch_state:%d\n",dynamic_eq_switch->is_open,switch_state);
+    APP_LOG_DUMP(ux_app_module_data->module_data, ux_app_module_data->len);
+}
+#endif
 
 // 获取dirac_opteo_eq 类似于空间音频 特属于Nothing app
 void ux_app_module_handle_get_dirac_opteo_eq_mode(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
@@ -3298,8 +3360,12 @@ ux_app_module_func_handle_t ux_app_module_func_handle[] = {
 
     //------------------- 音频功能相关 -------------------
     // EQ设置
-    {ux_app_module_handle_get_eq_mode, GET_EQ_MODE_EVENT}, // 获取当前EQ模式
-    {ux_app_module_handle_set_eq_mode, SET_EQ_MODE_EVENT}, // 设置EQ模式
+    {ux_app_module_handle_get_eq_mode, GET_EQ_MODE_EVENT},                          // 获取当前EQ模式
+    {ux_app_module_handle_set_eq_mode, SET_EQ_MODE_EVENT},                          // 设置EQ模式
+#if defined(PRODUCT_BO1165)
+    {ux_app_module_handle_get_dynamic_eq_switch, GET_DYNAMIC_EQ_SWITCH_EVENT},      // 获取动态EQ开关状态
+    {ux_app_module_handle_set_dynamic_eq_switch, SET_DYNAMIC_EQ_SWITCH_EVENT},      // 设置动态EQ开关状态
+#endif
 #ifdef A2DP_LDAC_ON
     // 音频编码
     {ux_app_module_handle_get_ldac_switch, GET_LDAC_SWITCH_EVENT}, // 获取LDAC开关状态

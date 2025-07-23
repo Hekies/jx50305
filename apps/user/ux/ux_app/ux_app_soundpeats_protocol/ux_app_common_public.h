@@ -58,8 +58,10 @@ typedef enum
 
     //------------------- 音频功能相关 -------------------
     // EQ设置
-    GET_EQ_MODE_EVENT = 0X0331, // 获取当前EQ模式 no use
-    SET_EQ_MODE_EVENT = 0X0332, // 设置EQ模式 no use
+    GET_EQ_MODE_EVENT = 0X03F6, // 获取当前EQ模式 no use
+    SET_EQ_MODE_EVENT = 0X03F7, // 设置EQ模式 no use
+    GET_DYNAMIC_EQ_SWITCH_EVENT = 0X0331, // 获取动态EQ开关状态
+    SET_DYNAMIC_EQ_SWITCH_EVENT = 0X0332, // 设置动态EQ开关状态
 #ifdef A2DP_LDAC_ON
 
     // 音频编码

@@ -122,6 +122,45 @@ void ux_app_common_build_set_eq_mode(bt_bdaddr_t remote, common_packet_format *p
 {
 }
 
+void ux_app_common_build_get_dynamic_eq_switch(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data)
+{
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_common_build_get_dynamic_eq_switch module_data is NULL\n");
+        return;
+    }
+
+    ux_app_dynamic_eq_switch_t *eq_switch = (ux_app_dynamic_eq_switch_t *)ux_app_module_data->module_data;
+
+    int index = 0;
+    pkt->command = GET_DYNAMIC_EQ_SWITCH_EVENT;
+    pkt->payload[index++] = 0x00;
+    pkt->payload[index++] = eq_switch->is_open;
+    pkt->payload_len = index;
+
+    APP_LOG_DBG(0, "ux_app_common_build_get_dynamic_eq_switch is_open: %d\n", eq_switch->is_open);
+    APP_LOG_DUMP((uint8_t *)pkt->payload, pkt->payload_len);
+}
+
+void ux_app_common_build_set_dynamic_eq_switch(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data)
+{
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_common_build_set_dynamic_eq_switch module_data is NULL\n");
+        return;
+    }
+
+    ux_app_dynamic_eq_switch_t *eq_switch = (ux_app_dynamic_eq_switch_t *)ux_app_module_data->module_data;
+
+    int index = 0;
+    pkt->command = SET_DYNAMIC_EQ_SWITCH_EVENT;
+    pkt->payload[index++] = eq_switch->is_success;
+    pkt->payload_len = index;
+
+    APP_LOG_DBG(0, "ux_app_common_build_set_dynamic_eq_switch is_success: %d\n", eq_switch->is_success);
+    APP_LOG_DUMP((uint8_t *)pkt->payload, pkt->payload_len);
+}
+
 #ifdef A2DP_LDAC_ON
 void ux_app_common_build_get_ldac_switch(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data)
 {
@@ -889,8 +928,10 @@ const ux_app_common_build_func_handle_t ux_app_common_build_func_handle[] = {
 
     //------------------- 音频功能相关 -------------------
     // EQ设置
-    {ux_app_common_build_get_eq_mode, GET_EQ_MODE_EVENT}, // 获取当前EQ模式
-    {ux_app_common_build_set_eq_mode, SET_EQ_MODE_EVENT}, // 设置EQ模式
+    {ux_app_common_build_get_eq_mode, GET_EQ_MODE_EVENT},                           // 获取当前EQ模式
+    {ux_app_common_build_set_eq_mode, SET_EQ_MODE_EVENT},                           // 设置EQ模式
+    {ux_app_common_build_get_dynamic_eq_switch, GET_DYNAMIC_EQ_SWITCH_EVENT},       // 获取动态EQ开关状态
+    {ux_app_common_build_set_dynamic_eq_switch, SET_DYNAMIC_EQ_SWITCH_EVENT},       // 设置动态EQ开关状态
 #ifdef A2DP_LDAC_ON
     // 音频编码
     {ux_app_common_build_get_ldac_switch, GET_LDAC_SWITCH_EVENT}, // 获取LDAC开关状态

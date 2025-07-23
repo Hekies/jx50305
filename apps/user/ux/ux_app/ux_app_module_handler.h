@@ -487,6 +487,13 @@ typedef struct
     bool is_success;
 } ux_app_wear_check_switch_t;
 
+// 动态eq开关
+typedef struct
+{
+    bool is_open; // 是否开启动态eq，false 关闭，true-开启
+    bool is_success;
+} ux_app_dynamic_eq_switch_t;
+
 // 支持的功能 根据需要添加
 typedef struct
 {
@@ -530,6 +537,7 @@ typedef union
     ux_app_hearing_protection_switch_t hearing_protection;
     ux_app_multipoint_switch_t multipoint_switch;
     ux_app_wear_check_switch_t wear_check_switch;
+    ux_app_dynamic_eq_switch_t dynamic_eq_switch;
     ux_app_find_earbuds_t find_earbuds;
     ux_app_device_color_id_t device_color_id;
     ux_app_dynamic_sound_switch_t dynamic_sound_switch;

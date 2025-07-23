@@ -796,7 +796,8 @@ void app_user_audio_default_cfg(void)
 
 #if defined(PRODUCT_BO1165) || defined(PRODUCT_PM136)
     user_data.dobly_mode = (0xFF == user_data.dobly_mode) ? AUDIO_DOLBY_MODE_DEFAULT : user_data.dobly_mode;
-    user_data.dolby_sub_mode = (0xFF == user_data.dolby_sub_mode) ? AUDIO_DOLBY_SUB_MODE_DEFAULT : user_data.dolby_sub_mode;
+    // user_data.dolby_sub_mode = (0xFF == user_data.dolby_sub_mode) ? AUDIO_DOLBY_SUB_MODE_DEFAULT : user_data.dolby_sub_mode;
+    user_data.dolby_sub_mode = (AUDIO_DOLBY_MODE_MOVIE == user_data.dolby_sub_mode) ? AUDIO_DOLBY_MODE_MOVIE : AUDIO_DOLBY_SUB_MODE_DEFAULT;
     APP_LOG_DBG(0, "app_user_audio_default_cfg, dobly_mode:%d, dolby_sub_mode:%d", user_data.dobly_mode, user_data.dolby_sub_mode);
 #endif
 #ifdef PRODUCT_BO1165

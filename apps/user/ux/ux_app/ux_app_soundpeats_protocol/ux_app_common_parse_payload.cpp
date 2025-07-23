@@ -353,6 +353,52 @@ bool ux_app_parse_payload_set_eq_mode(uint8_t *payload, uint16_t payload_len, cm
     return true;
 }
 
+bool ux_app_parse_payload_get_dynamic_eq_switch(uint8_t *payload, uint16_t payload_len, cmd_params *params)
+{
+    if (payload == NULL || params == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_parse_payload_get_dynamic_eq_switch invalid parameters \n");
+        return false;
+    }
+
+    if (payload_len < 1)
+    {
+        APP_LOG_DBG(0, "ux_app_parse_payload_get_dynamic_eq_switch no need to parse payload \n");
+    }
+
+    return true;
+}
+
+bool ux_app_parse_payload_set_dynamic_eq_switch(uint8_t *payload, uint16_t payload_len, cmd_params *params)
+{
+    if (payload == NULL || params == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_parse_payload_set_dynamic_eq_switch invalid parameters \n");
+        return false;
+    }
+
+    if (payload_len < 1)
+    {
+        APP_LOG_DBG(0, "ux_app_parse_payload_set_dynamic_eq_switch payload < 1\n");
+        return false;
+    }
+
+    bool is_open = payload[0];
+    ux_app_dynamic_eq_switch_t *dynamic_eq_switch = (ux_app_dynamic_eq_switch_t *)params;
+
+    if (is_open)
+    {
+        dynamic_eq_switch->is_open = true;
+    }
+    else
+    {
+        dynamic_eq_switch->is_open = false;
+    }
+
+    APP_LOG_DBG(0, "ux_app_parse_payload_set_dynamic_eq_switch is_open:%d\n", dynamic_eq_switch->is_open);
+    return true;
+}
+
 bool ux_app_parse_payload_get_ldac_switch(uint8_t *payload, uint16_t payload_len, cmd_params *params)
 {
     if (payload == NULL || params == NULL)
@@ -1027,8 +1073,10 @@ ux_app_parse_payload_func_handle_t ux_app_parse_payload_func_handle[] = {
 
     //------------------- 音频功能相关 -------------------
     // EQ设置
-    {ux_app_parse_payload_get_eq_mode, GET_EQ_MODE_EVENT}, // 获取当前EQ模式
-    {ux_app_parse_payload_set_eq_mode, SET_EQ_MODE_EVENT}, // 设置EQ模式
+    {ux_app_parse_payload_get_eq_mode, GET_EQ_MODE_EVENT},                          // 获取当前EQ模式
+    {ux_app_parse_payload_set_eq_mode, SET_EQ_MODE_EVENT},                          // 设置EQ模式
+    {ux_app_parse_payload_get_dynamic_eq_switch, GET_DYNAMIC_EQ_SWITCH_EVENT},      // 获取动态EQ开关状态
+    {ux_app_parse_payload_set_dynamic_eq_switch, SET_DYNAMIC_EQ_SWITCH_EVENT},      // 设置动态EQ开关状态
 #ifdef A2DP_LDAC_ON
     // 音频编码
     {ux_app_parse_payload_get_ldac_switch, GET_LDAC_SWITCH_EVENT}, // 获取LDAC开关状态
