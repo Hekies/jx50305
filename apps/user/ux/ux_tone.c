@@ -822,3 +822,44 @@ bool ux_tone_get_timer(void)
 {
     return tone_timer_start;
 }
+
+#ifdef PRODUCT_BO1165
+
+bool ux_tone_pumpWater_get(void)
+{
+    return (USER_AUD_ID_PUMPWATER_DU == adapter_audio_get_aud_id());
+}
+void ux_tone_pumpWater_ctrl(bool isplay)
+{
+    static uint8_t cnt = 0;
+    bool hfcall_machine = bt_get_call_is_idle();
+
+    if (cnt > 15)
+    {
+        TONE_TRACE(0, "%s timeout\n",__func__);
+        cnt = 0;
+        user_timer_ctrl_stop((uint32_t)ux_tone_pumpWater_ctrl);
+        return;
+    }
+
+    if (!isplay)
+    {
+        TONE_TRACE(0, "%s stop \n",__func__);
+        adapter_audio_app_stop_both_prompt_playing();
+        user_timer_ctrl_stop((uint32_t)ux_tone_pumpWater_ctrl);
+        cnt = 0;
+        return;
+    }
+    else
+    {
+        if (hfcall_machine == false)
+            adapter_audio_app_stop_both_prompt_playing();
+        else
+            adapter_audio_tone_play(USER_AUD_ID_PUMPWATER_DU, 0);
+        cnt++;
+    }
+    TONE_TRACE(0, "%s [%d] call_ide:%d is_on_ear%d\n", __func__,cnt, hfcall_machine, ux_get_ear_wear_local_state());
+    user_timer_ctrl_stop((uint32_t)ux_tone_pumpWater_ctrl);
+    user_timer_ctrl_start(2000, (uint32_t)ux_tone_pumpWater_ctrl, true, 0, 0);
+}
+#endif

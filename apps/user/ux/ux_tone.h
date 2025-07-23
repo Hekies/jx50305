@@ -75,6 +75,10 @@ void ux_app_reboot_tone_timer_start(void);
 void ux_tone_timer_start(bool need_start);
 bool ux_tone_get_timer(void);
 
+#ifdef PRODUCT_BO1165
+bool ux_tone_pumpWater_get(void);
+void ux_tone_pumpWater_ctrl(bool isplay);
+#endif
 #ifdef __cplusplus
 }
 #endif
