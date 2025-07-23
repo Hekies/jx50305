@@ -291,6 +291,14 @@ uint8_t audio_set_a2dp_volume_default(uint8_t cur_volume, uint8_t device_id);
 #if defined(SDK_WITH_USER_PROGRAM) && (defined(PRODUCT_PM136) || defined(PRODUCT_BO1165))
 void dynamic_audio_set_running(bool set_one_time);
 bool dynamic_audio_get_running(void);
+void ux_dynamic_eq_mode(void);
+void ux_set_dynamic_audio_eq(void);
+void dynamic_audio_set_mute_flag(uint8_t is_running);
+uint8_t dynamic_audio_get_mute_flag(void);
+void dynamic_audio_set_flag(uint8_t is_running);
+uint8_t dynamic_audio_get_flag(void);
+uint8_t audio_dolby_process_delay_get_mode(void);
+void audio_dolby_process_delay_set_mode(AUDIO_DOLBY_MODE_T mode);
 #endif
 
 void audio_mode_running_set(AUDIO_CODE_MODE_T audio_mode);
@@ -336,18 +344,7 @@ void ux_set_avrcp_playback_status(uint8_t status);
 uint8_t ux_get_avrcp_playback_status(void);
 void ux_set_resume_music_flag(bool need_resume);
 bool ux_get_resume_music_flag(void);
-void ux_set_dynamic_audio_eq(void);
 void ux_dolby_eq_mode(void);
-void ux_dynamic_eq_mode(void);
-
-void dynamic_audio_set_flag(uint8_t is_running);
-uint8_t dynamic_audio_get_flag(void);
-
-void dynamic_audio_set_mute_flag(uint8_t is_running);
-uint8_t dynamic_audio_get_mute_flag(void);
-
-void audio_dolby_process_delay_set_mode(AUDIO_DOLBY_MODE_T mode);
-uint8_t audio_dolby_process_delay_get_mode(void);
 #endif
 bool iot_ctrl_app_get_ear_reboot_flag(void);
 #ifdef __cplusplus
