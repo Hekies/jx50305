@@ -742,6 +742,45 @@ void ux_app_common_build_set_wear_check_switch(bt_bdaddr_t remote, common_packet
     APP_LOG_DUMP((uint8_t *)pkt->payload, pkt->payload_len);
 }
 
+void ux_app_common_build_get_pumpwater_switch(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data)
+{
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_common_build_get_pumpwater_switch module_data is NULL\n");
+        return;
+    }
+
+    ux_app_pumpWater_switch_t *pumpWater_switch = (ux_app_pumpWater_switch_t *)ux_app_module_data->module_data;
+
+    int index = 0;
+    pkt->payload[index++] = 0x00;
+    pkt->command = GET_PUMPWATER_SWITCH_EVENT;
+    pkt->payload[index++] = pumpWater_switch->is_open;
+    pkt->payload_len = index;
+
+    APP_LOG_DBG(0, "ux_app_common_build_get_pumpwater_switch is_open: %d\n", pumpWater_switch->is_open);
+    APP_LOG_DUMP((uint8_t *)pkt->payload, pkt->payload_len);
+}
+
+void ux_app_common_build_set_pumpwater_switch(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data)
+{
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_common_build_set_pumpwater_switch module_data is NULL\n");
+        return;
+    }
+
+    ux_app_pumpWater_switch_t *pumpWater_switch = (ux_app_pumpWater_switch_t *)ux_app_module_data->module_data;
+
+    int index = 0;
+    pkt->command = SET_PUMPWATER_SWITCH_EVENT;
+    pkt->payload[index++] = pumpWater_switch->is_success;
+    pkt->payload_len = index;
+
+    APP_LOG_DBG(0, "ux_app_common_build_set_pumpwater_switch is_success:%d\n", pumpWater_switch->is_success);
+    APP_LOG_DUMP((uint8_t *)pkt->payload, pkt->payload_len);
+}
+
 void ux_app_common_build_get_disable_touch_switch(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data)
 {
     if (ux_app_module_data->module_data == NULL)
@@ -983,7 +1022,9 @@ const ux_app_common_build_func_handle_t ux_app_common_build_func_handle[] = {
 
     {ux_app_common_build_set_restart, SET_RESTART_EVENT},                               // 设置重启
     {ux_app_common_build_get_wear_check_switch, GET_WEAR_CHECK_SWITCH_EVENT},           // 获取入耳检测开关状态 
-    {ux_app_common_build_set_wear_check_switch, SET_WEAR_CHECK_SWITCH_EVENT},           // 设置入耳检测开关 
+    {ux_app_common_build_set_wear_check_switch, SET_WEAR_CHECK_SWITCH_EVENT},           // 设置入耳检测开关
+    {ux_app_common_build_get_pumpwater_switch, GET_PUMPWATER_SWITCH_EVENT},             // 获取排水提示音开关状态 
+    {ux_app_common_build_set_pumpwater_switch, SET_PUMPWATER_SWITCH_EVENT},             // 设置排水提示音开关状态  
 
     //------------------- 助眠功能 -------------------
     {ux_app_common_build_get_sleep_mode, GET_SLEEP_MODE_EVENT}, // 获取助眠模式

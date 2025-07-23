@@ -115,7 +115,9 @@ typedef enum
 
     SET_RESTART_EVENT = 0X0316,                // 设置重启
     GET_WEAR_CHECK_SWITCH_EVENT = 0X030C,      // 获取入耳检测开关状态 
-    SET_WEAR_CHECK_SWITCH_EVENT = 0X030D,      // 设置入耳检测开关    
+    SET_WEAR_CHECK_SWITCH_EVENT = 0X030D,      // 设置入耳检测开关
+    GET_PUMPWATER_SWITCH_EVENT = 0X0350,       // 获取排水提示音开关状态 
+    SET_PUMPWATER_SWITCH_EVENT = 0X033E,       // 设置排水提示音开关状态 
 
     //------------------- 助眠功能 -------------------
     GET_SLEEP_MODE_EVENT = 0X03FF, // 获取助眠模式 no use

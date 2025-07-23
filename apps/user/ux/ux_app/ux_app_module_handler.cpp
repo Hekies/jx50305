@@ -76,6 +76,7 @@ static ux_app_device_color_id_t g_device_color_id = {0};
 static ux_app_multipoint_switch_t g_multipoint_switch = {0};
 static ux_app_set_pairing_mode_t g_set_pairing_mode = {0};
 static ux_app_wear_check_switch_t g_wear_check_switch = {0};
+static ux_app_pumpWater_switch_t g_pumpWater_switch = {0};
 #if defined(__SOUNDPEATS_APP_PROTOCOL__)
 static ux_app_dynamic_eq_switch_t g_dynamic_eq_switch = {0};
 static ux_app_disable_touch_switch_t g_disable_touch_switch = {0};
@@ -1931,6 +1932,65 @@ void ux_app_module_handle_set_wear_check_switch(bt_bdaddr_t remote, cmd_params *
     APP_LOG_DUMP(ux_app_module_data->module_data, ux_app_module_data->len);
 }
 
+// 获取排水提示音开关状态
+void ux_app_module_handle_get_pumpwater_switch(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
+{
+    memset(&g_pumpWater_switch, 0, sizeof(ux_app_pumpWater_switch_t));
+
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_get_pumpwater_switch module_data is NULL\n");
+        return;
+    }
+
+    ux_app_module_data->len = sizeof(ux_app_pumpWater_switch_t);
+    if (ux_app_module_data->len > sizeof(ux_app_module_data->module_data))
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_get_pumpwater_switch: Data length (%d) exceeds module_data buffer size (%zu)\n",
+                    ux_app_module_data->len, sizeof(ux_app_module_data->module_data));
+        return;
+    }
+
+#if defined(__SOUNDPEATS_APP_PROTOCOL__) // 503-11项目排水提示音开关查询
+    g_pumpWater_switch.is_open = ux_tone_pumpWater_get();
+#endif
+    
+    memcpy(ux_app_module_data->module_data, &g_pumpWater_switch, ux_app_module_data->len);
+    APP_LOG_DBG(0, "ux_app_module_handle_get_pumpwater_switch success\n");
+    APP_LOG_DUMP(ux_app_module_data->module_data, ux_app_module_data->len);
+}
+
+// 设置排水提示音开关状态
+void ux_app_module_handle_set_pumpwater_switch(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
+{
+    POSSIBLY_UNUSED ux_app_pumpWater_switch_t *pumpWater_switch = (ux_app_pumpWater_switch_t *)params;
+    memset(&g_pumpWater_switch, 0, sizeof(ux_app_pumpWater_switch_t));
+
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_set_pumpwater_switch module_data is NULL\n");
+        return;
+    }
+
+    ux_app_module_data->len = sizeof(ux_app_pumpWater_switch_t);
+    if (ux_app_module_data->len > sizeof(ux_app_module_data->module_data))
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_set_pumpwater_switch: Data length (%d) exceeds module_data buffer size (%zu)\n",
+                    ux_app_module_data->len, sizeof(ux_app_module_data->module_data));
+        return;
+    }
+
+#if defined(__SOUNDPEATS_APP_PROTOCOL__) // 503-11项目排水提示音开关设置
+    ux_tone_pumpWater_ctrl(pumpWater_switch->is_open);
+#endif
+
+    g_wear_check_switch.is_success = true;
+    memcpy(ux_app_module_data->module_data, &g_wear_check_switch, ux_app_module_data->len);
+
+    APP_LOG_DBG(0, "ux_app_module_handle_set_pumpwater_switch is_open:%d\n", pumpWater_switch->is_open);
+    APP_LOG_DUMP(ux_app_module_data->module_data, ux_app_module_data->len);
+}
+
 // 设置指定设备连接
 void ux_app_module_handle_set_device_connect(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
 {
@@ -3453,7 +3513,9 @@ ux_app_module_func_handle_t ux_app_module_func_handle[] = {
 
     {ux_app_module_handle_set_restart, SET_RESTART_EVENT},                               // 设置重启
     {ux_app_module_handle_get_wear_check_switch, GET_WEAR_CHECK_SWITCH_EVENT},           // 获取入耳检测开关状态 
-    {ux_app_module_handle_set_wear_check_switch, SET_WEAR_CHECK_SWITCH_EVENT},           // 设置入耳检测开关    
+    {ux_app_module_handle_set_wear_check_switch, SET_WEAR_CHECK_SWITCH_EVENT},           // 设置入耳检测开关
+    {ux_app_module_handle_get_pumpwater_switch, GET_PUMPWATER_SWITCH_EVENT},             // 获取排水提示音开关状态 
+    {ux_app_module_handle_set_pumpwater_switch, SET_PUMPWATER_SWITCH_EVENT},             // 设置排水提示音开关状态 
 
     //------------------- 助眠功能 -------------------
     // {ux_app_module_handle_get_sleep_mode, GET_SLEEP_MODE_EVENT}, // 获取助眠模式

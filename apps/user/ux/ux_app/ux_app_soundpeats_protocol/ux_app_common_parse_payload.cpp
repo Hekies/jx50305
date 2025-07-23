@@ -931,6 +931,56 @@ bool ux_app_parse_payload_set_wear_check_switch(uint8_t *payload, uint16_t paylo
     return true;
 }
 
+bool ux_app_parse_payload_get_pumpwater_switch(uint8_t *payload, uint16_t payload_len, cmd_params *params)
+{
+    if (payload == NULL || params == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_parse_payload_get_pumpwater_switch invalid parameters \n");
+        return false;
+    }
+
+    if (payload_len < 1)
+    {
+        APP_LOG_DBG(0, "ux_app_parse_payload_get_pumpwater_switch no need to parse payload \n");
+    }
+
+    return true;
+}
+
+bool ux_app_parse_payload_set_pumpwater_switch(uint8_t *payload, uint16_t payload_len, cmd_params *params)
+{  
+    if (payload == NULL || params == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_parse_payload_set_pumpwater_switch invalid parameters \n");
+        return false;
+    }
+
+    if (payload_len < 1)
+    {
+        APP_LOG_DBG(0, "ux_app_parse_payload_set_pumpwater_switch payload_len < 1 \n");
+        return false;
+    }
+
+    ux_app_pumpWater_switch_t *pumpWater_switch = (ux_app_pumpWater_switch_t *)params;
+
+    if (payload[0] == 0x00)
+    {
+        pumpWater_switch->is_open = false;
+    }
+    else if (payload[0] == 0x01)
+    {
+        pumpWater_switch->is_open = true;
+    }
+    else
+    {
+        APP_LOG_DBG(0, "ux_app_parse_payload_set_pumpwater_switch invalid payload[1] \n");
+        return false;
+    }
+
+    APP_LOG_DBG(0, "ux_app_parse_payload_set_pumpwater_switch is_open:%d\n", pumpWater_switch->is_open);
+    return true;
+}
+
 bool ux_app_parse_payload_get_disable_touch_switch(uint8_t *payload, uint16_t payload_len, cmd_params *params)
 {
     if (payload == NULL || params == NULL)
@@ -1129,6 +1179,8 @@ ux_app_parse_payload_func_handle_t ux_app_parse_payload_func_handle[] = {
     {ux_app_parse_payload_set_restart, SET_RESTART_EVENT},                               // 设置重启
     {ux_app_parse_payload_get_wear_check_switch, GET_WEAR_CHECK_SWITCH_EVENT},           // 获取入耳检测开关状态 
     {ux_app_parse_payload_set_wear_check_switch, SET_WEAR_CHECK_SWITCH_EVENT},           // 设置入耳检测开关 
+    {ux_app_parse_payload_get_pumpwater_switch, GET_PUMPWATER_SWITCH_EVENT},             // 获取排水提示音开关状态 
+    {ux_app_parse_payload_set_pumpwater_switch, SET_PUMPWATER_SWITCH_EVENT},             // 设置排水提示音开关状态 
 
     //------------------- 助眠功能 -------------------
     {ux_app_parse_payload_get_sleep_mode, GET_SLEEP_MODE_EVENT}, // 获取助眠模式
