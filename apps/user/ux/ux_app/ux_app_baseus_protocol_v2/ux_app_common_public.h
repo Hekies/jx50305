@@ -196,7 +196,7 @@ typedef enum
 typedef enum
 {
     COMMON_EQ_MODE_DEFAULT = 0,  // 默认 / 正常 0x00
-    COMMON_EQ_MODE_BASS_BOOST,   // 超重低音 / 电竞 / 人声模式
+    COMMON_EQ_MODE_BASS_BOOST,   // 超重低音 / 电竞 / 人声模式 /澎拜低音
     COMMON_EQ_MODE_CINEMA,       // 影院音效 / 环绕空间 / 户外模式
     COMMON_EQ_MODE_HIFI,         // HIFI现场 / 重低音
     COMMON_EQ_MODE_CLEAR_VOICE,  // 清澈人声

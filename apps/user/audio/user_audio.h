@@ -92,6 +92,12 @@ typedef enum {
     EQ_MODE_BALLAD,
     EQ_MODE_TREBLE_BOOST,
     EQ_MODE_DEFAULT,
+#elif defined(PRODUCT_PM136)
+    EQ_MODE_TREBLE_BOOST, // 高音增强
+    EQ_MODE_HIFI,         // hifi现场
+    EQ_MODE_ORIGINAL,     // 原声
+    EQ_MODE_JAZZ,         // 爵士
+    EQ_MODE_BASS_BOOST,   // 澎湃低音
 #endif
 } EQ_MODE_E;
 	

@@ -67,7 +67,12 @@ common_eq_mode_map_entry_t common_eq_mode_map_entry[] = {
     { EQ_MODE_ENHANCE_VOCALS,                   COMMON_EQ_MODE_CLEAR_VOICE},        //清晰人声
     { EQ_MODE_CLASSICAL,                        COMMON_EQ_MODE_CLASSICAL},          //古典
     { EQ_MODE_CUSTOM,                           COMMON_EQ_MODE_CUSTOM},             //自定义
-    { EQ_MODE_BYPASS,                           COMMON_EQ_MODE_DEFAULT}             //默认
+    { EQ_MODE_BYPASS,                           COMMON_EQ_MODE_DEFAULT},            //默认
+    { EQ_MODE_TREBLE_BOOST,                     COMMON_EQ_MODE_TREBLE_BOOST},       //高音增强
+    { EQ_MODE_HIFI,                             COMMON_EQ_MODE_HIFI},               //hifi现场
+    { EQ_MODE_ORIGINAL,                         COMMON_EQ_MODE_ORIGINAL},           //原声
+    { EQ_MODE_JAZZ,                             COMMON_EQ_MODE_JAZZ},               //爵士
+    { EQ_MODE_BASS_BOOST,                       COMMON_EQ_MODE_BASS_BOOST}          //澎湃低音
 };
 
 ux_app_payload_table_value_t common_ear_color_map[] = {
@@ -227,6 +232,11 @@ const char* ux_app_parse_payload_convert_audio_eq_mode_to_string(EQ_MODE_E eq_mo
         case EQ_MODE_CLASSICAL:      return "EQ_MODE_CLASSICAL";
         case EQ_MODE_CUSTOM:         return "EQ_MODE_CUSTOM";
         case EQ_MODE_BYPASS:         return "EQ_MODE_BYPASS";
+        case EQ_MODE_TREBLE_BOOST:   return "EQ_MODE_TREBLE_BOOST";
+        case EQ_MODE_HIFI:           return "EQ_MODE_HIFI";
+        case EQ_MODE_ORIGINAL:       return "EQ_MODE_ORIGINAL";
+        case EQ_MODE_JAZZ:           return "EQ_MODE_JAZZ";
+        case EQ_MODE_BASS_BOOST:     return "EQ_MODE_BASS_BOOST";
         default:                     return "UNKNOWN_EQ_MODE";
     }
 }
