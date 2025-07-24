@@ -1270,7 +1270,7 @@ int SRAM_TEXT_LOC audio_process_run(uint8_t *buf, uint32_t len)
 
 #ifdef __AUDIO_DYNAMIC_EQ__
 #ifdef PRODUCT_BO1165
-    if (dynamic_eq_audio_get_switch()) {
+    if (audio_get_dynamic_eq_switch()) {
 #endif
 #ifdef AUDIO_DYNAMIC_EQ_UPDATE_CFG
         if(audio_process.dynamic_eq_update)
@@ -1290,10 +1290,10 @@ int SRAM_TEXT_LOC audio_process_run(uint8_t *buf, uint32_t len)
             }
         }
 #ifdef  PRODUCT_BO1165
-        if (last_dynamic_eq_switch != dynamic_eq_audio_get_switch()) {
+        if (last_dynamic_eq_switch != audio_get_dynamic_eq_switch()) {
             dynamic_eq_mute_flag = true;
             hal_codec_dac_mute(true);
-            last_dynamic_eq_switch = dynamic_eq_audio_get_switch();
+            last_dynamic_eq_switch = audio_get_dynamic_eq_switch();
             osDelay(10);
         }
 #endif

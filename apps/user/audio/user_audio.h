@@ -318,7 +318,6 @@ void audio_dolby_mode_sync_process(uint8_t* p_buff, uint16_t length);
 void audio_set_dynamic_eq_switch(bool is_switch);
 bool audio_get_dynamic_eq_switch(void);
 void audio_dynamic_eq_sync_process(uint8_t* p_buff, uint16_t length);
-bool dynamic_eq_audio_get_switch(void);
 #endif
 
 //设置动态音效模式

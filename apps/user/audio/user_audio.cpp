@@ -103,7 +103,6 @@ static uint8_t data_cnt = 0;
 static bool latency_tone = true;
 #if defined(SDK_WITH_USER_PROGRAM) && (defined(PRODUCT_PM136) || defined(PRODUCT_BO1165))
 static bool dynamic_audio_run = false;
-bool dynamic_eq_audio_switch = false;
 AUDIO_DOLBY_MODE_T current_dolby_mode = AUDIO_DOLBY_MODE_CLOSE;
 static bool delay_open_dolby_flag = false;
 bool ldac_switch_onging = LDAC_SWITCH_NOT_ONGOING;
@@ -562,11 +561,6 @@ void dynamic_audio_set_running(bool set_one_time)
 bool dynamic_audio_get_running(void)
 {
     return dynamic_audio_run;
-}
-
-bool dynamic_eq_audio_get_switch(void)
-{
-    return dynamic_eq_audio_switch;
 }
 #endif
 
@@ -1305,7 +1299,6 @@ void audio_dynamic_eq_sync_process(uint8_t* p_buff, uint16_t length)
 {
     bool is_switch = (bool)p_buff[0];
     app_user_nv_set_audio_cfg(APP_AUDIO_DYNAMIC_EQ, (uint8_t *)&is_switch, sizeof(is_switch));
-    dynamic_eq_audio_switch = is_switch;
 }
 
 //动态eq同步发送
@@ -1330,7 +1323,6 @@ void audio_set_dynamic_eq_switch(bool is_switch)
     app_user_nv_set_audio_cfg(APP_AUDIO_DYNAMIC_EQ, (uint8_t *)&is_switch, sizeof(is_switch)); // soundpeats设置模式后均要记忆
     APP_LOG_DBG(0, "audio_set_dynamic_eq_switch is_switch:%d", is_switch);
     dynamic_eq_switch_sync_send(is_switch);
-    dynamic_eq_audio_switch = is_switch;
 }
 
 bool audio_get_dynamic_eq_switch(void)
