@@ -111,7 +111,7 @@ const char *BT_USER_NAME = "Baseus Inspire XC1";
 const char *BLE_USER_NAME = "Inspire XC1";
 #elif defined(PRODUCT_BO1165)
 const char *BT_USER_NAME = "SOUNDPEATS Clip1";
-const char *BLE_USER_NAME = "SOUNDPEATS Clip1";
+const char *BLE_USER_NAME = "SP1079A";
 #endif
 #endif
 uint8_t ble_global_addr[6] = {
