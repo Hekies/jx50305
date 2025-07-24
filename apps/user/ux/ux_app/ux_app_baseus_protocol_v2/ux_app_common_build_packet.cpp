@@ -1336,7 +1336,7 @@ void ux_app_common_build_set_low_latency_switch(bt_bdaddr_t remote, common_packe
         }
     }
 
-    ux_app_protocol_manager_notify_low_latency_switch();
+    // ux_app_protocol_manager_notify_low_latency_switch();
 }
 
 void ux_app_common_build_set_find_earbuds(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data)
