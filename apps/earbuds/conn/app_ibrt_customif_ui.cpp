@@ -1448,8 +1448,11 @@ int app_ibrt_customif_ui_start(void)
     config.pairing_without_start_ibrt               = false;
 
     //set nv master to tws master for lea connection
+#ifdef SDK_WITH_USER_PROGRAM  
+    config.pairing_with_set_nv_master_as_master     = false;
+#else
     config.pairing_with_set_nv_master_as_master     = true;
-
+#endif
     //accept new dev only in pairing state
     config.accept_new_dev_only_in_pairing           = false;
 
