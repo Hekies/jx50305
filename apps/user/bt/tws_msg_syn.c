@@ -42,6 +42,8 @@ typedef struct {
 
 #define TWS_SYNC_MAX_SIZE  80
 
+#define TWS_data_SYNC_MAX_SIZE  512
+
 void user_tws_msg_receive_handle(uint8_t* p_buff, uint16_t length);
 
 void user_tws_msg_sync_init(void)
@@ -84,6 +86,25 @@ void user_tws_msg_send(uint8_t type, uint8_t len, uint8_t *data)
         app_tws_msg_mailbox_put(buf, len + 2);
         device_timer_start(DEVICE_TIMER_TWSMSG, 30, user_tws_msg_send_delay_cb);
         //tws_msg_send(buf, len + 2);
+    }
+}
+
+void user_tws_data_send(uint8_t type, uint16_t len, uint8_t *data)
+{
+    uint8_t buf[TWS_data_SYNC_MAX_SIZE];
+    if (len + 3 > TWS_data_SYNC_MAX_SIZE) {
+        return;
+    }
+    *buf = type;
+    *(buf + 1) = (uint8_t)(len >> 8) & 0xff;
+    *(buf + 2) = (uint8_t)len & 0xff;
+    if (len != 0) {
+        memcpy(buf + 3, data, len);
+    }
+    TRACE(0, "user_tws_data_send type %d, len %d", type, len);
+    DUMP8("0x%02x ", buf, len + 3);
+    if (bt_tws_is_connected() && !bt_is_in_factory_mode()) {
+        tws_data_send(buf, len + 3);
     }
 }
 
@@ -258,7 +279,7 @@ void ux_userdata_ibrt_send(void)
 	userdata_sync_type_t *userdata_sync = nv_userdata_get_sync_data();
 	USER_TRACE(1, "*sync nv_userdata_sync_send : data %d\n", sizeof(userdata_sync_type_t));
 	copy_sync_to_peer();
-	user_tws_msg_send(TWS_MSG_SYNC_DATA, (uint8_t)sizeof(userdata_sync_type_t), (uint8_t *)userdata_sync);
+    user_tws_data_send(TWS_MSG_SYNC_DATA, (uint16_t)sizeof(userdata_sync_type_t), (uint8_t *)userdata_sync);
 	USER_TRACE(0,"*sync nv_userdata_sync_send complied\n");
 }
 
@@ -269,6 +290,13 @@ void ux_userdata_sync_rev_handler(uint8_t* Buff, uint16_t length)
 		USER_TRACE(0,"*sync recv data is NULL\n");
 		return;
 	}
+
+    if(sizeof(userdata_sync_type_t) > length)
+    {
+        USER_TRACE(0,"*sync recv data is error, length =%d\n", length);
+		return;
+    }
+
 	userdata_sync_type_t *userdata_sync = nv_userdata_get_sync_data();
 	USER_TRACE(1, "*sync nv_userdata_sync_rev_handler, length =%d\n", length);
 	memset(userdata_sync, 0, sizeof(userdata_sync_type_t));

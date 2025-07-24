@@ -66,6 +66,8 @@ void bt_clear_all_device_record(uint8_t mode);
 
 typedef void (*tws_msg_receive_callback_t)(uint8_t* p_buff, uint16_t length);
 
+void tws_data_send(uint8_t* p_buff, uint16_t length);
+void tws_data_receive_handle(uint16_t rsp_seq, uint8_t* p_buff, uint16_t length);
 void tws_msg_send(uint8_t* p_buff, uint16_t length);
 void tws_msg_send_handle(uint16_t cmdcode, uint16_t rsp_seq, uint8_t* p_buff, uint16_t length);
 void tws_msg_receive_handle(uint16_t rsp_seq, uint8_t* p_buff, uint16_t length);

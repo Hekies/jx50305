@@ -87,6 +87,7 @@ void ux_power_off_reason_send(void);
 
 #endif
 
+void ux_userdata_sync_rev_handler(uint8_t* Buff, uint16_t length);
 void ux_userdata_ibrt_send(void);
 #if defined(PRODUCT_PM136)
 void ux_master_sync_shipmode(void);

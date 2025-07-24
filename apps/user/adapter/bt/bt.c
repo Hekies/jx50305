@@ -100,6 +100,43 @@ bool bt_get_ble_condix_connect(uint8_t condix)
 
 #ifndef USER_STEREO_CFG
 
+void tws_data_send(uint8_t* p_buff, uint16_t length)
+{
+    TRACE(0, "%s, %d", __func__, length);
+    if (p_buff == NULL)
+    {
+        return;
+    }
+    if (length == 0)
+    {
+        return;
+    }
+    app_ibrt_send_cmd_without_rsp(APP_IBRT_CUSTOM_CMD_USER_DATA_SYNC, p_buff, length);
+}
+
+extern void ux_userdata_sync_rev_handler(uint8_t* Buff, uint16_t length);
+
+void tws_data_receive_handle(uint16_t rsp_seq, uint8_t* p_buff, uint16_t length)
+{
+    TRACE(0, "%s, %x %d", __func__, (uint32_t)p_buff, length);
+    if (p_buff == NULL)
+    {
+        return;
+    }
+    if (length < 3)
+    {
+        return;
+    }
+
+    uint16_t len = 0;
+    len = (uint16_t)(*(p_buff + 1) << 8) | *(p_buff + 2);
+    if (len != (length - 3))
+    {
+        return;
+    }
+    ux_userdata_sync_rev_handler(p_buff + 3, len);
+}
+
 void tws_msg_send(uint8_t* p_buff, uint16_t length)
 {
     TRACE(0, "%s, %d", __func__, length);

@@ -8,7 +8,11 @@
 extern "C" {
 #endif
 
+#if defined(PRODUCT_BO1165)
+#define IIR_PARAM_CUSTOM_NUM    (20)
+#else
 #define IIR_PARAM_CUSTOM_NUM    (8)
+#endif
 
 typedef enum {
     APP_AUDIO_INTI = 0,

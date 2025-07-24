@@ -65,6 +65,12 @@ static const app_tws_cmd_instance_t g_ibrt_custom_cmd_handler_table[]=
         tws_msg_receive_handle,                              0,
         app_ibrt_cmd_rsp_timeout_handler_null,               app_ibrt_cmd_rsp_handler_null
     },
+    {
+        APP_IBRT_CUSTOM_CMD_USER_DATA_SYNC,                   "APP_IBRT_CUSTOM_CMD_USER_DATA_SYNC",
+        tws_data_send,
+        tws_data_receive_handle,                              0,
+        app_ibrt_cmd_rsp_timeout_handler_null,                app_ibrt_cmd_rsp_handler_null
+    },
 #endif
 
     {
