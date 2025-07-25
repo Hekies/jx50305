@@ -2577,11 +2577,10 @@ const DrcConfig audio_drc_cfg_bypass = {
 const DrcConfig audio_drc_cfg_long_battery_life = {
     .knee = 0,
     .filter_type = {8, -1},
-    .band_num = 2,
+    .band_num = 1,
     .look_ahead_time = 10,
     .band_settings = {
         {-9, 0, 100, 1, 3000, 0.125},
-        {0, 0, 100, 1, 3000, 0.125},
     }
 };
 #endif
