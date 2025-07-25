@@ -74,6 +74,9 @@
 #include "app_audio_control.h"
 #include "audio_trigger_common.h"
 #include "audio_policy.h"
+#if defined(PRODUCT_PM136)
+#include "ux_app_protocol_manager.h"
+#endif
 
 static int bt_audio_media_play(uint16_t stream_type, const Audio_device_t* device)
 {
@@ -2288,6 +2291,13 @@ static int app_audio_manager_handle_process(APP_AUDIO_MESSAGE_BODY *msg_body)
     APP_AUDIO_MANAGER_MSG_STRUCT aud_manager_msg;
     APP_AUDIO_MANAGER_CALLBACK_T callback_fn = NULL;
     uint32_t callback_param = 0;
+#if defined(PRODUCT_PM136)
+        if(ux_app_protocol_manager_ota_is_in_progress())
+        {
+            AUDIO_BT_TRACE(0,"[app_audio_manager_handle_process] ota_stop_player\n");
+            return -1;
+        }
+#endif
 
     if(app_audio_manager_init == false)
         return -1;
