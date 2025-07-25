@@ -314,7 +314,6 @@ void ux_tone_power_on_process(void)
         return;
     }
     TONE_TRACE(1,"%s",__func__);
-    adapter_audio_tone_play(USER_AUD_ID_POWER_ON_DU, 0);
 }
 
 //降噪提示音
