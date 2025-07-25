@@ -1568,8 +1568,11 @@ int app_ibrt_customif_ui_start(void)
     config.allow_sniff_in_sco                             = false;
 
     config.always_interlaced_scan                         = true;
-
-    config.disallow_reconnect_bt_device_in_streaming_state = true;
+#if defined(PRODUCT_PM136)
+    config.disallow_reconnect_bt_device_in_streaming_state = false;
+#else
+	config.disallow_reconnect_bt_device_in_streaming_state = true;
+#endif
 
     config.disallow_reconnect_tws_in_streaming_state      = true;
 
