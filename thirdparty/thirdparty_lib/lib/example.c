@@ -152,9 +152,12 @@ static void dolby_audio_process(uint8_t *pcm_in, uint8_t *pcm_out, uint32_t pcm_
 
     dolby_set_cfg(g_mode);
 
+#if defined(CYWEE_ALGO)
 	if ((gsensor_side_local_get() == CYWEE_SIDE_RIGHT) != ux_get_ear_side()) {
         lwh_process(lwh, BLOCK_NUM, &input, &output, LWH_OUTPUT_FORMAT_LEFT, scratch_memory);
-    } else {
+    } else 
+#endif
+	{
         lwh_process(lwh, BLOCK_NUM, &input, &output, LWH_OUTPUT_FORMAT_RIGHT, scratch_memory);
     }
 	

@@ -763,6 +763,7 @@ void audio_sound_algorithms_init(void)
     AUDIO_DOLBY_MODE_T nv_dobly_mode = (AUDIO_DOLBY_MODE_T)app_user_nv_get_audio_cfg(APP_AUDIO_DOLBY, NULL, 0);
     APP_LOG_DBG(0, "audio_sound_algorithms_init: restore dolby mode %d", nv_dobly_mode);
 
+#if !defined(PRODUCT_PM136)
     if (nv_dobly_mode >= AUDIO_DOLBY_MODE_CLOSE && nv_dobly_mode <= AUDIO_DOLBY_MODE_MOVIE)
     {
         audio_set_dolby_mode(nv_dobly_mode);
@@ -771,6 +772,14 @@ void audio_sound_algorithms_init(void)
     {
         APP_LOG_DBG(0, "audio_sound_algorithms_init: invalid dolby mode, set to CLOSE");
         audio_set_dolby_mode(AUDIO_DOLBY_MODE_CLOSE);
+    }
+#endif
+#endif
+#if defined(PRODUCT_PM136)
+    if (audio_a2dp_get_is_ldac_mode()) {
+        if (audio_a2dp_get_dynamic_audio_mode() == AUDIO_DYNAMIC_MODE_BALANCE) {
+            audio_set_dynamic_audio_mode(AUDIO_DYNAMIC_MODE_BASS);
+        }
     }
 #endif
     dynamic_audio_set_running(false);
@@ -984,11 +993,15 @@ void audio_restore_factory_tws_recv_handle(uint8_t* p_buff, uint16_t length)
 void audio_capsensor_freq_temp(void)
 {
 #ifdef PROVISIONAL_SYSFREQ_BOOST
+#if defined(PRODUCT_PM136)
+    audio_freq_frequency_run_timer_start(HOLDFREQ_208M, 10);
+#else
     if (1 == adapter_audio_get_virtual_status() || false == bt_get_call_is_idle()) {
         audio_freq_frequency_run_timer_start(HOLDFREQ_208M, 5);
     } else {
         audio_freq_frequency_run_timer_start(HOLDFREQ_104M, 5);
     }
+#endif
 #endif
 }
 
@@ -1104,7 +1117,14 @@ static void audio_ldac_set_process(void)
     hal_sw_bootmode_set(HAL_SW_BOOTMODE_REBOOT_UX_APP);
     iot_ctrl_app_set_ear_reboot_flag(true);
     audio_puase_music();
-    audio_set_dolby_mode(AUDIO_DOLBY_MODE_CLOSE);
+    if (dolby_get_current_mode() != AUDIO_DOLBY_MODE_CLOSE) {
+        audio_set_dolby_mode(AUDIO_DOLBY_MODE_CLOSE);
+    }
+
+    //LDAC 由关切为开，drc的参数更新为 AUDIO_DYNAMIC_MODE_BASS
+    if (audio_a2dp_get_dynamic_audio_mode() == AUDIO_DYNAMIC_MODE_BALANCE) {
+        audio_set_dynamic_audio_mode(AUDIO_DYNAMIC_MODE_BASS);
+    }
     ux_user_sync_tws_data();
     //主耳发送重启同步指令
     if(bt_get_tws_role() == TWS_MASTER_ROLE) {
@@ -1128,6 +1148,7 @@ static void audio_set_dolby_mode_process(AUDIO_DOLBY_MODE_T mode)
 #if defined(PRODUCT_PM136)
     ux_dolby_eq_mode();
     ux_set_dynamic_audio_eq();
+    ux_app_protocol_manager_notify_eq_mode();
 #endif
     example_set_dolby_mode_cfg(mode);
 }
@@ -1266,7 +1287,7 @@ void audio_set_dolby_mode(AUDIO_DOLBY_MODE_T mode)
     ux_audio_channel_select();
 #endif
     if (mode != AUDIO_DOLBY_MODE_CLOSE) {
-        if (audio_a2dp_get_dynamic_audio_mode() != AUDIO_DYNAMIC_MODE_CLOSE) {// 检查dynamic audio 是否打开
+        if (audio_a2dp_get_dynamic_audio_mode() != AUDIO_DYNAMIC_MODE_CLOSE) {
             app_user_nv_set_audio_cfg(APP_AUDIO_DYNAMIC, &dynamic_audio_mode, 1);// dynamic audio 模式设置为关闭
             dynamic_audio_set_running(false);//设置为false，让audio_process_run 重新设置一次 DRC 参数
             dynamic_audio_set_flag(true);
@@ -1285,8 +1306,15 @@ void audio_set_dolby_mode(AUDIO_DOLBY_MODE_T mode)
         }
 #endif
     } else {
+        //杜比音效模式关闭
         user_timer_ctrl_stop((uint32_t)app_dolby_process_handle);
         audio_set_delay_open_dolby_flag(false);
+
+        //重新打开bose的参数
+        dynamic_audio_mode = AUDIO_DYNAMIC_MODE_BALANCE;
+        app_user_nv_set_audio_cfg(APP_AUDIO_DYNAMIC, &dynamic_audio_mode, 1);
+        dynamic_audio_set_running(false);
+        dynamic_audio_set_flag(true);
     }
     audio_dolby_mode_sync_send(mode);
     audio_set_dolby_mode_process(mode);
@@ -1341,7 +1369,9 @@ void audio_set_dynamic_mode_process(AUDIO_DRC_MODE_T mode)
     ux_app_protocol_manager_notify_spatial_sound();
     app_user_nv_set_audio_cfg(APP_AUDIO_DYNAMIC, (uint8_t *)&mode, 1);// change nv data
     dynamic_audio_set_running(false);//设置为false，让audio_process_run 重新设置一次 DRC 参数
+#if defined(PRODUCT_PM136)
     ux_dynamic_eq_mode();
+#endif
     ux_set_dynamic_audio_eq();
 }
 
@@ -1366,8 +1396,7 @@ void audio_set_dynamic_audio_mode(AUDIO_DRC_MODE_T mode)
 #ifdef PROVISIONAL_SYSFREQ_BOOST
     audio_freq_frequency_run_timer_start(HOLDFREQ_208M, 3);
 #endif
-    if(mode == AUDIO_DYNAMIC_MODE_CLOSE || mode == AUDIO_DYNAMIC_MODE_BASS)
-    {
+    if (mode == AUDIO_DYNAMIC_MODE_CLOSE) {
         ux_tone_bass_enhancer_play();
     }
     dynamic_audio_mode_sync_send(mode);
@@ -1455,21 +1484,24 @@ void ux_set_dynamic_audio_eq(void)
     audio_set_eq_mode_change(true);
 }
 
-#define DEFAULT_EQ_MODE (7)
 void ux_dolby_eq_mode(void)
 {
-    uint8_t dolby_eq_mode = DEFAULT_EQ_MODE;
+    uint8_t dolby_eq_mode = EQ_MODE_BASEUS_CLASSICAL;
     switch (dolby_get_current_mode()) {
         case AUDIO_DOLBY_MODE_MUSIC:
-            dolby_eq_mode = 10;
+            dolby_eq_mode = EQ_MODE_DOLBY_MUSIC;
             break;
 
         case AUDIO_DOLBY_MODE_MOVIE:
-            dolby_eq_mode = 11;
+            dolby_eq_mode = EQ_MODE_DOLBY_MOVIE;
             break;
         
         default:
-            dolby_eq_mode = DEFAULT_EQ_MODE;
+            if (audio_a2dp_get_is_ldac_mode()) {
+                dolby_eq_mode = EQ_MODE_BASEUS_CLASSICAL;
+            } else {
+                dolby_eq_mode = EQ_MODE_SOUND_BY_BOSE;
+            }
             break;
     }
     app_user_nv_set_audio_cfg(APP_AUDIO_EQ, &dolby_eq_mode, 1);
@@ -1477,18 +1509,14 @@ void ux_dolby_eq_mode(void)
 
 void ux_dynamic_eq_mode(void)
 {
-    uint8_t dynamic_eq_mode = DEFAULT_EQ_MODE;
+    uint8_t dynamic_eq_mode = EQ_MODE_BASEUS_CLASSICAL;
     switch (audio_a2dp_get_dynamic_audio_mode()) {
-        case AUDIO_DYNAMIC_MODE_BASS:
-            dynamic_eq_mode = 1;
-            break;
-
         case AUDIO_DYNAMIC_MODE_BALANCE:
-            dynamic_eq_mode = 2;
+            dynamic_eq_mode = EQ_MODE_SOUND_BY_BOSE;
             break;
 
         default:
-            dynamic_eq_mode = DEFAULT_EQ_MODE;
+            dynamic_eq_mode = EQ_MODE_BASEUS_CLASSICAL;
             break;
     }
 

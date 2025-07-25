@@ -98,6 +98,11 @@ typedef enum {
     EQ_MODE_ORIGINAL,     // 原声
     EQ_MODE_JAZZ,         // 爵士
     EQ_MODE_BASS_BOOST,   // 澎湃低音
+    EQ_MODE_SOUND_BY_BOSE,// BOSE
+    EQ_MODE_DOLBY_MUSIC = 1,
+    EQ_MODE_DOLBY_MOVIE = 2,
+    EQ_MODE_BASEUS_CLASSICAL = 7,// 倍思经典
+    EQ_MODE_INVAIL = 0xFF,
 #endif
 } EQ_MODE_E;
 	

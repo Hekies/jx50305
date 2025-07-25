@@ -72,7 +72,9 @@ common_eq_mode_map_entry_t common_eq_mode_map_entry[] = {
     { EQ_MODE_HIFI,                             COMMON_EQ_MODE_HIFI},               //hifi现场
     { EQ_MODE_ORIGINAL,                         COMMON_EQ_MODE_ORIGINAL},           //原声
     { EQ_MODE_JAZZ,                             COMMON_EQ_MODE_JAZZ},               //爵士
-    { EQ_MODE_BASS_BOOST,                       COMMON_EQ_MODE_BASS_BOOST}          //澎湃低音
+    { EQ_MODE_BASS_BOOST,                       COMMON_EQ_MODE_BASS_BOOST},         //澎湃低音
+    { EQ_MODE_SOUND_BY_BOSE,                    COMMON_EQ_MODE_SOUND_BY_BOSE},      //BOSE
+    { EQ_MODE_INVAIL,                           COMMON_EQ_MODE_INVAILD}             //未选中
 };
 
 ux_app_payload_table_value_t common_ear_color_map[] = {
@@ -215,6 +217,7 @@ const char* ux_app_parse_payload_convert_common_eq_mode_to_string(common_eq_mode
         case COMMON_EQ_MODE_TREBLE_BOOST:return "COMMON_EQ_MODE_TREBLE_BOOST";
         case COMMON_EQ_MODE_ORIGINAL:    return "COMMON_EQ_MODE_ORIGINAL";
         case COMMON_EQ_MODE_ROCK:        return "COMMON_EQ_MODE_ROCK";
+        case COMMON_EQ_MODE_SOUND_BY_BOSE:return "COMMON_EQ_MODE_SOUND_BY_BOSE";
         case COMMON_EQ_MODE_CUSTOM:      return "COMMON_EQ_MODE_CUSTOM";
         default:                         return "UNKNOWN_COMMON_EQ_MODE";
     }
@@ -237,6 +240,7 @@ const char* ux_app_parse_payload_convert_audio_eq_mode_to_string(EQ_MODE_E eq_mo
         case EQ_MODE_ORIGINAL:       return "EQ_MODE_ORIGINAL";
         case EQ_MODE_JAZZ:           return "EQ_MODE_JAZZ";
         case EQ_MODE_BASS_BOOST:     return "EQ_MODE_BASS_BOOST";
+        case EQ_MODE_SOUND_BY_BOSE:  return "EQ_MODE_SOUND_BY_BOSE";
         default:                     return "UNKNOWN_EQ_MODE";
     }
 }

@@ -215,6 +215,8 @@ void ux_wear_handle(bool type, uint8_t wear_state)
 void ux_wear_init(void)
 {
     // TODO: add your code here
+#if defined(CYWEE_ALGO)
     ux_audio_channel_select();
+#endif
 }
 

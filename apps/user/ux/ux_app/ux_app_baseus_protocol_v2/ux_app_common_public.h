@@ -207,7 +207,9 @@ typedef enum
     COMMON_EQ_MODE_TREBLE_BOOST, // 高音增强
     COMMON_EQ_MODE_ORIGINAL,     // 原声  0x0a
     COMMON_EQ_MODE_ROCK,         // 摇滚经典
-    COMMON_EQ_MODE_CUSTOM = 101  // 自定义 0x65
+    COMMON_EQ_MODE_SOUND_BY_BOSE = 13,// BOSE
+    COMMON_EQ_MODE_CUSTOM = 101,  // 自定义 0x65
+    COMMON_EQ_MODE_INVAILD = 0xFF 
 } common_eq_mode_e;
 
 // 耳机颜色

@@ -8,7 +8,8 @@ obj-y := $(obj-y:.S=.o)
 ccflags-y += \
     -Iservices/capsensor/ \
     -Iplatform/drivers/capsensor/ \
-    -Iapps/sensorhub/
+    -Iapps/sensorhub/ \
+    -Iapps/user/audio
 
 
 ifeq ($(CAPSENSOR_AT_SENS),1)

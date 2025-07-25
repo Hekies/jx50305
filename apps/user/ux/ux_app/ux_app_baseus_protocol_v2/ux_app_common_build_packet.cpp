@@ -2410,6 +2410,7 @@ void ux_app_common_build_get_all_features(bt_bdaddr_t remote, common_packet_form
         pkt->blocks[block_index].block_len = index + 1;
     }
 #endif
+#if !defined(PRODUCT_PM136)
     // block 7 动态音效状态
     {
         uint8_t block_index = pkt->block_count++;
@@ -2420,7 +2421,7 @@ void ux_app_common_build_get_all_features(bt_bdaddr_t remote, common_packet_form
         pkt->blocks[block_index].value_len = index;
         pkt->blocks[block_index].block_len = index + 1;
     }
-
+#endif
     // block 8 耳机颜色
     {
         uint8_t block_index = pkt->block_count++;

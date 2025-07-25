@@ -234,6 +234,9 @@ extern const DrcConfig audio_drc_cfg;
 extern const DrcConfig audio_drc_bass_cfg;
 extern const DrcConfig audio_drc_balance_cfg;
 extern const DrcConfig audio_drc_cfg_bypass;
+#if defined(PRODUCT_PM136)
+extern const DrcConfig audio_drc_cfg_long_battery_life;
+#endif
 #endif
 #endif
 
@@ -1344,7 +1347,11 @@ int SRAM_TEXT_LOC audio_process_run(uint8_t *buf, uint32_t len)
     if (dynamic_audio_get_running() == false && dynamic_audio_get_flag()) {
         switch (dynamic_audio_mode) {
             case AUDIO_DYNAMIC_MODE_BASS:
+#if defined(PRODUCT_PM136)
+                drc_set_config(audio_process.drc_st, &audio_drc_cfg_long_battery_life);
+#else
                 drc_set_config(audio_process.drc_st, &audio_drc_bass_cfg);
+#endif
                 dynamic_audio_set_running(true);
             break;
 
@@ -1711,7 +1718,11 @@ int audio_process_open(enum AUD_SAMPRATE_T sample_rate, enum AUD_BITS_T sample_b
     DrcConfig drc_cfg = audio_drc_cfg;
     uint8_t dynamic_audio_mode = audio_a2dp_get_dynamic_audio_mode();
     if (dynamic_audio_mode == AUDIO_DYNAMIC_MODE_BASS) {
+#if defined(PRODUCT_PM136)
+        drc_cfg = audio_drc_cfg_long_battery_life;
+#else
         drc_cfg = audio_drc_bass_cfg;
+#endif
     } else if (dynamic_audio_mode == AUDIO_DYNAMIC_MODE_BALANCE) {
         drc_cfg = audio_drc_balance_cfg;
     } else {

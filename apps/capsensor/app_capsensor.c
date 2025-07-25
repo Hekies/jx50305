@@ -27,6 +27,7 @@
 #include "app_key.h"
 #include "stdint.h"
 #include "string.h"
+#include "user_audio.h"
 
 void app_capsensor_click_event(uint8_t key_event);
 
@@ -104,6 +105,10 @@ void app_capsensor_click_event(uint8_t key_event)
 
     status.event = key_event;
     CAPSENSOR_TRACE(1, "[%s]:%d",  __func__, status.event);
+
+#ifdef SDK_WITH_USER_PROGRAM
+    audio_capsensor_freq_temp();
+#endif
 
     switch (status.event)
     {

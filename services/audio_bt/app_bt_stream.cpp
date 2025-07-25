@@ -224,6 +224,8 @@ static int16_t g_a2dp_pcm_dump_buf[A2DP_PCM_DUMP_BUFFER_MAX_SIZE];
 #if defined(__SW_IIR_EQ_PROCESS__)
 static uint8_t audio_eq_sw_iir_index = 0;
 extern const IIR_CFG_T * const audio_eq_sw_iir_cfg_list[];
+extern const IIR_CFG_T * const audio_eq_sw_iir_cfg_list_with_bose[];
+extern const IIR_CFG_T * const audio_eq_sw_iir_cfg_list_without_bose[];
 #ifdef SDK_WITH_USER_PROGRAM
 #if defined(PRODUCT_PM136)
 extern const IIR_CFG_T *const audio_eq_cfg_list_volume[];
@@ -2385,10 +2387,8 @@ uint8_t bt_audio_get_eq_index(AUDIO_EQ_TYPE_T audio_eq_type,uint8_t anc_status)
 #if defined(PRODUCT_PM136)
 IIR_CFG_T user_eq_all_cfg = {0};
 static uint8_t eq_volume_level = 0;
-
 void bt_audio_update_eq_config(void)
 {
-    AUDIO_BT_TRACE(0, "%s index:%d area:%d", __func__, audio_get_nv_eq_mode(), app_odm_facotry_get_market_region_is_india());
     AUDIO_BT_TRACE(0, "audio_factory_eq_bypass:%d", audio_factory_eq_bypass_get());
     const IIR_CFG_T *iir_cfg = NULL;
     APP_IIR_CFG_CUSTOM_T p_record_eq = {0};
@@ -2402,18 +2402,23 @@ void bt_audio_update_eq_config(void)
         index = (audio_get_nv_eq_mode() == EQ_MODE_CUSTOM) ? EQ_CUSTOM_MODE_DEFAULT : audio_get_nv_eq_mode();
     }
 
-    if (index >= EQ_SW_IIR_LIST_APP_CUSTOM_NUM) {
-        index = EQ_CUSTOM_MODE_DEFAULT;
-    }
+    AUDIO_BT_TRACE(0, "[bt_audio_update_eq_config]index:%d", index);
 
-    AUDIO_BT_TRACE(0, "index:%d", index);
-
-    if(audio_get_nv_eq_mode() != EQ_MODE_CUSTOM){
-        iir_cfg = audio_eq_sw_iir_cfg_list[index];
-        memcpy(&user_eq_all_cfg.gain0, iir_cfg, sizeof(IIR_CFG_T));
+    if (!audio_a2dp_get_is_ldac_mode()) {
+        if(audio_get_nv_eq_mode() != EQ_MODE_CUSTOM){
+            TRACE(0, "[%s][%d]", __func__, __LINE__);
+            iir_cfg = audio_eq_sw_iir_cfg_list_with_bose[index];
+            memcpy(&user_eq_all_cfg.gain0, iir_cfg, sizeof(IIR_CFG_T));
+        }
+    } else {
+        if (audio_get_nv_eq_mode() != EQ_MODE_CUSTOM) {
+            TRACE(0, "[%s][%d]", __func__, __LINE__);
+            iir_cfg = audio_eq_sw_iir_cfg_list_without_bose[index];
+            memcpy(&user_eq_all_cfg.gain0, iir_cfg, sizeof(IIR_CFG_T));
+        }
     }
     
-    if (index != EQ_MODE_BYPASS) { 
+    //if (index != EQ_MODE_BYPASS) { 
         AUDIO_BT_TRACE(0,"bt_audio_update_eq_config eq_volume_level:%d",eq_volume_level);
         volume_level = eq_volume_level -1;
         if(volume_level>=15)
@@ -2433,7 +2438,7 @@ void bt_audio_update_eq_config(void)
             user_eq_all_cfg.param[i + user_eq_all_cfg.num].Q = volume_iir_cfg.param[i].Q;
         }
         user_eq_all_cfg.num += volume_iir_cfg.num;
-    }
+    //}
     
     if (audio_get_nv_eq_mode() == EQ_MODE_CUSTOM) {
         user_eq_all_cfg = {0};

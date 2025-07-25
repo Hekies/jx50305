@@ -475,6 +475,11 @@ void ux_app_module_handle_get_eq_mode(bt_bdaddr_t remote, cmd_params *params, ux
     }
 
     g_eq_mode.eq_mode = (EQ_MODE_E)app_user_nv_get_audio_cfg(APP_AUDIO_EQ, NULL, 0);
+#if defined(PRODUCT_PM136)
+    if (g_eq_mode.eq_mode == EQ_MODE_DOLBY_MUSIC || g_eq_mode.eq_mode == EQ_MODE_DOLBY_MOVIE) {
+        g_eq_mode.eq_mode = 0xFF;//给app上报未选中
+    }
+#endif
     memcpy(ux_app_module_data->module_data, &g_eq_mode, ux_app_module_data->len);
 
     APP_LOG_DBG(0, "ux_app_module_handle_get_eq_mode eq_mode:%d\n", g_eq_mode.eq_mode);
@@ -515,6 +520,14 @@ void ux_app_module_handle_set_eq_mode(bt_bdaddr_t remote, cmd_params *params, ux
         audio_set_dolby_mode(AUDIO_DOLBY_MODE_CLOSE);
     }
     ux_app_protocol_manager_notify_spatial_sound();
+
+    //bose 用 AUDIO_DYNAMIC_MODE_BALANCE
+    //其他eq模式用 AUDIO_DYNAMIC_MODE_BASS
+    if (eq_mode->eq_mode == EQ_MODE_SOUND_BY_BOSE) {
+        audio_set_dynamic_audio_mode(AUDIO_DYNAMIC_MODE_BALANCE);
+    } else {
+        audio_set_dynamic_audio_mode(AUDIO_DYNAMIC_MODE_BASS);
+    }
 
     APP_LOG_DBG(0, "ux_app_module_handle_set_eq_mode:eq_mode:%d", eq_mode->eq_mode);
 
@@ -1017,7 +1030,11 @@ void ux_app_module_handle_set_dynamic_sound(bt_bdaddr_t remote, cmd_params *para
         // audio_set_ear_protection_switch(true);//TODO 需要audio提供切换接口
         g_dynamic_sound_switch.dynamic_sound_mode = dynamic_sound->dynamic_sound_mode;
         g_dynamic_sound_switch.is_switch_success = true;
-        audio_set_dynamic_audio_mode(AUDIO_DYNAMIC_MODE_BALANCE);
+        if (audio_a2dp_get_is_ldac_mode()) {
+            audio_set_dynamic_audio_mode(AUDIO_DYNAMIC_MODE_CLOSE);
+        } else {
+            audio_set_dynamic_audio_mode(AUDIO_DYNAMIC_MODE_BALANCE);
+        }
     }
 
     memcpy(ux_app_module_data->module_data, &g_dynamic_sound_switch, ux_app_module_data->len);
@@ -3471,10 +3488,10 @@ ux_app_module_func_handle_t ux_app_module_func_handle[] = {
     {ux_app_module_handle_get_spatial_sound, GET_SPATIAL_SOUND_EVENT},         // 获取空间音效
     {ux_app_module_handle_set_spatial_sound, SET_SPATIAL_SOUND_EVENT},         // 设置空间音效
     {ux_app_module_handle_switch_spatial_sound, SWITCH_SPATIAL_SOUND_EVENT},   // 切换空间音效模式
-
+#if !defined(PRODUCT_PM136)
     {ux_app_module_handle_get_dynamic_sound, GET_DYNAMIC_SOUND_EVENT}, // 获取动态音效状态
     {ux_app_module_handle_set_dynamic_sound, SET_DYNAMIC_SOUND_EVENT}, // 设置动态音效状态
-
+#endif
     // 听力保护
     // {ux_app_module_handle_get_hearing_protection, GET_HEARING_PROTECTION_EVENT}, // 获取听力保护状态
     // {ux_app_module_handle_set_hearing_protection, SET_HEARING_PROTECTION_EVENT}, // 设置听力保护状态
