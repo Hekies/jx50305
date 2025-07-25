@@ -91,7 +91,7 @@ const user_key_cfg g_user_key_default_cfg = {
     KEY_LAST_MUSIC, 1, // triple click
     0, 0, // ultra click
     0, 0, // five click
-    KEY_RESIST_ANSWER | KEY_VOLUME_DOWN, 1, // long press
+    KEY_RESIST_ANSWER, 1, // long press
     0, 0, // long long press
     0, 0, // repeat press
 
@@ -101,7 +101,7 @@ const user_key_cfg g_user_key_default_cfg = {
     KEY_LAST_MUSIC, 1, // triple click
     0, 0, // ultra click
     0, 0, // five click
-    KEY_RESIST_ANSWER | KEY_VOLUME_UP, 1, // long press
+    KEY_RESIST_ANSWER, 1, // long press
     0, 0, // long long press
     0, 0, // repeat press
 #else
@@ -1328,7 +1328,7 @@ void user_key_set_long_mode(user_key_ear_type role, key_event key, uint8_t app_k
 
 #if defined(PRODUCT_PM136)
     if ((key == KEY_LONGPRESS_EVENT) && (key_val == KEY_VOLUME_UP || key_val == KEY_VOLUME_DOWN)) {
-        g_user_key_cfg.ear_role[role].key_attr[KEY_EVENT_REPEAT_EVNET].key_val |= key_val;
+        g_user_key_cfg.ear_role[role].key_attr[KEY_EVENT_REPEAT_EVNET].key_val = key_val;
     } else {
         g_user_key_cfg.ear_role[role].key_attr[KEY_EVENT_REPEAT_EVNET].key_val = KEY_FUNC_INVALID;
     }
@@ -1623,8 +1623,8 @@ void app_reset_factory_default_cfg_gesture(void)
 {
     user_key_set_click_mode(LEFT_KEY, KEY_CLICK_EVENT, WEARSDK_PLAY_PAUSE);
     user_key_set_click_mode(RIGHT_KEY, KEY_CLICK_EVENT, WEARSDK_PLAY_PAUSE);
-    user_key_set_long_mode(LEFT_KEY, KEY_LONGPRESS_EVENT, WEARSDK_SIRI);
-    user_key_set_long_mode(RIGHT_KEY, KEY_LONGPRESS_EVENT, WEARSDK_SIRI);
+    user_key_set_long_mode(LEFT_KEY, KEY_LONGPRESS_EVENT, WEARSDK_VOLUME_DOWN);
+    user_key_set_long_mode(RIGHT_KEY, KEY_LONGPRESS_EVENT, WEARSDK_VOLUME_UP);
     user_key_set_click_mode(LEFT_KEY, KEY_DOUBLECLICK_EVENT, WEARSDK_FORWARD_SONG);
     user_key_set_click_mode(RIGHT_KEY, KEY_DOUBLECLICK_EVENT, WEARSDK_FORWARD_SONG);
     user_key_set_click_mode(LEFT_KEY, KEY_TRIPLECLICK_EVENT, WEARSDK_BACK_SONG);
