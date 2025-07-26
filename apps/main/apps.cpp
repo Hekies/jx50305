@@ -1408,6 +1408,8 @@ int app_deinit(int deinit_case)
 #ifdef MEDIA_PLAYER_SUPPORT
 #ifndef SDK_WITH_USER_PROGRAM
         media_PlayAudio_standalone_locally(AUD_ID_POWER_OFF, 0);
+#elif defined(PRODUCT_BO1165)
+        media_PlayAudio_standalone_locally(AUD_ID_POWER_OFF_DU, 0);
 #endif
 #endif
         osDelay(1000);

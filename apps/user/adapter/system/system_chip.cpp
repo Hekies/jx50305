@@ -37,7 +37,9 @@ void at_power_status_ctrl(bool enable)
 
 void chip_power_off(void)
 {
+#ifdef PRODUCT_PM136
     ux_tone_power_off_process();
+#endif
     if(!get_at_ctrl_power_status())
     {
         system_shutdown();
