@@ -891,7 +891,7 @@ void audio_mute_process(uint8_t *buf, uint32_t len, uint8_t type)
         is_mute = false;   
     }
 #endif
-    if (dynamic_audio_get_mute_flag())
+    if (audio_dyn_mute_get())
     {
         USER_TRACE(0,"drc switch mute....................");
         adapter_audio_ldac_mute();
@@ -1222,22 +1222,29 @@ void audio_dynamic_audio_set_running_delay_handle(void)
     dynamic_audio_set_flag(true);
 }
 
-static uint8_t audio_data_mute_flag = 0; //dolby,drc切换mute音乐flag
-void dynamic_audio_set_mute_flag(uint8_t is_running)
+static bool audio_data_mute_flag = false; //dolby,drc切换mute音乐flag
+static void audio_dyn_mute_flag_set(bool is_running)
 {
     TRACE(0,"%s  %d",__func__, is_running);
     audio_data_mute_flag = is_running;
 }
 
-uint8_t dynamic_audio_get_mute_flag(void)
+bool audio_dyn_mute_get(void)
 {
     return audio_data_mute_flag;
 }
 
-void audio_dynamic_audio_set_mute_handle(void)
+static void audio_dyn_mute_set_handle(void)
 {
     TRACE(0,"%s ",__func__);
-    dynamic_audio_set_mute_flag(false);
+    audio_dyn_mute_flag_set(false);
+}
+
+void audio_dyn_mute_set(uint32_t ms)
+{
+        audio_dyn_mute_flag_set(true);
+        user_timer_ctrl_stop((uint32_t)audio_dyn_mute_set_handle);
+        user_timer_ctrl_start(ms, (uint32_t)audio_dyn_mute_set_handle, 0, 0, 0);
 }
 //新增一个杜比模式标志，用于延时打开/开关杜比
 static AUDIO_DOLBY_MODE_T dolby_process_delay_set_mode = AUDIO_DOLBY_MODE_CLOSE;
@@ -1272,9 +1279,7 @@ void audio_set_dolby_mode(AUDIO_DOLBY_MODE_T mode)
     if (((dolby_get_current_mode() == AUDIO_DOLBY_MODE_CLOSE) && (mode != AUDIO_DOLBY_MODE_CLOSE))
         || ((dolby_get_current_mode() != AUDIO_DOLBY_MODE_CLOSE) && (mode == AUDIO_DOLBY_MODE_CLOSE)))
     {
-        dynamic_audio_set_mute_flag(true);
-        user_timer_ctrl_stop((uint32_t)audio_dynamic_audio_set_mute_handle);
-        user_timer_ctrl_start(800, (uint32_t)audio_dynamic_audio_set_mute_handle, 0, 0, 0);
+        audio_dyn_mute_set(800);
 
         user_timer_ctrl_stop((uint32_t)audio_process_delay_set_mode_handle);
         user_timer_ctrl_start(400, (uint32_t)audio_process_delay_set_mode_handle, mode, 0, 0);
@@ -1401,9 +1406,7 @@ void audio_set_dynamic_audio_mode(AUDIO_DRC_MODE_T mode)
     }
     dynamic_audio_mode_sync_send(mode);
 
-    dynamic_audio_set_mute_flag(true);
-    user_timer_ctrl_stop((uint32_t)audio_dynamic_audio_set_mute_handle);
-    user_timer_ctrl_start(800, (uint32_t)audio_dynamic_audio_set_mute_handle, 0, 0, 0);
+    audio_dyn_mute_set(800);
 
     user_timer_ctrl_stop((uint32_t)audio_dynamic_audio_set_running_delay_handle);
     user_timer_ctrl_start(400, (uint32_t)audio_dynamic_audio_set_running_delay_handle, 0, 0, 0);

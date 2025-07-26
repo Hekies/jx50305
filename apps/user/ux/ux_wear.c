@@ -111,6 +111,7 @@ void ux_channel_set(uint8_t cfg)
     } else if (cfg == 2) {
         a2dp_audio_set_channel_select(A2DP_AUDIO_CHANNEL_SELECT_STEREO);
     }
+    audio_dyn_mute_set(800);
 }
 
 extern EAR_STATUS_T ear_status;
@@ -129,8 +130,10 @@ void ux_audio_channel_select(void)
             ux_channel_set(0);
         } else if (ear_status.local.gs_side == CYWEE_SIDE_LEFT) {
             a2dp_audio_set_channel_select(A2DP_AUDIO_CHANNEL_SELECT_LCHNL);
+            audio_dyn_mute_set(800);
         } else if ((ear_status.local.gs_side == CYWEE_SIDE_RIGHT)) {
             a2dp_audio_set_channel_select(A2DP_AUDIO_CHANNEL_SELECT_RCHNL);
+            audio_dyn_mute_set(800);
         }
     } else if (!ux_get_ear_wear_local_state() && !ux_get_ear_wear_peer_state()) {//保持默认声道
         ux_channel_set(0);
