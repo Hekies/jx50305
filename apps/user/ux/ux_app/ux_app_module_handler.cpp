@@ -486,6 +486,107 @@ void ux_app_module_handle_get_eq_mode(bt_bdaddr_t remote, cmd_params *params, ux
     // APP_LOG_DUMP(ux_app_module_data->module_data, ux_app_module_data->len);
 }
 
+#if defined(__SOUNDPEATS_APP_PROTOCOL__)
+void ux_app_module_handle_set_eq_mode(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
+{
+    if(params == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_set_eq_mode params is NULL\n");
+        return;
+    }
+
+    POSSIBLY_UNUSED ux_app_eq_mode_t *eq_mode = (ux_app_eq_mode_t *)params;
+
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_set_eq_mode module_data is NULL\n");
+        return;
+    }
+
+    ux_app_module_data->len = sizeof(ux_app_eq_mode_t);
+    if (ux_app_module_data->len > sizeof(ux_app_module_data->module_data))
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_set_eq_mode: Data length (%d) exceeds module_data buffer size (%zu)\n",
+                    ux_app_module_data->len, sizeof(ux_app_module_data->module_data));
+        return;
+    }
+
+    if (!ux_app_module_validate(SET_EQ_MODE_EVENT, params))
+    {
+
+        g_eq_mode.is_switch_success = false;
+        memcpy(ux_app_module_data->module_data, &g_eq_mode, ux_app_module_data->len);
+        APP_LOG_DBG(0, "ux_app_module_handle_set_eq_mode validation failed\n");
+        return;
+    }
+
+    if (dolby_get_current_mode() != AUDIO_DOLBY_MODE_CLOSE) // 关闭杜比
+    {
+        audio_set_dolby_mode(AUDIO_DOLBY_MODE_CLOSE);
+    }
+    ux_app_protocol_manager_notify_spatial_sound();
+
+    uint8_t last_rev_num = g_eq_mode.last_rev_num;
+    uint8_t rev_num = eq_mode->rev_num;
+    uint8_t eq_num = eq_mode->eq_config.num;
+
+    if (g_eq_mode.eq_config.num != eq_num || last_rev_num > rev_num) // 如果参数中的eq条数和g_eq_mode中的条数不一致，则清空g_eq_mode
+    {
+        memset(&g_eq_mode, 0, sizeof(ux_app_eq_mode_t));
+        g_eq_mode.eq_config.num = eq_num;
+        g_eq_mode.last_rev_num = 1;
+        last_rev_num = 1;
+    }
+
+    g_eq_mode.rev_num = rev_num; // 填充这次接收到的频点数据
+    g_eq_mode.eq_config.gain = eq_mode->eq_config.gain;
+    g_eq_mode.eq_config.param[rev_num - 1].type = eq_mode->eq_config.param[0].type;
+    g_eq_mode.eq_config.param[rev_num - 1].gain = eq_mode->eq_config.param[0].gain;
+    g_eq_mode.eq_config.param[rev_num - 1].fc = eq_mode->eq_config.param[0].fc;
+    g_eq_mode.eq_config.param[rev_num - 1].Q = eq_mode->eq_config.param[0].Q;
+
+    if ((rev_num - last_rev_num) > 1) // 填充缺失的频点为不生效的值
+    {
+        for (uint8_t i = last_rev_num; i < (rev_num - 1); i++)
+        {
+            g_eq_mode.eq_config.param[i].type = 1; //除了第一条频点滤波器类型是HIGH_PASS，其余都是PEAK
+            g_eq_mode.eq_config.param[i].gain = 0;
+            g_eq_mode.eq_config.param[i].fc = 100;
+            g_eq_mode.eq_config.param[i].Q = 1;
+        }
+    }
+
+    if (eq_num == rev_num) // 当前接收频点为app发送最大频点数时
+    {
+        if (eq_num < MAX_CUSTOME_EQ)
+        {
+            for (uint8_t j = eq_num; j < MAX_CUSTOME_EQ; j++) // 填充默认不生效的值
+            {
+                g_eq_mode.eq_config.param[j].type = 1;
+                g_eq_mode.eq_config.param[j].gain = 0;
+                g_eq_mode.eq_config.param[j].fc = 100;
+                g_eq_mode.eq_config.param[j].Q = 1;
+                g_eq_mode.eq_config.num++;
+            }
+        }
+
+        g_eq_mode.last_rev_num = MAX_CUSTOME_EQ;
+        app_user_nv_set_audio_cfg(APP_AUDIO_CUSTOM_EQ, (uint8_t *)&g_eq_mode.eq_config, sizeof(APP_IIR_CFG_CUSTOM_T)); // 503-11项目的频点数据全部都是由app下发
+
+        // 实际生效
+        adapter_audio_update_eq_cfg();
+        audio_set_eq_mode_change(true);
+        g_eq_mode.is_switch_success = true;
+        memcpy(ux_app_module_data->module_data, &g_eq_mode, ux_app_module_data->len);
+        return;
+    }
+
+    g_eq_mode.last_rev_num = rev_num;
+    g_eq_mode.is_switch_success = false;
+    memcpy(ux_app_module_data->module_data, &g_eq_mode, ux_app_module_data->len);
+}
+#else
+
 // app设置eq模式 下发EQ参数进行设置
 void ux_app_module_handle_set_eq_mode(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
 {
@@ -548,6 +649,7 @@ void ux_app_module_handle_set_eq_mode(bt_bdaddr_t remote, cmd_params *params, ux
     g_eq_mode.is_switch_success = true;
     memcpy(ux_app_module_data->module_data, &g_eq_mode, ux_app_module_data->len);
 }
+#endif
 
 #if defined(PRODUCT_BO1165)
 // 获取动态EQ开关状态

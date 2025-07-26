@@ -350,6 +350,49 @@ bool ux_app_parse_payload_get_eq_mode(uint8_t *payload, uint16_t payload_len, cm
 
 bool ux_app_parse_payload_set_eq_mode(uint8_t *payload, uint16_t payload_len, cmd_params *params)
 {
+    if (payload == NULL || params == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_parse_payload_set_eq_mode invalid parameters \n");
+        return false;
+    }
+
+    if (payload_len < 10)
+    {
+        APP_LOG_DBG(0, "ux_app_parse_payload_set_eq_mode payload < 10\n");
+        return false;
+    }
+
+    uint8_t eq_num = payload[0];  // 总频点数
+    uint8_t rev_num = payload[1]; // 此次发送是第几个频点
+    uint16_t master_gain_value = (payload[2] << 8 | payload[3]);
+    uint16_t freq_value = (payload[4] << 8 | payload[5]);
+    uint16_t gain_value = (payload[6] << 8 | payload[7]);
+    uint16_t q_value = (payload[8] << 8 | payload[9]);
+
+    ux_app_eq_mode_t *eq_mode = (ux_app_eq_mode_t *)params;
+
+    if (eq_num < rev_num)
+    {
+        APP_LOG_DBG(0, "ux_app_parse_payload_set_eq_mode payload[1] invalid\n");
+        return false;
+    }
+
+    eq_mode->rev_num = rev_num;
+    eq_mode->eq_config.num = eq_num;
+    eq_mode->eq_config.gain = (float)((int16_t)master_gain_value) / 60.0f;
+    eq_mode->eq_config.param[0].fc = (float)freq_value / 3.0f;
+    eq_mode->eq_config.param[0].gain = (float)((int16_t)gain_value) / 60.0f;
+    eq_mode->eq_config.param[0].Q = (float)q_value / 4096.0f;
+
+    if (rev_num == 1)
+    {
+        eq_mode->eq_config.param[0].type = 4; // 503-11项目规定除了第一条频点滤波器类型是IIR_TYPE_HIGH_PASS，其余都是IIR_TYPE_PEAK,
+    }
+    else
+    {
+        eq_mode->eq_config.param[0].type = 1;
+    }
+
     return true;
 }
 

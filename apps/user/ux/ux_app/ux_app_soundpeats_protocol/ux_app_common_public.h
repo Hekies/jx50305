@@ -30,6 +30,7 @@
 #define SOUNDPEATS_SOF 0xFF              // 包头
 #define SOUNDPEATS_PROTOCOL_VERSION 0x04 // 协议版本
 #define SOUNDPEATS_VENDOR_ID 0x000A      // 厂商ID
+#define SOUNDPEATS_EQ_VENDOR_ID 0x001D   // eq厂商ID
 
 #define OTA_BUFFER_SIZE_MAX 512 // ota包raw_data大小
 #ifndef PAYLOAD_MAX_SIZE
@@ -59,7 +60,7 @@ typedef enum
     //------------------- 音频功能相关 -------------------
     // EQ设置
     GET_EQ_MODE_EVENT = 0X03F6, // 获取当前EQ模式 no use
-    SET_EQ_MODE_EVENT = 0X03F7, // 设置EQ模式 no use
+    SET_EQ_MODE_EVENT = 0X0E02, // 设置EQ模式
     GET_DYNAMIC_EQ_SWITCH_EVENT = 0X0331, // 获取动态EQ开关状态
     SET_DYNAMIC_EQ_SWITCH_EVENT = 0X0332, // 设置动态EQ开关状态
 #ifdef A2DP_LDAC_ON

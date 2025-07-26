@@ -155,7 +155,7 @@ bool ux_app_common_try_find_full_packet(uint8_t *out_buf, uint16_t *full_packet_
 
         uint8_t version = header_buf[1];
         uint16_t vendor_id = (header_buf[4] << 8) | header_buf[5];
-        if (version != SOUNDPEATS_PROTOCOL_VERSION || vendor_id != SOUNDPEATS_VENDOR_ID)
+        if (version != SOUNDPEATS_PROTOCOL_VERSION || (vendor_id != SOUNDPEATS_VENDOR_ID && vendor_id != SOUNDPEATS_EQ_VENDOR_ID))
         {
             APP_LOG_DBG(0, "ux_app_common_try_find_full_packet: Found SOF but version(0x%02X) or vendorID(0x%04X) mismatch. Discarding SOF and continuing search.", version, vendor_id);
             ux_app_common_queue_remove_data(1);

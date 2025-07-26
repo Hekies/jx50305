@@ -39,7 +39,9 @@ extern "C" {
 #define MODULE_MAP_TABLE_EAR_COLOR "ear_color"
 #define MODULE_MAP_TABLE_OPERATION "operation"
 
-#define MAX_GESTURE_PER_EAR (9) //按键事件数量
+#define MAX_GESTURE_PER_EAR (9) //按键事件数量 
+
+#define MAX_CUSTOME_EQ (20) //自定义eq最大频点数
 
 #if defined(__SOUNDPEATS_APP_PROTOCOL__) || defined(__NOTHING_APP_PROTOCOL__)
 typedef uint16_t ux_app_event_id_t; // 16位command id
@@ -391,6 +393,8 @@ typedef struct
 // EQ 模式
 typedef struct
 {
+    uint8_t rev_num;          //接收频点序号(从1开始)，表示本次接收的是第几条频点数据 503-11项目使用
+    uint8_t last_rev_num;     //上次接收频点序号(从1开始)，表示上次次接收的是第几条频点数据 503-11项目使用
     uint8_t eq_mode; // user_audio.h EQ_MODE_E
     APP_IIR_CFG_CUSTOM_T eq_config;
     bool is_switch_success;

@@ -120,6 +120,27 @@ void ux_app_common_build_get_eq_mode(bt_bdaddr_t remote, common_packet_format *p
 
 void ux_app_common_build_set_eq_mode(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data)
 {
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_common_build_set_eq_mode module_data is NULL\n");
+        return;
+    }
+
+    ux_app_eq_mode_t *eq_mode = (ux_app_eq_mode_t *)ux_app_module_data->module_data;
+
+    if(eq_mode->is_switch_success == 0)
+    {
+        APP_LOG_DBG(0, "ux_app_common_build_set_eq_mode is_switch_success is 0\n");
+        return;
+    }
+
+    int index = 0;
+    pkt->command = SET_EQ_MODE_EVENT;
+    pkt->payload[index++] = eq_mode->is_switch_success;
+    pkt->payload_len = index;
+
+    APP_LOG_DBG(0, "ux_app_common_build_set_eq_mode is_success\n");
+    APP_LOG_DUMP((uint8_t *)pkt->payload, pkt->payload_len);
 }
 
 void ux_app_common_build_get_dynamic_eq_switch(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data)
