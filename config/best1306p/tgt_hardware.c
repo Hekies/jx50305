@@ -1949,8 +1949,10 @@ const IIR_CFG_T *const POSSIBLY_UNUSED audio_eq_cfg_list_volume[3] = {
     &audio_eq_cfg_volume_level_1,
     &audio_eq_cfg_volume_level_2,
 };
+
 #endif
 
+#if defined(PRODUCT_PM136)
 const IIR_CFG_T * const audio_eq_sw_iir_cfg_list[14]={
     &audio_eq_sw_iir_default_cfg,
     &audio_eq_sw_dac_iir_dolby_music_cfg,//杜比音效 音乐模式
@@ -2002,7 +2004,7 @@ const IIR_CFG_T * const audio_eq_sw_iir_cfg_list_without_bose[14]={
     &audio_eq_sw_dac_iir_sound_by_bose_cfg,//sound by bose 13 APP
 };
 
-#if defined(PRODUCT_PM136)
+
 const IIR_CFG_T *const POSSIBLY_UNUSED audio_eq_cfg_list_volume[16] = {
     &audio_eq_cfg_volume_level_1,
     &audio_eq_cfg_volume_level_2,

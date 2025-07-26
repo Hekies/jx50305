@@ -523,12 +523,13 @@ void ux_app_module_handle_set_eq_mode(bt_bdaddr_t remote, cmd_params *params, ux
 
     //bose 用 AUDIO_DYNAMIC_MODE_BALANCE
     //其他eq模式用 AUDIO_DYNAMIC_MODE_BASS
+#ifdef PRODUCT_PM136
     if (eq_mode->eq_mode == EQ_MODE_SOUND_BY_BOSE) {
         audio_set_dynamic_audio_mode(AUDIO_DYNAMIC_MODE_BALANCE);
     } else {
         audio_set_dynamic_audio_mode(AUDIO_DYNAMIC_MODE_BASS);
     }
-
+#endif
     APP_LOG_DBG(0, "ux_app_module_handle_set_eq_mode:eq_mode:%d", eq_mode->eq_mode);
 
     if (eq_mode->eq_mode != EQ_MODE_CUSTOM)

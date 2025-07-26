@@ -1484,6 +1484,7 @@ void ux_set_dynamic_audio_eq(void)
     audio_set_eq_mode_change(true);
 }
 
+#if defined(PRODUCT_PM136)
 void ux_dolby_eq_mode(void)
 {
     uint8_t dolby_eq_mode = EQ_MODE_BASEUS_CLASSICAL;
@@ -1522,6 +1523,7 @@ void ux_dynamic_eq_mode(void)
 
     app_user_nv_set_audio_cfg(APP_AUDIO_EQ, &dynamic_eq_mode, 1);
 }
+#endif
 
 
 static bool connected_tone_play_flag = false;
