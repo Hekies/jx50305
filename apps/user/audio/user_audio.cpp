@@ -1157,13 +1157,18 @@ static void audio_set_dolby_mode_process(AUDIO_DOLBY_MODE_T mode)
 void audio_dolby_mode_sync_process(uint8_t* p_buff, uint16_t length)
 {
     AUDIO_DOLBY_MODE_T mode = (AUDIO_DOLBY_MODE_T)p_buff[0];
+    AUDIO_DOLBY_MODE_T delay_set_mode = (AUDIO_DOLBY_MODE_T)p_buff[1];
     audio_set_dolby_mode_process(mode);
+    audio_dolby_process_delay_set_mode(delay_set_mode);
 }
 
-void audio_dolby_mode_sync_send(uint8_t mode)
+void audio_dolby_mode_sync_send(void)
 {
+    uint8_t dolby_status[2];
+    dolby_status[0] = (uint8_t)dolby_get_current_mode();
+    dolby_status[1] = audio_dolby_process_delay_get_mode();
     if (bt_get_ibrt_tws_link_connected() && bt_get_tws_role() == TWS_MASTER_ROLE) {
-        user_tws_msg_send(TWS_MSG_AUDIO_DOLBY_MODE, 1, (uint8_t *)&mode);
+        user_tws_msg_send(TWS_MSG_AUDIO_DOLBY_MODE, 2, (uint8_t *)&dolby_status);
     }
 }
 
@@ -1321,7 +1326,7 @@ void audio_set_dolby_mode(AUDIO_DOLBY_MODE_T mode)
         dynamic_audio_set_running(false);
         dynamic_audio_set_flag(true);
     }
-    audio_dolby_mode_sync_send(mode);
+    audio_dolby_mode_sync_send();
     audio_set_dolby_mode_process(mode);
 }
 #endif

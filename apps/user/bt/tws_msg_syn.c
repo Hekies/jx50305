@@ -405,7 +405,7 @@ const tws_receive_msg_type_t tws_receive_msg_process[] = {
 #endif
 #ifdef SDK_WITH_USER_PROGRAM
 #ifdef DOLBY_AUDIO_DAW_ENABLE
-    {TWS_MSG_AUDIO_DOLBY_MODE, audio_dolby_mode_sync_process, NULL, NULL},
+    {TWS_MSG_AUDIO_DOLBY_MODE, audio_dolby_mode_sync_process, audio_dolby_mode_sync_send, NULL},
 #endif
     {TWS_MSG_DYNAMIC_AUDIO_MODE, audio_drc_mode_sync_process, NULL, NULL},
 #ifdef PRODUCT_BO1165

@@ -323,7 +323,7 @@ bool audio_get_delay_open_flag(void);
 //设置dolby模式
 void audio_set_dolby_mode(AUDIO_DOLBY_MODE_T mode);
 void audio_dolby_mode_sync_process(uint8_t* p_buff, uint16_t length);
-
+void audio_dolby_mode_sync_send(void);
 #if defined(PRODUCT_BO1165)
 //设置动态eq开关
 void audio_set_dynamic_eq_switch(bool is_switch);
