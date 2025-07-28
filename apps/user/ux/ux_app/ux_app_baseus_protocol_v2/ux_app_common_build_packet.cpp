@@ -402,7 +402,7 @@ void ux_app_common_build_set_ldac_switch(bt_bdaddr_t remote, common_packet_forma
         }
     }
 
-    ux_app_protocol_manager_notify_ldac_switch();
+    // ux_app_protocol_manager_notify_ldac_switch();
 }
 #endif
 void ux_app_common_build_get_bass_boost_switch(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data)
