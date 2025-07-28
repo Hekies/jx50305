@@ -1287,16 +1287,16 @@ int app_ibrt_customif_ui_start(void)
     config.paring_with_disc_le_mob_num              = IBRT_PAIRING_DISC_NONE;
 
     //disconnect SCO or not when accepting phone connection in pairing mode
-    config.pairing_with_disc_hf_cfg                 = IBRT_PAIRING_HF_HUNGUP;
+    config.pairing_with_disc_hf_cfg                 = IBRT_PAIRING_DISC_SCO;
 
     //pause current music when entering pairing mode
-    config.pairing_with_pause_music                 = true;
+    config.pairing_with_pause_music                 = false;
 
     //not start ibrt in pairing mode, the default should be false
     config.pairing_without_start_ibrt               = false;
 
     //set nv master to tws master for lea connection
-    config.pairing_with_set_nv_master_as_master     = true;
+    config.pairing_with_set_nv_master_as_master     = false;
 
     //accept new dev only in pairing state
     config.accept_new_dev_only_in_pairing           = false;
