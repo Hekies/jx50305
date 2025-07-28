@@ -1693,7 +1693,7 @@ void ux_app_common_build_set_wear_check_switch(bt_bdaddr_t remote, common_packet
         }
     }
 
-    ux_app_protocol_manager_notify_wear_check_switch();
+    // ux_app_protocol_manager_notify_wear_check_switch();
 }
 
 void ux_app_common_build_get_sleep_mode(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data)

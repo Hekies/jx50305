@@ -813,6 +813,10 @@ void ux_app_common_parse_packet(bt_bdaddr_t remote, const uint8_t *ptrData, uint
                 // 特殊处理:等待set事件发送完成 后主推get事件
                 ux_app_protocol_manager_notify_low_latency_switch();
             }
+            else if (pkt.blocks[0].target == SET_WEAR_CHECK_SWITCH_EVENT)
+            {
+                ux_app_protocol_manager_notify_wear_check_switch();
+            }
         }
     }
 }

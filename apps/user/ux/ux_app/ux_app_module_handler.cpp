@@ -2043,6 +2043,16 @@ void ux_app_module_handle_set_wear_check_switch(bt_bdaddr_t remote, cmd_params *
         return;
     }
 
+    // 增加防呆
+    APP_LOG_DBG(0, "ux_app_module_handle_set_wear_check_switch need_set:%d cur_set:%d\n", wear_check_switch->is_open, audio_get_app_wear_check());
+    if (wear_check_switch->is_open == audio_get_app_wear_check())
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_set_wear_check_switch already set to %d\n", wear_check_switch->is_open);
+        g_wear_check_switch.is_success = true;
+        memcpy(ux_app_module_data->module_data, &g_wear_check_switch, ux_app_module_data->len);
+        return;
+    }
+
     uint8_t is_open = wear_check_switch->is_open;
     app_user_nv_set_audio_cfg(APP_AUDIO_CHECK_EAR, &is_open, 1);
     g_wear_check_switch.is_success = true;
