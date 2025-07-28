@@ -360,6 +360,7 @@ bool ux_app_common_notify_paired_list(void);
 bool ux_app_common_notify_device_connected_state(bt_bdaddr_t *addr, bool is_success);
 bool ux_app_common_notify_device_disconnected_state(bt_bdaddr_t *addr, bool is_success);
 void ux_app_common_notify_ota_failed(void);
+void ux_app_common_notify_ota_transfer_finish(bool success);
 bool ux_app_common_notify_multipoint_switch(void);
 bool ux_app_common_notify_device_mac(void);
 bool ux_app_common_notify_low_latency_switch(void);

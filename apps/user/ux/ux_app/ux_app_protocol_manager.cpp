@@ -455,6 +455,11 @@ void ux_app_protocol_manager_notify_ota_failed(void)
     ux_app_common_notify_ota_failed();
 }
 
+void ux_app_protocol_manager_notify_ota_transfer_finish(bool success)
+{
+    ux_app_common_notify_ota_transfer_finish(success);
+}
+
 bool ux_app_protocol_manager_notify_paired_list(void)
 {
     return ux_app_common_notify_paired_list();

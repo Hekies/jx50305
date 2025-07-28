@@ -1884,12 +1884,15 @@ void ux_app_common_build_firmware_transfer_finish(bt_bdaddr_t remote, common_pac
     }
 
     ux_app_ota_info_t *ota_info = (ux_app_ota_info_t *)ux_app_module_data->module_data;
+    bool is_in_blocks = false;
 
     for (uint8_t i = 0; i < pkt->block_count; i++)
     {
         if (pkt->blocks[i].target == FIRMWARE_TRANSFER_FINISH_EVENT)
         {
             int index = 0;
+            is_in_blocks = true;
+
             pkt->blocks[i].value[index++] = ota_info->is_success;
             pkt->blocks[i].value_len = index;
             pkt->blocks[i].block_len = index + 1;
@@ -1898,6 +1901,23 @@ void ux_app_common_build_firmware_transfer_finish(bt_bdaddr_t remote, common_pac
             APP_LOG_DUMP((uint8_t *)&pkt->blocks[i], pkt->blocks[i].block_len + 1);
             break;
         }
+    }
+
+    if (!is_in_blocks)
+    {
+        int index = 0;
+        pkt->blocks[0].target = FIRMWARE_TRANSFER_FINISH_EVENT;
+
+        pkt->blocks[0].value[index++] = ota_info->is_success;
+        pkt->blocks[0].value_len = index;
+        pkt->blocks[0].block_len = index + 1;
+
+        pkt->feature = FEATURE_VALUE;
+        pkt->func_code = FUNC_CODE_GET;
+        pkt->block_count = 1;
+
+        APP_LOG_DBG(0, "ux_app_common_build_firmware_transfer_finish \n");
+        APP_LOG_DUMP((uint8_t *)&pkt->blocks[0], pkt->blocks[0].block_len + 1);
     }
 }
 

@@ -142,6 +142,9 @@ typedef enum
     OTA_STATUS_LOW_BATTERY,     // 电量低
     OTA_STATUS_PACKET_DISORDER, // 包序号乱序
 
+    OTA_STATUS_WAITING_SLAVE_VERIFY, // 主耳等待从耳校验
+    OTA_STATUS_WAITING_SLAVE_APPLY,  // 主耳等待从耳应用
+
     OTA_STATUS_END,
 } ux_app_ota_status_e;
 

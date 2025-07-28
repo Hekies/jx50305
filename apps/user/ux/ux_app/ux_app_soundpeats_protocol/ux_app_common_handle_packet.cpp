@@ -663,6 +663,15 @@ bool ux_app_common_notify_wear_check_switch(void)
     return true;
 }
 
+// OTA从耳失败 主耳主动通知APP
+void ux_app_common_notify_ota_failed(void)
+{
+}
+
+void ux_app_common_notify_ota_transfer_finish(bool success)
+{    
+}
+
 // OTA传输失败组包
 void ux_app_common_ota_transfer_fail(void)
 {
@@ -675,11 +684,6 @@ void ux_app_common_ota_retransmit_timeout(void)
 
 // 实时检测是否持续收到ota数据包
 void ux_app_common_ota_timeout_handler(void)
-{
-}
-
-// OTA从耳失败 主耳主动通知APP
-void ux_app_common_notify_ota_failed(void)
 {
 }
 

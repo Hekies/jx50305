@@ -2962,6 +2962,7 @@ void ux_app_module_handle_send_firmware_size_version(bt_bdaddr_t remote, cmd_par
         g_ota_info.last_processed_packet_l = 0;
         g_ota_info.is_ota_transfer = false;
         g_ota_info.ota_status = OTA_STATUS_START_SUCCESS;
+        g_ota_info.need_reply_app = true;
 
         if (bt_get_tws_role() == TWS_MASTER_ROLE)
         {
@@ -2975,6 +2976,7 @@ void ux_app_module_handle_send_firmware_size_version(bt_bdaddr_t remote, cmd_par
         APP_LOG_DBG(0, "ux_app_module_handle_send_firmware_size_version ota start error\n");
         g_ota_info.is_success = false;
         g_ota_info.ota_status = OTA_STATUS_START_FAILED;
+        g_ota_info.need_reply_app = true;
 
         if (bt_get_tws_role() == TWS_MASTER_ROLE)
         {
@@ -3173,48 +3175,22 @@ void ux_app_module_handle_firmware_transfer_finish(bt_bdaddr_t remote, cmd_param
     user_timer_ctrl_stop((uint32_t)ux_app_protocol_manager_ota_timeout_handler);
     bool is_master = (bt_get_tws_role() == TWS_MASTER_ROLE);
 
-    // 校验CRC
-    bool verify_success = ux_app_protocol_manager_ota_verify();
-    g_ota_info.ota_status = verify_success ? OTA_STATUS_VERIFY_SUCCESS : OTA_STATUS_VERIFY_FAILED;
-    g_ota_info.is_success = verify_success;
-
-    if (is_master)
+    if (!is_master)
     {
-        size_t size_without_buffer = offsetof(ux_app_ota_info_t, ota_buffer);
-        app_ibrt_ota_data_send((uint8_t *)&g_ota_info, size_without_buffer);
-        APP_LOG_DBG(0, "ux_app_module_handle_firmware_transfer_finish master notify slave verify %s\n", verify_success ? "success" : "failed");
-    }
-
-    if (verify_success)
-    {
-        bool apply_success = ux_app_protocol_manager_ota_apply();
-        g_ota_info.ota_status = apply_success ? OTA_STATUS_APPLY_SUCCESS : OTA_STATUS_APPLY_FAILED;
-        g_ota_info.is_success = apply_success;
-
-        APP_LOG_DBG(0, "ux_app_module_handle_firmware_transfer_finish: %s to apply firmware\n", apply_success ? "success" : "failed");
-
-        if (is_master)
-        {
-            size_t size_without_buffer = offsetof(ux_app_ota_info_t, ota_buffer);
-            app_ibrt_ota_data_send((uint8_t *)&g_ota_info, size_without_buffer);
-            APP_LOG_DBG(0, "ux_app_module_handle_firmware_transfer_finish master notify slave apply %s\n", apply_success ? "success" : "failed");
-        }
-    }
-
-    // 计算不包含ota_buffer的结构体大小
-    size_t size_without_buffer = offsetof(ux_app_ota_info_t, ota_buffer);
-    ux_app_module_data->len = size_without_buffer;
-
-    if (ux_app_module_data->len > sizeof(ux_app_module_data->module_data))
-    {
-        APP_LOG_DBG(0, "ux_app_module_handle_firmware_transfer_finish: Data length (%d) exceeds module_data buffer size (%zu)\n",
-                    ux_app_module_data->len, sizeof(ux_app_module_data->module_data));
+        APP_LOG_DBG(0, "ux_app_module_handle_firmware_transfer_finish Slave should not receive this event\n");
         return;
     }
 
-    memcpy(ux_app_module_data->module_data, &g_ota_info, ux_app_module_data->len);
+    g_ota_info.ota_status = OTA_STATUS_WAITING_SLAVE_VERIFY;
+    g_ota_info.is_success = false;
+    g_ota_info.need_reply_app = false; // 不需要立即回复APP
 
-    APP_LOG_DBG(0, "ux_app_module_handle_firmware_transfer_finish is_success:%d\n", g_ota_info.is_success);
+    size_t size_without_buffer = offsetof(ux_app_ota_info_t, ota_buffer);
+    app_ibrt_ota_data_send((uint8_t *)&g_ota_info, size_without_buffer);
+    memcpy(ux_app_module_data->module_data, &g_ota_info, size_without_buffer);
+    ux_app_module_data->len = size_without_buffer;
+
+    APP_LOG_DBG(0, "ux_app_module_handle_firmware_transfer_finish Master waiting for slave verify \n");
 }
 
 //------------------- 基础设备信息 -------------------
