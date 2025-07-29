@@ -2694,3 +2694,25 @@ const DynamicEqConfig audio_dynamic_eq_cfg = {
         },
     }
 };
+
+#ifdef PRODUCT_BO1165
+const DynamicEqConfig audio_dynamic_eq_bypass_cfg = {
+    .switch_on = 1, //调试开关
+    .debug = 0,
+    .offset = 0,
+    .gain   = 0.0f,
+    .eq_num = 1,
+    .dyeq_param_cfg = {
+        /*
+            {
+                .dyeq_eq_cfg = {type,   gain,   fc,   q}
+                .dyeq_drc_cfg = {threshold,  attack,   release}
+            }
+        */
+        {
+            .dyeq_eq_cfg = {IIR_BIQUARD_PEAKINGEQ, 0.0,   500.0,   1.0},
+            .dyeq_drc_cfg = {-50.0,   20.0,   200.0},
+        },
+    }
+};
+#endif

@@ -1309,6 +1309,11 @@ void audio_set_dolby_mode(AUDIO_DOLBY_MODE_T mode)
             user_timer_ctrl_stop((uint32_t)app_dolby_process_handle);
             user_timer_ctrl_start(300, (uint32_t)app_dolby_process_handle, 0, 0, 0);
         }
+#ifdef PRODUCT_BO1165
+        if (audio_get_dynamic_eq_switch()) { //检查动态eq是否开启
+            audio_set_dynamic_eq_switch(false);
+        }
+#endif
 #ifdef A2DP_LDAC_ON
         if (audio_a2dp_get_is_ldac_mode()) {// 检查 LDAC 是否开启
             app_user_nv_set_audio_cfg(APP_AUDIO_HIRSE, &ldac_codec_mode, 1);// 编码格式切换为AAC
@@ -1361,6 +1366,10 @@ void audio_set_dynamic_eq_switch(bool is_switch)
             return;
         }
 #endif
+        if (dolby_get_current_mode() != AUDIO_DOLBY_MODE_CLOSE) {
+            APP_LOG_DBG(0, "audio_set_dynamic_eq_switch open fail, DOLBY is open");
+            return;
+        }
     }
     app_user_nv_set_audio_cfg(APP_AUDIO_DYNAMIC_EQ, (uint8_t *)&is_switch, sizeof(is_switch)); // soundpeats设置模式后均要记忆
     APP_LOG_DBG(0, "audio_set_dynamic_eq_switch is_switch:%d", is_switch);
