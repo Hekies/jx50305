@@ -189,6 +189,11 @@ static bool box_cmd_handle(BOX_ANALYSIS_TYPE_T receive_cmd, uint8_t *data, uint8
             system_event_send(UX_CLOSE_BOX_EVENT);
             state = 1;
             device_msg_send(CAP_SET_BOX_STATE, &state, 1);
+#ifndef USER_STEREO_CFG
+            if (receive_cmd.len > 0) {
+                ux_set_battery_level_box_local(*(receive_cmd.data + 1));
+            }
+#endif
             {
                 *(data + BOX_ACK_DATA_POS) = receive_cmd.side;
                 bt_get_local_mac_address(data + 1);
@@ -256,6 +261,11 @@ static bool box_cmd_handle(BOX_ANALYSIS_TYPE_T receive_cmd, uint8_t *data, uint8
 
         case BOX_UART_VHOUSE_CMD_PWROFF:
             ux_box_lowbattery_poweroff = true;
+#ifndef USER_STEREO_CFG
+            if (receive_cmd.len > 0) {
+                ux_set_battery_level_box_local(*(receive_cmd.data + 1));
+            }
+#endif
             if (app_user_get_ux_enter_shipmode() == UX_ENTER_SHIP_MODE) {
                 power_cmd_tmode(POWER_ENTER_SHIPMODE);
             } else {
