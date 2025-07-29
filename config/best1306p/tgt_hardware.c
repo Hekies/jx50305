@@ -1777,7 +1777,7 @@ const IIR_CFG_T audio_eq_sw_dac_iir_dolby_music_cfg = {
     .param = {
         {IIR_TYPE_PEAK, -11,   4500,   1.5},
         {IIR_TYPE_PEAK, -5,   5500,  2},
-        {IIR_TYPE_HIGH_PASS, 0,   50.0, 0.7},
+        {IIR_TYPE_HIGH_PASS, 0,   80.0, 0.7},
     }
 };
 
@@ -1785,12 +1785,13 @@ const IIR_CFG_T audio_eq_sw_dac_iir_dolby_music_cfg = {
 const IIR_CFG_T audio_eq_sw_dac_iir_dolby_movie_cfg = {
     .gain0 = -1,
     .gain1 = -1,
-    .num = 4,
+    .num = 5,
     .param = {
         {IIR_TYPE_PEAK, -11,   4500,   1.5},
         {IIR_TYPE_PEAK, -5,   5500,  2},
-        {IIR_TYPE_HIGH_PASS, 0,   50.0, 0.7},
-        {IIR_TYPE_PEAK, -6,  5000, 1},
+        {IIR_TYPE_HIGH_PASS, 0,   80.0, 0.7},
+        {IIR_TYPE_PEAK, -6,  5000, 0.7},
+        {IIR_TYPE_PEAK, -4,  800, 0.7},
     }
 };
 #endif
