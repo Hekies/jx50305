@@ -1410,6 +1410,9 @@ int app_deinit(int deinit_case)
         media_PlayAudio_standalone_locally(AUD_ID_POWER_OFF, 0);
 #elif defined(PRODUCT_BO1165)
         media_PlayAudio_standalone_locally(AUD_ID_POWER_OFF_DU, 0);
+#elif defined(PRODUCT_PM136)
+        ux_tone_power_off_process();
+        osDelay(500);
 #endif
 #endif
         osDelay(1000);
