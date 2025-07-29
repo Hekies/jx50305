@@ -206,6 +206,7 @@ typedef enum {
 extern "C" {
 #endif
 
+void iot_ctrl_app_set_ear_reboot_flag(bool reboot_flag);
 factory_mic_code_e audio_sco_get_factory_select_mic(void);
 void audio_sco_set_factory_select_mic(factory_mic_code_e mic);
 #ifdef SDK_WITH_USER_PROGRAM

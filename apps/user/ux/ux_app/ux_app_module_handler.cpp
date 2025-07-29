@@ -3019,6 +3019,7 @@ void ux_app_module_handle_send_firmware_size_version(bt_bdaddr_t remote, cmd_par
 #if defined(PRODUCT_PM136)
     app_ibrt_hfp_disconnect();
     ota_a2dp_pause();
+    iot_ctrl_app_set_ear_reboot_flag(true);
 #endif
     // 启动ota升级流程
     if (ux_app_protocol_manager_ota_start(ota_info->file_total_size))
