@@ -1124,6 +1124,9 @@ static void audio_ldac_set_process(void)
     //LDAC 由关切为开，drc的参数更新为 AUDIO_DYNAMIC_MODE_BASS
     if (audio_a2dp_get_dynamic_audio_mode() == AUDIO_DYNAMIC_MODE_BALANCE) {
         audio_set_dynamic_audio_mode(AUDIO_DYNAMIC_MODE_BASS);
+
+        //刷新eq参数 eq设置为倍思经典
+        ux_dynamic_eq_mode();
     }
     ux_user_sync_tws_data();
     //主耳发送重启同步指令
@@ -1379,10 +1382,6 @@ void audio_set_dynamic_mode_process(AUDIO_DRC_MODE_T mode)
     ux_app_protocol_manager_notify_spatial_sound();
     app_user_nv_set_audio_cfg(APP_AUDIO_DYNAMIC, (uint8_t *)&mode, 1);// change nv data
     dynamic_audio_set_running(false);//设置为false，让audio_process_run 重新设置一次 DRC 参数
-#if defined(PRODUCT_PM136)
-    ux_dynamic_eq_mode();
-#endif
-    ux_set_dynamic_audio_eq();
 }
 
 //动态音效模式同步处理
@@ -1431,17 +1430,25 @@ void user_app_clear_reset(void)
         audio_set_dynamic_eq_switch(AUDIO_DYNAMIC_EQ_SWITCH_OFF);
     }
 #endif
+
+#if defined(PRODUCT_PM136)
+    audio_set_dynamic_audio_mode(AUDIO_DYNAMIC_MODE_BALANCE);
+#else
     // 动态音效
     uint8_t default_app_audio_dynamic = AUDIO_DYNAMIC_MODE_BASS;
     if (default_app_audio_dynamic != app_user_nv_get_audio_cfg(APP_AUDIO_DYNAMIC, NULL, 0)) {
         app_user_nv_set_audio_cfg(APP_AUDIO_DYNAMIC, &default_app_audio_dynamic, 1);
     }
+#endif
 
     //EQ
     uint8_t default_eq_mode =  user_audio_get_default_cfg_eq();
     if (default_eq_mode != (EQ_MODE_E)app_user_nv_get_audio_cfg(APP_AUDIO_EQ, NULL, 0)) {
         app_user_nv_set_audio_cfg(APP_AUDIO_EQ, &default_eq_mode, 1);
     }
+
+    // 重新刷新eq
+    ux_set_dynamic_audio_eq();
 
     //低延时
     if (audio_get_latency_mode()) {

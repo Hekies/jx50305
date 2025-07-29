@@ -2222,7 +2222,15 @@ uint8_t bt_audio_updata_eq_for_user(void)
 #endif
 
 #ifdef __HW_DAC_IIR_EQ_PROCESS__
+#if defined(PRODUCT_PM136)
+    if (audio_a2dp_get_dynamic_audio_mode() == AUDIO_DYNAMIC_MODE_BALANCE) {
+        bt_audio_set_eq(AUDIO_EQ_TYPE_HW_DAC_IIR, 0);
+    } else {
+        bt_audio_set_eq(AUDIO_EQ_TYPE_HW_DAC_IIR, 1);
+    }
+#else
         bt_audio_set_eq(AUDIO_EQ_TYPE_HW_DAC_IIR,bt_audio_get_eq_index(AUDIO_EQ_TYPE_HW_DAC_IIR,0));
+#endif
 #endif
 
 #ifdef __HW_IIR_EQ_PROCESS__
@@ -2404,22 +2412,13 @@ void bt_audio_update_eq_config(void)
 
     AUDIO_BT_TRACE(0, "[bt_audio_update_eq_config]index:%d", index);
 
-    if (!audio_a2dp_get_is_ldac_mode()) {
-        if(audio_get_nv_eq_mode() != EQ_MODE_CUSTOM){
-            TRACE(0, "[%s][%d]", __func__, __LINE__);
-            iir_cfg = audio_eq_sw_iir_cfg_list_with_bose[index];
-            memcpy(&user_eq_all_cfg.gain0, iir_cfg, sizeof(IIR_CFG_T));
-        }
-    } else {
-        if (audio_get_nv_eq_mode() != EQ_MODE_CUSTOM) {
-            TRACE(0, "[%s][%d]", __func__, __LINE__);
-            iir_cfg = audio_eq_sw_iir_cfg_list_without_bose[index];
-            memcpy(&user_eq_all_cfg.gain0, iir_cfg, sizeof(IIR_CFG_T));
-        }
+    if(audio_get_nv_eq_mode() != EQ_MODE_CUSTOM){
+        iir_cfg = audio_eq_sw_iir_cfg_list[index];
+        memcpy(&user_eq_all_cfg.gain0, iir_cfg, sizeof(IIR_CFG_T));
     }
     
-    //if (index != EQ_MODE_BYPASS) { 
-        AUDIO_BT_TRACE(0,"bt_audio_update_eq_config eq_volume_level:%d",eq_volume_level);
+    if (index == EQ_MODE_SOUND_BY_BOSE) { 
+        // AUDIO_BT_TRACE(0,"bt_audio_update_eq_config eq_volume_level:%d",eq_volume_level);
         volume_level = eq_volume_level -1;
         if(volume_level>=15)
         {
@@ -2429,7 +2428,7 @@ void bt_audio_update_eq_config(void)
         {
             volume_level = 0;
         }
-        AUDIO_BT_TRACE(0,"bt_audio_update_eq_config volume_level:%d",volume_level);
+        // AUDIO_BT_TRACE(0,"bt_audio_update_eq_config volume_level:%d",volume_level);
         memcpy(&volume_iir_cfg.gain0, audio_eq_cfg_list_volume[volume_level], sizeof(IIR_CFG_T));
         for (int i = 0; i < volume_iir_cfg.num; i++) {
             user_eq_all_cfg.param[i + user_eq_all_cfg.num].type = volume_iir_cfg.param[i].type;
@@ -2438,7 +2437,7 @@ void bt_audio_update_eq_config(void)
             user_eq_all_cfg.param[i + user_eq_all_cfg.num].Q = volume_iir_cfg.param[i].Q;
         }
         user_eq_all_cfg.num += volume_iir_cfg.num;
-    //}
+    }
     
     if (audio_get_nv_eq_mode() == EQ_MODE_CUSTOM) {
         user_eq_all_cfg = {0};

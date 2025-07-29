@@ -1649,74 +1649,68 @@ const IIR_CFG_T audio_eq_sw_dac_iir_sound_by_bose_cfg = {
 
 // app 澎湃低音
 const IIR_CFG_T audio_eq_sw_dac_iir_bass_cfg = {
-    .gain0 = 20.0,
-    .gain1 = 20.0,
-    .num = 9,
+    .gain0 = -7.0,
+    .gain1 = -7.0,
+    .num = 7,
     .param = {
         {IIR_TYPE_PEAK, 6.0, 300, 0.5},
-        {IIR_TYPE_HIGH_PASS, 0.0, 75, 0.707},
-        {IIR_TYPE_HIGH_SHELF, -22.5, 145, 0.67},
-        {IIR_TYPE_PEAK, 1.3, 1800, 1.3},
-        {IIR_TYPE_PEAK, -1.8, 2350, 2.6},
-        {IIR_TYPE_PEAK, 1.0, 3250, 1.8},
-        {IIR_TYPE_PEAK, -11.5, 4700, 2.5},
-        {IIR_TYPE_HIGH_SHELF, 4.0, 6400, 2.1},
-        {IIR_TYPE_PEAK, 10.0, 7650, 4.3},
+        {IIR_TYPE_HIGH_PASS, 0.0, 60, 0.7},
+        {IIR_TYPE_PEAK, -15, 4600, 2},
+        {IIR_TYPE_LOW_SHELF, 14, 130, 0.7},
+        {IIR_TYPE_PEAK, -2, 200, 1},
+        {IIR_TYPE_HIGH_PASS, 0, 60, 0.7},
+        {IIR_TYPE_PEAK, 7, 9000, 1.2},
     }
 };
 
 // app hifi 现场
 const IIR_CFG_T audio_eq_sw_dac_iir_hifi_cfg = {
-    .gain0 = 20.0,
-    .gain1 = 20.0,
-    .num = 10,
+    .gain0 = -7.0,
+    .gain1 = -7.0,
+    .num = 8,
     .param = {
         {IIR_TYPE_PEAK, -5.0, 100, 0.7},
-        {IIR_TYPE_PEAK, -3.0, 5500, 0.7},
-        {IIR_TYPE_HIGH_PASS, 0.0, 75, 0.707},
-        {IIR_TYPE_HIGH_SHELF, -22.5, 145, 0.67},
-        {IIR_TYPE_PEAK, 1.3, 1800, 1.3},
-        {IIR_TYPE_PEAK, -1.8, 2350, 2.6},
-        {IIR_TYPE_PEAK, 1.0, 3250, 1.8},
-        {IIR_TYPE_PEAK, -11.5, 4700, 2.5},
-        {IIR_TYPE_HIGH_SHELF, 4.0, 6400, 2.1},
-        {IIR_TYPE_PEAK, 10.0, 7650, 4.3},
+        {IIR_TYPE_PEAK, -3, 5500, 0.7},
+        {IIR_TYPE_HIGH_PASS, 0.0, 60, 0.7},
+        {IIR_TYPE_PEAK, -15, 4600, 2},
+        {IIR_TYPE_LOW_SHELF, 14, 130, 0.7},
+        {IIR_TYPE_PEAK, -2, 200, 1},
+        {IIR_TYPE_HIGH_PASS, 0, 60, 0.7},
+        {IIR_TYPE_PEAK, 7, 9000, 1.2},
     }
 };
 
+// 爵士
 const IIR_CFG_T audio_eq_sw_dac_iir_jazz_cfg = {
-    .gain0 = 20.0,
-    .gain1 = 20.0,
-    .num = 10,
+    .gain0 = -7.0,
+    .gain1 = -7.0,
+    .num = 8,
     .param = {
         {IIR_TYPE_PEAK, 4.0, 300, 1.0},
-        {IIR_TYPE_PEAK, 3.0, 3000, 0.4},
-        {IIR_TYPE_HIGH_PASS, 0.0, 75, 0.707},
-        {IIR_TYPE_HIGH_SHELF, -22.5, 145, 0.67},
-        {IIR_TYPE_PEAK, 1.3, 1800, 1.3},
-        {IIR_TYPE_PEAK, -1.8, 2350, 2.6},
-        {IIR_TYPE_PEAK, 1.0, 3250, 1.8},
-        {IIR_TYPE_PEAK, -11.5, 4700, 2.5},
-        {IIR_TYPE_HIGH_SHELF, 4.0, 6400, 2.1},
-        {IIR_TYPE_PEAK, 10.0, 7650, 4.3},
+        {IIR_TYPE_PEAK, 3, 3000, 0.4},
+        {IIR_TYPE_HIGH_PASS, 0.0, 60, 0.7},
+        {IIR_TYPE_PEAK, -15, 4600, 2},
+        {IIR_TYPE_LOW_SHELF, 14, 130, 0.7},
+        {IIR_TYPE_PEAK, -2, 200, 1},
+        {IIR_TYPE_HIGH_PASS, 0, 60, 0.7},
+        {IIR_TYPE_PEAK, 7, 9000, 1.2},
     }
 };
 
+// 流行
 const IIR_CFG_T audio_eq_sw_dac_iir_popular_cfg = {
-    .gain0 = 20.0,
-    .gain1 = 20.0,
-    .num = 10,
+    .gain0 = -7.0,
+    .gain1 = -7.0,
+    .num = 8,
     .param = {
         {IIR_TYPE_LOW_SHELF, -3.0, 100, 0.7},
-        {IIR_TYPE_PEAK, -5.0, 3000, 0.7},
-        {IIR_TYPE_HIGH_PASS, 0.0, 75, 0.707},
-        {IIR_TYPE_HIGH_SHELF, -22.5, 145, 0.67},
-        {IIR_TYPE_PEAK, 1.3, 1800, 1.3},
-        {IIR_TYPE_PEAK, -1.8, 2350, 2.6},
-        {IIR_TYPE_PEAK, 1.0, 3250, 1.8},
-        {IIR_TYPE_PEAK, -11.5, 4700, 2.5},
-        {IIR_TYPE_HIGH_SHELF, 4.0, 6400, 2.1},
-        {IIR_TYPE_PEAK, 10.0, 7650, 4.3},
+        {IIR_TYPE_PEAK, -5, 3000, 0.7},
+        {IIR_TYPE_HIGH_PASS, 0.0, 60, 0.7},
+        {IIR_TYPE_PEAK, -15, 4600, 2},
+        {IIR_TYPE_LOW_SHELF, 14, 130, 0.7},
+        {IIR_TYPE_PEAK, -2, 200, 1},
+        {IIR_TYPE_HIGH_PASS, 0, 60, 0.7},
+        {IIR_TYPE_PEAK, 7, 9000, 1.2},
     }
 };
 
@@ -1737,94 +1731,27 @@ const IIR_CFG_T audio_eq_sw_iir_default_cfg = {
 
 // 纯净高音
 const IIR_CFG_T audio_eq_sw_dac_iir_treble_cfg = {
-    .gain0 = 20.0,
-    .gain1 = 20.0,
-    .num = 9,
+    .gain0 = -7.0,
+    .gain1 = -7.0,
+    .num = 7,
     .param = {
         {IIR_TYPE_HIGH_SHELF, 4.0, 3000, 0.7},
-        {IIR_TYPE_HIGH_PASS, 0.0, 75, 0.707},
-        {IIR_TYPE_HIGH_SHELF, -22.5, 145, 0.67},
-        {IIR_TYPE_PEAK, 1.3, 1800, 1.3},
-        {IIR_TYPE_PEAK, -1.8, 2350, 2.6},
-        {IIR_TYPE_PEAK, 1.0, 3250, 1.8},
-        {IIR_TYPE_PEAK, -11.5, 4700, 2.5},
-        {IIR_TYPE_HIGH_SHELF, 4.0, 6400, 2.1},
-        {IIR_TYPE_PEAK, 10.0, 7650, 4.3},
+        {IIR_TYPE_HIGH_PASS, 0.0, 60, 0.7},
+        {IIR_TYPE_PEAK, -15, 4600, 2},
+        {IIR_TYPE_LOW_SHELF, 14, 130, 0.7},
+        {IIR_TYPE_PEAK, -2, 200, 1},
+        {IIR_TYPE_HIGH_PASS, 0, 60, 0.7},
+        {IIR_TYPE_PEAK, 7, 9000, 1.2},
     }
 };
 
 // 自然原声
 const IIR_CFG_T audio_eq_sw_dac_iir_original_cfg = {
-    .gain0 = 20.0,
-    .gain1 = 20.0,
-    .num = 10,
-    .param = {
-        {IIR_TYPE_LOW_SHELF, -3.0, 100, 0.7},
-        {IIR_TYPE_PEAK, 4.0, 3000, 0.7},
-        {IIR_TYPE_HIGH_PASS, 0.0, 75, 0.707},
-        {IIR_TYPE_HIGH_SHELF, -22.5, 145, 0.67},
-        {IIR_TYPE_PEAK, 1.3, 1800, 1.3},
-        {IIR_TYPE_PEAK, -1.8, 2350, 2.6},
-        {IIR_TYPE_PEAK, 1.0, 3250, 1.8},
-        {IIR_TYPE_PEAK, -11.5, 4700, 2.5},
-        {IIR_TYPE_HIGH_SHELF, 4.0, 6400, 2.1},
-        {IIR_TYPE_PEAK, 10.0, 7650, 4.3},
-    }
-};
-
-const IIR_CFG_T audio_eq_sw_dac_iir_popular_without_bose_cfg = {
     .gain0 = -7.0,
     .gain1 = -7.0,
     .num = 8,
     .param = {
         {IIR_TYPE_LOW_SHELF, -3.0, 100, 0.7},
-        {IIR_TYPE_PEAK, -5.0, 3000, 0.7},
-        {IIR_TYPE_HIGH_PASS, 0.0, 60, 0.7},
-        {IIR_TYPE_PEAK, -15, 4600, 2},
-        {IIR_TYPE_LOW_SHELF, 14, 130, 0.7},
-        {IIR_TYPE_PEAK, -2, 200, 1},
-        {IIR_TYPE_HIGH_PASS, 0, 60, 0.7},
-        {IIR_TYPE_PEAK, 7, 9000, 1.2},
-    }
-};
-
-const IIR_CFG_T audio_eq_sw_dac_iir_treble_without_bose_cfg = {
-    .gain0 = -7.0,
-    .gain1 = -7.0,
-    .num = 7,
-    .param = {
-        {IIR_TYPE_HIGH_SHELF, 4, 3000, 0.7},
-        {IIR_TYPE_HIGH_PASS, 0.0, 60, 0.7},
-        {IIR_TYPE_PEAK, -15, 4600, 2},
-        {IIR_TYPE_LOW_SHELF, 14, 130, 0.7},
-        {IIR_TYPE_PEAK, -2, 200, 1},
-        {IIR_TYPE_HIGH_PASS, 0, 60, 0.7},
-        {IIR_TYPE_PEAK, 7, 9000, 1.2},
-    }
-};
-
-const IIR_CFG_T audio_eq_sw_dac_iir_hifi_without_bose_cfg = {
-    .gain0 = -7.0,
-    .gain1 = -7.0,
-    .num = 8,
-    .param = {
-        {IIR_TYPE_PEAK, -5, 100, 0.7},
-        {IIR_TYPE_PEAK, -3, 5500, 0.7},
-        {IIR_TYPE_HIGH_PASS, 0.0, 60, 0.7},
-        {IIR_TYPE_PEAK, -15, 4600, 2},
-        {IIR_TYPE_LOW_SHELF, 14, 130, 0.7},
-        {IIR_TYPE_PEAK, -2, 200, 1},
-        {IIR_TYPE_HIGH_PASS, 0, 60, 0.7},
-        {IIR_TYPE_PEAK, 7, 9000, 1.2},
-    }
-};
-
-const IIR_CFG_T audio_eq_sw_dac_iir_original_without_bose_cfg = {
-    .gain0 = -7.0,
-    .gain1 = -7.0,
-    .num = 8,
-    .param = {
-        {IIR_TYPE_LOW_SHELF, -3, 100, 0.7},
         {IIR_TYPE_PEAK, 4, 3000, 0.7},
         {IIR_TYPE_HIGH_PASS, 0.0, 60, 0.7},
         {IIR_TYPE_PEAK, -15, 4600, 2},
@@ -1835,37 +1762,7 @@ const IIR_CFG_T audio_eq_sw_dac_iir_original_without_bose_cfg = {
     }
 };
 
-const IIR_CFG_T audio_eq_sw_dac_iir_jazz_without_bose_cfg = {
-    .gain0 = -7.0,
-    .gain1 = -7.0,
-    .num = 8,
-    .param = {
-        {IIR_TYPE_PEAK, 4, 300, 1},
-        {IIR_TYPE_PEAK, 3, 3000, 0.4},
-        {IIR_TYPE_HIGH_PASS, 0.0, 60, 0.7},
-        {IIR_TYPE_PEAK, -15, 4600, 2},
-        {IIR_TYPE_LOW_SHELF, 14, 130, 0.7},
-        {IIR_TYPE_PEAK, -2, 200, 1},
-        {IIR_TYPE_HIGH_PASS, 0, 60, 0.7},
-        {IIR_TYPE_PEAK, 7, 9000, 1.2},
-    }
-};
-
-const IIR_CFG_T audio_eq_sw_dac_iir_bass_without_bose_cfg = {
-    .gain0 = -7.0,
-    .gain1 = -7.0,
-    .num = 7,
-    .param = {
-        {IIR_TYPE_PEAK, 6, 300, 0.5},
-        {IIR_TYPE_HIGH_PASS, 0.0, 60, 0.7},
-        {IIR_TYPE_PEAK, -15, 4600, 2},
-        {IIR_TYPE_LOW_SHELF, 14, 130, 0.7},
-        {IIR_TYPE_PEAK, -2, 200, 1},
-        {IIR_TYPE_HIGH_PASS, 0, 60, 0.7},
-        {IIR_TYPE_PEAK, 7, 9000, 1.2},
-    }
-};
-
+// 杜比音乐
 const IIR_CFG_T audio_eq_sw_dac_iir_dolby_music_cfg = {
     .gain0 = -1,
     .gain1 = -1,
@@ -1877,6 +1774,7 @@ const IIR_CFG_T audio_eq_sw_dac_iir_dolby_music_cfg = {
     }
 };
 
+// 杜比影院
 const IIR_CFG_T audio_eq_sw_dac_iir_dolby_movie_cfg = {
     .gain0 = -1,
     .gain1 = -1,
@@ -1970,41 +1868,6 @@ const IIR_CFG_T * const audio_eq_sw_iir_cfg_list[14]={
     &audio_eq_sw_dac_iir_sound_by_bose_cfg,//sound by bose 13 APP
 };
 
-const IIR_CFG_T * const audio_eq_sw_iir_cfg_list_with_bose[14]={
-    &audio_eq_sw_iir_default_cfg,
-    &audio_eq_sw_dac_iir_dolby_music_cfg,//杜比音效 音乐模式
-    &audio_eq_sw_dac_iir_dolby_movie_cfg,//杜比音效 影院模式
-    &audio_eq_sw_dac_iir_popular_cfg,   //经典流行   3  APP
-    &audio_eq_sw_iir_default_cfg,
-    &audio_eq_sw_iir_default_cfg,
-    &audio_eq_sw_iir_default_cfg,
-    &audio_eq_sw_iir_default_cfg,       //倍思经典    7  APP
-    &audio_eq_sw_dac_iir_treble_cfg,    //纯净高音    8  APP
-    &audio_eq_sw_dac_iir_hifi_cfg,      //hifi 现场   9  APP
-    &audio_eq_sw_dac_iir_original_cfg,  //自然原声    10  APP
-    &audio_eq_sw_dac_iir_jazz_cfg,      //爵士摇滚    11  APP
-    &audio_eq_sw_dac_iir_bass_cfg,      //澎湃低音    12  APP
-    &audio_eq_sw_dac_iir_sound_by_bose_cfg,//sound by bose 13 APP
-};
-
-const IIR_CFG_T * const audio_eq_sw_iir_cfg_list_without_bose[14]={
-    &audio_eq_sw_iir_default_cfg,
-    &audio_eq_sw_dac_iir_dolby_music_cfg,//杜比音效 音乐模式
-    &audio_eq_sw_dac_iir_dolby_movie_cfg,//杜比音效 影院模式
-    &audio_eq_sw_dac_iir_popular_without_bose_cfg,   //经典流行   3  APP
-    &audio_eq_sw_iir_default_cfg,
-    &audio_eq_sw_iir_default_cfg,
-    &audio_eq_sw_iir_default_cfg,
-    &audio_eq_sw_iir_default_cfg,       //倍思经典    7  APP
-    &audio_eq_sw_dac_iir_treble_without_bose_cfg,    //纯净高音    8  APP
-    &audio_eq_sw_dac_iir_hifi_without_bose_cfg,      //hifi 现场   9  APP
-    &audio_eq_sw_dac_iir_original_without_bose_cfg,  //自然原声    10  APP
-    &audio_eq_sw_dac_iir_jazz_without_bose_cfg,      //爵士摇滚    11  APP
-    &audio_eq_sw_dac_iir_bass_without_bose_cfg,      //澎湃低音    12  APP
-    &audio_eq_sw_dac_iir_sound_by_bose_cfg,//sound by bose 13 APP
-};
-
-
 const IIR_CFG_T *const POSSIBLY_UNUSED audio_eq_cfg_list_volume[16] = {
     &audio_eq_cfg_volume_level_1,
     &audio_eq_cfg_volume_level_2,
@@ -2066,6 +1929,16 @@ const FIR_CFG_T * const audio_eq_hw_fir_cfg_list[EQ_HW_FIR_LIST_NUM]={
     &audio_eq_hw_fir_cfg_44p1k,
     &audio_eq_hw_fir_cfg_48k,
     &audio_eq_hw_fir_cfg_96k,
+};
+
+// 倍思的动圈参数
+const IIR_CFG_T audio_eq_hw_dac_iir_cfg_with_baseus = {
+    .gain0 = 0,
+    .gain1 = 0,
+    .num = 1,
+    .param = {
+        {IIR_TYPE_LOW_PASS, 0,   4000.0,   0.7},
+    }
 };
 
 //动圈
@@ -2464,6 +2337,9 @@ IIR_CFG_T audio_eq_hw_dac_iir_adaptive_eq_cfg = {
 
 const IIR_CFG_T *const POSSIBLY_UNUSED audio_eq_hw_dac_iir_cfg_list[EQ_HW_DAC_IIR_LIST_NUM] = {
     &audio_eq_hw_dac_iir_cfg,
+#if defined(PRODUCT_PM136)
+    &audio_eq_hw_dac_iir_cfg_with_baseus,
+#endif
 #ifdef PRODUCT_BO1165
     &audio_eq_bass_boost_hw_dac_iir_cfg,
     &audio_eq_bass_is_attenuated_hw_dac_iir_cfg,
@@ -2484,8 +2360,25 @@ const IIR_CFG_T *const POSSIBLY_UNUSED audio_eq_hw_dac_iir_cfg_list[EQ_HW_DAC_II
 #endif
 };
 
-//动铁
 #if defined(__IIR_EQ_PROCESS_LR_2CH__)
+#if defined(PRODUCT_PM136)
+//倍思的动铁参数
+const IIR_CFG_T audio_eq_hw_dac_iir_cfg_2_with_baseus = {
+#if defined(AUDIO_HEARING_COMPSATN)
+    .gain0 = -22,
+    .gain1 = -22,
+#else
+    .gain0 = 0,
+    .gain1 = 0,
+#endif
+    .num = 1,
+    .param = {
+        {IIR_TYPE_HIGH_PASS, 0.0, 2000, 0.707},
+    }
+};
+#endif
+
+//动铁
 const IIR_CFG_T audio_eq_hw_dac_iir_cfg_2 = {
 #if defined(AUDIO_HEARING_COMPSATN)
     .gain0 = -22,
@@ -2504,6 +2397,9 @@ const IIR_CFG_T audio_eq_hw_dac_iir_cfg_2 = {
 // R channel iir
 const IIR_CFG_T * const POSSIBLY_UNUSED audio_eq_hw_dac_iir_cfg_list2[EQ_HW_DAC_IIR_LIST_NUM]={
     &audio_eq_hw_dac_iir_cfg_2,
+#if defined(PRODUCT_PM136)
+    &audio_eq_hw_dac_iir_cfg_2_with_baseus,
+#endif
 };
 #endif
 
@@ -2579,10 +2475,11 @@ const DrcConfig audio_drc_cfg_bypass = {
 const DrcConfig audio_drc_cfg_long_battery_life = {
     .knee = 0,
     .filter_type = {8, -1},
-    .band_num = 1,
+    .band_num = 2,
     .look_ahead_time = 10,
     .band_settings = {
         {-9, 0, 100, 1, 3000, 0.125},
+        {0, 0, 1, 1, 3000, 0.125},
     }
 };
 #endif

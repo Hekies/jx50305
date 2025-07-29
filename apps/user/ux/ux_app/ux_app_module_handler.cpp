@@ -630,6 +630,12 @@ void ux_app_module_handle_set_eq_mode(bt_bdaddr_t remote, cmd_params *params, ux
     } else {
         audio_set_dynamic_audio_mode(AUDIO_DYNAMIC_MODE_BASS);
     }
+    
+    if (audio_a2dp_get_is_ldac_mode()) {
+        if (eq_mode->eq_mode == EQ_MODE_SOUND_BY_BOSE) {
+            eq_mode->eq_mode = EQ_MODE_BASEUS_CLASSICAL;
+        }
+    }
 #endif
     APP_LOG_DBG(0, "ux_app_module_handle_set_eq_mode:eq_mode:%d", eq_mode->eq_mode);
 

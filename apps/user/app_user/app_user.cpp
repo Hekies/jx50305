@@ -20,7 +20,7 @@
 #elif PRODUCT_LAVA
 #define EQ_MODE_DEFAULT     (3)
 #elif PRODUCT_PM136
-#define EQ_MODE_DEFAULT     (7)
+#define EQ_MODE_DEFAULT     (13)
 #elif PRODUCT_BO1165
 #define EQ_MODE_DEFAULT     (7)
 #define AUDIO_DYNAMIC_EQ_DEFAULT_SWITCH (AUDIO_DYNAMIC_EQ_SWITCH_OFF) //初始默认动态eq开关
