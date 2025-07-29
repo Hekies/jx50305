@@ -1124,9 +1124,10 @@ static void audio_ldac_set_process(void)
     //LDAC 由关切为开，drc的参数更新为 AUDIO_DYNAMIC_MODE_BASS
     if (audio_a2dp_get_dynamic_audio_mode() == AUDIO_DYNAMIC_MODE_BALANCE) {
         audio_set_dynamic_audio_mode(AUDIO_DYNAMIC_MODE_BASS);
-
+#if defined(PRODUCT_PM136)
         //刷新eq参数 eq设置为倍思经典
         ux_dynamic_eq_mode();
+#endif
     }
     ux_user_sync_tws_data();
     //主耳发送重启同步指令
@@ -1446,9 +1447,10 @@ void user_app_clear_reset(void)
     if (default_eq_mode != (EQ_MODE_E)app_user_nv_get_audio_cfg(APP_AUDIO_EQ, NULL, 0)) {
         app_user_nv_set_audio_cfg(APP_AUDIO_EQ, &default_eq_mode, 1);
     }
-
+#if defined(PRODUCT_PM136)
     // 重新刷新eq
     ux_set_dynamic_audio_eq();
+#endif
 
     //低延时
     if (audio_get_latency_mode()) {
