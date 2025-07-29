@@ -62,6 +62,9 @@
 #define BOX_ACK_DATA_POS    (0)
 #endif
 
+#if defined(PRODUCT_PM136)
+static bool divide_side_flag = false;
+#endif
 void ux_send_to_box(uint8_t *data, uint16_t lenth)
 {
     charger_uart_send_msg_to_box(data, lenth);
@@ -348,6 +351,28 @@ static bool box_cmd_handle(BOX_ANALYSIS_TYPE_T receive_cmd, uint8_t *data, uint8
             *len = 2;
             break;
         
+        case BOX_UART_SET_FACTORY_DIVIDE_SIDE:
+            *(data + BOX_ACK_DATA_POS) = receive_cmd.side;
+            if(receive_cmd.data[1]==0)
+            {
+                *(data + BOX_ACK_DATA_POS) = receive_cmd.side;
+                *(data + BOX_ACK_DATA_POS+1) = 0;
+                divide_side_flag = false;
+                *len = 2;
+            }
+            else if(receive_cmd.data[1]==1)
+            {
+                *(data + BOX_ACK_DATA_POS) = receive_cmd.side;
+                *(data + BOX_ACK_DATA_POS+1) = 1;
+                divide_side_flag = true;
+                *len = 2;
+            }
+            else
+            {
+                return false;
+            }
+            break;     
+
         default:
             break;
     }
@@ -874,6 +899,10 @@ void ux_receive_from_box(uint8_t *data, uint8_t lenth)
             result = box_cmd_handle(receive_box, send_box.data, &send_box.len);
         } else if (receive_box.cmd >= FACTORY_UART_CMD_START && receive_box.cmd <= FACTORY_UART_CMD_END) {
             if (receive_box.side != send_box.side) {
+                //产测时，区分左右耳来进行指令收发
+                if(divide_side_flag){
+                    return;
+                }
                 receive_box.side = send_box.side;
             }
             result = fac_cmd_handle(receive_box, send_box.data, &send_box.len);
