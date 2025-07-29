@@ -43,6 +43,8 @@
 #include "bts_core_if.h"
 #include "bts_tws_if.h"
 #include "app_tota_general.h"
+#include "example.h"
+#include "user_audio.h"
 
 #include "ux_app_protocol_manager.h"
 #include "ux_app_spp_client.h"
@@ -52,8 +54,6 @@
 
 #include "ux_app_common_init.h"
 #include "ux_app_common_public.h"
-
-#include "user_audio.h"
 
 static ux_app_device_version_t g_device_version = {0};
 static ux_app_device_mac_t g_device_mac = {0};
@@ -77,6 +77,7 @@ static ux_app_multipoint_switch_t g_multipoint_switch = {0};
 static ux_app_set_pairing_mode_t g_set_pairing_mode = {0};
 static ux_app_wear_check_switch_t g_wear_check_switch = {0};
 static ux_app_pumpWater_switch_t g_pumpWater_switch = {0};
+static ux_app_dolby_support_t g_dolby_support = {0};
 #if defined(__SOUNDPEATS_APP_PROTOCOL__)
 static ux_app_dynamic_eq_switch_t g_dynamic_eq_switch = {0};
 static ux_app_disable_touch_switch_t g_disable_touch_switch = {0};
@@ -1149,6 +1150,35 @@ void ux_app_module_handle_set_dynamic_sound(bt_bdaddr_t remote, cmd_params *para
     memcpy(ux_app_module_data->module_data, &g_dynamic_sound_switch, ux_app_module_data->len);
     APP_LOG_DBG(0, "ux_app_module_handle_set_dynamic_sound dynamic_sound_mode:%d\n", dynamic_sound->dynamic_sound_mode);
     APP_LOG_DUMP(ux_app_module_data->module_data, ux_app_module_data->len);
+}
+
+void ux_app_module_handle_set_dolby_support(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
+{
+    POSSIBLY_UNUSED ux_app_dolby_support_t *dolby_support = (ux_app_dolby_support_t *)params;
+
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_set_dolby_support module_data is NULL\n");
+        return;
+    }
+
+    ux_app_module_data->len = sizeof(ux_app_dolby_support_t);
+    if (ux_app_module_data->len > sizeof(ux_app_module_data->module_data))
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_set_dolby_support: Data length (%d) exceeds module_data buffer size (%zu)\n",
+                    ux_app_module_data->len, sizeof(ux_app_module_data->module_data));
+        return;
+    }
+
+    g_dolby_support.is_dolby_support = dolby_support->is_dolby_support;
+    g_dolby_support.is_success = true;
+
+#if defined(PRODUCT_PM136)
+    user_set_dolby_device(g_dolby_support.is_dolby_support);
+#endif
+
+    memcpy(ux_app_module_data->module_data, &g_dolby_support, ux_app_module_data->len);
+    APP_LOG_DBG(0, "ux_app_module_handle_set_dolby_support is_dolby_supported:%d\n", g_dolby_support.is_dolby_support);
 }
 
 // 获取听力保护状态
@@ -3606,6 +3636,7 @@ ux_app_module_func_handle_t ux_app_module_func_handle[] = {
     {ux_app_module_handle_set_bass_boost_switch, SET_BASS_BOOST_SWITCH_EVENT}, // 设置低音增强开关状态
     {ux_app_module_handle_get_spatial_sound, GET_SPATIAL_SOUND_EVENT},         // 获取空间音效
     {ux_app_module_handle_set_spatial_sound, SET_SPATIAL_SOUND_EVENT},         // 设置空间音效
+    {ux_app_module_handle_set_dolby_support, SET_DOLBY_SUPPORT_EVENT},         // 手机是否支持 Dolby音效
     {ux_app_module_handle_switch_spatial_sound, SWITCH_SPATIAL_SOUND_EVENT},   // 切换空间音效模式
 #if !defined(PRODUCT_PM136)
     {ux_app_module_handle_get_dynamic_sound, GET_DYNAMIC_SOUND_EVENT}, // 获取动态音效状态

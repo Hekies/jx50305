@@ -76,6 +76,7 @@ typedef enum
     SET_BASS_BOOST_SWITCH_EVENT = 0X54, // 设置低音增强开关状态
     GET_SPATIAL_SOUND_EVENT = 0X42,     // 获取空间音效
     SET_SPATIAL_SOUND_EVENT = 0X43,     // 设置空间音效
+    SET_DOLBY_SUPPORT_EVENT = 0X5E,     // 手机是否支持 Dolby音效
     SWITCH_SPATIAL_SOUND_EVENT = 0XF1,  // 切换空间音效模式 no use
 
     GET_DYNAMIC_SOUND_EVENT = 0X91, // 获取动态音效状态
@@ -103,10 +104,10 @@ typedef enum
     SET_LOW_LATENCY_SWITCH_EVENT = 0X24,    // 设置低延时开关状态
     SET_FIND_EARBUDS_EVENT = 0X10,          // 设置查找耳机
 
-    GET_FIND_LEFT_EARBUDS_EVENT = 0XF1,     // 获取左耳机响铃状态，no use
-    SET_FIND_LEFT_EARBUDS_EVENT = 0XF1,     // 设置左耳机响铃开关，no use
-    GET_FIND_RIGHT_EARBUDS_EVENT = 0XF1,    // 获取右耳机响铃状态，no use
-    SET_FIND_RIGHT_EARBUDS_EVENT = 0XF1,    // 设置右耳机响铃开关，no use
+    GET_FIND_LEFT_EARBUDS_EVENT = 0XF1,  // 获取左耳机响铃状态，no use
+    SET_FIND_LEFT_EARBUDS_EVENT = 0XF1,  // 设置左耳机响铃开关，no use
+    GET_FIND_RIGHT_EARBUDS_EVENT = 0XF1, // 获取右耳机响铃状态，no use
+    SET_FIND_RIGHT_EARBUDS_EVENT = 0XF1, // 设置右耳机响铃开关，no use
 
     GET_MULTIPOINT_SWITCH_EVENT = 0X96,      // 获取双连接开关状态
     SET_MULTIPOINT_SWITCH_EVENT = 0X97,      // 设置双连接开关状态
@@ -115,11 +116,11 @@ typedef enum
     SET_DEVICE_CONNECT_STATE_EVENT = 0X3D,   // 设置耳机与经典蓝牙连接的状态
     GET_PAIRED_LIST_EVENT = 0X3E,            // 获取连接列表数据
 
-    SET_RESTART_EVENT = 0XF1,                // 设置重启,no use
-    GET_WEAR_CHECK_SWITCH_EVENT = 0X25,      // 获取入耳检测开关状态
-    SET_WEAR_CHECK_SWITCH_EVENT = 0X26,      // 设置入耳检测开关
-    GET_PUMPWATER_SWITCH_EVENT = 0XF1,       // 获取排水提示音开关状态,no use
-    SET_PUMPWATER_SWITCH_EVENT = 0XF1,       // 设置排水提示音开关状态,no use
+    SET_RESTART_EVENT = 0XF1,           // 设置重启,no use
+    GET_WEAR_CHECK_SWITCH_EVENT = 0X25, // 获取入耳检测开关状态
+    SET_WEAR_CHECK_SWITCH_EVENT = 0X26, // 设置入耳检测开关
+    GET_PUMPWATER_SWITCH_EVENT = 0XF1,  // 获取排水提示音开关状态,no use
+    SET_PUMPWATER_SWITCH_EVENT = 0XF1,  // 设置排水提示音开关状态,no use
 
     //------------------- 助眠功能 -------------------
     GET_SLEEP_MODE_EVENT = 0X78, // 获取助眠模式

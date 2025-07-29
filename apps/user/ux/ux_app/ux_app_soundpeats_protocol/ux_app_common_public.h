@@ -59,8 +59,8 @@ typedef enum
 
     //------------------- 音频功能相关 -------------------
     // EQ设置
-    GET_EQ_MODE_EVENT = 0X03F6, // 获取当前EQ模式 no use
-    SET_EQ_MODE_EVENT = 0X0E02, // 设置EQ模式
+    GET_EQ_MODE_EVENT = 0X03F6,           // 获取当前EQ模式 no use
+    SET_EQ_MODE_EVENT = 0X0E02,           // 设置EQ模式
     GET_DYNAMIC_EQ_SWITCH_EVENT = 0X0331, // 获取动态EQ开关状态
     SET_DYNAMIC_EQ_SWITCH_EVENT = 0X0332, // 设置动态EQ开关状态
 #ifdef A2DP_LDAC_ON
@@ -76,6 +76,7 @@ typedef enum
     GET_SPATIAL_SOUND_EVENT = 0X0348,     // 获取空间音效
     SET_SPATIAL_SOUND_EVENT = 0X0354,     // 设置空间音效
     SWITCH_SPATIAL_SOUND_EVENT = 0X0349,  // 切换空间音效模式
+    SET_DOLBY_SUPPORT_EVENT = 0X03FF,     // 手机是否支持 Dolby音效 no use
 
     GET_DYNAMIC_SOUND_EVENT = 0X03FF, // 获取动态音效状态 no use
     SET_DYNAMIC_SOUND_EVENT = 0X03F2, // 设置动态音效状态 no use
@@ -102,10 +103,10 @@ typedef enum
     SET_LOW_LATENCY_SWITCH_EVENT = 0X030F,    // 设置低延时开关状态
     SET_FIND_EARBUDS_EVENT = 0X03FF,          // 设置查找耳机 no use
 
-    GET_FIND_LEFT_EARBUDS_EVENT = 0X034A,     // 获取左耳机响铃状态
-    SET_FIND_LEFT_EARBUDS_EVENT = 0X033A,     // 设置左耳机响铃开关
-    GET_FIND_RIGHT_EARBUDS_EVENT = 0X034B,    // 获取右耳机响铃状态
-    SET_FIND_RIGHT_EARBUDS_EVENT = 0X033B,    // 设置右耳机响铃开关
+    GET_FIND_LEFT_EARBUDS_EVENT = 0X034A,  // 获取左耳机响铃状态
+    SET_FIND_LEFT_EARBUDS_EVENT = 0X033A,  // 设置左耳机响铃开关
+    GET_FIND_RIGHT_EARBUDS_EVENT = 0X034B, // 获取右耳机响铃状态
+    SET_FIND_RIGHT_EARBUDS_EVENT = 0X033B, // 设置右耳机响铃开关
 
     GET_MULTIPOINT_SWITCH_EVENT = 0X0314,      // 获取双连接开关状态
     SET_MULTIPOINT_SWITCH_EVENT = 0X0315,      // 设置双连接开关状态
@@ -114,11 +115,11 @@ typedef enum
     SET_DEVICE_CONNECT_STATE_EVENT = 0X0353,   // 设置耳机与经典蓝牙连接的状态
     GET_PAIRED_LIST_EVENT = 0X0352,            // 获取连接列表数据
 
-    SET_RESTART_EVENT = 0X0316,                // 设置重启
-    GET_WEAR_CHECK_SWITCH_EVENT = 0X030C,      // 获取入耳检测开关状态 
-    SET_WEAR_CHECK_SWITCH_EVENT = 0X030D,      // 设置入耳检测开关
-    GET_PUMPWATER_SWITCH_EVENT = 0X0350,       // 获取排水提示音开关状态 
-    SET_PUMPWATER_SWITCH_EVENT = 0X033E,       // 设置排水提示音开关状态 
+    SET_RESTART_EVENT = 0X0316,           // 设置重启
+    GET_WEAR_CHECK_SWITCH_EVENT = 0X030C, // 获取入耳检测开关状态
+    SET_WEAR_CHECK_SWITCH_EVENT = 0X030D, // 设置入耳检测开关
+    GET_PUMPWATER_SWITCH_EVENT = 0X0350,  // 获取排水提示音开关状态
+    SET_PUMPWATER_SWITCH_EVENT = 0X033E,  // 设置排水提示音开关状态
 
     //------------------- 助眠功能 -------------------
     GET_SLEEP_MODE_EVENT = 0X03FF, // 获取助眠模式 no use

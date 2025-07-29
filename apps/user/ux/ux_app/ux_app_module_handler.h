@@ -303,6 +303,13 @@ typedef struct
     bool is_switch_success;
 } ux_app_spatial_sound_switch_t;
 
+// 手机是否支持dolby
+typedef struct
+{
+    bool is_dolby_support; // true: 支持 Dolby音效 false: 不支持 Dolby音效
+    bool is_success;       // 设定成功
+} ux_app_dolby_support_t;
+
 // 动态音效
 typedef struct
 {
@@ -561,6 +568,7 @@ typedef union
     ux_app_set_pairing_mode_t set_pairing_mode;
     ux_app_device_connect_state_t device_connect_state;
     ux_app_disable_touch_switch_t disable_touch_switch;
+    ux_app_dolby_support_t dolby_support;
     ux_app_all_features_t all_features;
 } cmd_params;
 

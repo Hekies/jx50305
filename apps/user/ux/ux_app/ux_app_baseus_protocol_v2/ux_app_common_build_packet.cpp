@@ -701,6 +701,32 @@ void ux_app_common_build_set_dynamic_sound(bt_bdaddr_t remote, common_packet_for
     ux_app_protocol_manager_notify_dynamic_sound();
 }
 
+void ux_app_common_build_set_dolby_support(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data)
+{
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_common_build_set_dolby_support module_data is NULL\n");
+        return;
+    }
+
+    ux_app_dolby_support_t *dolby_support = (ux_app_dolby_support_t *)ux_app_module_data->module_data;
+
+    for (uint8_t i = 0; i < pkt->block_count; i++)
+    {
+        if (pkt->blocks[i].target == SET_DOLBY_SUPPORT_EVENT)
+        {
+            int index = 0;
+            pkt->blocks[i].value[index++] = dolby_support->is_success;
+            pkt->blocks[i].value_len = index;
+            pkt->blocks[i].block_len = index + 1;
+
+            APP_LOG_DBG(0, "ux_app_common_build_set_dolby_support block_len:%d value_len:%d \n", pkt->blocks[i].block_len, pkt->blocks[i].value_len);
+            APP_LOG_DUMP((uint8_t *)&pkt->blocks[i], pkt->blocks[i].block_len + 1);
+            break;
+        }
+    }
+}
+
 void ux_app_common_build_get_hearing_protection(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data)
 {
     if (ux_app_module_data->module_data == NULL)
@@ -2514,6 +2540,7 @@ const ux_app_common_build_func_handle_t ux_app_common_build_func_handle[] = {
     {ux_app_common_build_set_bass_boost_switch, SET_BASS_BOOST_SWITCH_EVENT}, // 设置低音增强开关状态
     {ux_app_common_build_get_spatial_sound, GET_SPATIAL_SOUND_EVENT},         // 获取空间音效
     {ux_app_common_build_set_spatial_sound, SET_SPATIAL_SOUND_EVENT},         // 设置空间音效
+    {ux_app_common_build_set_dolby_support, SET_DOLBY_SUPPORT_EVENT},         // 手机是否支持 Dolby音效
     {ux_app_common_build_get_dynamic_sound, GET_DYNAMIC_SOUND_EVENT},         // 获取动态音效状态
     {ux_app_common_build_set_dynamic_sound, SET_DYNAMIC_SOUND_EVENT},         // 设置动态音效状态
 

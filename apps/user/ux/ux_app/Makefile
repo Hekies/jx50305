@@ -49,7 +49,8 @@ subdir-ccflags-y += -Iconfig/best2500i_ibrt \
                     -Iapps/user/ux/ux_app/$(PROTOCOL_DIR) \
                     -Iapps/user/adapter/system \
                     -Iservices/ota/bes_ota/inc \
-                    -Iapps/user/audio
+                    -Iapps/user/audio \
+                    -Ithirdparty/thirdparty_lib/inc
 
 ifeq ($(AUDIO_DYNAMIC_BOOST),1)
 ccflags-y += -D__AUDIO_DYNAMIC_BOOST__
