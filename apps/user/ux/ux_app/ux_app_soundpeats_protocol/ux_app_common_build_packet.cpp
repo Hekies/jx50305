@@ -569,7 +569,7 @@ void ux_app_common_build_get_find_right_earbuds(bt_bdaddr_t remote, common_packe
     pkt->payload[index++] = find_earbuds->is_right_start;
     pkt->payload_len = index;
 
-    APP_LOG_DBG(0, "ux_app_common_build_get_find_right_earbuds is_left_start: %d\n", find_earbuds->is_right_start);
+    APP_LOG_DBG(0, "ux_app_common_build_get_find_right_earbuds is_right_start: %d\n", find_earbuds->is_right_start);
     APP_LOG_DUMP((uint8_t *)pkt->payload, pkt->payload_len);
 }
 

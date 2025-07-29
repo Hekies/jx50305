@@ -2658,34 +2658,33 @@ void ux_app_module_handle_set_find_earbuds(bt_bdaddr_t remote, cmd_params *param
     {
         if (ear_side == UX_EAR_SIDE_LEFT)
         {
-            // TODO 调用耳机查找功能接口
+            //调用耳机查找功能接口
             ux_tone_sound_where_play(find_earbuds->is_start);
-            g_find_earbuds.is_left_start = find_earbuds->is_start;
+            ux_tone_update_find_ear_state();//更新状态
         }
         else if (ear_side == UX_EAR_SIDE_RIGHT)
         {
-            // 右耳对接收到左耳指令不作处理，但记录状态
-            g_find_earbuds.is_left_start = find_earbuds->is_start;
+            // 右耳对接收到左耳指令不作处理
         }
     }
     else if (find_earbuds->ear_side == UX_APP_EAR_SIDE_RIGHT)
     {
         if (ear_side == UX_EAR_SIDE_LEFT)
         {
-            // 左耳对接收到右耳指令不作处理,但记录状态
-            g_find_earbuds.is_right_start = find_earbuds->is_start;
+            // 左耳对接收到右耳指令不作处理
         }
         else if (ear_side == UX_EAR_SIDE_RIGHT)
         {
-            // TODO 调用耳机查找功能接口
+            //调用耳机查找功能接口
             ux_tone_sound_where_play(find_earbuds->is_start);
-            g_find_earbuds.is_right_start = find_earbuds->is_start;
+            ux_tone_update_find_ear_state();//更新状态
         }
     }
     else if (find_earbuds->ear_side == UX_APP_EAR_SIDE_BOTH)
     {
-        // TODO 调用耳机查找功能接口
+        //调用耳机查找功能接口
         ux_tone_sound_where_play(find_earbuds->is_start);
+        ux_tone_update_find_ear_state();//更新状态
     }
 
     g_find_earbuds.is_set_success = true;
@@ -2697,7 +2696,7 @@ void ux_app_module_handle_set_find_earbuds(bt_bdaddr_t remote, cmd_params *param
 // 读取左耳响铃状态
 void ux_app_module_handle_get_find_left_earbuds(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
 {
-    POSSIBLY_UNUSED ux_app_find_earbuds_t *find_earbuds = (ux_app_find_earbuds_t *)params;
+    memset(&g_find_earbuds, 0, sizeof(ux_app_find_earbuds_t));
 
     if (ux_app_module_data->module_data == NULL)
     {
@@ -2711,6 +2710,12 @@ void ux_app_module_handle_get_find_left_earbuds(bt_bdaddr_t remote, cmd_params *
         APP_LOG_DBG(0, "ux_app_module_handle_get_find_left_earbuds: Data length (%d) exceeds module_data buffer size (%zu)\n",
                     ux_app_module_data->len, sizeof(ux_app_module_data->module_data));
         return;
+    }
+
+    if(TWS_MASTER_ROLE == bt_get_tws_role()) //主耳才在查询时更新状态
+    {
+        ux_tone_update_find_ear_state();//更新状态
+        g_find_earbuds.is_left_start = app_user_get_find_left_status();
     }
 
     memcpy(ux_app_module_data->module_data, &g_find_earbuds, ux_app_module_data->len);
@@ -2727,7 +2732,7 @@ void ux_app_module_handle_set_find_left_earbuds(bt_bdaddr_t remote, cmd_params *
 // 读取右耳响铃状态
 void ux_app_module_handle_get_find_right_earbuds(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
 {
-    POSSIBLY_UNUSED ux_app_find_earbuds_t *find_earbuds = (ux_app_find_earbuds_t *)params;
+    memset(&g_find_earbuds, 0, sizeof(ux_app_find_earbuds_t));
 
     if (ux_app_module_data->module_data == NULL)
     {
@@ -2741,6 +2746,12 @@ void ux_app_module_handle_get_find_right_earbuds(bt_bdaddr_t remote, cmd_params 
         APP_LOG_DBG(0, "ux_app_module_handle_get_find_right_earbuds: Data length (%d) exceeds module_data buffer size (%zu)\n",
                     ux_app_module_data->len, sizeof(ux_app_module_data->module_data));
         return;
+    }
+
+    if(TWS_MASTER_ROLE == bt_get_tws_role()) //主耳才在查询时更新状态
+    {
+        ux_tone_update_find_ear_state();//更新状态
+        g_find_earbuds.is_right_start = app_user_get_find_right_status();
     }
 
     memcpy(ux_app_module_data->module_data, &g_find_earbuds, ux_app_module_data->len);

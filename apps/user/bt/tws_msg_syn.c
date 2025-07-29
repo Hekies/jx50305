@@ -31,6 +31,10 @@
 
 #ifndef USER_STEREO_CFG
 
+#if defined(PRODUCT_BO1165)
+#include "ux_app_protocol_manager.h"
+#endif
+
 typedef struct {
     uint8_t type;
     tws_msg_process_t tws_msg_process;
@@ -303,6 +307,24 @@ void ux_userdata_sync_rev_handler(uint8_t* Buff, uint16_t length)
 	memcpy((uint8_t *)userdata_sync, Buff, length);
 	copy_sync_to_local();
 	USER_TRACE(0,"*sync ear rev_handler complied\n");
+
+#if defined(PRODUCT_BO1165)
+    if(TWS_MASTER_ROLE == bt_get_tws_role()) //主儿上报一次对耳查找耳机铃声的状态
+    {
+        uint8_t ear_side = ux_get_ear_side();
+
+        USER_TRACE(0,"*sync notify\n");
+
+        if(ear_side == UX_EAR_SIDE_LEFT)//上报从耳(对耳)的状态
+        {
+            user_timer_ctrl_start(3000, (uint32_t)ux_app_protocol_manager_notify_find_earbuds, UX_EAR_SIDE_RIGHT, 0, 0);//延迟3秒上报数据
+        }
+        else
+        {
+            user_timer_ctrl_start(3000, (uint32_t)ux_app_protocol_manager_notify_find_earbuds, UX_EAR_SIDE_LEFT, 0, 0);//延迟3秒上报数据
+        }
+    }
+#endif    
 }
 
 void ux_user_sync_tws_data(void)

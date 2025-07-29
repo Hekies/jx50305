@@ -56,6 +56,8 @@ userdata_record_type_t user_data;
 userdata_sync_type_t userdata_sync_p;
 odm_factory_record_type_t odm_factory_data;
 pcba_factory_record_type_t pcba_factory_data;
+static bool find_left_ear_status = false;
+static bool find_right_ear_status = false;
 
 static uint8_t clear_data_flag = 0;
 static uint8_t read_sn_data[17] = {0};
@@ -596,6 +598,25 @@ void app_user_capsensor_offset1_save(int offset1)
     user_data.capsensor_offset.capsensor_offset1 = offset1;
 }
 
+uint8_t app_user_get_find_left_status(void)
+{
+	return find_left_ear_status;
+}
+
+void app_user_set_find_left_status(uint8_t status)
+{
+	find_left_ear_status = status;
+}
+
+uint8_t app_user_get_find_right_status(void)
+{
+	return find_right_ear_status;
+}
+
+void app_user_set_find_right_status(uint8_t status)
+{
+	find_right_ear_status = status;
+}
 
 void app_user_nv_set_audio_cfg(APP_AUDIO_CFG_E cfg, uint8_t *data, uint16_t length)
 {
@@ -1102,6 +1123,8 @@ void copy_sync_to_peer(void)
     userdata_sync_p.dynamic_eq_switch = user_data.dynamic_eq_switch;
 #endif
     userdata_sync_p.factory_rest_need_notify = user_data.factory_rest_need_notify;
+    userdata_sync_p.find_left_status = find_left_ear_status;
+    userdata_sync_p.find_right_status = find_right_ear_status;
 }
 
 //同步数据到Local
@@ -1140,6 +1163,8 @@ void copy_sync_to_local(void)
 #endif
     user_data.factory_rest_need_notify = userdata_sync_p.factory_rest_need_notify;
     // ux_app_protocol_manager_printf_user_key_info();
+    find_left_ear_status = userdata_sync_p.find_left_status;
+    find_right_ear_status = userdata_sync_p.find_right_status;
 }
 
 userdata_sync_type_t * nv_userdata_get_sync_data(void)

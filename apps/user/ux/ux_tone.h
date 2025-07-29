@@ -56,6 +56,7 @@ void ux_tone_low_latency_on_play(void);
 void ux_tone_low_latency_off_play(void);
 void ux_tone_bass_enhancer_play(void);
 void ux_tone_lowbat_play(void);
+void ux_tone_update_find_ear_state(void);
 void ux_tone_sound_where_play(bool isplay);
 #endif
 void ux_tone_incoming_call_delay_click_tone(void);

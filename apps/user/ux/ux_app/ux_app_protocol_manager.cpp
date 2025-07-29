@@ -465,6 +465,22 @@ bool ux_app_protocol_manager_notify_paired_list(void)
     return ux_app_common_notify_paired_list();
 }
 
+bool ux_app_protocol_manager_notify_pumpwater(void)
+{
+#if defined(PRODUCT_BO1165)
+    return ux_app_common_notify_pumpwater();
+#endif
+    return true;
+}
+
+bool ux_app_protocol_manager_notify_find_earbuds(uint8_t ear_side)
+{
+#if defined(PRODUCT_BO1165)
+    return ux_app_common_notify_find_earbuds(ear_side);
+#endif
+    return true;
+}
+
 bool ux_app_protocol_manager_notify_multipoint_switch(void)
 {
     return ux_app_common_notify_multipoint_switch();

@@ -88,6 +88,8 @@ bool ux_app_protocol_manager_notify_spatial_sound(void);
 bool ux_app_protocol_manager_notify_eq_mode(void);
 bool ux_app_protocol_manager_notify_dynamic_sound(void);
 bool ux_app_protocol_manager_notify_paired_list(void);
+bool ux_app_protocol_manager_notify_pumpwater(void);
+bool ux_app_protocol_manager_notify_find_earbuds(uint8_t ear_side);
 bool ux_app_protocol_manager_notify_device_connected_state(bt_bdaddr_t *addr, bool is_success);
 bool ux_app_protocol_manager_notify_device_disconnected_state(bt_bdaddr_t *addr, bool is_success);
 bool ux_app_protocol_manager_notify_multipoint_switch(void);

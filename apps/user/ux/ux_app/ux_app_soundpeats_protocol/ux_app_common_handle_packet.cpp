@@ -555,6 +555,75 @@ bool ux_app_common_notify_paired_list(void)
     }
 }
 
+bool ux_app_common_notify_pumpwater(void)   //主动上报排水提示音状态
+{
+    APP_LOG_DBG(0, "ux_app_common_notify_pumpwater \n");
+    bt_bdaddr_t remote;
+
+    if (ux_app_protocol_manager_is_app_connected(&remote))
+    {
+        slim_common_packet_format_t slim_packet;
+        memset(&slim_packet, 0, sizeof(slim_common_packet_format_t));
+        common_packet_format *pkt = (common_packet_format *)&slim_packet;
+
+        ux_app_module_data_t ux_app_module_data;
+        memset(&ux_app_module_data, 0, sizeof(ux_app_module_data_t));
+
+        uint16_t full_packet_len = 0;
+        uint8_t response_packet[PAYLOAD_MIN_SIZE];
+        memset(response_packet, 0, PAYLOAD_MIN_SIZE);
+
+        ux_app_module_handle_get_pumpwater_switch(remote, NULL, &ux_app_module_data);
+        ux_app_common_build_get_pumpwater_switch(remote, pkt, &ux_app_module_data);
+        ux_app_common_build_rsp(pkt, response_packet, &full_packet_len);
+
+        return ux_app_protocol_manager_send_data(remote, response_packet, full_packet_len);
+    }
+    else
+    {
+        return false;
+    }
+}
+
+bool ux_app_common_notify_find_earbuds(uint8_t ear_side)
+{
+    APP_LOG_DBG(0, "ux_app_common_notify_find_earbuds \n");
+    bt_bdaddr_t remote;
+
+    if (ux_app_protocol_manager_is_app_connected(&remote))
+    {
+        slim_common_packet_format_t slim_packet;
+        memset(&slim_packet, 0, sizeof(slim_common_packet_format_t));
+        common_packet_format *pkt = (common_packet_format *)&slim_packet;
+
+        ux_app_module_data_t ux_app_module_data;
+        memset(&ux_app_module_data, 0, sizeof(ux_app_module_data_t));
+
+        uint16_t full_packet_len = 0;
+        uint8_t response_packet[PAYLOAD_MIN_SIZE];
+        memset(response_packet, 0, PAYLOAD_MIN_SIZE);
+
+        if(ear_side == UX_EAR_SIDE_LEFT)
+        {
+            ux_app_module_handle_get_find_left_earbuds(remote, NULL, &ux_app_module_data);
+            ux_app_common_build_get_find_left_earbuds(remote, pkt, &ux_app_module_data);
+            ux_app_common_build_rsp(pkt, response_packet, &full_packet_len);
+            return ux_app_protocol_manager_send_data(remote, response_packet, full_packet_len);
+        }
+        else
+        {
+            ux_app_module_handle_get_find_right_earbuds(remote, NULL, &ux_app_module_data);
+            ux_app_common_build_get_find_right_earbuds(remote, pkt, &ux_app_module_data);
+            ux_app_common_build_rsp(pkt, response_packet, &full_packet_len);
+            return ux_app_protocol_manager_send_data(remote, response_packet, full_packet_len);
+        }   
+    }
+    else
+    {
+        return false;
+    }
+}
+
 bool ux_app_common_notify_multipoint_switch(void)
 {
     return true;

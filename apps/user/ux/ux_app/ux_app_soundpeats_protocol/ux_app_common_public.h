@@ -347,6 +347,9 @@ void ux_app_common_build_get_device_mac(bt_bdaddr_t remote, common_packet_format
 void ux_app_common_build_get_low_latency_switch(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data);
 void ux_app_common_build_get_ldac_switch(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data);
 void ux_app_common_build_get_button(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data);
+void ux_app_common_build_get_pumpwater_switch(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data);
+void ux_app_common_build_get_find_left_earbuds(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data);
+void ux_app_common_build_get_find_right_earbuds(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data);
 
 bool ux_app_common_notify_battery_level(void);
 bool ux_app_common_notify_left_battery_level(void);
@@ -357,6 +360,8 @@ bool ux_app_common_notify_spatial_sound(void);
 bool ux_app_common_notify_eq_mode(void);
 bool ux_app_common_notify_dynamic_sound(void);
 bool ux_app_common_notify_paired_list(void);
+bool ux_app_common_notify_pumpwater(void);
+bool ux_app_common_notify_find_earbuds(uint8_t ear_side);
 bool ux_app_common_notify_device_connected_state(bt_bdaddr_t *addr, bool is_success);
 bool ux_app_common_notify_device_disconnected_state(bt_bdaddr_t *addr, bool is_success);
 void ux_app_common_notify_ota_failed(void);

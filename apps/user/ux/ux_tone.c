@@ -31,6 +31,7 @@
 #include "mass_data_dot.h"
 #endif
 #include "bts_core_conn.h"
+#include "ux_app_protocol_manager.h"
 
 
 #define UX_TONE_DEBUG_OPEN
@@ -137,6 +138,7 @@ static uint16_t off_aud_id = 0;
 static bool volume_from_mobile = false;     //调节音量的方式
 static bool bt_status_max_incoming_conn = false;//抢连标志
 static uint8_t mobile_disconn_event[UX_TONE_BT_DEVICE_NUM] = {0xff, 0xff};
+static bool find_ear_tone_is_play = false; //是否播放查找耳机提示音
 
 static uint8_t ux_tone_dirac_get_dirac_mode(void)
 {
@@ -707,16 +709,42 @@ void ux_tone_lowbat_play(void)
     adapter_audio_tone_play_local(USER_AUD_ID_BAT_LOW_DI, 0);
 }
 
+//更新提示音状态
+void ux_tone_update_find_ear_state(void)
+{
+    uint8_t ear_side = ux_get_ear_side();
+
+    if(ear_side == UX_EAR_SIDE_LEFT)
+    {
+        app_user_set_find_left_status(find_ear_tone_is_play);
+        TRACE(1, "ux_tone_update_find_ear_state left_state:%d\n", find_ear_tone_is_play);
+    }
+    else
+    {
+        app_user_set_find_right_status(find_ear_tone_is_play);
+        TRACE(1, "ux_tone_update_find_ear_state right_state:%d\n", find_ear_tone_is_play);
+    }
+
+    if(TWS_SLAVE_ROLE == bt_get_tws_role()) //从耳才去同步状态，因为从耳不发数据给手机
+    {
+        ux_userdata_ibrt_send();//发送数据到对耳
+    }
+}
+
 void ux_tone_sound_where_play(bool isplay)
 {
     static uint8_t sound_where_am_i_cnt = 0;
     bool hfcall_machine = bt_get_call_is_idle();
+    uint8_t ear_side = ux_get_ear_side();
 
     if (sound_where_am_i_cnt > 30)
     {
         TONE_TRACE(0, "FIND_EARBUD 60s play time out\n");
         sound_where_am_i_cnt = 0;
         user_timer_ctrl_stop((uint32_t)ux_tone_sound_where_play);
+        find_ear_tone_is_play = false;
+        ux_tone_update_find_ear_state();
+        user_timer_ctrl_start(4000, (uint32_t)ux_app_protocol_manager_notify_find_earbuds, ear_side, 0, 0);//延迟4秒上报数据
         return;
     }
 
@@ -728,6 +756,8 @@ void ux_tone_sound_where_play(bool isplay)
         adapter_audio_app_stop_both_prompt_playing();
         user_timer_ctrl_stop((uint32_t)ux_tone_sound_where_play);
         sound_where_am_i_cnt = 0;
+        find_ear_tone_is_play = false;
+        ux_tone_update_find_ear_state();
         return;
     }
     else
@@ -743,6 +773,7 @@ void ux_tone_sound_where_play(bool isplay)
             ux_tone_play_find_me();
             TONE_TRACE(0, "FIND_EARBUD play sound_cnt:%d\n", sound_where_am_i_cnt);
             sound_where_am_i_cnt++;
+            find_ear_tone_is_play = true;
         }
     }
     user_timer_ctrl_stop((uint32_t)ux_tone_sound_where_play);
@@ -838,6 +869,7 @@ void ux_tone_pumpWater_ctrl(bool isplay)
         TONE_TRACE(0, "%s timeout\n",__func__);
         cnt = 0;
         user_timer_ctrl_stop((uint32_t)ux_tone_pumpWater_ctrl);
+        user_timer_ctrl_start(5000, (uint32_t)ux_app_protocol_manager_notify_pumpwater, 0, 0, 0);//延迟5秒上报数据
         return;
     }
 

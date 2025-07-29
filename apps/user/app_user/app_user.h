@@ -248,6 +248,9 @@ typedef struct
     uint8_t dolby_sub_mode; // 记忆杜比子模式 包含除了关闭外的其他模式 用于打开杜比时自动恢复至上一次的音乐或者电影模式
 #endif
     uint8_t factory_rest_need_notify; // 恢厂后是否需要通知app
+
+    uint8_t find_left_status;   // 查找左耳铃声状态
+    uint8_t find_right_status;  // 查找右耳铃声状态
 }userdata_sync_type_t;
 
 typedef enum {
@@ -291,6 +294,10 @@ void nv_userdata_set_key_val(uint8_t role, uint8_t key, uint8_t app_key_val);
 uint8_t nv_userdata_get_key_rsp(uint8_t role, uint8_t key);
 void nv_userdata_set_key_rsp(uint8_t role, uint8_t key, uint8_t app_key_rsp);
 #endif
+uint8_t app_user_get_find_left_status(void);
+void app_user_set_find_left_status(uint8_t status);
+uint8_t app_user_get_find_right_status(void);
+void app_user_set_find_right_status(uint8_t status);
 bool nv_userdata_get_connect_type(void);
 void nv_userdata_set_connect_type(uint8_t en);
 uint8_t nv_userdata_get_restory_factory(void);
