@@ -1147,11 +1147,7 @@ void audio_ldac_codec_switch(uint8_t ldac_codec_mode)
 #ifdef DOLBY_AUDIO_DAW_ENABLE
 static void audio_set_dolby_mode_process(AUDIO_DOLBY_MODE_T mode)
 {
-#if defined(PRODUCT_PM136)
-    ux_dolby_eq_mode();
-    ux_set_dynamic_audio_eq();
-    ux_app_protocol_manager_notify_eq_mode();
-#endif
+
     example_set_dolby_mode_cfg(mode);
 }
 

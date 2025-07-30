@@ -1026,6 +1026,13 @@ void ux_app_module_handle_set_spatial_sound(bt_bdaddr_t remote, cmd_params *para
     uint8_t module_mode = spatial_sound->spatial_sound_mode;
     uint8_t converted_mode = ux_app_module_convert_from_module_to_extern_by_table(module_mode, AUDIO_DOLBY_MODE_CLOSE, MODULE_MAP_TABLE_SPATIAL_SOUND);
     audio_set_dolby_mode((AUDIO_DOLBY_MODE_T)converted_mode);
+#if defined(PRODUCT_PM136)
+    //刷新杜比模式的eq
+    ux_dolby_eq_mode();
+    ux_set_dynamic_audio_eq();
+    ux_app_protocol_manager_notify_eq_mode();
+#endif
+
     g_spatial_sound_switch.is_switch_success = true;
     memcpy(ux_app_module_data->module_data, &g_spatial_sound_switch, ux_app_module_data->len);
 
