@@ -1327,12 +1327,13 @@ void audio_set_dolby_mode(AUDIO_DOLBY_MODE_T mode)
         //杜比音效模式关闭
         user_timer_ctrl_stop((uint32_t)app_dolby_process_handle);
         audio_set_delay_open_dolby_flag(false);
-
+#if defined(PRODUCT_PM136)
         //重新打开bose的参数
         dynamic_audio_mode = AUDIO_DYNAMIC_MODE_BALANCE;
         app_user_nv_set_audio_cfg(APP_AUDIO_DYNAMIC, &dynamic_audio_mode, 1);
         dynamic_audio_set_running(false);
         dynamic_audio_set_flag(true);
+#endif
     }
     audio_dolby_mode_sync_send();
     audio_set_dolby_mode_process(mode);
