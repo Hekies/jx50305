@@ -4087,7 +4087,15 @@ static int bt_a2dp_player(enum PLAYER_OPER_T on, enum APP_SYSFREQ_FREQ_T freq)
 #endif
 
 #ifdef __HW_DAC_IIR_EQ_PROCESS__
+#if defined(PRODUCT_PM136)
+    if (audio_a2dp_get_dynamic_audio_mode() == AUDIO_DYNAMIC_MODE_BALANCE) {
+        bt_audio_set_eq(AUDIO_EQ_TYPE_HW_DAC_IIR, 0);
+    } else {
+        bt_audio_set_eq(AUDIO_EQ_TYPE_HW_DAC_IIR, 1);
+    }
+#else
         bt_audio_set_eq(AUDIO_EQ_TYPE_HW_DAC_IIR,bt_audio_get_eq_index(AUDIO_EQ_TYPE_HW_DAC_IIR,0));
+#endif
 #endif
 
 #ifdef __HW_IIR_EQ_PROCESS__
