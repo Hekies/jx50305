@@ -895,8 +895,6 @@ void audio_mute_process(uint8_t *buf, uint32_t len, uint8_t type)
     {
         USER_TRACE(0,"drc switch mute....................");
         adapter_audio_ldac_mute();
-    } else {
-        adapter_audio_ldac_mute_resume();
     }
 #if defined(PRODUCT_PM136) || defined(PRODUCT_BO1165)
     if (iot_ctrl_app_get_ear_reboot_flag()) {
@@ -1247,6 +1245,7 @@ static void audio_dyn_mute_set_handle(void)
 {
     TRACE(0,"%s ",__func__);
     audio_dyn_mute_flag_set(false);
+    adapter_audio_ldac_mute_resume();
 }
 
 void audio_dyn_mute_set(uint32_t ms)
