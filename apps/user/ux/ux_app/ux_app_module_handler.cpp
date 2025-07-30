@@ -2987,7 +2987,7 @@ void ux_app_module_handle_send_firmware_size_version(bt_bdaddr_t remote, cmd_par
         APP_LOG_DBG(0, "ux_app_module_handle_send_firmware_size_version TWS not connected \n");
         return;
     }
-
+#if 0
     // 检测到某只耳机电量低于20%时 停止发起ota升级
     APP_LOG_DBG(0, "ux_app_module_handle_send_firmware_size_version local battery level:%d \n", ux_get_battery_level_local());
     APP_LOG_DBG(0, "ux_app_module_handle_send_firmware_size_version peer battery level:%d \n", ux_get_battery_level_peer());
@@ -3009,6 +3009,7 @@ void ux_app_module_handle_send_firmware_size_version(bt_bdaddr_t remote, cmd_par
         g_last_validate_result = VALIDATE_FAIL_LOW_BATTERY;
         return;
     }
+#endif
 
     user_timer_ctrl_stop((uint32_t)ux_app_protocol_manager_ota_timeout_handler);
 
