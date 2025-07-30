@@ -1670,7 +1670,7 @@ const IIR_CFG_T audio_eq_sw_dac_iir_hifi_cfg = {
     .gain1 = -7.0,
     .num = 9,
     .param = {
-        {IIR_TYPE_PEAK, -5.0, 100, 0.7},//add
+        {IIR_TYPE_PEAK, -5.0, 800, 0.7},//add
         {IIR_TYPE_PEAK, -3, 5500, 0.7},//add
         {IIR_TYPE_HIGH_PASS, 0.0, 60, 0.7},
         {IIR_TYPE_PEAK, -15, 4600, 2},
@@ -1706,7 +1706,7 @@ const IIR_CFG_T audio_eq_sw_dac_iir_popular_cfg = {
     .gain1 = -7.0,
     .num = 9,
     .param = {
-        {IIR_TYPE_LOW_SHELF, -3.0, 100, 0.7},//add
+        {IIR_TYPE_LOW_SHELF, -3.0, 300, 0.7},//add
         {IIR_TYPE_PEAK, -5, 3000, 0.7},//add
         {IIR_TYPE_HIGH_PASS, 0.0, 60, 0.7},
         {IIR_TYPE_PEAK, -15, 4600, 2},
@@ -1757,7 +1757,7 @@ const IIR_CFG_T audio_eq_sw_dac_iir_original_cfg = {
     .gain1 = -7.0,
     .num = 9,
     .param = {
-        {IIR_TYPE_LOW_SHELF, -3.0, 100, 0.7},//add
+        {IIR_TYPE_LOW_SHELF, -3.0, 300, 0.7},//add
         {IIR_TYPE_PEAK, 4, 3000, 0.7},//add
         {IIR_TYPE_HIGH_PASS, 0.0, 60, 0.7},
         {IIR_TYPE_PEAK, -15, 4600, 2},
