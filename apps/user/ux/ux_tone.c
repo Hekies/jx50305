@@ -27,6 +27,7 @@
 #include "app_user.h"
 #include "app_tws_ibrt.h"
 #include "ux_bt.h"
+#include "app_bt.h"
 #ifdef MASS_DATA_DOT_ENABLED
 #include "mass_data_dot.h"
 #endif
@@ -441,14 +442,14 @@ void ux_tone_connect_process(void)
 static void ux_tone_beyond_distance_disconnect_id_0_process(uint8_t id)
 {
 	TONE_TRACE(0, "[%s]--->CURRENT ROLE:%d", __func__, bt_get_tws_role());
-	
-    adapter_audio_tone_play(USER_AUD_ID_BT_DIS_CONNECT_DI, id);
+    
+    adapter_audio_tone_play(USER_AUD_ID_BT_DIS_CONNECT_DI, id);   
 }
 
 static void ux_tone_beyond_distance_disconnect_id_1_process(uint8_t id)
 {
 	TONE_TRACE(0, "[%s]--->CURRENT ROLE:%d", __func__, bt_get_tws_role());
-
+    
     adapter_audio_tone_play(USER_AUD_ID_BT_DIS_CONNECT_DI, id);
 }
 
@@ -521,12 +522,19 @@ void ux_tone_disconnect_process(uint8_t id, uint8_t discReason)
         if ((false == ux_tone_power_off_flag()) && (false == iot_ctrl_app_get_ear_reboot_flag()) 
             && !ux_tone_get_bt_status_max_incoming_conn_flag() && !bt_device_record_linkKey_is_null(id)) {
             if (discReason != 0x08) {
-                adapter_audio_tone_play(USER_AUD_ID_BT_DIS_CONNECT_DI, id);
+                if (nv_userdata_get_connect_type()){
+                    if(app_bt_count_connected_device() < 1){
+                        TRACE(0, "%s , num_of_connected_dev = %d", __func__,app_bt_count_connected_device());
+                        adapter_audio_tone_play(USER_AUD_ID_BT_DIS_CONNECT_DI, id);
+                    }
+                } else {
+                    adapter_audio_tone_play(USER_AUD_ID_BT_DIS_CONNECT_DI, id);
+                }     
             } else {
                 ux_tone_beyond_distance_prompt_delay_2s_play(id);
             }
         }
-    
+
         if (ux_tone_get_bt_status_max_incoming_conn_flag()) {
             ux_tone_set_bt_status_max_incoming_conn_flag(false);
 #ifndef USER_STEREO_CFG
@@ -663,8 +671,14 @@ void ux_tone_connect_play(void)
     if (ux_app_reboot_get_tone_flag()) {
         return;
     }
-    TONE_TRACE(0, "%s", __func__);
-    adapter_audio_tone_play(USER_AUD_ID_BT_CONNECTED_DU, 0);
+    if (nv_userdata_get_connect_type()){
+        if(app_bt_count_connected_device() <2){
+            TONE_TRACE(0, "%s , num_of_connected_dev = %d", __func__,app_bt_count_connected_device());
+            adapter_audio_tone_play(USER_AUD_ID_BT_CONNECTED_DU, 0);
+        }
+    } else {
+        adapter_audio_tone_play(USER_AUD_ID_BT_CONNECTED_DU, 0);
+    }
 }
 
 //播放低延时开启提示音
