@@ -2232,10 +2232,8 @@ void ux_app_module_handle_get_button(bt_bdaddr_t remote, cmd_params *params, ux_
 
     //下面是没有参数时默认查询所有按键的功能配置
     const key_event gesture_types[] = {
-        KEY_CLICK_EVENT,       // 单击
         KEY_DOUBLECLICK_EVENT, // 双击
         KEY_TRIPLECLICK_EVENT, //三击
-        KEY_LONGPRESS_EVENT,   // 长按
     };
 
     const uint8_t gesture_types_size = sizeof(gesture_types) / sizeof(gesture_types[0]);
@@ -2914,6 +2912,21 @@ void ux_app_module_handle_set_factory_reset(bt_bdaddr_t remote, cmd_params *para
 
     g_factory_reset.is_reset_success = true;
     user_app_clear_reset();
+
+#if defined(__SOUNDPEATS_APP_PROTOCOL__)
+    cmd_params button_params ={0};
+    ux_app_module_data_t button_data = {0};
+    ux_app_module_handle_set_reset_buttons(remote,&button_params,&button_data);//重置按钮
+
+    if (false == audio_get_app_wear_check())//开启入耳检测
+    {
+        uint8_t is_open = true;
+        app_user_nv_set_audio_cfg(APP_AUDIO_CHECK_EAR, &is_open, 1);
+    }
+
+    ux_tone_pumpWater_ctrl(false);//关闭排水提示音
+    ux_tone_sound_where_play(false);//关闭查找耳机提示音
+#endif
 
     memcpy(ux_app_module_data->module_data, &g_factory_reset, ux_app_module_data->len);
 

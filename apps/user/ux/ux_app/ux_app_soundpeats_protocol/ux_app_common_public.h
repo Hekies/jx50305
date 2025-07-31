@@ -97,7 +97,7 @@ typedef enum
     GET_DISABLE_TOUCH_SWITCH_EVENT = 0X0312,  // 获取[禁用全部触摸功能]开关状态
     SET_DISABLE_TOUCH_SWITCH_EVENT = 0X0313,  // 设置[禁用全部触摸功能]开关状态
     GET_FACTORY_RESET_SUPPORT_EVENT = 0X03FF, // 查询耳机是否支持"恢复出厂设置"功能 no use
-    SET_FACTORY_RESET_EVENT = 0X03F4,         // 恢复出厂设置 no use
+    SET_FACTORY_RESET_EVENT = 0X0305,         // 恢复出厂设置
     GET_LOW_LATENCY_SWITCH_EVENT = 0X030E,    // 获取低延时开关状态
     SET_LOW_LATENCY_SWITCH_EVENT = 0X030F,    // 设置低延时开关状态
     SET_FIND_EARBUDS_EVENT = 0X03FF,          // 设置查找耳机 no use

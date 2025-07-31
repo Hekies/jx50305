@@ -468,6 +468,21 @@ void ux_app_common_build_get_factory_reset_support(bt_bdaddr_t remote, common_pa
 
 void ux_app_common_build_set_factory_reset(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data)
 {
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_common_build_set_factory_reset module_data is NULL\n");
+        return;
+    }
+
+    ux_app_factory_reset_t *factory_reset = (ux_app_factory_reset_t *)ux_app_module_data->module_data;
+
+    int index = 0;
+    pkt->command = SET_FACTORY_RESET_EVENT;
+    pkt->payload[index++] = factory_reset->is_reset_success;
+    pkt->payload_len = index;
+
+    APP_LOG_DBG(0, "ux_app_common_build_set_factory_reset is_reset_success: %d\n", factory_reset->is_reset_success);
+    APP_LOG_DUMP((uint8_t *)pkt->payload, pkt->payload_len);
 }
 
 void ux_app_common_build_get_low_latency_switch(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data)

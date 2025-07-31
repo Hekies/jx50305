@@ -879,6 +879,7 @@ void ux_tone_pumpWater_ctrl(bool isplay)
         adapter_audio_app_stop_both_prompt_playing();
         user_timer_ctrl_stop((uint32_t)ux_tone_pumpWater_ctrl);
         cnt = 0;
+        user_timer_ctrl_start(2000, (uint32_t)ux_app_protocol_manager_notify_pumpwater, 0, 0, 0);//延迟2秒上报数据
         return;
     }
     else
