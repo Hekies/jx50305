@@ -2874,6 +2874,10 @@ exit:
     {
         bool nv_is_multipoint = nv_userdata_get_connect_type();
         multipoint_mode_t target_mode = nv_is_multipoint ? DOUBLE_POINT_MODE : SINGLE_POINT_MODE;
+#ifdef TEST_VERSION
+        target_mode = SINGLE_POINT_MODE;
+        TRACE(0, "TEST_VERSION SINGLE_POINT_MODE");
+#endif
         app_ui_change_support_max_links_ext(target_mode, NULL, 0);
 
         uint8_t current_max_links = app_ui_support_max_links();

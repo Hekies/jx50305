@@ -254,6 +254,9 @@ uint8_t  bt_is_in_factory_mode(void)
 }
 void bt_enter_bt_pair_event(void)
 {
+#ifdef TEST_VERSION
+    return;
+#endif
     if (bt_get_tws_role() != TWS_SLAVE_ROLE) {
         app_ibrt_if_event_entry(APP_UI_EV_TWS_PAIRING);
 #ifdef PRODUCT_LAVA

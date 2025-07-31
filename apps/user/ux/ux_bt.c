@@ -510,7 +510,7 @@ void ux_bt_auto_poweroff_check_event(void)
 #endif
     //未连接未佩戴未充电
     if ((!bts_bt_if_is_dev_link_connected(NULL) && !bts_ibrt_if_is_ibrt_link_connected(NULL)) && \
-        (!ux_get_ear_wear_local_state()) && (get_vbus_status() == false)) {
+         (get_vbus_status() == false)) {
         auto_poweroff_check_cnt++;
         if (auto_poweroff_check_cnt >= UX_BT_AUTO_POWEROFF_CHECK_CNT) {
             UX_BT_TRACE(0, "ux_bt_auto_poweroff_check_event done!!!");
@@ -1183,7 +1183,11 @@ void ux_enter_pairing_on_mobile_disconnect(uint8_t reason)
                     } else {
                         app_bt_disconnect_all_acl_link();
                     }
+#ifdef TEST_VERSION
+                    TRACE(0, "TEST_VERSION disallow bt_enter_bt_pair_event");
+#else
                     bt_enter_bt_pair_event();
+#endif
                 }
                 break;
             
