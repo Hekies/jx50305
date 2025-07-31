@@ -89,6 +89,29 @@ static void dolby_lwh_onoff(uint8_t sta)
 	lwh_enable_set(lwh,sta); //dolby open only call
 }
 
+// 手机端支持杜比，lwh_virtualizer_mode设置成2，没有手机支持杜比，lwh_virtualizer_mode设置成1
+static bool user_support_dolby_device = false;
+static bool user_check_if_dolby_device()
+{
+    return user_support_dolby_device;
+}
+
+void user_set_dolby_device(bool support)
+{
+    user_support_dolby_device = support;
+}
+
+static void update_controls(void)
+{
+    if (user_check_if_dolby_device())
+    {
+        lwh_virtualizer_mode_set(lwh, 2);
+    }
+    else
+    {
+        lwh_virtualizer_mode_set(lwh, 1);
+    }
+}
 
 // #define AUDIO_SW_DOLBY_MUSIC 10
 // #define AUDIO_SW_DOLBY_MOVIE 11
@@ -98,11 +121,15 @@ static void dolby_set_cfg(uint8_t mode)
     if (!audio_get_dolby_init_state())
 		return;
 
+    if (mode != AUDIO_DOLBY_MODE_CLOSE)
+    {
+        update_controls();
+    }
 	switch (mode) {
 		case AUDIO_DOLBY_MODE_MUSIC:
 			dolby_lwh_onoff(1);
 			// bt_audio_set_eq((AUDIO_EQ_TYPE_T)AUDIO_EQ_TYPE_SW_IIR, AUDIO_SW_DOLBY_MUSIC);
-			lwh_virtualizer_mode_set(lwh, 1);
+			// lwh_virtualizer_mode_set(lwh, 1);
 			lwh_reverb_amount_set(lwh, 5);
 			lwh_center_reverb_amount_set(lwh, 1);
 			lwh_virtual_speaker_angle_set(lwh, 70);
@@ -111,7 +138,7 @@ static void dolby_set_cfg(uint8_t mode)
 		case AUDIO_DOLBY_MODE_MOVIE:
 			dolby_lwh_onoff(1);
 			// bt_audio_set_eq((AUDIO_EQ_TYPE_T)AUDIO_EQ_TYPE_SW_IIR, AUDIO_SW_DOLBY_MOVIE);
-			lwh_virtualizer_mode_set(lwh, 1);
+			// lwh_virtualizer_mode_set(lwh, 1);
 			lwh_reverb_amount_set(lwh, 9);
 			lwh_center_reverb_amount_set(lwh, 2);
 			lwh_virtual_speaker_angle_set(lwh, 80);

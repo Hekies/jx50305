@@ -37,6 +37,7 @@ void app_set_dolby_lwh_state(DOLBY_STATE_t state);
 DOLBY_STATE_t app_get_dolby_lwh_state(void);
 #if defined(SDK_WITH_USER_PROGRAM) && (defined(PRODUCT_PM136) || defined(PRODUCT_BO1165))
 void example_set_dolby_mode_cfg(uint8_t mode);
+void user_set_dolby_device(bool support);
 #endif
 
 #ifdef __cplusplus
