@@ -1722,6 +1722,102 @@ void ux_app_common_build_set_wear_check_switch(bt_bdaddr_t remote, common_packet
     // ux_app_protocol_manager_notify_wear_check_switch();
 }
 
+void ux_app_common_build_get_battery_saver_mode(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data)
+{
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_common_build_get_battery_saver_mode module_data is NULL\n");
+        return;
+    }
+
+    ux_app_battery_saver_mode_t *battery_saver_mode = (ux_app_battery_saver_mode_t *)ux_app_module_data->module_data;
+    bool is_in_blocks = false; // app下发查询则包含在blocks中，否则需要自己组包
+
+    for (uint8_t i = 0; i < pkt->block_count; i++)
+    {
+        if (pkt->blocks[i].target == GET_BATTERY_SAVER_MODE_EVENT)
+        {
+            is_in_blocks = true;
+            int index = 0;
+
+            pkt->blocks[i].value[index++] = battery_saver_mode->is_battery_saver_mode;
+            pkt->blocks[i].value_len = index;
+            pkt->blocks[i].block_len = index + 1;
+
+            APP_LOG_DBG(0, "ux_app_common_build_get_battery_saver_mode block_len:%d value_len:%d \n", pkt->blocks[i].block_len, pkt->blocks[i].value_len);
+            APP_LOG_DUMP((uint8_t *)&pkt->blocks[i], pkt->blocks[i].block_len + 1);
+            break;
+        }
+    }
+
+    if (!is_in_blocks)
+    {
+        int index = 0;
+        pkt->blocks[0].target = GET_BATTERY_SAVER_MODE_EVENT;
+
+        pkt->blocks[0].value[index++] = battery_saver_mode->is_battery_saver_mode;
+        pkt->blocks[0].value_len = index;
+        pkt->blocks[0].block_len = index + 1;
+
+        pkt->feature = FEATURE_VALUE;
+        pkt->func_code = FUNC_CODE_GET;
+        pkt->block_count = 1;
+
+        APP_LOG_DBG(0, "ux_app_common_build_get_battery_saver_mode \n");
+        APP_LOG_DUMP((uint8_t *)&pkt->blocks[0], pkt->blocks[0].block_len + 1);
+    }
+}
+
+void ux_app_common_build_set_battery_saver_mode(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data)
+{
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_common_build_set_battery_saver_mode module_data is NULL\n");
+        return;
+    }
+
+    ux_app_battery_saver_mode_t *battery_saver_mode = (ux_app_battery_saver_mode_t *)ux_app_module_data->module_data;
+
+    for (uint8_t i = 0; i < pkt->block_count; i++)
+    {
+        if (pkt->blocks[i].target == SET_BATTERY_SAVER_MODE_EVENT)
+        {
+            int index = 0;
+            module_validate_result_e validate_result = ux_app_module_get_last_validate_result();
+
+            switch (validate_result)
+            {
+            case VALIDATE_FAIL_IN_MUSIC:
+                pkt->blocks[i].value[index++] = COMMON_RET_CODE_NORMAL_FAIL;
+                break;
+            case VALIDATE_FAIL_IN_CALL:
+                pkt->blocks[i].value[index++] = COMMON_RET_CODE_CALL_FAIL;
+                break;
+            case VALIDATE_PASS:
+                if (battery_saver_mode->is_success)
+                {
+                    pkt->blocks[i].value[index++] = COMMON_RET_CODE_SUCCESS;
+                }
+                else
+                {
+                    pkt->blocks[i].value[index++] = COMMON_RET_CODE_NORMAL_FAIL;
+                }
+                break;
+            default:
+                pkt->blocks[i].value[index++] = COMMON_RET_CODE_NORMAL_FAIL;
+                break;
+            }
+
+            pkt->blocks[i].value_len = index;
+            pkt->blocks[i].block_len = index + 1;
+
+            APP_LOG_DBG(0, "ux_app_common_build_set_battery_saver_mode block_len:%d value_len:%d \n", pkt->blocks[i].block_len, pkt->blocks[i].value_len);
+            APP_LOG_DUMP((uint8_t *)&pkt->blocks[i], pkt->blocks[i].block_len + 1);
+            break;
+        }
+    }
+}
+
 void ux_app_common_build_get_sleep_mode(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data)
 {
     if (ux_app_module_data->module_data == NULL)
@@ -2513,6 +2609,17 @@ void ux_app_common_build_get_all_features(bt_bdaddr_t remote, common_packet_form
         pkt->blocks[block_index].block_len = index + 1;
     }
 
+    // block 12 续航增强模式
+    {
+        uint8_t block_index = pkt->block_count++;
+        pkt->blocks[block_index].target = GET_BATTERY_SAVER_MODE_EVENT;
+
+        int index = 0;
+        pkt->blocks[block_index].value[index++] = all_features->battery_saver_mode.is_battery_saver_mode;
+        pkt->blocks[block_index].value_len = index;
+        pkt->blocks[block_index].block_len = index + 1;
+    }
+
     if (pkt->block_count > MAX_BLOCK_COUNT)
     {
         APP_LOG_DBG(0, "ux_app_common_build_get_all_features block_count:%d > MAX_BLOCK_COUNT:%d \n", pkt->block_count, MAX_BLOCK_COUNT);
@@ -2570,8 +2677,10 @@ const ux_app_common_build_func_handle_t ux_app_common_build_func_handle[] = {
     {ux_app_common_build_set_device_connect_state, SET_DEVICE_CONNECT_STATE_EVENT},     // 设置指定设备的连接状态
     {ux_app_common_build_get_paired_list, GET_PAIRED_LIST_EVENT},                       // 获取耳机连接列表
 
-    {ux_app_common_build_get_wear_check_switch, GET_WEAR_CHECK_SWITCH_EVENT}, // 获取入耳检测开关状态
-    {ux_app_common_build_set_wear_check_switch, SET_WEAR_CHECK_SWITCH_EVENT}, // 设置入耳检测开关
+    {ux_app_common_build_get_wear_check_switch, GET_WEAR_CHECK_SWITCH_EVENT},   // 获取入耳检测开关状态
+    {ux_app_common_build_set_wear_check_switch, SET_WEAR_CHECK_SWITCH_EVENT},   // 设置入耳检测开关
+    {ux_app_common_build_get_battery_saver_mode, GET_BATTERY_SAVER_MODE_EVENT}, // 获取续航增强模式
+    {ux_app_common_build_set_battery_saver_mode, SET_BATTERY_SAVER_MODE_EVENT}, // 设置续航增强模式
 
     //------------------- 助眠功能 -------------------
     {ux_app_common_build_get_sleep_mode, GET_SLEEP_MODE_EVENT}, // 获取助眠模式

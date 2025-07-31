@@ -78,6 +78,7 @@ static ux_app_set_pairing_mode_t g_set_pairing_mode = {0};
 static ux_app_wear_check_switch_t g_wear_check_switch = {0};
 static ux_app_pumpWater_switch_t g_pumpWater_switch = {0};
 static ux_app_dolby_support_t g_dolby_support = {0};
+static ux_app_battery_saver_mode_t g_battery_saver_mode = {0};
 #if defined(__SOUNDPEATS_APP_PROTOCOL__)
 static ux_app_dynamic_eq_switch_t g_dynamic_eq_switch = {0};
 static ux_app_disable_touch_switch_t g_disable_touch_switch = {0};
@@ -2164,8 +2165,90 @@ void ux_app_module_handle_set_pumpwater_switch(bt_bdaddr_t remote, cmd_params *p
     APP_LOG_DUMP(ux_app_module_data->module_data, ux_app_module_data->len);
 }
 
+void ux_app_module_handle_get_battery_saver_mode(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
+{
+    POSSIBLY_UNUSED ux_app_battery_saver_mode_t *battery_saver_mode = (ux_app_battery_saver_mode_t *)params;
+
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_get_battery_saver_mode module_data is NULL\n");
+        return;
+    }
+
+    ux_app_module_data->len = sizeof(ux_app_battery_saver_mode_t);
+    if (ux_app_module_data->len > sizeof(ux_app_module_data->module_data))
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_get_battery_saver_mode: Data length (%d) exceeds module_data buffer size (%zu)\n",
+                    ux_app_module_data->len, sizeof(ux_app_module_data->module_data));
+        return;
+    }
+
+    // todo:提供获取续航增强模式的接口
+    // g_battery_saver_mode.is_battery_saver_mode = audio_get_app_battery_saver_mode();
+    memcpy(ux_app_module_data->module_data, &g_battery_saver_mode, ux_app_module_data->len);
+
+    APP_LOG_DBG(0, "ux_app_module_handle_get_battery_saver_mode battery_saver_mode:%d\n", g_battery_saver_mode.is_battery_saver_mode);
+    APP_LOG_DUMP(ux_app_module_data->module_data, ux_app_module_data->len);
+}
+
+void ux_app_module_handle_set_battery_saver_mode(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
+{
+    POSSIBLY_UNUSED ux_app_battery_saver_mode_t *battery_saver_mode = (ux_app_battery_saver_mode_t *)params;
+
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_set_battery_saver_mode module_data is NULL\n");
+        return;
+    }
+
+    ux_app_module_data->len = sizeof(ux_app_battery_saver_mode_t);
+    if (ux_app_module_data->len > sizeof(ux_app_module_data->module_data))
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_set_battery_saver_mode: Data length (%d) exceeds module_data buffer size (%zu)\n",
+                    ux_app_module_data->len, sizeof(ux_app_module_data->module_data));
+        return;
+    }
+
+    if (!ux_app_module_validate(SET_BATTERY_SAVER_MODE_EVENT, params))
+    {
+        g_battery_saver_mode.is_success = false;
+        memcpy(ux_app_module_data->module_data, &g_battery_saver_mode, ux_app_module_data->len);
+        APP_LOG_DBG(0, "ux_app_module_handle_set_battery_saver_mode validate failed\n");
+        return;
+    }
+
+#if 0
+    APP_LOG_DBG(0, "ux_app_module_handle_set_battery_saver_mode need_set:%d cur_set:%d\n", battery_saver_mode->is_battery_saver_mode, audio_get_app_battery_saver_mode());
+    if (battery_saver_mode->is_battery_saver_mode == audio_get_app_battery_saver_mode())
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_set_battery_saver_mode already set to %d\n", battery_saver_mode->is_battery_saver_mode);
+        g_battery_saver_mode.is_success = true;
+        memcpy(ux_app_module_data->module_data, &g_battery_saver_mode, ux_app_module_data->len);
+        return;
+    }
+#endif
+
+    if (battery_saver_mode->is_battery_saver_mode)
+    {
+        // todo:提供续航增强模式的接口
+        // audio_set_app_battery_saver_mode(true);
+    }
+    else
+    {
+        // todo:提供续航增强模式的接口
+        // audio_set_app_battery_saver_mode(false);
+    }
+
+    g_battery_saver_mode.is_battery_saver_mode = battery_saver_mode->is_battery_saver_mode;
+    g_battery_saver_mode.is_success = true;
+
+    memcpy(ux_app_module_data->module_data, &g_battery_saver_mode, ux_app_module_data->len);
+    APP_LOG_DBG(0, "ux_app_module_handle_set_battery_saver_mode battery_saver_mode:%d\n", battery_saver_mode->is_battery_saver_mode);
+    APP_LOG_DUMP(ux_app_module_data->module_data, ux_app_module_data->len);
+}
+
 // 设置指定设备连接
-void ux_app_module_handle_set_device_connect(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
+void ux_app_module_handle_set_device_connect(bt_bdaddr_t remote, cmd_params * params, ux_app_module_data_t * ux_app_module_data)
 {
 }
 
@@ -3610,6 +3693,19 @@ void ux_app_module_handle_get_all_features(bt_bdaddr_t remote, cmd_params *param
         APP_LOG_DBG(0, "ux_app_module_handle_get_all_features: Get wear check switch data length error\n");
     }
 
+    // block 11 续航增强模式
+    memset(&tempData, 0, sizeof(tempData));
+    ux_app_module_handle_get_battery_saver_mode(remote, NULL, &tempData);
+
+    if (tempData.len == sizeof(ux_app_battery_saver_mode_t))
+    {
+        memcpy(&g_all_features.battery_saver_mode, tempData.module_data, sizeof(ux_app_battery_saver_mode_t));
+    }
+    else
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_get_all_features: Get battery saver mode data length error\n");
+    }
+
     ux_app_module_data->len = sizeof(g_all_features);
     if (ux_app_module_data->len > sizeof(ux_app_module_data->module_data))
     {
@@ -3629,11 +3725,11 @@ ux_app_module_func_handle_t ux_app_module_func_handle[] = {
 
     //------------------- 音频功能相关 -------------------
     // EQ设置
-    {ux_app_module_handle_get_eq_mode, GET_EQ_MODE_EVENT},                          // 获取当前EQ模式
-    {ux_app_module_handle_set_eq_mode, SET_EQ_MODE_EVENT},                          // 设置EQ模式
+    {ux_app_module_handle_get_eq_mode, GET_EQ_MODE_EVENT}, // 获取当前EQ模式
+    {ux_app_module_handle_set_eq_mode, SET_EQ_MODE_EVENT}, // 设置EQ模式
 #if defined(PRODUCT_BO1165)
-    {ux_app_module_handle_get_dynamic_eq_switch, GET_DYNAMIC_EQ_SWITCH_EVENT},      // 获取动态EQ开关状态
-    {ux_app_module_handle_set_dynamic_eq_switch, SET_DYNAMIC_EQ_SWITCH_EVENT},      // 设置动态EQ开关状态
+    {ux_app_module_handle_get_dynamic_eq_switch, GET_DYNAMIC_EQ_SWITCH_EVENT}, // 获取动态EQ开关状态
+    {ux_app_module_handle_set_dynamic_eq_switch, SET_DYNAMIC_EQ_SWITCH_EVENT}, // 设置动态EQ开关状态
 #endif
 #ifdef A2DP_LDAC_ON
     // 音频编码
@@ -3662,12 +3758,12 @@ ux_app_module_func_handle_t ux_app_module_func_handle[] = {
     // {ux_app_module_handle_set_wind_noise_switch, SET_WIND_NOISE_SWITCH_EVENT}, // 设置抗风噪开关状态
 
     //------------------- 设备功能配置 -------------------
-    {ux_app_module_handle_get_button, GET_BUTTON_EVENT},                               // 获取按键事件
-    {ux_app_module_handle_set_button, SET_BUTTON_EVENT},                               // 设置按键事件
-#if defined(__SOUNDPEATS_APP_PROTOCOL__)  
-    {ux_app_module_handle_set_reset_buttons, SET_RESET_BUTTONS_EVENT},                 // 重置按键事件
-    {ux_app_module_handle_get_disable_touch_switch, GET_DISABLE_TOUCH_SWITCH_EVENT},   // 获取[禁用全部触摸功能]开关状态
-    {ux_app_module_handle_set_disable_touch_switch, SET_DISABLE_TOUCH_SWITCH_EVENT},   // 设置[禁用全部触摸功能]开关状态
+    {ux_app_module_handle_get_button, GET_BUTTON_EVENT}, // 获取按键事件
+    {ux_app_module_handle_set_button, SET_BUTTON_EVENT}, // 设置按键事件
+#if defined(__SOUNDPEATS_APP_PROTOCOL__)
+    {ux_app_module_handle_set_reset_buttons, SET_RESET_BUTTONS_EVENT},               // 重置按键事件
+    {ux_app_module_handle_get_disable_touch_switch, GET_DISABLE_TOUCH_SWITCH_EVENT}, // 获取[禁用全部触摸功能]开关状态
+    {ux_app_module_handle_set_disable_touch_switch, SET_DISABLE_TOUCH_SWITCH_EVENT}, // 设置[禁用全部触摸功能]开关状态
 #endif
     {ux_app_module_handle_get_factory_reset_support, GET_FACTORY_RESET_SUPPORT_EVENT}, // 查询耳机是否支持"恢复出厂设置"功能
     {ux_app_module_handle_set_factory_reset, SET_FACTORY_RESET_EVENT},                 // 恢复出厂设置
@@ -3675,10 +3771,10 @@ ux_app_module_func_handle_t ux_app_module_func_handle[] = {
     {ux_app_module_handle_set_low_latency_switch, SET_LOW_LATENCY_SWITCH_EVENT},       // 设置低延时开关状态
     {ux_app_module_handle_set_find_earbuds, SET_FIND_EARBUDS_EVENT},                   // 设置查找耳机
 
-    {ux_app_module_handle_get_find_left_earbuds, GET_FIND_LEFT_EARBUDS_EVENT},         // 获取左耳机响铃状态
-    {ux_app_module_handle_set_find_left_earbuds, SET_FIND_LEFT_EARBUDS_EVENT},         // 设置左耳机响铃开关
-    {ux_app_module_handle_get_find_right_earbuds, GET_FIND_RIGHT_EARBUDS_EVENT},       // 获取右耳机响铃状态
-    {ux_app_module_handle_set_find_right_earbuds, SET_FIND_RIGHT_EARBUDS_EVENT},       // 设置右耳机响铃开关
+    {ux_app_module_handle_get_find_left_earbuds, GET_FIND_LEFT_EARBUDS_EVENT},   // 获取左耳机响铃状态
+    {ux_app_module_handle_set_find_left_earbuds, SET_FIND_LEFT_EARBUDS_EVENT},   // 设置左耳机响铃开关
+    {ux_app_module_handle_get_find_right_earbuds, GET_FIND_RIGHT_EARBUDS_EVENT}, // 获取右耳机响铃状态
+    {ux_app_module_handle_set_find_right_earbuds, SET_FIND_RIGHT_EARBUDS_EVENT}, // 设置右耳机响铃开关
 
     {ux_app_module_handle_get_multipoint_switch, GET_MULTIPOINT_SWITCH_EVENT},           // 获取双连接开关状态
     {ux_app_module_handle_set_multipoint_switch, SET_MULTIPOINT_SWITCH_EVENT},           // 设置双连接开关状态
@@ -3687,11 +3783,14 @@ ux_app_module_func_handle_t ux_app_module_func_handle[] = {
     {ux_app_module_handle_set_device_connect_state, SET_DEVICE_CONNECT_STATE_EVENT},     // 设置指定设备的连接状态
     {ux_app_module_handle_get_paired_list, GET_PAIRED_LIST_EVENT},                       // 获取耳机连接列表
 
-    {ux_app_module_handle_set_restart, SET_RESTART_EVENT},                               // 设置重启
-    {ux_app_module_handle_get_wear_check_switch, GET_WEAR_CHECK_SWITCH_EVENT},           // 获取入耳检测开关状态 
-    {ux_app_module_handle_set_wear_check_switch, SET_WEAR_CHECK_SWITCH_EVENT},           // 设置入耳检测开关
-    {ux_app_module_handle_get_pumpwater_switch, GET_PUMPWATER_SWITCH_EVENT},             // 获取排水提示音开关状态 
-    {ux_app_module_handle_set_pumpwater_switch, SET_PUMPWATER_SWITCH_EVENT},             // 设置排水提示音开关状态 
+    {ux_app_module_handle_set_restart, SET_RESTART_EVENT},                     // 设置重启
+    {ux_app_module_handle_get_wear_check_switch, GET_WEAR_CHECK_SWITCH_EVENT}, // 获取入耳检测开关状态
+    {ux_app_module_handle_set_wear_check_switch, SET_WEAR_CHECK_SWITCH_EVENT}, // 设置入耳检测开关
+    {ux_app_module_handle_get_pumpwater_switch, GET_PUMPWATER_SWITCH_EVENT},   // 获取排水提示音开关状态
+    {ux_app_module_handle_set_pumpwater_switch, SET_PUMPWATER_SWITCH_EVENT},   // 设置排水提示音开关状态
+
+    {ux_app_module_handle_get_battery_saver_mode, GET_BATTERY_SAVER_MODE_EVENT}, // 获取续航增强模式
+    {ux_app_module_handle_set_battery_saver_mode, SET_BATTERY_SAVER_MODE_EVENT}, // 设置续航增强模式
 
     //------------------- 助眠功能 -------------------
     // {ux_app_module_handle_get_sleep_mode, GET_SLEEP_MODE_EVENT}, // 获取助眠模式

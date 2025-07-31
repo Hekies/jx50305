@@ -531,6 +531,11 @@ bool ux_app_protocol_manager_notify_wear_check_switch(void)
     return ux_app_common_notify_wear_check_switch();
 }
 
+bool ux_app_protocol_manager_notify_battery_saver_mode(void)
+{
+    return ux_app_common_notify_battery_saver_mode();
+}
+
 // 是否在通话中
 bool ux_app_protocol_manager_is_in_call(void)
 {

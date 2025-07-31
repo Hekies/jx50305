@@ -515,6 +515,13 @@ typedef struct
     bool is_success;
 } ux_app_pumpWater_switch_t;
 
+// 续航增强模式
+typedef struct
+{
+    bool is_battery_saver_mode; // 是否开启续航增强模式，false 关闭，true-开启
+    bool is_success;            // 设置是否成功
+} ux_app_battery_saver_mode_t;
+
 // 支持的功能 根据需要添加
 typedef struct
 {
@@ -529,6 +536,7 @@ typedef struct
     ux_app_device_color_id_t device_color_id;
     ux_app_multipoint_switch_t multipoint_switch;
     ux_app_wear_check_switch_t wear_check_switch;
+    ux_app_battery_saver_mode_t battery_saver_mode;
 } ux_app_all_features_t;
 
 // 模块数据用于功能层与业务层传输
@@ -569,6 +577,7 @@ typedef union
     ux_app_device_connect_state_t device_connect_state;
     ux_app_disable_touch_switch_t disable_touch_switch;
     ux_app_dolby_support_t dolby_support;
+    ux_app_battery_saver_mode_t battery_saver_mode;
     ux_app_all_features_t all_features;
 } cmd_params;
 
@@ -623,6 +632,7 @@ void ux_app_module_handle_get_wear_check_switch(bt_bdaddr_t remote, cmd_params *
 void ux_app_module_handle_get_pumpwater_switch(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data);
 void ux_app_module_handle_get_find_left_earbuds(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data);
 void ux_app_module_handle_get_find_right_earbuds(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data);
+void ux_app_module_handle_get_battery_saver_mode(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data);
 
 void ux_app_module_int_validator(module_validator_func_t validator, void *context);
 void ux_app_module_deint_validator(void);

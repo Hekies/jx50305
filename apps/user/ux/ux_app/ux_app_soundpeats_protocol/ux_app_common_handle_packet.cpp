@@ -732,6 +732,11 @@ bool ux_app_common_notify_wear_check_switch(void)
     return true;
 }
 
+bool ux_app_common_notify_battery_saver_mode(void)
+{
+    return true;
+}
+
 // OTA从耳失败 主耳主动通知APP
 void ux_app_common_notify_ota_failed(void)
 {

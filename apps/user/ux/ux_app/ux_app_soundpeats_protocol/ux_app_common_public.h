@@ -102,6 +102,8 @@ typedef enum
     GET_LOW_LATENCY_SWITCH_EVENT = 0X030E,    // 获取低延时开关状态
     SET_LOW_LATENCY_SWITCH_EVENT = 0X030F,    // 设置低延时开关状态
     SET_FIND_EARBUDS_EVENT = 0X03FF,          // 设置查找耳机 no use
+    GET_BATTERY_SAVER_MODE_EVENT = 0X03FF,    // 获取续航增强模式 no use
+    SET_BATTERY_SAVER_MODE_EVENT = 0X03FF,    // 设置续航增强模式 no use
 
     GET_FIND_LEFT_EARBUDS_EVENT = 0X034A,  // 获取左耳机响铃状态
     SET_FIND_LEFT_EARBUDS_EVENT = 0X033A,  // 设置左耳机响铃开关
@@ -375,6 +377,7 @@ bool ux_app_common_notify_button(key_event gesture);
 bool ux_app_common_notify_factory_reset(void);
 bool ux_app_common_notify_bt_state(bool is_connected);
 bool ux_app_common_notify_wear_check_switch(void);
+bool ux_app_common_notify_battery_saver_mode(void);
 
 void ux_app_common_ota_transfer_fail(void);
 void ux_app_common_ota_retransmit_timeout(void);

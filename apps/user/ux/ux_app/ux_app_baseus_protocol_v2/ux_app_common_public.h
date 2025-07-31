@@ -103,6 +103,8 @@ typedef enum
     GET_LOW_LATENCY_SWITCH_EVENT = 0X23,    // 获取低延时开关状态
     SET_LOW_LATENCY_SWITCH_EVENT = 0X24,    // 设置低延时开关状态
     SET_FIND_EARBUDS_EVENT = 0X10,          // 设置查找耳机
+    GET_BATTERY_SAVER_MODE_EVENT = 0X6C,    // 获取续航增强模式
+    SET_BATTERY_SAVER_MODE_EVENT = 0X6D,    // 设置续航增强模式
 
     GET_FIND_LEFT_EARBUDS_EVENT = 0XF1,  // 获取左耳机响铃状态，no use
     SET_FIND_LEFT_EARBUDS_EVENT = 0XF1,  // 设置左耳机响铃开关，no use
@@ -330,6 +332,7 @@ void ux_app_common_build_set_factory_reset(bt_bdaddr_t remote, common_packet_for
 void ux_app_common_build_get_bt_state(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data);
 void ux_app_common_build_get_wear_check_switch(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data);
 void ux_app_common_build_firmware_transfer_finish(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data);
+void ux_app_common_build_get_battery_saver_mode(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data);
 
 bool ux_app_common_notify_battery_level(void);
 bool ux_app_common_notify_left_battery_level(void);
@@ -352,6 +355,7 @@ bool ux_app_common_notify_button(key_event gesture);
 bool ux_app_common_notify_factory_reset(void);
 bool ux_app_common_notify_bt_state(bool is_connected);
 bool ux_app_common_notify_wear_check_switch(void);
+bool ux_app_common_notify_battery_saver_mode(void);
 
 void ux_app_common_ota_transfer_fail(void);
 void ux_app_common_ota_retransmit_timeout(void);
