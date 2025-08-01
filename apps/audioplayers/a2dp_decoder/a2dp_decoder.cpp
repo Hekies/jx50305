@@ -3452,6 +3452,12 @@ void app_audio_set_a2dp_freq(uint32_t freq)
     }
 #endif
 
+#if defined(PRODUCT_BO1165)
+    if (dolby_get_current_mode()) {
+        configuredFreq = APP_SYSFREQ_208M;
+    }
+#endif
+
 #if defined(PRODUCT_PM136)
         if (audio_a2dp_get_dynamic_audio_mode() == AUDIO_DYNAMIC_MODE_BALANCE) {
             configuredFreq = APP_SYSFREQ_208M;

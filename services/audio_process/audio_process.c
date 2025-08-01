@@ -1291,7 +1291,7 @@ int SRAM_TEXT_LOC audio_process_run(uint8_t *buf, uint32_t len)
         }
     }
 #if defined (PRODUCT_BO1165) && defined (DOLBY_AUDIO_ENABLE)
-    if(audio_dolby_process_delay_get_mode() == AUDIO_DOLBY_MODE_CLOSE) {
+    if(audio_dolby_process_delay_get_mode() == AUDIO_DOLBY_MODE_CLOSE && !audio_a2dp_get_is_ldac_mode()) {
 #endif
         dynamic_eq_process(audio_process.dynamic_eq_st, buf, pcm_len);
 #if defined (PRODUCT_BO1165) && defined (DOLBY_AUDIO_ENABLE)
