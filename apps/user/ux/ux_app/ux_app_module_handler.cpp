@@ -45,7 +45,7 @@
 #include "app_tota_general.h"
 #include "example.h"
 #include "user_audio.h"
-
+#include "gsensor.h"
 #include "ux_app_protocol_manager.h"
 #include "ux_app_spp_client.h"
 #include "ux_app_gatt_server.h"
@@ -286,7 +286,16 @@ void ux_app_module_handle_get_battery_level(bt_bdaddr_t remote, cmd_params *para
     bool peer_ear_in_box = false;
 
 #ifndef USER_STEREO_CFG
+    uint8_t gside = gsensor_side_local_get();
     uint8_t ear_side = ux_get_ear_side();
+    if(CYWEE_SIDE_LEFT == gside)
+    {
+        ear_side  = UX_EAR_SIDE_LEFT;
+        
+    }else if(CYWEE_SIDE_RIGHT == gside)
+    {
+        ear_side  = UX_EAR_SIDE_RIGHT;
+    }
     local_battery = ux_get_battery_level_local();
     peer_battery = ux_get_battery_level_peer();
     local_ear_charging = false;

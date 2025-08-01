@@ -1122,7 +1122,7 @@ void at_user_key_handle(key_event key_value)
     user_key_ibrt_normal_ui_handle(&key_status, NULL);
 }
 #ifdef CYWEE_ALGO
-#ifdef PRODUCT_BO1165
+#if defined(PRODUCT_PM136) || defined(PRODUCT_BO1165)
 #define KEY_FOLLOW_SENSOR //按键跟随声道自适应
 #include "gsensor.h" 
 #endif

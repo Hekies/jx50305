@@ -27,6 +27,10 @@
 #ifdef PRODUCT_BO1165
 #include "cwm_port.h"
 #endif
+#if defined(PRODUCT_PM136)
+#include "ux_app_protocol_manager.h"
+#endif
+
 #define UX_WEAR_DEBUG_OPEN
 
 #ifdef UX_WEAR_DEBUG_OPEN
@@ -140,6 +144,9 @@ void ux_audio_channel_select(void)
     } else { //左右声道混音
         ux_channel_set(2);
     }
+#if defined(PRODUCT_PM136)
+    ux_app_protocol_manager_notify_battery_level();
+#endif
 }
 #endif
 
