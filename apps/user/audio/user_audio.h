@@ -102,6 +102,7 @@ typedef enum {
     EQ_MODE_DOLBY_MUSIC = 1,
     EQ_MODE_DOLBY_MOVIE = 2,
     EQ_MODE_BASEUS_CLASSICAL = 7,// 倍思经典
+    EQ_MODE_BASEUS_LOW_POWER = 7,// 增强模式用 倍思经典
     EQ_MODE_INVAIL = 0xFF,
 #endif
 } EQ_MODE_E;
@@ -243,7 +244,9 @@ bool audio_get_eq_mode_change(void);
 uint8_t audio_get_nv_dynamic_level(void);
 uint8_t audio_get_nv_eq_mode(void);
 uint8_t* audio_get_eq_iir_cfg(void);
-
+#ifdef PRODUCT_PM136
+uint8_t audio_get_nv_low_power_mode(void);
+#endif
 bool audio_get_app_wear_check(void);
 void audio_auto_play_sync_status_send(void);
 void ux_tone_wear_connect_tws_connect_sync(void);
@@ -312,7 +315,10 @@ uint8_t dynamic_audio_get_flag(void);
 uint8_t audio_dolby_process_delay_get_mode(void);
 void audio_dolby_process_delay_set_mode(AUDIO_DOLBY_MODE_T mode);
 #endif
-
+#ifdef PRODUCT_PM136
+bool audio_get_app_battery_saver_mode(void);
+void audio_set_app_battery_saver_mode(bool mode);
+#endif
 void audio_mode_running_set(AUDIO_CODE_MODE_T audio_mode);
 
 //获取当前APP设置的杜比音效模式

@@ -640,6 +640,12 @@ void app_user_nv_set_audio_cfg(APP_AUDIO_CFG_E cfg, uint8_t *data, uint16_t leng
             user_data.dynamic_eq_switch = (uint8_t)*data;
             break;
 #endif
+#ifdef PRODUCT_PM136
+        case APP_AUDIO_LOW_POWER:
+            user_data.ux_low_power_mode = (uint8_t)*data;
+            break;
+#endif
+
         case APP_AUDIO_CHECK_EAR:
             user_data.check_in_out_flag = (uint8_t)*data;
             break;
@@ -718,6 +724,9 @@ uint8_t app_user_nv_get_audio_cfg(APP_AUDIO_CFG_E cfg, uint8_t *data, uint16_t l
 #endif
 #ifdef PRODUCT_BO1165
         case APP_AUDIO_DYNAMIC_EQ:          return user_data.dynamic_eq_switch;
+#endif
+#ifdef PRODUCT_PM136
+        case APP_AUDIO_LOW_POWER:           return user_data.ux_low_power_mode;
 #endif
         case APP_AUDIO_CHECK_EAR:           return user_data.check_in_out_flag;
         case APP_AUDIO_EQ:                  return user_data.eq_mode;
@@ -828,6 +837,9 @@ void app_user_audio_default_cfg(void)
     user_data.dynamic_eq_switch = (0xFF == user_data.dynamic_eq_switch) ? AUDIO_DYNAMIC_EQ_DEFAULT_SWITCH : user_data.dynamic_eq_switch;
 #endif
     user_data.factory_rest_need_notify = (0xFF == user_data.factory_rest_need_notify) ? NOTIFY_APP_DEFAULT : user_data.factory_rest_need_notify;
+#ifdef PRODUCT_PM136
+    user_data.ux_low_power_mode = (0xFF == user_data.ux_low_power_mode) ? LOW_POWER_OFF : user_data.ux_low_power_mode;
+#endif
 
 }
 

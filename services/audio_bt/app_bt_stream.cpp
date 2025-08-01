@@ -2409,7 +2409,10 @@ void bt_audio_update_eq_config(void)
     } else {
         index = (audio_get_nv_eq_mode() == EQ_MODE_CUSTOM) ? EQ_CUSTOM_MODE_DEFAULT : audio_get_nv_eq_mode();
     }
-
+    if(audio_get_nv_eq_mode() == EQ_MODE_BASEUS_LOW_POWER)
+    {
+        index = EQ_MODE_BASEUS_CLASSICAL;
+    }
     AUDIO_BT_TRACE(0, "[bt_audio_update_eq_config]index:%d", index);
 
     if(audio_get_nv_eq_mode() != EQ_MODE_CUSTOM){

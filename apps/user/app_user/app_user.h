@@ -40,6 +40,9 @@ typedef enum {
 #ifdef PRODUCT_BO1165
     APP_AUDIO_DYNAMIC_EQ,
 #endif
+#ifdef PRODUCT_PM136
+    APP_AUDIO_LOW_POWER,
+#endif
     APP_AUDIO_MAX,
 }APP_AUDIO_CFG_E;
 
@@ -47,6 +50,13 @@ typedef enum {
     SWITCH_OFF = 0,
     SWITCH_ON,
 }SWITCH_ONOFF_E;
+
+#ifdef PRODUCT_PM136
+typedef enum {
+    LOW_POWER_OFF = 0,
+    LOW_POWER_ON,
+}LOW_POWER_ONOFF_E;
+#endif
 
 typedef enum {
     HIRSE_CODE_AAC = 0,
@@ -170,7 +180,7 @@ typedef struct
 #endif
     uint8_t factory_log;
     uint8_t ux_enter_shipmode;  //倍思需求，船运标志位
-    uint8_t resever1;
+    uint8_t ux_low_power_mode;
     uint8_t dynamic_eq_switch; // 动态eq开关
 
     uint8_t restore_factory;

@@ -584,7 +584,12 @@ uint8_t audio_get_nv_eq_mode(void)
     //添加EQ模式
     return app_user_nv_get_audio_cfg(APP_AUDIO_EQ, NULL, 0);
 }
-
+#ifdef PRODUCT_PM136
+uint8_t audio_get_nv_low_power_mode(void)
+{
+    return app_user_nv_get_audio_cfg(APP_AUDIO_LOW_POWER, NULL, 0);
+}
+#endif
 uint8_t* audio_get_eq_iir_cfg(void)
 {
     return NULL;
@@ -1569,3 +1574,64 @@ bool ux_app_reboot_get_openbox_tone_flag(void)
 {
     return openbox_tone_play_flag;
 }
+
+#ifdef PRODUCT_PM136
+bool audio_get_app_battery_saver_mode(void)
+{
+    TRACE(0,"audio_get_app_battery_saver_mode:%d",audio_get_nv_low_power_mode());
+    if(audio_get_nv_low_power_mode() == 1)
+    {
+        return true;
+    }
+    return false;
+}
+
+void audio_set_app_battery_saver_mode(bool mode)
+{
+    uint8 battery_saver_mode = 0;
+    if(mode == true)
+    {
+        battery_saver_mode = 0x1;
+        app_user_nv_set_audio_cfg(APP_AUDIO_LOW_POWER, &battery_saver_mode, 1);
+
+
+        audio_set_dynamic_audio_mode(AUDIO_DYNAMIC_MODE_BASS);
+
+        uint8_t eq_mode = EQ_MODE_BASEUS_CLASSICAL;
+        // 非自定义EQ直接查询对应的EQ配置然后进行设置
+        app_user_nv_set_audio_cfg(APP_AUDIO_EQ, &eq_mode, 1);
+
+        if (audio_a2dp_get_is_ldac_mode()) {
+            //切LDAC 需要重启
+            uint8_t hires_codec_mode = HIRSE_CODE_AAC;
+            app_user_nv_set_audio_cfg(APP_AUDIO_HIRSE, &hires_codec_mode, 1);
+            audio_ldac_set_process();
+        }else
+        {
+            //关闭杜比
+            if (dolby_get_current_mode() != AUDIO_DOLBY_MODE_CLOSE) {
+                audio_set_dolby_mode(AUDIO_DOLBY_MODE_CLOSE);
+            }
+            ux_app_protocol_manager_notify_spatial_sound();
+        }
+    }else{
+        battery_saver_mode = 0;
+        app_user_nv_set_audio_cfg(APP_AUDIO_LOW_POWER, &battery_saver_mode, 1);
+        //关闭杜比
+    if (dolby_get_current_mode() != AUDIO_DOLBY_MODE_CLOSE) {
+        audio_set_dolby_mode(AUDIO_DOLBY_MODE_CLOSE);
+    }
+    ux_app_protocol_manager_notify_spatial_sound();
+    audio_set_dynamic_audio_mode(AUDIO_DYNAMIC_MODE_BALANCE);
+    
+    if (audio_a2dp_get_is_ldac_mode()) {
+        //切LDAC 需要重启，还是APP限制。待确认
+    }
+    uint8_t eq_mode = EQ_MODE_SOUND_BY_BOSE;
+    // 非自定义EQ直接查询对应的EQ配置然后进行设置
+    app_user_nv_set_audio_cfg(APP_AUDIO_EQ, &eq_mode, 1);
+
+    }
+
+}
+#endif

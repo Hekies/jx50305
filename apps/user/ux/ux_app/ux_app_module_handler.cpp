@@ -627,6 +627,13 @@ void ux_app_module_handle_set_eq_mode(bt_bdaddr_t remote, cmd_params *params, ux
     //bose 用 AUDIO_DYNAMIC_MODE_BALANCE
     //其他eq模式用 AUDIO_DYNAMIC_MODE_BASS
 #ifdef PRODUCT_PM136
+
+    if(audio_get_app_battery_saver_mode() == true)
+    {
+        uint8 battery_saver_mode = 0;
+        app_user_nv_set_audio_cfg(APP_AUDIO_LOW_POWER, &battery_saver_mode, 1);
+        ux_app_common_notify_battery_saver_mode();
+    }
     if (eq_mode->eq_mode == EQ_MODE_SOUND_BY_BOSE) {
         audio_set_dynamic_audio_mode(AUDIO_DYNAMIC_MODE_BALANCE);
     } else {
@@ -1028,6 +1035,13 @@ void ux_app_module_handle_set_spatial_sound(bt_bdaddr_t remote, cmd_params *para
     uint8_t converted_mode = ux_app_module_convert_from_module_to_extern_by_table(module_mode, AUDIO_DOLBY_MODE_CLOSE, MODULE_MAP_TABLE_SPATIAL_SOUND);
     audio_set_dolby_mode((AUDIO_DOLBY_MODE_T)converted_mode);
 #if defined(PRODUCT_PM136)
+    //切换杜比，关掉续航增强模式
+    if(audio_get_app_battery_saver_mode() == true)
+    {
+        uint8 battery_saver_mode = 0;
+        app_user_nv_set_audio_cfg(APP_AUDIO_LOW_POWER, &battery_saver_mode, 1);
+        ux_app_common_notify_battery_saver_mode();
+    }
     //刷新杜比模式的eq
     ux_dolby_eq_mode();
     ux_set_dynamic_audio_eq();
@@ -2184,7 +2198,7 @@ void ux_app_module_handle_get_battery_saver_mode(bt_bdaddr_t remote, cmd_params 
     }
 
     // todo:提供获取续航增强模式的接口
-    // g_battery_saver_mode.is_battery_saver_mode = audio_get_app_battery_saver_mode();
+    g_battery_saver_mode.is_battery_saver_mode = audio_get_app_battery_saver_mode();
     memcpy(ux_app_module_data->module_data, &g_battery_saver_mode, ux_app_module_data->len);
 
     APP_LOG_DBG(0, "ux_app_module_handle_get_battery_saver_mode battery_saver_mode:%d\n", g_battery_saver_mode.is_battery_saver_mode);
@@ -2231,12 +2245,12 @@ void ux_app_module_handle_set_battery_saver_mode(bt_bdaddr_t remote, cmd_params 
     if (battery_saver_mode->is_battery_saver_mode)
     {
         // todo:提供续航增强模式的接口
-        // audio_set_app_battery_saver_mode(true);
+        audio_set_app_battery_saver_mode(true);
     }
     else
     {
         // todo:提供续航增强模式的接口
-        // audio_set_app_battery_saver_mode(false);
+        audio_set_app_battery_saver_mode(false);
     }
 
     g_battery_saver_mode.is_battery_saver_mode = battery_saver_mode->is_battery_saver_mode;
