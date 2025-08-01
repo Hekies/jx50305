@@ -281,6 +281,24 @@ void ux_app_common_build_set_spatial_sound(bt_bdaddr_t remote, common_packet_for
     APP_LOG_DUMP((uint8_t *)pkt->payload, pkt->payload_len);
 }
 
+void ux_app_common_build_set_dolby_support(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data)
+{
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_common_build_set_dolby_support module_data is NULL\n");
+        return;
+    }
+
+    ux_app_dolby_support_t *dolby_support = (ux_app_dolby_support_t *)ux_app_module_data->module_data;
+
+    int index = 0;
+    pkt->command = SWITCH_SPATIAL_SOUND_EVENT;
+    pkt->payload[index++] = dolby_support->is_success;
+
+    APP_LOG_DBG(0, "ux_app_common_build_set_dolby_support is_success:%d\n", dolby_support->is_success);
+    APP_LOG_DUMP((uint8_t *)pkt->payload, pkt->payload_len);
+}
+
 void ux_app_common_build_switch_spatial_sound(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data)
 {
     if (ux_app_module_data->module_data == NULL)
@@ -1017,6 +1035,7 @@ const ux_app_common_build_func_handle_t ux_app_common_build_func_handle[] = {
     {ux_app_common_build_set_bass_boost_switch, SET_BASS_BOOST_SWITCH_EVENT}, // 设置低音增强开关状态
     {ux_app_common_build_get_spatial_sound, GET_SPATIAL_SOUND_EVENT},         // 获取空间音效
     {ux_app_common_build_set_spatial_sound, SET_SPATIAL_SOUND_EVENT},         // 设置空间音效
+    {ux_app_common_build_set_dolby_support, SET_DOLBY_SUPPORT_EVENT},         // 手机是否支持 Dolby音效
     {ux_app_common_build_switch_spatial_sound, SWITCH_SPATIAL_SOUND_EVENT},   // 切换空间音效模式
 
     {ux_app_common_build_get_dynamic_sound, GET_DYNAMIC_SOUND_EVENT}, // 获取动态音效状态

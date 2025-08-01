@@ -1181,7 +1181,7 @@ void ux_app_module_handle_set_dolby_support(bt_bdaddr_t remote, cmd_params *para
     g_dolby_support.is_dolby_support = dolby_support->is_dolby_support;
     g_dolby_support.is_success = true;
 
-#if defined(PRODUCT_PM136)
+#if defined(PRODUCT_PM136) || defined(PRODUCT_BO1165)
     user_set_dolby_device(g_dolby_support.is_dolby_support);
 #endif
 

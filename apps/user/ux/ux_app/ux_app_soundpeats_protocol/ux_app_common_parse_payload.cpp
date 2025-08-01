@@ -537,6 +537,27 @@ bool ux_app_parse_payload_set_spatial_sound(uint8_t *payload, uint16_t payload_l
     return true;
 }
 
+bool ux_app_parse_payload_set_dolby_support(uint8_t *payload, uint16_t payload_len, cmd_params *params)
+{
+    if (payload == NULL || params == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_parse_payload_set_dolby_support invalid parameters \n");
+        return false;
+    }
+
+    if (payload_len < 1)
+    {
+        APP_LOG_DBG(0, "ux_app_parse_payload_set_dolby_support payload_len < 1 \n");
+        return false;
+    }
+
+    ux_app_dolby_support_t *dolby_support = (ux_app_dolby_support_t *)params;
+    dolby_support->is_dolby_support = (payload[0] == 0x01) ? true : false;
+
+    APP_LOG_DBG(0, "ux_app_parse_payload_set_dolby_support is_dolby_support:%d\n", dolby_support->is_dolby_support);
+    return true;
+}
+
 bool ux_app_parse_payload_switch_spatial_sound(uint8_t *payload, uint16_t payload_len, cmd_params *params)
 {
     if (payload == NULL || params == NULL)
@@ -1190,6 +1211,7 @@ ux_app_parse_payload_func_handle_t ux_app_parse_payload_func_handle[] = {
     {ux_app_parse_payload_set_bass_boost_switch, SET_BASS_BOOST_SWITCH_EVENT}, // 设置低音增强开关状态
     {ux_app_parse_payload_get_spatial_sound, GET_SPATIAL_SOUND_EVENT},         // 获取空间音效
     {ux_app_parse_payload_set_spatial_sound, SET_SPATIAL_SOUND_EVENT},         // 设置空间音效
+    {ux_app_parse_payload_set_dolby_support, SET_DOLBY_SUPPORT_EVENT},         // 手机是否支持 Dolby音效
     {ux_app_parse_payload_switch_spatial_sound, SWITCH_SPATIAL_SOUND_EVENT},   // 切换空间音效模式
 
     {ux_app_parse_payload_get_dynamic_sound, GET_DYNAMIC_SOUND_EVENT}, // 获取动态音效状态

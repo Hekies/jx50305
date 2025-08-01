@@ -76,7 +76,7 @@ typedef enum
     GET_SPATIAL_SOUND_EVENT = 0X0348,     // 获取空间音效
     SET_SPATIAL_SOUND_EVENT = 0X0354,     // 设置空间音效
     SWITCH_SPATIAL_SOUND_EVENT = 0X0349,  // 切换空间音效模式
-    SET_DOLBY_SUPPORT_EVENT = 0X03FF,     // 手机是否支持 Dolby音效 no use
+    SET_DOLBY_SUPPORT_EVENT = 0X0362,     // 手机是否支持 Dolby音效
 
     GET_DYNAMIC_SOUND_EVENT = 0X03FF, // 获取动态音效状态 no use
     SET_DYNAMIC_SOUND_EVENT = 0X03F2, // 设置动态音效状态 no use
