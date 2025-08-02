@@ -1632,6 +1632,6 @@ void audio_set_app_battery_saver_mode(bool mode)
     app_user_nv_set_audio_cfg(APP_AUDIO_EQ, &eq_mode, 1);
 
     }
-
+    ux_set_dynamic_audio_eq();
 }
 #endif
