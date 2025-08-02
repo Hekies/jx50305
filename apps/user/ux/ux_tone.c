@@ -684,7 +684,7 @@ void ux_tone_connect_play(void)
 //播放低延时开启提示音
 void ux_tone_low_latency_on_play(void)
 {
-    if(TWS_MASTER_ROLE == bt_get_tws_role())
+    if(TWS_SLAVE_ROLE != bt_get_tws_role())
     {
         TONE_TRACE(1,"%s",__func__);
         adapter_audio_tone_play(USER_AUD_ID_LOW_LATENCY_ON_DU, 0);
@@ -694,7 +694,7 @@ void ux_tone_low_latency_on_play(void)
 //播放低延时关闭提示音
 void ux_tone_low_latency_off_play(void)
 {
-    if(TWS_MASTER_ROLE == bt_get_tws_role())
+    if(TWS_SLAVE_ROLE != bt_get_tws_role())
     {
         TONE_TRACE(1,"%s is need play:%d",__func__,audio_get_latency_play_tone());
         if(!audio_get_latency_play_tone())
