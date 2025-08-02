@@ -1492,8 +1492,8 @@ const IIR_CFG_T audio_eq_cfg_volume_level_5 = {
     .num = 4,
     .param = {
         {IIR_TYPE_HIGH_PASS, 0.0, 50, 0.707},
+        {IIR_TYPE_PEAK, 6.7, 78, 1.3},
         {IIR_TYPE_PEAK, 9.1, 50, 1.2},
-        {IIR_TYPE_PEAK, 6.5, 78, 1.3},
         {IIR_TYPE_PEAK, 4.2, 3400, 0.3},
     }
 };
@@ -1528,7 +1528,7 @@ const IIR_CFG_T audio_eq_cfg_volume_level_8 = {
     .num = 4,
     .param = {
         {IIR_TYPE_HIGH_PASS, 0.0, 60, 0.707},
-        {IIR_TYPE_PEAK, 7.0, 78, 1.3},
+        {IIR_TYPE_PEAK, 7.7, 78, 1.3},
         {IIR_TYPE_PEAK, 2.1, 50, 1.2},
         {IIR_TYPE_PEAK, 1.9, 3400, 0.3},
     }
@@ -1540,7 +1540,7 @@ const IIR_CFG_T audio_eq_cfg_volume_level_9 = {
     .num = 4,
     .param = {
         {IIR_TYPE_HIGH_PASS, 0.0, 70, 0.707},
-        {IIR_TYPE_PEAK, 7.0, 78, 1.3},
+        {IIR_TYPE_PEAK, 7.7, 78, 1.3},
         {IIR_TYPE_PEAK, 0.0, 50, 1.2},
         {IIR_TYPE_PEAK, 1.2, 3400, 0.3},
     }
@@ -1552,7 +1552,7 @@ const IIR_CFG_T audio_eq_cfg_volume_level_10 = {
     .num = 4,
     .param = {
         {IIR_TYPE_HIGH_PASS, 0.0, 75, 0.707},
-        {IIR_TYPE_PEAK, 7.0, 78, 1.3},
+        {IIR_TYPE_PEAK, 7.7, 78, 1.3},
         {IIR_TYPE_PEAK, 0.0, 50, 1.2},
         {IIR_TYPE_PEAK, 0.5, 3400, 0.3},
     }
@@ -1564,7 +1564,7 @@ const IIR_CFG_T audio_eq_cfg_volume_level_11 = {
     .num = 4,
     .param = {
         {IIR_TYPE_HIGH_PASS, 0.0, 75, 0.707},
-        {IIR_TYPE_PEAK, 7.0, 78, 1.3},
+        {IIR_TYPE_PEAK, 7.7, 78, 1.3},
         {IIR_TYPE_PEAK, 0.0, 50, 1.2},
         {IIR_TYPE_PEAK, 0.0, 3400, 0.3},
     }
@@ -1576,7 +1576,7 @@ const IIR_CFG_T audio_eq_cfg_volume_level_12 = {
     .num = 4,
     .param = {
         {IIR_TYPE_HIGH_PASS, 0.0, 75, 0.707},
-        {IIR_TYPE_PEAK, 7.0, 78, 1.3},
+        {IIR_TYPE_PEAK, 7.7, 78, 1.3},
         {IIR_TYPE_PEAK, 0.0, 50, 1.2},
         {IIR_TYPE_PEAK, 0.0, 3400, 0.3},
     }
@@ -1588,7 +1588,7 @@ const IIR_CFG_T audio_eq_cfg_volume_level_13 = {
     .num = 4,
     .param = {
         {IIR_TYPE_HIGH_PASS, 0.0, 75, 0.707},
-        {IIR_TYPE_PEAK, 7.0, 78, 1.3},
+        {IIR_TYPE_PEAK, 7.7, 78, 1.3},
         {IIR_TYPE_PEAK, 0.0, 50, 1.2},
         {IIR_TYPE_PEAK, 0.0, 3400, 0.3},
     }
@@ -1600,7 +1600,7 @@ const IIR_CFG_T audio_eq_cfg_volume_level_14 = {
     .num = 4,
     .param = {
         {IIR_TYPE_HIGH_PASS, 0.0, 75, 0.707},
-        {IIR_TYPE_PEAK, 7.0, 78, 1.3},
+        {IIR_TYPE_PEAK, 7.7, 78, 1.3},
         {IIR_TYPE_PEAK, 0.0, 50, 1.2},
         {IIR_TYPE_PEAK, 0.0, 3400, 0.3},
     }
@@ -1612,7 +1612,7 @@ const IIR_CFG_T audio_eq_cfg_volume_level_15 = {
     .num = 4,
     .param = {
         {IIR_TYPE_HIGH_PASS, 0.0, 75, 0.707},
-        {IIR_TYPE_PEAK, 7.0, 78, 1.3},
+        {IIR_TYPE_PEAK, 7.7, 78, 1.3},
         {IIR_TYPE_PEAK, 0.0, 50, 1.2},
         {IIR_TYPE_PEAK, 0.0, 3400, 0.3},
     }
@@ -1624,7 +1624,7 @@ const IIR_CFG_T audio_eq_cfg_volume_level_16 = {
     .num = 4,
     .param = {
         {IIR_TYPE_HIGH_PASS, 0.0, 75, 0.707},
-        {IIR_TYPE_PEAK, 7.0, 78, 1.3},
+        {IIR_TYPE_PEAK, 7.7, 78, 1.3},
         {IIR_TYPE_PEAK, 0.0, 50, 1.2},
         {IIR_TYPE_PEAK, 0.0, 3400, 0.3},
     }
@@ -1636,14 +1636,14 @@ const IIR_CFG_T audio_eq_sw_dac_iir_sound_by_bose_cfg = {
     .gain1 = 20.0,
     .num = 8,
     .param = {
-        {IIR_TYPE_HIGH_PASS, 0.0, 75, 0.707},
-        {IIR_TYPE_HIGH_SHELF, -22.5, 145, 0.67},
-        {IIR_TYPE_PEAK, 1.3, 1800, 1.3},
-        {IIR_TYPE_PEAK, -1.8, 2350, 2.6},
-        {IIR_TYPE_PEAK, 1.0, 3250, 1.8},
-        {IIR_TYPE_PEAK, -11.5, 4700, 2.5},
-        {IIR_TYPE_HIGH_SHELF, 4.0, 6400, 2.1},
-        {IIR_TYPE_PEAK, 10.0, 7650, 4.3},
+        {IIR_TYPE_HIGH_PASS,     0.0,   75,  0.707},
+        {IIR_TYPE_HIGH_SHELF,  -22.5,  145,   0.67},
+        {IIR_TYPE_PEAK,          1.4, 1800,    1.3},
+        {IIR_TYPE_PEAK,         -1.3, 2350,    2.6},
+        {IIR_TYPE_PEAK,          1.7, 3250,    1.8},
+        {IIR_TYPE_PEAK,        -13.5, 4750,    2.4},
+        {IIR_TYPE_HIGH_SHELF,    4.0, 6400,    1.9},
+        {IIR_TYPE_PEAK,          9.0, 8000,    5.2},
     }
 };
 
@@ -1960,10 +1960,11 @@ const IIR_CFG_T audio_eq_hw_dac_iir_cfg = {
     .gain0 = 0,
     .gain1 = 0,
 #endif
-    .num = 2,
+    .num = 3,
     .param = {
         {IIR_TYPE_LOW_PASS, 0,   4000.0,   0.7},
         {IIR_TYPE_LOW_PASS, 0,   4000.0,   0.7},
+        {IIR_TYPE_ALL_PASS, 0,   7000.0,     1.0}
     }
 #else /*PRODUCT_BO1165*/
     .gain0 = -3,
@@ -2534,8 +2535,8 @@ const DrcConfig audio_drc_balance_cfg = {
     .band_num = 2,
     .look_ahead_time = 3,
     .band_settings = {
-        {-9, 0, 100, 3, 1000, 0.125},
-        {-8, 0, 100, 2, 500, 0.125},
+        {-9, 0, 100, 3, 300, 0.125},
+        {-8, 0, 100, 2, 200, 0.125},
     }
 };
 #endif
