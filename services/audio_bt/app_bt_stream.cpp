@@ -2409,7 +2409,7 @@ void bt_audio_update_eq_config(void)
     } else {
         index = (audio_get_nv_eq_mode() == EQ_MODE_CUSTOM) ? EQ_CUSTOM_MODE_DEFAULT : audio_get_nv_eq_mode();
     }
-    if(audio_get_nv_eq_mode() == EQ_MODE_BASEUS_LOW_POWER)
+    if(audio_get_nv_eq_mode() == EQ_MODE_BASEUS_LOW_POWER || (audio_a2dp_get_is_ldac_mode()))
     {
         index = EQ_MODE_BASEUS_CLASSICAL;
     }
@@ -2420,7 +2420,7 @@ void bt_audio_update_eq_config(void)
         memcpy(&user_eq_all_cfg.gain0, iir_cfg, sizeof(IIR_CFG_T));
     }
     
-    if (index == EQ_MODE_SOUND_BY_BOSE) { 
+    if (index == EQ_MODE_SOUND_BY_BOSE || index == EQ_MODE_TREBLE_BOOST || index == EQ_MODE_HIFI || index == EQ_MODE_ORIGINAL || index == EQ_MODE_JAZZ || index == EQ_MODE_BASS_BOOST) { 
         // AUDIO_BT_TRACE(0,"bt_audio_update_eq_config eq_volume_level:%d",eq_volume_level);
         volume_level = eq_volume_level -1;
         if(volume_level>=15)

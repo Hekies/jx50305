@@ -643,7 +643,7 @@ void ux_app_module_handle_set_eq_mode(bt_bdaddr_t remote, cmd_params *params, ux
         app_user_nv_set_audio_cfg(APP_AUDIO_LOW_POWER, &battery_saver_mode, 1);
         ux_app_common_notify_battery_saver_mode();
     }
-    if (eq_mode->eq_mode == EQ_MODE_SOUND_BY_BOSE) {
+    if (eq_mode->eq_mode != EQ_MODE_BASEUS_CLASSICAL) {
         audio_set_dynamic_audio_mode(AUDIO_DYNAMIC_MODE_BALANCE);
     } else {
         audio_set_dynamic_audio_mode(AUDIO_DYNAMIC_MODE_BASS);
