@@ -1387,8 +1387,25 @@ static uint8_t bt_audio_eq_mode_change(uint8_t mode)
 }
 #endif
 
+#if defined(PRODUCT_PM136)
+static int ota_is_mute = 0;
+#endif
+
 FRAM_TEXT_LOC uint32_t bt_a2dp_player_more_data(uint8_t *buf, uint32_t len)
 {
+    
+#if defined(PRODUCT_PM136)
+    if(ux_app_protocol_manager_ota_is_in_progress())
+    {
+        if(ota_is_mute >= 30)
+        {
+            return len;
+        }
+        AUDIO_BT_TRACE(0,"[bt_a2dp_player] bt_a2dp_player_more_data\n");
+        memset(buf, 0, len);
+        ota_is_mute++;
+    }
+#endif
     POSSIBLY_UNUSED uint8_t nonType = bta_get_curr_a2dp_vender_codec_type();
     uint8_t device_id = app_bt_audio_get_curr_a2dp_device();
     app_bt_stream_trigger_checker_handler(TRIGGER_CHECKER_A2DP_PLAYERBLACK);
