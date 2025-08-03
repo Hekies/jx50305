@@ -2309,7 +2309,7 @@ module_validate_result_e ux_app_common_module_validator(ux_app_event_id_t event_
     APP_LOG_DBG(0, "ux_app_common_module_validator event_id:0x%02x\n", event_id);
     switch (event_id)
     {
-        case SET_EQ_MODE_EVENT:
+        //case SET_EQ_MODE_EVENT:
         case SET_BASS_BOOST_SWITCH_EVENT:
         case SET_DYNAMIC_SOUND_EVENT:
         case SET_ANC_MODE_EVENT:
@@ -2324,6 +2324,21 @@ module_validate_result_e ux_app_common_module_validator(ux_app_event_id_t event_
             break;
         }
 
+        case SET_EQ_MODE_EVENT:
+        {
+            if (ux_app_protocol_manager_is_in_call())
+            {
+                APP_LOG_DBG(0, "ux_app_common_module_validator event 0x%02x blocked during call\n", event_id);
+                return VALIDATE_FAIL_IN_CALL;
+            }
+
+            if (audio_a2dp_get_is_ldac_mode())
+            {
+                APP_LOG_DBG(0, "ux_app_common_module_validator event 0x%02x blocked, LDAC on \n", event_id);
+                return VALIDATE_FAIL_LDAC_IS_ON;
+            }
+            break;
+        }
         case SET_LOW_LATENCY_SWITCH_EVENT:
         {
             if (ux_app_protocol_manager_is_in_call())
