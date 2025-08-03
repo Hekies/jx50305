@@ -528,7 +528,7 @@ void audio_set_app_latency_mode(bool status)
             user_timer_ctrl_start(200, (uint32_t)ux_tone_low_latency_on_play, 0, 0, 0);
             audio_freq_for_music_adjust_allow(0x01);
         } else {
-            user_timer_ctrl_stop((uint32_t)ux_tone_low_latency_on_play);
+            user_timer_ctrl_stop((uint32_t)ux_tone_low_latency_off_play);
             user_timer_ctrl_start(200, (uint32_t)ux_tone_low_latency_off_play, 0, 0, 0);
             audio_freq_for_music_adjust_allow(0x00);
         }

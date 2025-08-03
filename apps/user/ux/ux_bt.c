@@ -140,6 +140,9 @@ void ux_bt_open_box_event(void)
     user_timer_ctrl_stop((uint32_t)ux_bt_close_delay_1s);
     user_timer_ctrl_stop((uint32_t)ux_bt_close_delay_15s);
 	bt_enter_open_box_event();
+#if defined(PRODUCT_PM136)   
+    audio_set_latency_play_tone(true);
+#endif
     if(open_tone_once == 1){
         user_timer_ctrl_start(OPEN_BOX_DELAY_TIME, (uint32_t)ux_tone_power_on_process, 0, 0, 0);
         open_tone_once = 0;
