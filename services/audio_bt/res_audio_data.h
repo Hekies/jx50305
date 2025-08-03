@@ -115,7 +115,7 @@ const uint8_t EN_BT_DIS_CONNECT [] = {
 };
 
 const uint8_t EN_BT_INCOMING_CALL [] = {
-#include "res/en/SOUND_INCOMING_CALL.txt"
+#include "res/en/SOUND_INCOMING_CALL_BASEUS.txt"
 };
 
 const uint8_t EN_CHARGE_PLEASE[] = {
