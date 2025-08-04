@@ -49,6 +49,8 @@
 #include "ux_wear.h"
 #include "app_bt.h"
 #include "hal_bootmode.h"
+#include "app_ui_api.h"
+#include "app_ui_evt.h"
 
 #define USER_AUDIO_BUFF_SBC_44P1K_SIZE_NORMAL       (128*5*2*2*2)
 #define USER_AUDIO_BUFF_SBC_48K_SIZE_NORMAL         (128*6*2*2*2)
@@ -1429,9 +1431,28 @@ void audio_set_dynamic_audio_mode(AUDIO_DRC_MODE_T mode)
     audio_set_dynamic_mode_process(mode);
 }
 
+#if defined(PRODUCT_PM136)
+static void ux_reset_multipoint(void)
+{
+    nv_userdata_set_connect_type(1);
+    bool nv_is_multipoint = nv_userdata_get_connect_type();
+    multipoint_mode_t target_mode = DOUBLE_POINT_MODE;
+    app_ui_change_support_max_links_ext(target_mode, NULL, 0);
+    uint8_t current_max_links = app_ui_support_max_links();
+    bool sdk_is_multipoint = (current_max_links > 1);
+    TRACE(0, "[user_app_clear_reset] app init nv_is_multipoint:%d sdk_is_multipoint:%d \n", nv_is_multipoint, sdk_is_multipoint);
+    ux_app_protocol_manager_notify_multipoint_switch();
+}
+#endif
+
 void user_app_clear_reset(void)
 {
     TRACE(0,"%s ",__func__);
+
+    // 双连接默认开启
+#if defined(PRODUCT_PM136)
+    ux_reset_multipoint();
+#endif
     // 空间音效
     if(dolby_get_current_mode() != AUDIO_DOLBY_MODE_CLOSE){
         audio_set_dolby_mode(AUDIO_DOLBY_MODE_CLOSE); 
