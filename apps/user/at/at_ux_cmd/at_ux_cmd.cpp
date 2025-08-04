@@ -591,7 +591,7 @@ static void app_at_cmd_cl_device(uint8_t *buf, uint8_t len)
     if(app_at_cmd_get_write_read() == AT_CMD_EXE)
     {
         AT_TRACE(1, "rx buff:%s", buf);
-        ux_bt_clear_mobile_device_record();
+        ux_bt_clear_mobile_reset_event();
         APP_AT_CMD_RSP("\r\n%cbud ok\r\n",(ux_get_ear_side() == UX_EAR_SIDE_LEFT)?'L':'R');
     }
     else
