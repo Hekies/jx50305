@@ -2207,7 +2207,9 @@ void ux_app_module_handle_get_battery_saver_mode(bt_bdaddr_t remote, cmd_params 
     }
 
     // todo:提供获取续航增强模式的接口
+#ifdef PRODUCT_PM136
     g_battery_saver_mode.is_battery_saver_mode = audio_get_app_battery_saver_mode();
+#endif
     memcpy(ux_app_module_data->module_data, &g_battery_saver_mode, ux_app_module_data->len);
 
     APP_LOG_DBG(0, "ux_app_module_handle_get_battery_saver_mode battery_saver_mode:%d\n", g_battery_saver_mode.is_battery_saver_mode);
@@ -2254,12 +2256,16 @@ void ux_app_module_handle_set_battery_saver_mode(bt_bdaddr_t remote, cmd_params 
     if (battery_saver_mode->is_battery_saver_mode)
     {
         // todo:提供续航增强模式的接口
+#ifdef PRODUCT_PM136
         audio_set_app_battery_saver_mode(true);
+#endif
     }
     else
     {
         // todo:提供续航增强模式的接口
+#ifdef PRODUCT_PM136
         audio_set_app_battery_saver_mode(false);
+#endif
     }
 
     g_battery_saver_mode.is_battery_saver_mode = battery_saver_mode->is_battery_saver_mode;
