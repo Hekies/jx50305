@@ -39,6 +39,8 @@ typedef enum {
 #endif
 #ifdef PRODUCT_BO1165
     APP_AUDIO_DYNAMIC_EQ,
+    APP_TONE_LANGUAGE,
+    APP_TONE_VOL,
 #endif
 #ifdef PRODUCT_PM136
     APP_AUDIO_LOW_POWER,
@@ -151,8 +153,13 @@ typedef struct
 #endif
     uint8_t	connect_type;		//连接模式,0单连接,1双连接
 
+#if defined(PRODUCT_BO1165)
+    uint8_t toneLanguage;
+    uint8_t toneVol;
+#else
     uint8_t case_call_double;	//充电盒旋钮通话双击
     uint8_t case_call_triple;	//充电盒旋钮通话三击	
+#endif
     uint8_t capacity_peer;
 
     uint8_t check_in_out_flag; 		//自动检测入耳功能标志位 0关闭 1打开
@@ -232,6 +239,10 @@ typedef struct
 #endif
 
     uint8_t	connect_type;		//连接模式,0单连接,1双连接
+#if defined(PRODUCT_BO1165)
+    uint8_t toneLanguage;
+    uint8_t toneVol;
+#endif
     uint8_t check_in_out_flag; 		//自动检测入耳功能标志位 0关闭 1打开
     uint8_t eq_mode;				//多EQ模式
     uint8_t dynamic_onff;			//动态低音开关

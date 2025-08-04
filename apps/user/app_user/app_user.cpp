@@ -11,6 +11,9 @@
 #include "tws_msg_sync.h"
 #include "system.h"
 #include "ux_app_protocol_manager.h"
+#ifdef PRODUCT_BO1165
+#include "ux_tone.h"
+#endif
 
 // #define CUSTOM_EQ_DEBUG_LOG
 #ifdef PRODUCT_NT24232
@@ -711,6 +714,14 @@ void app_user_nv_set_audio_cfg(APP_AUDIO_CFG_E cfg, uint8_t *data, uint16_t leng
             break;
 #endif
 #endif
+#ifdef PRODUCT_BO1165
+        case APP_TONE_LANGUAGE:
+            user_data.toneLanguage = (uint8_t)*data;
+            break;
+        case APP_TONE_VOL:
+            user_data.toneVol = (uint8_t)*data;
+            break;
+#endif
         default:
             break;
     }
@@ -763,6 +774,14 @@ uint8_t app_user_nv_get_audio_cfg(APP_AUDIO_CFG_E cfg, uint8_t *data, uint16_t l
             memcpy(data, &user_data.fir_coef, length);
             break;
 #endif
+#endif
+#ifdef PRODUCT_BO1165
+        case APP_TONE_LANGUAGE:
+            return user_data.toneLanguage;
+            break;
+        case APP_TONE_VOL:
+            return user_data.toneVol;
+            break;
 #endif
         default:
             break;
@@ -841,6 +860,12 @@ void app_user_audio_default_cfg(void)
     user_data.ux_low_power_mode = (0xFF == user_data.ux_low_power_mode) ? LOW_POWER_OFF : user_data.ux_low_power_mode;
 #endif
 
+#if defined(PRODUCT_BO1165)
+    if(user_data.toneLanguage == 0xff)
+        user_data.toneLanguage = ux_tone_language_default_get();
+    if(user_data.toneVol == 0xff)
+        user_data.toneVol = ux_tone_volume_default_get();
+#endif
 }
 
 void app_user_connect_default_cfg(void)

@@ -317,6 +317,9 @@ void ux_tone_power_on_process(void)
         return;
     }
     TONE_TRACE(1,"%s",__func__);
+#ifdef PRODUCT_BO1165
+    adapter_audio_tone_play(USER_AUD_ID_POWER_ON_DU, 0);
+#endif
 }
 
 //降噪提示音
@@ -548,9 +551,45 @@ void ux_tone_disconnect_process(uint8_t id, uint8_t discReason)
 }
 
 //配置提示音音量
+
+#ifdef PRODUCT_BO1165
+#define UX_TONE_LAN_DEFAULT TONE_USE_EN
+uint8_t ux_tone_language_default_get(void)
+{
+    return UX_TONE_LAN_DEFAULT;
+}
+void ux_tone_language_set(uint8_t lan)
+{
+    app_user_nv_set_audio_cfg(APP_TONE_LANGUAGE,&lan,1);
+}
+uint8_t ux_tone_language_get(void)
+{
+    return app_user_nv_get_audio_cfg(APP_TONE_LANGUAGE,NULL,0);
+}
+#define UX_TONE_VOL_DIV 6
+#define UX_TONE_VOL_DEFAULT TONE_VOLUME_LEVEL_10
+uint8_t ux_tone_volume_default_get(void)
+{
+    return UX_TONE_VOL_DEFAULT*UX_TONE_VOL_DIV;
+}
+void ux_tone_volume_set(uint8_t vol)
+{
+    app_user_nv_set_audio_cfg(APP_TONE_VOL,&vol,1);
+}
+uint8_t ux_tone_volume_get(void)
+{
+    return app_user_nv_get_audio_cfg(APP_TONE_VOL,NULL,0);
+}
+#endif
 uint8_t ux_tone_get_volume(uint8_t aud_id)
 {
     uint8_t tone_volume = TONE_VOLUME_LEVEL_5;
+#ifdef PRODUCT_BO1165
+    tone_volume = app_user_nv_get_audio_cfg(APP_TONE_VOL,NULL,0)/UX_TONE_VOL_DIV;
+    if(tone_volume > TONE_VOLUME_LEVEL_MAX)
+        tone_volume = TONE_VOLUME_LEVEL_MAX;
+    return tone_volume;
+#endif
 
 #if defined(PRODUCT_PM136)
     if (aud_id == USER_AUD_ID_POWER_ON_DU)

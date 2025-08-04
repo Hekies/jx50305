@@ -205,7 +205,7 @@ const uint8_t EN_BT_MUTE[] = {
 #else /*SANUO*/
 
 const uint8_t EN_POWER_ON [] = {
-#include "res/en/Power ON_16000.txt"
+#include "res/en/PowerON_8000.txt"
 };
 
 const uint8_t EN_POWER_OFF [] = {
@@ -346,19 +346,19 @@ const uint8_t EN_POWER_ON_DU[] = {
 };
 
 const uint8_t EN_CONNECTED_DU[] = {
-#include "res/en/connect_16000.txt"
+#include "res/en/connect_8000.txt"
 };
 
 const uint8_t EN_DIS_CONNECT_DI[] = {
-#include "res/en/disconnected_16000.txt"
+#include "res/en/disconnect_8000.txt"
 };
 
 const uint8_t EN_LOW_LATENCY_ON_DU[] = {
-#include "res/en/game mode_16000.txt"
+#include "res/en/gameMode_8000.txt"
 };
 
 const uint8_t EN_LOW_LATENCY_OFF_DU[] = {
-#include "res/en/normal mode_16000.txt"
+#include "res/en/exitGameMode_8000.txt"
 };
 
 const uint8_t EN_BASS_ENHANCER_DU[] = {
@@ -366,11 +366,11 @@ const uint8_t EN_BASS_ENHANCER_DU[] = {
 };
 
 const uint8_t EN_BAT_LOW_DI[] = {
-#include "res/en/battery low_16000.txt"
+#include "res/en/batteryLow_8000.txt"
 };
 
 const uint8_t EN_POWER_OFF_DU[] = {
-#include "res/en/Power off_16000.txt"
+#include "res/en/PowerOff_8000.txt"
 };
 
 const uint8_t EN_BT_WHERE_AM_I[] = {
@@ -400,6 +400,27 @@ const uint8_t EN_BT_MUTE[] = {
 #include "res/SOUND_MUTE.txt"
 };
 
+const uint8_t JP_POWER_ON_DU[] = {
+#include "res/en/PowerON_Jp_8000.txt"
+};
+const uint8_t JP_CONNECTED_DU[] = {
+#include "res/en/connect_Jp_8000.txt"
+};
+const uint8_t JP_DIS_CONNECT_DI[] = {
+#include "res/en/disconnect_Jp_8000.txt"
+};
+const uint8_t JP_BAT_LOW_DI[] = {
+#include "res/en/batteryLow_Jp_8000.txt"
+};
+const uint8_t JP_POWER_OFF_DU[] = {
+#include "res/en/PowerOff_Jp_8000.txt"
+};
+const uint8_t JP_LOW_LATENCY_ON_DU[] = {
+#include "res/en/gameMode_Jp_8000.txt"
+};
+const uint8_t JP_LOW_LATENCY_OFF_DU[] = {
+#include "res/en/exitGameMode_Jp_8000.txt"
+};
 #endif /*SANUO*/
 
 #endif /*MEDIA_PLAYER_SUPPORT*/

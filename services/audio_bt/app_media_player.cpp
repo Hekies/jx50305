@@ -42,7 +42,7 @@
 #include "audio_prompt_sbc.h"
 #include "app_bt.h"
 #include "besbt.h"
-#if defined(PRODUCT_PM136)
+#if defined(SDK_WITH_USER_PROGRAM)
 #include "ux_tone.h"
 #include "ux_app_protocol_manager.h"
 #endif
@@ -58,12 +58,23 @@
 #include "nvrecord_prompt.h"
 #else /*PROMPT_IN_FLASH*/
 
+#if defined(SDK_WITH_USER_PROGRAM) && defined(PRODUCT_BO1165)
+#define SUPPORT_ENGLISH (1 << TONE_USE_EN)
+#define SUPPORT_CHINESE (1 << TONE_USE_CN)
+#define SUPPORT_GENEMY (1 << TONE_USE_GM)
+#define SUPPORT_JAPNISE (1 << TONE_USE_JP)
+#else
 #define SUPPORT_ENGLISH (1 << 0)
 #define SUPPORT_CHINESE (1 << 1)
 #define SUPPORT_GENEMY (1 << 2)
+#endif
 
 // #define MEDIA_SUPPORT_LANG (SUPPORT_ENGLISH | SUPPORT_CHINESE)
+#if defined(SDK_WITH_USER_PROGRAM) && defined(PRODUCT_BO1165)
+#define MEDIA_SUPPORT_LANG (SUPPORT_ENGLISH | SUPPORT_JAPNISE)
+#else
 #define MEDIA_SUPPORT_LANG SUPPORT_ENGLISH
+#endif
 
 #if MEDIA_SUPPORT_LANG & SUPPORT_ENGLISH
 #include "res_audio_data.h"
@@ -478,6 +489,47 @@ static const media_sound_map_t media_sound_map_en[] =
 
 #endif
 
+#if defined(SDK_WITH_USER_PROGRAM) && defined(PRODUCT_BO1165)
+#if MEDIA_SUPPORT_LANG & SUPPORT_JAPNISE
+static const media_sound_map_t media_sound_map_jp[] =
+{
+    SOUND_ITEM_DEF(EN_, BT_INCOMING_CALL),
+#if defined(PRODUCT_PM136) || defined(PRODUCT_BO1165)
+    SOUND_ITEM_DEF(JP_, POWER_ON_DU),
+    SOUND_ITEM_DEF(JP_, CONNECTED_DU),
+    SOUND_ITEM_DEF(JP_, DIS_CONNECT_DI),
+    SOUND_ITEM_DEF(JP_, LOW_LATENCY_ON_DU),
+    SOUND_ITEM_DEF(JP_, LOW_LATENCY_OFF_DU),
+    SOUND_ITEM_DEF(EN_, BASS_ENHANCER_DU),
+    SOUND_ITEM_DEF(JP_, BAT_LOW_DI),
+    SOUND_ITEM_DEF(JP_, POWER_OFF_DU),
+    SOUND_ITEM_DEF(EN_, BT_WHERE_AM_I),
+#ifdef PRODUCT_BO1165
+    SOUND_ITEM_DEF(EN_, BT_WEAR_ON),
+    SOUND_ITEM_DEF(EN_, BT_SM_TONE),
+    SOUND_ITEM_DEF(EN_, PUMP_WATER),
+#endif
+#endif
+#if defined(BISTO_ENABLED) || defined(__AI_VOICE__)
+    SOUND_ITEM_DEF(EN_, BT_GSOUND_MIC_OPEN),
+    SOUND_ITEM_DEF(EN_, BT_GSOUND_MIC_CLOSE),
+    SOUND_ITEM_DEF(EN_, BT_GSOUND_NC),
+#endif
+
+    SOUND_ITEM_DEF(EN_, LANGUAGE_SWITCH),
+    SOUND_ITEM_DEF(EN_, BT_MUTE),
+#ifdef __BT_WARNING_TONE_MERGE_INTO_STREAM_SBC__
+    SOUND_ITEM_DEF(EN_, RES_AUD_RING_SAMPRATE_16000),
+#endif
+
+#ifdef __INTERACTION__
+    SOUND_ITEM_DEF(EN_, BT_FINDME),
+#endif
+
+};
+
+#endif //MEDIA_SUPPORT_LANG & SUPPORT_JAPNISE
+#endif //defined(SDK_WITH_USER_PROGRAM) && defined(PRODUCT_BO1165)
 #endif /*PROMPT_IN_FLASH */
 
 static char Media_player_number[MAX_PHB_NUMBER];
@@ -1514,7 +1566,16 @@ static int get_sound_id_info(enum sound_id id, uint8_t **sound_data, uint32_t *l
     return 0;
 }
 #endif
-
+#if defined(SDK_WITH_USER_PROGRAM) && defined(PRODUCT_BO1165)
+static bool media_samprate_is_8k(uint16_t id)
+{
+    if(id == AUD_ID_POWER_ON_DU || id == AUD_ID_POWER_OFF_DU ||
+        id == AUD_ID_BT_CONNECTED_DU || id == AUD_ID_BT_DIS_CONNECT_DI || id == AUD_ID_BAT_LOW_DI ||
+        id == AUD_ID_LOW_LATENCY_ON_DU || id == AUD_ID_LOW_LATENCY_OFF_DU)
+        return true;
+    return false;
+}
+#endif
 void media_runtime_audio_prompt_update(uint16_t id, uint8_t** ptr, uint32_t* len)
 {
 #if defined(PROMPT_CTRL_SWITCH_ANC_MODE)
@@ -1710,6 +1771,9 @@ void media_runtime_audio_prompt_update(uint16_t id, uint8_t** ptr, uint32_t* len
 
 static const media_sound_map_t * get_sound_media_map(int language)
 {
+#if defined(SDK_WITH_USER_PROGRAM) && defined(PRODUCT_BO1165)
+    language = ux_tone_language_get();
+#endif
     const media_sound_map_t * map = NULL;
 #ifdef PROMPT_IN_FLASH
     for (uint8_t promptId = AUD_ID_NUM_0; promptId <= AUD_ID_NUM_9; promptId++)
@@ -1721,7 +1785,11 @@ static const media_sound_map_t * get_sound_media_map(int language)
 
     map = media_number_sound_map;
 #else
+#ifndef PRODUCT_BO1165
     if (language == MEDIA_DEFAULT_LANGUAGE)
+#else
+    if (language == TONE_USE_EN)
+#endif
     {
 #if MEDIA_SUPPORT_LANG & SUPPORT_ENGLISH
         map = media_sound_map_en;
@@ -1731,6 +1799,8 @@ static const media_sound_map_t * get_sound_media_map(int language)
     {
 #if MEDIA_SUPPORT_LANG & SUPPORT_CHINESE
         map = media_sound_map_cn;
+#elif MEDIA_SUPPORT_LANG & SUPPORT_JAPNISE
+        map = media_sound_map_jp;
 #endif
     }
 
@@ -2696,6 +2766,9 @@ int app_play_audio_onoff(bool onoff, APP_AUDIO_STATUS* status)
 #endif
 
         stream_cfg.sample_rate = app_prompt_get_current_sample_rate();
+#if defined(SDK_WITH_USER_PROGRAM) && defined(PRODUCT_BO1165)
+        stream_cfg.sample_rate = media_samprate_is_8k(aud_id)?AUD_SAMPRATE_8000:AUD_SAMPRATE_16000;
+#endif
 
 #ifdef PLAYBACK_USE_I2S
         stream_cfg.device = AUD_STREAM_USE_I2S0_MASTER;
@@ -2712,7 +2785,7 @@ int app_play_audio_onoff(bool onoff, APP_AUDIO_STATUS* status)
         else
 #endif
         {
-#if defined(PRODUCT_PM136)
+#if defined(SDK_WITH_USER_PROGRAM)
             stream_cfg.vol = ux_tone_get_volume(aud_id);
 #else
             stream_cfg.vol = MEDIA_VOLUME_LEVEL_WARNINGTONE;
