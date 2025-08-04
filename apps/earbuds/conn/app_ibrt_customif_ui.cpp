@@ -1439,11 +1439,17 @@ int app_ibrt_customif_ui_start(void)
     config.paring_with_disc_le_mob_num              = IBRT_PAIRING_DISC_NONE;
 
     //disconnect SCO or not when accepting phone connection in pairing mode
+#ifdef SDK_WITH_USER_PROGRAM 
+    config.pairing_with_disc_hf_cfg                 = IBRT_PAIRING_DISC_SCO;
+#else
     config.pairing_with_disc_hf_cfg                 = IBRT_PAIRING_HF_HUNGUP;
-
+#endif
     //pause current music when entering pairing mode
+#ifdef SDK_WITH_USER_PROGRAM 
+    config.pairing_with_pause_music                 = false;
+#else
     config.pairing_with_pause_music                 = true;
-
+#endif
     //not start ibrt in pairing mode, the default should be false
     config.pairing_without_start_ibrt               = false;
 
