@@ -801,7 +801,11 @@ NV_APS_CONFIG_T *app_user_nv_get_aps_config(void)
 
 void app_user_audio_default_cfg(void)
 {
+#if defined(PRODUCT_PM136)
+    user_data.check_in_out_flag = (0xFF == user_data.check_in_out_flag) ? SWITCH_OFF : user_data.check_in_out_flag;
+#else
     user_data.check_in_out_flag = (0xFF == user_data.check_in_out_flag) ? 1 : user_data.check_in_out_flag;
+#endif
 #ifdef PRODUCT_NT24241
     user_data.eq_mode = ((0xFF == user_data.eq_mode) || (0x00 == user_data.eq_mode)) ? EQ_MODE_DEFAULT : user_data.eq_mode;
 #else

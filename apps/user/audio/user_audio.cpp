@@ -1478,6 +1478,9 @@ void user_app_clear_reset(void)
         app_user_nv_set_audio_cfg(APP_AUDIO_HIRSE, &hires_codec_mode, 1);
         audio_ldac_set_process();
     }
+
+    uint8_t is_open = SWITCH_OFF;
+    app_user_nv_set_audio_cfg(APP_AUDIO_CHECK_EAR, &is_open, 1);
 }
 #endif
 
