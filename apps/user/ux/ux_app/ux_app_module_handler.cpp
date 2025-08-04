@@ -2262,6 +2262,10 @@ void ux_app_module_handle_set_battery_saver_mode(bt_bdaddr_t remote, cmd_params 
     }
     else
     {
+        if (audio_a2dp_get_is_ldac_mode()) {
+            return;
+        }
+
         // todo:提供续航增强模式的接口
 #ifdef PRODUCT_PM136
         audio_set_app_battery_saver_mode(false);
