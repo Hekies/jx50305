@@ -1486,7 +1486,6 @@ void ux_app_common_build_set_multipoint_switch(bt_bdaddr_t remote, common_packet
                     break;
             }
 
-            pkt->blocks[i].value[index++] = multipoint_switch->is_switch_success;
             pkt->blocks[i].value_len = index;
             pkt->blocks[i].block_len = index + 1;
 
