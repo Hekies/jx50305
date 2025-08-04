@@ -189,7 +189,11 @@ static bool box_cmd_handle(BOX_ANALYSIS_TYPE_T receive_cmd, uint8_t *data, uint8
                 BOX_TRACE(0, "ux_box_lowbattery_poweroff %d", ux_box_lowbattery_poweroff);
                 ux_box_lowbattery_openbox = false;
             }
+#ifdef TEST_VERSION
+            BOX_TRACE(0, "TEST_VERSION NO BOX_UART_VHOUSE_CMD_CLOSE_WINDOW");
+#else
             system_event_send(UX_CLOSE_BOX_EVENT);
+#endif
             state = 1;
             device_msg_send(CAP_SET_BOX_STATE, &state, 1);
 #ifndef USER_STEREO_CFG

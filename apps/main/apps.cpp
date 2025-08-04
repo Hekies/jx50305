@@ -2889,6 +2889,9 @@ exit:
     {
         // do nothing
     }
+#ifdef TEST_VERSION
+    app_ibrt_if_event_entry(APP_UI_EV_CASE_OPEN);
+#endif
 #endif
 
     return nRet;
