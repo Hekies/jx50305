@@ -211,7 +211,7 @@ extern "C" {
 #define RAMCP_BASE                              (RAM0_BASE + RAM_S_SIZE + RAM_NSC_SIZE + RAMCPX_SIZE)
 
 #ifdef PRODUCT_PM136
-#define RAMCP_SIZE                              0x32000
+#define RAMCP_SIZE                              0x31800
 #else
 #define RAMCP_SIZE                              0x31000
 #endif
