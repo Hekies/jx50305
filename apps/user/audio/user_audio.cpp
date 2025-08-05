@@ -1328,7 +1328,9 @@ void audio_set_dolby_mode(AUDIO_DOLBY_MODE_T mode)
             app_user_nv_set_audio_cfg(APP_AUDIO_DYNAMIC, &dynamic_audio_mode, 1);// dynamic audio 模式设置为关闭
             dynamic_audio_set_running(false);//设置为false，让audio_process_run 重新设置一次 DRC 参数
             dynamic_audio_set_flag(true);
+#if !defined(PRODUCT_PM136)
             ux_app_protocol_manager_notify_dynamic_sound();
+#endif
             user_timer_ctrl_stop((uint32_t)app_dolby_process_handle);
             user_timer_ctrl_start(300, (uint32_t)app_dolby_process_handle, 0, 0, 0);
         }
