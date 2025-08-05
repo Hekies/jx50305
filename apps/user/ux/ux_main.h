@@ -138,7 +138,10 @@ void ux_set_ear_inbox_local_state(uint8_t state);
 uint8_t ux_get_ear_inbox_local_state(void);
 void ux_set_ear_inbox_peer_state(uint8_t state);
 uint8_t ux_get_ear_inbox_peer_state(void);
-
+#ifdef TEST_VERSION
+void ux_set_ear_plugin_local_state(uint8_t state);
+uint8_t ux_get_ear_plugin_local_state(void);
+#endif
 void ux_set_ear_wear_local_state(uint8_t state);
 uint8_t ux_get_ear_wear_local_state(void);
 void ux_set_ear_wear_peer_state(uint8_t state);

@@ -79,6 +79,10 @@ extern void cwm_dml_disable(uint32_t id);
 
 EAR_STATUS_T ear_status;
 
+#ifdef TEST_VERSION
+    static uint8_t plug_in_status =0;
+#endif
+
 uint8_t ux_get_power_off_reason_local(void)
 {
     TRACE(0,"ux_get_power_off_reason_local :%d",ear_status.local.power_off_reason);
@@ -104,6 +108,18 @@ void ux_set_ear_inbox_local_state(uint8_t state)
 {
     ear_status.local.in_box = state;
 }
+
+#ifdef TEST_VERSION
+void ux_set_ear_plugin_local_state(uint8_t state)
+{
+    plug_in_status = state;
+}
+
+uint8_t ux_get_ear_plugin_local_state(void)
+{
+    return plug_in_status;
+}
+#endif
 
 uint8_t ux_get_ear_inbox_local_state(void)
 {

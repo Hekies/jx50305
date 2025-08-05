@@ -360,14 +360,20 @@ static bool power_in_out_handle(uint8_t plug, uint8_t vbus)
             last_vbus = vbus;
             if (vbus == CHARGER_POWER_GOOD) {
 #ifdef TEST_VERSION
-                TRACE(0, "TEST_VERSION CHARGER_POWER_GOOD UX_CLOSE_BOX_EVENT");
+                TRACE(0, "TEST_VERSION CHARGER_POWER_GOOD");
+                ux_set_ear_plugin_local_state(1);
 #else
                 system_event_send(UX_CLOSE_BOX_EVENT);
 #endif
-            } else if (vbus == CHARGER_POWER_FAIL && system_time_ms_get() < 6000) {
-                system_event_send(UX_OPEN_BOX_EVENT);
+            }else if (vbus == CHARGER_POWER_FAIL) {
+                if(system_time_ms_get() < 6000){
+                    system_event_send(UX_OPEN_BOX_EVENT);
+                }
+#ifdef TEST_VERSION
+                TRACE(0, "TEST_VERSION CHARGER_POWER_FAIL");
+                ux_set_ear_plugin_local_state(0);
+#endif
             }
-            
         }
     }
     return false;

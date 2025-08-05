@@ -870,6 +870,13 @@ void audio_mute_process(uint8_t *buf, uint32_t len, uint8_t type)
                 ota_a2dp_pause();
                 is_mute = true;
             }
+#ifdef TEST_VERSION
+            if(ux_get_ear_plugin_local_state())
+            {
+                USER_TRACE(0,"plugin music mute....................");
+                is_mute = true;
+            }
+#endif
             break;
         case AUTO_PLAY_SCO:
             if (ux_get_ear_inbox_local_state()
