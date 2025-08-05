@@ -205,7 +205,7 @@ const uint8_t EN_BT_MUTE[] = {
 #else /*SANUO*/
 
 const uint8_t EN_POWER_ON [] = {
-#include "res/en/PowerON_8000.txt"
+#include "res/en/Power ON_16000.txt"
 };
 
 const uint8_t EN_POWER_OFF [] = {
@@ -342,7 +342,7 @@ const uint8_t EN_BT_GSOUND_NC[] = {
 
 
 const uint8_t EN_POWER_ON_DU[] = {
-#include "res/en/Power ON_16000.txt"
+#include "res/en/PowerON_8000.txt"
 };
 
 const uint8_t EN_CONNECTED_DU[] = {
