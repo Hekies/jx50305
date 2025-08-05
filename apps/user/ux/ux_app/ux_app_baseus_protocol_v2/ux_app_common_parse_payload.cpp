@@ -67,13 +67,17 @@ common_eq_mode_map_entry_t common_eq_mode_map_entry[] = {
     { EQ_MODE_ENHANCE_VOCALS,                   COMMON_EQ_MODE_CLEAR_VOICE},        //清晰人声
     { EQ_MODE_CLASSICAL,                        COMMON_EQ_MODE_CLASSICAL},          //古典
     { EQ_MODE_CUSTOM,                           COMMON_EQ_MODE_CUSTOM},             //自定义
-    { EQ_MODE_BYPASS,                           COMMON_EQ_MODE_DEFAULT},            //默认
+    { EQ_MODE_BYPASS,                           COMMON_EQ_MODE_DEFAULT},            //默认 倍思经典 Bose
     { EQ_MODE_TREBLE_BOOST,                     COMMON_EQ_MODE_TREBLE_BOOST},       //高音增强
     { EQ_MODE_HIFI,                             COMMON_EQ_MODE_HIFI},               //hifi现场
     { EQ_MODE_ORIGINAL,                         COMMON_EQ_MODE_ORIGINAL},           //原声
     { EQ_MODE_JAZZ,                             COMMON_EQ_MODE_JAZZ},               //爵士
     { EQ_MODE_BASS_BOOST,                       COMMON_EQ_MODE_BASS_BOOST},         //澎湃低音
-    { EQ_MODE_SOUND_BY_BOSE,                    COMMON_EQ_MODE_SOUND_BY_BOSE},      //BOSE
+    { EQ_MODE_SOUND_BY_BOSE,                    COMMON_EQ_MODE_SOUND_BY_BOSE},      //Sound by Bose
+    { EQ_MODE_DOLBY_MUSIC,                      COMMON_EQ_MODE_ROCK},               //同EQ_MODE_ROCK
+    { EQ_MODE_DOLBY_MOVIE,                      COMMON_EQ_MODE_DJ},                 //同EQ_MODE_ELECTRONIC
+    { EQ_MODE_BASEUS_CLASSICAL,                 COMMON_EQ_MODE_DEFAULT},            //倍思经典
+    { EQ_MODE_BASEUS_LOW_POWER,                 COMMON_EQ_MODE_DEFAULT},            //倍思经典    
     { EQ_MODE_INVAIL,                           COMMON_EQ_MODE_INVAILD}             //未选中
 };
 
@@ -219,6 +223,7 @@ const char* ux_app_parse_payload_convert_common_eq_mode_to_string(common_eq_mode
         case COMMON_EQ_MODE_ROCK:        return "COMMON_EQ_MODE_ROCK";
         case COMMON_EQ_MODE_SOUND_BY_BOSE:return "COMMON_EQ_MODE_SOUND_BY_BOSE";
         case COMMON_EQ_MODE_CUSTOM:      return "COMMON_EQ_MODE_CUSTOM";
+        case COMMON_EQ_MODE_INVAILD:     return "COMMON_EQ_MODE_INVAILD";
         default:                         return "UNKNOWN_COMMON_EQ_MODE";
     }
 }
@@ -241,6 +246,8 @@ const char* ux_app_parse_payload_convert_audio_eq_mode_to_string(EQ_MODE_E eq_mo
         case EQ_MODE_JAZZ:           return "EQ_MODE_JAZZ";
         case EQ_MODE_BASS_BOOST:     return "EQ_MODE_BASS_BOOST";
         case EQ_MODE_SOUND_BY_BOSE:  return "EQ_MODE_SOUND_BY_BOSE";
+        case EQ_MODE_BASEUS_LDAC:    return "EQ_MODE_BASEUS_LDAC";
+        case EQ_MODE_INVAIL:         return "EQ_MODE_INVAIL";
         default:                     return "UNKNOWN_EQ_MODE";
     }
 }

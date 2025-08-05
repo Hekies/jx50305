@@ -202,21 +202,38 @@ typedef enum
 
 typedef enum
 {
-    COMMON_EQ_MODE_DEFAULT = 0,  // 默认 / 正常 0x00
-    COMMON_EQ_MODE_BASS_BOOST,   // 超重低音 / 电竞 / 人声模式 /澎拜低音
-    COMMON_EQ_MODE_CINEMA,       // 影院音效 / 环绕空间 / 户外模式
-    COMMON_EQ_MODE_HIFI,         // HIFI现场 / 重低音
-    COMMON_EQ_MODE_CLEAR_VOICE,  // 清澈人声
-    COMMON_EQ_MODE_DJ,           // DJ音效 0x05
-    COMMON_EQ_MODE_POP,          // 流行
-    COMMON_EQ_MODE_JAZZ,         // 爵士
-    COMMON_EQ_MODE_CLASSICAL,    // 古典
-    COMMON_EQ_MODE_TREBLE_BOOST, // 高音增强
-    COMMON_EQ_MODE_ORIGINAL,     // 原声  0x0a
-    COMMON_EQ_MODE_ROCK,         // 摇滚经典
-    COMMON_EQ_MODE_SOUND_BY_BOSE = 13,// BOSE
-    COMMON_EQ_MODE_CUSTOM = 101,  // 自定义 0x65
-    COMMON_EQ_MODE_INVAILD = 0xFF 
+    COMMON_EQ_MODE_DEFAULT = 0,            // 默认 / 正常/ 倍思经典 / Bose模式
+    COMMON_EQ_MODE_BASS_BOOST = 1,         // 超重低音 / 电竞 / 人声模式 / 澎湃低音
+    COMMON_EQ_MODE_CINEMA = 2,             // 影院音效 / 环绕空间 / 户外模式
+    COMMON_EQ_MODE_HIFI = 3,               // HIFI现场 / 重低音
+    COMMON_EQ_MODE_CLEAR_VOICE = 4,        // 清澈人声
+    COMMON_EQ_MODE_DJ = 5,                 // DJ音效
+    COMMON_EQ_MODE_POP = 6,                // 流行
+    COMMON_EQ_MODE_JAZZ = 7,               // 爵士
+    COMMON_EQ_MODE_CLASSICAL = 8,          // 古典
+    COMMON_EQ_MODE_TREBLE_BOOST = 9,       // 高音增强
+    COMMON_EQ_MODE_ORIGINAL = 10,          // 原声
+    COMMON_EQ_MODE_ROCK = 11,              // 摇滚经典
+    COMMON_EQ_MODE_VOCAL_BOOST = 12,       // 人声增强
+    COMMON_EQ_MODE_SOUND_BY_BOSE = 13,     // Sound by bose
+    COMMON_EQ_MODE_BASS_REDUCE = 14,       // 低频减弱
+    COMMON_EQ_MODE_TREBLE_REDUCE = 15,     // 高音减弱
+    COMMON_EQ_MODE_IMMERSIVE_PODCAST = 16, // 沉浸播客
+    COMMON_EQ_MODE_LATIN_DANCE = 17,       // 拉丁舞曲
+    COMMON_EQ_MODE_HIPHOP_RHYTHM = 18,     // 嘻哈律动
+    COMMON_EQ_MODE_DYNAMIC_EDM = 19,       // 动感电音
+    COMMON_EQ_MODE_BALANCED = 20,          // 三频均衡
+    COMMON_EQ_MODE_BLUES = 21,             // 蓝调魅音
+    COMMON_EQ_MODE_PSYCHEDELIC_EDM = 22,   // 迷幻电音
+    COMMON_EQ_MODE_PANORAMIC = 23,         // 震撼全景
+    COMMON_EQ_MODE_CHINESE_STYLE = 24,     // 婉约古风
+    COMMON_EQ_MODE_CHURCH_REVERB = 25,     // 教堂混响
+    COMMON_EQ_MODE_FOLK = 26,              // 民谣音效
+    COMMON_EQ_MODE_VINTAGE_VINYL = 27,     // 怀旧黑胶
+    COMMON_EQ_MODE_PIANO = 28,             // 钢琴悦动
+    COMMON_EQ_MODE_RETRO_PHONOGRAPH = 29,  // 复古留声
+    COMMON_EQ_MODE_CUSTOM = 101,           // 自定义
+    COMMON_EQ_MODE_INVAILD = 0xFF          // 未开启EQ
 } common_eq_mode_e;
 
 // 耳机颜色

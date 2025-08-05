@@ -488,15 +488,21 @@ void ux_app_module_handle_get_eq_mode(bt_bdaddr_t remote, cmd_params *params, ux
     }
 
     g_eq_mode.eq_mode = (EQ_MODE_E)app_user_nv_get_audio_cfg(APP_AUDIO_EQ, NULL, 0);
+    APP_LOG_DBG(0, "ux_app_module_handle_get_eq_mode nv_eq_mode:%d\n", g_eq_mode.eq_mode);
+
 #if defined(PRODUCT_PM136)
-    if (g_eq_mode.eq_mode == EQ_MODE_DOLBY_MUSIC || g_eq_mode.eq_mode == EQ_MODE_DOLBY_MOVIE) {
-        g_eq_mode.eq_mode = 0xFF;//给app上报未选中
+    if (g_eq_mode.eq_mode == EQ_MODE_DOLBY_MUSIC || g_eq_mode.eq_mode == EQ_MODE_DOLBY_MOVIE)
+    {
+        g_eq_mode.eq_mode = EQ_MODE_INVAIL;
+    }
+    else if (audio_get_app_battery_saver_mode())
+    {
+        g_eq_mode.eq_mode = EQ_MODE_INVAIL;
     }
 #endif
-    memcpy(ux_app_module_data->module_data, &g_eq_mode, ux_app_module_data->len);
 
-    APP_LOG_DBG(0, "ux_app_module_handle_get_eq_mode eq_mode:%d\n", g_eq_mode.eq_mode);
-    // APP_LOG_DUMP(ux_app_module_data->module_data, ux_app_module_data->len);
+    memcpy(ux_app_module_data->module_data, &g_eq_mode, ux_app_module_data->len);
+    APP_LOG_DBG(0, "ux_app_module_handle_get_eq_mode cur_eq_mode:%d\n", g_eq_mode.eq_mode);
 }
 
 #if defined(__SOUNDPEATS_APP_PROTOCOL__)

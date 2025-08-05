@@ -77,37 +77,38 @@ typedef enum {
     AUTO_PLAY_TONE,
 } MUTE_TYPE_E;
 
-typedef enum {
+typedef enum
+{
     EQ_MODE_DIRAC = 0,
-    EQ_MODE_ROCK,
-    EQ_MODE_ELECTRONIC,
-    EQ_MODE_POP,
-    EQ_MODE_ENHANCE_VOCALS,
-    EQ_MODE_CLASSICAL,
-    EQ_MODE_CUSTOM,
-    EQ_MODE_BYPASS,
+    EQ_MODE_ROCK = 1,
+    EQ_MODE_ELECTRONIC = 2,
+    EQ_MODE_POP = 3,
+    EQ_MODE_ENHANCE_VOCALS = 4,
+    EQ_MODE_CLASSICAL = 5,
+    EQ_MODE_CUSTOM = 6,
+    EQ_MODE_BYPASS = 7,
 #ifdef PRODUCT_BO1165
-    EQ_MODE_BASS_BOOST,
-    EQ_MODE_BASS_IS_ATTENUATED,
-    EQ_MODE_BALLAD,
-    EQ_MODE_TREBLE_BOOST,
-    EQ_MODE_DEFAULT,
+    EQ_MODE_BASS_BOOST = 8,
+    EQ_MODE_BASS_IS_ATTENUATED = 9,
+    EQ_MODE_BALLAD = 10,
+    EQ_MODE_TREBLE_BOOST = 11,
+    EQ_MODE_DEFAULT = 12,
 #elif defined(PRODUCT_PM136)
-    EQ_MODE_TREBLE_BOOST, // 高音增强
-    EQ_MODE_HIFI,         // hifi现场
-    EQ_MODE_ORIGINAL,     // 原声
-    EQ_MODE_JAZZ,         // 爵士
-    EQ_MODE_BASS_BOOST,   // 澎湃低音
-    EQ_MODE_SOUND_BY_BOSE,// BOSE
-    EQ_MODE_BASEUS_LDAC,//LDAC
+    EQ_MODE_TREBLE_BOOST = 8,   // 高音增强
+    EQ_MODE_HIFI = 9,           // hifi现场
+    EQ_MODE_ORIGINAL = 10,      // 原声
+    EQ_MODE_JAZZ = 11,          // 爵士
+    EQ_MODE_BASS_BOOST = 12,    // 澎湃低音
+    EQ_MODE_SOUND_BY_BOSE = 13, // BOSE
+    EQ_MODE_BASEUS_LDAC = 14,   // LDAC
     EQ_MODE_DOLBY_MUSIC = 1,
     EQ_MODE_DOLBY_MOVIE = 2,
-    EQ_MODE_BASEUS_CLASSICAL = 7,// 倍思经典
-    EQ_MODE_BASEUS_LOW_POWER = 7,// 增强模式用 倍思经典
+    EQ_MODE_BASEUS_CLASSICAL = 7, // 倍思经典
+    EQ_MODE_BASEUS_LOW_POWER = 7, // 增强模式用 倍思经典
     EQ_MODE_INVAIL = 0xFF,
 #endif
 } EQ_MODE_E;
-	
+
 typedef enum {
     USER_FIR_CLOSE = 0,
     USER_FIR_OPEN,
