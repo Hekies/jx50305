@@ -229,6 +229,7 @@ extern const IIR_CFG_T * const audio_eq_sw_iir_cfg_list_without_bose[];
 #ifdef SDK_WITH_USER_PROGRAM
 #if defined(PRODUCT_PM136)
 extern const IIR_CFG_T *const audio_eq_cfg_list_volume[];
+extern const IIR_CFG_T *const audio_eq_cfg_list2_volume[];
 #endif
 #endif
 #endif
@@ -2426,9 +2427,14 @@ void bt_audio_update_eq_config(void)
     } else {
         index = (audio_get_nv_eq_mode() == EQ_MODE_CUSTOM) ? EQ_CUSTOM_MODE_DEFAULT : audio_get_nv_eq_mode();
     }
-    if(audio_get_nv_eq_mode() == EQ_MODE_BASEUS_LOW_POWER || (audio_a2dp_get_is_ldac_mode()))
+    if(audio_get_nv_eq_mode() == EQ_MODE_BASEUS_LOW_POWER)
     {
         index = EQ_MODE_BASEUS_CLASSICAL;
+    }
+
+    if(audio_a2dp_get_is_ldac_mode())
+    {
+        index = EQ_MODE_BASEUS_LDAC;
     }
     AUDIO_BT_TRACE(0, "[bt_audio_update_eq_config]index:%d", index);
 
@@ -2463,6 +2469,30 @@ void bt_audio_update_eq_config(void)
             user_eq_all_cfg.param[i + user_eq_all_cfg.num].Q = volume_iir_cfg.param[i].Q;
         }
         user_eq_all_cfg.num += volume_iir_cfg.num;
+    }else if(index == EQ_MODE_BASEUS_LDAC || index == EQ_MODE_DOLBY_MUSIC || index == EQ_MODE_DOLBY_MOVIE){ 
+        // AUDIO_BT_TRACE(0,"bt_audio_update_eq_config eq_volume_level:%d",eq_volume_level);
+        volume_level = eq_volume_level -1;
+        if(volume_level>=15)
+        {
+            volume_level = 15;
+        }
+        if(volume_level <= 0)
+        {
+            volume_level = 0;
+        }
+        // AUDIO_BT_TRACE(0,"bt_audio_update_eq_config volume_level:%d",volume_level);
+        memcpy(&volume_iir_cfg.gain0, audio_eq_cfg_list2_volume[volume_level], sizeof(IIR_CFG_T));
+        for (int i = 0; i < volume_iir_cfg.num; i++) {
+            user_eq_all_cfg.param[i + user_eq_all_cfg.num].type = volume_iir_cfg.param[i].type;
+            user_eq_all_cfg.param[i + user_eq_all_cfg.num].gain = volume_iir_cfg.param[i].gain;
+            user_eq_all_cfg.param[i + user_eq_all_cfg.num].fc = volume_iir_cfg.param[i].fc;
+            user_eq_all_cfg.param[i + user_eq_all_cfg.num].Q = volume_iir_cfg.param[i].Q;
+        }
+        user_eq_all_cfg.num += volume_iir_cfg.num;
+        if(volume_level ==15){
+            user_eq_all_cfg.gain0 = user_eq_all_cfg.gain0 -3;
+            user_eq_all_cfg.gain1 = user_eq_all_cfg.gain1 -3;
+        }
     }
     
     if (audio_get_nv_eq_mode() == EQ_MODE_CUSTOM) {

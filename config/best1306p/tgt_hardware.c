@@ -1630,6 +1630,166 @@ const IIR_CFG_T audio_eq_cfg_volume_level_16 = {
     }
 };
 
+//音阶EQ表2
+const IIR_CFG_T audio_eq_cfg_volume2_level_1 = {
+    .gain0 = 0,
+    .gain1 = 0,
+    .num = 1,
+    .param = {
+        {IIR_TYPE_PEAK, 11, 100, 1},
+    }
+};
+
+const IIR_CFG_T audio_eq_cfg_volume2_level_2 = {
+    .gain0 = 0,
+    .gain1 = 0,
+    .num = 1,
+    .param = {
+        {IIR_TYPE_PEAK, 11, 100, 1},
+    }
+};
+
+const IIR_CFG_T audio_eq_cfg_volume2_level_3 = {
+    .gain0 = 0,
+    .gain1 = 0,
+    .num = 1,
+    .param = {
+        {IIR_TYPE_PEAK, 11, 100, 1},
+    }
+};
+
+const IIR_CFG_T audio_eq_cfg_volume2_level_4 = {
+    .gain0 = 0,
+    .gain1 = 0,
+    .num = 1,
+    .param = {
+        {IIR_TYPE_PEAK, 11, 100, 1},
+    }
+};
+
+const IIR_CFG_T audio_eq_cfg_volume2_level_5 = {
+    .gain0 = 0,
+    .gain1 = 0,
+    .num = 1,
+    .param = {
+        {IIR_TYPE_PEAK, 17, 100, 1},
+    }
+};
+
+const IIR_CFG_T audio_eq_cfg_volume2_level_6 = {
+    .gain0 = 0,
+    .gain1 = 0,
+    .num = 1,
+    .param = {
+        {IIR_TYPE_PEAK, 17, 100, 1},
+    }
+};
+
+const IIR_CFG_T audio_eq_cfg_volume2_level_7 = {
+    .gain0 = 0,
+    .gain1 = 0,
+    .num = 1,
+    .param = {
+        {IIR_TYPE_PEAK, 17, 100, 1},
+    }
+};
+
+const IIR_CFG_T audio_eq_cfg_volume2_level_8 = {
+    .gain0 = 0,
+    .gain1 = 0,
+    .num = 1,
+    .param = {
+        {IIR_TYPE_PEAK, 17, 100, 1},
+    }
+};
+
+const IIR_CFG_T audio_eq_cfg_volume2_level_9 = {
+    .gain0 = 0,
+    .gain1 = 0,
+    .num = 1,
+    .param = {
+        {IIR_TYPE_PEAK, 17, 100, 1},
+    }
+};
+
+const IIR_CFG_T audio_eq_cfg_volume2_level_10 = {
+    .gain0 = 0,
+    .gain1 = 0,
+    .num = 1,
+    .param = {
+        {IIR_TYPE_PEAK, 17, 100, 1},
+    }
+};
+
+const IIR_CFG_T audio_eq_cfg_volume2_level_11 = {
+    .gain0 = 0,
+    .gain1 = 0,
+    .num = 1,
+    .param = {
+        {IIR_TYPE_PEAK, 14, 100, 1},
+    }
+};
+
+const IIR_CFG_T audio_eq_cfg_volume2_level_12 = {
+    .gain0 = 0,
+    .gain1 = 0,
+    .num = 1,
+    .param = {
+        {IIR_TYPE_PEAK, 11, 100, 1},
+    }
+};
+
+const IIR_CFG_T audio_eq_cfg_volume2_level_13 = {
+    .gain0 = 0,
+    .gain1 = 0,
+    .num = 1,
+    .param = {
+        {IIR_TYPE_PEAK, 8, 100, 1},
+    }
+};
+
+const IIR_CFG_T audio_eq_cfg_volume2_level_14 = {
+    .gain0 = 0,
+    .gain1 = 0,
+    .num = 1,
+    .param = {
+        {IIR_TYPE_PEAK, 5, 100, 1},
+    }
+};
+
+const IIR_CFG_T audio_eq_cfg_volume2_level_15 = {
+    .gain0 = 0,
+    .gain1 = 0,
+    .num = 1,
+    .param = {
+        {IIR_TYPE_PEAK, 2, 100, 1},
+    }
+};
+
+const IIR_CFG_T audio_eq_cfg_volume2_level_16 = {
+    .gain0 = 0,
+    .gain1 = 0,
+    .num = 1,
+    .param = {
+        {IIR_TYPE_PEAK, 0, 100, 1},
+    }
+};
+//ldac 参数
+const IIR_CFG_T audio_eq_sw_dac_iir_ladc_cfg = {
+    .gain0 = -2.0,
+    .gain1 = -2.0,
+    .num = 7,
+    .param = {
+        {IIR_TYPE_HIGH_PASS, 0.0, 60, 0.7},
+        {IIR_TYPE_PEAK, -15, 4600, 2},
+        {IIR_TYPE_LOW_SHELF, 14, 130, 0.7},
+        {IIR_TYPE_PEAK, -2, 200, 1},
+        {IIR_TYPE_HIGH_PASS, 0, 60, 0.7},
+        {IIR_TYPE_PEAK, 2, 9000, 1.2},
+        {IIR_TYPE_PEAK, -5.5, 5500, 2},
+    }
+};
+    
 // bose 参数
 const IIR_CFG_T audio_eq_sw_dac_iir_sound_by_bose_cfg = {
     .gain0 = 20.0,
@@ -1781,8 +1941,8 @@ const IIR_CFG_T audio_eq_sw_dac_iir_dolby_music_cfg = {
     .gain1 = -1,
     .num = 3,
     .param = {
-        {IIR_TYPE_PEAK, -11,   4500,   1.5},
-        {IIR_TYPE_PEAK, -5,   5500,  2},
+        {IIR_TYPE_PEAK, -11,   4500,   1.0},
+        {IIR_TYPE_PEAK, -5,   5500,  1},
         {IIR_TYPE_HIGH_PASS, 0,   80.0, 0.7},
     }
 };
@@ -1793,8 +1953,8 @@ const IIR_CFG_T audio_eq_sw_dac_iir_dolby_movie_cfg = {
     .gain1 = -1,
     .num = 5,
     .param = {
-        {IIR_TYPE_PEAK, -11,   4500,   1.5},
-        {IIR_TYPE_PEAK, -5,   5500,  2},
+        {IIR_TYPE_PEAK, -11,   4500,   1.0},
+        {IIR_TYPE_PEAK, -5,   5500,  1},
         {IIR_TYPE_HIGH_PASS, 0,   80.0, 0.7},
         {IIR_TYPE_PEAK, -6,  5000, 0.7},
         {IIR_TYPE_PEAK, -4,  800, 0.7},
@@ -1865,7 +2025,7 @@ const IIR_CFG_T *const POSSIBLY_UNUSED audio_eq_cfg_list_volume[3] = {
 #endif
 
 #if defined(PRODUCT_PM136)
-const IIR_CFG_T * const audio_eq_sw_iir_cfg_list[14]={
+const IIR_CFG_T * const audio_eq_sw_iir_cfg_list[15]={
     &audio_eq_sw_iir_default_cfg,
     &audio_eq_sw_dac_iir_dolby_music_cfg,//杜比音效 音乐模式
     &audio_eq_sw_dac_iir_dolby_movie_cfg,//杜比音效 影院模式
@@ -1880,6 +2040,7 @@ const IIR_CFG_T * const audio_eq_sw_iir_cfg_list[14]={
     &audio_eq_sw_dac_iir_jazz_cfg,      //爵士摇滚    11  APP
     &audio_eq_sw_dac_iir_bass_cfg,      //澎湃低音    12  APP
     &audio_eq_sw_dac_iir_sound_by_bose_cfg,//sound by bose 13 APP
+    &audio_eq_sw_dac_iir_ladc_cfg,
 };
 
 const IIR_CFG_T *const POSSIBLY_UNUSED audio_eq_cfg_list_volume[16] = {
@@ -1899,6 +2060,25 @@ const IIR_CFG_T *const POSSIBLY_UNUSED audio_eq_cfg_list_volume[16] = {
     &audio_eq_cfg_volume_level_14,
     &audio_eq_cfg_volume_level_15,
     &audio_eq_cfg_volume_level_16,
+};
+
+const IIR_CFG_T *const POSSIBLY_UNUSED audio_eq_cfg_list2_volume[16] = {
+    &audio_eq_cfg_volume2_level_1,
+    &audio_eq_cfg_volume2_level_2,
+    &audio_eq_cfg_volume2_level_3,
+    &audio_eq_cfg_volume2_level_4,
+    &audio_eq_cfg_volume2_level_5,
+    &audio_eq_cfg_volume2_level_6,
+    &audio_eq_cfg_volume2_level_7,
+    &audio_eq_cfg_volume2_level_8,
+    &audio_eq_cfg_volume2_level_9,
+    &audio_eq_cfg_volume2_level_10,
+    &audio_eq_cfg_volume2_level_11,
+    &audio_eq_cfg_volume2_level_12,
+    &audio_eq_cfg_volume2_level_13,
+    &audio_eq_cfg_volume2_level_14,
+    &audio_eq_cfg_volume2_level_15,
+    &audio_eq_cfg_volume2_level_16,
 };
 #endif
    
