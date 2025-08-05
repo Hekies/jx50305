@@ -21,7 +21,7 @@ endif
 endif
 
 ifeq ($(PRODUCT_PM136),1)
-export FAST_XRAM_SECTION_SIZE ?= 0x5c00
+export FAST_XRAM_SECTION_SIZE ?= 0x5c80
 else
 export FAST_XRAM_SECTION_SIZE ?= 0x4000
 endif

@@ -19,8 +19,7 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-
-#include "stdint.h"
+#include "plat_types.h"
 #include "hal_aud.h"
 
 #ifdef USB_EQ_TUNING
@@ -77,12 +76,15 @@ typedef struct {
     IIR_PARAM_T param[IIR_PARAM_NUM];
 } IIR_CFG_T;
 
+typedef void (*boost_sysfreq_handler)(bool);
 int iir_open(enum AUD_SAMPRATE_T sample_rate, enum AUD_BITS_T sample_bits,enum AUD_CHANNEL_NUM_T ch_num);
+int iir_set_buf(uint8_t *buf, uint32_t buf_size);
 int iir_set_cfg(const IIR_CFG_T *cfg);
 int iir_set_cfg_ch(const IIR_CFG_T *cfg, enum AUD_CHANNEL_NUM_T ch);
 int iir_run(uint8_t *buf, uint32_t len);
 int iir_close(void);
-
+void audio_process_boost_sysfreq(bool en);
+void iir_boost_sysfreq_register(boost_sysfreq_handler func);
 int iir_set_gain_and_num(float gain0, float gain1, int num);
 int iir_set_param(uint8_t index, const IIR_PARAM_T *param);
 

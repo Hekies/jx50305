@@ -75,7 +75,7 @@ Audio Flow:
 #ifdef SDK_WITH_USER_PROGRAM
 #include "user_audio.h"
 #endif
-
+#include "app_audio.h"
 // Enable this to test AUDIO_CUSTOM_EQ with audiotools,
 // eq config from audiotools will be merge with default eq config.
 // #define TEST_AUDIO_CUSTOM_EQ
@@ -1303,7 +1303,7 @@ int SRAM_TEXT_LOC audio_process_run(uint8_t *buf, uint32_t len)
     //s_time = hal_fast_sys_timer_get();
 
 #ifdef __SW_IIR_EQ_PROCESS__
-    if(audio_process.sw_iir_enable)
+    //if(audio_process.sw_iir_enable)
     {
         iir_run(buf, pcm_len);
     }
@@ -1396,7 +1396,7 @@ int SRAM_TEXT_LOC audio_process_run(uint8_t *buf, uint32_t len)
 #endif
 
 #ifdef __HW_IIR_EQ_PROCESS__
-    if(audio_process.hw_iir_enable)
+    //if(audio_process.hw_iir_enable)
     {
         hw_iir_run(buf, pcm_len);
     }
@@ -1562,6 +1562,17 @@ int32_t stereo_surround_set_freq(int onoff){
 }
 #endif
 
+void audio_process_boost_sysfreq(bool en)
+{
+    if (en) {
+        AUDIO_PROCESS_TRACE(0, "[EQ Smooth] Switch to APP_SYSFREQ_208M");
+        app_sysfreq_req(APP_SYSFREQ_USER_BT_SCO, APP_SYSFREQ_208M);
+    } else {
+        app_sysfreq_req(APP_SYSFREQ_USER_BT_SCO, APP_SYSFREQ_32K);
+        AUDIO_PROCESS_TRACE(0, "[EQ Smooth] Switch to APP_SYSFREQ_32K");
+    }
+}
+
 int audio_process_open(enum AUD_SAMPRATE_T sample_rate, enum AUD_BITS_T sample_bits, enum AUD_CHANNEL_NUM_T sw_ch_num, enum AUD_CHANNEL_NUM_T hw_ch_num, int32_t frame_size, void *eq_buf, uint32_t len)
 {
     AUDIO_PROCESS_TRACE(5,"[%s] sample_rate = %d, sample_bits = %d, sw_ch_num = %d, hw_ch_num = %d", __func__, sample_rate, sample_bits, sw_ch_num, hw_ch_num);
@@ -1587,7 +1598,12 @@ int audio_process_open(enum AUD_SAMPRATE_T sample_rate, enum AUD_BITS_T sample_b
 #endif
 
 #ifdef __SW_IIR_EQ_PROCESS__
-    iir_open(sample_rate, sample_bits,sw_ch_num);
+    uint32_t sw_iir_overlap_size = sw_ch_num * (sample_bits <= AUD_BITS_16 ? 2 : 4) * frame_size;
+    uint8_t *sw_iir_overlap = NULL;
+    app_audio_mempool_get_buff(&sw_iir_overlap, sw_iir_overlap_size);
+    iir_set_buf(sw_iir_overlap, sw_iir_overlap_size);
+    iir_open(sample_rate, sample_bits, sw_ch_num);
+    iir_boost_sysfreq_register(audio_process_boost_sysfreq);
 #ifdef AUDIO_EQ_SW_IIR_UPDATE_CFG
     audio_eq_set_cfg(NULL, &audio_process.sw_iir_cfg, AUDIO_EQ_TYPE_SW_IIR);
 #endif
