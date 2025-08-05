@@ -525,14 +525,10 @@ void ux_tone_disconnect_process(uint8_t id, uint8_t discReason)
         if ((false == ux_tone_power_off_flag()) && (false == iot_ctrl_app_get_ear_reboot_flag()) 
             && !ux_tone_get_bt_status_max_incoming_conn_flag() && !bt_device_record_linkKey_is_null(id)) {
             if (discReason != 0x08) {
-                if (nv_userdata_get_connect_type()){
                     if(app_bt_count_connected_device() < 1){
                         TRACE(0, "%s , num_of_connected_dev = %d", __func__,app_bt_count_connected_device());
                         adapter_audio_tone_play(USER_AUD_ID_BT_DIS_CONNECT_DI, id);
-                    }
-                } else {
-                    adapter_audio_tone_play(USER_AUD_ID_BT_DIS_CONNECT_DI, id);
-                }     
+                    }  
             } else {
                 ux_tone_beyond_distance_prompt_delay_2s_play(id);
             }
