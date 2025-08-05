@@ -1678,8 +1678,8 @@ void audio_set_app_battery_saver_mode(bool mode)
     uint8_t eq_mode = EQ_MODE_SOUND_BY_BOSE;
     // 非自定义EQ直接查询对应的EQ配置然后进行设置
     app_user_nv_set_audio_cfg(APP_AUDIO_EQ, &eq_mode, 1);
-
     }
+    ux_app_protocol_manager_notify_eq_mode();
     ux_set_dynamic_audio_eq();
 }
 #endif
