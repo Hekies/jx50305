@@ -328,6 +328,7 @@ extern uint32_t bt_audio_set_eq(AUDIO_EQ_TYPE_T audio_eq_type,uint8_t index);
 extern uint8_t bt_audio_updata_eq_for_anc(uint8_t anc_status);
 #if defined(PRODUCT_PM136) || defined(PRODUCT_BO1165)
 extern uint8_t bt_audio_updata_eq_for_user(void);
+extern uint8_t bt_audio_updata_eq_for_vol_user(void);
 #endif
 #include "app_bt_media_manager.h"
 
@@ -1622,6 +1623,7 @@ if (stream_route_info.output_route_info)
 #ifdef SDK_WITH_USER_PROGRAM
 #if defined(PRODUCT_PM136) || defined(PRODUCT_BO1165)
     bt_audio_updata_eq_for_user();
+    bt_audio_updata_eq_for_vol_user();
 #endif
     audio_mute_process(buf, len, MUTE_TYPE_MUSIC);
 #endif
@@ -2262,6 +2264,18 @@ uint8_t bt_audio_updata_eq_for_user(void)
 
     return 0;
 }
+
+uint8_t bt_audio_updata_eq_for_vol_user(void)
+{
+    if (audio_get_eq_mode_for_vol_change())
+    {
+#ifdef __SW_IIR_EQ_PROCESS__
+        bt_audio_set_eq(AUDIO_EQ_TYPE_SW_IIR,bt_audio_get_eq_index(AUDIO_EQ_TYPE_SW_IIR,0));
+#endif
+        audio_set_eq_mode_for_vol_change(false);
+    }
+    return 0;
+}
 #endif
 #endif
 
@@ -2547,7 +2561,7 @@ void bt_audio_update_eq_by_volume(uint8_t level)
     eq_volume_level = level;
 
     bt_audio_update_eq_config();
-    audio_set_eq_mode_change(true);
+    audio_set_eq_mode_for_vol_change(true);
 }
 
 #else //!PRODUCT_PM136

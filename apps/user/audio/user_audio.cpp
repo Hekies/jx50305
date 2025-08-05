@@ -90,6 +90,7 @@ static SNDP_ANC_MODE_E sndp_anc_mode = SNDP_ANC_MODE_STRONG;
 static bool slave_txproc_pass = false;
 static bool g_is_role_switch_prepare_status = false;
 static bool eq_mode_change_is_allow = false;
+static bool eq_mode_change_is_allow_for_vol = false;
 static AUTO_PLAY_STATUE_E next_wear_auto_play = AUTO_PLAY_INIT;
 static uint8_t auto_play_delay_cnt = AUTO_PLAY_DELAY_CNT;
 static uint8_t nt_game_mode_device_id = 0xff;
@@ -565,6 +566,16 @@ bool dynamic_audio_get_running(void)
     return dynamic_audio_run;
 }
 #endif
+
+void audio_set_eq_mode_for_vol_change(bool is_allow)
+{
+    eq_mode_change_is_allow_for_vol = is_allow;
+}
+
+bool audio_get_eq_mode_for_vol_change(void)
+{
+    return eq_mode_change_is_allow_for_vol;
+}
 
 void audio_set_eq_mode_change(bool is_allow)
 {

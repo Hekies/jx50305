@@ -242,7 +242,8 @@ void ux_sync_close_latency(void);
 
 void audio_set_eq_mode_change(bool is_allow);
 bool audio_get_eq_mode_change(void);
-
+void audio_set_eq_mode_for_vol_change(bool is_allow);
+bool audio_get_eq_mode_for_vol_change(void);
 uint8_t audio_get_nv_dynamic_level(void);
 uint8_t audio_get_nv_eq_mode(void);
 uint8_t* audio_get_eq_iir_cfg(void);
