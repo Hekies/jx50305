@@ -1304,11 +1304,19 @@ void user_key_set_click_mode(user_key_ear_type role, key_event key, uint8_t app_
     }
     else if (key == KEY_DOUBLECLICK_EVENT)
     {
+#ifdef PRODUCT_BO1165
+        g_user_key_cfg.ear_role[role].key_attr[key].key_val &= KEY_ANSWER | KEY_HUNG_UP | KEY_DIAL_HUNG_UP;
+#else
         g_user_key_cfg.ear_role[role].key_attr[key].key_val &= 0x00;
+#endif
     }
     else if (key == KEY_TRIPLECLICK_EVENT)
     {
+#ifdef PRODUCT_BO1165
+        g_user_key_cfg.ear_role[role].key_attr[key].key_val &= KEY_ANSWER | KEY_HUNG_UP | KEY_DIAL_HUNG_UP;
+#else
         g_user_key_cfg.ear_role[role].key_attr[key].key_val &= 0x00;
+#endif
     }
 
     key_fun_value key_val = user_key_userdata_val_to_key_val(app_key_val); // app_key_val(WearSdkKeyOperation枚举)
@@ -1339,7 +1347,11 @@ void user_key_set_long_mode(user_key_ear_type role, key_event key, uint8_t app_k
 
 void user_key_set_special_mode(user_key_ear_type role, key_event key, uint8_t app_key_val)
 {
+#ifdef PRODUCT_BO1165
+        g_user_key_cfg.ear_role[role].key_attr[key].key_val &= KEY_ANSWER | KEY_HUNG_UP | KEY_DIAL_HUNG_UP;
+#else
 	g_user_key_cfg.ear_role[role].key_attr[key].key_val &= 0x0;
+#endif
 	g_user_key_cfg.ear_role[role].key_attr[key].key_val |= user_key_userdata_val_to_key_val(app_key_val);
     nv_userdata_set_key_val(role, key, app_key_val);
 }
@@ -1623,6 +1635,12 @@ void user_key_function_init(void)
 
 void app_reset_factory_default_cfg_gesture(void)
 {
+#ifdef PRODUCT_BO1165
+    user_key_set_click_mode(LEFT_KEY, KEY_DOUBLECLICK_EVENT, WEARSDK_PLAY_PAUSE);
+    user_key_set_click_mode(RIGHT_KEY, KEY_DOUBLECLICK_EVENT, WEARSDK_PLAY_PAUSE);
+    user_key_set_click_mode(LEFT_KEY, KEY_TRIPLECLICK_EVENT, WEARSDK_BACK_SONG);
+    user_key_set_click_mode(RIGHT_KEY, KEY_TRIPLECLICK_EVENT, WEARSDK_FORWARD_SONG);
+#else
     user_key_set_click_mode(LEFT_KEY, KEY_CLICK_EVENT, WEARSDK_PLAY_PAUSE);
     user_key_set_click_mode(RIGHT_KEY, KEY_CLICK_EVENT, WEARSDK_PLAY_PAUSE);
     user_key_set_long_mode(LEFT_KEY, KEY_LONGPRESS_EVENT, WEARSDK_VOLUME_DOWN);
@@ -1631,6 +1649,7 @@ void app_reset_factory_default_cfg_gesture(void)
     user_key_set_click_mode(RIGHT_KEY, KEY_DOUBLECLICK_EVENT, WEARSDK_FORWARD_SONG);
     user_key_set_click_mode(LEFT_KEY, KEY_TRIPLECLICK_EVENT, WEARSDK_BACK_SONG);
     user_key_set_click_mode(RIGHT_KEY, KEY_TRIPLECLICK_EVENT, WEARSDK_BACK_SONG);
+#endif
 }
 #endif
 
