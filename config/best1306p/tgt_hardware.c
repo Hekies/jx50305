@@ -1884,8 +1884,8 @@ const IIR_CFG_T audio_eq_sw_dac_iir_popular_cfg = {
 
 // 倍思经典
 const IIR_CFG_T audio_eq_sw_iir_default_cfg = {
-    .gain0 = -7.0,
-    .gain1 = -7.0,
+    .gain0 = -4.0,
+    .gain1 = -4.0,
     .num = 7,
     .param = {
         {IIR_TYPE_HIGH_PASS, 0.0, 60, 0.7},
@@ -1893,7 +1893,7 @@ const IIR_CFG_T audio_eq_sw_iir_default_cfg = {
         {IIR_TYPE_LOW_SHELF, 14, 130, 0.7},
         {IIR_TYPE_PEAK, -2, 200, 1},
         {IIR_TYPE_HIGH_PASS, 0, 60, 0.7},
-        {IIR_TYPE_PEAK, 7, 9000, 1.2},
+        {IIR_TYPE_PEAK, 4, 9000, 1.2},
         {IIR_TYPE_PEAK, -5.5, 5500, 2},
     }
 };

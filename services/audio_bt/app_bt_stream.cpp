@@ -2493,6 +2493,12 @@ void bt_audio_update_eq_config(void)
             user_eq_all_cfg.gain0 = user_eq_all_cfg.gain0 -3;
             user_eq_all_cfg.gain1 = user_eq_all_cfg.gain1 -3;
         }
+    }else if(index == EQ_MODE_BASEUS_CLASSICAL){
+         volume_level = eq_volume_level -1;
+         if(volume_level ==15){
+            user_eq_all_cfg.gain0 = user_eq_all_cfg.gain0 -3;
+            user_eq_all_cfg.gain1 = user_eq_all_cfg.gain1 -3;
+        }
     }
     
     if (audio_get_nv_eq_mode() == EQ_MODE_CUSTOM) {
