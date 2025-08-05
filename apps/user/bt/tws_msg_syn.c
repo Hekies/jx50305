@@ -28,6 +28,7 @@
 #include "app_user.h"
 #include "system.h"
 #include "cwm_port.h"
+#include "adapter_audio.h"
 
 #ifndef USER_STEREO_CFG
 
@@ -325,7 +326,11 @@ void ux_userdata_sync_rev_handler(uint8_t* Buff, uint16_t length)
             user_timer_ctrl_start(3000, (uint32_t)ux_app_protocol_manager_notify_find_earbuds, UX_EAR_SIDE_LEFT, 0, 0);//延迟3秒上报数据
         }
     }
-#endif    
+#endif
+#if defined(PRODUCT_PM136)
+    adapter_audio_update_eq_cfg();
+    audio_set_eq_mode_change(true);
+#endif
 }
 
 void ux_user_sync_tws_data(void)

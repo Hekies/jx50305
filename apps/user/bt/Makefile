@@ -16,4 +16,5 @@ subdir-ccflags-y += -Iapps/user/adapter/bt \
 					-Iutils/cqueue \
 					-Iplatform/drivers/bt \
 					-Ithirdparty/cywee/inc\
+					-Iapps/user/adapter/audio\
 					-Iapps/user/adapter/system
