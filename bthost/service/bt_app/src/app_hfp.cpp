@@ -366,8 +366,19 @@ int app_hfp_battery_report(uint8_t level)
     uint8_t i;
     int nRet = 0;
 #ifdef SDK_WITH_USER_PROGRAM
+    int8_t ux_report_level = 0;
     if (level > 100) {
         return -1;
+    }
+
+    TRACE(0, "[app_hfp_battery_report]level:%d, ux_get_battery_level_bt:%d", level, ux_get_battery_level_bt());
+    if (level != (ux_get_battery_level_bt() + 1)*10) {
+        ux_report_level = (level / 10) - 1;
+        if (ux_report_level < 0) {
+            ux_report_level = 0;
+        }
+    } else {
+        ux_report_level = ux_get_battery_level_bt();
     }
 #else
     if (level>9)
@@ -401,7 +412,7 @@ int app_hfp_battery_report(uint8_t level)
 #ifdef __INTERACTION_CUSTOMER_AT_COMMAND__
                     status = Send_customer_battery_report_AT_command(chan, ux_get_battery_level_bt());
 #endif
-                    status = btif_hf_batt_report(chan, ux_get_battery_level_bt()); //iphoneaccev battery range 0~9  
+                    status = btif_hf_batt_report(chan, ux_report_level); //iphoneaccev battery range 0~9  
 
 #else
 #ifdef __INTERACTION_CUSTOMER_AT_COMMAND__
