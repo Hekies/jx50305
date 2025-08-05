@@ -214,6 +214,13 @@ typedef enum
     UX_APP_OPERATION_WAKE_UP_AI,           // 唤醒AI对话
 } ux_app_key_operation_enum_e;
 
+// 提示音语种类型
+typedef enum
+{
+    UX_APP_TONE_TYPE_ENGLISH = 0x00,  // 英语
+    UX_APP_TONE_TYPE_JAPANESE = 0x01, // 日语
+} ux_app_tone_type_e;
+
 // 结构体区域
 /****************************************************************************/
 // 耳机版本号
@@ -515,6 +522,20 @@ typedef struct
     bool is_success;
 } ux_app_pumpWater_switch_t;
 
+// 提示音语种
+typedef struct
+{
+    uint8_t type; // 英，日（503-11项目使用）
+    bool is_success;
+} ux_app_tone_language_t;
+
+// 提示音音亮大小
+typedef struct
+{
+    uint8_t level; // 音量大小 0~100
+    bool is_success;
+} ux_app_tone_level_t;
+
 // 续航增强模式
 typedef struct
 {
@@ -579,6 +600,8 @@ typedef union
     ux_app_dolby_support_t dolby_support;
     ux_app_battery_saver_mode_t battery_saver_mode;
     ux_app_all_features_t all_features;
+    ux_app_tone_language_t tone_language;
+    ux_app_tone_level_t tone_level;
 } cmd_params;
 
 typedef void (*module_func_handle_t)(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data);

@@ -46,7 +46,9 @@
 #define PAYLOAD_MAP_TABLE_SPATIAL_SOUND "spatial_sound"
 #define PAYLOAD_MAP_TABLE_EAR_COLOR "ear_color"
 #define PAYLOAD_MAP_TABLE_OPERATION "operation"
+#define PAYLOAD_MAP_TABLE_TONE_LANGUAGE "tone_language"
 
+#define SET_MAX_MIN(max, min, value) ((value) > (max)? (max) : ((value) < (min)? (min) : (value)))  //设置边界
 // 枚举区域
 /****************************************************************************/
 typedef enum
@@ -122,6 +124,10 @@ typedef enum
     SET_WEAR_CHECK_SWITCH_EVENT = 0X030D, // 设置入耳检测开关
     GET_PUMPWATER_SWITCH_EVENT = 0X0350,  // 获取排水提示音开关状态
     SET_PUMPWATER_SWITCH_EVENT = 0X033E,  // 设置排水提示音开关状态
+    GET_TONE_LANGUAGE_EVENT = 0X0321,     // 获取提示音语言
+    SET_TONE_LANGUAGE_EVENT = 0X0322,     // 设置提示音语言
+    GET_TONE_LEVEL_EVENT = 0X0319,        // 获取提示音音量大小
+    SET_TONE_LEVEL_EVENT = 0X0320,        // 设置提示音音量大小
 
     //------------------- 助眠功能 -------------------
     GET_SLEEP_MODE_EVENT = 0X03FF, // 获取助眠模式 no use
@@ -244,6 +250,15 @@ typedef enum
     COMMON_LEFT_LONGPRESS_EVENT,             // 左长按
     COMMON_RIGHT_LONGPRESS_EVENT,            // 右长按
 } common_key_event_enum_e;
+
+// 提示音语种类型
+typedef enum
+{
+    COMMON_TONE_TYPE_ENGLISH = 0x00,    // 英语
+    COMMON_TONE_TYPE_CHINESE,           // 中语
+    COMMON_TONE_TYPE_GERMAN,            // 德语
+    COMMON_TONE_TYPE_JAPANESE,          // 日语
+} common_tone_type_e;
 
 // 结构体区域
 /****************************************************************************/

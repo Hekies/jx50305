@@ -123,6 +123,10 @@ typedef enum
     SET_WEAR_CHECK_SWITCH_EVENT = 0X26, // 设置入耳检测开关
     GET_PUMPWATER_SWITCH_EVENT = 0XF1,  // 获取排水提示音开关状态,no use
     SET_PUMPWATER_SWITCH_EVENT = 0XF1,  // 设置排水提示音开关状态,no use
+    GET_TONE_LANGUAGE_EVENT = 0XF1,     // 获取提示音语言,no use
+    SET_TONE_LANGUAGE_EVENT = 0XF1,     // 设置提示音语言,no use
+    GET_TONE_LEVEL_EVENT = 0XF1,        // 获取提示音音量大小,no use
+    SET_TONE_LEVEL_EVENT = 0XF1,        // 设置提示音音量大小,no use
 
     //------------------- 助眠功能 -------------------
     GET_SLEEP_MODE_EVENT = 0X78, // 获取助眠模式

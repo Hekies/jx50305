@@ -835,6 +835,86 @@ void ux_app_common_build_set_pumpwater_switch(bt_bdaddr_t remote, common_packet_
     APP_LOG_DUMP((uint8_t *)pkt->payload, pkt->payload_len);
 }
 
+void ux_app_common_build_get_tone_language(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data)
+{
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_common_build_get_tone_language module_data is NULL\n");
+        return;
+    }
+
+    ux_app_tone_language_t *tone_language = (ux_app_tone_language_t *)ux_app_module_data->module_data;
+    uint8_t type = tone_language->type;
+
+    int index = 0;
+    pkt->payload[index++] = 0x00;
+    pkt->command = GET_TONE_LANGUAGE_EVENT;
+    pkt->payload[index++] = ux_app_parse_payload_convert_from_module_to_payload_by_table(type, COMMON_TONE_TYPE_ENGLISH, PAYLOAD_MAP_TABLE_TONE_LANGUAGE);
+    pkt->payload_len = index;
+
+    APP_LOG_DBG(0, "ux_app_common_build_get_tone_language type: %d\n", type);
+    APP_LOG_DUMP((uint8_t *)pkt->payload, pkt->payload_len);
+}
+
+void ux_app_common_build_set_tone_language(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data)
+{
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_common_build_set_tone_language module_data is NULL\n");
+        return;
+    }
+
+    ux_app_tone_language_t *tone_language = (ux_app_tone_language_t *)ux_app_module_data->module_data;
+
+    int index = 0;
+    pkt->command = SET_TONE_LANGUAGE_EVENT;
+    pkt->payload[index++] = tone_language->is_success;
+    pkt->payload_len = index;
+
+    APP_LOG_DBG(0, "ux_app_common_build_set_tone_language is_success:%d\n", tone_language->is_success);
+    APP_LOG_DUMP((uint8_t *)pkt->payload, pkt->payload_len);
+}
+
+void ux_app_common_build_get_tone_level(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data)
+{
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_common_build_get_tone_level module_data is NULL\n");
+        return;
+    }
+
+    ux_app_tone_level_t *tone_level = (ux_app_tone_level_t *)ux_app_module_data->module_data;
+    uint8_t level = SET_MAX_MIN(100, 0, tone_level->level);
+
+    int index = 0;
+    pkt->payload[index++] = 0x00;
+    pkt->command = GET_TONE_LEVEL_EVENT;
+    pkt->payload[index++] = level;
+    pkt->payload_len = index;
+
+    APP_LOG_DBG(0, "ux_app_common_build_get_tone_level level: %d\n", tone_level->level);
+    APP_LOG_DUMP((uint8_t *)pkt->payload, pkt->payload_len);
+}
+
+void ux_app_common_build_set_tone_level(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data)
+{
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_common_build_set_tone_level module_data is NULL\n");
+        return;
+    }
+
+    ux_app_tone_level_t *tone_level = (ux_app_tone_level_t *)ux_app_module_data->module_data;
+
+    int index = 0;
+    pkt->command = SET_TONE_LEVEL_EVENT;
+    pkt->payload[index++] = tone_level->is_success;
+    pkt->payload_len = index;
+
+    APP_LOG_DBG(0, "ux_app_common_build_set_tone_level is_success:%d\n", tone_level->is_success);
+    APP_LOG_DUMP((uint8_t *)pkt->payload, pkt->payload_len);
+}
+
 void ux_app_common_build_get_disable_touch_switch(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data)
 {
     if (ux_app_module_data->module_data == NULL)
@@ -1079,7 +1159,11 @@ const ux_app_common_build_func_handle_t ux_app_common_build_func_handle[] = {
     {ux_app_common_build_get_wear_check_switch, GET_WEAR_CHECK_SWITCH_EVENT},           // 获取入耳检测开关状态 
     {ux_app_common_build_set_wear_check_switch, SET_WEAR_CHECK_SWITCH_EVENT},           // 设置入耳检测开关
     {ux_app_common_build_get_pumpwater_switch, GET_PUMPWATER_SWITCH_EVENT},             // 获取排水提示音开关状态 
-    {ux_app_common_build_set_pumpwater_switch, SET_PUMPWATER_SWITCH_EVENT},             // 设置排水提示音开关状态  
+    {ux_app_common_build_set_pumpwater_switch, SET_PUMPWATER_SWITCH_EVENT},             // 设置排水提示音开关状态
+    {ux_app_common_build_get_tone_language, GET_TONE_LANGUAGE_EVENT},                   // 获取提示音语言 
+    {ux_app_common_build_set_tone_language, SET_TONE_LANGUAGE_EVENT},                   // 设置提示音语言 
+    {ux_app_common_build_get_tone_level, GET_TONE_LEVEL_EVENT},                         // 获取提示音音量大小 
+    {ux_app_common_build_set_tone_level, SET_TONE_LEVEL_EVENT},                         // 设置提示音音量大小  
 
     //------------------- 助眠功能 -------------------
     {ux_app_common_build_get_sleep_mode, GET_SLEEP_MODE_EVENT}, // 获取助眠模式

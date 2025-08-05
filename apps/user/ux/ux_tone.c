@@ -33,7 +33,7 @@
 #endif
 #include "bts_core_conn.h"
 #include "ux_app_protocol_manager.h"
-
+#include "gsensor.h"
 
 #define UX_TONE_DEBUG_OPEN
 #define UX_TONE_LOW_BAT_WEAR_MS             (3000)
@@ -765,7 +765,7 @@ void ux_tone_lowbat_play(void)
 //更新提示音状态
 void ux_tone_update_find_ear_state(void)
 {
-    uint8_t ear_side = ux_get_ear_side();
+    uint8_t ear_side = gsensor_side_local_get();
 
     if(ear_side == UX_EAR_SIDE_LEFT)
     {
@@ -788,7 +788,9 @@ void ux_tone_sound_where_play(bool isplay)
 {
     static uint8_t sound_where_am_i_cnt = 0;
     bool hfcall_machine = bt_get_call_is_idle();
-    uint8_t ear_side = ux_get_ear_side();
+#if defined(PRODUCT_BO1165)
+    uint8_t ear_side = gsensor_side_local_get();
+#endif
 
     if (sound_where_am_i_cnt > 30)
     {
@@ -796,8 +798,10 @@ void ux_tone_sound_where_play(bool isplay)
         sound_where_am_i_cnt = 0;
         user_timer_ctrl_stop((uint32_t)ux_tone_sound_where_play);
         find_ear_tone_is_play = false;
+#if defined(PRODUCT_BO1165)
         ux_tone_update_find_ear_state();
         user_timer_ctrl_start(4000, (uint32_t)ux_app_protocol_manager_notify_find_earbuds, ear_side, 0, 0);//延迟4秒上报数据
+#endif
         return;
     }
 
@@ -810,7 +814,9 @@ void ux_tone_sound_where_play(bool isplay)
         user_timer_ctrl_stop((uint32_t)ux_tone_sound_where_play);
         sound_where_am_i_cnt = 0;
         find_ear_tone_is_play = false;
+#if defined(PRODUCT_BO1165)
         ux_tone_update_find_ear_state();
+#endif
         return;
     }
     else

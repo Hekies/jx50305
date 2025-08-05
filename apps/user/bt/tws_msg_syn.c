@@ -33,6 +33,7 @@
 
 #if defined(PRODUCT_BO1165)
 #include "ux_app_protocol_manager.h"
+#include "../device/sensor/gsensor/gsensor.h"
 #endif
 
 typedef struct {
@@ -311,7 +312,7 @@ void ux_userdata_sync_rev_handler(uint8_t* Buff, uint16_t length)
 #if defined(PRODUCT_BO1165)
     if(TWS_MASTER_ROLE == bt_get_tws_role()) //主儿上报一次对耳查找耳机铃声的状态
     {
-        uint8_t ear_side = ux_get_ear_side();
+        uint8_t ear_side = gsensor_side_local_get();
 
         USER_TRACE(0,"*sync notify\n");
 

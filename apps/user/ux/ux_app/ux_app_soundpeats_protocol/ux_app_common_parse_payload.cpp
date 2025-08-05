@@ -104,6 +104,11 @@ const ux_app_payload_table_value_t common_ear_color_map[] = {
     {COMMON_EAR_COLOR_TRANSLUCENT_WHITE,    UX_APP_EAR_COLOR_TRANSLUCENT_WHITE},
 };
 
+const ux_app_payload_table_value_t common_tone_language_map[] = {
+    {COMMON_TONE_TYPE_ENGLISH,              UX_APP_TONE_TYPE_ENGLISH},
+    {COMMON_TONE_TYPE_JAPANESE,             UX_APP_TONE_TYPE_JAPANESE},
+};
+
 const ux_app_payload_map_table_t g_payload_map_table_groups[] = {
     {.map_table = common_spatial_sound_mode_map,
      .table_size = sizeof(common_spatial_sound_mode_map) / sizeof(common_spatial_sound_mode_map[0]),
@@ -120,6 +125,10 @@ const ux_app_payload_map_table_t g_payload_map_table_groups[] = {
     .table_name = PAYLOAD_MAP_TABLE_OPERATION,
     .entry_size = sizeof(ux_app_payload_table_value_t)},
 
+    {.map_table = common_tone_language_map,
+    .table_size = sizeof(common_tone_language_map) / sizeof(common_tone_language_map[0]),
+    .table_name = PAYLOAD_MAP_TABLE_TONE_LANGUAGE,
+    .entry_size = sizeof(ux_app_payload_table_value_t)},
 };
 
 const size_t g_payload_map_table_count = sizeof(g_payload_map_table_groups) / sizeof(g_payload_map_table_groups[0]);
@@ -1055,6 +1064,80 @@ bool ux_app_parse_payload_set_pumpwater_switch(uint8_t *payload, uint16_t payloa
     return true;
 }
 
+bool ux_app_parse_payload_get_tone_language(uint8_t *payload, uint16_t payload_len, cmd_params *params)
+{
+    if (payload == NULL || params == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_parse_payload_get_tone_language invalid parameters \n");
+        return false;
+    }
+
+    if (payload_len < 1)
+    {
+        APP_LOG_DBG(0, "ux_app_parse_payload_get_tone_language no need to parse payload \n");
+    }
+
+    return true;
+}
+
+bool ux_app_parse_payload_set_tone_language(uint8_t *payload, uint16_t payload_len, cmd_params *params)
+{
+    if (payload == NULL || params == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_parse_payload_set_tone_language invalid parameters \n");
+        return false;
+    }
+
+    if (payload_len < 1)
+    {
+        APP_LOG_DBG(0, "ux_app_parse_payload_set_tone_language payload < 1\n");
+        return false;
+    }
+
+    ux_app_tone_language_t *tone_language = (ux_app_tone_language_t *)params;
+    tone_language->type = ux_app_parse_payload_convert_from_payload_to_module_by_table(payload[0], UX_APP_TONE_TYPE_ENGLISH, PAYLOAD_MAP_TABLE_TONE_LANGUAGE);
+
+    APP_LOG_DBG(0, "ux_app_parse_payload_set_tone_language payload[0]:%d\n", payload[0]);
+    return true;
+}
+
+bool ux_app_parse_payload_get_tone_level(uint8_t *payload, uint16_t payload_len, cmd_params *params)
+{
+    if (payload == NULL || params == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_parse_payload_get_tone_level invalid parameters \n");
+        return false;
+    }
+
+    if (payload_len < 1)
+    {
+        APP_LOG_DBG(0, "ux_app_parse_payload_get_tone_level no need to parse payload \n");
+    }
+
+    return true;
+}
+
+bool ux_app_parse_payload_set_tone_level(uint8_t *payload, uint16_t payload_len, cmd_params *params)
+{
+    if (payload == NULL || params == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_parse_payload_set_tone_level invalid parameters \n");
+        return false;
+    }
+
+    if (payload_len < 1)
+    {
+        APP_LOG_DBG(0, "ux_app_parse_payload_set_tone_level payload < 1\n");
+        return false;
+    }
+
+    ux_app_tone_level_t *tone_level = (ux_app_tone_level_t *)params;
+    tone_level->level = SET_MAX_MIN(100,0,payload[0]);
+
+    APP_LOG_DBG(0, "ux_app_parse_payload_set_tone_level payload[0]:%d\n", payload[0]);
+    return true;
+}
+
 bool ux_app_parse_payload_get_disable_touch_switch(uint8_t *payload, uint16_t payload_len, cmd_params *params)
 {
     if (payload == NULL || params == NULL)
@@ -1256,6 +1339,11 @@ ux_app_parse_payload_func_handle_t ux_app_parse_payload_func_handle[] = {
     {ux_app_parse_payload_set_wear_check_switch, SET_WEAR_CHECK_SWITCH_EVENT},           // 设置入耳检测开关 
     {ux_app_parse_payload_get_pumpwater_switch, GET_PUMPWATER_SWITCH_EVENT},             // 获取排水提示音开关状态 
     {ux_app_parse_payload_set_pumpwater_switch, SET_PUMPWATER_SWITCH_EVENT},             // 设置排水提示音开关状态 
+    {ux_app_parse_payload_get_tone_language, GET_TONE_LANGUAGE_EVENT},                   // 获取提示音语言 
+    {ux_app_parse_payload_set_tone_language, SET_TONE_LANGUAGE_EVENT},                   // 设置提示音语言 
+    {ux_app_parse_payload_get_tone_level, GET_TONE_LEVEL_EVENT},                         // 获取提示音音量大小 
+    {ux_app_parse_payload_set_tone_level, SET_TONE_LEVEL_EVENT},                         // 设置提示音音量大小 
+
 
     //------------------- 助眠功能 -------------------
     {ux_app_parse_payload_get_sleep_mode, GET_SLEEP_MODE_EVENT}, // 获取助眠模式

@@ -79,6 +79,8 @@ static ux_app_wear_check_switch_t g_wear_check_switch = {0};
 static ux_app_pumpWater_switch_t g_pumpWater_switch = {0};
 static ux_app_dolby_support_t g_dolby_support = {0};
 static ux_app_battery_saver_mode_t g_battery_saver_mode = {0};
+static ux_app_tone_language_t g_tone_language = {0};
+static ux_app_tone_level_t g_tone_level = {0};
 #if defined(__SOUNDPEATS_APP_PROTOCOL__)
 static ux_app_dynamic_eq_switch_t g_dynamic_eq_switch = {0};
 static ux_app_disable_touch_switch_t g_disable_touch_switch = {0};
@@ -2188,6 +2190,140 @@ void ux_app_module_handle_set_pumpwater_switch(bt_bdaddr_t remote, cmd_params *p
     APP_LOG_DUMP(ux_app_module_data->module_data, ux_app_module_data->len);
 }
 
+void ux_app_module_handle_get_tone_language(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
+{
+    memset(&g_tone_language, 0, sizeof(ux_app_tone_language_t));
+
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_get_tone_language module_data is NULL\n");
+        return;
+    }
+
+    ux_app_module_data->len = sizeof(ux_app_tone_language_t);
+    if (ux_app_module_data->len > sizeof(ux_app_module_data->module_data))
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_get_tone_language: Data length (%d) exceeds module_data buffer size (%zu)\n",
+                    ux_app_module_data->len, sizeof(ux_app_module_data->module_data));
+        return;
+    }
+
+#ifdef PRODUCT_BO1165
+     g_tone_language.type = app_user_nv_get_audio_cfg(APP_TONE_LANGUAGE,NULL,0);
+#endif
+
+    memcpy(ux_app_module_data->module_data, &g_tone_language, ux_app_module_data->len);
+    APP_LOG_DBG(0, "ux_app_module_handle_get_tone_language success\n");
+    APP_LOG_DUMP(ux_app_module_data->module_data, ux_app_module_data->len);
+}
+
+void ux_app_module_handle_set_tone_language(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
+{
+    if (params == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_set_tone_language params is NULL\n");
+        return;
+    }
+
+    POSSIBLY_UNUSED ux_app_tone_language_t *tone_language = (ux_app_tone_language_t *)params;
+    memset(&g_tone_language, 0, sizeof(ux_app_tone_language_t));
+
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_set_tone_language module_data is NULL\n");
+        return;
+    }
+
+    ux_app_module_data->len = sizeof(ux_app_tone_language_t);
+    if (ux_app_module_data->len > sizeof(ux_app_module_data->module_data))
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_set_tone_language: Data length (%d) exceeds module_data buffer size (%zu)\n",
+                    ux_app_module_data->len, sizeof(ux_app_module_data->module_data));
+        return;
+    }
+
+#ifdef PRODUCT_BO1165
+    uint8_t type = app_user_nv_get_audio_cfg(APP_TONE_LANGUAGE, NULL, 0);
+
+    if (type != tone_language->type)
+    {
+        app_user_nv_set_audio_cfg(APP_TONE_LANGUAGE, &tone_language->type, 1);
+    }
+#endif
+
+    g_tone_language.is_success = true;
+    memcpy(ux_app_module_data->module_data, &g_tone_language, ux_app_module_data->len);
+    APP_LOG_DBG(0, "ux_app_module_handle_set_tone_language success\n");
+    APP_LOG_DUMP(ux_app_module_data->module_data, ux_app_module_data->len);
+}
+
+void ux_app_module_handle_get_tone_level(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
+{
+    memset(&g_tone_level, 0, sizeof(ux_app_tone_level_t));
+
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_get_tone_level module_data is NULL\n");
+        return;
+    }
+
+    ux_app_module_data->len = sizeof(ux_app_tone_level_t);
+    if (ux_app_module_data->len > sizeof(ux_app_module_data->module_data))
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_get_tone_level: Data length (%d) exceeds module_data buffer size (%zu)\n",
+                    ux_app_module_data->len, sizeof(ux_app_module_data->module_data));
+        return;
+    }
+
+#ifdef PRODUCT_BO1165
+    g_tone_level.level = app_user_nv_get_audio_cfg(APP_TONE_VOL, NULL, 0);
+#endif
+
+    memcpy(ux_app_module_data->module_data, &g_tone_level, ux_app_module_data->len);
+    APP_LOG_DBG(0, "ux_app_module_handle_get_tone_level success\n");
+    APP_LOG_DUMP(ux_app_module_data->module_data, ux_app_module_data->len);
+}
+
+void ux_app_module_handle_set_tone_level(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
+{
+    if (params == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_set_tone_level params is NULL\n");
+        return;
+    }
+
+    POSSIBLY_UNUSED ux_app_tone_level_t *tone_level = (ux_app_tone_level_t *)params;
+    memset(&g_tone_level, 0, sizeof(ux_app_tone_level_t));
+
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_set_tone_level module_data is NULL\n");
+        return;
+    }
+
+    ux_app_module_data->len = sizeof(ux_app_tone_level_t);
+    if (ux_app_module_data->len > sizeof(ux_app_module_data->module_data))
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_set_tone_level: Data length (%d) exceeds module_data buffer size (%zu)\n",
+                    ux_app_module_data->len, sizeof(ux_app_module_data->module_data));
+        return;
+    }
+
+#ifdef PRODUCT_BO1165
+    uint8_t level = app_user_nv_get_audio_cfg(APP_TONE_VOL, NULL, 0);
+
+    if (level != tone_level->level)
+    {
+        app_user_nv_set_audio_cfg(APP_TONE_VOL, &tone_level->level, 1);
+    }
+#endif
+
+    g_tone_level.is_success = true;
+    memcpy(ux_app_module_data->module_data, &g_tone_level, ux_app_module_data->len);
+    APP_LOG_DBG(0, "ux_app_module_handle_set_tone_level success\n");
+    APP_LOG_DUMP(ux_app_module_data->module_data, ux_app_module_data->len);
+}
+
 void ux_app_module_handle_get_battery_saver_mode(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
 {
     POSSIBLY_UNUSED ux_app_battery_saver_mode_t *battery_saver_mode = (ux_app_battery_saver_mode_t *)params;
@@ -2803,7 +2939,11 @@ void ux_app_module_handle_set_find_earbuds(bt_bdaddr_t remote, cmd_params *param
         return;
     }
 
+#if defined(__SOUNDPEATS_APP_PROTOCOL__)
+    uint8_t ear_side = gsensor_side_local_get();
+#else
     uint8_t ear_side = ux_get_ear_side();
+#endif
 
     if (find_earbuds->ear_side == UX_APP_EAR_SIDE_LEFT)
     {
@@ -2811,7 +2951,9 @@ void ux_app_module_handle_set_find_earbuds(bt_bdaddr_t remote, cmd_params *param
         {
             //调用耳机查找功能接口
             ux_tone_sound_where_play(find_earbuds->is_start);
+#if defined(__SOUNDPEATS_APP_PROTOCOL__)
             ux_tone_update_find_ear_state();//更新状态
+#endif
         }
         else if (ear_side == UX_EAR_SIDE_RIGHT)
         {
@@ -2828,14 +2970,18 @@ void ux_app_module_handle_set_find_earbuds(bt_bdaddr_t remote, cmd_params *param
         {
             //调用耳机查找功能接口
             ux_tone_sound_where_play(find_earbuds->is_start);
+#if defined(__SOUNDPEATS_APP_PROTOCOL__)
             ux_tone_update_find_ear_state();//更新状态
+#endif
         }
     }
     else if (find_earbuds->ear_side == UX_APP_EAR_SIDE_BOTH)
     {
         //调用耳机查找功能接口
         ux_tone_sound_where_play(find_earbuds->is_start);
+#if defined(__SOUNDPEATS_APP_PROTOCOL__)
         ux_tone_update_find_ear_state();//更新状态
+#endif
     }
 
     g_find_earbuds.is_set_success = true;
@@ -3821,6 +3967,10 @@ ux_app_module_func_handle_t ux_app_module_func_handle[] = {
     {ux_app_module_handle_set_wear_check_switch, SET_WEAR_CHECK_SWITCH_EVENT}, // 设置入耳检测开关
     {ux_app_module_handle_get_pumpwater_switch, GET_PUMPWATER_SWITCH_EVENT},   // 获取排水提示音开关状态
     {ux_app_module_handle_set_pumpwater_switch, SET_PUMPWATER_SWITCH_EVENT},   // 设置排水提示音开关状态
+    {ux_app_module_handle_get_tone_language, GET_TONE_LANGUAGE_EVENT},         // 获取提示音语言 
+    {ux_app_module_handle_set_tone_language, SET_TONE_LANGUAGE_EVENT},         // 设置提示音语言 
+    {ux_app_module_handle_get_tone_level, GET_TONE_LEVEL_EVENT},               // 获取提示音音量大小 
+    {ux_app_module_handle_set_tone_level, SET_TONE_LEVEL_EVENT},               // 设置提示音音量大小 
 
     {ux_app_module_handle_get_battery_saver_mode, GET_BATTERY_SAVER_MODE_EVENT}, // 获取续航增强模式
     {ux_app_module_handle_set_battery_saver_mode, SET_BATTERY_SAVER_MODE_EVENT}, // 设置续航增强模式
