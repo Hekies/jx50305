@@ -312,6 +312,9 @@ bool dynamic_audio_get_running(void);
 void ux_dynamic_eq_mode(void);
 void ux_set_dynamic_audio_eq(void);
 void audio_dyn_mute_set(uint32_t ms);
+#ifdef PRODUCT_BO1165
+void audio_dyn_mute_set2(uint32_t ms);
+#endif
 bool audio_dyn_mute_get(void);
 void dynamic_audio_set_flag(uint8_t is_running);
 uint8_t dynamic_audio_get_flag(void);

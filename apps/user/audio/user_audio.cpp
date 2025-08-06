@@ -1263,7 +1263,14 @@ void audio_dynamic_audio_set_running_delay_handle(void)
 {
     dynamic_audio_set_flag(true);
 }
-
+#ifdef PRODUCT_BO1165
+enum{
+AUDIO_DATA_MUTE_USR0,
+AUDIO_DATA_MUTE_USR1,
+AUDIO_DATA_MUTE_USREND,
+};
+static u8 audio_data_mute_usr = AUDIO_DATA_MUTE_USREND;
+#endif
 static bool audio_data_mute_flag = false; //dolby,drc切换mute音乐flag
 static void audio_dyn_mute_flag_set(bool is_running)
 {
@@ -1285,10 +1292,24 @@ static void audio_dyn_mute_set_handle(void)
 
 void audio_dyn_mute_set(uint32_t ms)
 {
+#ifdef PRODUCT_BO1165
+        audio_data_mute_usr = AUDIO_DATA_MUTE_USR0;
+#endif
         audio_dyn_mute_flag_set(true);
         user_timer_ctrl_stop((uint32_t)audio_dyn_mute_set_handle);
         user_timer_ctrl_start(ms, (uint32_t)audio_dyn_mute_set_handle, 0, 0, 0);
 }
+#ifdef PRODUCT_BO1165
+void audio_dyn_mute_set2(uint32_t ms)
+{
+        if(audio_dyn_mute_get() && audio_data_mute_usr == AUDIO_DATA_MUTE_USR0)
+            return;
+        audio_data_mute_usr = AUDIO_DATA_MUTE_USR1;
+        audio_dyn_mute_flag_set(true);
+        user_timer_ctrl_stop((uint32_t)audio_dyn_mute_set_handle);
+        user_timer_ctrl_start(ms, (uint32_t)audio_dyn_mute_set_handle, 0, 0, 0);
+}
+#endif
 //新增一个杜比模式标志，用于延时打开/开关杜比
 static AUDIO_DOLBY_MODE_T dolby_process_delay_set_mode = AUDIO_DOLBY_MODE_CLOSE;
 
