@@ -29,7 +29,7 @@ static uint32_t period_ms;/*算法运行周期*/
 
 osThreadId cwm_algo_tid;
 static void cwm_algo_task(void const *argument);
-osThreadDef(cwm_algo_task, osPriorityHigh, 1, ALGO_STACK_SIZE, "cwm_algo_task");
+osThreadDef(cwm_algo_task, osPriorityAboveNormal7, 1, ALGO_STACK_SIZE, "cwm_algo_task");
 /****************************************************task************************************************/
 void cwm_algo_task_init(void)
 {
