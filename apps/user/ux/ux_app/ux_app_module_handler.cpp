@@ -733,6 +733,7 @@ void ux_app_module_handle_set_dynamic_eq_switch(bt_bdaddr_t remote, cmd_params *
     uint8_t switch_state = audio_get_dynamic_eq_switch();
     if (dynamic_eq_switch->is_open != switch_state){
         audio_set_dynamic_eq_switch(dynamic_eq_switch->is_open);
+        ux_app_protocol_manager_notify_dynamic_eq();//主动上报一次动态eq状态
     }
 
     switch_state = audio_get_dynamic_eq_switch();
@@ -1096,6 +1097,10 @@ void ux_app_module_handle_switch_spatial_sound(bt_bdaddr_t remote, cmd_params *p
     app_user_set_dolby_switch(spatial_sound->is_enable);
     uint8_t audio_mode = (AUDIO_DOLBY_MODE_T)dolby_get_current_mode();
     uint8_t converted_mode = (uint8_t)ux_app_module_convert_from_extern_to_module_by_table(audio_mode, UX_APP_SPATIAL_SOUND_NORMAL, MODULE_MAP_TABLE_SPATIAL_SOUND);
+
+#if defined(PRODUCT_BO1165)
+    ux_app_protocol_manager_notify_dynamic_eq();//主动上报一次动态eq状态
+#endif
 
     g_spatial_sound_switch.spatial_sound_mode = converted_mode;
     g_spatial_sound_switch.is_switch_success = true;

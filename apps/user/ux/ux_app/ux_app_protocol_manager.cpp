@@ -481,6 +481,14 @@ bool ux_app_protocol_manager_notify_find_earbuds(uint8_t ear_side)
     return true;
 }
 
+bool ux_app_protocol_manager_notify_dynamic_eq(void)
+{
+#if defined(PRODUCT_BO1165)
+    return ux_app_common_notify_dynamic_eq();
+#endif
+    return true;
+}
+
 bool ux_app_protocol_manager_notify_multipoint_switch(void)
 {
     return ux_app_common_notify_multipoint_switch();

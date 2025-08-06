@@ -368,12 +368,14 @@ void ux_app_common_build_get_button(bt_bdaddr_t remote, common_packet_format *pk
 void ux_app_common_build_get_pumpwater_switch(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data);
 void ux_app_common_build_get_find_left_earbuds(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data);
 void ux_app_common_build_get_find_right_earbuds(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data);
+void ux_app_common_build_get_dynamic_eq_switch(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data);
 
 bool ux_app_common_notify_battery_level(void);
 bool ux_app_common_notify_left_battery_level(void);
 bool ux_app_common_notify_right_battery_level(void);
 bool ux_app_common_notify_box_battery_level(void);
 bool ux_app_common_notify_anc_mode(void);
+bool ux_app_common_notify_dynamic_eq(void);
 bool ux_app_common_notify_spatial_sound(void);
 bool ux_app_common_notify_eq_mode(void);
 bool ux_app_common_notify_dynamic_sound(void);

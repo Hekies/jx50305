@@ -485,6 +485,36 @@ bool ux_app_common_notify_anc_mode(void)
     return true;
 }
 
+bool ux_app_common_notify_dynamic_eq(void)
+{
+    APP_LOG_DBG(0, "ux_app_common_notify_dynamic_eq \n");
+    bt_bdaddr_t remote;
+
+    if (ux_app_protocol_manager_is_app_connected(&remote))
+    {
+        slim_common_packet_format_t slim_packet;
+        memset(&slim_packet, 0, sizeof(slim_common_packet_format_t));
+        common_packet_format *pkt = (common_packet_format *)&slim_packet;
+
+        ux_app_module_data_t ux_app_module_data;
+        memset(&ux_app_module_data, 0, sizeof(ux_app_module_data_t));
+
+        uint16_t full_packet_len = 0;
+        uint8_t response_packet[PAYLOAD_MIN_SIZE];
+        memset(response_packet, 0, PAYLOAD_MIN_SIZE);
+
+        ux_app_module_handle_get_dynamic_eq_switch(remote, NULL, &ux_app_module_data);
+        ux_app_common_build_get_dynamic_eq_switch(remote, pkt, &ux_app_module_data);
+        ux_app_common_build_rsp(pkt, response_packet, &full_packet_len);
+
+        return ux_app_protocol_manager_send_data(remote, response_packet, full_packet_len);
+    }
+    else
+    {
+        return false;
+    }
+}
+
 bool ux_app_common_notify_spatial_sound(void)
 {
     return true;

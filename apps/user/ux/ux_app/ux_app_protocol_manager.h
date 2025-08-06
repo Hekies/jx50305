@@ -86,6 +86,7 @@ bool ux_app_protocol_manager_notify_box_battery_level(void);
 bool ux_app_protocol_manager_notify_anc_mode(void);
 bool ux_app_protocol_manager_notify_spatial_sound(void);
 bool ux_app_protocol_manager_notify_eq_mode(void);
+bool ux_app_protocol_manager_notify_dynamic_eq(void);
 bool ux_app_protocol_manager_notify_dynamic_sound(void);
 bool ux_app_protocol_manager_notify_paired_list(void);
 bool ux_app_protocol_manager_notify_pumpwater(void);
