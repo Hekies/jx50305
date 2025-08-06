@@ -1465,7 +1465,7 @@ void audio_set_dynamic_audio_mode(AUDIO_DRC_MODE_T mode)
     audio_set_dynamic_mode_process(mode);
 }
 
-#if defined(PRODUCT_PM136)
+#if defined(PRODUCT_PM136) || defined(PRODUCT_BO1165)
 static void ux_reset_multipoint(void)
 {
     nv_userdata_set_connect_type(1);
@@ -1484,7 +1484,7 @@ void user_app_clear_reset(void)
     TRACE(0,"%s ",__func__);
 
     // 双连接默认开启
-#if defined(PRODUCT_PM136)
+#if defined(PRODUCT_PM136) || defined(PRODUCT_BO1165)
     ux_reset_multipoint();
 #endif
     // 空间音效
