@@ -603,7 +603,7 @@ bool ux_app_common_notify_find_earbuds(uint8_t ear_side)
         uint8_t response_packet[PAYLOAD_MIN_SIZE];
         memset(response_packet, 0, PAYLOAD_MIN_SIZE);
 
-        if(ear_side == UX_EAR_SIDE_LEFT)
+        if(ear_side == CYWEE_SIDE_LEFT)
         {
             ux_app_module_handle_get_find_left_earbuds(remote, NULL, &ux_app_module_data);
             ux_app_common_build_get_find_left_earbuds(remote, pkt, &ux_app_module_data);

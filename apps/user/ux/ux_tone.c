@@ -761,12 +761,13 @@ void ux_tone_lowbat_play(void)
     adapter_audio_tone_play_local(USER_AUD_ID_BAT_LOW_DI, 0);
 }
 
+#if defined(PRODUCT_BO1165)
 //更新提示音状态
 void ux_tone_update_find_ear_state(void)
 {
     uint8_t ear_side = gsensor_side_local_get();
 
-    if(ear_side == UX_EAR_SIDE_LEFT)
+    if(ear_side == CYWEE_SIDE_LEFT)
     {
         app_user_set_find_left_status(find_ear_tone_is_play);
         TRACE(1, "ux_tone_update_find_ear_state left_state:%d\n", find_ear_tone_is_play);
@@ -782,6 +783,7 @@ void ux_tone_update_find_ear_state(void)
         ux_userdata_ibrt_send();//发送数据到对耳
     }
 }
+#endif
 
 void ux_tone_sound_where_play(bool isplay)
 {

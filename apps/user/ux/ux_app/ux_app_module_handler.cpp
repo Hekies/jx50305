@@ -2947,19 +2947,49 @@ void ux_app_module_handle_set_find_earbuds(bt_bdaddr_t remote, cmd_params *param
 
 #if defined(__SOUNDPEATS_APP_PROTOCOL__)
     uint8_t ear_side = gsensor_side_local_get();
+
+    if (find_earbuds->ear_side == UX_APP_EAR_SIDE_LEFT)
+    {
+        if (ear_side == CYWEE_SIDE_LEFT)
+        {
+            // 调用耳机查找功能接口
+            ux_tone_sound_where_play(find_earbuds->is_start);
+            ux_tone_update_find_ear_state(); // 更新状态
+        }
+        else if (ear_side == CYWEE_SIDE_RIGHT)
+        {
+            // 右耳对接收到左耳指令不作处理
+        }
+    }
+    else if (find_earbuds->ear_side == UX_APP_EAR_SIDE_RIGHT)
+    {
+        if (ear_side == CYWEE_SIDE_LEFT)
+        {
+            // 左耳对接收到右耳指令不作处理
+        }
+        else if (ear_side == CYWEE_SIDE_RIGHT)
+        {
+            // 调用耳机查找功能接口
+            ux_tone_sound_where_play(find_earbuds->is_start);
+            ux_tone_update_find_ear_state(); // 更新状态
+        }
+    }
+    else if (find_earbuds->ear_side == UX_APP_EAR_SIDE_BOTH)
+    {
+        // 调用耳机查找功能接口
+        ux_tone_sound_where_play(find_earbuds->is_start);
+        ux_tone_update_find_ear_state(); // 更新状态
+    }
+
 #else
     uint8_t ear_side = ux_get_ear_side();
-#endif
 
     if (find_earbuds->ear_side == UX_APP_EAR_SIDE_LEFT)
     {
         if (ear_side == UX_EAR_SIDE_LEFT)
         {
-            //调用耳机查找功能接口
+            // 调用耳机查找功能接口
             ux_tone_sound_where_play(find_earbuds->is_start);
-#if defined(__SOUNDPEATS_APP_PROTOCOL__)
-            ux_tone_update_find_ear_state();//更新状态
-#endif
         }
         else if (ear_side == UX_EAR_SIDE_RIGHT)
         {
@@ -2974,21 +3004,17 @@ void ux_app_module_handle_set_find_earbuds(bt_bdaddr_t remote, cmd_params *param
         }
         else if (ear_side == UX_EAR_SIDE_RIGHT)
         {
-            //调用耳机查找功能接口
+            // 调用耳机查找功能接口
             ux_tone_sound_where_play(find_earbuds->is_start);
-#if defined(__SOUNDPEATS_APP_PROTOCOL__)
-            ux_tone_update_find_ear_state();//更新状态
-#endif
         }
     }
     else if (find_earbuds->ear_side == UX_APP_EAR_SIDE_BOTH)
     {
-        //调用耳机查找功能接口
+        // 调用耳机查找功能接口
         ux_tone_sound_where_play(find_earbuds->is_start);
-#if defined(__SOUNDPEATS_APP_PROTOCOL__)
-        ux_tone_update_find_ear_state();//更新状态
-#endif
     }
+
+#endif
 
     g_find_earbuds.is_set_success = true;
     memcpy(ux_app_module_data->module_data, &g_find_earbuds, ux_app_module_data->len);
@@ -2996,6 +3022,7 @@ void ux_app_module_handle_set_find_earbuds(bt_bdaddr_t remote, cmd_params *param
     APP_LOG_DUMP(ux_app_module_data->module_data, ux_app_module_data->len);
 }
 
+#if defined(__SOUNDPEATS_APP_PROTOCOL__)
 // 读取左耳响铃状态
 void ux_app_module_handle_get_find_left_earbuds(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
 {
@@ -3067,6 +3094,7 @@ void ux_app_module_handle_set_find_right_earbuds(bt_bdaddr_t remote, cmd_params 
 {
     ux_app_module_handle_set_find_earbuds(remote,params,ux_app_module_data);
 }
+#endif
 
 // 设置耳道泄漏检测功能开关 开始/停止
 void ux_app_module_handle_set_ear_leak_detect(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
@@ -3956,10 +3984,12 @@ ux_app_module_func_handle_t ux_app_module_func_handle[] = {
     {ux_app_module_handle_set_low_latency_switch, SET_LOW_LATENCY_SWITCH_EVENT},       // 设置低延时开关状态
     {ux_app_module_handle_set_find_earbuds, SET_FIND_EARBUDS_EVENT},                   // 设置查找耳机
 
+#if defined(__SOUNDPEATS_APP_PROTOCOL__)
     {ux_app_module_handle_get_find_left_earbuds, GET_FIND_LEFT_EARBUDS_EVENT},   // 获取左耳机响铃状态
     {ux_app_module_handle_set_find_left_earbuds, SET_FIND_LEFT_EARBUDS_EVENT},   // 设置左耳机响铃开关
     {ux_app_module_handle_get_find_right_earbuds, GET_FIND_RIGHT_EARBUDS_EVENT}, // 获取右耳机响铃状态
     {ux_app_module_handle_set_find_right_earbuds, SET_FIND_RIGHT_EARBUDS_EVENT}, // 设置右耳机响铃开关
+#endif
 
     {ux_app_module_handle_get_multipoint_switch, GET_MULTIPOINT_SWITCH_EVENT},           // 获取双连接开关状态
     {ux_app_module_handle_set_multipoint_switch, SET_MULTIPOINT_SWITCH_EVENT},           // 设置双连接开关状态

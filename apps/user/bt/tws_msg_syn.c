@@ -317,13 +317,13 @@ void ux_userdata_sync_rev_handler(uint8_t* Buff, uint16_t length)
 
         USER_TRACE(0,"*sync notify\n");
 
-        if(ear_side == UX_EAR_SIDE_LEFT)//上报从耳(对耳)的状态
+        if(ear_side == CYWEE_SIDE_LEFT)//上报从耳(对耳)的状态
         {
-            user_timer_ctrl_start(3000, (uint32_t)ux_app_protocol_manager_notify_find_earbuds, UX_EAR_SIDE_RIGHT, 0, 0);//延迟3秒上报数据
+            user_timer_ctrl_start(3000, (uint32_t)ux_app_protocol_manager_notify_find_earbuds, CYWEE_SIDE_RIGHT, 0, 0);//延迟3秒上报数据
         }
         else
         {
-            user_timer_ctrl_start(3000, (uint32_t)ux_app_protocol_manager_notify_find_earbuds, UX_EAR_SIDE_LEFT, 0, 0);//延迟3秒上报数据
+            user_timer_ctrl_start(3000, (uint32_t)ux_app_protocol_manager_notify_find_earbuds, CYWEE_SIDE_LEFT, 0, 0);//延迟3秒上报数据
         }
     }
 #endif
