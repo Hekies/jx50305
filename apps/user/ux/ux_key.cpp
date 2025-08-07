@@ -771,7 +771,7 @@ static void  user_key_func_call_proc(bool is_right_side, HFCALL_MACHINE_ENUM hfc
 		case HFCALL_MACHINE_CURRENT_INCOMMING_ANOTHER_CALLING:
             if (key_func_info & KEY_RESIST_ANSWER) {
                 //ux_hfp_handle_key(HFP_KEY_HANGUP_CALL);
-                ux_hfp_handle_key(HFP_KEY_DUAL_HF_HANGUP_ANOTHER);
+                ux_hfp_handle_key(HFP_KEY_DUAL_HF_HANGUP_CURR);
 
             } else if (key_func_info & KEY_ANSWER) {
 #if defined(PRODUCT_PM136) || defined(PRODUCT_BO1165)
