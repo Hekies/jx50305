@@ -369,6 +369,7 @@ void ux_app_common_build_get_pumpwater_switch(bt_bdaddr_t remote, common_packet_
 void ux_app_common_build_get_find_left_earbuds(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data);
 void ux_app_common_build_get_find_right_earbuds(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data);
 void ux_app_common_build_get_dynamic_eq_switch(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data);
+void ux_app_common_build_get_tone_language(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data);
 
 bool ux_app_common_notify_battery_level(void);
 bool ux_app_common_notify_left_battery_level(void);
@@ -395,6 +396,7 @@ bool ux_app_common_notify_factory_reset(void);
 bool ux_app_common_notify_bt_state(bool is_connected);
 bool ux_app_common_notify_wear_check_switch(void);
 bool ux_app_common_notify_battery_saver_mode(void);
+bool ux_app_common_notify_tone_language(void);
 
 void ux_app_common_ota_transfer_fail(void);
 void ux_app_common_ota_retransmit_timeout(void);

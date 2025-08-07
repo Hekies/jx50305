@@ -3264,6 +3264,15 @@ void ux_app_module_handle_set_factory_reset(bt_bdaddr_t remote, cmd_params *para
 
     ux_tone_pumpWater_ctrl(false);//关闭排水提示音
     ux_tone_sound_where_play(false);//关闭查找耳机提示音
+
+    uint8_t type = app_user_nv_get_audio_cfg(APP_TONE_LANGUAGE, NULL, 0);//初始化默认提示音类型
+
+    if (type != UX_APP_TONE_TYPE_ENGLISH)
+    {
+        type = UX_APP_TONE_TYPE_ENGLISH;
+        app_user_nv_set_audio_cfg(APP_TONE_LANGUAGE, &type, 1);
+        ux_app_protocol_manager_notify_tone_language();//主动上报状态
+    }
 #endif
 
     memcpy(ux_app_module_data->module_data, &g_factory_reset, ux_app_module_data->len);

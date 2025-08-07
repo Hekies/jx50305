@@ -440,6 +440,14 @@ bool ux_app_protocol_manager_notify_spatial_sound(void)
     return ux_app_common_notify_spatial_sound();
 }
 
+bool ux_app_protocol_manager_notify_tone_language(void)
+{
+#if defined(PRODUCT_BO1165)
+    return ux_app_common_notify_tone_language();
+#endif
+    return true;
+}
+
 bool ux_app_protocol_manager_notify_eq_mode(void)
 {
     return ux_app_common_notify_eq_mode();

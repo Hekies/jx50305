@@ -470,7 +470,7 @@ void ux_app_common_build_set_reset_buttons(bt_bdaddr_t remote, common_packet_for
     ux_app_common_build_get_button(remote, pkt, ux_app_module_data);
 
     int index = 0;
-    pkt->command = SET_RESET_BUTTONS_EVENT;
+    pkt->command = GET_BUTTON_EVENT;
     if(pkt->payload_len == 0){
         APP_LOG_DBG(0, "ux_app_common_build_set_reset_buttons Setting failed\n");
         pkt->payload[index++] = 0x00;
