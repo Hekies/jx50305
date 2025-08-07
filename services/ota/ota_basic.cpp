@@ -24,7 +24,7 @@
 #define APP_OTA_MAX_PACKET_SIZE     (RFCOMM_DEFAULT_MTU)
 #define APP_OTA_EVENT_MAX_MAILBOX   (4)
 #define APP_OTA_EVENT_BUF_SIZE      (APP_OTA_MAX_PACKET_SIZE*APP_OTA_EVENT_MAX_MAILBOX)
-#define APP_OTA_BUFF_SIZE           (4096)
+#define APP_OTA_BUFF_SIZE           (0)
 
 typedef struct {
     BES_OTA_RX_FLAG_E  flag;

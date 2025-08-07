@@ -111,6 +111,7 @@ AUDIO_DOLBY_MODE_T current_dolby_mode = AUDIO_DOLBY_MODE_CLOSE;
 static bool delay_open_dolby_flag = false;
 bool ldac_switch_onging = LDAC_SWITCH_NOT_ONGOING;
 static bool ear_reboot_flag = false; //APP重启耳机标志，用于限制重启断连提示音的播放
+void audio_set_ldac_is_switching(bool ldac_switch);
 #endif
 
 #define AUDIO_SCO_TO_A2DP_MUTE_TIME_MS 2500
@@ -1159,10 +1160,12 @@ void audio_ldac_codec_switch(uint8_t ldac_codec_mode)
     USER_TRACE(0, "[audio_ldac_codec_switch] ldac_codec_mode:%d", ldac_codec_mode);
     app_user_nv_set_audio_cfg(APP_AUDIO_HIRSE, &ldac_codec_mode, 1);
 #if defined(PRODUCT_PM136)
+    AUDIO_DRC_MODE_T dynamic_mode = AUDIO_DYNAMIC_MODE_CLOSE;
     switch (ldac_codec_mode) {
         case HIRSE_CODE_AAC:
             if (audio_a2dp_get_dynamic_audio_mode() != AUDIO_DYNAMIC_MODE_BALANCE) {
-                audio_set_dynamic_audio_mode(AUDIO_DYNAMIC_MODE_BALANCE);
+                dynamic_mode = AUDIO_DYNAMIC_MODE_BALANCE;
+                app_user_nv_set_audio_cfg(APP_AUDIO_DYNAMIC, (uint8_t *)&dynamic_mode, 1);
                 //刷新eq参数 eq设置为 sound by bose
                 ux_dynamic_eq_mode();
             }
@@ -1170,8 +1173,9 @@ void audio_ldac_codec_switch(uint8_t ldac_codec_mode)
 
         case HIRSE_CODE_LDAC:
             //LDAC 由关切为开，drc的参数更新为 AUDIO_DYNAMIC_MODE_BASS
-            if (audio_a2dp_get_dynamic_audio_mode() == AUDIO_DYNAMIC_MODE_BALANCE) {
-                audio_set_dynamic_audio_mode(AUDIO_DYNAMIC_MODE_BASS);
+            if (audio_a2dp_get_dynamic_audio_mode() != AUDIO_DYNAMIC_MODE_BASS) {
+                dynamic_mode = AUDIO_DYNAMIC_MODE_BALANCE;
+                app_user_nv_set_audio_cfg(APP_AUDIO_DYNAMIC, (uint8_t *)&dynamic_mode, 1);
                 //刷新eq参数 eq设置为倍思经典
                 ux_dynamic_eq_mode();
             }
@@ -1179,6 +1183,7 @@ void audio_ldac_codec_switch(uint8_t ldac_codec_mode)
 
         default: break;
     }
+    audio_set_ldac_is_switching(LDAC_SWITCH_ONGOING);
 #endif
     audio_ldac_set_process();
 }

@@ -329,7 +329,9 @@ void ux_userdata_sync_rev_handler(uint8_t* Buff, uint16_t length)
 #endif
 #if defined(PRODUCT_PM136)
     adapter_audio_update_eq_cfg();
-    audio_set_eq_mode_change(true);
+    if (!audio_get_ldac_is_switching()) {
+        audio_set_eq_mode_change(true);
+    }
 #endif
 }
 
