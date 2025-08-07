@@ -62,7 +62,7 @@ extern "C" {
 // end touch key
 
 // wear detect
-#define CAP_WEAR_THRESHOLD_HIGH1            12000
+#define CAP_WEAR_THRESHOLD_HIGH1            7800
 #define CAP_WEAR_THRESHOLD_HIGH2            8000
 #ifdef PRODUCT_PM136
 #define CAP_WEAR_THRESHOLD_LOW1             5000
