@@ -2076,6 +2076,11 @@ uint32_t a2dp_audio_playback_handler(uint8_t device_id, uint8_t *buffer, uint32_
                 chnl_sel = lastframe_info->chnl_sel;
             else
                 chnl_sel = a2dp_audio_context.chnl_sel;
+#ifdef PRODUCT_BO1165
+            if (codec_type == BT_A2DP_CODEC_TYPE_LDAC) {
+                chnl_sel = a2dp_audio_context.chnl_sel;
+            }
+#endif
 #ifdef PLAYBACK_FORCE_48K
             // When resample is enabled, data depth conversion should be done after resample as resample only support 16bit
             a2dp_audio_channel_select(chnl_sel, buffer, buffer_bytes, &a2dp_audio_context.audio_decoder.stream_info);
