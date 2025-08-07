@@ -1304,6 +1304,9 @@ int SRAM_TEXT_LOC audio_process_run(uint8_t *buf, uint32_t len)
 
 #ifdef __SW_IIR_EQ_PROCESS__
     //if(audio_process.sw_iir_enable)
+#if defined(PRODUCT_PM136)
+    if (audio_get_flag_for_sw())
+#endif
     {
         iir_run(buf, pcm_len);
     }
@@ -1363,7 +1366,14 @@ int SRAM_TEXT_LOC audio_process_run(uint8_t *buf, uint32_t len)
         }
         dynamic_audio_set_flag(false);
     }
+#if defined(PRODUCT_PM136)    
+if (audio_get_flag_for_sw())
+{
+#endif   
     drc_process(audio_process.drc_st, buf, pcm_len);
+#if defined(PRODUCT_PM136)    
+}
+#endif
 #else
 	drc_process(audio_process.drc_st, buf, pcm_len);
 #endif

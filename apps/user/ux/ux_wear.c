@@ -125,6 +125,13 @@ extern EAR_STATUS_T ear_status;
 #ifdef CYWEE_ALGO
 void ux_audio_channel_select(void)
 {
+#if defined(PRODUCT_PM136)
+    if (audio_a2dp_get_is_ldac_mode())
+    {
+        audio_set_flag_for_sw(true);
+        audio_dyn_mute_set(800);
+    }
+#endif
     if (dolby_get_current_mode() != AUDIO_DOLBY_MODE_CLOSE) {
         ux_channel_set(2);
         return;
