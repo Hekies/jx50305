@@ -51,6 +51,7 @@
 #include "hal_bootmode.h"
 #include "app_ui_api.h"
 #include "app_ui_evt.h"
+#include "ux_app_protocol_manager.h"
 
 #define USER_AUDIO_BUFF_SBC_44P1K_SIZE_NORMAL       (128*5*2*2*2)
 #define USER_AUDIO_BUFF_SBC_48K_SIZE_NORMAL         (128*6*2*2*2)
@@ -1559,6 +1560,9 @@ void user_app_clear_reset(void)
 #if defined(PRODUCT_PM136)
     uint8_t is_open = SWITCH_OFF;
     app_user_nv_set_audio_cfg(APP_AUDIO_CHECK_EAR, &is_open, 1);
+
+    audio_set_app_battery_saver_mode(false);
+    ux_app_protocol_manager_notify_battery_saver_mode();
 #endif
 }
 #endif
