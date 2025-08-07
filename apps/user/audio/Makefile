@@ -18,7 +18,7 @@ ccflags-y += \
 		-Iutils/cqueue \
 		-Iservices/ux/common/ibrt/ibrt_core/inc \
 		-Iplatform/drivers/bt \
-		-Iservices\multimedia\audio\process\filters \
+		-Iservices/multimedia/audio/process/filters \
 		-Iapps/user/adapter/audio
 
 ifeq ($(SPEECH_TX_THIRDPARTY_SNDP),1)

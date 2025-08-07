@@ -44,7 +44,7 @@ typedef enum {
 //config hwardware codec iir.
 #ifndef PRODUCT_BO1165
 #if defined(PRODUCT_PM136)
-#define EQ_HW_DAC_IIR_LIST_NUM              3
+#define EQ_HW_DAC_IIR_LIST_NUM              4
 #else
 #define EQ_HW_DAC_IIR_LIST_NUM              2
 #endif

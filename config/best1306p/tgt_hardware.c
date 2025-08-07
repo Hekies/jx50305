@@ -1960,6 +1960,21 @@ const IIR_CFG_T audio_eq_sw_dac_iir_dolby_movie_cfg = {
         {IIR_TYPE_PEAK, -4,  800, 0.7},
     }
 };
+
+//产线bypass eq参数
+const IIR_CFG_T audio_eq_bypass_cfg = {
+#if defined(AUDIO_HEARING_COMPSATN)
+    .gain0 = -22,
+    .gain1 = -22,
+#else
+    .gain0 = 0,
+    .gain1 = 0,
+#endif
+    .num = 1,
+    .param = {
+        {IIR_TYPE_PEAK, 0,   1000.0,   0.7},
+    }
+};
 #endif
 
 #ifdef PRODUCT_BO1165
@@ -2025,7 +2040,7 @@ const IIR_CFG_T *const POSSIBLY_UNUSED audio_eq_cfg_list_volume[3] = {
 #endif
 
 #if defined(PRODUCT_PM136)
-const IIR_CFG_T * const audio_eq_sw_iir_cfg_list[15]={
+const IIR_CFG_T * const audio_eq_sw_iir_cfg_list[16]={
     &audio_eq_sw_iir_default_cfg,
     &audio_eq_sw_dac_iir_dolby_music_cfg,//杜比音效 音乐模式
     &audio_eq_sw_dac_iir_dolby_movie_cfg,//杜比音效 影院模式
@@ -2041,6 +2056,7 @@ const IIR_CFG_T * const audio_eq_sw_iir_cfg_list[15]={
     &audio_eq_sw_dac_iir_bass_cfg,      //澎湃低音    12  APP
     &audio_eq_sw_dac_iir_sound_by_bose_cfg,//sound by bose 13 APP
     &audio_eq_sw_dac_iir_ladc_cfg,
+    &audio_eq_bypass_cfg,               //15 bypass
 };
 
 const IIR_CFG_T *const POSSIBLY_UNUSED audio_eq_cfg_list_volume[16] = {
@@ -2534,6 +2550,7 @@ const IIR_CFG_T *const POSSIBLY_UNUSED audio_eq_hw_dac_iir_cfg_list[EQ_HW_DAC_II
     &audio_eq_hw_dac_iir_cfg,
 #if defined(PRODUCT_PM136)
     &audio_eq_hw_dac_iir_cfg_with_baseus,
+    &audio_eq_bypass_cfg,               //bypass
 #endif
 #ifdef PRODUCT_BO1165
     &audio_eq_bass_boost_hw_dac_iir_cfg,
@@ -2594,6 +2611,7 @@ const IIR_CFG_T * const POSSIBLY_UNUSED audio_eq_hw_dac_iir_cfg_list2[EQ_HW_DAC_
     &audio_eq_hw_dac_iir_cfg_2,
 #if defined(PRODUCT_PM136)
     &audio_eq_hw_dac_iir_cfg_2_with_baseus,
+    &audio_eq_bypass_cfg,               //bypass
 #endif
 };
 #endif

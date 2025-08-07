@@ -356,7 +356,6 @@ static bool box_cmd_handle(BOX_ANALYSIS_TYPE_T receive_cmd, uint8_t *data, uint8
             break;
         
         case BOX_UART_SET_FACTORY_DIVIDE_SIDE:
-            *(data + BOX_ACK_DATA_POS) = receive_cmd.side;
             if(receive_cmd.data[1]==0)
             {
                 *(data + BOX_ACK_DATA_POS) = receive_cmd.side;
@@ -375,8 +374,23 @@ static bool box_cmd_handle(BOX_ANALYSIS_TYPE_T receive_cmd, uint8_t *data, uint8
             {
                 return false;
             }
-            break;     
-
+            break; 
+            
+        case BOX_UART_SET_AUDIO_BYPASS:
+            if(receive_cmd.data[1]==1)
+            {
+                *(data + BOX_ACK_DATA_POS) = receive_cmd.side;
+                *(data + BOX_ACK_DATA_POS+1) = 1;
+                audio_set_dolby_mode(AUDIO_DOLBY_MODE_CLOSE);
+                audio_set_dynamic_audio_mode(AUDIO_DYNAMIC_MODE_CLOSE);
+                audio_factory_eq_bypass_set(FACTORY_EQ_BYPASS_OPEN);
+                *len = 2;
+            }
+            else
+            {
+                return false;
+            }
+            break;
         default:
             break;
     }

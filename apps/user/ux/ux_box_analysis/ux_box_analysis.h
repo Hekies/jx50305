@@ -54,6 +54,7 @@ typedef enum {
     BOX_UART_VHOUSE_CMD_GET_COUNTRY_CODE = 0x90,//充电仓获取耳机国家码
     BOX_UART_VHOUSE_CMD_SET_COUNTRY_CODE = 0x91,//充电池设置耳机国家码
     BOX_UART_VHOUSE_CMD_CTRL_BOX_POWER_OFF = 0x92,//耳机控制耳机仓进入关机
+    BOX_UART_SET_AUDIO_BYPASS = 0x9D,//设置耳机音频曲线bypass
     BOX_UART_SET_FACTORY_DIVIDE_SIDE = 0x9E,//设置耳机产测指令区分左右耳
     BOX_UART_CMD_END,
     FACTORY_UART_CMD_START = 0xA0,
