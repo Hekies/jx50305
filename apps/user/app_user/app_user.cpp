@@ -283,6 +283,13 @@ void app_user_clear_all_data(void)
 
     app_user_flash_refresh();
     clear_data_flag = 1;
+
+#if defined(PRODUCT_BO1165)
+    if(user_data.toneLanguage == 0xff)
+        user_data.toneLanguage = ux_tone_language_default_get();
+    if(user_data.toneVol == 0xff)
+        user_data.toneVol = ux_tone_volume_default_get();
+#endif
 }
 
 uint8_t nv_userdata_get_key_val(uint8_t role, uint8_t key)
