@@ -2483,7 +2483,9 @@ void bt_audio_update_eq_config(void)
             user_eq_all_cfg.param[i + user_eq_all_cfg.num].Q = volume_iir_cfg.param[i].Q;
         }
         user_eq_all_cfg.num += volume_iir_cfg.num;
-    }else if(/*index == EQ_MODE_BASEUS_LDAC ||*/ index == EQ_MODE_DOLBY_MUSIC || index == EQ_MODE_DOLBY_MOVIE){ 
+    }
+#if 0
+    else if(/*index == EQ_MODE_BASEUS_LDAC ||*/ index == EQ_MODE_DOLBY_MUSIC || index == EQ_MODE_DOLBY_MOVIE){ 
         // AUDIO_BT_TRACE(0,"bt_audio_update_eq_config eq_volume_level:%d",eq_volume_level);
         volume_level = eq_volume_level -1;
         if(volume_level>=15)
@@ -2507,7 +2509,9 @@ void bt_audio_update_eq_config(void)
             user_eq_all_cfg.gain0 = user_eq_all_cfg.gain0 -3;
             user_eq_all_cfg.gain1 = user_eq_all_cfg.gain1 -3;
         }
-    }else if(index == EQ_MODE_BASEUS_CLASSICAL){
+    }
+#endif
+    else if(index == EQ_MODE_BASEUS_CLASSICAL || index == EQ_MODE_DOLBY_MUSIC || index == EQ_MODE_DOLBY_MOVIE){
          volume_level = eq_volume_level -1;
          if(volume_level ==15){
             user_eq_all_cfg.gain0 = user_eq_all_cfg.gain0 -3;
