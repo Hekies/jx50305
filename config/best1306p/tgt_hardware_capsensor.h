@@ -64,9 +64,17 @@ extern "C" {
 // wear detect
 #define CAP_WEAR_THRESHOLD_HIGH1            12000
 #define CAP_WEAR_THRESHOLD_HIGH2            8000
+#ifdef PRODUCT_PM136
 #define CAP_WEAR_THRESHOLD_LOW1             5000
+#else
+#define CAP_WEAR_THRESHOLD_LOW1             7000
+#endif
 #define CAP_WEAR_THRESHOLD_LOW2             6000
+#ifdef PRODUCT_PM136
 #define CAP_WEAR_TWOPAD_THRESHOLD1          5000
+#else
+#define CAP_WEAR_TWOPAD_THRESHOLD1          7000
+#endif
 #define CAP_WEAR_TWOPAD_STATE_WIN1          8
 #define CAP_WEAR_EAR_ON_STATE_WIN           9
 #define CAP_WEAR_EAR_OFF_STATE_WIN          9
