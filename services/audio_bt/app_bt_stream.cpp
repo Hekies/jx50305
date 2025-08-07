@@ -2483,7 +2483,7 @@ void bt_audio_update_eq_config(void)
             user_eq_all_cfg.param[i + user_eq_all_cfg.num].Q = volume_iir_cfg.param[i].Q;
         }
         user_eq_all_cfg.num += volume_iir_cfg.num;
-    }else if(index == EQ_MODE_BASEUS_LDAC || index == EQ_MODE_DOLBY_MUSIC || index == EQ_MODE_DOLBY_MOVIE){ 
+    }else if(/*index == EQ_MODE_BASEUS_LDAC ||*/ index == EQ_MODE_DOLBY_MUSIC || index == EQ_MODE_DOLBY_MOVIE){ 
         // AUDIO_BT_TRACE(0,"bt_audio_update_eq_config eq_volume_level:%d",eq_volume_level);
         volume_level = eq_volume_level -1;
         if(volume_level>=15)
@@ -8904,6 +8904,7 @@ int app_bt_stream_volumeset(int8_t vol)
     }
 #ifdef SDK_WITH_USER_PROGRAM
 #if defined(PRODUCT_PM136)
+    if (!audio_a2dp_get_is_ldac_mode())
     bt_audio_update_eq_by_volume(stream_local_volume);
 #endif
 #endif
@@ -8989,6 +8990,7 @@ void app_bt_stream_volume_ptr_update(uint8_t *bdAddr)
     current_btdevice_volume.hfp_vol=btdevice_volume_p->hfp_vol;
 #ifdef SDK_WITH_USER_PROGRAM
 #if defined(PRODUCT_PM136)
+    if (!audio_a2dp_get_is_ldac_mode())
     bt_audio_update_eq_by_volume(current_btdevice_volume.a2dp_vol);
 #endif
 #endif
