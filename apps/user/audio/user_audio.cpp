@@ -114,7 +114,7 @@ static bool ear_reboot_flag = false; //APP重启耳机标志，用于限制重�
 void audio_set_ldac_is_switching(bool ldac_switch);
 #endif
 
-#define AUDIO_SCO_TO_A2DP_MUTE_TIME_MS 2500
+#define AUDIO_SCO_TO_A2DP_MUTE_TIME_MS 1500
 
 void iot_ctrl_app_set_ear_reboot_flag(bool reboot_flag)
 {

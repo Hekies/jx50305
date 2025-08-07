@@ -3271,6 +3271,10 @@ static int bt_a2dp_player(enum PLAYER_OPER_T on, enum APP_SYSFREQ_FREQ_T freq)
 
     if (on == PLAYER_OPER_STOP || on == PLAYER_OPER_RESTART)
     {
+#if defined(PRODUCT_PM136)
+        audio_sco_to_a2dp_mute_timer_start();
+        audio_set_sco_to_a2dp_mute_cnt(30);
+#endif
 #ifdef __THIRDPARTY
         start_by_music = false;
 #endif
@@ -3314,7 +3318,11 @@ static int bt_a2dp_player(enum PLAYER_OPER_T on, enum APP_SYSFREQ_FREQ_T freq)
 #if defined(ANC_ASSIST_USE_INT_CODEC)
             af_stream_playback_fadeout(AUD_STREAM_ID_0, 30);
 #else
+#if defined(PRODUCT_PM136)
+            af_stream_playback_fadeout(AUD_STREAM_ID_0, 80);
+#else
             af_stream_playback_fadeout(AUD_STREAM_ID_0, 10);
+#endif
 #endif
 #endif
         }
