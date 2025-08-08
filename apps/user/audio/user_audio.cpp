@@ -1185,7 +1185,7 @@ void audio_ldac_codec_switch(uint8_t ldac_codec_mode)
         case HIRSE_CODE_LDAC:
             //LDAC 由关切为开，drc的参数更新为 AUDIO_DYNAMIC_MODE_BASS
             if (audio_a2dp_get_dynamic_audio_mode() != AUDIO_DYNAMIC_MODE_BASS) {
-                dynamic_mode = AUDIO_DYNAMIC_MODE_BALANCE;
+                dynamic_mode = AUDIO_DYNAMIC_MODE_BASS;
                 app_user_nv_set_audio_cfg(APP_AUDIO_DYNAMIC, (uint8_t *)&dynamic_mode, 1);
                 //刷新eq参数 eq设置为倍思经典
                 ux_dynamic_eq_mode();
