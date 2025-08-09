@@ -57,7 +57,9 @@ uint8_t dolby_lwh_state = DOLBY_DISABLE;
 
 extern uint8_t dolby_role;
 bool dolby_init_flag = DOLBY_AUDIO_NOT_INIT;
-
+#ifdef PRODUCT_PM136
+uint8_t block_num = BLOCK_NUM;
+#endif
 void audio_set_dolby_init_state(bool dolby_is_init)
 {
 	dolby_init_flag = dolby_is_init;
@@ -181,11 +183,19 @@ static void dolby_audio_process(uint8_t *pcm_in, uint8_t *pcm_out, uint32_t pcm_
 
 #if defined(CYWEE_ALGO)
 	if ((gsensor_side_local_get() == CYWEE_SIDE_RIGHT) != ux_get_ear_side()) {
+#ifdef PRODUCT_PM136
+        lwh_process(lwh, block_num, &input, &output, LWH_OUTPUT_FORMAT_LEFT, scratch_memory);
+#else
         lwh_process(lwh, BLOCK_NUM, &input, &output, LWH_OUTPUT_FORMAT_LEFT, scratch_memory);
+#endif
     } else 
 #endif
 	{
+#ifdef PRODUCT_PM136
+        lwh_process(lwh, block_num, &input, &output, LWH_OUTPUT_FORMAT_RIGHT, scratch_memory);
+#else
         lwh_process(lwh, BLOCK_NUM, &input, &output, LWH_OUTPUT_FORMAT_RIGHT, scratch_memory);
+#endif
     }
 	
     
@@ -217,6 +227,9 @@ void app_dolby_sysfreq_set(enum APP_SYSFREQ_FREQ_T freq)
 
 void dolby_audio_alog_process(uint8_t* buf, uint32_t len)
 {
+#ifdef PRODUCT_PM136
+	block_num = len / LWH_BLOCK_SIZE / 2;
+#endif
 	if (!audio_get_delay_open_flag()) {
 		app_sysfreq_req(APP_SYSFREQ_USER_APP_0, APP_SYSFREQ_32K);
 		lwh_enable_set(lwh, 0);
