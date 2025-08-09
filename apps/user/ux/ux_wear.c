@@ -206,7 +206,9 @@ void ux_wear_handle(bool type, uint8_t wear_state)
     if ((wear_state == ux_get_ear_wear_peer_state() && type) || (wear_state == ux_get_ear_wear_local_state() && !type)) {
         if (ux_get_ear_wear_local_state() && ux_get_ear_wear_peer_state()) {  //both wear
 #ifdef PRODUCT_PM136
-            ux_cywee_algo_detect_start();
+            if (ux_get_running_cywee() == true) {
+                ux_cywee_algo_detect_start();
+            }
 #endif
         } else {
 #ifdef PRODUCT_PM136

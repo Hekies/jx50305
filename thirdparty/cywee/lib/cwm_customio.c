@@ -704,6 +704,7 @@ static void customio_notify_earside(int32_t earside)
 
 #ifdef PRODUCT_PM136
     ux_cywee_algo_detect_stop();
+    ux_set_running_cywee(false);
 #endif
     gsensor_side_local_set(earside);
     user_timer_ctrl_start(500, (uint32_t)ux_audio_channel_select, 0, 0, 0);

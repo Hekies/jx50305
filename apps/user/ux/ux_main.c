@@ -565,6 +565,20 @@ void ux_msg_handle(uint32_t event)
     }
 }
 
+#if defined(PRODUCT_PM136)
+static bool ux_running_cywee_flag = false;
+
+void ux_set_running_cywee(bool need_run)
+{
+    ux_running_cywee_flag = need_run;
+}
+
+bool ux_get_running_cywee(void)
+{
+    return ux_running_cywee_flag;
+}
+#endif
+
 void ux_inout_handle(bool type, uint8_t inout_state)
 {
     if (type) {  //peer
@@ -615,6 +629,9 @@ void ux_inout_handle(bool type, uint8_t inout_state)
         {
             audio_control_a2dp_status(type);
         }
+#if defined(PRODUCT_PM136)
+        ux_set_running_cywee(true);
+#endif
     }
 }
 

@@ -18,6 +18,7 @@
 
 #include <stdio.h>
 #include "ux_main.h"
+#include <stdbool.h>
 
 #ifdef __cplusplus
 extern "C" {
@@ -189,6 +190,11 @@ void ux_set_low_volume(uint8_t init_abs_volume, uint8_t init_local_volume, uint8
 void ux_cywee_init(void);
 void ux_cywee_algo_detect_start(void);
 void ux_cywee_algo_detect_stop(void);
+
+#if defined(PRODUCT_PM136)
+void ux_set_running_cywee(bool need_run);
+bool ux_get_running_cywee(void);
+#endif
 
 #ifdef __cplusplus
 }
