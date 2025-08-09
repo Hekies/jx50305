@@ -934,6 +934,22 @@ void app_user_log_dump_default_cfg(void)
     }
 }
 #endif
+
+#if defined(PRODUCT_PM136)
+void app_user_ux_cywee_side_default_cfg(void)
+{
+    if (user_data.ux_cywee_local_side == 0xff) {
+        if (ux_get_ear_side() == UX_EAR_SIDE_RIGHT) {
+            user_data.ux_cywee_local_side = CYWEE_SIDE_RIGHT;
+            user_data.ux_cywee_peer_side = CYWEE_SIDE_LEFT;
+        } else {
+            user_data.ux_cywee_local_side = CYWEE_SIDE_LEFT;
+            user_data.ux_cywee_peer_side = CYWEE_SIDE_RIGHT;
+        }
+    }
+}
+#endif
+
 void app_user_data_default_cfg(void)
 {
     app_user_key_default_cfg();
@@ -1298,3 +1314,32 @@ uint8_t app_user_get_ux_enter_shipmode(void)
 {
     return user_data.ux_enter_shipmode;
 }
+
+#if defined(PRODUCT_PM136)
+void app_user_set_cywee_local_side(uint8_t algo_side)
+{
+    if (algo_side == CYWEE_SIDE_FAIL || algo_side == CYWEE_SIDE_UNKNOWN || algo_side == CYWEE_SIDE_NOT_DETECT) {
+        algo_side = ux_get_ear_side();
+    }
+    user_data.ux_cywee_local_side = algo_side;
+}
+
+uint8_t app_user_get_cywee_local_side(void)
+{
+    return user_data.ux_cywee_local_side;
+}
+
+void app_user_set_cywee_peer_side(uint8_t algo_side)
+{
+    if (algo_side == CYWEE_SIDE_FAIL || algo_side == CYWEE_SIDE_UNKNOWN || algo_side == CYWEE_SIDE_NOT_DETECT) {
+        algo_side = ux_get_ear_side();
+    }
+    user_data.ux_cywee_peer_side = algo_side;
+}
+
+uint8_t app_user_get_cywee_peer_side(void)
+{
+    return user_data.ux_cywee_peer_side;
+}
+
+#endif

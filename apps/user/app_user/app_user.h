@@ -203,6 +203,10 @@ typedef struct
     uint8_t dolby_sub_mode; // 记忆杜比子模式 包含除了关闭外的其他模式 用于打开杜比时自动恢复至上一次的音乐或者电影模式
 #endif
     uint8_t factory_rest_need_notify; // 恢厂后是否需要通知app
+#if defined(PRODUCT_PM136)
+    uint8_t ux_cywee_local_side;
+    uint8_t ux_cywee_peer_side;
+#endif
 }userdata_record_type_t;
 
 //同步结构体,仅保留需要的参数
@@ -373,7 +377,13 @@ void app_user_set_factory_rest_need_notify(bool notify);
 
 void app_user_set_ux_enter_shipmode(bool need_shipmode);
 uint8_t app_user_get_ux_enter_shipmode(void);
-
+#if defined(PRODUCT_PM136)
+void app_user_ux_cywee_side_default_cfg(void);
+void app_user_set_cywee_local_side(uint8_t algo_side);
+uint8_t app_user_get_cywee_local_side(void);
+void app_user_set_cywee_peer_side(uint8_t algo_side);
+uint8_t app_user_get_cywee_peer_side(void);
+#endif
 #ifdef __cplusplus
 }
 #endif

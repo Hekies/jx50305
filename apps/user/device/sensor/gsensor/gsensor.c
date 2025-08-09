@@ -16,6 +16,7 @@
 #ifdef CYWEE_ALGO
 #include "cwm_port.h"
 #endif
+#include "app_user.h"
 
 #define GSENSOR_DEBUG_OPEN
 
@@ -54,6 +55,9 @@ void gsensor_side_local_set(uint8_t side)
         }
     }
     ear_status.local.gs_side = side;
+#if defined(PRODUCT_PM136)
+    app_user_set_cywee_local_side(ear_status.local.gs_side);
+#endif
     user_tws_msg_send(TWS_GSENSOR_SIDE_SYNC, 1, (uint8_t *)&ear_status.local.gs_side);
 #endif
 }

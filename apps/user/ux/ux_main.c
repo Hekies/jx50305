@@ -343,6 +343,10 @@ void ux_ear_status_init(void)
     ear_status.local_battery_low = 0;
     ear_status.reset_reason = 0;
 #ifdef CYWEE_ALGO
+#if defined(PRODUCT_PM136)
+    ear_status.local.gs_side = app_user_get_cywee_local_side();
+    ear_status.peer.gs_side = app_user_get_cywee_peer_side();
+#else
     if (ux_get_ear_side() == UX_EAR_SIDE_RIGHT) {
         ear_status.local.gs_side = CYWEE_SIDE_RIGHT;
         ear_status.peer.gs_side = CYWEE_SIDE_LEFT;
@@ -350,6 +354,7 @@ void ux_ear_status_init(void)
         ear_status.local.gs_side = CYWEE_SIDE_LEFT;
         ear_status.peer.gs_side = CYWEE_SIDE_RIGHT;
     }
+#endif
 #endif
 }
 
@@ -365,7 +370,11 @@ void ux_side_config(void)
         bts_tws_if_set_local_side(1);
     }
 #ifdef CYWEE_ALGO
+#if defined(PRODUCT_PM136)
+    app_user_ux_cywee_side_default_cfg();
+#else
     gsensor_side_local_set(CYWEE_SIDE_NOT_DETECT);
+#endif
 #endif
 }
 

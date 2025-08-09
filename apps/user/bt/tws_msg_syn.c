@@ -360,6 +360,9 @@ extern EAR_STATUS_T ear_status;
 void gsensor_side_peer_set(uint8_t side)
 {
     ear_status.peer.gs_side = side;
+#if defined(PRODUCT_PM136)
+    app_user_set_cywee_peer_side(ear_status.peer.gs_side);
+#endif
 }
 
 void ux_gsensor_side_sync_rev_handle(uint8_t* p_buff, uint16_t length)
