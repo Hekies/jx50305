@@ -86,7 +86,7 @@ static void dolby_lwh_onoff(uint8_t sta)
 {
 	if(!audio_get_dolby_init_state())
 		return;
-	TRACE(0, "[dolby_lwh_onoff] = %d", sta);
+	// TRACE(0, "[dolby_lwh_onoff] = %d", sta);
 	// TRACE(0,"please check all sections sizes and heads is correct ........");
 	lwh_enable_set(lwh,sta); //dolby open only call
 }
