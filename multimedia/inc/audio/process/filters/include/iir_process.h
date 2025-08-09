@@ -83,6 +83,7 @@ int iir_set_cfg(const IIR_CFG_T *cfg);
 int iir_set_cfg_ch(const IIR_CFG_T *cfg, enum AUD_CHANNEL_NUM_T ch);
 int iir_run(uint8_t *buf, uint32_t len);
 int iir_close(void);
+void iir_smooth_time_set(uint16_t iir_smooth_time_ms);
 void audio_process_boost_sysfreq(bool en);
 void iir_boost_sysfreq_register(boost_sysfreq_handler func);
 int iir_set_gain_and_num(float gain0, float gain1, int num);

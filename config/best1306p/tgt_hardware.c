@@ -1636,7 +1636,7 @@ const IIR_CFG_T audio_eq_cfg_volume2_level_1 = {
     .gain1 = 0,
     .num = 1,
     .param = {
-        {IIR_TYPE_PEAK, 11, 100, 1},
+        {IIR_TYPE_PEAK, 10, 150, 0.4},
     }
 };
 
@@ -1645,7 +1645,7 @@ const IIR_CFG_T audio_eq_cfg_volume2_level_2 = {
     .gain1 = 0,
     .num = 1,
     .param = {
-        {IIR_TYPE_PEAK, 11, 100, 1},
+        {IIR_TYPE_PEAK, 10, 150, 0.4},
     }
 };
 
@@ -1654,7 +1654,7 @@ const IIR_CFG_T audio_eq_cfg_volume2_level_3 = {
     .gain1 = 0,
     .num = 1,
     .param = {
-        {IIR_TYPE_PEAK, 11, 100, 1},
+        {IIR_TYPE_PEAK, 10, 150, 0.4},
     }
 };
 
@@ -1663,7 +1663,7 @@ const IIR_CFG_T audio_eq_cfg_volume2_level_4 = {
     .gain1 = 0,
     .num = 1,
     .param = {
-        {IIR_TYPE_PEAK, 11, 100, 1},
+        {IIR_TYPE_PEAK, 10, 150, 0.4},
     }
 };
 
@@ -1672,7 +1672,7 @@ const IIR_CFG_T audio_eq_cfg_volume2_level_5 = {
     .gain1 = 0,
     .num = 1,
     .param = {
-        {IIR_TYPE_PEAK, 17, 100, 1},
+        {IIR_TYPE_PEAK, 10, 150, 0.4},
     }
 };
 
@@ -1681,7 +1681,7 @@ const IIR_CFG_T audio_eq_cfg_volume2_level_6 = {
     .gain1 = 0,
     .num = 1,
     .param = {
-        {IIR_TYPE_PEAK, 17, 100, 1},
+        {IIR_TYPE_PEAK, 18, 150, 0.4},
     }
 };
 
@@ -1690,7 +1690,7 @@ const IIR_CFG_T audio_eq_cfg_volume2_level_7 = {
     .gain1 = 0,
     .num = 1,
     .param = {
-        {IIR_TYPE_PEAK, 17, 100, 1},
+        {IIR_TYPE_PEAK, 20, 150, 0.4},
     }
 };
 
@@ -1699,7 +1699,7 @@ const IIR_CFG_T audio_eq_cfg_volume2_level_8 = {
     .gain1 = 0,
     .num = 1,
     .param = {
-        {IIR_TYPE_PEAK, 17, 100, 1},
+        {IIR_TYPE_PEAK, 20, 150, 0.4},
     }
 };
 
@@ -1708,7 +1708,7 @@ const IIR_CFG_T audio_eq_cfg_volume2_level_9 = {
     .gain1 = 0,
     .num = 1,
     .param = {
-        {IIR_TYPE_PEAK, 17, 100, 1},
+        {IIR_TYPE_PEAK, 20, 150, 0.4},
     }
 };
 
@@ -1717,7 +1717,7 @@ const IIR_CFG_T audio_eq_cfg_volume2_level_10 = {
     .gain1 = 0,
     .num = 1,
     .param = {
-        {IIR_TYPE_PEAK, 17, 100, 1},
+        {IIR_TYPE_PEAK, 18, 150, 0.4},
     }
 };
 
@@ -1726,7 +1726,7 @@ const IIR_CFG_T audio_eq_cfg_volume2_level_11 = {
     .gain1 = 0,
     .num = 1,
     .param = {
-        {IIR_TYPE_PEAK, 14, 100, 1},
+        {IIR_TYPE_PEAK, 15, 150, 0.4},
     }
 };
 
@@ -1735,7 +1735,7 @@ const IIR_CFG_T audio_eq_cfg_volume2_level_12 = {
     .gain1 = 0,
     .num = 1,
     .param = {
-        {IIR_TYPE_PEAK, 11, 100, 1},
+        {IIR_TYPE_PEAK, 12, 150, 0.4},
     }
 };
 
@@ -1744,7 +1744,7 @@ const IIR_CFG_T audio_eq_cfg_volume2_level_13 = {
     .gain1 = 0,
     .num = 1,
     .param = {
-        {IIR_TYPE_PEAK, 8, 100, 1},
+        {IIR_TYPE_PEAK, 9, 150, 0.4},
     }
 };
 
@@ -1753,7 +1753,7 @@ const IIR_CFG_T audio_eq_cfg_volume2_level_14 = {
     .gain1 = 0,
     .num = 1,
     .param = {
-        {IIR_TYPE_PEAK, 5, 100, 1},
+        {IIR_TYPE_PEAK, 6, 150, 0.4},
     }
 };
 
@@ -1762,7 +1762,7 @@ const IIR_CFG_T audio_eq_cfg_volume2_level_15 = {
     .gain1 = 0,
     .num = 1,
     .param = {
-        {IIR_TYPE_PEAK, 2, 100, 1},
+        {IIR_TYPE_PEAK, 3, 150, 0.4},
     }
 };
 
@@ -1771,7 +1771,7 @@ const IIR_CFG_T audio_eq_cfg_volume2_level_16 = {
     .gain1 = 0,
     .num = 1,
     .param = {
-        {IIR_TYPE_PEAK, 0, 100, 1},
+        {IIR_TYPE_PEAK, 0, 150, 0.4},
     }
 };
 //ldac 参数
@@ -1780,13 +1780,13 @@ const IIR_CFG_T audio_eq_sw_dac_iir_ladc_cfg = {
     .gain1 = -2.0,
     .num = 7,
     .param = {
-        {IIR_TYPE_HIGH_PASS, 0.0, 60, 0.7},
-        {IIR_TYPE_PEAK, -15, 4600, 2},
-        {IIR_TYPE_LOW_SHELF, 20, 130, 0.7},
-        {IIR_TYPE_PEAK, -2, 200, 1},
-        {IIR_TYPE_HIGH_PASS, 0, 60, 0.7},
+        {IIR_TYPE_HIGH_PASS, 0.0, 80, 0.7},
+        {IIR_TYPE_PEAK, -14, 4600, 2.0},
+        {IIR_TYPE_LOW_SHELF, 20, 120, 0.7},
+        {IIR_TYPE_PEAK, 0, 200, 1},
+        {IIR_TYPE_HIGH_PASS, 0, 80, 0.7},
         {IIR_TYPE_PEAK, 2, 9000, 1.2},
-        {IIR_TYPE_PEAK, -5.5, 5500, 2},
+        {IIR_TYPE_PEAK, -16, 5000, 1.2},
     }
 };
     
@@ -1937,27 +1937,35 @@ const IIR_CFG_T audio_eq_sw_dac_iir_original_cfg = {
 
 // 杜比音乐
 const IIR_CFG_T audio_eq_sw_dac_iir_dolby_music_cfg = {
-    .gain0 = -1,
-    .gain1 = -1,
-    .num = 3,
+    .gain0 = 22.0,
+    .gain1 = 22.0,
+    .num = 8,
     .param = {
-        {IIR_TYPE_PEAK, -11,   4500,   1.0},
-        {IIR_TYPE_PEAK, -5,   5500,  1},
-        {IIR_TYPE_HIGH_PASS, 0,   80.0, 0.7},
+        {IIR_TYPE_HIGH_PASS,     0.0,   75,  0.707},
+        {IIR_TYPE_HIGH_SHELF,  -22.5,  145,   0.67},
+        {IIR_TYPE_PEAK,          1.4, 1800,    1.3},
+        {IIR_TYPE_PEAK,         -1.3, 2350,    2.6},
+        {IIR_TYPE_PEAK,          1.7, 3250,    1.8},
+        {IIR_TYPE_PEAK,        -16.5, 4750,    2.4},
+        {IIR_TYPE_HIGH_SHELF,    4.0, 6400,    1.9},
+        {IIR_TYPE_PEAK,          9.0, 8000,    5.2},
     }
 };
 
 // 杜比影院
 const IIR_CFG_T audio_eq_sw_dac_iir_dolby_movie_cfg = {
-    .gain0 = -1,
-    .gain1 = -1,
-    .num = 5,
+    .gain0 = 22.0,
+    .gain1 = 22.0,
+    .num = 8,
     .param = {
-        {IIR_TYPE_PEAK, -11,   4500,   1.0},
-        {IIR_TYPE_PEAK, -5,   5500,  1},
-        {IIR_TYPE_HIGH_PASS, 0,   80.0, 0.7},
-        {IIR_TYPE_PEAK, -6,  5000, 0.7},
-        {IIR_TYPE_PEAK, -4,  800, 0.7},
+        {IIR_TYPE_HIGH_PASS,     0.0,   75,  0.707},
+        {IIR_TYPE_HIGH_SHELF,  -22.5,  145,   0.67},
+        {IIR_TYPE_PEAK,          1.4, 1800,    1.3},
+        {IIR_TYPE_PEAK,         -1.3, 2350,    2.6},
+        {IIR_TYPE_PEAK,          1.7, 3250,    1.8},
+        {IIR_TYPE_PEAK,        -20.0, 5000,    1.0},
+        {IIR_TYPE_HIGH_SHELF,    2.0, 6400,    1.9},
+        {IIR_TYPE_PEAK,          5.0, 8000,    5.2},
     }
 };
 
@@ -2678,10 +2686,13 @@ const DrcConfig audio_drc_cfg = {
 #ifdef SDK_WITH_USER_PROGRAM
 const DrcConfig audio_drc_cfg_bypass = {
     .knee = 0,
-    .filter_type = {-1, -1},
-    .band_num = 0,
-    .look_ahead_time = 10,
-    .band_settings = {}
+    .filter_type = {7, 1},
+    .band_num = 2,
+    .look_ahead_time = 3,
+    .band_settings = {
+        {-9, 0, 100, 3, 300, 0.125},
+        {-8, 0, 100, 2, 200, 0.125},
+    }
 };
 
 #if defined(PRODUCT_PM136)

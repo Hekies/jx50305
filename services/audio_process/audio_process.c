@@ -1302,6 +1302,13 @@ int SRAM_TEXT_LOC audio_process_run(uint8_t *buf, uint32_t len)
     //int32_t s_time,e_time;
     //s_time = hal_fast_sys_timer_get();
 
+#ifdef DOLBY_AUDIO_ENABLE
+        if (!audio_a2dp_get_is_ldac_mode() \
+            && audio_get_dolby_init_state() \
+            && audio_dolby_process_delay_get_mode() != AUDIO_DOLBY_MODE_CLOSE)
+            dolby_audio_alog_process(buf, pcm_len);
+#endif
+
 #ifdef __SW_IIR_EQ_PROCESS__
     //if(audio_process.sw_iir_enable)
 #if defined(PRODUCT_PM136)
@@ -1447,13 +1454,6 @@ if (audio_get_flag_for_sw())
     } else {
         ASSERT(0, "[%s] sw_ch_num(%d) or hw_ch_num(%d) is invalid", __FUNCTION__, audio_process.sw_ch_num, audio_process.hw_ch_num);
     }
-
-#ifdef DOLBY_AUDIO_ENABLE
-    if (!audio_a2dp_get_is_ldac_mode() \
-        && audio_get_dolby_init_state() \
-        && audio_dolby_process_delay_get_mode() != AUDIO_DOLBY_MODE_CLOSE)
-        dolby_audio_alog_process(buf, pcm_len);
-#endif
 
 #ifdef AUDIO_PROCESS_DUMP
         //for(int i=0;i<1024;i++)

@@ -2489,8 +2489,8 @@ void bt_audio_update_eq_config(void)
         }
         user_eq_all_cfg.num += volume_iir_cfg.num;
     }
-#if 0
-    else if(/*index == EQ_MODE_BASEUS_LDAC ||*/ index == EQ_MODE_DOLBY_MUSIC || index == EQ_MODE_DOLBY_MOVIE){ 
+#if 1
+    else if(index == EQ_MODE_DOLBY_MUSIC || index == EQ_MODE_DOLBY_MOVIE || index == EQ_MODE_BASEUS_LDAC){ 
         // AUDIO_BT_TRACE(0,"bt_audio_update_eq_config eq_volume_level:%d",eq_volume_level);
         volume_level = eq_volume_level -1;
         if(volume_level>=15)
@@ -2502,7 +2502,7 @@ void bt_audio_update_eq_config(void)
             volume_level = 0;
         }
         // AUDIO_BT_TRACE(0,"bt_audio_update_eq_config volume_level:%d",volume_level);
-        memcpy(&volume_iir_cfg.gain0, audio_eq_cfg_list2_volume[volume_level], sizeof(IIR_CFG_T));
+        memcpy(&volume_iir_cfg.gain0, audio_eq_cfg_list_volume[volume_level], sizeof(IIR_CFG_T));
         for (int i = 0; i < volume_iir_cfg.num; i++) {
             user_eq_all_cfg.param[i + user_eq_all_cfg.num].type = volume_iir_cfg.param[i].type;
             user_eq_all_cfg.param[i + user_eq_all_cfg.num].gain = volume_iir_cfg.param[i].gain;
@@ -2510,10 +2510,17 @@ void bt_audio_update_eq_config(void)
             user_eq_all_cfg.param[i + user_eq_all_cfg.num].Q = volume_iir_cfg.param[i].Q;
         }
         user_eq_all_cfg.num += volume_iir_cfg.num;
-        if(volume_level ==15){
-            user_eq_all_cfg.gain0 = user_eq_all_cfg.gain0 -3;
-            user_eq_all_cfg.gain1 = user_eq_all_cfg.gain1 -3;
+#if 1
+        if(index == EQ_MODE_BASEUS_LDAC){
+            if(volume_level ==15){
+                user_eq_all_cfg.gain0 = user_eq_all_cfg.gain0 -6;//-5
+                user_eq_all_cfg.gain1 = user_eq_all_cfg.gain1 -6;
+            }else if(volume_level ==14){
+                user_eq_all_cfg.gain0 = user_eq_all_cfg.gain0 -2;//-6
+                user_eq_all_cfg.gain1 = user_eq_all_cfg.gain1 -2;
+            }
         }
+ #endif
     }
 #endif
     else if(index == EQ_MODE_BASEUS_CLASSICAL || index == EQ_MODE_DOLBY_MUSIC || index == EQ_MODE_DOLBY_MOVIE){
@@ -2558,6 +2565,13 @@ void bt_audio_update_eq_config(void)
         (uint32_t)(user_eq_all_cfg.param[i].fc),
         (uint32_t)(user_eq_all_cfg.param[i].Q * 1000));
     }
+        if(index == EQ_MODE_BASEUS_LDAC)
+        {
+            iir_smooth_time_set(1);
+        }else
+        {
+            iir_smooth_time_set(1000);
+        }
 }
 
 void bt_audio_update_eq_by_volume(uint8_t level)
@@ -8949,7 +8963,7 @@ int app_bt_stream_volumeset(int8_t vol)
     }
 #ifdef SDK_WITH_USER_PROGRAM
 #if defined(PRODUCT_PM136)
-    if (!audio_a2dp_get_is_ldac_mode())
+//    if (!audio_a2dp_get_is_ldac_mode())
     bt_audio_update_eq_by_volume(stream_local_volume);
 #endif
 #endif
@@ -9035,7 +9049,7 @@ void app_bt_stream_volume_ptr_update(uint8_t *bdAddr)
     current_btdevice_volume.hfp_vol=btdevice_volume_p->hfp_vol;
 #ifdef SDK_WITH_USER_PROGRAM
 #if defined(PRODUCT_PM136)
-    if (!audio_a2dp_get_is_ldac_mode())
+//    if (!audio_a2dp_get_is_ldac_mode())
     bt_audio_update_eq_by_volume(current_btdevice_volume.a2dp_vol);
 #endif
 #endif
