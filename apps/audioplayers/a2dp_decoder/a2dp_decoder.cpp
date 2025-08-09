@@ -2076,7 +2076,7 @@ uint32_t a2dp_audio_playback_handler(uint8_t device_id, uint8_t *buffer, uint32_
                 chnl_sel = lastframe_info->chnl_sel;
             else
                 chnl_sel = a2dp_audio_context.chnl_sel;
-#ifdef PRODUCT_BO1165
+#if defined(PRODUCT_PM136) || defined(PRODUCT_BO1165)
             if (codec_type == BT_A2DP_CODEC_TYPE_LDAC) {
                 chnl_sel = a2dp_audio_context.chnl_sel;
             }
