@@ -7154,7 +7154,11 @@ static int bt_sco_player(bool on, enum APP_SYSFREQ_FREQ_T freq)
 #endif
 
         // codec:spk
+#if defined(PRODUCT_PM136) 
+        stream_cfg.channel_map = (enum AUD_CHANNEL_MAP_T)(AUD_CHANNEL_MAP_CH0);
+#else
         stream_cfg.channel_map = (enum AUD_CHANNEL_MAP_T)0;
+#endif
 #if defined(CHIP_BEST1000)
         sco_play_chan_num = AUD_CHANNEL_NUM_2;
 #else
