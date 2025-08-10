@@ -676,8 +676,7 @@ void ux_app_module_handle_set_eq_mode(bt_bdaddr_t remote, cmd_params *params, ux
     }
 
     // 实际生效
-    adapter_audio_update_eq_cfg();
-    audio_set_eq_mode_change(true);
+    ux_set_dynamic_audio_eq();
     g_eq_mode.is_switch_success = true;
     memcpy(ux_app_module_data->module_data, &g_eq_mode, ux_app_module_data->len);
 }

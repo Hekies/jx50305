@@ -1603,10 +1603,16 @@ bool ux_get_resume_music_flag(void)
 }
 #endif
 
-void ux_set_dynamic_audio_eq(void)
+static void adapter_audio_update_eq_cfg_delay_handler(void)
 {
     adapter_audio_update_eq_cfg();
     audio_set_eq_mode_change(true);
+}
+
+void ux_set_dynamic_audio_eq(void)
+{
+    user_timer_ctrl_stop((uint32_t)adapter_audio_update_eq_cfg_delay_handler);
+    user_timer_ctrl_start(800, (uint32_t)adapter_audio_update_eq_cfg_delay_handler, 0, 0, 0);
 }
 
 #if defined(PRODUCT_PM136)
