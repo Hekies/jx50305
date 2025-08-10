@@ -95,6 +95,7 @@ ccflags-y += \
     -Iservices/audio_manager\
 	-Iservices/audio_manager/audio_policy/bredr_policy/inc \
 	-Iapps/user/ux\
+	-Iapps/user/adapter/audio\
 	-Ibthost/service/ble_app_new/inc
 
 ifeq ($(GFPS_ENABLE),1)

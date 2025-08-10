@@ -569,5 +569,23 @@ void audio_freq_frequency_run_timer_start(enum HOLD_FREQ_SET ratio, uint8_t time
 	user_timer_ctrl_stop((uint32_t)audio_freq_frequency_run_timehandler);
 	user_timer_ctrl_start(HOLD_FREQUENCY_TIMER_DELAY_TIME_MS, (uint32_t)audio_freq_frequency_run_timehandler, 0, 0, 0);
 }
+
+#ifdef SDK_WITH_USER_PROGRAM
+#if defined(PRODUCT_PM136)
+void ux_dynamic_change_freq(void)
+{
+    uint32_t ux_change_freq = APP_SYSFREQ_32K;
+    if (audio_a2dp_get_dynamic_audio_mode() == AUDIO_DYNAMIC_MODE_BASS) {
+        ux_change_freq = APP_SYSFREQ_104M;
+    } else {
+        ux_change_freq = APP_SYSFREQ_208M;
+    }
+    if (audio_a2dp_get_is_ldac_mode()) {
+        ux_change_freq = APP_SYSFREQ_208M;
+    }
+    adapter_audio_freq_change_process(ux_change_freq);
+}
+#endif
+#endif
 #endif
 

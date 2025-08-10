@@ -100,6 +100,11 @@ void audio_freq_frequency_run_timer_create(void);
 void audio_freq_frequency_run_timer_stop(void);
 void audio_freq_frequency_run_timer_start(enum HOLD_FREQ_SET ratio, uint8_t time_s);
 #endif
+#ifdef SDK_WITH_USER_PROGRAM
+#if defined(PRODUCT_PM136)
+void ux_dynamic_change_freq(void);
+#endif
+#endif
 #ifdef __cplusplus
 }
 #endif

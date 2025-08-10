@@ -289,6 +289,9 @@ bool a2dp_audio_is_mute_frame(uint8_t device_id);
 void app_ibrt_sync_target_buf_ms_req_process(uint16_t rsp_seq, uint8_t *ptrParam, uint16_t paramLen);
 void app_ibrt_custom_play_speed_tuning_req_process(uint16_t rsp_seq, uint8_t *ptrParam, uint16_t paramLen);
 #endif
+#if defined(PRODUCT_PM136)
+int a2dp_audio_sysfreq_boost_init(uint32_t normalfreq);
+#endif
 #ifdef __cplusplus
 }
 #endif

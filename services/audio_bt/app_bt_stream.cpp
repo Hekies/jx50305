@@ -207,6 +207,8 @@ int sidetone_opened=0;
 #include "ux_bt.h"
 #if defined(PRODUCT_PM136)
 #include "ux_app_protocol_manager.h"
+#include "adapter_audio.h"
+#include "audio_freq.h"
 #endif
 #endif
 // #define A2DP_STREAM_AUDIO_DUMP      (16)
@@ -1395,8 +1397,8 @@ static int ota_is_mute = 0;
 
 FRAM_TEXT_LOC uint32_t bt_a2dp_player_more_data(uint8_t *buf, uint32_t len)
 {
-    
 #if defined(PRODUCT_PM136)
+    ux_dynamic_change_freq();
     if(ux_app_protocol_manager_ota_is_in_progress())
     {
         hal_codec_dac_mute(true);

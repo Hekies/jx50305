@@ -152,7 +152,7 @@ void adapter_audio_set_surround_onoff(int32_t onoff)
 
 void adapter_audio_freq_change_process(uint32_t freq)
 {
-#if !defined(PRODUCT_PM136) && !defined(PRODUCT_BO1165)
+#if !defined(PRODUCT_BO1165)
     a2dp_audio_sysfreq_boost_init(freq);
 #endif
 }

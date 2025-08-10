@@ -1550,7 +1550,7 @@ int a2dp_audio_sysfreq_boost_init(uint32_t normalfreq)
     a2dp_audio_sysfreq_cnt = UINT32_MAX;
     a2dp_audio_sysfreq_dest_boost_cnt = 0;
     a2dp_audio_sysfreq_normalfreq = (APP_SYSFREQ_FREQ_T)normalfreq;
-    AUDIOPLAYERS_TRACE(0,"[BOOST] freq:%d", normalfreq);
+    // AUDIOPLAYERS_TRACE(0,"[BOOST] freq:%d", normalfreq);
     a2dp_audio_sysfreq_reset();
     return 0;
 }
