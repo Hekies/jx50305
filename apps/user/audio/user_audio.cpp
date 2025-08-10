@@ -1357,14 +1357,10 @@ void audio_set_dolby_mode(AUDIO_DOLBY_MODE_T mode)
     uint8_t ldac_codec_mode = HIRSE_CODE_AAC;
 #endif
 
-    if (((dolby_get_current_mode() == AUDIO_DOLBY_MODE_CLOSE) && (mode != AUDIO_DOLBY_MODE_CLOSE))
-        || ((dolby_get_current_mode() != AUDIO_DOLBY_MODE_CLOSE) && (mode == AUDIO_DOLBY_MODE_CLOSE)))
-    {
-        audio_dyn_mute_set(800);
+    audio_dyn_mute_set(1000);
+    user_timer_ctrl_stop((uint32_t)audio_process_delay_set_mode_handle);
+    user_timer_ctrl_start(500, (uint32_t)audio_process_delay_set_mode_handle, mode, 0, 0);
 
-        user_timer_ctrl_stop((uint32_t)audio_process_delay_set_mode_handle);
-        user_timer_ctrl_start(400, (uint32_t)audio_process_delay_set_mode_handle, mode, 0, 0);
-    }
 #if defined(PRODUCT_BO1165) || defined(PRODUCT_PM136)
     app_user_nv_set_audio_cfg(APP_AUDIO_DOLBY, (uint8_t *)&mode, sizeof(mode)); // soundpeats设置模式后均要记忆
     APP_LOG_DBG(0, "audio_set_dolby_mode dolby_mode:%d", mode);
