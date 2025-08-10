@@ -2556,6 +2556,7 @@ void bt_audio_update_eq_config(void)
         }
         user_eq_all_cfg.num += p_record_eq.num;
     }
+#if 0
     AUDIO_BT_TRACE(0, "[EQ_TOTAL] gain0:%d/10 gain1:%d/10 total num:%d", 
                         (int32_t)(user_eq_all_cfg.gain0 * 10), (int32_t)(user_eq_all_cfg.gain1 * 10), user_eq_all_cfg.num);
     for (uint8_t i = 0; i< user_eq_all_cfg.num; i++) {
@@ -2565,15 +2566,21 @@ void bt_audio_update_eq_config(void)
         (uint32_t)(user_eq_all_cfg.param[i].fc),
         (uint32_t)(user_eq_all_cfg.param[i].Q * 1000));
     }
+#endif
         if(index == EQ_MODE_BASEUS_LDAC)
         {
-            iir_smooth_time_set(1);
+            iir_smooth_time_set(15);
         }else
         {
-            iir_smooth_time_set(1000);
+            iir_smooth_time_set(100);
         }
 }
 
+static void bt_audio_update_eq_vol_change(void)
+{
+    bt_audio_update_eq_config();
+    audio_set_eq_mode_for_vol_change(true);
+}
 void bt_audio_update_eq_by_volume(uint8_t level)
 {
     TRACE(0, "[%s] :%d %d", __func__, eq_volume_level, level);
@@ -2582,9 +2589,8 @@ void bt_audio_update_eq_by_volume(uint8_t level)
         return;
     }
     eq_volume_level = level;
-
-    bt_audio_update_eq_config();
-    audio_set_eq_mode_for_vol_change(true);
+    user_timer_ctrl_stop((uint32_t)bt_audio_update_eq_vol_change);
+    user_timer_ctrl_start(600, (uint32_t)bt_audio_update_eq_vol_change, 0, 0, 0);
 }
 
 #else //!PRODUCT_PM136

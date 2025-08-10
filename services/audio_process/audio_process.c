@@ -1575,11 +1575,11 @@ int32_t stereo_surround_set_freq(int onoff){
 void audio_process_boost_sysfreq(bool en)
 {
     if (en) {
-        AUDIO_PROCESS_TRACE(0, "[EQ Smooth] Switch to APP_SYSFREQ_208M");
+        //AUDIO_PROCESS_TRACE(0, "[EQ Smooth] Switch to APP_SYSFREQ_208M");
         app_sysfreq_req(APP_SYSFREQ_USER_BT_SCO, APP_SYSFREQ_208M);
     } else {
         app_sysfreq_req(APP_SYSFREQ_USER_BT_SCO, APP_SYSFREQ_32K);
-        AUDIO_PROCESS_TRACE(0, "[EQ Smooth] Switch to APP_SYSFREQ_32K");
+        //AUDIO_PROCESS_TRACE(0, "[EQ Smooth] Switch to APP_SYSFREQ_32K");
     }
 }
 
