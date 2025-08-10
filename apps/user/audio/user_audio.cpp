@@ -1152,6 +1152,7 @@ static void audio_ldac_set_process(void)
 {
     hal_sw_bootmode_set(HAL_SW_BOOTMODE_REBOOT_UX_APP);
     iot_ctrl_app_set_ear_reboot_flag(true);
+    audio_dyn_mute_set(3000);
     audio_puase_music();
     if (dolby_get_current_mode() != AUDIO_DOLBY_MODE_CLOSE) {
         audio_set_dolby_mode(AUDIO_DOLBY_MODE_CLOSE);
