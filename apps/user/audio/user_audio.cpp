@@ -1173,6 +1173,7 @@ void audio_ldac_codec_switch(uint8_t ldac_codec_mode)
     app_user_nv_set_audio_cfg(APP_AUDIO_HIRSE, &ldac_codec_mode, 1);
 #if defined(PRODUCT_PM136)
     AUDIO_DRC_MODE_T dynamic_mode = AUDIO_DYNAMIC_MODE_CLOSE;
+    uint8 battery_saver_mode = 0;
     switch (ldac_codec_mode) {
         case HIRSE_CODE_AAC:
             if (audio_a2dp_get_dynamic_audio_mode() != AUDIO_DYNAMIC_MODE_BALANCE) {
@@ -1191,6 +1192,11 @@ void audio_ldac_codec_switch(uint8_t ldac_codec_mode)
                 //刷新eq参数 eq设置为倍思经典
                 ux_dynamic_eq_mode();
             }
+            if (audio_get_app_battery_saver_mode()) {
+                battery_saver_mode = 0;
+                app_user_nv_set_audio_cfg(APP_AUDIO_LOW_POWER, &battery_saver_mode, 1);
+            }
+            ux_app_protocol_manager_notify_battery_saver_mode();
             break;
 
         default: break;
