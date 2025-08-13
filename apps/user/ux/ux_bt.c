@@ -108,6 +108,13 @@ void ux_bt_enter_bt_pair_event(void)
 	}
 #endif
 #ifdef PRODUCT_PM136
+
+    if(ux_app_protocol_manager_ota_is_in_progress() || ux_app_protocol_manager_is_in_call())
+    {
+        UX_BT_TRACE(1,"%s now ota or call in progress, can't enter pairing mode",__func__);
+        return;
+    }
+
     if (nv_userdata_get_connect_type()) {
         bt_disconnect_inactive_device();
     } else 
