@@ -2800,12 +2800,12 @@ uint32_t bt_audio_set_eq(AUDIO_EQ_TYPE_T audio_eq_type, uint8_t index)
                 AUDIO_BT_TRACE(0, "%s bypass_eq_hw",__func__);
                 iir_cfg=audio_eq_hw_dac_iir_cfg_list[2]; 
                 
-                for (uint8_t i = 0; i< iir_cfg_2->num; i++) {
+                for (uint8_t i = 0; i< iir_cfg->num; i++) {
                     AUDIO_BT_TRACE(0, "[EQ_TOTAL] %d,t:%d,g:%d/10,f:%d,Q:%d/1000", i,
-                    (uint32_t)(iir_cfg_2->param[i].type),
-                    (int32_t)(iir_cfg_2->param[i].gain * 10),
-                    (uint32_t)(iir_cfg_2->param[i].fc),
-                    (uint32_t)(iir_cfg_2->param[i].Q * 1000));
+                    (uint32_t)(iir_cfg->param[i].type),
+                    (int32_t)(iir_cfg->param[i].gain * 10),
+                    (uint32_t)(iir_cfg->param[i].fc),
+                    (uint32_t)(iir_cfg->param[i].Q * 1000));
                 }
             }else{
                 iir_cfg=audio_eq_hw_dac_iir_cfg_list[index];    
@@ -2817,12 +2817,12 @@ uint32_t bt_audio_set_eq(AUDIO_EQ_TYPE_T audio_eq_type, uint8_t index)
                 AUDIO_BT_TRACE(0, "%s bypass_eq_hw_2",__func__);
                 iir_cfg_2=audio_eq_hw_dac_iir_cfg_list2[2];
 
-                for (uint8_t i = 0; i< iir_cfg->num; i++) {
+                for (uint8_t i = 0; i< iir_cfg_2->num; i++) {
                     AUDIO_BT_TRACE(0, "[EQ_TOTAL2] %d,t:%d,g:%d/10,f:%d,Q:%d/1000", i,
-                    (uint32_t)(iir_cfg->param[i].type),
-                    (int32_t)(iir_cfg->param[i].gain * 10),
-                    (uint32_t)(iir_cfg->param[i].fc),
-                    (uint32_t)(iir_cfg->param[i].Q * 1000));
+                    (uint32_t)(iir_cfg_2->param[i].type),
+                    (int32_t)(iir_cfg_2->param[i].gain * 10),
+                    (uint32_t)(iir_cfg_2->param[i].fc),
+                    (uint32_t)(iir_cfg_2->param[i].Q * 1000));
                 }
             }else{
                 iir_cfg_2=audio_eq_hw_dac_iir_cfg_list2[index];

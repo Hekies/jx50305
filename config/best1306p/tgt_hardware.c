@@ -2684,7 +2684,7 @@ const DrcConfig audio_drc_cfg = {
 #endif
 
 #ifdef SDK_WITH_USER_PROGRAM
-const DrcConfig audio_drc_cfg_bypass = {
+const DrcConfig audio_drc_in_dolby_cfg = {
     .knee = 0,
     .filter_type = {7, 1},
     .band_num = 2,
@@ -2693,6 +2693,15 @@ const DrcConfig audio_drc_cfg_bypass = {
         {-9, 0, 100, 3, 300, 0.125},
         {-8, 0, 100, 2, 200, 0.125},
     }
+};
+
+//产线 bypass drc
+const DrcConfig audio_drc_cfg_bypass = {
+    .knee = 0,
+    .filter_type = {-1, -1},
+    .band_num = 0,
+    .look_ahead_time = 10,
+    .band_settings = {}
 };
 
 #if defined(PRODUCT_PM136)

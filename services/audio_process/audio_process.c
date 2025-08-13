@@ -231,6 +231,7 @@ extern FIR_CFG_T audio_eq_hw_fir_adaptive_eq_cfg;
 #ifdef __AUDIO_DRC__
 extern const DrcConfig audio_drc_cfg;
 #ifdef SDK_WITH_USER_PROGRAM
+extern const DrcConfig audio_drc_in_dolby_cfg;
 extern const DrcConfig audio_drc_bass_cfg;
 extern const DrcConfig audio_drc_balance_cfg;
 extern const DrcConfig audio_drc_cfg_bypass;
@@ -1362,6 +1363,12 @@ int SRAM_TEXT_LOC audio_process_run(uint8_t *buf, uint32_t len)
                 TRACE(0, "[%s][%d]", __func__, __LINE__);
             break;
 
+            case AUDIO_DYNAMIC_MODE_CLOSE:
+                drc_set_config(audio_process.drc_st, &audio_drc_in_dolby_cfg);
+                dynamic_audio_set_running(true);
+                TRACE(0, "[%s][%d]", __func__, __LINE__);
+            break;
+
             default:
                 drc_set_config(audio_process.drc_st, &audio_drc_cfg_bypass);// DRC bypass
                 dynamic_audio_set_running(true);
@@ -1737,7 +1744,9 @@ int audio_process_open(enum AUD_SAMPRATE_T sample_rate, enum AUD_BITS_T sample_b
 #endif
     } else if (dynamic_audio_mode == AUDIO_DYNAMIC_MODE_BALANCE) {
         drc_cfg = audio_drc_balance_cfg;
-    } else {
+    } else if (dynamic_audio_mode == AUDIO_DYNAMIC_MODE_CLOSE) {
+        drc_cfg = audio_drc_in_dolby_cfg;
+    } else if (dynamic_audio_mode == AUDIO_DYNAMIC_MODE_BYPASS) {
         drc_cfg = audio_drc_cfg_bypass;
     }
 #endif

@@ -382,7 +382,7 @@ static bool box_cmd_handle(BOX_ANALYSIS_TYPE_T receive_cmd, uint8_t *data, uint8
                 *(data + BOX_ACK_DATA_POS) = receive_cmd.side;
                 *(data + BOX_ACK_DATA_POS+1) = 1;
                 audio_set_dolby_mode(AUDIO_DOLBY_MODE_CLOSE);
-                audio_set_dynamic_audio_mode(AUDIO_DYNAMIC_MODE_CLOSE);
+                audio_set_dynamic_audio_mode(AUDIO_DYNAMIC_MODE_BYPASS);
                 audio_factory_eq_bypass_set(FACTORY_EQ_BYPASS_OPEN);
                 *len = 2;
             }
