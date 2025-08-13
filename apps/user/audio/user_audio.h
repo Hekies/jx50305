@@ -297,9 +297,6 @@ void audio_set_sco_to_a2dp_mute_flag(uint8_t flag);
 uint8_t audio_get_sco_to_a2dp_mute_flag(void);
 void audio_set_sco_to_a2dp_mute_cnt(uint8_t cnt);
 
-void audio_set_flag_for_sw(uint8_t flag);
-uint8_t audio_get_flag_for_sw(void);
-
 void user_audio_mode_print_log(void);
 void audio_set_cur_spatial_device_id(uint8_t id);
 uint8_t audio_get_cur_spatial_device_id(void);

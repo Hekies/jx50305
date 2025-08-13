@@ -540,12 +540,6 @@ void ux_cywee_init(void)
 
 void ux_cywee_algo_detect_start(void)
 {
-#if defined(PRODUCT_PM136)
-    if (audio_a2dp_get_is_ldac_mode())
-    {
-        audio_set_flag_for_sw(false);
-    }
-#endif
     TRACE(0, "ux_cywee_algo_detect_start");
     device_msg_send(UX_CYWEE_EVENT_DETECTED, NULL, 0);
 }
