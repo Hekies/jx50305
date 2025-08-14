@@ -265,8 +265,17 @@ static void app_bt_init_config(struct app_bt_config *config)
 #ifdef BT_HFP_SUPPORT
     config->hfp_default_volume = hfp_convert_local_vol_to_bt_vol(default_vol);
 #endif
+#ifdef SDK_WITH_USER_PROGRAM
+    if (audio_a2dp_get_is_ldac_mode()){
+        TRACE(0," a2dp_force_use_the_codec BT_A2DP_CODEC_TYPE_LDAC");
+        config->a2dp_force_use_the_codec = BT_A2DP_CODEC_TYPE_LDAC;
+    }else{
+        TRACE(0," a2dp_force_use_the_codec BT_A2DP_CODEC_TYPE_INVALID");
+        config->a2dp_force_use_the_codec = BT_A2DP_CODEC_TYPE_INVALID;
+    }
+#else
     config->a2dp_force_use_the_codec = BT_A2DP_CODEC_TYPE_INVALID;
-
+#endif
     config->a2dp_force_use_prev_codec = false;
 
     config->hid_capture_non_invade_mode = false;
