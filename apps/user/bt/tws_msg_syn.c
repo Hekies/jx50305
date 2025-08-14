@@ -29,6 +29,7 @@
 #include "system.h"
 #include "cwm_port.h"
 #include "adapter_audio.h"
+#include "hal_codec.h"
 
 #ifndef USER_STEREO_CFG
 
@@ -208,7 +209,12 @@ void ux_bt_state_tws_send_handle(uint8_t *p_buff, uint8_t cmd)
             {
                 bt_status_buff[0] = SYNC_CLOSE_LATENCY;
             }
-            break;            
+            break;
+            case SYNC_MUTE_DAC:
+            {
+                bt_status_buff[0] = SYNC_MUTE_DAC;
+            }
+            break;             
             default:
             break;
         }
@@ -248,6 +254,12 @@ void ux_bt_state_tws_recv_handle(uint8_t* p_buff, uint16_t length)
             TRACE(0, "peer ux_sync_latency");
             audio_set_latency_play_tone(false);
             audio_set_app_latency_mode(false);
+        }
+        break;
+        case SYNC_MUTE_DAC:
+        {
+            TRACE(0, "peer ux_sync_mute_dac");
+            hal_codec_dac_mute(true);
         }
         break;
 

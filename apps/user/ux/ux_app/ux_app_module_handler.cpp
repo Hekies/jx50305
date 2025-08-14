@@ -46,6 +46,7 @@
 #include "example.h"
 #include "user_audio.h"
 #include "gsensor.h"
+#include "hal_codec.h"
 #include "ux_app_protocol_manager.h"
 #include "ux_app_spp_client.h"
 #include "ux_app_gatt_server.h"
@@ -3337,6 +3338,13 @@ void ux_app_module_handle_send_firmware_size_version(bt_bdaddr_t remote, cmd_par
     app_ibrt_hfp_disconnect();
     ota_a2dp_pause();
     iot_ctrl_app_set_ear_reboot_flag(true);
+    hal_codec_dac_mute(true);
+#ifndef USER_STEREO_CFG
+    if(bt_get_ibrt_tws_link_connected())
+    {
+        ux_bt_state_tws_send_handle(NULL, SYNC_MUTE_DAC);
+    }
+#endif
 #endif
     // 启动ota升级流程
     if (ux_app_protocol_manager_ota_start(ota_info->file_total_size))

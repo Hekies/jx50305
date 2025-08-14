@@ -63,6 +63,7 @@ typedef enum{
     SYNC_POWER_OFF,
     SYNC_POWER_RESET,
     SYNC_CLOSE_LATENCY,
+    SYNC_MUTE_DAC,
 }tws_msg_bt_status_action_cmd_t;
 
 void user_tws_msg_send(uint8_t type, uint8_t len, uint8_t *data);
