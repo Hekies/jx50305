@@ -200,17 +200,13 @@ void ux_wear_handle(bool type, uint8_t wear_state)
 #ifdef PRODUCT_PM136
     if ((wear_state == ux_get_ear_wear_peer_state() && type) || (wear_state == ux_get_ear_wear_local_state() && !type)) {
         if (ux_get_ear_wear_local_state() && ux_get_ear_wear_peer_state()) {  //both wear
-#ifdef PRODUCT_PM136
-            if (ux_get_running_cywee() == true) {
+            if (ux_get_running_cywee() == false) {
                 if (adapter_audio_get_codec_type() != USER_MUSIC_FORMAT_LDAC || !ux_bt_get_bt_connect_status()) {
                     ux_cywee_algo_detect_start(); 
                 }
             }
-#endif
         } else {
-#ifdef PRODUCT_PM136
             ux_cywee_algo_detect_stop();
-#endif
         }
     }
 #else

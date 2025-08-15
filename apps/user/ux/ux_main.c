@@ -633,7 +633,7 @@ void ux_inout_handle(bool type, uint8_t inout_state)
             audio_control_a2dp_status(type);
         }
 #if defined(PRODUCT_PM136)
-        ux_set_running_cywee(true);
+        ux_set_running_cywee(false);
 #endif
     }
 }
