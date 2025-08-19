@@ -689,11 +689,10 @@ static void  user_key_func_call_proc(bool is_right_side, HFCALL_MACHINE_ENUM hfc
 		case HFCALL_MACHINE_CURRENT_INCOMMING_ANOTHER_INCOMMING:
 			TRACE(0, "HFCALL_MACHINE_CURRENT_INCOMMING_ANOTHER_INCOMMING\n");
             if (key_func_info & KEY_ANSWER) {
-                //ux_hfp_handle_key(HFP_KEY_ANSWER_CALL);
-				ux_hfp_handle_key(HFP_KEY_DUAL_HF_CURRENT_INCOMMING_ANOTHER_INCOMMING);
+				ux_hfp_handle_key(HFP_KEY_DUAL_HF_ANSWER_LATER_INCOMING);//双设备来电优先接电后来电设备
             } 
-			else if (key_func_info & KEY_RESIST_ANSWER) {
-                ux_hfp_handle_key(HFP_KEY_DUAL_HF_HANGUP_CURR);
+			else if (key_func_info & KEY_RESIST_ANSWER) {  
+                ux_hfp_handle_key(HFP_KEY_DUAL_HF_REJECT_LATER_INCOMING);//双设备来电优先拒绝后来电设备
             }
 			else if (key_func_info & KEY_VOLUME_UP || key_func_info & KEY_VOLUME_DOWN || key_func_info & KEY_ANC) {
                 user_key_play_call_common_func(is_right_side, play_func, hfcall_machine);

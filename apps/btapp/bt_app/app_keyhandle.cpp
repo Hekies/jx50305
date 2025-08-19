@@ -41,6 +41,12 @@
 #include "bt_source.h"
 #endif
 
+#ifdef SDK_WITH_USER_PROGRAM
+#ifdef PRODUCT_PM136
+#include "app_hfp.h"
+#endif
+#endif
+
 extern sco_preempted_time_t sco_preempted_time[BT_DEVICE_NUM];
 #ifdef BT_HFP_SUPPORT
 
@@ -550,6 +556,95 @@ extern void a2dp_handleKey(uint8_t a2dp_key)
     app_bt_a2dp_send_key_request(a2dp_id, a2dp_key);
 }
 
+#ifdef SDK_WITH_USER_PROGRAM
+#ifdef PRODUCT_PM136
+static void hfp_handle_answer_later_incoming_call(void)
+{
+#ifdef BT_HFP_SUPPORT
+#if BT_DEVICE_NUM > 1
+    app_hfp_debug_print_all_incoming_calls();
+    uint8_t later_device_id = app_hfp_get_latest_incoming_call_device();
+
+    if (later_device_id == 0xFF)
+    {
+        BTAPP_TRACE(0, "CALL_DBG hfp_handle_answer_later_incoming_call: no incoming calls found");
+        return;
+    }
+
+    // 确定另一个设备ID
+    uint8_t earlier_device_id = (later_device_id == 0) ? 1 : 0;
+    struct BT_DEVICE_T *later_device = app_bt_get_device(later_device_id);
+    struct BT_DEVICE_T *earlier_device = app_bt_get_device(earlier_device_id);
+
+    // 验证两个设备都在来电状态
+    if (later_device->hfchan_callSetup != BT_HFP_CALL_SETUP_IN || earlier_device->hfchan_callSetup != BT_HFP_CALL_SETUP_IN)
+    {
+        BTAPP_TRACE(2, "CALL_DBG hfp_handle_answer_later_incoming_call: not both devices incoming (d%x:%d, d%x:%d)",
+                    later_device_id, later_device->hfchan_callSetup,
+                    earlier_device_id, earlier_device->hfchan_callSetup);
+
+        // 如果只有一个设备来电，接听该设备
+        if (later_device->hfchan_callSetup == BT_HFP_CALL_SETUP_IN)
+        {
+            BTAPP_TRACE(1, "CALL_DBG hfp_handle_answer_later_incoming_call: answer single incoming call d%x", later_device_id);
+            btif_hf_answer_call(later_device->hf_channel);
+        }
+        return;
+    }
+
+    // 如果有两台设备来电 挂断先来电 接听后来电
+    BTAPP_TRACE(2, "CALL_DBG hfp_handle_answer_later_incoming_call: answer later(d%x), reject earlier(d%x)", later_device_id, earlier_device_id);
+    btif_hf_hang_up_call(earlier_device->hf_channel);
+    btif_hf_answer_call(later_device->hf_channel);
+#endif
+#endif
+}
+
+static void hfp_handle_reject_later_incoming_call(void)
+{
+#ifdef BT_HFP_SUPPORT
+#if BT_DEVICE_NUM > 1
+    app_hfp_debug_print_all_incoming_calls();
+    uint8_t later_device_id = app_hfp_get_latest_incoming_call_device();
+    
+    if (later_device_id == 0xFF)
+    {
+        BTAPP_TRACE(0, "CALL_DBG hfp_handle_reject_later_incoming_call: no incoming calls found");
+        return;
+    }
+    
+    uint8_t earlier_device_id = (later_device_id == 0) ? 1 : 0;
+    struct BT_DEVICE_T *later_device = app_bt_get_device(later_device_id);
+    struct BT_DEVICE_T *earlier_device = app_bt_get_device(earlier_device_id);
+
+    if (later_device->hfchan_callSetup != BT_HFP_CALL_SETUP_IN || earlier_device->hfchan_callSetup != BT_HFP_CALL_SETUP_IN)
+    {
+        BTAPP_TRACE(2, "CALL_DBG hfp_handle_reject_later_incoming_call: not both devices incoming (d%x:%d, d%x:%d)",
+                    later_device_id, later_device->hfchan_callSetup,
+                    earlier_device_id, earlier_device->hfchan_callSetup);
+        
+        // 如果只有一个设备来电 拒接该设备
+        if (later_device->hfchan_callSetup == BT_HFP_CALL_SETUP_IN)
+        {
+            BTAPP_TRACE(1, "CALL_DBG hfp_handle_reject_later_incoming_call: reject single incoming call d%x", 
+                        later_device_id);
+            btif_hf_hang_up_call(later_device->hf_channel);
+        }
+        return;
+    }
+
+    BTAPP_TRACE(2, "CALL_DBG hfp_handle_reject_later_incoming_call: reject later(d%x) keep earlier(d%x)", later_device_id, earlier_device_id);
+
+    // 只拒接后来电设备 先来电设备保持来电状态
+    btif_hf_hang_up_call(later_device->hf_channel);
+    BTAPP_TRACE(1, "CALL_DBG hfp_handle_reject_later_incoming_call: device d%x still ringing", earlier_device_id);
+#endif
+#endif
+}
+
+#endif
+#endif
+
 
 void hfp_handle_key(uint8_t hfp_key)
 {
@@ -614,14 +709,25 @@ void hfp_handle_key(uint8_t hfp_key)
             btif_hf_call_hold(hf_channel_curr, BTIF_HF_HOLD_RELEASE_HELD_CALLS, 0);
             break;
 #if BT_DEVICE_NUM > 1
-		case HFP_KEY_DUAL_HF_CURRENT_INCOMMING_ANOTHER_INCOMMING:
-            BTAPP_TRACE(0,"avrcp_key = HFP_KEY_DUAL_HF_CURRENT_INCOMMING_ANOTHER_INCOMMING\n");
-            btif_hf_hang_up_call(hf_channel_another);
-			btif_hf_answer_call(hf_channel_curr);
+#ifdef SDK_WITH_USER_PROGRAM
+#ifdef PRODUCT_PM136
+        case HFP_KEY_DUAL_HF_ANSWER_LATER_INCOMING:
+            BTAPP_TRACE(0, "CALL_DBG avrcp_key = HFP_KEY_DUAL_HF_ANSWER_LATER_INCOMING\n");
+            hfp_handle_answer_later_incoming_call(); // 双设备来电时 优先接听后来电设备
             break;
+        case HFP_KEY_DUAL_HF_REJECT_LATER_INCOMING:
+            BTAPP_TRACE(0, "CALL_DBG avrcp_key = HFP_KEY_DUAL_HF_REJECT_LATER_INCOMING\n");
+            hfp_handle_reject_later_incoming_call();
+            break;
+#endif
+#endif
         case HFP_KEY_DUAL_HF_HANGUP_ANOTHER:
             BTAPP_TRACE(0,"avrcp_key = HFP_KEY_DUAL_HF_HANGUP_ANOTHER\n");
+#ifdef SDK_WITH_USER_PROGRAM
+#ifdef PRODUCT_PM136
             btif_hf_hang_up_call(hf_channel_another);
+#endif
+#endif
             break;
         case HFP_KEY_DUAL_HF_HANGUP_CURR:
             BTAPP_TRACE(0,"avrcp_key = HFP_KEY_DUAL_HF_HANGUP_CURR\n");

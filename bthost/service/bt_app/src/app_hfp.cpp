@@ -188,6 +188,84 @@ osTimerId   app_hfp_audio_closed_delay_resume_ble_adv_timer_id = NULL;
 
 static uint8_t report_battery_level = 0xff;
 
+#ifdef SDK_WITH_USER_PROGRAM
+#ifdef PRODUCT_PM136
+static IncomingCallInfo incoming_call_info[MAX_BT_DEVICES] = {
+    {0, 0, false},
+    {1, 0, false}};
+
+void app_hfp_record_incoming_call_timestamp(uint8_t device_id)
+{
+    if (device_id < MAX_BT_DEVICES)
+    {
+        incoming_call_info[device_id].device_id = device_id;
+        incoming_call_info[device_id].incoming_call_timestamp = hal_sys_timer_get();
+        incoming_call_info[device_id].has_incoming_call = true;
+        TRACE(2, "CALL_DBG Device %d incoming call recorded at timestamp: %u",
+              device_id, incoming_call_info[device_id].incoming_call_timestamp);
+    }
+}
+
+void app_hfp_clear_incoming_call_timestamp(uint8_t device_id)
+{
+    if (device_id < MAX_BT_DEVICES)
+    {
+        incoming_call_info[device_id].incoming_call_timestamp = 0;
+        incoming_call_info[device_id].has_incoming_call = false;
+        TRACE(1, "CALL_DBG Device %d incoming call timestamp cleared", device_id);
+    }
+}
+
+uint8_t app_hfp_get_latest_incoming_call_device(void)
+{
+    uint8_t latest_device = 0xFF;
+    uint32_t latest_timestamp = 0;
+
+    for (int i = 0; i < MAX_BT_DEVICES; i++)
+    {
+        if (incoming_call_info[i].has_incoming_call)
+        {
+            TRACE(3, "CALL_DBG Device %d has incoming call, timestamp: %u, latest: %u",
+                  i, incoming_call_info[i].incoming_call_timestamp, latest_timestamp);
+
+            if (incoming_call_info[i].incoming_call_timestamp > latest_timestamp)
+            {
+                latest_timestamp = incoming_call_info[i].incoming_call_timestamp;
+                latest_device = i;
+            }
+        }
+    }
+
+    if (latest_device != 0xFF)
+    {
+        TRACE(2, "CALL_DBG Latest incoming call device: %d, timestamp: %u", latest_device, latest_timestamp);
+    }
+    else
+    {
+        TRACE(0, "CALL_DBG No incoming calls found");
+    }
+
+    return latest_device;
+}
+
+void app_hfp_debug_print_all_incoming_calls(void)
+{
+    for (int i = 0; i < MAX_BT_DEVICES; i++)
+    {
+        if (incoming_call_info[i].has_incoming_call)
+        {
+            TRACE(3, "CALL_DBG Device %d: has incoming call, timestamp: %u",
+                  i, incoming_call_info[i].incoming_call_timestamp);
+        }
+        else
+        {
+            TRACE(1, "CALL_DBG Device %d: no incoming call", i);
+        }
+    }
+}
+#endif
+#endif
+
 WEAK void app_bt_delay_send_hfp_hold_callback(void const *param)
 {
  
@@ -997,6 +1075,13 @@ static void hfp_call_ind_handler(uint8_t device_id, btif_hf_channel_t* chan, str
         AUTO_TEST_SEND("Call hangup ok.");
 #endif
         curr_device->hf_callheld = BT_HFP_CALL_HELD_NONE;
+#ifdef SDK_WITH_USER_PROGRAM
+#ifdef PRODUCT_PM136
+        // 通话结束时清除时间戳
+        app_hfp_clear_incoming_call_timestamp(device_id);
+        DEBUG_INFO(1, "CALL_DBG (d%x) Call ended in CALL_IND, clearing timestamp", device_id);
+#endif
+#endif
     }
     else if(ctx->call == BT_HFP_CALL_ACTIVE)
     {
@@ -1052,6 +1137,24 @@ static void hfp_callsetup_ind_handler(uint8_t device_id, btif_hf_channel_t* chan
 
     prev_hf_callsetup = curr_device->hfchan_callSetup;
     curr_device->hfchan_callSetup = ctx->call_setup;
+
+#ifdef SDK_WITH_USER_PROGRAM
+#ifdef PRODUCT_PM136
+    // 使用独立的时间戳管理系统记录来电
+    if (prev_hf_callsetup == BT_HFP_CALL_SETUP_NONE && curr_device->hfchan_callSetup == BT_HFP_CALL_SETUP_IN)
+    {
+        app_hfp_record_incoming_call_timestamp(device_id);
+        DEBUG_INFO(1, "CALL_DBG (d%x) Incoming call detected", device_id);
+    }
+
+    // 通话结束时清除时间戳
+    if (prev_hf_callsetup != BT_HFP_CALL_SETUP_NONE && curr_device->hfchan_callSetup == BT_HFP_CALL_SETUP_NONE)
+    {
+        app_hfp_clear_incoming_call_timestamp(device_id);
+        DEBUG_INFO(1, "CALL_DBG (d%x) Call ended, clearing timestamp", device_id);
+    }
+#endif
+#endif
 
     DEBUG_INFO(3, "(d%x) ::HF_EVENT_CALLSETUP_IND %d %s\n", device_id, ctx->call_setup, app_bt_hf_get_all_device_state());
 #ifndef SASS_ENABLED

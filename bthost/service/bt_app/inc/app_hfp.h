@@ -82,6 +82,23 @@ struct hf_sendbuff_control {
 extern struct hf_sendbuff_control  hf_sendbuff_ctrl;
 #endif
 
+#ifdef SDK_WITH_USER_PROGRAM
+#ifdef PRODUCT_PM136
+#define MAX_BT_DEVICES 2
+typedef struct
+{
+    uint8_t device_id;
+    uint32_t incoming_call_timestamp;
+    bool has_incoming_call;
+} IncomingCallInfo;
+
+void app_hfp_record_incoming_call_timestamp(uint8_t device_id);
+void app_hfp_clear_incoming_call_timestamp(uint8_t device_id);
+uint8_t app_hfp_get_latest_incoming_call_device(void);
+void app_hfp_debug_print_all_incoming_calls(void);
+#endif
+#endif
+
 int app_hfp_battery_report(uint8_t level);
 
 bt_status_t app_hfp_send_at_command(const char *cmd);
