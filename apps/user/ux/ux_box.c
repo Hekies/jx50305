@@ -298,7 +298,7 @@ static bool box_cmd_handle(BOX_ANALYSIS_TYPE_T receive_cmd, uint8_t *data, uint8
             }
             DUMP8("%02x ", nv_record_get_ibrt_peer_addr(), BT_ADDR_OUTPUT_PRINT_NUM);
             char dest_bt_addr[6] = {0};
-            strncpy(dest_bt_addr, ((const char *)receive_cmd.data + 1), 6);
+            memcpy(dest_bt_addr, ((const char *)receive_cmd.data + 1), 6);
             BOX_TRACE(0, "BOX_UART_VHOUSE_CMD_GET_TWS_BTADDR [1]");
             DUMP8("%02x ", dest_bt_addr, 6);
             /*if (!strncmp((const char *)nv_record_get_ibrt_peer_addr(), (const char *)dest_bt_addr, sizeof(bt_bdaddr_t))) {
