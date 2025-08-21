@@ -68,7 +68,11 @@
 #define JITTER_BUFF_TIME_MS_LATENCY_LDAC            180
 
 #define JITTER_BUFF_TIME_MS_NORMAL_SBC              200
+#ifdef PRODUCT_PM136
+#define JITTER_BUFF_TIME_MS_NORMAL_AAC              200
+#else
 #define JITTER_BUFF_TIME_MS_NORMAL_AAC              160
+#endif
 #define JITTER_BUFF_TIME_MS_NORMAL_LDAC             260
 
 #ifdef PRODUCT_PM136
