@@ -271,14 +271,17 @@ void app_user_clear_all_data(void)
     CAPSENSOR_OFFSET_DATA_T capsensor_offset;
     uint8_t factory_log;
     uint8_t factory_rest_need_notify;
+    uint8_t box_level;
     memcpy(&shipmode_value, &user_data.ux_enter_shipmode, sizeof(user_data.ux_enter_shipmode));
     memcpy(&capsensor_offset, &user_data.capsensor_offset, sizeof(user_data.capsensor_offset));
     memcpy(&factory_log, &user_data.factory_log, sizeof(user_data.factory_log));
+    memcpy(&box_level, &user_data.box_level, sizeof(user_data.box_level));
     factory_rest_need_notify = user_data.factory_rest_need_notify;
     memset(&user_data, 0xFF, sizeof(user_data));
     memcpy(&user_data.ux_enter_shipmode, &shipmode_value, sizeof(user_data.ux_enter_shipmode));
     memcpy(&user_data.capsensor_offset, &capsensor_offset, sizeof(user_data.capsensor_offset));
     memcpy(&user_data.factory_log, &factory_log, sizeof(user_data.factory_log));
+    memcpy(&user_data.box_level, &box_level, sizeof(user_data.box_level));
     user_data.factory_rest_need_notify = factory_rest_need_notify; // 保留这个标志位
 
     app_user_flash_refresh();
