@@ -1937,8 +1937,8 @@ const IIR_CFG_T audio_eq_sw_dac_iir_original_cfg = {
 
 // 杜比音乐
 const IIR_CFG_T audio_eq_sw_dac_iir_dolby_music_cfg = {
-    .gain0 = 25.0,
-    .gain1 = 25.0,
+    .gain0 = 21.0,
+    .gain1 = 21.0,
     .num = 8,
     .param = {
         {IIR_TYPE_HIGH_PASS,     0.0,   75,  0.707},
@@ -1954,8 +1954,8 @@ const IIR_CFG_T audio_eq_sw_dac_iir_dolby_music_cfg = {
 
 // 杜比影院
 const IIR_CFG_T audio_eq_sw_dac_iir_dolby_movie_cfg = {
-    .gain0 = 25.0,
-    .gain1 = 25.0,
+    .gain0 = 21.0,
+    .gain1 = 21.0,
     .num = 8,
     .param = {
         {IIR_TYPE_HIGH_PASS,     0.0,   75,  0.707},
