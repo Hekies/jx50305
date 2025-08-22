@@ -182,7 +182,9 @@ static void ux_tone_disconnect_delay_process(void)
             ux_tone_wear_connect_sync_send();
         }
     }
+#if !defined(PRODUCT_PM136)
     audio_control_a2dp_resume_init();
+#endif
 }
 
 //贴合度检测提示音
