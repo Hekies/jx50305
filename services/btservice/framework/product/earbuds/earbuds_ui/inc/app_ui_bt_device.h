@@ -65,6 +65,13 @@ typedef enum {
     PRIO_CONENCTED,
 } prio_state_t;
 
+typedef enum
+{
+    PEER_IDLE,
+    PEER_INTERMEDIATE_SENT,
+    PEER_INTERMEDIATE_RECEIVED,
+} peer_event_state_t;
+
 typedef struct
 {
     Hsm mobile_sm;
@@ -101,7 +108,7 @@ typedef struct
     uint8_t disconnect_reason;              /* disconnect reason from ctl   */
     uint8_t latest_disc_reason;             /* latest disconnect reason */
     bool exchangeinfo_req;
-
+    peer_event_state_t peer_event_state;
     link_evt_run_result_t evt_run_result;
 } app_ui_btmob_sm_t;
 
@@ -126,6 +133,7 @@ bool app_ui_btmob_sm_is_idle(app_ui_btmob_sm_t* mobile_link_sm);
 bool app_ui_btmob_sm_is_hold_run_permission(app_ui_btmob_sm_t* mobile_link_sm);
 void app_ui_btmob_sm_pop_link_queue_event(app_ui_btmob_sm_t* mobile_link_sm);
 void app_ui_btmob_sm_push_event_to_link_queue(app_ui_btmob_sm_t* mobile_link_sm, app_ui_event_t* event);
+void app_ui_bt_device_set_peer_event_state(app_ui_btmob_sm_t *p_mobile_link_sm, peer_event_state_t new_state);
 bool app_ui_btmob_sm_get_evt_run_status(app_ui_btmob_sm_t* me);
 void app_ui_btmob_sm_get_evt_run_result(app_ui_btmob_sm_t* mobile_link_sm, link_evt_run_result_t* run_result);
 void app_ui_btmob_sm_catch_hold_permission(app_ui_btmob_sm_t* mobile_link_sm);
@@ -133,7 +141,6 @@ bool app_ui_btmob_sm_reconnect_failed(app_ui_btmob_sm_t* me);
 bool app_ui_btmob_sm_state_is_connecting(app_ui_btmob_sm_t* mobile_link_sm);
 bool app_ui_btmob_sm_state_is_connected(app_ui_btmob_sm_t* mobile_link_sm);
 bool app_ui_btmob_sm_state_is_disconnected(app_ui_btmob_sm_t* mobile_link_sm);
-void app_ui_btmob_sm_update_priority(app_ui_btmob_sm_t* device, prio_state_t prio_state);
 void app_ui_btmob_sm_update_connect_param(app_ui_btmob_sm_t* mobile_link_sm, uint8_t try_count);
 void app_ui_btmob_sm_init_connect_param(app_ui_btmob_sm_t *mobile_link_sm, const app_ui_btmob_conn_type_t conect_type, uint8_t max_try_times);
 const char* btmob_sm_state_to_string(btmob_sm_state_e state);

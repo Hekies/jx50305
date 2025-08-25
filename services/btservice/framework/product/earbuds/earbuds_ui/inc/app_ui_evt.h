@@ -100,8 +100,8 @@ typedef enum {
     APP_UI_EV_MOBILE_CANCEL,                             // Mobile device cancel
 
     /**********reload complete Events**********/
-    APP_UI_EV_RELOAD_COMPLETE = APP_UI_RELOAD_EVT_BASE,  //Reload Complete
-
+    APP_UI_EV_PEER_RELOAD_COMPLETE = APP_UI_RELOAD_EVT_BASE,  //Reload Complete
+   
     /**********IBRT Connection Events**********/
     APP_UI_EV_IBRT_CONNECTING_FAILURE = APP_UI_IBRT_EVT_BASE,// IBRT connection failure
     APP_UI_EV_IBRT_CONNECTED,                                // IBRT connected
@@ -132,7 +132,6 @@ typedef enum {
 
      /**********Information Exchange Events**********/
     APP_UI_EV_TWS_CONNECT_SIG = APP_UI_ACTIVE_EVT_BASE,// TWS connection signal
-    APP_UI_EV_PEER_TWS_CONNECT_SIG,                         // Peer TWS connection signal
     APP_UI_EV_AUTO_CONNECT_SIG,                             // Auto connect signal
     APP_UI_EV_PEER_AUTO_CONNECT_SIG,                        // Peer auto connect signal
     APP_UI_EV_TWS_PAIRING,                           // TWS pairing started
@@ -142,7 +141,6 @@ typedef enum {
     APP_UI_EV_PHONE_CONNECT,
     APP_UI_EV_TWS_RECONNECT,
     APP_UI_EV_PEER_MOBILE_RECONNECT,
-    APP_UI_EV_PEER_TWS_RECONNECT,
     APP_UI_EV_USER_SWITCH2MASTER,   // User switched to master
     APP_UI_EV_USER_SWITCH2SLAVE,// User switched to slave
     APP_UI_EV_KEEP_ONLY_MOB_LINK,
@@ -151,8 +149,7 @@ typedef enum {
     APP_UI_EV_EXIT_EARBUD_MODE,
     APP_UI_EV_DISCONNECT_MOBILE,
     APP_UI_EV_DESTROY_DEVICE,
-    APP_UI_EV_PEER_DESTROY_DEVICE,
-
+    
     /**********LE Audio Related Events (0x10000)**********/
 #if BLE_AUDIO_ENABLED
     /****** LE conn*********/

@@ -227,6 +227,14 @@ typedef enum {
     TWS_CHNL_USER_MAX,
 } tws_chnl_user_t;
 
+typedef enum{
+    PRIO_DISCONNECT,
+    PRIO_CONENCTING,
+    PRIO_ACL_ENCRYPTED,
+    PRIO_IBRT_CONENCTED,
+    PRIO_PROFILE_USED,
+} prio_state_t;
+
 typedef void (*tws_chnl_recv_func_t)(uint8_t *, uint16_t);
 
 void app_ui_init();
@@ -337,6 +345,8 @@ void app_ui_keep_only_mobile_link();
 
 void app_ui_set_notify_btmob_sm_destroyed(notify_btmob_sm_destroyed_t callback);
 
+void app_ui_btmob_sm_update_priority(const bt_bdaddr_t *addr, prio_state_t prio_state);
+
 /**
  ****************************************************************************************
  * @brief To disconnect all connections and then shutdown the system
@@ -388,7 +398,7 @@ bool app_ui_need_disconnect_mob_on_pairing(const bt_bdaddr_t *addr);
 
 bool app_ui_allow_start_ibrt_in_pairing(void);
 
-bool app_ui_in_tws_mode(void);
+bool app_ui_is_both_sides_reload_complete(void);
 
 bool app_ui_support_bleaudio(void);
 

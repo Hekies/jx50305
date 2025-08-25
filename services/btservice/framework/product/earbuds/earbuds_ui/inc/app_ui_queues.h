@@ -54,11 +54,10 @@ bool app_ui_queue_find_data_ext(const app_ui_evt_queue_t *queue, data_visit_func
 bool app_ui_queue_empty(const app_ui_evt_queue_t *queue);
 bool app_ui_queue_full(const app_ui_evt_queue_t *queue);
 uint8_t app_ui_queue_find_data_count(const app_ui_evt_queue_t *queue, app_ui_evt_t event);
-bool app_ui_queue_find_device_event(const app_ui_evt_queue_t *queue, app_ui_event_t *event);
 bool app_ui_queue_move_event_to_head(const app_ui_evt_queue_t *queue, app_ui_evt_t event);
 int app_ui_queue_test();
 result_t app_ui_queue_pop_peer_event(app_ui_evt_queue_t *queue);
-result_t app_ui_queue_front_peer_event(const app_ui_evt_queue_t *queue, app_ui_event_t *event);
-
+result_t app_ui_queue_pop_all_peer_events(app_ui_evt_queue_t *queue, bool skip_first);
+void app_ui_queue_print_all_elements(const app_ui_evt_queue_t *queue);
 #endif /* __APP_UI_QUEUES_H__ */
 

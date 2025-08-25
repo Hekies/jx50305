@@ -1584,7 +1584,11 @@ int app_ibrt_customif_ui_start(void)
 
     config.open_without_auto_reconnect                    = false;
 
-    config.without_reconnect_if_remote_driving_disc       = false;
+#ifdef SDK_WITH_USER_PROGRAM
+    config.without_reconnect_if_remote_driving_disc       = true;
+#else
+    config.without_reconnect_if_remote_driving_disc      = false;
+#endif
 
     config.without_reconnect_when_fetch_out_wear_up       = false;
 

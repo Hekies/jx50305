@@ -130,7 +130,7 @@ typedef enum
 
     APP_TWS_CMD_MOBILE_LINK_PLAYBACK_INFO           = 0x8024,
     APP_TWS_CMD_SEND_IBRT_MGR_INFO                  = 0x8026,
-    APP_TWS_CMD_NOTIFY_RUNNING_INFO                 = 0x8027,
+    APP_TWS_CMD_NOTIFY_RUNNING_IDLE_INFO            = 0x8027,
     APP_TWS_CMD_CONN_PROFILE_REQ                    = 0x8028,
     APP_TWS_CMD_DISC_PROFILE_REQ                    = 0x8029,
     APP_TWS_CMD_DISC_RFCOMM_REQ                     = 0x802A,

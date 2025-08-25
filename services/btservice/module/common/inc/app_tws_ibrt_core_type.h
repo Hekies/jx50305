@@ -191,14 +191,14 @@ typedef struct {
     void (*send_mgr_info_rsp_timeout_hanlder_cb)(uint8_t *p_buff, uint16_t length);
     void (*send_mgr_info_fail_cb)(uint8_t *p_buff);
 
-    void (*notify_running_info_handler)(uint16_t rsp_seq, uint8_t *p_buff, uint16_t length);
-    void (*notify_running_info_rsp_handler)(uint8_t *p_buff, uint16_t length);
-    void (*notify_running_info_rsp_timeout_handler)(uint8_t *p_buff, uint16_t length);
+    void (*link_run_complete_info_handler)(uint16_t rsp_seq, uint8_t *p_buff, uint16_t length);
+    void (*link_run_complete_info_rsp_handler)(uint8_t *p_buff, uint16_t length);
+    void (*link_run_complete_info_rsp_timeout_handler)(uint8_t *p_buff, uint16_t length);
 
-    void (*notify_run_complete_info_handler)(uint16_t rsp_seq, uint8_t *p_buff, uint16_t length);
-    void (*notify_run_complete_info_rsp_handler)(uint8_t *p_buff, uint16_t length);
-    void (*notify_run_complete_info_rsp_timeout_handler)(uint8_t *p_buff, uint16_t length);
-
+    void (*peer_run_complete_info_handler)(uint16_t rsp_seq, uint8_t *p_buff, uint16_t length);
+    void (*peer_run_complete_info_rsp_handler)(uint8_t *p_buff, uint16_t length);
+    void (*peer_run_complete_info_rsp_timeout_handler)(uint8_t *p_buff, uint16_t length);
+    
     void (*sync_info_handler)(uint16_t rsp_seq,uint8_t *p_buff, uint16_t length);
     void (*sync_info_rsp_handler)(uint8_t *p_buff, uint16_t length);
     void (*sync_info_rsp_timeout_handler)(uint8_t *p_buff, uint16_t length);
