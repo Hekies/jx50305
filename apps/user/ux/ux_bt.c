@@ -506,7 +506,11 @@ void ux_check_service_disconnect_timeout_handle(void)
 #ifdef PRODUCT_LAVA
 #define UX_BT_AUTO_POWEROFF_CHECK_S           (30*6*10)
 #else
+#ifdef TEST_VERSION
+#define UX_BT_AUTO_POWEROFF_CHECK_S           (60*10)
+#else
 #define UX_BT_AUTO_POWEROFF_CHECK_S           (60*6*10)
+#endif
 #endif
 #endif
 #ifndef UX_BT_AUTO_POWEROFF_CHECK_CNT
