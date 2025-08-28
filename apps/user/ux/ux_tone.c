@@ -760,6 +760,15 @@ void ux_tone_bass_enhancer_play(void)
 void ux_tone_lowbat_play(void)
 {
     TONE_TRACE(1,"%s",__func__);
+    if (ux_tone_get_timer()) {
+        ux_tone_timer_start(false);
+        ux_app_reboot_tone_timer_start();
+    }
+    
+    if (ux_app_reboot_get_tone_flag()) {
+        TONE_TRACE(1,"%s by app_reboot",__func__);
+        return;
+    }
     adapter_audio_tone_play_local(USER_AUD_ID_BAT_LOW_DI, 0);
 }
 
