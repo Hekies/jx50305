@@ -378,11 +378,13 @@ void app_user_set_factory_rest_need_notify(bool notify);
 void app_user_set_ux_enter_shipmode(bool need_shipmode);
 uint8_t app_user_get_ux_enter_shipmode(void);
 #if defined(PRODUCT_PM136)
+#if defined(CYWEE_ALGO)
 void app_user_ux_cywee_side_default_cfg(void);
 void app_user_set_cywee_local_side(uint8_t algo_side);
 uint8_t app_user_get_cywee_local_side(void);
 void app_user_set_cywee_peer_side(uint8_t algo_side);
 uint8_t app_user_get_cywee_peer_side(void);
+#endif
 #endif
 #ifdef __cplusplus
 }

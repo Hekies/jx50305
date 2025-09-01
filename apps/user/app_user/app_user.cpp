@@ -939,6 +939,7 @@ void app_user_log_dump_default_cfg(void)
 #endif
 
 #if defined(PRODUCT_PM136)
+#if defined(CYWEE_ALGO)
 void app_user_ux_cywee_side_default_cfg(void)
 {
     if (user_data.ux_cywee_local_side == 0xff) {
@@ -951,6 +952,7 @@ void app_user_ux_cywee_side_default_cfg(void)
         }
     }
 }
+#endif
 #endif
 
 void app_user_data_default_cfg(void)
@@ -1319,6 +1321,7 @@ uint8_t app_user_get_ux_enter_shipmode(void)
 }
 
 #if defined(PRODUCT_PM136)
+#if defined(CYWEE_ALGO)
 void app_user_set_cywee_local_side(uint8_t algo_side)
 {
     if (algo_side == CYWEE_SIDE_FAIL || algo_side == CYWEE_SIDE_UNKNOWN || algo_side == CYWEE_SIDE_NOT_DETECT) {
@@ -1344,5 +1347,5 @@ uint8_t app_user_get_cywee_peer_side(void)
 {
     return user_data.ux_cywee_peer_side;
 }
-
+#endif
 #endif
