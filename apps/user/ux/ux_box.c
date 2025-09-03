@@ -211,8 +211,8 @@ static bool box_cmd_handle(BOX_ANALYSIS_TYPE_T receive_cmd, uint8_t *data, uint8
                 TRACE(0,"bt_get_local_address");
                 DUMP8("%02x ",bt_get_local_address(), BT_ADDR_OUTPUT_PRINT_NUM);
                 // TWS连接请求地址与对耳设备地址或本地地址比较
-                if (!strncmp(nv_peer_addr, peer_addr, sizeof(bt_bdaddr_t)) || 
-                    !strncmp(peer_addr, local_addr, sizeof(bt_bdaddr_t))) {
+                if (!memcmp(nv_peer_addr, peer_addr, sizeof(bt_bdaddr_t)) || 
+                    !memcmp(peer_addr, local_addr, sizeof(bt_bdaddr_t))) {
                     BOX_TRACE(0, "peer addr is same");
                     memcpy(data + 7, nv_peer_addr, BT_ADDR_OUTPUT_PRINT_NUM);
                 } else {
