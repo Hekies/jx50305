@@ -2493,6 +2493,12 @@ module_validate_result_e ux_app_common_module_validator(ux_app_event_id_t event_
 
         case SET_LDAC_SWITCH_EVENT:
         {
+            if (ux_app_protocol_manager_is_in_call())
+            {
+                APP_LOG_DBG(0, "ux_app_common_module_validator event 0x%02x blocked during call\n", event_id);
+                return VALIDATE_FAIL_IN_CALL;
+            }
+
             if (!bts_tws_if_is_tws_link_connected())
             {
                 APP_LOG_DBG(0, "ux_app_common_module_validator event:%02x TWS not connected\n", event_id);
