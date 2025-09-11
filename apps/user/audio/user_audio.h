@@ -250,6 +250,7 @@ uint8_t audio_get_nv_eq_mode(void);
 uint8_t* audio_get_eq_iir_cfg(void);
 #ifdef PRODUCT_PM136
 uint8_t audio_get_nv_low_power_mode(void);
+uint8_t audio_get_app_cywee_algo_check(void);
 #endif
 bool audio_get_app_wear_check(void);
 void audio_auto_play_sync_status_send(void);

@@ -31,6 +31,7 @@
 #include "ux_app_protocol_manager.h"
 #include "adapter_audio.h"
 #include "ux_bt.h"
+#include "app_user.h"
 #endif
 
 #define UX_WEAR_DEBUG_OPEN
@@ -200,6 +201,9 @@ void ux_wear_handle(bool type, uint8_t wear_state)
 #ifdef PRODUCT_PM136
     if ((wear_state == ux_get_ear_wear_peer_state() && type) || (wear_state == ux_get_ear_wear_local_state() && !type)) {
         if (ux_get_ear_wear_local_state() && ux_get_ear_wear_peer_state()) {  //both wear
+            if (audio_get_app_cywee_algo_check() == SWITCH_OFF) {
+                return;
+            }
             if (ux_get_running_cywee() == false) {
                 if (adapter_audio_get_codec_type() != USER_MUSIC_FORMAT_LDAC || !ux_bt_get_bt_connect_status()) {
                     ux_cywee_algo_detect_start(); 

@@ -619,6 +619,13 @@ bool audio_get_app_wear_check(void)
     return app_user_nv_get_audio_cfg(APP_AUDIO_CHECK_EAR, NULL, 0);
 }
 
+#if defined(PRODUCT_PM136)
+uint8_t audio_get_app_cywee_algo_check(void)
+{
+    return app_user_nv_get_audio_cfg(APP_AUDIO_CYWEE_ALGO, NULL, 0);
+}
+#endif
+
 void audio_auto_play_sync_status_send(void)
 {
 #ifndef USER_STEREO_CFG
@@ -1575,6 +1582,12 @@ void user_app_clear_reset(void)
 
     audio_set_app_battery_saver_mode(false);
     ux_app_protocol_manager_notify_battery_saver_mode();
+
+    uint8_t cywee_algo_flag = SWITCH_ON;
+    if (audio_get_app_cywee_algo_check() == SWITCH_OFF) {
+        app_user_nv_set_audio_cfg(APP_AUDIO_CYWEE_ALGO, &cywee_algo_flag, 1);
+    }
+    /*add notify app*/
 #endif
 }
 #endif

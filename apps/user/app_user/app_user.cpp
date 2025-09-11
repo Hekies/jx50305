@@ -662,6 +662,9 @@ void app_user_nv_set_audio_cfg(APP_AUDIO_CFG_E cfg, uint8_t *data, uint16_t leng
         case APP_AUDIO_LOW_POWER:
             user_data.ux_low_power_mode = (uint8_t)*data;
             break;
+        case APP_AUDIO_CYWEE_ALGO:
+            user_data.cywee_algo_flag = (uint8_t)*data;
+            break;
 #endif
 
         case APP_AUDIO_CHECK_EAR:
@@ -753,6 +756,7 @@ uint8_t app_user_nv_get_audio_cfg(APP_AUDIO_CFG_E cfg, uint8_t *data, uint16_t l
 #endif
 #ifdef PRODUCT_PM136
         case APP_AUDIO_LOW_POWER:           return user_data.ux_low_power_mode;
+        case APP_AUDIO_CYWEE_ALGO:          return user_data.cywee_algo_flag;
 #endif
         case APP_AUDIO_CHECK_EAR:           return user_data.check_in_out_flag;
         case APP_AUDIO_EQ:                  return user_data.eq_mode;
@@ -818,6 +822,7 @@ void app_user_audio_default_cfg(void)
 {
 #if defined(PRODUCT_PM136)
     user_data.check_in_out_flag = (0xFF == user_data.check_in_out_flag) ? SWITCH_OFF : user_data.check_in_out_flag;
+    user_data.cywee_algo_flag = (0xFF == user_data.cywee_algo_flag) ? SWITCH_ON : user_data.cywee_algo_flag;
 #else
     user_data.check_in_out_flag = (0xFF == user_data.check_in_out_flag) ? 1 : user_data.check_in_out_flag;
 #endif
@@ -1199,6 +1204,9 @@ void copy_sync_to_peer(void)
     userdata_sync_p.factory_rest_need_notify = user_data.factory_rest_need_notify;
     userdata_sync_p.find_left_status = find_left_ear_status;
     userdata_sync_p.find_right_status = find_right_ear_status;
+#if defined(PRODUCT_PM136)
+    userdata_sync_p.cywee_algo_flag = user_data.cywee_algo_flag;
+#endif
 }
 
 //同步数据到Local
@@ -1239,6 +1247,9 @@ void copy_sync_to_local(void)
     // ux_app_protocol_manager_printf_user_key_info();
     find_left_ear_status = userdata_sync_p.find_left_status;
     find_right_ear_status = userdata_sync_p.find_right_status;
+#if defined(PRODUCT_PM136)
+    user_data.cywee_algo_flag = userdata_sync_p.cywee_algo_flag;
+#endif
 }
 
 userdata_sync_type_t * nv_userdata_get_sync_data(void)

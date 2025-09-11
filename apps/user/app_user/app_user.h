@@ -44,6 +44,7 @@ typedef enum {
 #endif
 #ifdef PRODUCT_PM136
     APP_AUDIO_LOW_POWER,
+    APP_AUDIO_CYWEE_ALGO,
 #endif
     APP_AUDIO_MAX,
 }APP_AUDIO_CFG_E;
@@ -192,7 +193,11 @@ typedef struct
 
     uint8_t restore_factory;
 
+#if defined(PRODUCT_PM136)
+    uint8_t cywee_algo_flag;    //声道切换开关
+#else
     uint8_t log_dump_status;	// nothing app用来开关日志功能 0:关闭 1:开启
+#endif
     uint8_t log_dump_level;		// nothing app用来用来设置设备端log的等级 0:critical 1: error 2: warn 3:notif 4:information (default set) 5:debug 6:verbose
     uint8_t log_dump_module;	// nothing app用来表示要对设备端哪个模块进行 log 等级的操作0:all (default set) 1:driver 2: hal 3:framework 4:app 5:sdk
 
@@ -258,8 +263,11 @@ typedef struct
 #endif
     uint8_t hires_codec_mode; 		//hires 编码格式。0 AAC 1 LHDC 2 LDAC
     APP_IIR_CFG_CUSTOM_T custom_eq;	//自定义EQ
-
+#if defined(PRODUCT_PM136)
+    uint8_t cywee_algo_flag;    //声道切换开关
+#else
     uint8_t anc_mode_single;		//单耳记忆模式
+#endif
     uint8_t anc_mode_double;		//双耳记忆模式
     uint8_t anc_on_mode_level;		//ANC ON模式等级
     uint8_t anc_mode_list;			//anc 切换列表
