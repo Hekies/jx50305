@@ -354,6 +354,7 @@ void ux_app_common_build_get_bt_state(bt_bdaddr_t remote, common_packet_format *
 void ux_app_common_build_get_wear_check_switch(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data);
 void ux_app_common_build_firmware_transfer_finish(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data);
 void ux_app_common_build_get_battery_saver_mode(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data);
+void ux_app_common_build_send_firmware_size_version(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data);
 
 bool ux_app_common_notify_battery_level(void);
 bool ux_app_common_notify_left_battery_level(void);
@@ -370,6 +371,7 @@ bool ux_app_common_notify_multipoint_switch(void);
 bool ux_app_common_notify_device_mac(void);
 void ux_app_common_notify_ota_failed(void);
 void ux_app_common_notify_ota_transfer_finish(bool success);
+bool ux_app_common_notify_send_firmware_size_version(void);
 bool ux_app_common_notify_low_latency_switch(void);
 bool ux_app_common_notify_ldac_switch(void);
 bool ux_app_common_notify_button(key_event gesture);

@@ -806,6 +806,11 @@ void ux_app_common_notify_ota_transfer_finish(bool success)
 {    
 }
 
+bool ux_app_common_notify_send_firmware_size_version(void)
+{
+    return false;
+}
+
 // OTA传输失败组包
 void ux_app_common_ota_transfer_fail(void)
 {

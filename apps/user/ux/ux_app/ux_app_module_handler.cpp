@@ -3304,8 +3304,12 @@ void ux_app_module_handle_send_firmware_size_version(bt_bdaddr_t remote, cmd_par
     {
         g_last_validate_result = VALIDATE_FAIL_TWS_NOT_CONNECTED;
         g_ota_info.is_success = false;
+        g_ota_info.need_reply_app = true;
+        g_ota_info.is_left_side = ota_info->is_left_side;
+        size_t size_without_buffer = offsetof(ux_app_ota_info_t, ota_buffer);
+        ux_app_module_data->len = size_without_buffer;
         memcpy(ux_app_module_data->module_data, &g_ota_info, ux_app_module_data->len);
-        APP_LOG_DBG(0, "ux_app_module_handle_send_firmware_size_version TWS not connected \n");
+        APP_LOG_DBG(0, "ux_app_module_handle_send_firmware_size_version TWS not connected, need reply APP \n");
         return;
     }
 #if 0
@@ -3362,7 +3366,7 @@ void ux_app_module_handle_send_firmware_size_version(bt_bdaddr_t remote, cmd_par
         g_ota_info.last_processed_packet_l = 0;
         g_ota_info.is_ota_transfer = false;
         g_ota_info.ota_status = OTA_STATUS_START_SUCCESS;
-        g_ota_info.need_reply_app = true;
+        g_ota_info.need_reply_app = false; // OTA启动成功时 不立刻回复app改成延时回复 解决杂音问题
 
         if (bt_get_tws_role() == TWS_MASTER_ROLE)
         {

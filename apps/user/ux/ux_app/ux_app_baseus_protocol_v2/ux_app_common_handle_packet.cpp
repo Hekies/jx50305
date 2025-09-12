@@ -568,6 +568,20 @@ bool ux_app_common_handle_business(bt_bdaddr_t remote, common_packet_format *pkt
             return false;
         }
 
+        // 如果耳机可以执行OTA升级，不需要马上回复APP；如果不能执行，则必须回复APP
+        if (pkt->blocks[i].target == SEND_FIRMWARE_SIZE_VERSION_EVENT)
+        {
+            ux_app_ota_info_t *ota_info = (ux_app_ota_info_t *)ux_app_module_data.module_data;
+
+            if (ota_info->is_success && !ota_info->need_reply_app)
+            {
+                APP_LOG_DBG(0, "ux_app_common_handle_business skip reply for SEND_FIRMWARE_SIZE_VERSION, can execute OTA");
+                return true;
+            }
+
+            APP_LOG_DBG(0, "ux_app_common_handle_business need reply for SEND_FIRMWARE_SIZE_VERSION, cannot execute OTA");
+        }
+
         // 对于OTA传输包，需要根据need_reply_app字段判断是否需要回复 正常处理的包不回复可以加快处理速度 减小发包间隔
         if (pkt->blocks[i].target == FIRMWARE_TRANSFER_PROGRESS_EVENT)
         {
@@ -1776,6 +1790,58 @@ void ux_app_common_notify_ota_failed(void)
 
     ux_app_protocol_manager_ota_reset_all_env();
     ux_app_protocol_manager_reset();
+}
+
+bool ux_app_common_notify_send_firmware_size_version(void)
+{
+    APP_LOG_DBG(0, "ux_app_common_notify_send_firmware_size_version\n");
+    bt_bdaddr_t remote;
+
+    if (!ux_app_protocol_manager_is_app_connected(&remote))
+    {
+        APP_LOG_DBG(0, "ux_app_common_notify_send_firmware_size_version APP not connected\n");
+        return false;
+    }
+
+    typedef struct
+    {
+        uint8_t header[2];
+        uint16_t total_len;
+        uint8_t feature;
+        uint8_t func_code;
+        uint8_t block_count;
+        struct
+        {
+            uint8_t block_len;
+            uint8_t target;
+            uint8_t value[128];
+            uint8_t value_len;
+        } blocks[1];
+    } slim_common_packet_format_t;
+
+    slim_common_packet_format_t slim_common_packet_format;
+    common_packet_format *pkt = (common_packet_format *)&slim_common_packet_format;
+    memset(pkt, 0, sizeof(slim_common_packet_format_t));
+
+    ux_app_module_data_t ux_app_module_data;
+    memset(&ux_app_module_data, 0, sizeof(ux_app_module_data_t));
+
+    pkt->block_count = 1;
+    pkt->feature = FEATURE_VALUE;
+    pkt->func_code = FUNC_CODE_OTA;
+    pkt->blocks[0].target = SEND_FIRMWARE_SIZE_VERSION_EVENT;
+
+    size_t size_without_buffer = offsetof(ux_app_ota_info_t, ota_buffer);
+    memcpy(ux_app_module_data.module_data, &g_ota_info, size_without_buffer);
+    ux_app_module_data.len = size_without_buffer;
+    ux_app_common_build_send_firmware_size_version(remote, pkt, &ux_app_module_data);
+
+    uint16_t full_packet_len = 0;
+    uint8_t response_packet[PAYLOAD_MIN_SIZE];
+    ux_app_common_build_rsp(pkt, response_packet, &full_packet_len);
+    bool ret = ux_app_protocol_manager_send_data(remote, response_packet, full_packet_len);
+    APP_LOG_DBG(0, "ux_app_common_notify_send_firmware_size_version send result:%d\n", ret);
+    return ret;
 }
 
 void ux_app_common_notify_ota_transfer_finish(bool success)
