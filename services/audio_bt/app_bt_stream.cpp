@@ -1440,6 +1440,16 @@ FRAM_TEXT_LOC uint32_t bt_a2dp_player_more_data(uint8_t *buf, uint32_t len)
         bts_tws_if_request_modify_tws_bandwidth(TWS_TIMING_CONTROL_USER_A2DP, true);
 #endif
         bt_set_playback_triggered(true);
+        POSSIBLY_UNUSED struct BT_DEVICE_T *curr_device = app_bt_get_device(device_id);
+        if (bts_bt_if_is_dev_link_connected(&curr_device->remote))
+        {
+            // setting jitter buffer
+#ifdef SDK_WITH_USER_PROGRAM
+			audio_a2dp_latency_mode_process();
+#else
+            sbm_update_target_jitter_buf_length(160);
+#endif
+        }
     }
 
 #if defined(MUSIC_DELAY_CONTROL) && (defined(CHIP_BEST2300) || defined(CHIP_BEST2300P) || defined(CHIP_BEST2300A)|| defined(CHIP_BEST1400)|| defined(CHIP_BEST1402))
