@@ -3342,18 +3342,6 @@ void ux_app_module_handle_send_firmware_size_version(bt_bdaddr_t remote, cmd_par
     memset(&g_ota_info, 0, sizeof(ux_app_ota_info_t));
     ux_app_protocol_manager_ota_reset_env();
     ux_app_common_queue_clear();
-#if defined(PRODUCT_PM136)
-    app_ibrt_hfp_disconnect();
-    ota_a2dp_pause();
-    iot_ctrl_app_set_ear_reboot_flag(true);
-    hal_codec_dac_mute(true);
-#ifndef USER_STEREO_CFG
-    if(bt_get_ibrt_tws_link_connected())
-    {
-        ux_bt_state_tws_send_handle(NULL, SYNC_MUTE_DAC);
-    }
-#endif
-#endif
     // 启动ota升级流程
     if (ux_app_protocol_manager_ota_start(ota_info->file_total_size))
     {
@@ -3374,6 +3362,12 @@ void ux_app_module_handle_send_firmware_size_version(bt_bdaddr_t remote, cmd_par
             app_ibrt_ota_data_send((uint8_t *)&g_ota_info, size_without_buffer);
             APP_LOG_DBG(0, "ux_app_module_handle_send_firmware_size_version master notify slave start success \n");
         }
+#if defined(PRODUCT_PM136)
+        user_timer_ctrl_stop((uint32_t)app_user_ota_pre_operation);
+        user_timer_ctrl_start(800, (uint32_t)app_user_ota_pre_operation, 0, 0, 0);
+#endif
+        user_timer_ctrl_stop((uint32_t)ux_app_protocol_manager_notify_send_firmware_size_version);
+        user_timer_ctrl_start(1800, (uint32_t)ux_app_protocol_manager_notify_send_firmware_size_version, 0, 0, 0);
     }
     else
     {

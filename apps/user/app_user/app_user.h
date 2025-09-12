@@ -385,6 +385,7 @@ uint8_t app_user_get_cywee_local_side(void);
 void app_user_set_cywee_peer_side(uint8_t algo_side);
 uint8_t app_user_get_cywee_peer_side(void);
 #endif
+void app_user_ota_pre_operation(void);
 #endif
 #ifdef __cplusplus
 }

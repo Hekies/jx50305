@@ -14,6 +14,11 @@
 #ifdef PRODUCT_BO1165
 #include "ux_tone.h"
 #endif
+#if defined(PRODUCT_PM136)
+#include "hal_codec.h"
+#include "app_bt.h"
+#include "adapter_audio.h"
+#endif
 
 // #define CUSTOM_EQ_DEBUG_LOG
 #ifdef PRODUCT_NT24232
@@ -1348,4 +1353,31 @@ uint8_t app_user_get_cywee_peer_side(void)
     return user_data.ux_cywee_peer_side;
 }
 #endif
+
+#define OTA_TIMEOUT_MS 6000
+
+void app_user_ota_timerout_reset()
+{
+    APP_LOG_DBG(0, "%s flag %d", __func__, !ux_app_protocol_manager_ota_is_in_progress());
+    if(!ux_app_protocol_manager_ota_is_in_progress())
+    {
+        ux_sync_power_reset(NORMAL_RESET);
+    }
+}
+
+void app_user_ota_pre_operation()
+{
+        hal_codec_dac_mute(true);
+#ifndef USER_STEREO_CFG
+        if(bt_get_ibrt_tws_link_connected())
+        {
+            ux_bt_state_tws_send_handle(NULL, SYNC_MUTE_DAC);
+        }
+#endif
+        app_ibrt_hfp_disconnect();
+        ota_a2dp_pause();
+        iot_ctrl_app_set_ear_reboot_flag(true);
+        user_timer_ctrl_stop((uint32_t)app_user_ota_timerout_reset);
+        user_timer_ctrl_start(OTA_TIMEOUT_MS, (uint32_t)app_user_ota_timerout_reset, 0, 0, 0);
+}
 #endif

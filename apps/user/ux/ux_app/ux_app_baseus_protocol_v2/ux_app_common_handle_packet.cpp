@@ -1828,7 +1828,7 @@ bool ux_app_common_notify_send_firmware_size_version(void)
 
     pkt->block_count = 1;
     pkt->feature = FEATURE_VALUE;
-    pkt->func_code = FUNC_CODE_OTA;
+    pkt->func_code = FUNC_CODE_SET;
     pkt->blocks[0].target = SEND_FIRMWARE_SIZE_VERSION_EVENT;
 
     size_t size_without_buffer = offsetof(ux_app_ota_info_t, ota_buffer);
