@@ -87,6 +87,9 @@ typedef enum
     GET_HEARING_PROTECTION_EVENT = 0X03FF, // 获取听力保护状态 no use
     SET_HEARING_PROTECTION_EVENT = 0X03FF, // 设置听力保护状态 no use
 
+    GET_ADAPTIVE_SWITCH_EVENT = 0X03FF, // 获取自适应开关状态 no use
+    SET_ADAPTIVE_SWITCH_EVENT = 0X03FF, // 设置自适应开关状态 no use
+
     //------------------- 降噪功能 -------------------
     GET_ANC_MODE_EVENT = 0X03FF,          // 获取ANC模式 no use
     SET_ANC_MODE_EVENT = 0X03F3,          // 设置ANC模式 no use

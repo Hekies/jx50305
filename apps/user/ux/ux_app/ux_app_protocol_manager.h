@@ -106,6 +106,7 @@ bool ux_app_protocol_manager_notify_factory_reset(void);
 bool ux_app_protocol_manager_notify_bt_state(bool is_connected);
 bool ux_app_protocol_manager_notify_wear_check_switch(void);
 bool ux_app_protocol_manager_notify_battery_saver_mode(void);
+bool ux_app_protocol_manager_notify_adaptive_switch(void);
 
 bool ux_app_protocol_manager_ota_start(uint32_t total_size);
 bool ux_app_protocol_manager_ota_data(uint8_t *data, uint32_t length);

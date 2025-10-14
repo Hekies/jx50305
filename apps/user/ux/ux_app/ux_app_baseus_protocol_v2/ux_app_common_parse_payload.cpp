@@ -640,6 +640,44 @@ bool ux_app_parse_payload_set_hearing_protection(uint8_t *payload, uint16_t payl
     return true;
 }
 
+bool ux_app_parse_payload_get_adaptive_switch(uint8_t *payload, uint16_t payload_len, cmd_params *params)
+{
+    if (payload == NULL || params == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_parse_payload_get_adaptive_switch invalid parameters \n");
+        return false;
+    }
+
+    if (payload_len < 1)
+    {
+        APP_LOG_DBG(0, "ux_app_parse_payload_get_adaptive_switch no need to parse payload \n");
+    }
+    return true;
+}
+
+bool ux_app_parse_payload_set_adaptive_switch(uint8_t *payload, uint16_t payload_len, cmd_params *params)
+{
+    APP_LOG_DBG(0, "ux_app_parse_payload_set_adaptive_switch \n");
+
+    if (payload == NULL || params == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_parse_payload_set_adaptive_switch invalid parameters \n");
+        return false;
+    }
+
+    if (payload_len < 1)
+    {
+        APP_LOG_DBG(0, "ux_app_parse_payload_set_adaptive_switch payload_len < 1 \n");
+        return false;
+    }
+
+    ux_app_adaptive_switch_t *adaptive_switch = (ux_app_adaptive_switch_t *)params;
+    adaptive_switch->is_open = payload[0];
+    APP_LOG_DUMP((uint8_t *)adaptive_switch, sizeof(ux_app_adaptive_switch_t));
+
+    return true;
+}
+
 bool ux_app_parse_payload_get_anc_mode(uint8_t *payload, uint16_t payload_len, cmd_params *params)
 {
     if (payload == NULL || params == NULL)
@@ -1413,6 +1451,10 @@ ux_app_parse_payload_func_handle_t ux_app_parse_payload_func_handle[] = {
     // 听力保护
     {ux_app_parse_payload_get_hearing_protection, GET_HEARING_PROTECTION_EVENT}, // 获取听力保护开关
     {ux_app_parse_payload_set_hearing_protection, SET_HEARING_PROTECTION_EVENT}, // 设置听力保护开关
+
+    // 自适应开关
+    {ux_app_parse_payload_get_adaptive_switch, GET_ADAPTIVE_SWITCH_EVENT}, // 获取自适应开关状态
+    {ux_app_parse_payload_set_adaptive_switch, SET_ADAPTIVE_SWITCH_EVENT}, // 设置自适应开关状态
 
     //------------------- 降噪功能 -------------------
     {ux_app_parse_payload_get_anc_mode, GET_ANC_MODE_EVENT},                   // 获取ANC模式

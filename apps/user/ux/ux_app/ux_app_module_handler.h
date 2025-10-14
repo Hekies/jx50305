@@ -536,6 +536,13 @@ typedef struct
     bool is_success;
 } ux_app_tone_level_t;
 
+// 自适应开关
+typedef struct
+{
+    bool is_open; // 是否开启自适应，false 关闭，true-开启
+    bool is_success;
+} ux_app_adaptive_switch_t;
+
 // 续航增强模式
 typedef struct
 {
@@ -602,6 +609,7 @@ typedef union
     ux_app_all_features_t all_features;
     ux_app_tone_language_t tone_language;
     ux_app_tone_level_t tone_level;
+    ux_app_adaptive_switch_t adaptive_switch;
 } cmd_params;
 
 typedef void (*module_func_handle_t)(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data);
@@ -656,6 +664,7 @@ void ux_app_module_handle_get_pumpwater_switch(bt_bdaddr_t remote, cmd_params *p
 void ux_app_module_handle_get_find_left_earbuds(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data);
 void ux_app_module_handle_get_find_right_earbuds(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data);
 void ux_app_module_handle_get_battery_saver_mode(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data);
+void ux_app_module_handle_get_adaptive_switch(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data);
 #if defined(PRODUCT_BO1165)
 void ux_app_module_handle_get_dynamic_eq_switch(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data);
 void ux_app_module_handle_get_tone_language(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data);

@@ -82,6 +82,7 @@ static ux_app_dolby_support_t g_dolby_support = {0};
 static ux_app_battery_saver_mode_t g_battery_saver_mode = {0};
 static ux_app_tone_language_t g_tone_language = {0};
 static ux_app_tone_level_t g_tone_level = {0};
+static ux_app_adaptive_switch_t g_adaptive_switch = {0};
 #if defined(__SOUNDPEATS_APP_PROTOCOL__)
 static ux_app_dynamic_eq_switch_t g_dynamic_eq_switch = {0};
 static ux_app_disable_touch_switch_t g_disable_touch_switch = {0};
@@ -1313,6 +1314,73 @@ void ux_app_module_handle_set_hearing_protection(bt_bdaddr_t remote, cmd_params 
     }
 
     memcpy(ux_app_module_data->module_data, &g_hearing_protection, ux_app_module_data->len);
+    APP_LOG_DUMP(ux_app_module_data->module_data, ux_app_module_data->len);
+}
+
+// 获取左右耳声道自适应开关状态
+void ux_app_module_handle_get_adaptive_switch(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
+{
+    memset(&g_adaptive_switch, 0, sizeof(ux_app_adaptive_switch_t));
+
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_get_adaptive_switch module_data is NULL\n");
+        return;
+    }
+
+    ux_app_module_data->len = sizeof(ux_app_adaptive_switch_t);
+    if (ux_app_module_data->len > sizeof(ux_app_module_data->module_data))
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_get_adaptive_switch: Data length (%d) exceeds module_data buffer size (%zu)\n",
+                    ux_app_module_data->len, sizeof(ux_app_module_data->module_data));
+        return;
+    }
+
+#ifdef PRODUCT_PM136
+    g_adaptive_switch.is_open = audio_get_app_cywee_algo_check();
+#endif
+
+    memcpy(ux_app_module_data->module_data, &g_adaptive_switch, ux_app_module_data->len);
+    APP_LOG_DBG(0, "ux_app_module_handle_get_adaptive_switch state:%d\n",g_adaptive_switch.is_open);
+    APP_LOG_DUMP(ux_app_module_data->module_data, ux_app_module_data->len);
+}
+
+// 设置左右耳声道自适应开关状态
+void ux_app_module_handle_set_adaptive_switch(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
+{
+    if (params == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_set_adaptive_switch module_data is NULL\n");
+        return;
+    }
+
+    POSSIBLY_UNUSED ux_app_adaptive_switch_t *adaptive_switch = (ux_app_adaptive_switch_t *)params;
+    memset(&g_adaptive_switch, 0, sizeof(ux_app_adaptive_switch_t));
+
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_set_adaptive_switch module_data is NULL\n");
+        return;
+    }
+
+    ux_app_module_data->len = sizeof(ux_app_adaptive_switch_t);
+    if (ux_app_module_data->len > sizeof(ux_app_module_data->module_data))
+    {
+        APP_LOG_DBG(0, "ux_app_module_handle_set_adaptive_switch: Data length (%d) exceeds module_data buffer size (%zu)\n",
+                    ux_app_module_data->len, sizeof(ux_app_module_data->module_data));
+        return;
+    }
+
+    uint8_t is_open = adaptive_switch->is_open;
+#ifdef PRODUCT_PM136
+    app_user_nv_set_audio_cfg(APP_AUDIO_CYWEE_ALGO,&is_open,1);
+    user_timer_ctrl_stop((uint32_t)ux_app_protocol_manager_notify_adaptive_switch);
+    user_timer_ctrl_start(500, (uint32_t)ux_app_protocol_manager_notify_adaptive_switch, 0, 0, 0);
+#endif
+
+    g_adaptive_switch.is_success = true;
+    memcpy(ux_app_module_data->module_data, &g_adaptive_switch, ux_app_module_data->len);
+    APP_LOG_DBG(0, "ux_app_module_handle_set_adaptive_switch set_state:%d\n",is_open);
     APP_LOG_DUMP(ux_app_module_data->module_data, ux_app_module_data->len);
 }
 
@@ -3986,6 +4054,10 @@ ux_app_module_func_handle_t ux_app_module_func_handle[] = {
     // 听力保护
     // {ux_app_module_handle_get_hearing_protection, GET_HEARING_PROTECTION_EVENT}, // 获取听力保护状态
     // {ux_app_module_handle_set_hearing_protection, SET_HEARING_PROTECTION_EVENT}, // 设置听力保护状态
+
+    // 自适应开关
+    {ux_app_module_handle_get_adaptive_switch, GET_ADAPTIVE_SWITCH_EVENT}, // 获取自适应开关状态
+    {ux_app_module_handle_set_adaptive_switch, SET_ADAPTIVE_SWITCH_EVENT}, // 设置自适应开关状态
 
     //------------------- 降噪功能 -------------------
     // {ux_app_module_handle_get_anc_mode, GET_ANC_MODE_EVENT},                   // 获取ANC模式
