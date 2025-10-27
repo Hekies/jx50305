@@ -59,12 +59,6 @@ typedef enum {
     TRY_RECONNECT_EXT,
 } reconnect_reason_t;
 
-typedef enum {
-    PRIO_DISCONNECT,
-    PRIO_CONENCTING,
-    PRIO_CONENCTED,
-} prio_state_t;
-
 typedef enum
 {
     PEER_IDLE,
