@@ -38,6 +38,10 @@
 #include "../device/sensor/gsensor/gsensor.h"
 #endif
 
+#if defined(PRODUCT_PM136)
+#include "earbud_ux_api.h"
+#endif
+
 typedef struct {
     uint8_t type;
     tws_msg_process_t tws_msg_process;
@@ -419,6 +423,10 @@ void ux_cywee_msg_sync_rev_handler(uint8_t* p_buff, uint16_t length)
 void ux_reconn_mobile_msg_sync_rev_handler(uint8_t* p_buff, uint16_t length)
 {
     if (p_buff == NULL) {
+        return;
+    }
+    if (app_ibrt_if_is_any_mobile_connected()) {
+        TRACE(0, "[mobile_connected][return]");
         return;
     }
     ux_reconn_mobile();
