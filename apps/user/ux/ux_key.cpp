@@ -865,7 +865,10 @@ static void  user_key_func_call_proc(bool is_right_side, HFCALL_MACHINE_ENUM hfc
             if (key_func_info & KEY_VOLUME_UP || key_func_info & KEY_VOLUME_DOWN || key_func_info & KEY_ANC) {
                 user_key_play_call_common_func(is_right_side, play_func, hfcall_machine);
             }
+            break;
 
+        case HFCALL_MACHINE_CURRENT_OUTGOING_ANOTHER_OUTGOING:
+            ux_hfp_handle_key(HFP_KEY_HANGUP_CALL);
             break;
 
         default:

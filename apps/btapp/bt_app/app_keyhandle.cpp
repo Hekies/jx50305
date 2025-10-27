@@ -407,6 +407,16 @@ HFCALL_MACHINE_ENUM app_get_hfcall_machine(void)
         BTAPP_TRACE(0,"current hfcall machine status is HFCALL_MACHINE_CURRENT_INCOMING_ANOTHER_CALLING!!!!");
         status = HFCALL_MACHINE_CURRENT_INCOMMING_ANOTHER_CALLING;
     }
+#if defined(PRODUCT_PM136)
+    else if (current_callSetup == BT_HFP_CALL_SETUP_ALERT &&
+            current_call == BT_HFP_CALL_NONE &&
+            another_callSetup == BT_HFP_CALL_SETUP_ALERT &&
+            another_call == BT_HFP_CALL_NONE &&
+            another_audioState == BT_HFP_AUDIO_DISCON) {
+                BTAPP_TRACE(0,"current hfcall machine status is HFCALL_MACHINE_CURRENT_OUTGOING_ANOTHER_OUTGOING!!!!");
+                status = HFCALL_MACHINE_CURRENT_OUTGOING_ANOTHER_OUTGOING;
+            }
+#endif
     else
     {
         BTAPP_TRACE(0,"current hfcall machine status is not found!!!!!!");
