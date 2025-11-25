@@ -35,6 +35,8 @@ void capsensor_close(void);
 
 void capsensor_open(void);
 
+uint16_t capsensor_clk_is_ready(void);
+
 #ifdef SDK_WITH_USER_PROGRAM
 #ifdef USER_CAPSENSOR_CFG
 void capsensor_restart(void);

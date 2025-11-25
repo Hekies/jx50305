@@ -3112,7 +3112,9 @@ int BOOT_TEXT_FLASH_LOC pmu_open(void)
 #endif
 
 #ifdef CAPSENSOR_ENABLE
+#ifdef RC_CLK_ENABLE
     pmu_rc_clk_enable(PMU_CLK_SEL_RC_USER_CAP);
+#endif
 #endif
 
 #ifdef PMU_NTC_MONITOR

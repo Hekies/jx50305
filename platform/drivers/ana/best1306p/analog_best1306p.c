@@ -2136,3 +2136,11 @@ void analog_capsensor_clk_gate_off(void)
     val |= REG_CLK_CAPSENSOR_GATE_EN | REG_CLK_32K_CAPSENSOR_GATE_EN;
     analog_write(ANA_REG_51, val);
 }
+
+uint16_t analog_capsensor_clk_is_ready(void)
+{
+    uint16_t val;
+
+    analog_read(ANA_REG_51, &val);
+    return (val & (REG_CLK_CAPSENSOR_GATE_EN | REG_CLK_32K_CAPSENSOR_GATE_EN));
+}
