@@ -395,6 +395,9 @@
 #define REG_LP_BBPLL_CLKGEN_RST_DR              (1 << 12)
 #define REG_LP_BBPLL_SDM_CLK_SEL                (1 << 14)
 
+// RF_REG_543
+#define REG_XTAL_MDLL_PFD_ERROR_DET_EN          (1 << 3)
+
 // RF_REG_544
 #define REG_XTAL_MDLL_DLL_SWRC_SHIFT            0
 #define REG_XTAL_MDLL_DLL_SWRC_MASK             (0x7 << REG_XTAL_MDLL_DLL_SWRC_SHIFT)
@@ -449,6 +452,7 @@ enum RF_ANA_CHG_REG_T {
     RF_REG_534                  = 0x534,
     RF_REG_535                  = 0x535,
     RF_REG_537                  = 0x537,
+    RF_REG_543                  = 0x543,
     RF_REG_544                  = 0x544,
 };
 
@@ -1502,6 +1506,10 @@ void BOOT_TEXT_FLASH_LOC pmu_rf_ana_init(void)
     val |= REG_BT_XTAL_PU_DR | REG_BT_XTAL_PU;
     rf_write(RF_REG_50F, val);
 #endif
+
+    rf_read(RF_REG_543, &val);
+    val |= REG_XTAL_MDLL_PFD_ERROR_DET_EN;
+    rf_write(RF_REG_543, val);
 
     mdll_t1_us = hal_cmu_get_oscx4_locked_time_us();
 
