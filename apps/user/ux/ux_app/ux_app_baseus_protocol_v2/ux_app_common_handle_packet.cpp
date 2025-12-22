@@ -576,7 +576,7 @@ bool ux_app_common_handle_business(bt_bdaddr_t remote, common_packet_format *pkt
             if (ota_info->is_success && !ota_info->need_reply_app)
             {
                 APP_LOG_DBG(0, "ux_app_common_handle_business skip reply for SEND_FIRMWARE_SIZE_VERSION, can execute OTA");
-                return true;
+                return false;
             }
 
             APP_LOG_DBG(0, "ux_app_common_handle_business need reply for SEND_FIRMWARE_SIZE_VERSION, cannot execute OTA");
