@@ -64,12 +64,16 @@ static void capsensor_sw_control_baseline_en(void)
 void capsensor_baseline_reg_read(uint32_t* baseline_value_p, uint32_t* baseline_value_n)
 {
     uint16_t baseline_val[8] = {0};
+    uint16_t value = 0;
 
     for (int i = 0; i < 8; i++)
     {
-        capsensorif_reg_read(CAP_REG_14 + i, &baseline_val[i]);
-        // DRIVERS_TRACE(0, "baseline[%d]:%x", i, baseline_val[i]);
-
+        capsensorif_reg_read(CAP_REG_0C + i, &value);
+        if (value & (CDC_BASELINE_P_BIT_IN_CH0_DR)) {
+            baseline_val[i] = value & 0x3FF;
+        } else {
+            capsensorif_reg_read(CAP_REG_14 + i, &baseline_val[i]);
+        }
         baseline_value_p[i] = baseline_val[i];
     }
 
@@ -431,9 +435,6 @@ void capsensor_setup_cfg(struct CAPSENSOR_CFG_T * cap_cfg)
     capsensorif_reg_read(CAP_REG_01, &value);
     value &= ~CDC_SAR_P_MODE_DR;
     capsensorif_reg_write(CAP_REG_01, value);
-#ifdef CAPSENSOR_READ_DATA_POLLING
-    capsensor_state_machine_reset();
-#endif
 }
 
 int get_sample(struct capsensor_sample_data *sample, int i)
