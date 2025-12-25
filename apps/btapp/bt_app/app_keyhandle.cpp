@@ -429,6 +429,87 @@ HFCALL_MACHINE_ENUM app_get_hfcall_machine(void)
 #endif /* BT_HFP_SUPPORT */
 }
 
+//---------------双连接，一个来电，通话，结束通话，另一个设备有音乐流，但是没有处于播放状态，这不响应底层响应的player pause
+#ifdef SDK_WITH_USER_PROGRAM
+#ifdef PRODUCT_PM136
+bool send_pause_flag = false;
+void app_user_set_record_send_pause_flag(bool flag)
+{
+    send_pause_flag = flag;
+}
+
+bool app_user_get_record_send_pause_flag(void)
+{
+    return send_pause_flag;
+}
+
+static bool app_user_is_response_bes_player_pause(uint8_t device_id, uint8_t a2dp_key)
+{
+   #if BT_DEVICE_NUM > 1
+    struct BT_DEVICE_T *curr_device = NULL;
+    struct BT_DEVICE_T *another_device = NULL;
+    curr_device = app_bt_get_device(device_id);
+    uint8_t another_id = (device_id == 0) ? 1 : 0;
+    another_device = app_bt_get_device(another_id);
+    if (curr_device == NULL || another_device == NULL) {
+        app_user_set_record_send_pause_flag(false);
+        return true;
+    }
+    BTAPP_TRACE(2, "an:a_cn%d,h_cn%d, h_c%d, h_cs%d/cr: a_cn%d,h_cn%d,a2dp_sr%d a2dp_cn_sre%d,avr_p_s%d,avr_co %d",
+        another_device->a2dp_conn_flag,another_device->hf_conn_flag,
+        another_device->hfchan_call,another_device->hfchan_callSetup,
+        curr_device->a2dp_conn_flag,curr_device->hf_conn_flag,
+        curr_device->a2dp_streamming,btif_a2dp_get_stream_state(curr_device->a2dp_connected_stream),
+        curr_device->avrcp_playback_status,curr_device->avrcp_conn_flag);
+        if (a2dp_key == AVRCP_KEY_PAUSE) {
+            if (curr_device->a2dp_conn_flag && curr_device->hf_conn_flag &&
+                    curr_device->avrcp_conn_flag && another_device->a2dp_conn_flag && another_device->hf_conn_flag) {
+                if (another_device->hfchan_call || another_device->hfchan_callSetup) {
+                    if ((btif_a2dp_get_stream_state(curr_device->a2dp_connected_stream) == BT_A2DP_STREAM_STATE_STREAMING) &&
+                        curr_device->a2dp_streamming && (curr_device->avrcp_playback_status == BT_AVRCP_PLAY_STATUS_PLAYING)) {
+                        BTAPP_TRACE(2, "a2dp_key == AVRCP_KEY_PAUSE true");
+                        app_user_set_record_send_pause_flag(true);
+                        return true;
+                    } else {
+                        BTAPP_TRACE(2, "a2dp_key == AVRCP_KEY_PAUSE false");
+                        app_user_set_record_send_pause_flag(false);
+                        return false;
+                    }
+                }
+            }
+        } else if (a2dp_key == AVRCP_KEY_PLAY) {
+            if (curr_device->a2dp_conn_flag && curr_device->hf_conn_flag &&
+                    curr_device->avrcp_conn_flag && another_device->a2dp_conn_flag && another_device->hf_conn_flag) {
+                if (!another_device->hfchan_callSetup) {
+                    if (a2dp_key == AVRCP_KEY_PLAY && another_device->hfchan_call) {
+                        if (app_user_get_record_send_pause_flag()) {
+                            app_user_set_record_send_pause_flag(false);
+                            BTAPP_TRACE(2, "a2dp_key == AVRCP_KEY_PLAY true");
+                            return true;
+                        }
+                        app_user_set_record_send_pause_flag(false);
+                        if ((btif_a2dp_get_stream_state(curr_device->a2dp_connected_stream) == BT_A2DP_STREAM_STATE_OPEN) &&
+                            (!curr_device->a2dp_streamming) && (curr_device->avrcp_playback_status == BT_AVRCP_PLAY_STATUS_PAUSED)) {
+                                BTAPP_TRACE(2, "a2dp_key == AVRCP_KEY_PLAY true");
+                            return true;
+                        } else {
+                            BTAPP_TRACE(2, "a2dp_key == AVRCP_KEY_PLAY false");
+                            return false;
+                        }
+                    }
+                } else {
+                    BTAPP_TRACE(2, "a2dp_key == AVRCP_KEY_PLAY else another_device->hfchan_callSetup");
+                }
+            }
+        }
+    app_user_set_record_send_pause_flag(false);
+    return true;
+   #else
+        return true;
+   #endif
+}
+#endif
+#endif
 
 void app_bt_a2dp_send_key_request(uint8_t device_id, uint8_t a2dp_key)
 {
@@ -464,6 +545,13 @@ void app_bt_a2dp_send_key_request(uint8_t device_id, uint8_t a2dp_key)
             curr_device->a2dp_play_pause_flag = 0;
             break;
         case AVRCP_KEY_PLAY:
+#ifdef SDK_WITH_USER_PROGRAM
+#ifdef PRODUCT_PM136
+            if (!app_user_is_response_bes_player_pause(device_id, a2dp_key)) {
+                return;
+            }
+#endif
+#endif
             BTAPP_TRACE(2, "(d%x) avrcp_key = AVRCP_KEY_PLAY press %p", device_id, __builtin_return_address(0));
             btif_avrcp_set_panel_key(curr_device->avrcp_channel,BTIF_AVRCP_POP_PLAY,TRUE);
             btif_avrcp_set_panel_key(curr_device->avrcp_channel,BTIF_AVRCP_POP_PLAY,FALSE);
@@ -473,6 +561,13 @@ void app_bt_a2dp_send_key_request(uint8_t device_id, uint8_t a2dp_key)
             curr_device->a2dp_play_pause_flag = 1;
             break;
         case AVRCP_KEY_PAUSE:
+#ifdef SDK_WITH_USER_PROGRAM
+#ifdef PRODUCT_PM136
+            if (!app_user_is_response_bes_player_pause(device_id, a2dp_key)) {
+                return;
+            }
+#endif
+#endif
             BTAPP_TRACE(2, "(d%x) avrcp_key = AVRCP_KEY_PAUSE press %p", device_id, __builtin_return_address(0));
             btif_avrcp_set_panel_key(curr_device->avrcp_channel,BTIF_AVRCP_POP_PAUSE,TRUE);
             btif_avrcp_set_panel_key(curr_device->avrcp_channel,BTIF_AVRCP_POP_PAUSE,FALSE);
