@@ -480,8 +480,8 @@ static bool app_user_is_response_bes_player_pause(uint8_t device_id, uint8_t a2d
         } else if (a2dp_key == AVRCP_KEY_PLAY) {
             if (curr_device->a2dp_conn_flag && curr_device->hf_conn_flag &&
                     curr_device->avrcp_conn_flag && another_device->a2dp_conn_flag && another_device->hf_conn_flag) {
-                if (!another_device->hfchan_callSetup) {
-                    if (a2dp_key == AVRCP_KEY_PLAY && another_device->hfchan_call) {
+                // if ((another_device->hfchan_callSetup == 3) || (!another_device->hfchan_call)) {
+                    if (a2dp_key == AVRCP_KEY_PLAY) {
                         if (app_user_get_record_send_pause_flag()) {
                             app_user_set_record_send_pause_flag(false);
                             BTAPP_TRACE(2, "a2dp_key == AVRCP_KEY_PLAY true");
@@ -497,9 +497,9 @@ static bool app_user_is_response_bes_player_pause(uint8_t device_id, uint8_t a2d
                             return false;
                         }
                     }
-                } else {
-                    BTAPP_TRACE(2, "a2dp_key == AVRCP_KEY_PLAY else another_device->hfchan_callSetup");
-                }
+                // } else {
+                    // BTAPP_TRACE(2, "a2dp_key == AVRCP_KEY_PLAY else another_device->hfchan_callSetup");
+                // }
             }
         }
     app_user_set_record_send_pause_flag(false);
