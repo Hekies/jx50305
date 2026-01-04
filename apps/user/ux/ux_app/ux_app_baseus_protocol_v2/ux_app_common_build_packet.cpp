@@ -494,7 +494,10 @@ void ux_app_common_build_get_spatial_sound(bt_bdaddr_t remote, common_packet_for
 
     ux_app_spatial_sound_switch_t *spatial_sound = (ux_app_spatial_sound_switch_t *)ux_app_module_data->module_data;
     bool is_in_blocks = false; // app下发查询则包含在blocks中，否则需要自己组包
-
+    static uint8_t record_last_sound_mode = spatial_sound->spatial_sound_mode;
+    if (spatial_sound->spatial_sound_mode) {
+        record_last_sound_mode = spatial_sound->spatial_sound_mode;
+    }
     for (uint8_t i = 0; i < pkt->block_count; i++)
     {
         if (pkt->blocks[i].target == GET_SPATIAL_SOUND_EVENT)
@@ -503,6 +506,7 @@ void ux_app_common_build_get_spatial_sound(bt_bdaddr_t remote, common_packet_for
             int index = 0;
 
             pkt->blocks[i].value[index++] = spatial_sound->spatial_sound_mode;
+            pkt->blocks[i].value[index++] = record_last_sound_mode;
             pkt->blocks[i].value_len = index;
             pkt->blocks[i].block_len = index + 1;
 
@@ -516,8 +520,8 @@ void ux_app_common_build_get_spatial_sound(bt_bdaddr_t remote, common_packet_for
     {
         int index = 0;
         pkt->blocks[0].target = GET_SPATIAL_SOUND_EVENT;
-
         pkt->blocks[0].value[index++] = spatial_sound->spatial_sound_mode;
+        pkt->blocks[0].value[index++] = record_last_sound_mode;
         pkt->blocks[0].value_len = index;
         pkt->blocks[0].block_len = index + 1;
 
