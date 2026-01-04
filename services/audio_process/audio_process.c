@@ -1679,7 +1679,7 @@ int audio_process_open(enum AUD_SAMPRATE_T sample_rate, enum AUD_BITS_T sample_b
         dynamic_memory_size = 1024*60;
     }
     if (!audio_a2dp_get_is_ldac_mode() && audio_a2dp_get_dynamic_audio_mode() == AUDIO_DYNAMIC_MODE_CLOSE) { // DOLBY(init)
-        dynamic_memory_size = 1024*55;
+        dynamic_memory_size = 1024*60;
     }
 
     syspool_get_buff(&audio_process.audio_heap, AUDIO_MEMORY_SIZE + dynamic_memory_size);
