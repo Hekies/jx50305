@@ -1811,16 +1811,14 @@ const IIR_CFG_T audio_eq_sw_dac_iir_sound_by_bose_cfg = {
 const IIR_CFG_T audio_eq_sw_dac_iir_bass_cfg = {
     .gain0 = 20.0,
     .gain1 = 20.0,
-    .num = 8,
+    .num = 6,
     .param = {
-        {IIR_TYPE_HIGH_PASS,     0.0,   75,  0.707},
+        {IIR_TYPE_HIGH_PASS,   0.0,    75,    0.707},
         {IIR_TYPE_HIGH_SHELF,  -22.5,  145,   0.67},
-        {IIR_TYPE_PEAK,          2.5, 3250,    1.8},
-        {IIR_TYPE_PEAK,        -13.5, 4750,    2.4},
-        {IIR_TYPE_HIGH_SHELF,    4.0, 6400,    1.9},
-        {IIR_TYPE_PEAK,          9.0, 8000,    5.2},
-        {IIR_TYPE_PEAK,          6.0,  300,    0.5},
-        {IIR_TYPE_PEAK,         10.0,  150,    0.7},
+        {IIR_TYPE_PEAK,        -13.5,  4750,  2.4},
+        {IIR_TYPE_HIGH_SHELF,  2.0,    6400,  1.9},
+        {IIR_TYPE_PEAK,        9.0,    8000,  5.2},
+        {IIR_TYPE_PEAK,        10.0,   120,   0.7},
     }
 };
 
@@ -1830,18 +1828,18 @@ const IIR_CFG_T audio_eq_sw_dac_iir_hifi_cfg = {
     .gain1 = 20.0,
     .num = 10,
     .param = {
-        {IIR_TYPE_HIGH_PASS,     0.0,   75,  0.707},
-        {IIR_TYPE_HIGH_SHELF,  -22.5,  145,   0.67},
+        {IIR_TYPE_HIGH_PASS,     0.0,   75,    0.707},
+        {IIR_TYPE_HIGH_SHELF,   -22.5,  145,   0.67},
         {IIR_TYPE_PEAK,          1.4, 1800,    1.3},
         {IIR_TYPE_PEAK,         -1.3, 2350,    2.6},
-        {IIR_TYPE_PEAK,          7, 3250,    1.8},
-        {IIR_TYPE_PEAK,        -11, 4750,    2.4},
-        {IIR_TYPE_HIGH_SHELF,    4.0, 6400,    1.9},
+        {IIR_TYPE_PEAK,            7, 3250,    1.8},
+        {IIR_TYPE_PEAK,           -9, 4750,    2.4},
+        {IIR_TYPE_HIGH_SHELF,    6.0, 6400,    1.9},
         {IIR_TYPE_PEAK,          9.0, 8000,    5.2},
-        {IIR_TYPE_PEAK,         -3.0,  800,    0.7},
+        {IIR_TYPE_PEAK,         -3.0,  500,    0.7},
         {IIR_TYPE_PEAK,         -3.0, 5000,    0.7},
     }
-};;
+};
 
 // 爵士
 const IIR_CFG_T audio_eq_sw_dac_iir_jazz_cfg = {
@@ -1937,37 +1935,55 @@ const IIR_CFG_T audio_eq_sw_dac_iir_original_cfg = {
 
 // 杜比音乐
 const IIR_CFG_T audio_eq_sw_dac_iir_dolby_music_cfg = {
-    .gain0 = 21.0,
-    .gain1 = 21.0,
+    .gain0 = -4.0,
+    .gain1 = -4.0,
     .num = 8,
     .param = {
-        {IIR_TYPE_HIGH_PASS,     0.0,   75,  0.707},
-        {IIR_TYPE_HIGH_SHELF,  -22.5,  145,   0.67},
-        {IIR_TYPE_PEAK,          1.4, 1800,    1.3},
-        {IIR_TYPE_PEAK,         -1.3, 2350,    2.6},
-        {IIR_TYPE_PEAK,          1.7, 3250,    1.8},
-        {IIR_TYPE_PEAK,        -16.5, 4750,    2.4},
-        {IIR_TYPE_HIGH_SHELF,    4.0, 6400,    1.9},
-        {IIR_TYPE_PEAK,          9.0, 8000,    5.2},
+        {IIR_TYPE_HIGH_PASS,    0.0,    60,     0.7},
+        {IIR_TYPE_PEAK,         -10,  4600,       2},
+        {IIR_TYPE_LOW_SHELF,     17,   150,     0.7},
+        {IIR_TYPE_PEAK,          -2,   200,       1},
+        {IIR_TYPE_HIGH_PASS,      0,    60,     0.7},
+        {IIR_TYPE_PEAK,           4,  9000,     1.2},
+        {IIR_TYPE_PEAK,          -4,  5500,       2},
+        {IIR_TYPE_PEAK,           5,  3500,     0.7},
     }
 };
 
 // 杜比影院
 const IIR_CFG_T audio_eq_sw_dac_iir_dolby_movie_cfg = {
-    .gain0 = 21.0,
-    .gain1 = 21.0,
+    .gain0 = -4.0,
+    .gain1 = -4.0,
     .num = 8,
     .param = {
-        {IIR_TYPE_HIGH_PASS,     0.0,   75,  0.707},
-        {IIR_TYPE_HIGH_SHELF,  -22.5,  145,   0.67},
-        {IIR_TYPE_PEAK,          1.4, 1800,    1.3},
-        {IIR_TYPE_PEAK,         -1.3, 2350,    2.6},
-        {IIR_TYPE_PEAK,          1.7, 3250,    1.8},
-        {IIR_TYPE_PEAK,        -20.0, 5000,    1.0},
-        {IIR_TYPE_HIGH_SHELF,    2.0, 6400,    1.9},
-        {IIR_TYPE_PEAK,          5.0, 8000,    5.2},
+        {IIR_TYPE_HIGH_PASS,    0.0,    60,  0.7},
+        {IIR_TYPE_PEAK,         -10,  4600,    2},
+        {IIR_TYPE_LOW_SHELF,     17,   150,  0.7},
+        {IIR_TYPE_PEAK,           5,   200,  0.7},
+        {IIR_TYPE_HIGH_PASS,      0,    60,  0.7},
+        {IIR_TYPE_PEAK,           4,  9000,  1.2},
+        {IIR_TYPE_PEAK,          -4,  5500,    2},
+        {IIR_TYPE_PEAK,           5,  3500,  0.7},
     }
 };
+
+// 人声增强
+const IIR_CFG_T audio_eq_sw_dac_iir_vocal_boost_cfg = {
+    .gain0 = -4.0,
+    .gain1 = -4.0,
+    .num = 8,
+    .param = {
+        {IIR_TYPE_HIGH_PASS, 0.0, 60, 0.7},
+        {IIR_TYPE_PEAK, -5, 4600, 2},
+        {IIR_TYPE_LOW_SHELF, 15, 150, 0.7},
+        {IIR_TYPE_PEAK, -2, 200, 1},
+        {IIR_TYPE_HIGH_PASS, 0, 60, 0.7},
+        {IIR_TYPE_PEAK, 4, 9000, 1.2},
+        {IIR_TYPE_PEAK, -4, 5500, 2},
+        {IIR_TYPE_PEAK, 10, 3500, 0.7},
+    }
+};
+
 
 //产线bypass eq参数
 const IIR_CFG_T audio_eq_bypass_cfg = {
@@ -2048,7 +2064,7 @@ const IIR_CFG_T *const POSSIBLY_UNUSED audio_eq_cfg_list_volume[3] = {
 #endif
 
 #if defined(PRODUCT_PM136)
-const IIR_CFG_T * const audio_eq_sw_iir_cfg_list[16]={
+const IIR_CFG_T * const audio_eq_sw_iir_cfg_list[17]={
     &audio_eq_sw_iir_default_cfg,
     &audio_eq_sw_dac_iir_dolby_music_cfg,//杜比音效 音乐模式
     &audio_eq_sw_dac_iir_dolby_movie_cfg,//杜比音效 影院模式
@@ -2064,7 +2080,8 @@ const IIR_CFG_T * const audio_eq_sw_iir_cfg_list[16]={
     &audio_eq_sw_dac_iir_bass_cfg,      //澎湃低音    12  APP
     &audio_eq_sw_dac_iir_sound_by_bose_cfg,//sound by bose 13 APP
     &audio_eq_sw_dac_iir_ladc_cfg,
-    &audio_eq_bypass_cfg,               //15 bypass
+    &audio_eq_bypass_cfg,               //bypass
+    &audio_eq_sw_dac_iir_vocal_boost_cfg, //人生增强
 };
 
 const IIR_CFG_T *const POSSIBLY_UNUSED audio_eq_cfg_list_volume[16] = {

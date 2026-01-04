@@ -129,17 +129,21 @@ static void dolby_set_cfg(uint8_t mode)
 		case AUDIO_DOLBY_MODE_MUSIC:
 			dolby_lwh_onoff(1);
 			//lwh_virtualizer_mode_set(lwh, 1);
-			lwh_reverb_amount_set(lwh, 4);
-			lwh_center_reverb_amount_set(lwh, 4);
-			lwh_virtual_speaker_angle_set(lwh, 60);
+			lwh_reverb_amount_set(lwh, 5);
+			lwh_center_reverb_amount_set(lwh, 5);
+			lwh_room_simulation_mode_set(lwh, 0);
+			lwh_virtual_speaker_angle_set(lwh, 75);
+			lwh_ear_angle_set(lwh, 90);
 		break;
 
 		case AUDIO_DOLBY_MODE_MOVIE:
 			dolby_lwh_onoff(1);
 			//lwh_virtualizer_mode_set(lwh, 1);
-			lwh_reverb_amount_set(lwh, 8);
-			lwh_center_reverb_amount_set(lwh, 8);
-			lwh_virtual_speaker_angle_set(lwh, 90);
+			lwh_reverb_amount_set(lwh, 5);
+			lwh_center_reverb_amount_set(lwh, 3);
+			lwh_room_simulation_mode_set(lwh, 1);
+			lwh_virtual_speaker_angle_set(lwh, 75);
+			lwh_ear_angle_set(lwh, 90);
 		break;
 
 		default:

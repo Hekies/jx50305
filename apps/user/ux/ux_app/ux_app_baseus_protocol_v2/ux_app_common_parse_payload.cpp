@@ -58,7 +58,7 @@ common_operation_map_entry_t common_operation_map_entry[] = {
     { WEARSDK_WAKE_UP_AI,                       KEY_OPERATION_WAKE_UP_AI}
 };
 
-
+//协议转自定义
 common_eq_mode_map_entry_t common_eq_mode_map_entry[] = {
     { EQ_MODE_DIRAC,                            COMMON_EQ_MODE_CINEMA},             //空间音频
     { EQ_MODE_ROCK,                             COMMON_EQ_MODE_ROCK},               //摇滚
@@ -77,7 +77,8 @@ common_eq_mode_map_entry_t common_eq_mode_map_entry[] = {
     { EQ_MODE_DOLBY_MUSIC,                      COMMON_EQ_MODE_ROCK},               //同EQ_MODE_ROCK
     { EQ_MODE_DOLBY_MOVIE,                      COMMON_EQ_MODE_DJ},                 //同EQ_MODE_ELECTRONIC
     { EQ_MODE_BASEUS_CLASSICAL,                 COMMON_EQ_MODE_DEFAULT},            //倍思经典
-    { EQ_MODE_BASEUS_LOW_POWER,                 COMMON_EQ_MODE_DEFAULT},            //倍思经典    
+    { EQ_MODE_BASEUS_LOW_POWER,                 COMMON_EQ_MODE_DEFAULT},            //倍思经典
+    { EQ_MODE_VOCAL_BOOST,                      COMMON_EQ_MODE_VOCAL_BOOST},        //人声增强
     { EQ_MODE_INVAIL,                           COMMON_EQ_MODE_INVAILD}             //未选中
 };
 
@@ -223,6 +224,7 @@ const char* ux_app_parse_payload_convert_common_eq_mode_to_string(common_eq_mode
         case COMMON_EQ_MODE_ROCK:        return "COMMON_EQ_MODE_ROCK";
         case COMMON_EQ_MODE_SOUND_BY_BOSE:return "COMMON_EQ_MODE_SOUND_BY_BOSE";
         case COMMON_EQ_MODE_CUSTOM:      return "COMMON_EQ_MODE_CUSTOM";
+        case COMMON_EQ_MODE_VOCAL_BOOST: return "COMMON_EQ_MODE_VOCAL_BOOST";
         case COMMON_EQ_MODE_INVAILD:     return "COMMON_EQ_MODE_INVAILD";
         default:                         return "UNKNOWN_COMMON_EQ_MODE";
     }
@@ -247,6 +249,7 @@ const char* ux_app_parse_payload_convert_audio_eq_mode_to_string(EQ_MODE_E eq_mo
         case EQ_MODE_BASS_BOOST:     return "EQ_MODE_BASS_BOOST";
         case EQ_MODE_SOUND_BY_BOSE:  return "EQ_MODE_SOUND_BY_BOSE";
         case EQ_MODE_BASEUS_LDAC:    return "EQ_MODE_BASEUS_LDAC";
+        case EQ_MODE_VOCAL_BOOST:    return "COMMON_EQ_MODE_VOCAL_BOOST";
         case EQ_MODE_INVAIL:         return "EQ_MODE_INVAIL";
         default:                     return "UNKNOWN_EQ_MODE";
     }
@@ -674,6 +677,45 @@ bool ux_app_parse_payload_set_adaptive_switch(uint8_t *payload, uint16_t payload
     ux_app_adaptive_switch_t *adaptive_switch = (ux_app_adaptive_switch_t *)params;
     adaptive_switch->is_open = payload[0];
     APP_LOG_DUMP((uint8_t *)adaptive_switch, sizeof(ux_app_adaptive_switch_t));
+
+    return true;
+}
+
+bool ux_app_parse_payload_get_call_switch(uint8_t *payload, uint16_t payload_len, cmd_params *params)
+{
+    if (payload == NULL || params == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_parse_payload_get_call_switch invalid parameters \n");
+        return false;
+    }
+
+    if (payload_len < 1)
+    {
+        APP_LOG_DBG(0, "ux_app_parse_payload_get_call_switch no need to parse payload \n");
+    }
+    return true;
+}
+
+
+bool ux_app_parse_payload_set_call_switch(uint8_t *payload, uint16_t payload_len, cmd_params *params)
+{
+    APP_LOG_DBG(0, "ux_app_parse_payload_set_call_switch \n");
+
+    if (payload == NULL || params == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_parse_payload_set_call_switch invalid parameters \n");
+        return false;
+    }
+
+    if (payload_len < 1)
+    {
+        APP_LOG_DBG(0, "ux_app_parse_payload_set_call_switch payload_len < 1 \n");
+        return false;
+    }
+
+    ux_app_call_switch_t *call_switch = (ux_app_call_switch_t *)params;
+    call_switch->is_open = payload[0];
+    APP_LOG_DUMP((uint8_t *)call_switch, sizeof(ux_app_call_switch_t));
 
     return true;
 }
@@ -1425,6 +1467,7 @@ bool ux_app_parse_payload_get_all_features(uint8_t *payload, uint16_t payload_le
     return true;
 }
 
+//app下发数据轮询
 ux_app_parse_payload_func_handle_t ux_app_parse_payload_func_handle[] = {
     //------------------- 电量相关 -------------------
     {ux_app_parse_payload_get_battery_level, GET_BATTERY_LEVEL_EVENT},         // 获取设备电量
@@ -1432,8 +1475,8 @@ ux_app_parse_payload_func_handle_t ux_app_parse_payload_func_handle[] = {
 
     //------------------- 音频功能相关 -------------------
     // EQ设置
-    {ux_app_parse_payload_get_eq_mode, GET_EQ_MODE_EVENT}, // 获取当前EQ模式
-    {ux_app_parse_payload_set_eq_mode, SET_EQ_MODE_EVENT}, // 设置EQ模式
+    {ux_app_parse_payload_get_eq_mode, GET_EQ_MODE_EVENT}, // 获取当前EQ模式  0x30 ////入口
+    {ux_app_parse_payload_set_eq_mode, SET_EQ_MODE_EVENT}, // 设置EQ模式  0x31  ////入口
 #ifdef A2DP_LDAC_ON
     // 音频编码
     {ux_app_parse_payload_get_ldac_switch, GET_LDAC_SWITCH_EVENT}, // 获取LDAC开关状态
@@ -1455,6 +1498,11 @@ ux_app_parse_payload_func_handle_t ux_app_parse_payload_func_handle[] = {
     // 自适应开关
     {ux_app_parse_payload_get_adaptive_switch, GET_ADAPTIVE_SWITCH_EVENT}, // 获取自适应开关状态
     {ux_app_parse_payload_set_adaptive_switch, SET_ADAPTIVE_SWITCH_EVENT}, // 设置自适应开关状态
+
+    // 通话人生增强
+    {ux_app_parse_payload_get_call_switch, GET_CALL_SWITCH_EVENT}, // 获取通话人生增强
+    {ux_app_parse_payload_set_call_switch, SET_CALL_SWITCH_EVENT}, // 设置通话人生增强
+
 
     //------------------- 降噪功能 -------------------
     {ux_app_parse_payload_get_anc_mode, GET_ANC_MODE_EVENT},                   // 获取ANC模式

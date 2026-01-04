@@ -45,6 +45,7 @@ typedef enum {
 #ifdef PRODUCT_PM136
     APP_AUDIO_LOW_POWER,
     APP_AUDIO_CYWEE_ALGO,
+    APP_CALL_INCREASE,
 #endif
     APP_AUDIO_MAX,
 }APP_AUDIO_CFG_E;
@@ -211,6 +212,7 @@ typedef struct
 #if defined(PRODUCT_PM136)
     uint8_t ux_cywee_local_side;
     uint8_t ux_cywee_peer_side;
+    uint8_t call_increase_flag;    //人声增强开关
 #endif
 }userdata_record_type_t;
 
@@ -284,6 +286,9 @@ typedef struct
 
     uint8_t find_left_status;   // 查找左耳铃声状态
     uint8_t find_right_status;  // 查找右耳铃声状态
+#if defined(PRODUCT_PM136)
+    uint8_t call_increase_flag;    //通话人声曾强开关
+#endif
 }userdata_sync_type_t;
 
 typedef enum {

@@ -2480,7 +2480,7 @@ void bt_audio_update_eq_config(void)
         iir_cfg = audio_eq_sw_iir_cfg_list[index];
         memcpy(&user_eq_all_cfg.gain0, iir_cfg, sizeof(IIR_CFG_T));
     }
-    if (index == EQ_MODE_SOUND_BY_BOSE || index == EQ_MODE_TREBLE_BOOST || index == EQ_MODE_HIFI || index == EQ_MODE_ORIGINAL || index == EQ_MODE_JAZZ || index == EQ_MODE_BASS_BOOST || index == EQ_MODE_CUSTOM) { 
+    if (index == EQ_MODE_VOCAL_BOOST || index == EQ_MODE_SOUND_BY_BOSE || index == EQ_MODE_TREBLE_BOOST || index == EQ_MODE_HIFI || index == EQ_MODE_ORIGINAL || index == EQ_MODE_JAZZ || index == EQ_MODE_BASS_BOOST || index == EQ_MODE_CUSTOM) { 
         // AUDIO_BT_TRACE(0,"bt_audio_update_eq_config eq_volume_level:%d",eq_volume_level);
         volume_level = eq_volume_level -1;
         if(volume_level>=15)

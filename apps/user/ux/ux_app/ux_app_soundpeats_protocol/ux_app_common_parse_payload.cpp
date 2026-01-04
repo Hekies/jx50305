@@ -78,6 +78,7 @@ common_eq_mode_map_entry_t common_eq_mode_map_entry[] = {
     {EQ_MODE_ENHANCE_VOCALS,                   COMMON_EQ_MODE_CLEAR_VOICE},      // 清晰人声
     {EQ_MODE_CLASSICAL,                        COMMON_EQ_MODE_CLASSICAL},        // 古典
     {EQ_MODE_CUSTOM,                           COMMON_EQ_MODE_CUSTOM},           // 自定义
+    {EQ_MODE_VOCAL_BOOST,                      COMMON_EQ_MODE_VOCAL_BOOST},      // 人声增强 
     {EQ_MODE_BYPASS,                           COMMON_EQ_MODE_DEFAULT}           // 默认
 };
 
@@ -278,6 +279,7 @@ const char* ux_app_parse_payload_convert_common_eq_mode_to_string(common_eq_mode
         case COMMON_EQ_MODE_TREBLE_BOOST:return "COMMON_EQ_MODE_TREBLE_BOOST";
         case COMMON_EQ_MODE_ORIGINAL:    return "COMMON_EQ_MODE_ORIGINAL";
         case COMMON_EQ_MODE_ROCK:        return "COMMON_EQ_MODE_ROCK";
+        case COMMON_EQ_MODE_VOCAL_BOOST: return "COMMON_EQ_MODE_VOCAL_BOOST";
         case COMMON_EQ_MODE_CUSTOM:      return "COMMON_EQ_MODE_CUSTOM";
         default:                         return "UNKNOWN_COMMON_EQ_MODE";
     }

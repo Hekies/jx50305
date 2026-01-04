@@ -105,6 +105,7 @@ typedef enum
     EQ_MODE_DOLBY_MOVIE = 2,
     EQ_MODE_BASEUS_CLASSICAL = 7, // 倍思经典
     EQ_MODE_BASEUS_LOW_POWER = 7, // 增强模式用 倍思经典
+    EQ_MODE_VOCAL_BOOST = 16, // 人声增强
     EQ_MODE_INVAIL = 0xFF,
 #endif
 } EQ_MODE_E;
@@ -251,6 +252,7 @@ uint8_t* audio_get_eq_iir_cfg(void);
 #ifdef PRODUCT_PM136
 uint8_t audio_get_nv_low_power_mode(void);
 uint8_t audio_get_app_cywee_algo_check(void);
+uint8_t audio_get_app_call_increase_check(void);
 #endif
 bool audio_get_app_wear_check(void);
 void audio_auto_play_sync_status_send(void);

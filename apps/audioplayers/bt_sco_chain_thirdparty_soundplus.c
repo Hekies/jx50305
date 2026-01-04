@@ -158,7 +158,19 @@ POSSIBLY_UNUSED static void sndp_set_bypass_flag(uint32_t flag)
 	sndp_tx_mic_bypass_flag = flag;
 }
 #endif
-
+#ifdef PRODUCT_PM136
+EqConfig rx_eq_sco_boost = {
+        .bypass = 0,
+        .gain   = 0.f,
+        .num    = 3,
+        .params = {
+            {IIR_BIQUARD_HPF, {{0, 60, 0.7f}}},
+            {IIR_BIQUARD_LPF, {{0.0f, 8000, 0.7f}}},
+            {IIR_BIQUARD_PEAKINGEQ, {{11, 3100, 1}}},
+        },
+    };
+extern uint8_t audio_get_app_call_increase_check(void);
+#endif
 int speech_store_config(const SpeechConfig *cfg)
 {
     if (speech_cfg) {
@@ -199,7 +211,17 @@ int speech_rx_init(int sample_rate, int frame_len)
 #endif
 
 #if defined(SPEECH_RX_EQ)
+#ifdef PRODUCT_PM136
+    if (audio_get_app_call_increase_check()) {
+        TRACE(3,"[%s] call increase eq", __func__);
+        speech_rx_eq_st = eq_init(sample_rate, frame_len, &rx_eq_sco_boost);
+    } else {
+        TRACE(3,"[%s] call defualtl eq", __func__);
+        speech_rx_eq_st = eq_init(sample_rate, frame_len, &speech_cfg->rx_eq);
+    }
+#else
     speech_rx_eq_st = eq_init(sample_rate, frame_len, &speech_cfg->rx_eq);
+#endif
 #endif
 
 #if defined(SPEECH_RX_HW_EQ)
@@ -644,7 +666,11 @@ int32_t _speech_rx_process_(void *pcm_buf, int32_t *_pcm_len)
 #endif
 
 #if defined(SPEECH_RX_EQ)
+#ifdef PRODUCT_PM136
     eq_process(speech_rx_eq_st, pcm_buf, pcm_len);
+#else
+    eq_process(speech_rx_eq_st, pcm_buf, pcm_len);
+#endif  
 #endif
 
 #if defined(SPEECH_RX_HW_EQ)

@@ -62,8 +62,8 @@ typedef enum
 
     //------------------- 音频功能相关 -------------------
     // EQ设置
-    GET_EQ_MODE_EVENT = 0X30, // 获取当前EQ模式
-    SET_EQ_MODE_EVENT = 0X31, // 设置EQ模式
+    GET_EQ_MODE_EVENT = 0X30, // 获取当前EQ模式 ////
+    SET_EQ_MODE_EVENT = 0X31, // 设置EQ模式 ////
 #ifdef A2DP_LDAC_ON
 
     // 音频编码
@@ -89,6 +89,10 @@ typedef enum
     //自适应开关
     GET_ADAPTIVE_SWITCH_EVENT = 0X3F, // 获取自适应开关状态
     SET_ADAPTIVE_SWITCH_EVENT = 0X4A, // 设置自适应开关状态
+
+    //通话人生增强
+     GET_CALL_SWITCH_EVENT = 0X4B, // 获取通话人生增强
+     SET_CALL_SWITCH_EVENT = 0X4C, // 设置通话人生增强
 
     //------------------- 降噪功能 -------------------
     GET_ANC_MODE_EVENT = 0X33,          // 获取ANC模式
@@ -360,6 +364,7 @@ void ux_app_common_build_firmware_transfer_finish(bt_bdaddr_t remote, common_pac
 void ux_app_common_build_get_battery_saver_mode(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data);
 void ux_app_common_build_send_firmware_size_version(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data);
 void ux_app_common_build_get_adaptive_switch(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data);
+void ux_app_common_build_get_call_switch(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data);
 
 bool ux_app_common_notify_battery_level(void);
 bool ux_app_common_notify_left_battery_level(void);
@@ -385,6 +390,7 @@ bool ux_app_common_notify_bt_state(bool is_connected);
 bool ux_app_common_notify_wear_check_switch(void);
 bool ux_app_common_notify_battery_saver_mode(void);
 bool ux_app_common_notify_adaptive_switch(void);
+bool ux_app_common_notify_call_switch(void);
 
 void ux_app_common_ota_transfer_fail(void);
 void ux_app_common_ota_retransmit_timeout(void);

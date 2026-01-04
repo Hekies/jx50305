@@ -870,6 +870,80 @@ void ux_app_common_build_set_adaptive_switch(bt_bdaddr_t remote, common_packet_f
     }
 }
 
+void ux_app_common_build_get_call_switch(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data)
+{
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_common_build_get_call_switch module_data is NULL\n");
+        return;
+    }
+
+    ux_app_call_switch_t *call_switch = (ux_app_call_switch_t *)ux_app_module_data->module_data;
+    bool is_in_blocks = false; // app下发查询则包含在blocks中，否则需要自己组包
+
+    for (uint8_t i = 0; i < pkt->block_count; i++)
+    {
+        if (pkt->blocks[i].target == GET_CALL_SWITCH_EVENT)
+        {
+            int index = 0;
+            pkt->blocks[i].value[index++] = call_switch->is_open;
+            is_in_blocks = true;
+
+            pkt->blocks[i].value_len = index;
+            pkt->blocks[i].block_len = index + 1;
+
+            APP_LOG_DBG(0, "ux_app_common_build_get_call_switch block_len:%d value_len:%d \n", pkt->blocks[i].block_len, pkt->blocks[i].value_len);
+            APP_LOG_DUMP((uint8_t *)&pkt->blocks[i], pkt->blocks[i].block_len + 1);
+            break;
+        }
+    }
+
+    if (!is_in_blocks)
+    {
+        int index = 0;
+        pkt->blocks[0].target = GET_CALL_SWITCH_EVENT;
+
+        pkt->blocks[0].value[index++] = call_switch->is_open;
+
+        pkt->blocks[0].value_len = index;
+        pkt->blocks[0].block_len = index + 1;
+
+        pkt->feature = FEATURE_VALUE;
+        pkt->func_code = FUNC_CODE_GET;
+        pkt->block_count = 1;
+
+        APP_LOG_DBG(0, "ux_app_common_build_get_CALL_switch\n");
+        APP_LOG_DUMP((uint8_t *)&pkt->blocks[0], pkt->blocks[0].block_len + 1);
+    }
+}
+
+void ux_app_common_build_set_call_switch(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data)
+{
+    if (ux_app_module_data->module_data == NULL)
+    {
+        APP_LOG_DBG(0, "ux_app_common_build_set_call_switch module_data is NULL\n");
+        return;
+    }
+
+    ux_app_call_switch_t *call_switch = (ux_app_call_switch_t *)ux_app_module_data->module_data;
+
+    for (uint8_t i = 0; i < pkt->block_count; i++)
+    {
+        if (pkt->blocks[i].target == SET_CALL_SWITCH_EVENT)
+        {
+            int index = 0;
+            pkt->blocks[i].value[index++] = call_switch->is_success;
+
+            pkt->blocks[i].value_len = index;
+            pkt->blocks[i].block_len = index + 1;
+
+            APP_LOG_DBG(0, "ux_app_common_build_set_call_switch block_len:%d value_len:%d \n", pkt->blocks[i].block_len, pkt->blocks[i].value_len);
+            APP_LOG_DUMP((uint8_t *)&pkt->blocks[i], pkt->blocks[i].block_len + 1);
+            break;
+        }
+    }
+}
+
 void ux_app_common_build_get_anc_mode(bt_bdaddr_t remote, common_packet_format *pkt, ux_app_module_data_t *ux_app_module_data)
 {
     if (ux_app_module_data->module_data == NULL)
@@ -2738,6 +2812,10 @@ const ux_app_common_build_func_handle_t ux_app_common_build_func_handle[] = {
     // 自适应开关
     {ux_app_common_build_get_adaptive_switch, GET_ADAPTIVE_SWITCH_EVENT}, // 获取自适应开关状态
     {ux_app_common_build_set_adaptive_switch, SET_ADAPTIVE_SWITCH_EVENT}, // 设置自适应开关状态
+
+    // 通话人声增强
+    {ux_app_common_build_get_call_switch, GET_CALL_SWITCH_EVENT}, // 获取通话人声增强
+    {ux_app_common_build_set_call_switch, SET_CALL_SWITCH_EVENT}, // 设置通话人声增强
 
     //------------------- 降噪功能 -------------------
     {ux_app_common_build_get_anc_mode, GET_ANC_MODE_EVENT},                   // 获取ANC模式

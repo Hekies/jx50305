@@ -636,6 +636,7 @@ void app_user_set_find_right_status(uint8_t status)
 	find_right_ear_status = status;
 }
 
+//设置nv eq
 void app_user_nv_set_audio_cfg(APP_AUDIO_CFG_E cfg, uint8_t *data, uint16_t length)
 {
     switch (cfg) {
@@ -665,8 +666,10 @@ void app_user_nv_set_audio_cfg(APP_AUDIO_CFG_E cfg, uint8_t *data, uint16_t leng
         case APP_AUDIO_CYWEE_ALGO:
             user_data.cywee_algo_flag = (uint8_t)*data;
             break;
+        case APP_CALL_INCREASE:
+            user_data.call_increase_flag = (uint8_t)*data;
+            break;
 #endif
-
         case APP_AUDIO_CHECK_EAR:
             user_data.check_in_out_flag = (uint8_t)*data;
             break;
@@ -757,6 +760,7 @@ uint8_t app_user_nv_get_audio_cfg(APP_AUDIO_CFG_E cfg, uint8_t *data, uint16_t l
 #ifdef PRODUCT_PM136
         case APP_AUDIO_LOW_POWER:           return user_data.ux_low_power_mode;
         case APP_AUDIO_CYWEE_ALGO:          return user_data.cywee_algo_flag;
+        case APP_CALL_INCREASE:             return user_data.call_increase_flag;
 #endif
         case APP_AUDIO_CHECK_EAR:           return user_data.check_in_out_flag;
         case APP_AUDIO_EQ:                  return user_data.eq_mode;
@@ -823,6 +827,7 @@ void app_user_audio_default_cfg(void)
 #if defined(PRODUCT_PM136)
     user_data.check_in_out_flag = (0xFF == user_data.check_in_out_flag) ? SWITCH_OFF : user_data.check_in_out_flag;
     user_data.cywee_algo_flag = (0xFF == user_data.cywee_algo_flag) ? SWITCH_ON : user_data.cywee_algo_flag;
+    user_data.call_increase_flag = (0xFF == user_data.call_increase_flag) ? SWITCH_OFF : user_data.call_increase_flag; //通话人声增强默认关闭
 #else
     user_data.check_in_out_flag = (0xFF == user_data.check_in_out_flag) ? 1 : user_data.check_in_out_flag;
 #endif
@@ -1206,6 +1211,7 @@ void copy_sync_to_peer(void)
     userdata_sync_p.find_right_status = find_right_ear_status;
 #if defined(PRODUCT_PM136)
     userdata_sync_p.cywee_algo_flag = user_data.cywee_algo_flag;
+    userdata_sync_p.call_increase_flag = user_data.call_increase_flag;
 #endif
 }
 
@@ -1249,6 +1255,7 @@ void copy_sync_to_local(void)
     find_right_ear_status = userdata_sync_p.find_right_status;
 #if defined(PRODUCT_PM136)
     user_data.cywee_algo_flag = userdata_sync_p.cywee_algo_flag;
+    user_data.call_increase_flag = userdata_sync_p.call_increase_flag;
 #endif
 }
 

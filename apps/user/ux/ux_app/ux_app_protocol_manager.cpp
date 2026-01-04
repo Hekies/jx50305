@@ -557,6 +557,11 @@ bool ux_app_protocol_manager_notify_adaptive_switch(void)
     return ux_app_common_notify_adaptive_switch();
 }
 
+bool ux_app_protocol_manager_notify_call_switch(void)
+{
+    return ux_app_common_notify_call_switch();
+}
+
 bool ux_app_protocol_manager_notify_battery_saver_mode(void)
 {
     return ux_app_common_notify_battery_saver_mode();

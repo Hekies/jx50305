@@ -624,6 +624,12 @@ uint8_t audio_get_app_cywee_algo_check(void)
 {
     return app_user_nv_get_audio_cfg(APP_AUDIO_CYWEE_ALGO, NULL, 0);
 }
+
+uint8_t audio_get_app_call_increase_check(void)
+{
+    return app_user_nv_get_audio_cfg(APP_CALL_INCREASE, NULL, 0);
+}
+
 #endif
 
 void audio_auto_play_sync_status_send(void)
@@ -1587,6 +1593,12 @@ void user_app_clear_reset(void)
     if (audio_get_app_cywee_algo_check() == SWITCH_OFF) {
         app_user_nv_set_audio_cfg(APP_AUDIO_CYWEE_ALGO, &cywee_algo_flag, 1);
     }
+
+    uint8_t call_increase_flag = SWITCH_ON;
+    if (audio_get_app_call_increase_check() == SWITCH_OFF) {
+        app_user_nv_set_audio_cfg(APP_CALL_INCREASE, &call_increase_flag, 1);
+    }
+
     /*add notify app*/
 #endif
 }
