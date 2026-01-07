@@ -1594,8 +1594,8 @@ void user_app_clear_reset(void)
         app_user_nv_set_audio_cfg(APP_AUDIO_CYWEE_ALGO, &cywee_algo_flag, 1);
     }
 
-    uint8_t call_increase_flag = SWITCH_ON;
-    if (audio_get_app_call_increase_check() == SWITCH_OFF) {
+    uint8_t call_increase_flag = SWITCH_OFF;//默认关闭
+    if (audio_get_app_call_increase_check() == SWITCH_ON) {//如果nv里面是开，则设置成关闭
         app_user_nv_set_audio_cfg(APP_CALL_INCREASE, &call_increase_flag, 1);
     }
 

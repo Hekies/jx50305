@@ -447,8 +447,7 @@ void ux_tone_connect_process(void)
 static void ux_tone_beyond_distance_disconnect_id_0_process(uint8_t id)
 {
 	TONE_TRACE(0, "[%s]--->CURRENT ROLE:%d", __func__, bt_get_tws_role());
-    
-    adapter_audio_tone_play(USER_AUD_ID_BT_DIS_CONNECT_DI, id);   
+    adapter_audio_tone_play(USER_AUD_ID_BT_DIS_CONNECT_DI, id);
 }
 
 static void ux_tone_beyond_distance_disconnect_id_1_process(uint8_t id)
@@ -532,7 +531,10 @@ void ux_tone_disconnect_process(uint8_t id, uint8_t discReason)
                         adapter_audio_tone_play(USER_AUD_ID_BT_DIS_CONNECT_DI, id);
                     }  
             } else {
-                ux_tone_beyond_distance_prompt_delay_2s_play(id);
+                if (app_bt_count_connected_device() < 1) {
+                    TRACE(0, "%s , num_of_connected_dev_01 = %d", __func__,app_bt_count_connected_device());
+                    ux_tone_beyond_distance_prompt_delay_2s_play(id);
+                }  
             }
         }
 

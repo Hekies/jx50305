@@ -159,14 +159,15 @@ POSSIBLY_UNUSED static void sndp_set_bypass_flag(uint32_t flag)
 }
 #endif
 #ifdef PRODUCT_PM136
+//倍思要求添加通话人声增强参数
 EqConfig rx_eq_sco_boost = {
         .bypass = 0,
         .gain   = 0.f,
         .num    = 3,
         .params = {
-            {IIR_BIQUARD_HPF, {{0, 60, 0.7f}}},
-            {IIR_BIQUARD_LPF, {{0.0f, 8000, 0.7f}}},
-            {IIR_BIQUARD_PEAKINGEQ, {{11, 3100, 1}}},
+            {IIR_BIQUARD_HPF, {{60, 0, 0.7f}}},
+            {IIR_BIQUARD_LPF, {{8000,0.0f, 0.7f}}},
+            {IIR_BIQUARD_PEAKINGEQ, {{3100,11, 1}}},
         },
     };
 extern uint8_t audio_get_app_call_increase_check(void);
@@ -212,12 +213,13 @@ int speech_rx_init(int sample_rate, int frame_len)
 
 #if defined(SPEECH_RX_EQ)
 #ifdef PRODUCT_PM136
+//倍思要求添加通话人声增强参数
     if (audio_get_app_call_increase_check()) {
-        TRACE(3,"[%s] call increase eq", __func__);
-        speech_rx_eq_st = eq_init(sample_rate, frame_len, &rx_eq_sco_boost);
+        TRACE(3,"[%s] call increase eq soundplus", __func__);
+        speech_rx_eq_st = eq_init(sample_rate, frame_len, &rx_eq_sco_boost); // 当人声增强开启时，设置人声增强参数
     } else {
-        TRACE(3,"[%s] call defualtl eq", __func__);
-        speech_rx_eq_st = eq_init(sample_rate, frame_len, &speech_cfg->rx_eq);
+        TRACE(3,"[%s] call defualtl eq soundplus", __func__);
+        speech_rx_eq_st = eq_init(sample_rate, frame_len, &speech_cfg->rx_eq); // 当人声增强关闭时，设置默认参数
     }
 #else
     speech_rx_eq_st = eq_init(sample_rate, frame_len, &speech_cfg->rx_eq);
@@ -622,7 +624,10 @@ int32_t _speech_rx_process_(void *pcm_buf, int32_t *_pcm_len)
 #endif
 
 #if defined(SPEECH_RX_EQ)
+#ifdef PRODUCT_PM136
+#else
     eq_process_int24(speech_rx_eq_st, pcm_buf, pcm_len);
+#endif
 #endif
 
 #if defined(SPEECH_RX_HW_EQ)
@@ -667,9 +672,11 @@ int32_t _speech_rx_process_(void *pcm_buf, int32_t *_pcm_len)
 
 #if defined(SPEECH_RX_EQ)
 #ifdef PRODUCT_PM136
-    eq_process(speech_rx_eq_st, pcm_buf, pcm_len);
+    eq_process_int24(speech_rx_eq_st, pcm_buf, pcm_len);
+    //TRACE(3,"[%s] eq_process_int24 soundplus PRODUCT_PM136 ", __func__);
 #else
     eq_process(speech_rx_eq_st, pcm_buf, pcm_len);
+    //TRACE(3,"[%s] eq_process soundplus !PRODUCT_PM136", __func__);
 #endif  
 #endif
 

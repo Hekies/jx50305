@@ -484,13 +484,16 @@ static bool app_user_is_response_bes_player_pause(uint8_t device_id, uint8_t a2d
                     if (a2dp_key == AVRCP_KEY_PLAY) {
                         if (app_user_get_record_send_pause_flag()) {
                             app_user_set_record_send_pause_flag(false);
-                            BTAPP_TRACE(2, "a2dp_key == AVRCP_KEY_PLAY true");
+                            BTAPP_TRACE(2, "a2dp_key == AVRCP_KEY_PLAY pause flag true");
                             return true;
                         }
-                        app_user_set_record_send_pause_flag(false);
                         if ((btif_a2dp_get_stream_state(curr_device->a2dp_connected_stream) == BT_A2DP_STREAM_STATE_OPEN) &&
                             (!curr_device->a2dp_streamming) && (curr_device->avrcp_playback_status == BT_AVRCP_PLAY_STATUS_PAUSED)) {
-                                BTAPP_TRACE(2, "a2dp_key == AVRCP_KEY_PLAY true");
+                            if (!app_user_get_record_send_pause_flag()) {
+                                BTAPP_TRACE(2, "a2dp_key == AVRCP_KEY_PLAY pause false");
+                                return false;
+                            }
+                            BTAPP_TRACE(2, "a2dp_key == AVRCP_KEY_PLAY true");
                             return true;
                         } else {
                             BTAPP_TRACE(2, "a2dp_key == AVRCP_KEY_PLAY false");
