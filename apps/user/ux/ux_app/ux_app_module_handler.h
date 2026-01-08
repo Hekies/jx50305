@@ -572,6 +572,7 @@ typedef struct
     ux_app_multipoint_switch_t multipoint_switch;
     ux_app_wear_check_switch_t wear_check_switch;
     ux_app_battery_saver_mode_t battery_saver_mode;
+    ux_app_call_switch_t call_switch;
 } ux_app_all_features_t;
 
 // 模块数据用于功能层与业务层传输

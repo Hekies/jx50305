@@ -2773,6 +2773,16 @@ void ux_app_common_build_get_all_features(bt_bdaddr_t remote, common_packet_form
         pkt->blocks[block_index].value_len = index;
         pkt->blocks[block_index].block_len = index + 1;
     }
+    // block 13 通话增强模式
+    {
+        uint8_t block_index = pkt->block_count++;
+        pkt->blocks[block_index].target = GET_CALL_SWITCH_EVENT;
+
+        int index = 0;
+        pkt->blocks[block_index].value[index++] = all_features->call_switch.is_open;
+        pkt->blocks[block_index].value_len = index;
+        pkt->blocks[block_index].block_len = index + 1;
+    }
 
     if (pkt->block_count > MAX_BLOCK_COUNT)
     {

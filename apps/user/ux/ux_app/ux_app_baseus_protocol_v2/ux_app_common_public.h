@@ -35,7 +35,7 @@
 #define BLOCK_LEN_MAX 128
 #define OTA_BUFFER_SIZE_MAX 512 // ota包raw_data大小
 #define MAX_EQ_BANDS 14         // 倍思协议定义最多14个频点
-#define MAX_BLOCK_COUNT 12
+#define MAX_BLOCK_COUNT 13
 
 #define BASEUS_HEADER_1 0x78
 #define BASEUS_HEADER_2 0x9C
