@@ -440,6 +440,10 @@ void app_bt_read_le_chnl_map(uint16_t conn_handle);
 void app_bt_set_le_host_chnl_classification(uint8_t *chnl_map);
 void app_bt_registe_read_le_chnl_map_callback(APP_BT_LE_READ_CHANNEL_MAP_CALLBACK cb);
 
+#ifdef PRODUCT_PM136
+bool app_user_btapp_get_call_status(void);
+#endif
+
 #if defined(IBRT)
 uint32_t app_bt_save_bd_addr_ctx(const bt_bdaddr_t *remote, uint8_t *buf, uint32_t buf_len);
 uint32_t app_bt_restore_bd_addr_ctx(bt_bdaddr_t *bdaddr_p, uint8_t *buf, uint32_t buf_len);

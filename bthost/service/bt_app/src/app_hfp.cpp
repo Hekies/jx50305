@@ -1830,6 +1830,21 @@ uint8_t btapp_hfp_get_call_active(void)
     return 0;
 }
 
+#ifdef PRODUCT_PM136
+bool app_user_btapp_get_call_status(void)
+{
+    uint8_t i;
+    for (i = 0; i < BT_DEVICE_NUM; i++) {
+        if ((app_bt_get_device(i)->hfchan_call == BT_HFP_CALL_ACTIVE) ||
+            (app_bt_get_device(i)->hf_audio_state == BT_HFP_AUDIO_CON) ||
+            (app_bt_get_device(i)->hfchan_callSetup == BT_HFP_CALL_SETUP_ALERT)) {
+            return 1;
+        }
+    }
+    return 0;  
+}
+#endif
+
 bool btapp_hfp_is_dev_sco_connected(uint8_t devId)
 {
     return (app_bt_get_device(devId)->hf_audio_state == BT_HFP_AUDIO_CON);

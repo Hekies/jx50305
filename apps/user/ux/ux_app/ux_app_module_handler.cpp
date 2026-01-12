@@ -55,6 +55,7 @@
 
 #include "ux_app_common_init.h"
 #include "ux_app_common_public.h"
+#include "app_hfp.h"
 
 static ux_app_device_version_t g_device_version = {0};
 static ux_app_device_mac_t g_device_mac = {0};
@@ -1414,6 +1415,7 @@ void ux_app_module_handle_get_call_switch(bt_bdaddr_t remote, cmd_params *params
 }
 
 // 设置通话人声增强
+#define CALL_CANNOT_SET  (0x0d)
 void ux_app_module_handle_set_call_switch(bt_bdaddr_t remote, cmd_params *params, ux_app_module_data_t *ux_app_module_data)
 {
     if (params == NULL)
@@ -1439,14 +1441,21 @@ void ux_app_module_handle_set_call_switch(bt_bdaddr_t remote, cmd_params *params
         return;
     }
 
-    uint8_t is_open = call_switch->is_open;
+    uint8_t is_open = 0;
+    APP_LOG_DBG(0, "user call_active:%d, pc_call_acvive:%d\n", app_user_btapp_get_call_status(), btapp_hfp_is_pc_call_active());
+    if (app_user_btapp_get_call_status() || btapp_hfp_is_pc_call_active()) {
+        is_open = audio_get_app_call_increase_check();
+        g_call_switch.is_success = CALL_CANNOT_SET;
+    } else {
+        is_open = call_switch->is_open;
+        g_call_switch.is_success = 0x01;
+    }
+
 #ifdef PRODUCT_PM136
     app_user_nv_set_audio_cfg(APP_CALL_INCREASE,&is_open,1);
     user_timer_ctrl_stop((uint32_t)ux_app_protocol_manager_notify_call_switch);
     user_timer_ctrl_start(500, (uint32_t)ux_app_protocol_manager_notify_call_switch, 0, 0, 0);
 #endif
-
-    g_call_switch.is_success = true;
     memcpy(ux_app_module_data->module_data, &g_call_switch, ux_app_module_data->len);
     APP_LOG_DBG(0, "ux_app_module_handle_set_call_switch set_state:%d\n",is_open);
     APP_LOG_DUMP(ux_app_module_data->module_data, ux_app_module_data->len);

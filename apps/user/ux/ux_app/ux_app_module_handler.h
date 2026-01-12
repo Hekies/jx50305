@@ -546,8 +546,8 @@ typedef struct
 // 人声增强
 typedef struct
 {
-    bool is_open; // 是否人声增强，false 关闭，true-开启
-    bool is_success;
+    uint8_t is_open; // 是否人声增强，false 关闭，true-开启
+    uint8_t is_success;
 } ux_app_call_switch_t;
 
 // 续航增强模式
