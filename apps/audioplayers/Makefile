@@ -119,7 +119,8 @@ ccflags-y := \
 	-Imultimedia/inc/audio/codec/lc3/inc \
 	-Isoundplus/SVE2072L1_M_3.2.0 \
 	-Iservices/nv_section/factory_section\
-	-Imultimedia/inc/audio/process/sbcplc/include
+	-Imultimedia/inc/audio/process/sbcplc/include \
+	-Iapps/user/audio \
 
 ccflags-y += $(BES_MULTIMEDIA_INCLUDES)
 

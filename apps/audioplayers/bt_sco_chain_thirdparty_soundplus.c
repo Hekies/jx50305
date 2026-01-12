@@ -43,6 +43,9 @@ typedef int     SPEECH_PCM_T;
 #else
 typedef short   SPEECH_PCM_T;
 #endif
+#ifdef PRODUCT_PM136
+#include "user_audio.h"
+#endif
 
 SPEECH_PCM_T *aec_echo_buf = NULL;
 
@@ -170,7 +173,6 @@ EqConfig rx_eq_sco_boost = {
             {IIR_BIQUARD_PEAKINGEQ, {{3100,11, 1}}},
         },
     };
-extern uint8_t audio_get_app_call_increase_check(void);
 #endif
 int speech_store_config(const SpeechConfig *cfg)
 {
