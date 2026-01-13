@@ -364,7 +364,7 @@ const g_Cfg_SpEc_TxEnc gc_Para_TxEncCfg = {
 /************************************************************/
 /*	DRC Parameters Configuration 	*/
 /************************************************************/
-    .tx_Drc_Pregain = 2.8184f,
+    .tx_Drc_Pregain = 5.6234f,
     .tx_TgtLevelUpp = 23198,  // -3dB
     .tx_Drc_Att = 0.5f,  // ms
     .tx_Drc_Decay = 50,  // ms

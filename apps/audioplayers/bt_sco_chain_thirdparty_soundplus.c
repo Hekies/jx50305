@@ -165,12 +165,13 @@ POSSIBLY_UNUSED static void sndp_set_bypass_flag(uint32_t flag)
 //倍思要求添加通话人声增强参数
 EqConfig rx_eq_sco_boost = {
         .bypass = 0,
-        .gain   = 0.f,
-        .num    = 3,
+        .gain   = 0.0f,
+        .num    = 4,
         .params = {
-            {IIR_BIQUARD_HPF, {{60, 0, 0.7f}}},
-            {IIR_BIQUARD_LPF, {{8000,0.0f, 0.7f}}},
-            {IIR_BIQUARD_PEAKINGEQ, {{3100,11, 1}}},
+            {IIR_BIQUARD_HPF, {{200, 0, 0.7f}}},
+            {IIR_BIQUARD_LPF, {{9000, 0, 0.7f}}},
+            {IIR_BIQUARD_PEAKINGEQ, {{1100, 3, 0.7f}}}, 
+            {IIR_BIQUARD_PEAKINGEQ, {{3000, 2, 0.7f}}},
         },
     };
 #endif

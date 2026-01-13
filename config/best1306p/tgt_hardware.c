@@ -1984,7 +1984,7 @@ const IIR_CFG_T audio_eq_sw_dac_iir_vocal_boost_cfg = {
         {IIR_TYPE_HIGH_PASS, 0, 60, 0.7},
         {IIR_TYPE_PEAK, 4, 9000, 1.2},
         {IIR_TYPE_PEAK, -4, 5500, 2},
-        {IIR_TYPE_PEAK, 10, 3500, 0.7},
+        {IIR_TYPE_PEAK, 5, 3500, 0.7},
     }
 };
 
