@@ -18,6 +18,7 @@
 #include "hal_codec.h"
 #include "app_bt.h"
 #include "adapter_audio.h"
+#include "app_user.h"
 #endif
 
 // #define CUSTOM_EQ_DEBUG_LOG

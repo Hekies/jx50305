@@ -310,6 +310,9 @@ typedef enum {
 
 extern userdata_record_type_t user_data;
 void app_user_set_dolby_switch(bool is_switch);
+#if defined(PRODUCT_PM136)
+uint8_t app_user_get_last_dolby_mode(void);
+#endif
 #ifdef PRODUCT_BO1165
 bool app_user_get_dolby_switch(void);
 uint8_t app_user_get_last_dolby_mode(void);
