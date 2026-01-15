@@ -44,6 +44,7 @@
 #ifdef SDK_WITH_USER_PROGRAM
 #ifdef PRODUCT_PM136
 #include "app_hfp.h"
+#include "ux_key.h"
 #endif
 #endif
 
@@ -550,8 +551,12 @@ void app_bt_a2dp_send_key_request(uint8_t device_id, uint8_t a2dp_key)
         case AVRCP_KEY_PLAY:
 #ifdef SDK_WITH_USER_PROGRAM
 #ifdef PRODUCT_PM136
-            if (!app_user_is_response_bes_player_pause(device_id, a2dp_key)) {
-                return;
+            if (!app_user_get_is_ear_press_send_key_status()) {
+                if (!app_user_is_response_bes_player_pause(device_id, a2dp_key)) {
+                    return;
+                }
+            } else {
+                app_user_set_is_ear_press_send_key_status(false);
             }
 #endif
 #endif
@@ -566,8 +571,12 @@ void app_bt_a2dp_send_key_request(uint8_t device_id, uint8_t a2dp_key)
         case AVRCP_KEY_PAUSE:
 #ifdef SDK_WITH_USER_PROGRAM
 #ifdef PRODUCT_PM136
-            if (!app_user_is_response_bes_player_pause(device_id, a2dp_key)) {
-                return;
+            if (!app_user_get_is_ear_press_send_key_status()) {
+                if (!app_user_is_response_bes_player_pause(device_id, a2dp_key)) {
+                    return;
+                }
+            } else {
+                app_user_set_is_ear_press_send_key_status(false);
             }
 #endif
 #endif

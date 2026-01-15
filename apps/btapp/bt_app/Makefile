@@ -18,5 +18,7 @@ subdir-ccflags-y += \
 	-Iapps/bt_sync \
 	-Iapps/key \
 	-Iutils/cqueue \
-	-Iplatform/drivers/bt
+	-Iplatform/drivers/bt \
+	-Iapps/user/ux
+
 

@@ -578,6 +578,21 @@ void user_key_func_voice_mass_data_dot_add_item(bool is_right_ear, key_event key
 
 #endif
 
+#ifdef SDK_WITH_USER_PROGRAM
+#ifdef PRODUCT_PM136
+static bool g_is_ear_press_send_key = false;
+void app_user_set_is_ear_press_send_key_status(bool key_status)
+{
+    g_is_ear_press_send_key = key_status;
+}
+
+bool app_user_get_is_ear_press_send_key_status(void)
+{
+    return g_is_ear_press_send_key;
+}
+#endif
+#endif
+
 #define KEY_FUNC_INFO_MASK (KEY_PLAY_PAUSE | KEY_VOLUME_UP | KEY_VOLUME_DOWN | KEY_NEXT_MUSIC | KEY_LAST_MUSIC | KEY_VOICE_ASSIST  \
                             | KEY_EQ_SWITCH | KEY_ANC | KEY_MUSIC_GAME | KEY_SWITCH_DEVICE | KEY_NEWS_WIDGET | KEY_DYNAMIC_SOUND | KEY_WAKE_UP_AI | KEY_SYRROND_SWITCH)
 
@@ -596,6 +611,11 @@ static int user_key_func_play_proc(bool is_right_side,key_event key_reg_event, u
     	{
     		uint8_t device_id = ux_bt_audio_get_device_for_user_action();
 			struct BT_DEVICE_T* curr_device = ux_bt_get_device(device_id);
+#ifdef SDK_WITH_USER_PROGRAM
+#ifdef PRODUCT_PM136
+            app_user_set_is_ear_press_send_key_status(true);
+#endif
+#endif
 			if (curr_device->a2dp_play_pause_flag) {
                 ux_a2dp_handleKey(AVRCP_KEY_PAUSE);
             } else {

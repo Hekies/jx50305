@@ -200,6 +200,12 @@ void user_key_at_volume_up(void);
 void user_key_at_volume_down(void);
 void at_user_key_handle(key_event key_value);
 void app_reset_factory_default_cfg_gesture(void);
+#ifdef SDK_WITH_USER_PROGRAM
+#ifdef PRODUCT_PM136
+void app_user_set_is_ear_press_send_key_status(bool key_status);
+bool app_user_get_is_ear_press_send_key_status(void);
+#endif
+#endif
 #ifdef __cplusplus
 }
 #endif
