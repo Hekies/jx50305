@@ -828,7 +828,7 @@ void app_user_audio_default_cfg(void)
 #if defined(PRODUCT_PM136)
     user_data.check_in_out_flag = (0xFF == user_data.check_in_out_flag) ? SWITCH_OFF : user_data.check_in_out_flag;
     user_data.cywee_algo_flag = (0xFF == user_data.cywee_algo_flag) ? SWITCH_ON : user_data.cywee_algo_flag;
-    user_data.call_increase_flag = (0xFF == user_data.call_increase_flag) ? SWITCH_OFF : user_data.call_increase_flag; //通话人声增强默认关闭
+    user_data.call_increase_flag = (0xFF == user_data.call_increase_flag) ? SWITCH_ON : user_data.call_increase_flag; //通话人声增强默认开启
 #else
     user_data.check_in_out_flag = (0xFF == user_data.check_in_out_flag) ? 1 : user_data.check_in_out_flag;
 #endif

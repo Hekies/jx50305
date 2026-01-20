@@ -666,6 +666,9 @@ void audio_control_a2dp_resume_init(void)
 
 void audio_control_a2dp_status(uint8_t type)
 {
+    #if defined(PRODUCT_PM136)
+        return;//0119倍思要求关闭佩戴检测自动播放和暂停音乐
+    #endif 
     if (false == bt_get_bt_connect_status()) {
         USER_TRACE(1, "[%s] is not connected", __func__);
         return; 
@@ -1594,8 +1597,8 @@ void user_app_clear_reset(void)
         app_user_nv_set_audio_cfg(APP_AUDIO_CYWEE_ALGO, &cywee_algo_flag, 1);
     }
 
-    uint8_t call_increase_flag = SWITCH_OFF;//默认关闭
-    if (audio_get_app_call_increase_check() == SWITCH_ON) {//如果nv里面是开，则设置成关闭
+    uint8_t call_increase_flag = SWITCH_ON;//默认开启
+    if (audio_get_app_call_increase_check() != SWITCH_ON) {//如果nv没有写或者为0，则设置成开启
         app_user_nv_set_audio_cfg(APP_CALL_INCREASE, &call_increase_flag, 1);
     }
 
