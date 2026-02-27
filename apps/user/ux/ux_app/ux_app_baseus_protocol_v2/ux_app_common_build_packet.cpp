@@ -33,6 +33,7 @@
 #include "adapter_audio.h"
 #include "ux_main.h"
 #include "bts_tws_if.h"
+#include "app_at_flash.h"
 
 #include "ux_app_protocol_manager.h"
 #include "ux_app_spp_client.h"
@@ -2549,15 +2550,21 @@ void ux_app_common_build_get_device_color_id(bt_bdaddr_t remote, common_packet_f
         return;
     }
 
-    ux_app_device_color_id_t *device_color_id = (ux_app_device_color_id_t *)ux_app_module_data->module_data;
+    //ux_app_device_color_id_t *device_color_id = (ux_app_device_color_id_t *)ux_app_module_data->module_data;
 
     for (uint8_t i = 0; i < pkt->block_count; i++)
     {
         if (pkt->blocks[i].target == GET_DEVICE_COLOR_ID_EVENT)
         {
             int index = 0;
-            uint8_t ear_color_id = ux_app_parse_payload_convert_from_module_to_payload_by_table(device_color_id->color_id,COMMON_EAR_COLOR_BLACK,PAYLOAD_MAP_TABLE_EAR_COLOR);
-            pkt->blocks[i].value[index++] = ear_color_id;
+            //uint8_t ear_color_id = ux_app_parse_payload_convert_from_module_to_payload_by_table(device_color_id->color_id,COMMON_EAR_COLOR_BLACK,PAYLOAD_MAP_TABLE_EAR_COLOR);
+            uint8_t color_id = EAR_COLOR_BLACK; // 默认黑色
+            uint8_t nv_color_id = at_ear_color_read_to_flash();
+            if (nv_color_id != ERA_COLOR_INVALID && nv_color_id != 0xFF)
+            {
+                color_id = nv_color_id;
+            }
+            pkt->blocks[i].value[index++] = color_id;
             pkt->blocks[i].value_len = index;
             pkt->blocks[i].block_len = index + 1;
 
@@ -2719,9 +2726,15 @@ void ux_app_common_build_get_all_features(bt_bdaddr_t remote, common_packet_form
     {
         uint8_t block_index = pkt->block_count++;
         pkt->blocks[block_index].target = GET_DEVICE_COLOR_ID_EVENT;
-
+        uint8_t color_id = EAR_COLOR_BLACK; // 默认黑色
+        uint8_t nv_color_id = at_ear_color_read_to_flash();
+        if (nv_color_id != ERA_COLOR_INVALID && nv_color_id != 0xFF)
+        {
+            color_id = nv_color_id;
+        }
         int index = 0;
-        pkt->blocks[block_index].value[index++] = all_features->device_color_id.color_id;
+
+        pkt->blocks[block_index].value[index++] = color_id;
         pkt->blocks[block_index].value_len = index;
         pkt->blocks[block_index].block_len = index + 1;
     }
